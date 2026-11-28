@@ -48,6 +48,14 @@ fix-only step that passes `wave4/movement_report.md` and `wave4/movement_defects
    Each model that ships moves out of `assets/real/` into a shipped folder and gets a licence row (the batch `licences.md` fragments). Publish one review page with the in-game shots, and mark one **recommended** option on every question.
 3. **Wave 6**: task 14 (end-to-end tests), the full `TEST_TIMEOUT=3600 ./run_tests.sh`, then merge every fragment into `assets/LICENSES.md`, `docs/handoff.md`, `docs/technical-decisions.md` and `suggestions/README.md`. Then the follow-ups listed below and the owner summary.
 
+**Models (follow `docs/MODEL_SELECTION.md`; wave 4 did not, and its all-Opus agents hit the 5-hour
+limit).** The coordinator stays on the strongest model. In workflow scripts, pass `agentType` for each
+track:
+- `godot-complex`: transit, works, the movement fix, vehicle wiring.
+- `godot-standard`: controls, the street, transport, green, animals, home and people wiring, and the
+  checkers of standard tracks.
+- `godot-light`: the full test run, licence rows, doc merges.
+
 Notes: another session is editing the city at the same time. At 16:00 it had 9 uncommitted files (`perf_wiring`, `trees`, `street_lights`, `traffic_vehicle_view`…): leave them alone. Before starting, delete stale slot locks in `D:/tmp-build` (older than 90 min). The machine is limited mainly by the single full-game slot (about 3 minutes per load), so keep scene-test runs batched.
 
 Read first: `godot-chennai/AGENTS.md`, `godot-chennai/BUILD_PROPS_PROMPT.md` (the original brief),
