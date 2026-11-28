@@ -70,6 +70,9 @@ func _init() -> void:
 		node.name = ["Sparks", "Glass", "Smoke"][p]
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The pieces move in `_process` (their own per-frame simulation), so physics interpolation
+		# (on project-wide since c90b0523) has nothing to blend and warns on every buffer update.
+		node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		# Never culled by the stale bounds of last frame's pieces.
 		node.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))
 		add_child(node)

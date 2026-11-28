@@ -11,7 +11,7 @@ extends Node
 ## 6 dB under the player's idle hatchback, rain on the roofs about as loud as the rush, the sea a
 ## little under it and crickets well under (checked in tests/unit/test_sound_mix.gd). Retune
 ## when recordings replace the stand-ins (they are loudness-normalised per category).
-const BED_GAIN: Dictionary = {"city": 0.09, "rain": 0.05, "sea": 0.1, "crickets": 0.03, "market": 0.12, "tea": 0.07}
+const BED_GAIN: Dictionary = {"city": 0.09, "rain": 0.05, "sea": 0.055, "crickets": 0.03, "market": 0.12, "tea": 0.07}
 const QUIET_STOP := 4.0
 const SMOOTH := 0.6
 

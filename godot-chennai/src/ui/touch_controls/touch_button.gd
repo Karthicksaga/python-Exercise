@@ -1,9 +1,11 @@
 class_name TouchButton
 extends Control
 ## A round on-screen button for a thumb: drawn, not a Button, because `TouchControls` tracks
-## every finger itself (several at once). `lit` shows it held or switched on; `dim` shows it has
-## nothing to do right now (the ACTION button with nothing near); `glyph` is the gamepad or key
-## hint shown above it when the last device used was not touch.
+## every finger itself (several at once). Drawn as a dashboard plate (`PlateStyle`, G-575): dark
+## translucent, a raised bottom edge, a rim that is amber for "go" (`primary`, the ACTION button)
+## and white otherwise; held it sinks and glows. `lit` shows it held or switched on; `dim` shows it
+## has nothing to do right now (the ACTION button with nothing near; the prototype's 32 % opacity);
+## `glyph` is the gamepad or key hint shown above it when the last device used was not touch.
 
 var text: String = "":
 	set(value):
@@ -16,25 +18,36 @@ var lit: bool = false:
 var dim: bool = false:
 	set(value):
 		dim = value
-		modulate.a = 0.5 if value else 1.0
+		modulate.a = DIM_ALPHA if value else 1.0
 var glyph: String = "":
 	set(value):
 		glyph = value
 		queue_redraw()
 var accent: Color = UiTheme.AMBER
 var font_size: int = UiTheme.BUTTON_SIZE
-## The ACTION button is the primary control on foot: the only one with an accent outline.
-var primary: bool = false
-## A `UiIcons` kind drawn instead of the text (JUMP); the text stays as its name for tests and
-## screen readers.
+## The ACTION button is the primary control on foot: the only one with an accent (amber) rim.
+var primary: bool = false:
+	set(value):
+		primary = value
+		queue_redraw()
+## A `UiIcons` kind. Alone it is drawn instead of the text (JUMP, the text stays as its name for
+## tests and screen readers); with `labelled` the icon sits above a small label (ACTION, HIT).
 var icon: StringName = &"":
 	set(value):
 		icon = value
 		queue_redraw()
-## The drawn glass circle's share of the node: the rest is padding that still takes a touch.
-const VISUAL := 0.8
+var labelled: bool = false:
+	set(value):
+		labelled = value
+		queue_redraw()
+## The drawn plate's share of the node: the rest is padding that still takes a touch.
+const VISUAL := 0.88
 ## The smallest letters the button draws.
 const MIN_FONT := 9
+## Opacity of a dimmed button (prototype: .32).
+const DIM_ALPHA := 0.4
+## The label under an icon.
+const LABEL_FONT := 13
 
 
 func _init(label: String = "", diameter: float = 76.0) -> void:
@@ -54,15 +67,15 @@ func place(at: Vector2, side: float) -> void:
 ## The letters and lines that fit the glass circle (radius `radius`): the largest size up to
 ## `font_size` at which the text fits as written, else with words moved to more lines (a Tamil or
 ## two-language label is longer than the English one it replaces). {size, lines, fits}.
-func _fitted(font: Font, radius: float) -> Dictionary:
+func _fitted(font: Font, radius: float, height: float = 1.8, top_size: int = -1, wide: float = 1.7) -> Dictionary:
 	var written := text.split("\n")
 	var best_lines := written
-	for fs in range(font_size, MIN_FONT - 1, -1):
-		for lines: PackedStringArray in [written, _wrapped(font, written, fs, radius * 1.7)]:
+	for fs in range(font_size if top_size < 0 else top_size, MIN_FONT - 1, -1):
+		for lines: PackedStringArray in [written, _wrapped(font, written, fs, radius * wide)]:
 			var widest := 0.0
 			for line in lines:
 				widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
-			if widest <= radius * 1.7 and fs * 1.1 * lines.size() <= radius * 1.8:
+			if widest <= radius * wide and fs * 1.1 * lines.size() <= radius * height:
 				return {"size": fs, "lines": lines, "fits": true}
 		best_lines = written
 	return {"size": MIN_FONT, "lines": best_lines, "fits": false}
@@ -84,11 +97,24 @@ static func _wrapped(font: Font, lines: PackedStringArray, fs: int, width: float
 	return out
 
 
+## The one-line label under the icon when it fits, else null (the text then fills the plate alone).
+func _icon_label() -> Variant:
+	if icon == &"" or not labelled or text == "":
+		return null
+	var fitted := _fitted(UiTheme.font(true), minf(size.x, size.y) * 0.5 * VISUAL, 0.5, LABEL_FONT, 1.45)
+	return fitted if bool(fitted["fits"]) else null
+
+
 ## Whether the text fits the glass circle at the smallest size the button will draw it (tests).
 func text_fits() -> bool:
-	if icon != &"" or text == "":
+	if text == "":
 		return true
-	return bool(_fitted(get_theme_default_font(), minf(size.x, size.y) * 0.5 * VISUAL)["fits"])
+	if icon != &"" and not labelled:
+		return true
+	if _icon_label() != null:
+		return true
+	var r := minf(size.x, size.y) * 0.5 * VISUAL
+	return bool(_fitted(UiTheme.font(true), r)["fits"])
 
 
 ## True when `at` (canvas position) is on the button; `slop` UI units of forgiveness round it.
@@ -102,22 +128,33 @@ func hit(at: Vector2, slop: float = 6.0) -> bool:
 func _draw() -> void:
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5 * VISUAL
-	# Translucent dark glass with a thin light outline; pressed is the accent, also translucent.
-	draw_circle(c, r, Color(UiTheme.GLASS_PRESSED, 0.6) if lit else UiTheme.GLASS_FILL)
-	var ring := Color(accent, 0.95) if (primary and not dim) else UiTheme.GLASS_OUTLINE
-	draw_arc(c, r - 0.5, 0.0, TAU, 48, ring, 2.0 if primary else 1.5, true)
-	var font := get_theme_default_font()
-	if icon != &"":
-		UiIcons.draw(self, icon, c, r)
+	var tone := PlateStyle.Tone.GO if (primary and not dim) else PlateStyle.Tone.NEUTRAL
+	PlateStyle.draw_plate(self, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0), Vector4.ONE * r, tone, lit)
+	var font := UiTheme.font(true)
+	var shift := Vector2(0.0, PlateStyle.EM * 0.15) if lit else Vector2.ZERO
+	var under: Variant = _icon_label()
+	if under != null:
+		# The icon above, a small label under it.
+		var fitted := under as Dictionary
+		var fs: int = fitted["size"]
+		var lines: PackedStringArray = fitted["lines"]
+		UiIcons.draw(self, icon, c + shift + Vector2(0.0, -r * 0.2), r * 0.95)
+		var y := c.y + shift.y + r * 0.58 + fs * 0.35
+		for line in lines:
+			var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+			var at := Vector2(c.x - w * 0.5, y)
+			draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+			y += fs * 1.1
+	elif icon != &"" and not labelled:
+		UiIcons.draw(self, icon, c + shift, r)
 	else:
 		var fitted := _fitted(font, r)
 		var lines: PackedStringArray = fitted["lines"]
 		var fs: int = fitted["size"]
-		var y := c.y + fs * 0.35 - (lines.size() - 1) * fs * 0.55
+		var y := c.y + shift.y + fs * 0.35 - (lines.size() - 1) * fs * 0.55
 		for line in lines:
 			var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 			var at := Vector2(c.x - w * 0.5, y)
-			draw_string_outline(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.5))
 			draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 			y += fs * 1.1
 	if glyph != "":

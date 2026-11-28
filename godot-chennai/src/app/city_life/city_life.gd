@@ -49,6 +49,9 @@ const PLAYER_RADIUS := 0.45
 const VEHICLE_REACH := 80.0
 ## Drivers sit with the vehicle's ride pose (G-261): hip joints this far above the figure's origin.
 const SEAT_HIP := 0.92
+## A figure's drawn-ground height is asked again once it has moved this far, metres (G-530).
+const GROUND_CACHE_STEP := 0.2
+const GROUND_CACHE_MAX := 600
 
 ## Live limits (quality presets, G-252; feature switches, G-254). `figure_cap`, the reaches and
 ## the caps take effect within a step; `traffic_on` false hides every vehicle, walker, driver and
@@ -147,6 +150,13 @@ var _people: Array[CrowdField.Person] = []
 ## Walkers and crowd people further than this are not drawn this step (FIGURE_CAP).
 var _people_reach: float = PEOPLE_REACH
 var _heights: RoadHeights = null
+## Per figure key: (x, z, drawn ground height) of the last `GroundSurface` answer (G-530).
+var _ground_cache: Dictionary[int, Vector3] = {}
+## Buildings of the shown chunks by cell, [buildings, boxes], a snapshot taken between steps for
+## the AI thread's `solid` (crowd spots and walkers' verges keep out of buildings).
+var _solid_cells: Dictionary[Vector2i, Array] = {}
+## The realistic NPCs of the start (`ChennaiNpc`), for tests and the ground audit.
+var npcs: Array[ChennaiNpc] = []
 var _sync_start: int = 0
 ## Main-thread sync totals (µs): vehicles and drivers, walkers, crowd, the rest (signals, sound).
 var _parts: Vector4i = Vector4i.ZERO
@@ -205,6 +215,7 @@ func prepare(start: Vector2) -> String:
 		return error
 	population = AiPopulation.new(_source.get_bounds(), traffic_pool, walker_pool, AgentPresets.chennai_mix(), 17)
 	population.ground_ready = _ground_ready
+	population.solid = _solid
 	if world.layouts != null:
 		_heights = RoadHeights.create(world.layouts)
 	# Closer spawn rings than the Three.js defaults: the phone's haze hides little beyond 170 m,
@@ -219,6 +230,8 @@ func prepare(start: Vector2) -> String:
 	ws.spawn_max = 85.0
 	ws.despawn = 110.0
 	ws.retire_beyond = 70.0
+	# Each walker at their own figure's pace, so the walk clip keeps its feet planted (G-633).
+	ws.paces = cast.walker_paces()
 	error = await _load_vehicle_models()
 	if error != "":
 		return error
@@ -228,7 +241,8 @@ func prepare(start: Vector2) -> String:
 		k.half_width = t.spec.half_extents.x
 		k.half_length = t.spec.half_extents.z
 	_ready_cells = _ready_next.duplicate()
-	population.adopt(area, start)
+	_solid_cells = _snapshot_solid()
+	population.adopt(area, start, _obstacles(start))
 	population.traffic.on_change = _changing_agents
 	population.walkers.on_change = _changing_agents
 	for a in population.traffic.agents:
@@ -261,16 +275,30 @@ func _spawn_chennai_npcs(area: AiArea, start: Vector2) -> void:
 	var packed := ResourceLoader.load(scene_path) as PackedScene
 	if packed == null:
 		return
-	var offsets := [
-		[Vector2(4.0, -6.0), Vector2(4.0, -24.0)],
-		[Vector2(-5.0, -10.0), Vector2(-5.0, -28.0)],
-		[Vector2(8.0, 4.0), Vector2(22.0, 4.0)],
-	]
-	for pair: Array in offsets:
-		var w0: Vector2 = start + (pair[0] as Vector2)
-		var w1: Vector2 = start + (pair[1] as Vector2)
-		if not _ground_ready(w0):
+	# On the verge of real walking streets near the start, as the AI's pedestrians walk
+	# (`AgentPresets` lane: half the width plus 1.4 m), never at fixed offsets: there is no
+	# navigation mesh, so the agent walks straight between its two points and a point inside a
+	# building left the figure stuck in a wall or pushed up onto a ledge.
+	var walk := area.walk
+	var candidates: Array[Vector2] = []  # (distance to start, edge)
+	for e in walk.edge_count():
+		if walk.edge_back[e] == 1 or walk.edge_length[e] < 14.0 or walk.road(e).is_raised():
 			continue
+		var d := walk.middle(e).distance_to(start)
+		if d < 90.0:
+			candidates.append(Vector2(d, e))
+	candidates.sort()
+	var made := 0
+	for c in candidates:
+		if made >= 3:
+			break
+		var e := int(c.y)
+		var lateral := population.walker_settings.lane(walk, e, 0.0, 1.0 if made % 2 == 0 else -1.0)
+		var w0 := walk.point_on(e, 2.0, lateral)
+		var w1 := walk.point_on(e, minf(walk.edge_length[e] - 2.0, 20.0), lateral)
+		if not _ground_ready(w0) or not _ground_ready(w1):
+			continue
+		made += 1
 		var npc := packed.instantiate() as ChennaiNpc
 		if npc == null:
 			continue
@@ -280,7 +308,9 @@ func _spawn_chennai_npcs(area: AiArea, start: Vector2) -> void:
 		var p0 := WorldOrigin.to_scene(w0, y0 + 0.05)
 		var p1 := WorldOrigin.to_scene(w1, y1 + 0.05)
 		npc.position = p0
+		npc.ground_height = world.drawn_ground_y
 		add_child(npc)
+		npcs.append(npc)
 		var pts: Array[Vector3] = [p1, p0]
 		npc.set_patrol_waypoints(pts, 2.0)
 
@@ -344,6 +374,51 @@ func _ground_ready(p: Vector2) -> bool:
 	return _ready_cells.has(_source.cell_at(p))
 
 
+## Worker-thread side of `AiPopulation.solid`: inside a building of a shown chunk (the snapshot
+## of `_snapshot_solid`, replaced only between steps).
+func _solid(p: Vector2) -> bool:
+	var entry: Array = _solid_cells.get(_source.cell_at(p), [])
+	if entry.is_empty():
+		return false
+	var buildings: Array[Building] = entry[0]
+	var boxes: Array[Rect2] = entry[1]
+	return StreetFurniture.in_building(buildings, boxes, p, 0.0)
+
+
+## The shown chunks' buildings and their boxes by cell (main thread, between steps).
+func _snapshot_solid() -> Dictionary[Vector2i, Array]:
+	var out: Dictionary[Vector2i, Array] = {}
+	if world == null or world.streamer == null:
+		return out
+	for b in world.streamer.shown_builds():
+		if b.chunk == null or b.chunk.buildings.is_empty():
+			continue
+		var cell := _source.cell_at(b.centre)
+		var old: Array = _solid_cells.get(cell, [])
+		# The chunk's data does not change while shown: keep the boxes already made.
+		if not old.is_empty() and (old[0] as Array[Building]) == b.chunk.buildings:
+			out[cell] = old
+		else:
+			out[cell] = [b.chunk.buildings, StreetFurniture.building_boxes(b.chunk.buildings)]
+	return out
+
+
+## Height of the drawn ground under a figure (`GroundSurface`, G-530), cached per figure until it
+## has moved GROUND_CACHE_STEP; `near_y` is the deck height the AI gives it (0 on the ground).
+func _ground_y(key: int, pos: Vector2, near_y: float) -> float:
+	var g: GroundSurface = world.drawn_ground if world != null else null
+	if g == null:
+		return maxf(near_y, 0.0)
+	var c: Vector3 = _ground_cache.get(key, Vector3(INF, INF, 0.0))
+	if absf(c.x - pos.x) < GROUND_CACHE_STEP and absf(c.y - pos.y) < GROUND_CACHE_STEP:
+		return c.z
+	if _ground_cache.size() >= GROUND_CACHE_MAX:
+		_ground_cache.clear()
+	var y := g.height_at(pos, near_y)
+	_ground_cache[key] = Vector3(pos.x, pos.y, y)
+	return y
+
+
 func _physics_process(delta: float) -> void:
 	if not _prepared:
 		return
@@ -376,6 +451,8 @@ func _physics_process(delta: float) -> void:
 	if stepping:
 		if _cells_changed:
 			_ready_cells = _ready_next.duplicate()
+			_solid_cells = _snapshot_solid()
+			_ground_cache.clear()
 			_cells_changed = false
 		if world.world_ready_around(focus):
 			var obstacles := _obstacles(focus)
@@ -442,7 +519,8 @@ static func _state_of(s: AgentSystem) -> Array:
 	xz.resize(s.agents.size())
 	ys.resize(s.agents.size())
 	for a in s.agents:
-		xz[a.id] = Vector4(a.pos.x, a.pos.y, a.heading, a.speed if a.active else -1.0)
+		# A vehicle reversing out from behind an obstacle has a negative speed; -1 means put away.
+		xz[a.id] = Vector4(a.pos.x, a.pos.y, a.heading, maxf(a.speed, 0.0) if a.active else -1.0)
 		ys[a.id] = a.y
 	return [xz, ys]
 
@@ -571,8 +649,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if st.w < 0.0 or downed.has(i):
 			continue
 		var pos := Vector2(st.x, st.y) + Vector2(-sin(st.z), -cos(st.z)) * st.w * ahead
-		var foot_y := _heights.footpath_height_at(pos) if (_heights != null and wy[i] < 0.05) else 0.0
-		var at := WorldOrigin.to_scene(pos, maxf(wy[i], foot_y))
+		var at := WorldOrigin.to_scene(pos, _ground_y(-100000 - i, pos, wy[i]))
 		var d := at.distance_to(cam)
 		if d > _people_reach:
 			continue
@@ -613,8 +690,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if watching and pos.distance_squared_to(_watch_at) < StreetHits.BYSTANDER_REACH * StreetHits.BYSTANDER_REACH:
 			var to := _watch_at - pos
 			yaw = atan2(-to.x, -to.y)
-		var crowd_y := _heights.footpath_height_at(pos) if (_heights != null and p.kind != &"beach") else 0.0
-		var at := WorldOrigin.to_scene(pos, crowd_y)
+		var at := WorldOrigin.to_scene(pos, _ground_y(p.key, pos, 0.0))
 		var d := at.distance_to(cam)
 		if d > _people_reach:
 			continue
@@ -642,7 +718,14 @@ func _sync(dt: float, focus: Vector2) -> void:
 			var at := e[1] as Vector3
 			fig.global_transform = Transform3D(Basis(Vector3.UP, float(e[2])), at)
 			var pace := float(e[3])
-			fig.play(&"walk" if pace > 0.05 else &"idle", pace, float(int(e[4])) * 0.01)
+			# Optional 6th element (G-564): a SeatPose to sit with, or &"talk"; else as before.
+			var pose: Variant = e[5] if e.size() > 5 else null
+			if pose is SeatPose:
+				fig.set_seat(pose as SeatPose)
+			elif pose is StringName and pose == &"talk" and pace <= 0.05:
+				fig.play(&"talk", 0.0, float(int(e[4])) * 0.01)
+			else:
+				fig.play(&"walk" if pace > 0.05 else &"idle", pace, float(int(e[4])) * 0.01)
 			fig.advance(dt, at.distance_to(cam), camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
 	var tc := Time.get_ticks_usec()
 	pool.end_frame()

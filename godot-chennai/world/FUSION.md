@@ -7,11 +7,14 @@ OSM stays primary; every added building is labelled with its source; heights not
 
 | Ring | OSM buildings | Added: Overture | Added: Google | Added: Microsoft | Total after | Growth | Heights from OSM (height/levels) before | Heights from a dataset (after) | Estimated after |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 107,098 | 34,345 | 47,619 | 4,503 | 193,565 | ×1.81 | 3,651 | 5 | 189,909 (98.1 %) |
-| 1 | 268,840 | 288,809 | 409,258 | 15,664 | 982,571 | ×3.65 | 4,740 | 9 | 977,822 (99.5 %) |
-| 2 | 13,998 | 295,312 | 135,822 | 4,479 | 449,611 | ×32.12 | 224 | 3 | 449,384 (99.9 %) |
-| 3 | 1,347 | 144,188 | 9,735 | 37 | 155,307 | ×115.30 | 82 | 0 | 155,225 (99.9 %) |
-| all | 391,283 | 762,654 | 602,434 | 24,683 | 1,781,054 | ×4.55 | 8,697 | 17 | 1,772,340 (99.5 %) |
+| 0 | 107,098 | 34,306 | 47,570 | 4,488 | 193,462 | ×1.81 | 3,651 | 5 | 189,806 (98.1 %) |
+| 1 | 268,840 | 288,422 | 408,882 | 15,585 | 981,729 | ×3.65 | 4,740 | 9 | 976,980 (99.5 %) |
+| 2 | 13,998 | 294,831 | 135,585 | 4,446 | 448,860 | ×32.07 | 224 | 3 | 448,633 (99.9 %) |
+| 3 | 1,347 | 143,959 | 9,660 | 37 | 155,003 | ×115.07 | 82 | 0 | 154,921 (99.9 %) |
+| all | 391,283 | 761,518 | 601,697 | 24,556 | 1,779,054 | ×4.55 | 8,697 | 17 | 1,770,340 (99.5 %) |
+
+
+**Road-overlap fix (28 Nov 2026, `tools/geo/scripts/fix_road_overlaps.py`):** the counts above are after it. Roads whose width was guessed from their class were narrowed to the gap between buildings, added footprints still 10 % or more on a carriageway were cut back to the kerb (under half) or dropped (half or more), and the added ids renumbered. Before/after: `reports/road_overlap_before.md`, `reports/road_overlap_after.md`.
 
 ## Why footprints were not added
 

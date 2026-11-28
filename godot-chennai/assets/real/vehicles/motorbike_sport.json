@@ -1,0 +1,321 @@
+{
+ "id": "motorbike_sport",
+ "kind": "two_wheeler",
+ "source_id": "E1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 2.0,
+  "width": 0.955,
+  "height": 1.287
+ },
+ "lods": [
+  {
+   "file": "motorbike_sport.glb",
+   "triangles": 5985,
+   "bytes": 536700,
+   "textures": [
+    {
+     "name": "aluminio_normal",
+     "mime": "image/jpeg",
+     "bytes": 24560
+    },
+    {
+     "name": "aluminio_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 26518
+    },
+    {
+     "name": "aluminio_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 12018
+    },
+    {
+     "name": "aluminio_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17604
+    },
+    {
+     "name": "caucho_normal",
+     "mime": "image/jpeg",
+     "bytes": 27221
+    },
+    {
+     "name": "caucho_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 24883
+    },
+    {
+     "name": "caucho_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 34713
+    },
+    {
+     "name": "plastico_normal",
+     "mime": "image/jpeg",
+     "bytes": 28573
+    },
+    {
+     "name": "plastico_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3703
+    },
+    {
+     "name": "plastico_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1860
+    },
+    {
+     "name": "plastico_0_normal",
+     "mime": "image/jpeg",
+     "bytes": 1884
+    },
+    {
+     "name": "plastico_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15926
+    },
+    {
+     "name": "luces_normal",
+     "mime": "image/jpeg",
+     "bytes": 1859
+    },
+    {
+     "name": "luces_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1823
+    },
+    {
+     "name": "luces_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1860
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 676
+    }
+   ]
+  },
+  {
+   "file": "motorbike_sport_lod1.glb",
+   "triangles": 1292,
+   "bytes": 91744,
+   "textures": [
+    {
+     "name": "aluminio_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 10242
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 676
+    }
+   ]
+  },
+  {
+   "file": "motorbike_sport_lod2.glb",
+   "triangles": 214,
+   "bytes": 21952,
+   "textures": [
+    {
+     "name": "aluminio_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3911
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 385
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.74,
+    0.028
+   ],
+   "size": [
+    0.955,
+    1.093,
+    2.0
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "E1",
+  "name": "pulsar 135 ls",
+  "artist": "e-restrepo1114",
+  "artist_url": "https://sketchfab.com/EmanuelRestrepoVelez",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/pulsar-135-ls-36d04d99171e4d59b540c25d8650dbd5",
+  "ai_generated": false
+ },
+ "credit_line": "\"pulsar 135 ls\" by e-restrepo1114 (https://sketchfab.com/3d-models/pulsar-135-ls-36d04d99171e4d59b540c25d8650dbd5), CC Attribution, modified",
+ "replaces": "motorbike (new sports commuter)",
+ "lod_distances_m": [
+  20,
+  120,
+  300
+ ],
+ "wheels": [
+  {
+   "node": "wheel_front",
+   "centre": [
+    0.0,
+    0.311,
+    -0.66
+   ],
+   "radius": 0.311,
+   "steers": true,
+   "driven": false,
+   "islands": 570
+  },
+  {
+   "node": "wheel_rear",
+   "centre": [
+    0.0,
+    0.311,
+    0.66
+   ],
+   "radius": 0.311,
+   "steers": false,
+   "driven": true,
+   "islands": 483
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.0,
+   0.965,
+   -0.355
+  ],
+  "axis": [
+   0.0,
+   0.9063,
+   0.4226
+  ],
+  "kind": "handlebar",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.0,
+    0.798,
+    0.099
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_c",
+   "at": [
+    0.0,
+    0.708,
+    -0.952
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_c",
+   "at": [
+    0.0,
+    0.708,
+    1.008
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_c",
+   "at": [
+    0.0,
+    0.708,
+    1.008
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.643,
+   -0.972
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 1.321,
+  "track_m": null,
+  "ground_clearance_m": 0.194,
+  "materials": 7
+ },
+ "physics_proposed": {
+  "rideHeight": 0.62,
+  "wheels": [
+   {
+    "x": 0.0,
+    "y": -0.009,
+    "z": -0.66,
+    "radius": 0.311,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 0.0,
+    "y": -0.009,
+    "z": 0.66,
+    "radius": 0.311,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "glass": [
+   0.035,
+   0.045,
+   0.055
+  ]
+ },
+ "notes": "",
+ "far_lods": {
+  "how": "hand-made (tools/blender/real/vehicles_rework.py FAR): boxes fitted to the LOD0, faces as colour cells sampled from the LOD0 with merged quads, texel colours from the LOD0's own textures, simple far wheels kept as wheel nodes",
+  "lods": [
+   {
+    "lod": 1,
+    "triangles": 1292,
+    "target": 1500,
+    "kb": 89,
+    "materials": 2,
+    "material_names": [
+     "aluminio",
+     "atlas"
+    ],
+    "cell_m": 0.03
+   },
+   {
+    "lod": 2,
+    "triangles": 214,
+    "target": 300,
+    "kb": 21,
+    "materials": 2,
+    "material_names": [
+     "aluminio",
+     "atlas"
+    ],
+    "cell_m": 0.085
+   }
+  ]
+ }
+}

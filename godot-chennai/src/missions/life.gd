@@ -250,6 +250,11 @@ func sleep(now: Dictionary) -> Dictionary:
 	return _done(now, Tr.t("life.sleep", [clock_text(SLEEP_UNTIL)]), hours, 0, MAX_HEALTH)
 
 
+## WAIT for a contact's hours (G-592): `hours` pass like a sleep, with no healing or cost.
+func wait(now: Dictionary, hours: float) -> Dictionary:
+	return _done(now, Tr.t("life.wait", [clock_text(RulesMath.wrap_hour(float(now["hour"]) + hours))]), hours)
+
+
 func change_clothes() -> Dictionary:
 	var mine: Array[Dictionary] = []
 	for o in OUTFITS:

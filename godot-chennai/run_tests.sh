@@ -13,6 +13,10 @@ mkdir -p tests/out
 DATA_HOME="$(mktemp -d)"
 trap 'rm -rf "$DATA_HOME"' EXIT
 export XDG_DATA_HOME="$DATA_HOME"
+# Windows keeps user:// under %APPDATA%, not XDG_DATA_HOME: without this every local run shared one
+# folder, and a quality cap saved by one slow run ("capped at Low") failed later runs' light and
+# benchmark tests.
+export APPDATA="$DATA_HOME"
 # Import first: a fresh checkout has no .godot/, and new class_name scripts only join the
 # global class cache through an import (a few seconds when nothing changed). SKIP_IMPORT=1 skips it.
 if [ "${SKIP_IMPORT:-0}" != "1" ]; then

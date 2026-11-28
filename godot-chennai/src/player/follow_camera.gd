@@ -86,6 +86,71 @@ var _velocity: Vector3 = Vector3.ZERO
 var _chasing: Dictionary = {}
 var _probe: SphereShape3D = SphereShape3D.new()
 
+## Driving views (G-605, the owner's Marina prototype): CAMERA cycles Chase, Bonnet, Helmet
+## (two-wheelers only) and Top-down. Only while chasing a vehicle; on foot the camera is always
+## the orbit. Reversing turns the view round automatically (`rear`) and back when moving off.
+const VIEW_CHASE := &"chase"
+const VIEW_BONNET := &"bonnet"
+const VIEW_HELMET := &"helmet"
+const VIEW_TOP := &"top"
+const VIEWS: Array[StringName] = [&"chase", &"bonnet", &"helmet", &"top"]
+## Reversing faster than this (m/s) turns the view round; it turns back above REAR_OFF forwards.
+const REAR_ON := 0.8
+const REAR_OFF := 0.3
+## Top-down: height above the vehicle (m) at rest, more with speed, and the gap behind it.
+const TOP_HEIGHT := 24.0
+const TOP_SPEED_HEIGHT := 10.0
+const TOP_BACK := 6.0
+## Eye heights above the driver's hips (m): a car's bonnet view sits forward of the driver.
+const EYE_ABOVE_HIPS := 0.72
+const BONNET_FORWARD := 1.1
+const HELMET_ROLL := 0.18
+## Mouse-wheel zoom (desktop): a multiplier on the follow distance.
+const ZOOM_MIN := 0.6
+const ZOOM_MAX := 1.8
+const ZOOM_STEP := 1.12
+
+var view: StringName = VIEW_CHASE
+## The vehicle's driver hips in the chassis frame (from `VehicleType.driver`), for the eye views.
+var driver_seat: Vector3 = Vector3(0.0, 0.6, 0.0)
+var two_wheeler: bool = false
+## Looking back because the vehicle reverses (all views but top-down).
+var rear: bool = false
+var auto_rear: bool = true
+## Follow-distance multiplier (mouse wheel); 1 on phones.
+var zoom: float = 1.0
+var _view_heading: float = 0.0
+var _view_roll: float = 0.0
+
+
+## The views a vehicle offers: Helmet only on a two-wheeler.
+static func views_for(on_two_wheels: bool) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for v: StringName in VIEWS:
+		if v != VIEW_HELMET or on_two_wheels:
+			out.append(v)
+	return out
+
+
+## Sets the view (one this vehicle offers, else Chase).
+func set_view(v: StringName) -> void:
+	view = v if views_for(two_wheeler).has(v) else VIEW_CHASE
+	_primed = false
+
+
+## CAMERA: the next view this vehicle offers; returns it.
+func cycle_view() -> StringName:
+	var list := views_for(two_wheeler)
+	var i := list.find(view)
+	set_view(list[(i + 1) % list.size()])
+	return view
+
+
+## Mouse wheel: `steps` > 0 pulls the camera in, < 0 out.
+func zoom_by(steps: float) -> void:
+	zoom = clampf(zoom / pow(ZOOM_STEP, steps), ZOOM_MIN, ZOOM_MAX)
+
+
 ## Trauma lost per second; the lens offset (metres) and roll (radians) at full trauma.
 const SHAKE_DECAY := 1.6
 const SHAKE_OFFSET := 0.16
@@ -158,11 +223,18 @@ func snap() -> void:
 ## Chase a vehicle this step (call before the step's update, while driving): `velocity` m/s,
 ## `heading` the way it points (yaw), `forward_speed` along it (negative reversing).
 func chase(velocity: Vector3, heading: float, forward_speed: float, top_speed: float, dt: float) -> void:
-	_chasing = {"velocity": velocity, "top": top_speed}
-	if absf(forward_speed) <= 1.5 or _since_look < LOOK_HOLD:
+	_chasing = {"velocity": velocity, "top": top_speed, "heading": heading}
+	if forward_speed < -REAR_ON and auto_rear:
+		rear = true
+	elif forward_speed > REAR_OFF or not auto_rear:
+		rear = false
+	if (absf(forward_speed) <= 1.5 and not rear) or _since_look < LOOK_HOLD:
 		return
 	# Forwards at speed, follow the travel so a drift shows the car sliding; else the nose.
+	# Reversing: the camera swings round to look back along the way the vehicle is going.
 	var travel := atan2(-velocity.x, -velocity.z) if forward_speed > TRAVEL_TRAIL_FROM else heading
+	if rear:
+		travel = heading + PI
 	yaw += wrapf(travel - yaw, -PI, PI) * minf(1.0, dt * TRAIL_RATE)
 
 
@@ -220,7 +292,11 @@ func update(dt: float) -> void:
 	_lead += (lead - _lead) * ease
 	_pace += (pace - _pace) * ease
 	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace
-	var want := reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)
+	if not chase_now.is_empty() and view != VIEW_CHASE:
+		_view_update(dt, chase_now, snapping)
+		_shake(dt)
+		return
+	var want := (reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)) * zoom
 
 	var dir := direction()
 	var hit := _sweep(_focus, dir, want)
@@ -254,6 +330,43 @@ func update(dt: float) -> void:
 	if snapping:
 		reset_physics_interpolation()
 	_shake(dt)
+
+
+## Bonnet, Helmet and Top-down: placed from the vehicle's own frame, no orbit and no sweep (the
+## eye views sit inside or on the vehicle, the top view high above the street).
+func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
+	var heading := float(chase_now.get("heading", yaw))
+	var k := 1.0 if snapping else 1.0 - exp(-8.0 * dt)
+	var turn := wrapf(heading - _view_heading, -PI, PI)
+	_view_heading = heading if snapping else _view_heading + turn * k
+	var forward := Vector3(-sin(heading), 0.0, -cos(heading))
+	if view == VIEW_TOP:
+		var up := TOP_HEIGHT + TOP_SPEED_HEIGHT * _pace
+		distance = up
+		blocked = &"clear"
+		var smooth_fwd := Vector3(-sin(_view_heading), 0.0, -cos(_view_heading))
+		global_position = _focus - smooth_fwd * TOP_BACK + Vector3(0.0, up, 0.0)
+		look_at(_focus + smooth_fwd * 2.0, smooth_fwd)
+		camera.rotation.z = 0.0
+		if snapping:
+			reset_physics_interpolation()
+		return
+	var seat := driver_seat
+	var local := Vector3(0.0 if view == VIEW_BONNET else seat.x, seat.y + EYE_ABOVE_HIPS, seat.z - (BONNET_FORWARD if view == VIEW_BONNET else 0.0))
+	var eye := target.global_transform * local
+	distance = 0.0
+	blocked = &"clear"
+	global_position = eye
+	var look_dir := -forward if rear else forward
+	look_at(eye + look_dir * 10.0 + Vector3(0.0, -0.6, 0.0), Vector3.UP)
+	# Helmet: the view leans into the turn as a rider does.
+	var lean := 0.0
+	if view == VIEW_HELMET and dt > 0.0:
+		lean = clampf(turn, -HELMET_ROLL, HELMET_ROLL)
+	_view_roll += (lean - _view_roll) * (1.0 - exp(-6.0 * dt))
+	rotate_object_local(Vector3.FORWARD, _view_roll)
+	if snapping:
+		reset_physics_interpolation()
 
 
 ## Distance along `dir` from `from` at which the probe sphere first touches a view blocker,

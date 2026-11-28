@@ -1,0 +1,150 @@
+{
+ "id": "barrier_concrete",
+ "kind": "street_furniture",
+ "source_id": "RDF1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.636,
+  "width": 2.56,
+  "height": 0.9
+ },
+ "lods": [
+  {
+   "file": "barrier_concrete.glb",
+   "triangles": 68,
+   "bytes": 87696,
+   "textures": [
+    {
+     "name": "CementBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 30848
+    },
+    {
+     "name": "CementBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 37518
+    },
+    {
+     "name": "CementBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 13986
+    }
+   ]
+  },
+  {
+   "file": "barrier_concrete_lod1.glb",
+   "triangles": 34,
+   "bytes": 22996,
+   "textures": [
+    {
+     "name": "CementBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 6514
+    },
+    {
+     "name": "CementBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 9262
+    },
+    {
+     "name": "CementBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 3717
+    }
+   ]
+  },
+  {
+   "file": "barrier_concrete_lod2.glb",
+   "triangles": 24,
+   "bytes": 8696,
+   "textures": [
+    {
+     "name": "CementBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 1835
+    },
+    {
+     "name": "CementBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 2624
+    },
+    {
+     "name": "CementBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1283
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.45,
+    -0.0
+   ],
+   "size": [
+    2.56,
+    0.9,
+    0.636
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "RDF1",
+  "name": "Road Barrier Collection",
+  "artist": "Miguel Teixeira",
+  "artist_url": "https://sketchfab.com/miguelteixeira.11",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222",
+  "ai_generated": false
+ },
+ "credit_line": "\"Road Barrier Collection\" by Miguel Teixeira (https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "robust from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 34
+  },
+  {
+   "lod": 2,
+   "method": "collapse from prev",
+   "coverage": 0.984,
+   "stray": 0.0112,
+   "target": 17
+  }
+ ],
+ "flat_maps_dropped": [
+  "Cone.Normal",
+  "Cone.Roughness",
+  "Cone.Metallic",
+  "MetalBarrier.Normal"
+ ],
+ "notes": "Concrete road-side barrier block.",
+ "problems": [
+  "LOD2 is 24 triangles, more than half of LOD1 (17): smaller ones lost the shape"
+ ]
+}

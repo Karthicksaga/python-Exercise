@@ -18,7 +18,8 @@ signal got_up
 
 ## The switch to the low-detail body, metres (brief §7: figures at 30 m).
 const LOD_DISTANCE := 30.0
-## Speed of the walk clip's feet at speed_scale 1, m/s (a natural stroll, the cast's walk).
+## Speed of the walk clip's feet at speed_scale 1, m/s, for a person whose manifest entry gives
+## none; each of the cast has their own (`clipSpeedsMps`, G-105, G-540).
 const WALK_CLIP_SPEED := 1.3
 ## Faster than the clip's own 2.0 m/s stride for a quicker cadence (G-264).
 const RUN_CLIP_SPEED := 3.0
@@ -40,6 +41,8 @@ var player: AnimationPlayer = null
 var clip: StringName = &""
 ## Seat height of the person (the `sit` clip sits on a seat this high), metres.
 var seat_height: float = 0.45
+## The speed at which this person's planted feet do not slide in `walk` at speed_scale 1, m/s.
+var walk_clip_speed: float = WALK_CLIP_SPEED
 var _far: bool = false
 var _skip: int = 0
 var _pending: float = 0.0
@@ -53,6 +56,30 @@ var _seat_rots: Array[Quaternion] = []
 var _seat_hips: Vector3 = Vector3.ZERO
 var _seat_id: int = 0
 var _seat_version: int = -1
+## The fight's action clips on this person's skeleton (G-629): blows and hit reactions, retargeted
+## from `ActionClips` the first time the person fights (`load_actions`); until they are ready the
+## poses draw the blows and hits as before.
+var actions: Retarget.Result = null
+## The action clip playing over `clip` (&"" none) and the clip time it ends at.
+var action: StringName = &""
+var _action_end: float = 0.0
+var _actions_loading: bool = false
+## The gait clip's speed scale (`play`), put back when an action clip ends.
+var _gait_scale: float = 1.0
+var _hits: int = 0
+## The cast member's model (the scene instance under this view).
+var _model: Node3D = null
+## Fade between a gait clip and an action clip, seconds.
+const ACTION_FADE := 0.08
+## The action clips' library on the AnimationPlayer.
+const ACTIONS_LIBRARY := &"act"
+## The fight clips for each cast member, legs and hips standing as in the person's own idle
+## (G-632), shared by every view of that person.
+static var _fight_libraries: Dictionary[String, AnimationLibrary] = {}
+## The person's rig and every sole vertex, measured once per cast member by `PeoplePool` while
+## loading (null for a view made elsewhere: `load_actions` measures them then).
+var fight_rig: RigData = null
+var fight_soles: SoleSet = null
 
 
 ## A view of person `id` from its loaded scene (no file access here; the pool loads scenes).
@@ -66,6 +93,7 @@ static func make(id: String, scene: PackedScene, seat: float, sole_offset: float
 	body.rotation.y = PI
 	body.position.y = sole_offset
 	v.add_child(body)
+	v._model = body
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var lod1 := String(mi.name).ends_with("_LOD1")
@@ -90,15 +118,25 @@ func play(next: StringName, speed: float = 0.0, phase: float = 0.0) -> void:
 	if player == null:
 		return
 	if next == &"walk" or next == &"run":
-		var base := WALK_CLIP_SPEED if next == &"walk" else RUN_CLIP_SPEED
-		player.speed_scale = clampf(speed / base, 0.35, 1.8) if speed > 0.05 else 0.0
+		var base := walk_clip_speed if next == &"walk" else RUN_CLIP_SPEED
+		_gait_scale = clampf(speed / base, 0.35, 1.8) if speed > 0.05 else 0.0
+		if action != &"" and _gait_scale > 0.0:
+			# Setting off: a blow or a hit stands on the idle's legs (G-632), so the gait
+			# takes over again rather than the body gliding on planted feet.
+			clip = next
+			_end_action()
 	else:
-		player.speed_scale = 1.0
+		_gait_scale = 1.0
+	if action == &"":
+		player.speed_scale = _gait_scale
 	if next != &"sit":
 		seat = null
 	if next == clip:
 		return
 	clip = next
+	if action != &"":
+		# The action clip fades back to this one when it ends.
+		return
 	if player.has_animation(next):
 		player.play(next)
 		if phase > 0.0:
@@ -130,6 +168,8 @@ func advance(dt: float, distance: float, in_view: bool = true) -> void:
 			return
 		_skip = 0
 	player.advance(_pending)
+	if action != &"" and (player.current_animation != "%s/%s" % [ACTIONS_LIBRARY, action] or player.current_animation_position >= _action_end - 0.0001):
+		_end_action()
 	_after_clip(_pending)
 	_pending = 0.0
 
@@ -154,7 +194,7 @@ func _after_clip(dt: float) -> void:
 		else:
 			poser.restore(_seat_rots, _seat_hips)
 		return
-	if swing_enabled and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
+	if swing_enabled and action == &"" and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
 		GaitSwing.apply(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0)
 	combat_after_clip(dt)
 
@@ -170,6 +210,7 @@ func set_seat(pose: SeatPose) -> void:
 func play_fall(velocity: Vector3) -> void:
 	if poser == null:
 		return
+	_end_action()
 	if _knock == null:
 		_knock = Knockdown.new(poser)
 	_knock.fall(global_basis.orthonormalized().inverse() * velocity)
@@ -190,3 +231,132 @@ func play_getup() -> void:
 ## &"" upright, &"falling", &"down", &"rising".
 func knockdown_state() -> StringName:
 	return _knock.state if _knock != null else &""
+
+
+# ---- The fight's action clips (G-629; CombatFigure hooks) ----
+
+## Retargets the fight's clips to this person on a worker thread (once per cast member, cached);
+## the first blows and hits before they are ready are drawn by the poses. Fire and forget.
+func load_actions() -> void:
+	if actions != null or _actions_loading or player == null or poser == null or _model == null or _body_mesh == null or not is_inside_tree():
+		return
+	_actions_loading = true
+	var library: AnimationLibrary = _fight_libraries.get(person_id)
+	var result: Retarget.Result = null
+	if library == null:
+		var sk := poser.skeleton
+		if fight_rig == null or fight_soles == null:
+			fight_rig = RigData.from_skeleton(sk, _model)
+			var meshes: Array[MeshInstance3D] = [_body_mesh]
+			fight_soles = SoleSet.from_meshes(meshes, sk, fight_rig)
+		var root_node := player.get_node(player.root_node)
+		# The feet's support points (found on the worker) keep the soles down in clips that
+		# stand in place.
+		result = await ActionClips.retarget_on_supports(fight_rig, String(root_node.get_path_to(sk)), fight_soles, get_tree(), ActionClips.FIGHT)
+		if result == null or player == null:
+			_actions_loading = false
+			return
+		library = _fight_libraries.get(person_id)
+		if library == null:
+			library = _stand_on_idle(result, player.get_animation(&"idle") if player.has_animation(&"idle") else null)
+			_fight_libraries[person_id] = library
+	_actions_loading = false
+	if not player.has_animation_library(ACTIONS_LIBRARY):
+		player.add_animation_library(ACTIONS_LIBRARY, library)
+	# This person's own clips (the retarget's result is shared through ActionClips' cache).
+	var mine := Retarget.Result.new()
+	for n: StringName in library.get_animation_list():
+		mine.clips[String(n)] = library.get_animation(n)
+	actions = mine
+
+
+## The fight clips with their hips and legs replaced by `idle`'s first frame (G-632): the clips
+## stand in a wide fighting stance, which slid the feet 0.2-0.3 m out and back on every blow.
+static func _stand_on_idle(clips: Retarget.Result, idle: Animation) -> AnimationLibrary:
+	var library := AnimationLibrary.new()
+	for n: String in clips.clips:
+		var anim: Animation = clips.clips[n]
+		if idle != null and ActionClips.OVER_LEGS.has(n):
+			anim = anim.duplicate() as Animation
+			for t in range(anim.get_track_count() - 1, -1, -1):
+				if ActionClips.is_leg_bone(BoneNames.plain(anim.track_get_path(t).get_concatenated_subnames())):
+					anim.remove_track(t)
+			for t in idle.get_track_count():
+				var kind := idle.track_get_type(t)
+				var path := idle.track_get_path(t)
+				if not ActionClips.is_leg_bone(BoneNames.plain(path.get_concatenated_subnames())):
+					continue
+				if kind != Animation.TYPE_POSITION_3D and kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_SCALE_3D:
+					continue
+				var k := anim.add_track(kind)
+				anim.track_set_path(k, path)
+				if kind == Animation.TYPE_POSITION_3D:
+					anim.position_track_insert_key(k, 0.0, idle.position_track_interpolate(t, 0.0))
+				elif kind == Animation.TYPE_ROTATION_3D:
+					anim.rotation_track_insert_key(k, 0.0, idle.rotation_track_interpolate(t, 0.0))
+				else:
+					anim.scale_track_insert_key(k, 0.0, idle.scale_track_interpolate(t, 0.0))
+		library.add_animation(n, anim)
+	return library
+
+
+## True once action clip `name` can play on this person.
+func has_action(name: StringName) -> bool:
+	return actions != null and actions.clips.has(String(name))
+
+
+## Walking or running: blows and hits are posed over the gait (the clips stand still, G-632).
+func is_moving() -> bool:
+	return (clip == &"walk" or clip == &"run") and _gait_scale > 0.0
+
+
+func _play_action(name: StringName, start: float, rate: float) -> bool:
+	if not has_action(name) or (_knock != null and _knock.active()) or seat != null or is_moving():
+		return false
+	var anim := "%s/%s" % [ACTIONS_LIBRARY, name]
+	player.play(anim, ACTION_FADE)
+	player.seek(start, true)
+	player.speed_scale = maxf(0.05, rate)
+	action = name
+	_action_end = actions.clips[String(name)].length
+	return true
+
+
+## The action clip is over: back to the gait clip, at its pace.
+func _end_action() -> void:
+	if action == &"":
+		return
+	action = &""
+	player.speed_scale = _gait_scale
+	if player.has_animation(clip):
+		player.play(clip, ACTION_FADE)
+	else:
+		player.stop()
+
+
+func _start_strike_clip(kind: StringName, side: int, windup: float, _recover: float) -> bool:
+	var name := ActionClips.strike_clip(kind, side)
+	if name == &"" or actions == null:
+		load_actions()
+		_end_strike_clip()
+		return false
+	var timing := ActionClips.strike_timing(name, windup)
+	return _play_action(name, timing.x, timing.y)
+
+
+func _end_strike_clip() -> void:
+	if ActionClips.STRIKES.has(action):
+		_end_action()
+
+
+func _flinch_clip(strength: float) -> bool:
+	if is_striking():
+		return false
+	if actions == null:
+		load_actions()
+		return false
+	var name := ActionClips.hit_clip(strength, _hits)
+	if not _play_action(name, 0.0, 1.0):
+		return false
+	_hits += 1
+	return true

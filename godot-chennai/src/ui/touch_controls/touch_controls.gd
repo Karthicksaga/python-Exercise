@@ -10,7 +10,8 @@ extends CanvasLayer
 ## - a small JUMP above it. No RUN button: push the stick past 0.85 to run (`MoveState`). Only
 ##   with the "toggle run" setting on does a RUN button show.
 ## Several fingers work at once (each touch index is tracked); a mouse works too
-## (`emulate_touch_from_mouse`). Every size comes from `ControlsLayout`, so the left-handed
+## (`emulate_touch_from_mouse`); on a desktop build holding the right mouse button looks around
+## (`MouseLook`). Every size comes from `ControlsLayout`, so the left-handed
 ## layout is its exact mirror.
 ##
 ## The controls only record intent; `PlayerRig` reads them once per physics step:
@@ -37,6 +38,8 @@ var settings: ControlSettings = ControlSettings.shared():
 			_place()
 ## What the ACTION button offers; systems register sources on it.
 var action_context: ActionContext = ActionContext.new()
+## Right-button mouse look, desktop builds only (off on phones).
+var mouse_look: MouseLook = MouseLook.new()
 var _look: Vector2 = Vector2.ZERO
 var _jump: bool = false
 var _run_press: bool = false
@@ -100,9 +103,13 @@ func _ready() -> void:
 	_run_button = TouchButton.new(Tr.t("ctl.run"), ControlsLayout.RUN_SIZE)
 	Tr.bind(_run_button, "ctl.run")
 	_run_button.name = "Run"
+	_run_button.icon = UiIcons.RUN
+	_run_button.labelled = true
 	_layer.add_child(_run_button)
 	_hit_button = TouchButton.new("HIT", ControlsLayout.HIT_SIZE)
 	_hit_button.name = "Hit"
+	_hit_button.icon = UiIcons.HIT
+	_hit_button.labelled = true
 	_layer.add_child(_hit_button)
 	_fire_button = TouchButton.new("FIRE", ControlsLayout.FIRE_SIZE)
 	_fire_button.name = "Fire"
@@ -116,6 +123,7 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility)
 	settings.changed.connect(_place)
 	DeviceTracker.shared().changed.connect(_on_device)
+	mouse_look.held_changed.connect(_on_mouse_held)
 	_place()
 
 
@@ -125,6 +133,7 @@ func _exit_tree() -> void:
 	var tracker := DeviceTracker.shared()
 	if tracker.changed.is_connected(_on_device):
 		tracker.changed.disconnect(_on_device)
+	mouse_look.release()
 
 
 ## Lays every control out from `ControlsLayout` (also when the settings change).
@@ -159,6 +168,10 @@ func _on_device(device: DeviceTracker.Device) -> void:
 	_action_button.glyph = DeviceTracker.glyph(&"action", device)
 	_jump_button.glyph = DeviceTracker.glyph(&"jump", device)
 	_run_button.glyph = DeviceTracker.glyph(&"run", device)
+	# The fight's buttons name their key or pad button too (ControlActions: F / R / Q, B / RB / Y).
+	_hit_button.glyph = DeviceTracker.glyph(&"hit", device)
+	_fire_button.glyph = DeviceTracker.glyph(&"fire", device)
+	_weapon_button.glyph = DeviceTracker.glyph(&"weapon", device)
 
 
 func _process(_delta: float) -> void:
@@ -170,7 +183,11 @@ func _process(_delta: float) -> void:
 		_label = text
 		_action_button.text = text if text != "" else Tr.t("ctl.action")
 		_action_button.font_size = 16 if text.length() <= 6 else 13
-		_action_button.dim = text == ""
+		# GET IN and the like show their icon over the word; anything else the word alone.
+		_action_button.icon = action_context.icon()
+		_action_button.labelled = true
+	# Dimmed with nothing to do, or when the best thing is not possible now (BUY, too poor).
+	_action_button.dim = text == "" or not action_context.best_enabled()
 
 
 func _rest() -> Vector2:
@@ -290,9 +307,17 @@ func release_all() -> void:
 	_fire_finger = -1
 	fire_held = false
 	move = Vector2.ZERO
+	mouse_look.release()
 	if _layout.has(&"stick") and _layer != null:
 		_base = _rest()
 		_stick.show_at(_base, Vector2.ZERO, false)
+
+
+## The pointer is captured while the right button looks, and free again after.
+func _on_mouse_held(on: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 
 func _on_visibility() -> void:
@@ -303,6 +328,13 @@ func _on_visibility() -> void:
 func _input(event: InputEvent) -> void:
 	DeviceTracker.shared().observe(event)
 	if not visible:
+		return
+	if mouse_look.enabled and (event is InputEventMouseMotion or event is InputEventMouseButton):
+		var turn := mouse_look.observe(event)
+		_look += turn
+		var mb := event as InputEventMouseButton
+		if turn != Vector2.ZERO or (mb != null and mb.button_index == MOUSE_BUTTON_RIGHT):
+			get_viewport().set_input_as_handled()
 		return
 	var touch := event as InputEventScreenTouch
 	if touch != null:

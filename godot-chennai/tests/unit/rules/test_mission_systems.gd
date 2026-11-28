@@ -579,7 +579,8 @@ func test_a_version_1_save_is_migrated_and_nothing_is_lost() -> bool:
 	store.save_extras({"medals": {"morning-walk": "gold"}})
 	eq(store.write(), OK)
 	var back := SaveStore.new(SAVE).read()
-	eq(back.read_version, 2, "written as version 2")
+	# G-594: the save is version 3 now (the open-world section); a version 1 file goes straight there.
+	eq(back.read_version, 3, "written as the current version")
 	eq(back.extras()["medals"], {"morning-walk": "gold"})
 	eq(back.progress(), {"completed": ["morning-walk"], "money": 50}, "progress() is still exactly the Three.js shape")
 	eq((back.section(SaveStore.JOBS, {}) as Dictionary)["reputation"], 60)

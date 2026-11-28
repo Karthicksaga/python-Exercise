@@ -94,7 +94,7 @@ them).
 - **`TransitLayer`** (`src/app/transit_layer/`, added by `Main` after `PlayWiring`): see its class
   comment. The HUD hint (`src/ui/transit_hint/`) sits top centre between the mission column and
   the JOBS button; FAST TRAVEL is 160 × 48 px.
-- **Getting on and off (G-220).** BOARD starts a walk planned from the bus's manifest
+- **Getting on and off (G-520).** BOARD starts a walk planned from the bus's manifest
   (`BusBoarding`): to the kerb-side front door, up the step, down the aisle to the conductor
   (ticket toast), to a free seat behind them and sit down (passenger seat pose), or stand behind
   the conductor at the rush (08:00–10:30, 17:30–20:30). ALIGHT walks back the same way and down

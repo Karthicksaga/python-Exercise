@@ -45,7 +45,9 @@ func test_stage_1_on_foot_pays_50_and_survives_a_restart() -> bool:
 	assert_eq(s.runner.balance(), 50, "paid ₹50")
 	assert_true(toasts.has("Stage 1 complete"), "completion toast")
 	_step(s, MissionSession.NEXT_BRIEF_DELAY + 0.1, 0, 0)
-	assert_true(toasts.has("Stage 2: borrowed-wheels") or toasts.any(func(x: String) -> bool: return x.begins_with("Stage 2:")), "next stage's brief after the delay")
+	# G-591 (intended change): the stages are strands now; the prologue's second mission follows by
+	# itself and is announced with its strand ("Prologue 2/2: ..."), not as "Stage 2".
+	assert_true(toasts.any(func(x: String) -> bool: return x.begins_with("Prologue 2/2:")), "the prologue's next brief after the delay")
 	assert_eq(s.objective().label, "Get in the hatchback", "stage 2's first objective")
 	var again := _session()
 	assert_eq(again.runner.balance(), 50, "money restored from the save")
@@ -70,7 +72,10 @@ func test_stage_2_needs_the_car_and_a_full_stop() -> bool:
 	assert_eq(s.runner.balance(), 50, "driving through does not count")
 	_step(s, 0.1, float(park["x"]), float(park["z"]), "car", 0.5)
 	assert_eq(s.runner.balance(), 200, "a full stop pays ₹150")
-	assert_eq(s.runner.mission().id, "auto-shift", "stage 3 next")
+	# G-591 (intended change): after the prologue nothing plays by itself; Raja anna offers stage 3.
+	assert_true(s.runner.mission() == null, "no stage queued after the prologue")
+	var ids: Array = s.offers(12.0, 1).map(func(o: Dictionary) -> String: return str(o["id"]))
+	assert_eq(ids, ["auto-shift", "bike-courier", "monsoon-night", "paati-checkup", "gym-bet"], "four strands and Selva open")
 	return true
 
 
@@ -124,6 +129,8 @@ func test_a_fares_passenger_boards_and_alights() -> bool:
 	s.store.set_section(SaveStore.PROGRESS, {"completed": ["morning-walk", "borrowed-wheels"], "money": 200})
 	s.store.write()
 	s.reload()
+	# G-591: stage 3 is chosen at Raja anna now.
+	assert_true(s.start_offer("auto-shift", 12.0, 1), "START at Raja anna")
 	assert_eq(s.runner.mission().id, "auto-shift", "stage 3")
 	_step(s, 0.1, 0, 0, "auto")
 	assert_eq(s.objective().label, "Pick up the passenger", "pick-up objective")
@@ -178,4 +185,123 @@ func test_places_offer_their_activities_and_charge() -> bool:
 	assert_eq(s.do_place("gym", "activity:gym-bet", 9.0, 3)["ok"], false, "three reps lose the bet")
 	s.do_place("gym", "activity:gym-bet", 9.0, 4)
 	assert_eq(s.stories.step_number(), 1, "four reps: on to the race")
+	return true
+
+
+# --- The open world (G-591..G-596) ------------------------------------------------------------
+
+func _save_done(ids: Array, extras: Array = [], stories: Array = []) -> MissionSession:
+	var s := _session()
+	s.store.read()
+	s.store.set_section(SaveStore.PROGRESS, {"completed": ids, "money": 1000, "medals": {}, "flags": {}, "extrasDone": extras, "life": {"day": 1, "stories": stories}})
+	s.store.write()
+	s.reload()
+	return s
+
+
+## The design's example: a save on stage 12 opens Stand 4, Kitchens 2, Street 6, Truth, Seva,
+## Family and Selva; each is started at its contact, and the panel names the strand.
+func test_an_old_save_on_stage_12_offers_the_strands_at_their_contacts() -> bool:
+	var ids: Array = []
+	for m: MissionData.Mission in MissionSession.open(SAVE).content.missions.slice(0, 11):
+		ids.append(m.id)
+	var s := _save_done(ids)
+	assert_true(s.runner.mission() == null, "nothing queued")
+	var offers := s.offers(12.0, 1)
+	assert_eq(offers.map(func(o: Dictionary) -> String: return str(o["id"])), ["beach-road-brawl", "stadium-biryani", "tea-shop", "planted-chain", "monsoon-night", "paati-checkup", "gym-bet"], "what is open")
+	var tea: Dictionary = offers[2]
+	assert_eq([tea["contact"], tea["icon"], tea["index"], tea["count"]], ["durai", "D", 6, 9], "Street 6 at Durai")
+	assert_eq(str(tea["name"]), "\"Spanner\" Durai", "named")
+	var at := Vector2(float(tea["x"]), float(tea["z"]))
+	assert_eq(str(s.offer_near(at + Vector2(3, 0), 12.0, 1).get("id", "")), "tea-shop", "TALK within reach")
+	assert_true(s.offer_near(at + Vector2(12, 0), 12.0, 1).is_empty(), "not from across the road")
+	assert_true(s.start_offer("tea-shop", 12.0, 1), "START")
+	assert_eq(s.runner.mission().id, "tea-shop", "Protection money runs")
+	assert_eq(str(s.view("foot", -1.0)["title"]), "Street 6/9 · Protection money", "the panel names the strand")
+	assert_true(s.offer_near(at, 12.0, 1).is_empty(), "no TALK while on a mission")
+	assert_false(s.start_offer("stadium-biryani", 12.0, 1), "one mission at a time")
+	s.leave_stage()
+	assert_true(s.runner.mission() == null, "left: free roam again")
+	assert_eq(s.offers(12.0, 1).size(), 7, "Durai still offers it")
+	return true
+
+
+func test_a_strand_mission_counts_trust_and_announces_what_it_opens() -> bool:
+	var s := _save_done(["morning-walk", "borrowed-wheels", "auto-shift"])
+	var toasts: Array[String] = []
+	s.notice.connect(func(title: String, _d: String, _s: float) -> void: toasts.append(title))
+	assert_true(s.start_offer("parcel-run", 12.0, 1), "START Parcel run")
+	var m := s.runner.mission()
+	# Finish it as `test_every_stage_can_be_completed_by_the_runner` does: meet each objective.
+	var guard := 0
+	while s.runner.mission() != null and s.runner.mission().id == "parcel-run" and guard < 20000:
+		guard += 1
+		var o := s.runner.objective()
+		var p := MissionData.PlayerStatus.make(o.x, o.z, o.mode if o.mode != "" else "car", 0.0)
+		if o.type == "enter":
+			p.mode = o.vehicle
+		s.step(0.1, p)
+	assert_eq(s.runner.done_ids().has(m.id), true, "Parcel run done")
+	assert_eq(s.trust_of("raja"), 1, "Raja anna's trust grows with a strand mission")
+	# Raja anna's next first, then Durai's (each toast waits for the one before).
+	_step(s, MissionSession.NEXT_BRIEF_DELAY + 5.0, 0, 0)
+	assert_true(toasts.has("Raja anna has work for you"), "Stand 3 is announced")
+	assert_true(toasts.has("\"Spanner\" Durai has work for you"), "Street opened by the parcels is announced")
+	var back := _session()
+	assert_eq(back.trust_of("raja"), 1, "trust is saved")
+	return true
+
+
+func test_a_family_story_starts_at_its_contact() -> bool:
+	var s := _save_done(["morning-walk", "borrowed-wheels"])
+	var row: Dictionary = s.offers(12.0, 1).filter(func(o: Dictionary) -> bool: return o["id"] == "paati-checkup")[0]
+	assert_eq(row["kind"], MissionGraph.STORY, "a story")
+	assert_true(s.start_offer("paati-checkup", 12.0, 1), "TALK to Amma starts the story")
+	assert_true(s.stories.story() != null and s.stories.story().id == "paati-checkup", "the story runs")
+	assert_true(s.busy(), "busy while it runs")
+	return true
+
+
+## G-592: a mission with hours waits; WAIT passes the time like a sleep and counts the day.
+func test_hours_wait_and_the_day_counts() -> bool:
+	var s := _save_done(["morning-walk", "borrowed-wheels"])
+	var night: Dictionary = s.offers(12.0, 1).filter(func(o: Dictionary) -> bool: return o["id"] == "monsoon-night")[0]
+	assert_false(bool(night["in_window"]), "Monsoon Night is a night run")
+	assert_near(float(night["wait"]), 7.0, 0.001, "seven hours from noon to 19:00")
+	assert_false(s.start_offer("monsoon-night", 12.0, 1), "not at noon")
+	var out := s.wait_for("monsoon-night", 12.0)
+	assert_true(bool(out["ok"]), "WAIT")
+	assert_near(float(out["hours"]), 7.0, 0.001, "the clock moves seven hours")
+	assert_eq(s.life.day(), 1, "same day")
+	var late := s.wait_for("monsoon-night", 6.0)
+	assert_near(float(late["hours"]), 13.0, 0.001, "from 6:00 it is 13 hours")
+	assert_eq(s.life.day(), 1, "6 + 13 is still the same day")
+	var tomorrow := s.wait_for("hall-ticket", 10.0)
+	assert_true(bool(tomorrow["ok"]), "WAIT for Hall Ticket")
+	assert_eq(s.life.day(), 2, "waiting past midnight counts the day, as a sleep does")
+	assert_true(s.start_offer("monsoon-night", 19.5, 2), "at 19:30 Divya has it")
+	return true
+
+
+func test_the_phone_lists_messages_strands_and_the_checklist() -> bool:
+	var s := _save_done(["morning-walk", "borrowed-wheels", "auto-shift"])
+	assert_eq(s.phone_unread(), 5, "five contacts with work")
+	var msgs := s.phone_rows("messages")
+	assert_eq(str(msgs[0]["title"]), "Raja anna", "from Raja anna")
+	assert_eq(str(msgs[0]["detail"]), "Three parcels in Chetpet, the boy is sick.", "his own line")
+	assert_true(bool(msgs[0]["unread"]), "unread")
+	s.mark_messages_read()
+	assert_eq(s.phone_unread(), 0, "read")
+	assert_eq(_session().phone_unread(), 0, "read state is saved")
+	var missions := s.phone_rows("missions")
+	var stand: Dictionary = missions.filter(func(r: Dictionary) -> bool: return r["id"] == "strand:stand")[0]
+	assert_eq(str(stand["title"]), "The Stand 1/5", "the Stand's progress")
+	var replay: Dictionary = missions.filter(func(r: Dictionary) -> bool: return r["id"] == "auto-shift")[0]
+	assert_eq(str(replay["button"]), "REPLAY", "a finished mission can be replayed")
+	var street: Dictionary = missions.filter(func(r: Dictionary) -> bool: return r["id"] == "strand:street")[0]
+	assert_eq(str(street["detail"]), "Opens after Parcel run", "why Street is locked")
+	assert_true(s.phone_choose("missions", "auto-shift"), "REPLAY starts it")
+	assert_eq(s.runner.mission().id, "auto-shift", "Auto shift replays")
+	assert_true(s.runner.is_replay(), "as a replay")
+	assert_contains(s.phone_header("checklist"), "% done", "the checklist header")
 	return true

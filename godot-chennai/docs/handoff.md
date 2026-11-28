@@ -1485,7 +1485,7 @@ swimming, second place, Tamil review, bicycle).
 - Logic (pure, `src/culture/`): `CultureData` (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`,
   `TempleVisit`, `SwimWater` (sea and river probe), `SwimState` (limits, energy, tiring).
 - Glue (`src/app/culture_wiring/`): `CultureWiring` (added by `Main._add_culture` at the end of the Play loading step;
-  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `PropMesh` (boxes and cylinders merged into one mesh).
+  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `TemplePropMesh` (boxes and cylinders merged into one mesh).
 - UI: `src/ui/heritage_journal/heritage_journal_screen.gd` (from the pause menu's HERITAGE JOURNAL row; Back closes it
   first, `Main.go_back`), `src/ui/swim_hud/swim_hud.gd` (the energy plate).
 - Hooks added to existing code, all additive and null-safe (`peace: PeaceZones = null`): `Driving` (enter, horn),
@@ -1575,7 +1575,7 @@ Tests: `tools/geo/tests/test_transit.py`, `tests/unit/test_transit.gd`,
 **Weak.** See `docs/transit.md` §5: OSM has only 77 bus relations here; most stops have no route;
 interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
 
-### Transit, 25 Nov: getting on a bus on foot (G-220); for agent/godot-railway
+### Transit, 25 Nov: getting on a bus on foot (G-520); for agent/godot-railway
 - BOARD now walks the player in through the front door, up the step, past the seated conductor
   (ticket) to a free seat or standing place (`src/transit/bus_boarding.gd`, `TransitLayer`);
   ALIGHT walks them out to the pavement. Tests: `test_transit.gd`
@@ -1589,7 +1589,7 @@ interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
   `TransitLayer.trains`; the station hint then stops saying "no trains yet" by itself
   (`has_trains`). A station departure board can read `trains.departures(...)`. If you change the
   station or line data, keep `transit.json`'s keys or bump its `transit` version.
-**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-220); filtered tests green, last CI green.
+**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-219, G-520); filtered tests green, last CI green.
 Remaining: the final full run with TEST_TIMEOUT=3000 on the latest merge, rush-hour (standing) and 1830 boarding screenshots, approach path avoiding shelters, interior roof wedges, pre-instancing passengers (4 ms boarding frame).
 
 ### Transit merged into the integration branch (agent/godot-merge-transit), 25 Nov 2026
@@ -1766,3 +1766,317 @@ main-thread numbers with and without fusion (the full suite's
 flake, but whether fusion's larger chunks raise the step is NOT measured); a full `./run_tests.sh`
 after the merge of feat (filtered suites fusion/osm_detail/regional/boot pass; the full run
 before the merge had only that flake plus two expectations since fixed); APK size from CI.
+
+## Ground flicker from the 26 Nov recording, 27 Nov 2026
+**Done.** The strip beside the footpath flickered because mapped footways (paving) lay at the same
+height as the arterial's laterite verge; roads of different surfaces also shared a height.
+`ground_meshes.gd` now gives them separate heights (`Y_FOOTWAY`, `road_y`), with a new test
+`tests/unit/test_ground_layers.gd`. Overlap that can shimmer in nine cells round the route:
+1,681 → 28 m². Reproduced and checked on a desktop GPU (ground mesh only). All unit tests: 777,
+2 failures that were there before the change. Details: `reports/video_analysis_2026-11-27.md`.
+
+**Not done.** Not checked on a phone. The full suite did not finish on Windows within 40 minutes
+(before the change). Open issues: `../suggestions/2026-11-27-godot-video-review-open-issues.md`.
+
+
+## Street AI and grounding from the 27 Nov screenshots (G-530 to G-533), 27 Nov 2026
+**Done.** The owner's two screenshots (a floating pedestrian at the jammed start junction with a
+car across the zebra; people with their feet off a platform) were traced to their causes with
+three new measuring tools before anything was changed, then fixed and measured again. Report with
+the before-and-after tables: `reports/street_ai_grounding_2026-11-27.md`.
+- Grounding: people were placed by a footpath rule of thumb or on the flat physics plane, 4 to
+  12 cm off the drawn street. `GroundSurface` (`CityWorld.drawn_ground`) now gives the height the
+  ground is actually drawn at, from the chunk builders' own top faces and the layout's road rules;
+  walkers, crowd, the realistic NPCs and the player's figure stand on it (0.0 to 0.3 cm off,
+  against the meshes' triangles). The cast's feet were measured too and were never the problem.
+- Traffic and walkers: the start car's parking spot sat across the zebra; walkers blocked by it
+  stood on the crossing for good and held the lights; vehicles would not pass while any stopped
+  vehicle faced them, and entered junctions they could not leave; walkers of dual carriageways
+  walked on the neighbouring carriageway and through buildings. Spots slide out of junctions,
+  walkers choose a free verge and step round what blocks them, vehicles pass (never people or
+  barriers), back up when stuck nose-to-tail, do not block the box, and only people actually
+  crossing hold traffic. Five game minutes at the start: stuck vehicles 45 → 0 agent-seconds,
+  standing in a junction 1,599 → 11, on a zebra 775 → 2, jaywalking 436 → 3, walkers stuck
+  1,131 → 0, in buildings 292 → 34, run over 17 → 0 steps, placed over something 7 → 0.
+- Tools to keep using: `tests/tools/ai_audit.gd` (`--minutes=5`, `--probe=x,z` lists the roads
+  under a point), `tests/tools/ground_audit.gd` (`--out=` saves a picture with a display),
+  `tests/tools/play_shot.gd` (the real game at the start, pictures a few seconds apart),
+  `tests/tools/feet_audit.gd`. Tests: `tests/unit/test_ground_surface.gd`,
+  `tests/scene/test_street_grounding.gd`, five new cases in `tests/unit/test_ai_traffic.gd`.
+- Tests run on Windows: `test_ai_` 23/23 pass (5 new); `test_ground_surface` 2/2; `test_street_grounding` 1/1; scene files test_city_life 12/12, test_chennai_npc 2/2, test_player 13/13, test_transit_ride 1/1, test_boarding_safety 2/2, test_traffic_view_teleport 4/4, test_get_out 3/3, test_driving 14/14, test_decks_driving 3/3, test_homes_layer 2/2 pass; test_street_reactions 3/4: `test_a_walker_struck_slowly_staggers_back` fails ("the walker reacted": the car aimed at a walking pedestrian from the side passes behind them; it fails the same way on a clean checkout of HEAD, which also has 14 broken scripts the uncommitted tree fixes, so treated as pre-existing, not re-verified further). test_railway 6/6, test_crash_ejection 12/12, test_combat_play 12/12 pass (log: `tests/out/scene_regress.log`).
+
+**Not done / weak.** Nothing ran on a phone or emulator; the Mobile renderer was not used (desktop
+Compatibility renderer for the pictures). Open issues with numbers in
+`../suggestions/2026-11-27-godot-street-ai-and-grounding-open-issues.md`: walkers where both
+verges are built over, a reversing passer does not look behind, brief merge overlaps at one
+unsignalled junction, vehicles still sink 6–10 cm into carriageways (physics plane, as before),
+the full suite on Windows.
+
+## Walk pace and arms (G-540), 27 Nov 2026, uncommitted
+Done: player walk 1.4 m/s, per-person pedestrian walk rate, calmer walking arms. Checked headless
+on Windows with the walk-related test files only; not on a phone. Failing: the camera pole test
+(`test_player.gd`, fix not made), and two that also failed before this change
+(`test_a_walker_struck_slowly_staggers_back`, `test_the_temple_in_the_real_city`). The full
+suite did not finish within 1200 s on this machine.
+
+## Real-Chennai place prototypes (nine places, photo materials), 27 Nov 2026, uncommitted
+**Done.** After the house and shop block, nine places the owner asked for were built the same way
+(one 1024 px atlas of CC0 photo materials with the details painted over; flat-shaded low-poly
+geometry by script in Blender): tea kadai, coffee mess, Marina beach stalls, Koyambedu-style market
+shed, suburban bus stand, suburban railway station, Napier-inspired bow-string bridge, a municipal
+park corner and a Pallava-inspired shore shrine. Shared helpers moved to
+`tools/blender/buildings/proto_real/proto_lib.py` (cut-out alpha textures, cylinders, heaps,
+gables, swept ribs, trees); one module per place (`place_*.py`), `build_proto_places.py -- <names>`.
+Review tools: `tests/tools/proto_place_shot.gd` (any model, auto or hand framing, alpha scissor) and
+`proto_in_city_shot.gd --models=name:WxD` (now counts fusion-added buildings as occupied plots).
+Renders are in the owner's review page and `tests/out/shots/` (not committed). Triangles: 538, 2,202,
+1,536, 5,270, 2,638, 2,634, 5,788, 2,888 and 4,830 (see
+`../suggestions/2026-11-27-godot-real-places-prototypes.md`, which also says what it would take to
+put them in the game). Licence rows added for 27 more Poly Haven textures and the nine atlases.
+
+**Not done / weak.** Nothing is in the game: no landmark specs, no detail-layer rules, no LOD1, no
+phone numbers. Boards carry colour blocks, not words (TD-18). Heaps, furniture and crates are
+simple; trees are crossed panels; the review environment tints shaded upward faces blue. No tests
+were added (prototype assets only); the full suite was not run for this work.
+
+## Bridge and place name boards (G-570 to G-574), 27 Nov 2026, uncommitted
+**Done.** Named bridges and flyovers get a green board at each entry (Napier Bridge two,
+"நேப்பியர் பாலம் / Napier Bridge"; Kathipara and Anna Flyover three each); 3,388 public places
+(hospitals, schools, temples, colleges, churches, bus stands, police, libraries, mosques, post
+offices) get name plates exactly as OSM stores them, on the building's wall or on posts. Lettering
+is baked per chunk on the worker (no Label3D, one draw call more per chunk with boards). Code:
+`src/game_world/infra/bridge_boards.gd`, `road_names_ta.gd`, `src/game_engine/city/name_boards/`;
+`ChunkBuilder._add_name_boards`. Tests: `tests/unit/test_name_boards.gd` (8), one new font test in
+`test_osm_detail.gd`. Counts: `tests/tools/name_boards_audit.gd` (566 bridge boards, 219 names).
+Before/after: `city_shot.gd --no-name-boards` (Napier 77 → 79 draw calls, T. Nagar 99 → 101).
+
+**Weak or not done.** Only seen on a desktop (Compatibility renderer). Boards are unlit at night,
+have no level of detail, are not checked against trees, poles, shelters or buildings in the
+neighbouring chunk (Napier's and Kathipara's stand partly behind avenue trees). On wide roads a
+board stands about 7 m from the kerb. Long roads carried over many bridges get many boards (Outer
+Ring Road 47). Tamil is looked up by English name, so one OSM `name:ta` serves every way of that
+name. Odd data is drawn as stored ("Egmore Railway Station" tagged as a bus stand). A plate at an
+area's middle can stand inside a compound (Kapaleeshwarar's courtyard). T. Nagar's primitives rose
+2.7 % though the boards add tens of triangles; one run's worst main-thread frame was 3.28 ms against
+1.64 ms; neither is explained yet.
+
+## Places of the street: shops, markets, stalls, parks with people and buying (G-550 to G-555), 27 Nov 2026, uncommitted
+**Done.** Seven approved prototypes are in the game (`assets/places/`): 1,105 baked sites
+(`data/places/sites.json`: 532 tea kadais, 227 messes, 167 parks, 154 beach stall rows, 14 bus
+stands, 10 vegetable markets, the shore shrine), each with a name board in Tamil and English
+("Sri Lakshmi Tea Stall", "Koyambedu Vegetable Market", "Guindy Bus Stand"), every market stall
+with its own board. Their people: sellers of the right trade behind the counters, customers on
+benches and chairs (cast `sit` clip plus seat pose), eating at tables with plates, sipping tea,
+talking, carrying bags, walking the park's loop; adults only. Standing at a good shows a label
+("Tomato · ₹40 / kg") and ACTION offers BUY / EAT / DRINK: money from the purse, health back for
+food, the basket saved (`chennai-places-v1`). Code: `src/places/` (`PlaceCatalog`, `PlacePlots`,
+`PlaceShop`), `src/app/places_layer/` (`PlacesLayer`, `PlaceView`, `PlaceModels`, `PlacePoses`),
+`Main._add_places`. Data tools: `tools/places/build_kinds.py`, `tools/places/bake_sites.gd`. Strings:
+`item.*`, `unit.*`, `place.*`. Tests: `tests/unit/test_places.gd` (8: catalog, seats and floors
+measured on the models' triangles, sites apart and free, shop rules, names), `tests/scene/
+test_places_layer.gd` (2: hips on the bench and feet on the floor, adults, boards, buying tea).
+Pictures in the real game: `tests/tools/places_shot.gd` (143 to 200 draw calls at the places).
+
+**Weak or not done.** Nothing on a phone. Goods never run out, prices are fixed, nobody closes at
+night, no morning or evening rhythm. Figures have no collision (the player can walk through a
+seller). The market's Tamil name lacks the neighbourhood (the map has no Tamil suburb names here).
+Shop names are invented common names: an owner decision (G-551) relaxes TD-18 for them. The
+station and the bridge prototypes are not used here (the railway agent's stations; real decks).
+Tamil needs native review.
+
+## Stations in the prototype's look (G-560 to G-565), 27 Nov 2026, uncommitted
+**Done (desktop, Compatibility renderer).** Everything in G-560…G-565: `src/game_engine/rail/
+station_kit.gd`, `src/app/railway/bench_sitters.gd`, changes in `station_layout.gd`, `rail_line.gd`,
+`station_crowd.gd`, `station_view.gd` (rewritten), `rail_materials.gd`, `railway.gd`,
+`railway_wiring.gd`, `rail_hud.gd`, the `CityLife` tuple, 22 `rail.*` strings. Tests:
+`tests/unit/test_rail_station_kit.gd` (8), `tests/scene/test_rail_platform_people.gd` (2), the rail
+suites (69 unit tests), `test_rail_hud_layout` (5), `test_railway` (6). Pictures:
+`tests/tools/rail_shots.gd --shot=station` (it now presses play at the title).
+
+**Weak or not done.** The game clock runs 60× the railway clock, so printed arrival times drift from
+the HUD clock during a ride (owner decision: run the railway on the game clock, or slow the clock
+while riding). The booking office faces the tracks; FOB and office are not checked against OSM
+buildings or roads; the fence is not solid; walkers can brush columns and the stair foot. No
+green rows for "On platform", no station clock, tea stall, lights or bins. Up to about 19 more
+`Label3D` near a platform. Seat fitting costs about 0.1 s while loading. Tamil needs review.
+Nothing on a phone.
+
+## The Marina: rides, games, fish stalls, boats, corn, dogs and ponies (G-556 to G-558), 27 Nov 2026, uncommitted
+**Done (desktop, Compatibility renderer).** Six Marina models (`tools/blender/buildings/proto_real/
+place_marina_*.py`, `assets/places/marina_*`), researched from 86 Wikimedia Commons photos
+(reference only): giant wheel with turning wheel and level cradles, merry-go-round with bobbing
+horses, balloon shooting and kites, Loop Road fish stalls with a fish-fry counter, boats with a
+kattumaram, corn and sundal with plastic stools. 77 placed on the Marina and Loop Road
+(`bake_sites.gd` `_marina`). Rides: RIDE ₹30 / ₹20 at the ticket spot seats the player on a free
+cradle or horse for the ride's time (`PlacesLayer.start_ride`); riders of the cast on half the
+seats. Fish, fish fry, corn, murukku, kites, the balloon game for sale. Dogs and led ponies wander
+the sand (`BeachAnimals`, `SandWalk`). Tests: `test_places` (12), `test_places_layer` (2),
+`test_sand_walk` (2). Pictures: `tests/tools/places_shot.gd --kinds=marina_wheel,...` (now also
+a riding picture and dog/pony close-ups).
+
+**Weak or not done.** The dogs and ponies are **switched off** (`Main.ANIMALS_ON = false`): in the
+game the CC0 placeholders rendered white and several times too large (the armature's scale and the
+vertex colours did not carry into Godot's import), and the owner wants realistic models anyway:
+shortlist from Sketchfab with licences first, replace after approval, then turn them on. Fish trays read as
+striped shapes, horses are flat profiles, the kattumaram reads as planks from above. No ride
+for the pony yet (it is led, not rideable). The 18:47 checkpoint restore reverted the Marina-phase
+code once; it was re-applied the same day (see the conversation's record). Nothing on a phone.
+
+## Controls redesign from the Marina prototype (G-575), 27 Nov 2026, uncommitted
+**Done (desktop, Compatibility renderer, real game).** The owner approved the second pass of
+`suggestions/2026-11-27-godot-buttons-beach-prototype.html` and asked for it to be mapped into the
+game; only the controls were built (not the beach, swimming or thirst). One look for every touch
+button, `PlateStyle` (`src/ui/plate_style.gd`): dark plate, shadow, lighter top edge, raised bottom
+edge, rim; amber go (GAS, ACTION), coral stop (BRAKE, HB), white otherwise; pressed sinks and glows.
+Driving (`ControlsLayout.driving`, `DrivingControls`): tall GAS 80x140, wider BRAKE 96x96, HORN
+above GAS, the D/R `GearPill` above BRAKE (a tap asks `Driving.select_gear`, the pill shows the real
+gear back; holding BRAKE at a stop still reverses and lights R), a small HB handbrake left of BRAKE
+(a real one: `RaycastVehicle.handbrake` locks the rear wheels and loosens a drifter's tail;
+`Driving.handbrake`, key X, pad X), GET OUT keeps its labelled pill with the prototype's door icon,
+the steering ring always drawn with a knob, a plate read-out. On foot: the nine prototype icons
+(get in, talk, pick up, horn, siren, gas, brake, run, swim) plus hit and door, as line art in
+`UiIcons`; ACTION shows the icon over its word (`ActionContext.icon_for`), HIT and RUN too; ACTION
+grew 88 to 100, every other foot hit rectangle is unchanged. `UiTheme.style_glass` (PAUSE, JOBS,
+benchmark card) got the same dark fill, shadow and rim. Tests: `test_plate_style` (2),
+`test_handbrake` (2), `test_driving_controls_layout` (now 7 pieces and the cluster's relations, the
+pill, the HB hold), `test_action_context` (icons), `test_hud_glass` updated. Run 27 Nov (filtered
+suites, headless): driving_controls 6 tests / 217 assertions, controls_layout 11 / 1333, hud_glass 9 / 424,
+i18n_layout 8 / 2183, unit i18n 19 / 69045, touch_ 20 / 244, ui_layout 2 / 1693, culture_layout 6 / 453,
+rail_hud 6 / 1400, title_screen 12 / 905, reverse_on_hold 3 / 22, gamepad 7 / 46, handbrake 3 / 15,
+plate_style 2 / 142, action_context 5 / 36, all 0 failed. The full suite was not completed (other
+sessions load the machine); `test_game_vehicles::test_parked_car_board_drive_get_out_and_crash_ejection`
+fails ("parked 49.2 m from the start", parking spots, not controls) and `test_asset_budget` and
+`test_asset_licences` (Mixamo) fail in the working tree from other work. Pictures:
+`tests/tools/controls_play_shot.gd` (whole game: on foot, GET IN, driving, R and handbrake; run it
+at `--resolution 915x412` and `640x320`; about 5 minutes load).
+
+**Weak or not done.** No CAMERA button (the game has one chase camera; the prototype's four views
+are a `FollowCamera` feature). The minimap does not move beside GET OUT while driving, so the D/R
+pill sits just under its rim at 915x412. No Controls tab in settings (handbrake on/off, reverse
+mode, steering style), no wheel or arrow steering (the ring is the only scheme). The foot stick
+is not restyled (it was already the prototype's ring and knob). The press is the drawn pressed
+state, not the prototype's 0.07 s tween. Tamil for `ctl.handbrake_tip` and the D/R/HB letters needs
+native review. The handbrake changes vehicle physics (additive, off by default) and was measured
+only on the hatchback (about 4x coasting deceleration at 15 m/s), not felt on a phone. Nothing on
+a phone.
+
+## Realistic animals for review (G-576), 27 Nov 2026, uncommitted
+**Done.** The Sketchfab shortlist the owner asked for (review page published; suggestion file
+`suggestions/2026-11-27-godot-realistic-animals-shortlist.md`), then 22 approved picks built into
+`assets/animals/real/*.glb`: street dog (idle, walk, trot, run, eat, lie), dog on a mat, pet dog,
+two cats, zebu bull, white cow, buffalo, two goats, Marina pony (idle, walk, run, eat, sleep),
+crow (take-off) and perched crow, myna, hen (idle, walk, run, peck, flap) and brown hen,
+mackerel, snapper, large fish, prawn, crab, a swimming fish. Pictures in Godot by
+`tests/tools/animal_shot.gd`. Credits in `assets/LICENSES.md`. Rebuild: see G-576.
+
+**Weak or not done.** Not wired into the game (owner picks first): `BeachAnimals` still points at
+the switched-off placeholders. Street dog has no real sit (lie and stand only). Cats, goats, myna,
+crow_perched and the fish are static. Prawn is still 21.5k triangles. All 22 together are 26 MB;
+ship only the picks. No phone run.
+
+## Realistic Tamil Nadu vehicles: shortlist only, 27 Nov 2026, uncommitted
+**Done.** 48 Sketchfab candidates in slots A to R, licence and download availability checked:
+`suggestions/2026-11-27-godot-realistic-vehicles-shortlist.md`, review page
+https://claude.ai/artifact/PMc6dzgKVCqK1EtRd6sbNp.
+
+**Next.** Wait for the owner's picks. No model file is downloaded, `tools/blender/vehicles/` has no new
+scripts and the game's vehicles are unchanged. Do not use the uploads listed as rejected (game rips, NoAI).
+The root `APIKEY` file has a label before the key: pass only the 32-character key as `SKETCHFAB_TOKEN`.
+
+## Vehicle approval and "Madras 24/7" world kit, 27 Nov 2026, uncommitted
+**Done.** The owner approved the vehicle shortlist and asked for a second prototype before any build:
+192 candidates in 42 categories, `suggestions/2026-11-27-godot-madras-247-world-kit.md`, review page
+https://claude.ai/artifact/3MVZJBgkL2UR3Ty7YgbGFg.
+
+**Next.** Wait for the owner's review of the world kit, then build (suggested order starts with vehicles).
+No model file is downloaded and nothing in the game changed. Ask how to treat the doubtful-origin
+vehicle entries (O1, O2, R3), the K1/K2 artist notes and the AI-generated world-kit models.
+
+## Sketchfab picks downloaded, 27 Nov 2026, uncommitted
+**Done.** The owner allowed AI-generated models and asked for the picks to be pulled. 46 of the 54 in
+`tools/assets/sketchfab_picks.json` are in `D:/chennai-asset-cache/<id>/` (outside the
+repo, unopened zips plus `source.json`), fetched by `tools/assets/fetch_picks.py`. Nothing is unpacked,
+built or in the game; no `assets/LICENSES.md` rows yet (add them when a model enters the repo).
+
+**Left out (over 40 MB, disk space):** D1, M1 (408.9 MB), BOT1, PLT1, WAT1, SEA1, TMP1, WRK1.
+C: had about 2 GB free afterwards. Free space before unpacking and building.
+
+**Open.** K1 or K2; the doubtful vehicle entries; whether to add a desktop (Windows) target: today
+only Android presets exist, keyboard and gamepad actions exist for walking and driving, and I found no
+mouse-captured camera look.
+
+## Project copied to D:, 27 Nov 2026
+**Done.** C: was almost full, so the project was copied to `D:/python-Exercise` (11,526 files, hashes
+matched; same branch and same `git status`) and the model cache moved to `D:/chennai-asset-cache` (92
+files, hashes matched). Work from `D:/python-Exercise`. The old copy in `C:/Users/karthick/Desktop/python-Exercise`
+is untouched: don't edit it, and delete it only when the owner says so.
+
+**Careful.** The second worktree `C:/Users/karthick/Desktop/wt-godot-repairs` (uncommitted entries in it)
+still belongs to the **old** repository on C:. Don't delete the old folder until that worktree is dealt
+with. Don't run `git worktree prune` or `repair` in either copy without the owner. Put build temp files
+on D: (set `TMP`/`TEMP` to `D:/tmp-build` for Blender and export runs). Godot and Blender have not been
+run from the new location yet.
+
+## Night, navigation, buildings on roads, carjack side (28 Nov 2026), on `local/qa-fast-playtest` (uncommitted)
+Owner's screenshot review of 28 Nov (rainy night at 8th Street) and the approved proposal ("all
+recommended"; proposal and 3D previews: artifacts *Night, navigation, map and carjacking*,
+*Madras 24/7 Night Preview*, *Madras 24/7 Hijack & Reverse*; record in
+`suggestions/2026-11-28-godot-night-nav-roads-carjack.md`). Worked first in the worktree
+`D:/wt-night-nav-carjack` (branch `local/night-nav-carjack`, nothing committed there, safe to remove),
+then directly here once the Gemini QA pass finished. **Nothing is committed**; the owner commits.
+
+**Done (tested, screenshots looked at):**
+- **One navigation chip.** The centre `NavGuidance` card in `MissionHud` is gone (it repeated the turn
+  chip, showed the straight-line distance as "IN 5.9 KM", the raw router code "HEAD", and one ETA speed
+  for everything). The minimap turn strip (`Minimap.STRIP_HEIGHT` 44 -> 60) now has a third line,
+  "5.9 km left · 14 min" (`nav.left`, Tamil needs native review): distance *along the route*
+  (`NextTurn.remaining`) and minutes at the travel speed (`MissionsLayer._route_speed`: walk 1.4,
+  two-wheeler 8, bus 5.5, other vehicles 7 m/s). Tests: `unit/test_next_turn.gd`,
+  `scene/test_chennai_navigation.gd` (now asserts the card is gone). Not done: the one-time amber pulse
+  at under 60 m.
+- **Readable night ("sodium monsoon").** `Lighting.NIGHT_KEY` fill about 2.5x (hemi 0x5f76ad at 1.0,
+  exposure 1.45; dusk key raised to match), rain no longer greys the night fill away, wet roads keep
+  their brightness at night; main-road lamps sodium orange (`RoadLamps.COOL`, `StreetLights.COOL`; the
+  name stays COOL), glow pool 0.34 -> 0.5, lamp energy 0.85 -> 1.1, range 18, and **the six real lamp
+  lights now light the road and walls too** (cull mask no longer excludes the chunk layer); real lights
+  take their lamp's tint; a soft "hero" `PlayerLight` near the camera focus at night; Settings row
+  **Night brightness: Dark / Normal / Bright** (`QualitySettings.night_brightness`, saved; scales the
+  night only). Tests: `unit/test_night_look.gd`, `unit/test_road_detail.gd` (colour assertion changed
+  on purpose: sodium is now the more orange). Before/after at 22:00 in rain from the start: `play_shot.gd`
+  gained `--hour=H --rain`. **Measure on the Adreno 613**: lamps on chunk meshes cost fill rate; if
+  it hurts, gate the cull-mask change by preset. Not done: baked lamp light in chunk vertex colours,
+  generated fill lamps on unlit lanes, shop light spill.
+- **Buildings on roads.** Audit `tools/geo/scripts/road_overlap_audit.py` (reports
+  `reports/road_overlap_before.md` / `_after.md`): almost every overlap was a road whose width was
+  *guessed* from its class. Fix `tools/geo/scripts/fix_road_overlaps.py --write` (run once on
+  `world/`): 80,617 guessed roads narrowed to the gap between buildings (30th percentile of the room
+  every 4 m, 1 m footpath, floors 7/6/3.5 m by class, never wider, tagged widths untouched); added
+  footprints still 10 % or more on a road cut back to the kerb (117,261) or dropped at half or more
+  (2,000); added ids renumbered; `world/FUSION.md` counts updated with a note. Result, buildings 10 % or
+  more on a road: OSM 50,550 -> 6,752, added 224,099 -> 0. Undo: `git checkout -- godot-chennai/world`.
+  Left: the 6,752 OSM buildings (e.g. a building mapped across Anna Main Road at -1587, 5320) need an
+  OSM correction or a decision to hide them; the source extracts are not on this machine, so a full
+  fusion rebuild would undo the fix unless `fusion_multi.py` gets the same area rule.
+- **Carjack: the driver comes out on the player's side** (he was put on the far side), a little behind
+  the player, facing the car, then turns and runs away from the player. `Carjacking.last_pull_side`;
+  asserted in `scene/test_city_life.gd`.
+
+**Not done (approved; prototypes and specs in the artifacts and the suggestion file):** the hijack
+sequence (door yank, pull, throw, get in, shut the door; driver runs, fights or chases; Tamil shouts;
+delayed wanted level), the full-body street fight (combo punches, front and low kicks, clinch with knees
+and throw, block, dodge, hit reactions, knockdowns; if he knocks the player out he drives off in his
+car), reversing (no 180° flip in `FollowCamera.chase`, raised camera, driver head turn, rear-view mirror
+off on Low, LOOK button, turning steering wheel), Tamil voice barks. These need an **animation
+shortlist for the owner's approval first** (Mixamo and hand-keyed: door pull, throw, fall, get up,
+punches, kicks, clinch, knees, throw, slip, hit reactions, window bang, reversing look) and a voice
+decision (who records; any paid TTS needs an explicit yes, not a blanket approval).
+
+**Test state (full suite after all of the above):** see the bottom of this entry's commit message
+or rerun `./run_tests.sh`. Failures that were already there before this work: `test_asset_licences`
+(an asset cites Mixamo), `test_fusion::test_village_and_city_build_with_no_new_draw_calls`,
+`test_culture_game::test_the_temple_in_the_real_city`, `test_i18n::test_no_key_is_left_unused`
+(works.sign.*), `test_game_vehicles::test_parked_car_board_drive_get_out_and_crash_ejection`
+(parked 49.2 m from the start), and the tools/geo test `test_no_dataset_without_its_credit_line`
+(looks for the English credit text in `title_menu.gd`, which moved to the i18n CSVs). On this Windows
+machine `pyproj` is blocked by Application Control (tools/geo `test_fusion.py` cannot import) and
+the geo tests need `PYTHONUTF8=1`.

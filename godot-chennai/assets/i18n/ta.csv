@@ -1,12 +1,16 @@
 key,text,status
+about.buildings,OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}.,needs native review
 about.fonts,"எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1).",needs native review
-about.intro,உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம்.,needs native review
+about.intro,மெட்ராஸ் 24/7: உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம்.,needs native review
 about.map,"வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான்.",needs native review
 about.map_date,(வரைபடத் தரவு {0}),needs native review
 about.tamil_review,இந்த ஆட்டத்தில் உள்ள தமிழ் எழுத்துக்களைத் தமிழ் தெரிந்தவர்கள் இன்னும் சரிபார்த்துக் கொண்டிருக்கிறார்கள்; சில வரிகள் இயல்பாக இல்லாமல் இருக்கலாம்.,needs native review
 act.board_train,ரயிலில் ஏறு,needs native review
 act.get_in,ஏறு,needs native review
 act.take_over,வண்டியைப் பிடி,needs native review
+brand.clock,24/7,needs native review
+brand.name,மெட்ராஸ்,needs native review
+brand.tagline,"சென்னை, இரவும் பகலும்",needs native review
 cab.doors_green,கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம்.,needs native review
 cab.doors_wait,கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள்.,needs native review
 cab.end_map,வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}.,needs native review
@@ -30,7 +34,12 @@ ctl.action,செயல்,needs native review
 ctl.brake,பிரேக்,needs native review
 ctl.exit,இறங்கு,needs native review
 ctl.exit_tip,இறங்கு,needs native review
+ctl.get_out,இறங்கு,needs native review
 ctl.gas,வேகம்,needs native review
+ctl.gear_d,D,needs native review
+ctl.gear_r,R,needs native review
+ctl.handbrake,HB,needs native review
+ctl.handbrake_tip,கை பிரேக்,needs native review
 ctl.hold_reverse,பின்னால் செல்ல பிடியுங்கள்,needs native review
 ctl.horn,ஹாரன்,needs native review
 ctl.jump,குதி,needs native review
@@ -237,6 +246,44 @@ hud.replay,(மீண்டும் விளையாடியது),needs na
 hud.stages,நிலைகள் {0}/{1},needs native review
 hud.take,ஏற்றுக்கொள்,needs native review
 hud.world_text,{0} சாலைகள் · {1} பகுதிகள்,needs native review
+item.bajji,பஜ்ஜி,needs native review
+item.balloon_game,பலூன் சுடுதல்,needs native review
+item.banana,வாழைப்பழம்,needs native review
+item.biscuit,பிஸ்கட்,needs native review
+item.brinjal,கத்தரிக்காய்,needs native review
+item.bun,பன்,needs native review
+item.cabbage,முட்டைக்கோஸ்,needs native review
+item.coconut,தேங்காய்,needs native review
+item.coffee,காபி,needs native review
+item.corn,சுட்ட சோளம்,needs native review
+item.crab,நண்டு,needs native review
+item.dosa,தோசை,needs native review
+item.filter_coffee,ஃபில்டர் காபி,needs native review
+item.fish_fry,மீன் வறுவல்,needs native review
+item.greens,கீரை,needs native review
+item.idli,இட்லி,needs native review
+item.jasmine,மல்லிகை,needs native review
+item.juice,ஜூஸ்,needs native review
+item.kite,பட்டம்,needs native review
+item.lemon,எலுமிச்சை,needs native review
+item.marigold,செண்டுமல்லி,needs native review
+item.meals,சாப்பாடு,needs native review
+item.murukku,முறுக்கு,needs native review
+item.onion,வெங்காயம்,needs native review
+item.peanut,வேர்க்கடலை,needs native review
+item.pomfret,வவ்வால் மீன்,needs native review
+item.pongal,பொங்கல்,needs native review
+item.potato,உருளைக்கிழங்கு,needs native review
+item.prawn,இறால்,needs native review
+item.raw_mango,மாங்காய்,needs native review
+item.rose,ரோஜா,needs native review
+item.sardine,மத்தி,needs native review
+item.seer_fish,வஞ்சிரம்,needs native review
+item.sundal,சுண்டல்,needs native review
+item.tea,டீ,needs native review
+item.tender_coconut,இளநீர்,needs native review
+item.tomato,தக்காளி,needs native review
+item.vadai,வடை,needs native review
 job.avoid_kept,{0}-ஐத் தவிர்த்தீர்கள்: +{1}%,needs native review
 job.avoid_stuck,{0}-இல் {1} வினாடி சிக்கினீர்கள்: -{2}%,needs native review
 job.needs_rep,நற்பெயர் {0} தேவை,needs native review
@@ -318,13 +365,19 @@ life.ticket_costs,டிக்கெட் ₹{0}. உங்களிடம் �
 life.treat_ambulance,"நீங்கள் ஆம்புலன்ஸில் வந்ததால் இலவசமாகச் சிகிச்சை அளிக்கிறார்கள். ஒரு கட்டு, ஒரு டெட்டனஸ் ஊசி, ஹெல்மெட் பற்றி ஒரு அறிவுரை.",needs native review
 life.treat_costs,சிகிச்சைக்கு ₹{0} ஆகும்; உங்களிடம் ₹{1} இருக்கிறது. காத்திருக்க முடிந்தால் இலவசக் கவுண்ட்டர் எப்போதும் திறந்திருக்கும்.,needs native review
 life.treat_paid,"₹{0}-க்குக் கட்டுப்போட்டுச் சரிசெய்தார்கள். மருத்துவர் மருந்துச் சீட்டில் ""ஓய்வு"" என்று பெரிய எழுத்தில் எழுதுகிறார்.",needs native review
+life.wait,{0} வரை காத்திருக்கிறீர்கள்.,needs native review
 life.wait_lobby,{0} காட்சிக்காக லாபியில் காத்திருக்கிறீர்கள்.,needs native review
 life.walk_in,{0} காட்சி தொடங்கும் நேரத்திலேயே உள்ளே நுழைகிறீர்கள்.,needs native review
-loading.brand,திறந்த உலகம்,needs native review
 loading.close,மூடு,needs native review
 loading.dots,{0}…,needs native review
 loading.fail,ஏற்ற முடியவில்லை,needs native review
 loading.fail_step,முடிக்க முடியவில்லை: {0},needs native review
+loading.film.0,பொன்மாலைப் பொழுதில் மெரினா,needs native review
+loading.film.1,மதியப் போக்குவரத்தில் ஒரு ஆட்டோ,needs native review
+loading.film.2,பருவமழை வரும்போது,needs native review
+loading.film.3,அந்தி வேளையில் ஒரு கோபுரம்,needs native review
+loading.film.4,"சென்னை சென்ட்ரல், இரவு ரயில்கள்",needs native review
+loading.film.5,இரவில் கோயில் குளம்,needs native review
 loading.retry,மீண்டும் முயற்சி,needs native review
 loading.slow,இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம்.,needs native review
 loading.slow_default,ஏற்றுகிறது,needs native review
@@ -341,6 +394,8 @@ loading.tip.4,உலகின் மிக நீளமான நகரக் �
 map.close,மூடு,needs native review
 map.credit_estimated,"{0}, உயரங்களும் அகலங்களும் மதிப்பீடு",needs native review
 map.drawing,வரைபடத்தை வரைகிறது...,needs native review
+map.kind.character,நபர்,needs native review
+map.kind.contact,வேலை,needs native review
 map.kind.dropoff,இறக்கும் இடம்,needs native review
 map.kind.fight,சண்டை,needs native review
 map.kind.mission,பணி,needs native review
@@ -352,8 +407,7 @@ map.me,நான்,needs native review
 map.north,வ,needs native review
 map.title,வரைபடம்,needs native review
 menu.pause.journal,பாரம்பரியக் குறிப்பேடு,needs native review
-menu.pause.map,வரைபடம்,needs native review
-menu.pause.quit,தலைப்புத் திரைக்குச் செல்,needs native review
+menu.pause.phone,ஃபோன்,needs native review
 menu.pause.resume,தொடர்,needs native review
 menu.pause.tip,இடைநிறுத்து,needs native review
 menu.pause.title,இடைநிறுத்தம்,needs native review
@@ -414,6 +468,7 @@ msn.owned,வாங்கியது,needs native review
 msn.panel_mission,பணி · {0},needs native review
 msn.panel_replay,மீண்டும் · {0},needs native review
 msn.panel_stage,நிலை {0} · {1},needs native review
+msn.panel_strand,{0} {1}/{2} · {3},needs native review
 msn.passed_detail,இடம் காலியாக இருந்தது: இது நற்பெயரைக் குறைக்கும்,needs native review
 msn.passed_waiting,காத்திருந்தவரைத் தாண்டிவிட்டீர்கள்,needs native review
 msn.passenger_in,பயணி ஏறினார்,needs native review
@@ -448,23 +503,52 @@ msn.waving,யாரோ சாலை ஓரத்தில் கை காட�
 msn.wearing,அணிந்திருப்பது: {0},needs native review
 msn.workout,உடற்பயிற்சி: {0} முறை,needs native review
 msn.workout_detail,ஒரு நாள் அனுமதி ₹{0} · உடல் தகுதி {1}/{2},needs native review
+ow.not_now,இப்போது வேண்டாம்,needs native review
+ow.open_detail,வேலை தருபவர்கள் வரைபடத்தில் எழுத்துகளாக உள்ளனர். எந்த வரிசையிலும் சென்று பேசுங்கள்.,needs native review
+ow.pay,கூலி ₹{0},needs native review
+ow.role.character,நகரத்தில் ஒருவர்,needs native review
+ow.role.durai,மெக்கானிக்,needs native review
+ow.role.padma,கர்நாடக இசைப் பாடகி,needs native review
+ow.role.selvi,சமையல் ஒப்பந்தக்காரர்,needs native review
+ow.skip,இந்தப் பகுதியைத் தவிர்,needs native review
+ow.strand.family,வீடு,needs native review
+ow.strand.prologue,முன்னுரை,needs native review
+ow.strand.seva,சேவை,needs native review
+ow.strand.street,தெரு,needs native review
+ow.strand_pos,{0} {1}/{2},needs native review
+ow.talk,பேசு,needs native review
+ow.trust,நம்பிக்கை {0},needs native review
+ow.wait_note,{0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும்.,needs native review
 quality.explain.high,"முழுத் தெளிவுத்திறன், நீண்ட நிழல்கள், முழுப் போக்குவரத்து",needs native review
 quality.explain.low,"65% தெளிவுத்திறன், தட்டை ஒளி, குறைந்த போக்குவரத்து",needs native review
 quality.explain.medium,"80% தெளிவுத்திறன், குட்டையான நிழல்கள், குறைவான மக்கள்",needs native review
 quality.high,உயர்வு,needs native review
 quality.low,குறைவு,needs native review
 quality.medium,நடுத்தரம்,needs native review
+rail.announce,நடைமேடை {0}: {1} செல்லும் ரயில் வந்துகொண்டிருக்கிறது.,needs native review
 rail.aspect.green,பச்சை,needs native review
 rail.aspect.red,சிவப்பு,needs native review
 rail.aspect.yellow,மஞ்சள்,needs native review
 rail.at,{0}-இல்,needs native review
+rail.board.arrives,{0} · {1} நிமி,needs native review
+rail.board.arrives_at,{0} {1} · {2} நிமி,needs native review
+rail.board.booking_office,பயணச்சீட்டு அலுவலகம்,needs native review
+rail.board.col_arrives,சேரும் நேரம்,needs native review
+rail.board.col_due,வருகை,needs native review
+rail.board.col_pf,நடை,needs native review
+rail.board.col_to,செல்லுமிடம்,needs native review
+rail.board.header,{0}   {1}   {2},needs native review
+rail.board.pf,நடைமேடை {0},needs native review
+rail.board.platforms.one,1 நடைமேடை,needs native review
+rail.board.platforms.other,{n} நடைமேடைகள்,needs native review
 rail.board_toast,{0} செல்லும் ரயில் · டிக்கெட் ₹{1} · அடுத்தது: {2},needs native review
 rail.cab_title,{0} · {1} நோக்கி,needs native review
 rail.cant_board,ஏற முடியாது: {0},needs native review
 rail.continues,இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது.,needs native review
-rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள்.,needs native review
+rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள்.,needs native review
 rail.end_of_line,கடைசி நிறுத்தம்,needs native review
 rail.every,{0} · ஒவ்வொரு {1} நிமிடத்துக்கும்,needs native review
+rail.hud.arrives,{0} {1} ({2} நிமி),needs native review
 rail.hud.close,மூடு,needs native review
 rail.hud.doors_closed,கதவுகள் மூடியுள்ளன,needs native review
 rail.hud.doors_open,கதவுகள் திறந்துள்ளன,needs native review
@@ -472,16 +556,25 @@ rail.hud.drive,ஓட்டு,needs native review
 rail.hud.emg,அவசரம்,needs native review
 rail.hud.horn,ஹாரன்,needs native review
 rail.hud.leave_cab,கேபினை விடு,needs native review
+rail.hud.platforms.one,1 நடைமேடை,needs native review
+rail.hud.platforms.other,{n} நடைமேடைகள்,needs native review
+rail.hud.ride_leaves,{0} வினாடியில் புறப்படும் · {1},needs native review
+rail.hud.ride_leaves_end,{0} வினாடியில் புறப்படும்,needs native review
+rail.hud.ride_next,{0}: {1} · {2},needs native review
+rail.hud.ride_next_end,{0}: {1} · {2}-க்கு சேரும்,needs native review
 rail.hud.score,மதிப்பெண் {0},needs native review
 rail.hud.signal,சிக்னல் {0} · வரம்பு {1},needs native review
 rail.hud.sit,உட்கார்,needs native review
 rail.hud.stand,எழு,needs native review
+rail.hud.station_facts,{0} · நடைமேடை {1}: {2} · {3},needs native review
+rail.hud.station_facts_end,{0} · நடைமேடை {1}: {2},needs native review
 rail.hud.step_off,இறங்கு,needs native review
 rail.hud.timetable,நேரப்பட்டியல்,needs native review
 rail.hud.view,பார்வை,needs native review
 rail.leave_cab_hint,"கேபினிலிருந்து இறங்க, நடைமேடையில் நிறுத்திக் கதவுகளைத் திறங்கள்.",needs native review
 rail.lines_note,"பாதைகள் (இடைவெளிகள் மதிப்பீடு, உண்மையான நேரப்பட்டியல் அல்ல):",needs native review
 rail.next,அடுத்தது: {0},needs native review
+rail.next_station,அடுத்த நிலையம்: {0} ({1}),needs native review
 rail.next_train,"அடுத்த ரயில்: {0}, {1}",needs native review
 rail.no_trains,ரயில் இல்லை,needs native review
 rail.reason.beyond,இந்த ரயிலின் அடுத்த நிறுத்தம் வரைபடத்துக்கு அப்பால் ({0} பக்கம்).,needs native review
@@ -538,7 +631,6 @@ title.back,பின் செல்,needs native review
 title.continue_line,{0} · ₹{1} · {3} நிலைகளில் {2} முடிந்தது,needs native review
 title.credit_prefix,வரைபடத் தரவு,needs native review
 title.free_roam,சுதந்திரமாகச் சுற்றலாம்,needs native review
-title.name.open_world,திறந்த உலகம்,needs native review
 title.row.about,பற்றி,needs native review
 title.row.continue,தொடர்,needs native review
 title.row.controls,கட்டுப்பாடுகள்,needs native review
@@ -852,3 +944,214 @@ c.missions.the-bandh.objectives.4.label,"பின்வாசல் 3, கட�
 c.missions.the-bandh.objectives.4.hazards.0.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.2.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+ow.contact.amma,"அம்மா, பாட்டி",needs native review
+ow.contact.divya,திவ்யா,needs native review
+ow.contact.durai,"""ஸ்பானர்"" துரை",needs native review
+ow.contact.nirmala,நிர்மலா,needs native review
+ow.contact.padma,பத்மா ராகவன்,needs native review
+ow.contact.raja,ராஜா அண்ணா,needs native review
+ow.contact.selva,செல்வா,needs native review
+ow.contact.selvi,செல்வி அக்கா,needs native review
+ow.hours,{0} முதல் {1} வரை,needs native review
+ow.leave,பணியை விடு,needs native review
+ow.left_detail,அவர் இன்னும் அதை உங்களுக்காக வைத்திருக்கிறார்.,needs native review
+ow.left_title,பணி விடப்பட்டது,needs native review
+ow.msg.auto-shift,பெரம்பூரில் ஒரு சவாரி. ஸ்டாண்டுக்கு வா.,needs native review
+ow.msg.bike-courier,சாப்பாட்டுப் பெட்டிகள் காத்திருக்கின்றன. பைக்கைக் கொண்டு வா.,needs native review
+ow.msg.default,உங்களுக்கு வேலை இருக்கிறது: {0}. வாருங்கள்.,needs native review
+ow.msg.monsoon-night,மழை வருகிறது. இன்றிரவு ஓட்டுநர் தேவை.,needs native review
+ow.msg.mumbai-mail,கல்யாணத்தில் நீங்கள் ஓட்டினீர்கள். நான் ஒரு ரயிலைப் பிடிக்க வேண்டும்.,needs native review
+ow.msg.parcel-run,"சேத்துப்பட்டில் மூன்று பார்சல்கள், பையனுக்கு உடம்பு சரியில்லை.",needs native review
+ow.msg.park-trouble,"உன் ஆட்டோ சரியாகிவிட்டது. பட்டறைக்கு வா, பூங்காவில் பிரச்சினை.",needs native review
+ow.msg.planted-chain,யாரோ உங்களை சிக்கலில் மாட்ட நினைக்கிறார்கள். ஆயிரம் விளக்கில் சந்தியுங்கள்.,needs native review
+ow.new_offer,{0} உங்களுக்கு வேலை வைத்திருக்கிறார்,needs native review
+ow.new_offer_detail,{0} · {1}. வரைபடத்தில் பாருங்கள்.,needs native review
+ow.notice_strand,{0} {1}/{2}: {3},needs native review
+ow.open_title,நகரம் திறந்துவிட்டது,needs native review
+ow.role.amma,குடும்பம்,needs native review
+ow.role.divya,செவிலியர்,needs native review
+ow.role.nirmala,குற்றச் செய்தியாளர்,needs native review
+ow.role.raja,ஆட்டோ ஸ்டாண்ட் தலைவர்,needs native review
+ow.season_note,இதற்கு {0}க்கு வேறு பருவம் வேண்டும். ஆண்டின் பிற்பகுதியில் வாருங்கள்.,needs native review
+ow.start,தொடங்கு,needs native review
+ow.strand.kitchens,கல்யாண சாப்பாடு,needs native review
+ow.strand.sabha,சபா,needs native review
+ow.strand.stand,ஸ்டாண்ட்,needs native review
+ow.strand.truth,உண்மை,needs native review
+ow.street_note,இந்தக் கதையில் சண்டைகள் உண்டு. இதை விட்டுவிடலாம்: மற்ற நகரத்துக்கு இது தேவையில்லை.,needs native review
+ow.talk_to,பேசு · {0},needs native review
+ow.wait,காத்திரு,needs native review
+ow.waited,நேரம் கடக்கிறது,needs native review
+phone.busy,முதலில் இப்போதையதை முடியுங்கள்,needs native review
+phone.checklist,பட்டியல்,needs native review
+phone.checklist_header,மெட்ராஸ் 24/7: {0} % முடிந்தது,needs native review
+phone.empty,இன்னும் எதுவும் இல்லை.,needs native review
+phone.locked,{0} முடிந்ததும் திறக்கும்,needs native review
+phone.messages,செய்திகள்,needs native review
+phone.missions,பணிகள்,needs native review
+phone.missions_header,ஒவ்வொரு கதைக்கும் அதன் வரிசை; எந்தக் கதையையும் எப்போதும் விளையாடலாம்.,needs native review
+phone.next,"அடுத்து: {0}, {1} இடமிருந்து",needs native review
+phone.next_auto,அடுத்து: {0},needs native review
+phone.open,ஃபோன்,needs native review
+phone.part.characters,சென்னை மனிதர்கள்,needs native review
+phone.part.collectibles,பாரம்பரியமும் சேகரிப்புகளும்,needs native review
+phone.part.property,தொழில்களும் வீடுகளும்,needs native review
+phone.part.strands,கதைகள்,needs native review
+phone.part.trials,நேரப் போட்டிகள்,needs native review
+phone.part.work,வேலை நிலைகள்,needs native review
+phone.part_count,{1}இல் {0} முடிந்தது,needs native review
+phone.part_later,பின்னர் வரும்,needs native review
+phone.percent_of,{1} %இல் {0} %,needs native review
+phone.replay,மீண்டும்,needs native review
+phone.strand_done,முடிந்தது.,needs native review
+place.act.buy,வாங்கு ₹{0},needs native review
+place.act.drink,குடி ₹{0},needs native review
+place.act.eat,சாப்பிடு ₹{0},needs native review
+place.act.play,விளையாடு ₹{0},needs native review
+place.act.ride,சவாரி ₹{0},needs native review
+place.kind.beach_stalls,கடற்கரைக் கடைகள்,needs native review
+place.kind.bus_stand,பேருந்து நிலையம்,needs native review
+place.kind.coffee_mess,மெஸ்,needs native review
+place.kind.marina_boats,மீன்பிடி படகுகள்,needs native review
+place.kind.marina_carousel,குதிரை ராட்டினம்,needs native review
+place.kind.marina_corn,"சோளம், சுண்டல்",needs native review
+place.kind.marina_fish_stalls,மீன் கடைகள்,needs native review
+place.kind.marina_games,பலூன் சுடுதல்,needs native review
+place.kind.marina_wheel,ராட்டினம்,needs native review
+place.kind.market_shed,காய்கறி மார்க்கெட்,needs native review
+place.kind.park,பூங்கா,needs native review
+place.kind.shore_shrine,கடற்கரைக் கோயில்,needs native review
+place.kind.tea_kadai,டீ கடை,needs native review
+place.price,₹{0} / {1},needs native review
+place.toast.ate,சாப்பிட்டது: {0},needs native review
+place.toast.basket,கூடையில்: {0} {1} · {2},needs native review
+place.toast.bought,வாங்கியது: {0},needs native review
+place.toast.drank,குடித்தது: {0},needs native review
+place.toast.full,கூடை நிறைந்துவிட்டது,needs native review
+place.toast.health,+{0} உடல்நலம்,needs native review
+place.toast.played,"ஆறு சுடல், நான்கு பலூன்கள்: {0}",needs native review
+place.toast.poor,பணம் போதாது: ₹{0},needs native review
+place.toast.ride,சவாரி மகிழுங்கள்: {0},needs native review
+place.toast.ride_full,இடம் இல்லை: அடுத்த சுற்றுக்குக் காத்திருங்கள்,needs native review
+unit.bunch,கட்டு,needs native review
+unit.cup,கப்,needs native review
+unit.glass,கிளாஸ்,needs native review
+unit.kg,கிலோ,needs native review
+unit.piece,ஒன்று,needs native review
+unit.plate,பிளேட்,needs native review
+unit.round,சுற்று,needs native review
+unit.string,முழம்,needs native review
+ctl.camera,கேமரா,needs native review
+ctl.camera_tip,கேமரா பார்வையை மாற்று (C),needs native review
+ctl.steer_left,இடது,needs native review
+ctl.steer_right,வலது,needs native review
+ctl.view.chase,பின்தொடர் கேமரா,needs native review
+ctl.view.bonnet,பானட் கேமரா,needs native review
+ctl.view.helmet,ஹெல்மெட் கேமரா,needs native review
+ctl.view.top,மேலிருந்து பார்க்கும் கேமரா,needs native review
+menu.pause.city_map,நகர வரைபடம்,needs native review
+menu.pause.settings,அமைப்புகள்,needs native review
+menu.pause.title_screen,தொடக்கத் திரை,needs native review
+menu.settings.title,அமைப்புகள்,needs native review
+menu.settings.tab_game,விளையாட்டு,needs native review
+menu.settings.tab_graphics,கிராஃபிக்ஸ்,needs native review
+menu.settings.tab_controls,கட்டுப்பாடுகள்,needs native review
+menu.settings.back,பின்செல்,needs native review
+set.steering,திசைமாற்றி: {0},needs native review
+set.steering.ring,வளையம்,needs native review
+set.steering.wheel,சக்கரம்,needs native review
+set.steering.arrows,அம்புகள்,needs native review
+set.handbrake_button,கைப்பிரேக் பொத்தான்: {0},needs native review
+set.reverse,பின்னோக்கி: {0},needs native review
+set.reverse.both,"பிரேக் பிடி, D/R",needs native review
+set.reverse.pill,D/R மட்டும்,needs native review
+set.reverse.hold,பிரேக் பிடி மட்டும்,needs native review
+set.steer_sensitivity,திசைமாற்ற உணர்திறன்: {0},needs native review
+set.sens.low,குறைவு,needs native review
+set.sens.medium,நடுத்தரம்,needs native review
+set.sens.high,அதிகம்,needs native review
+map.search,"தெரு, நிலையம், இடம் தேடு",needs native review
+map.layer.roads,சாலைகள்,needs native review
+map.layer.rail,"ரயில், மெட்ரோ",needs native review
+map.layer.jobs,வேலைகள்,needs native review
+map.layer.places,இடங்கள்,needs native review
+map.layer.homes,விற்பனைக்கு வீடுகள்,needs native review
+map.layer.jams,நெரிசல்,needs native review
+map.kind.home,விற்பனைக்கு வீடு,needs native review
+map.kind.jam,போக்குவரத்து நெரிசல்,needs native review
+map.set_route,வழி அமை,needs native review
+map.route,வழி,needs native review
+map.north_up,வடக்கு மேலே,needs native review
+map.heading_up,செல்லும் திசை மேலே,needs native review
+nav.arrive,சேருமிடம்,needs native review
+nav.left,{0} மீதம் · {1} நிமி,needs native review
+bjob.fail.skips,{0} நிறுத்தங்களைத் தவறவிட்டீர்கள்: வழித்தடம் முடியவில்லை,needs native review
+bjob.hud.bay_rule,"நிறுத்தம்: முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம் நிறுத்துங்கள்",needs native review
+bjob.hud.boarding,ஏறுபவர் {0} · இறங்குபவர் {1} · {2} வி,needs native review
+bjob.hud.close_doors,எல்லோரும் ஏறிவிட்டனர்: கதவுகளை மூடிப் புறப்படுங்கள்,needs native review
+bjob.hud.done,வழித்தடம் முடிந்தது: {1}-இல் {0} புள்ளிகள்,needs native review
+bjob.hud.doors_rule,நின்றபின் மட்டுமே கதவுகள்,needs native review
+bjob.hud.early,நேர அட்டவணை: {0} முன்னதாக (காத்திருங்கள்),needs native review
+bjob.hud.late,நேர அட்டவணை: {0} தாமதம்,needs native review
+bjob.hud.score,புள்ளி {0} · கட்டணம் ₹{1} · உள்ளே {2} · தவறியவை {4}-இல் {3},needs native review
+bjob.hud.slow_rule,அடுத்த நிறுத்தம்: {1} மீ-க்குள் {0} கி.மீ/ம வேகத்துக்குக் குறையுங்கள்,needs native review
+bjob.hud.stop,நிறுத்தம் {0}/{1} {2} · {3} மீ,needs native review
+bjob.hud.unnamed,பேருந்து நிறுத்தம்,needs native review
+bjob.note.bay_far,முன் கதவு கம்பத்திலிருந்து {0} மீ,needs native review
+bjob.note.bay_good,நிறுத்தத்தில் சரியாக ({0} மீ),needs native review
+bjob.note.doors_moving,ஓடும்போது கதவு திறக்கப்பட்டது,needs native review
+bjob.note.dwell_done,எல்லோரும் ஏறி இறங்கினர்,needs native review
+bjob.note.early,{0} வி முன்னதாக,needs native review
+bjob.note.fast_stop,நிறுத்தம் அருகே {0} கி.மீ/ம-க்கு மேல்,needs native review
+bjob.note.fast_zone,அமைதி மண்டலத்தில் {0} கி.மீ/ம-க்கு மேல்,needs native review
+bjob.note.hit_person,ஒருவர் மீது மோதல்,needs native review
+bjob.note.hit_vehicle,விபத்து,needs native review
+bjob.note.late,{0} வி தாமதம்,needs native review
+bjob.note.left_behind,"கதவு முன்பே மூடியது, {0} பேர் நிறுத்தத்தில்",needs native review
+bjob.note.moving_open,கதவு திறந்தபடி புறப்பட்டது,needs native review
+bjob.note.on_time,சரியான நேரம்,needs native review
+bjob.note.points,{0}{1} {2},needs native review
+bjob.note.skipped,{0} தவறவிடப்பட்டது,needs native review
+bjob.note.wrong_side,கம்பம் தவறான பக்கம்,needs native review
+tjob.act.bus,பேருந்து வேலை,needs native review
+tjob.act.train,ரயில் வேலை,needs native review
+tjob.done_body,{1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது,needs native review
+tjob.done_title,{0}: முடிந்தது,needs native review
+tjob.doors,கதவைத் திற,needs native review
+tjob.doors_close,கதவை மூடு,needs native review
+tjob.doors_stop_first,கதவைத் திறக்கும் முன் பேருந்தை நிறுத்துங்கள்,needs native review
+tjob.fail.left_bus,பேருந்தை விட்டுச் சென்றீர்கள்,needs native review
+tjob.fail.left_cab,கடைசி நிலையத்துக்கு முன் ஓட்டுநர் அறையை விட்டீர்கள்,needs native review
+tjob.fail.passed,ரயில் {0}-ஐத் தாண்டிச் சென்றது,needs native review
+tjob.failed_title,வேலை தோல்வி,needs native review
+tjob.go_bus,{0}-க்கு முன் காத்திருக்கும் பேருந்தில் ஏறுங்கள்,needs native review
+tjob.go_train,{0} நடைமேடைக்குச் சென்று அடுத்த ரயிலை முன் அறையிலிருந்து ஓட்டுங்கள்,needs native review
+tjob.hud.board,{0}-இல் ரயிலை எடுத்து (முன் அறையில் DRIVE) {1} வரை ஓட்டுங்கள்,needs native review
+tjob.hud.get_in,பேருந்தில் ஏறுங்கள்,needs native review
+tjob.hud.rules,"ஒவ்வொரு நடைமேடையிலும் நிறுத்துங்கள், நேரத்தைக் காப்பாற்றுங்கள், விழிப்புக் கைப்பிடியைப் பிடியுங்கள், சிக்னலுக்குக் கீழ்ப்படியுங்கள்",needs native review
+tjob.hud.score,புள்ளி {0}/{1} · விழிப்பு நிறுத்தங்கள் {2},needs native review
+tjob.hud.stop,நிறுத்தம் {0}/{1} {2} · குறி {3} மீ,needs native review
+tjob.no_data,இந்த வேலை வரைபடத் தரவில் இல்லை,needs native review
+tjob.no_medal,பதக்கம் இல்லை,needs native review
+tjob.not_now,இப்போது வேண்டாம்,needs native review
+tjob.note.vigilance,விழிப்புப் பிரேக்,needs native review
+tjob.ok,சரி,needs native review
+tjob.quit,விலகு,needs native review
+tjob.retry,மீண்டும்,needs native review
+tjob.rules.bus,"ஒவ்வொரு நிறுத்தத்திலும் சரியாக நிறுத்துங்கள் (முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம்). நின்றபின் மட்டுமே கதவைத் திறந்து, மக்கள் ஏறி இறங்கும் வரை காத்திருங்கள். நிறுத்தங்கள் அருகிலும் அமைதி மண்டலங்களிலும் {1} கி.மீ/ம-க்குக் குறையுங்கள். நேர அட்டவணையைக் காப்பாற்றுங்கள். விபத்து வேண்டாம். {2}-க்கு மேல் நிறுத்தங்களைத் தவறவிட்டால் வேலை தோல்வி. ஒவ்வொரு பயணிக்கும் கட்டணம், முடிவில் ஊதியமும் பதக்கமும்.",needs native review
+tjob.rules.train,"ஓட்டுநர் அறையிலிருந்து ஓட்டி, ஒவ்வொரு நடைமேடையிலும் குறியில் நிறுத்துங்கள். கதவுகள் திறந்திருந்தால் சக்தி கிடைக்காது. நேர அட்டவணை, விழிப்புக் கைப்பிடி, சிக்னல்கள். முடிவில் ஊதியமும் பதக்கமும்.",needs native review
+tjob.skip,தவிர்,needs native review
+tjob.skipped,"வேலை தவிர்க்கப்பட்டது: ₹{0}, பதக்கம் இல்லை",needs native review
+tjob.start,தொடங்கு,needs native review
+work.bus-21g-guindy.brief,"21G-இன் அண்ணா சாலைப் பகுதி, கிண்டியிலிருந்து உயர் நீதிமன்ற நிறுத்தம் வரை.",needs native review
+work.bus-21g-guindy.title,வழித்தடம் 21G: கிண்டி முதல் பிராட்வே வரை,needs native review
+work.bus-21g-tambaram.brief,"தாம்பரத்திலிருந்து ஜி.எஸ்.டி சாலை, அண்ணா சாலை வழியாக பிராட்வே அருகே உயர் நீதிமன்ற நிறுத்தம் வரை முழு 21G-ஐ ஓட்டுங்கள்.",needs native review
+work.bus-21g-tambaram.title,வழித்தடம் 21G: தாம்பரம் முதல் பிராட்வே வரை,needs native review
+work.train-beach-tambaram.brief,சென்னை கடற்கரையிலிருந்து தாம்பரம் வரை முழு வழியையும் ஓட்டுநர் அறையிலிருந்து.,needs native review
+work.train-beach-tambaram.title,புறநகர் ரயில்: கடற்கரை முதல் தாம்பரம் வரை,needs native review
+work.train-egmore-guindy.brief,எழும்பூரிலிருந்து கிண்டி வரை தாம்பரம் ரயிலை ஒவ்வொரு நிலையத்திலும் நிறுத்தி ஓட்டுங்கள்.,needs native review
+work.train-egmore-guindy.title,புறநகர் ரயில்: எழும்பூர் முதல் கிண்டி வரை,needs native review
+works.sign.ahead,முன்னால் சாலைப் பணி,needs native review
+works.sign.sorry,பணி நடைபெறுகிறது - சிரமத்திற்கு வருந்துகிறோம்,needs native review
+works.sign.footpath,நடைபாதை மூடப்பட்டுள்ளது - மறுபக்கம் செல்லவும்,needs native review
+works.sign.slow,மெதுவாகச் செல்லவும் - வலப்புறம் செல்லவும்,needs native review

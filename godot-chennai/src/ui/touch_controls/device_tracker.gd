@@ -47,7 +47,7 @@ func observe(event: InputEvent) -> int:
 static func glyph(control: StringName, device: Device) -> String:
 	match device:
 		Device.PAD:
-			return String({&"action": "A", &"jump": "X", &"gas": "RT", &"brake": "LT", &"horn": "Y", &"exit": "B", &"pause": "START", &"move": "L", &"look": "R", &"run": "L3", &"steer": "L"}.get(control, ""))
+			return String({&"action": "A", &"jump": "X", &"gas": "RT", &"brake": "LT", &"horn": "Y", &"handbrake": "X", &"exit": "B", &"pause": "START", &"move": "L", &"look": "R", &"run": "L3", &"steer": "L", &"hit": "B", &"fire": "RB", &"weapon": "Y", &"camera": "VIEW"}.get(control, ""))
 		Device.KEYBOARD:
-			return String({&"action": "E", &"jump": "SPACE", &"gas": "W", &"brake": "S", &"horn": "H", &"exit": "E", &"pause": "ESC", &"move": "WASD", &"look": "MOUSE", &"run": "SHIFT", &"steer": "A D"}.get(control, ""))
+			return String({&"action": "E", &"jump": "SPACE", &"gas": "W", &"brake": "S", &"horn": "H", &"handbrake": "X", &"exit": "E", &"pause": "ESC", &"move": "WASD", &"look": "MOUSE", &"run": "SHIFT", &"steer": "A D", &"hit": "F", &"fire": "R", &"weapon": "Q", &"camera": "C"}.get(control, ""))
 	return ""

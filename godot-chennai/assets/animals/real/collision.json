@@ -1,0 +1,335 @@
+{
+ "about": "Simple collision proxies for the realistic animals (one upright box each, glTF/Godot frame: Y up, metres, animal faces +Z). Measured by the green batch (28 Nov 2026) from the vertices skinned at frame 0 of 'idle' (or the first clip; the rest pose for unanimated models) with GLTFDocument; boxes are trimmed to 90 % of the width and length so legs and tails do not snag. Not wired into the game; animals.json is unchanged.",
+ "proxies": {
+  "street_dog": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.34,
+     0.0
+    ],
+    "size": [
+     0.184,
+     0.68,
+     0.758
+    ]
+   }
+  ],
+  "street_dog_mat": [
+   {
+    "shape": "box",
+    "centre": [
+     0.001,
+     0.1,
+     0.0
+    ],
+    "size": [
+     0.634,
+     0.199,
+     1.035
+    ]
+   }
+  ],
+  "pet_dog": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.39,
+     0.0
+    ],
+    "size": [
+     0.34,
+     0.78,
+     1.373
+    ]
+   }
+  ],
+  "cat_ginger": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.16,
+     0.0
+    ],
+    "size": [
+     0.106,
+     0.32,
+     0.416
+    ]
+   }
+  ],
+  "cat_black": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.17,
+     0.0
+    ],
+    "size": [
+     0.286,
+     0.34,
+     0.414
+    ]
+   }
+  ],
+  "zebu_bull": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.85,
+     0.0
+    ],
+    "size": [
+     0.617,
+     1.7,
+     1.69
+    ]
+   }
+  ],
+  "cow_white": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.75,
+     0.0
+    ],
+    "size": [
+     0.653,
+     1.5,
+     1.888
+    ]
+   }
+  ],
+  "buffalo": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.725,
+     0.0
+    ],
+    "size": [
+     0.626,
+     1.45,
+     2.198
+    ]
+   }
+  ],
+  "goat_brown": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.425,
+     0.0
+    ],
+    "size": [
+     0.245,
+     0.85,
+     1.114
+    ]
+   }
+  ],
+  "goat_white": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.475,
+     0.0
+    ],
+    "size": [
+     0.45,
+     0.95,
+     0.641
+    ]
+   }
+  ],
+  "beach_pony": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.95,
+     0.0
+    ],
+    "size": [
+     0.666,
+     1.9,
+     2.144
+    ]
+   }
+  ],
+  "crow": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.118,
+     0.0
+    ],
+    "size": [
+     0.101,
+     0.237,
+     0.378
+    ]
+   }
+  ],
+  "crow_perched": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.128,
+     0.0
+    ],
+    "size": [
+     0.128,
+     0.255,
+     0.378
+    ]
+   }
+  ],
+  "myna": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.118,
+     0.0
+    ],
+    "size": [
+     0.218,
+     0.237,
+     0.225
+    ]
+   }
+  ],
+  "hen": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.225,
+     0.0
+    ],
+    "size": [
+     0.207,
+     0.45,
+     0.4
+    ]
+   }
+  ],
+  "hen_brown": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.21,
+     0.0
+    ],
+    "size": [
+     0.162,
+     0.42,
+     0.245
+    ]
+   }
+  ],
+  "fish_mackerel": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.037,
+     0.0
+    ],
+    "size": [
+     0.045,
+     0.075,
+     0.225
+    ]
+   }
+  ],
+  "fish_snapper": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.09,
+     0.0
+    ],
+    "size": [
+     0.202,
+     0.18,
+     0.405
+    ]
+   }
+  ],
+  "fish_tuna": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.136,
+     0.0
+    ],
+    "size": [
+     0.301,
+     0.272,
+     0.81
+    ]
+   }
+  ],
+  "prawn": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.049,
+     -0.001
+    ],
+    "size": [
+     0.034,
+     0.095,
+     0.179
+    ]
+   }
+  ],
+  "crab": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.118,
+     0.0
+    ],
+    "size": [
+     0.169,
+     0.236,
+     0.27
+    ]
+   }
+  ],
+  "fish_swim": [
+   {
+    "shape": "box",
+    "centre": [
+     0.0,
+     0.264,
+     0.0
+    ],
+    "size": [
+     0.229,
+     0.528,
+     0.9
+    ]
+   }
+  ]
+ }
+}

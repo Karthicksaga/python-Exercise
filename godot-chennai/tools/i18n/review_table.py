@@ -67,7 +67,7 @@ def main():
             print("docs/tamil-review.md is out of date: run tools/i18n/review_table.py")
             return 1
         return 0
-    OUT.write_text(text, encoding="utf-8")
+    OUT.write_text(text, encoding="utf-8", newline="\n")
     return 0
 
 

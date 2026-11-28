@@ -7,6 +7,8 @@ extends RefCounted
 ## PICKUP: someone or something is collected here. DROPOFF: the ride or delivery ends here.
 ## MISSION: go here (a stage's place). FIGHT: people to beat. VEHICLE: the vehicle to get into.
 ## PLACE: a place you can go inside. TARGET: someone to catch or follow.
+## CONTACT (G-595): someone who gives a strand's missions (their letter in their colour).
+## CHARACTER: one of the city's characters with a short chain (a "?").
 
 const PICKUP := &"pickup"
 const DROPOFF := &"dropoff"
@@ -15,8 +17,15 @@ const FIGHT := &"fight"
 const VEHICLE := &"vehicle"
 const PLACE := &"place"
 const TARGET := &"target"
+const CONTACT := &"contact"
+const CHARACTER := &"character"
 
-const ALL: Array[StringName] = [PICKUP, DROPOFF, MISSION, FIGHT, VEHICLE, PLACE, TARGET]
+## Full-map layers only (G-611), never a beacon or a stage's marker, so not in ALL: a home for
+## sale (the Homes for sale chip) and a traffic jam (the Jams chip).
+const HOME := &"home"
+const JAM := &"jam"
+
+const ALL: Array[StringName] = [PICKUP, DROPOFF, MISSION, FIGHT, VEHICLE, PLACE, TARGET, CONTACT, CHARACTER]
 ## The translation key of each kind's words.
 const LABEL_KEYS := {
 	PICKUP: "map.kind.pickup",
@@ -26,6 +35,10 @@ const LABEL_KEYS := {
 	VEHICLE: "map.kind.vehicle",
 	PLACE: "map.kind.place",
 	TARGET: "map.kind.target",
+	CONTACT: "map.kind.contact",
+	CHARACTER: "map.kind.character",
+	HOME: "map.kind.home",
+	JAM: "map.kind.jam",
 }
 ## Green to collect, blue to hand over, amber (the game's accent) for the mission, red for a fight.
 const COLOURS := {
@@ -36,6 +49,10 @@ const COLOURS := {
 	VEHICLE: Color("#8be3ff"),
 	PLACE: Color("#40d9cc"),
 	TARGET: Color("#ffffff"),
+	CONTACT: Color("#ffd166"),
+	CHARACTER: Color("#e8e8e8"),
+	HOME: Color("#c792ea"),
+	JAM: Color("#ff8c42"),
 }
 
 

@@ -1,0 +1,106 @@
+{
+ "id": "hibiscus_clump",
+ "kind": "plant",
+ "source_id": "FLW1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.517,
+  "width": 0.557,
+  "height": 0.576
+ },
+ "lods": [
+  {
+   "file": "hibiscus_clump.glb",
+   "triangles": 1960,
+   "bytes": 253580,
+   "textures": [
+    {
+     "name": "hibiscus_atlas",
+     "mime": "image/jpeg",
+     "bytes": 59853,
+     "px": [
+      512,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "hibiscus_clump_lod1.glb",
+   "triangles": 500,
+   "bytes": 68172,
+   "textures": [
+    {
+     "name": "hibiscus_atlas",
+     "mime": "image/jpeg",
+     "bytes": 15757,
+     "px": [
+      256,
+      128
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "hibiscus_clump_lod2.glb",
+   "triangles": 60,
+   "bytes": 11672,
+   "textures": [
+    {
+     "name": "hibiscus_atlas",
+     "mime": "image/jpeg",
+     "bytes": 4148,
+     "px": [
+      128,
+      64
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.288,
+    -0.0
+   ],
+   "size": [
+    0.557,
+    0.577,
+    0.517
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "FLW1",
+  "name": "CC0 ハイビスカス🌺 赤 Hibiscus cv. Red",
+  "artist": "ffish.asia / floraZia.com",
+  "artist_url": "https://sketchfab.com/ffishAsia-and-floraZia",
+  "licence": "CC0 Public Domain",
+  "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://sketchfab.com/3d-models/cc0-hibiscus-cv-red-8992b6b94b094a069930104a32d5e9f5",
+  "ai_generated": false
+ },
+ "credit_line": "\"CC0 ハイビスカス🌺 赤 Hibiscus cv. Red\" by ffish.asia / floraZia.com (https://sketchfab.com/3d-models/cc0-hibiscus-cv-red-8992b6b94b094a069930104a32d5e9f5), CC0 Public Domain",
+ "lod_distances_m": [
+  12,
+  50,
+  150
+ ],
+ "budget": {
+  "lod0": 2000,
+  "lod1": 500,
+  "lod2": 60,
+  "texture_px": 512
+ },
+ "alpha_modes": {
+  "hibiscus_atlas": "OPAQUE"
+ },
+ "note": "seven copies of the one scanned sprig; atlas 512 x 256 holds the scan's two 4k textures side by side"
+}

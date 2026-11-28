@@ -10,6 +10,8 @@ const ANKLE_TOLERANCE := 0.07
 const HIP_TOLERANCE := 0.04
 ## The drivers measured: car, auto, bike, bus (each its own seat and grips).
 const DRIVEN: Array[StringName] = [&"hatchback", &"auto", &"motorbike", &"bus"]
+## A sprint leans further than a jog: sprinters at speed hold the trunk about 15-25 deg forward.
+const SPRINT_LEAN_MAX := 26.0
 
 
 func before_each() -> void:
@@ -157,7 +159,8 @@ func test_walk_swings_the_arms_and_the_run_leans_with_bent_arms() -> bool:
 	var f := figure()
 	if not check(f.is_ready(), "the player model loads"):
 		return true
-	for case: Array in [["walk", 1.6], ["run", 6.2]]:
+	# G-626/G-632: the run is the jog up to about 5 m/s, the sprint above (its clip leans by itself).
+	for case: Array in [["walk", 1.6], ["run", 4.0], ["sprint", 6.2]]:
 		var speed: float = case[1]
 		for i in 90:
 			f.advance(1.0 / 60.0, speed, true)
@@ -188,9 +191,10 @@ func test_walk_swings_the_arms_and_the_run_leans_with_bent_arms() -> bool:
 			check(swing > 0.3, "walk: hands swing %.2f m (a stroll swings 0.3–0.5 m)" % swing)
 			check(lean > -3.0 and lean < 6.0, "walk: upright (%.1f°)" % lean)
 		else:
-			check(swing > 0.45, "run: arms drive %.2f m" % swing)
-			check(lean > 10.0 and lean < 20.0, "run: leaning into it (%.1f°)" % lean)
-			check(elbow > 70.0, "run: elbows bent (%.0f°)" % elbow)
+			var most := 20.0 if case[0] == "run" else SPRINT_LEAN_MAX
+			check(swing > 0.45, "%s: arms drive %.2f m" % [case[0], swing])
+			check(lean > 10.0 and lean < most, "%s: leaning into it (%.1f°, at most %.0f°)" % [case[0], lean, most])
+			check(elbow > 70.0, "%s: elbows bent (%.0f°)" % [case[0], elbow])
 	# The run's cadence: strides per second at full running speed.
 	check(HumanFigure.RUN_CLIP_SPEED < 4.6, "the run steps quicker than before")
 	return true
@@ -201,17 +205,19 @@ func test_walk_blends_into_run_by_speed() -> bool:
 	if not check(f.is_ready(), "the player model loads"):
 		return true
 	var shares: Array[float] = []
-	for speed: float in [2.0, 3.0, 3.6, 4.5]:
+	# G-626: walk to jog between HumanFigure.RUN_BLEND_FROM and RUN_BLEND_TO (2.0-2.8 m/s, the
+	# Movement Lab's; was 2.6-4).
+	for speed: float in [2.0, 2.3, 2.5, 3.0]:
 		for i in 60:
 			f.advance(1.0 / 60.0, speed, true)
 		shares.append(f.weights["run"])
-	check(shares[0] < 0.01 and shares[3] > 0.99, "walk below 2.6 m/s, run above 4 m/s (%s)" % [shares])
+	check(shares[0] < 0.01 and shares[3] > 0.99, "walk at 2 m/s, jog from 2.8 m/s (%s)" % [shares])
 	check(shares[1] > 0.05 and shares[1] < shares[2] and shares[2] < 0.95, "between, a blend that grows with speed (%s)" % [shares])
 	# Both clips are at the same point of the stride: a half-and-half blend still has one leg
 	# clearly ahead of the other at the stride's ends.
 	var widest := 0.0
 	for i in 120:
-		f.advance(1.0 / 60.0, 3.3, true)
+		f.advance(1.0 / 60.0, 2.4, true)
 		widest = maxf(widest, absf(f.last_split))
 	check(widest > 0.3, "the legs still stride in a walk-run blend (split %.2f rad)" % widest)
 	return true

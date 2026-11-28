@@ -95,6 +95,8 @@ var _ticket: Dictionary = {}
 ## The conductor's ticket shown on the hint for TICKET_NOTE seconds.
 var _ticket_note: String = ""
 var _ticket_left: float = 0.0
+## () -> bool: a side job runs (G-618): no FAST TRAVEL meanwhile. Invalid: none.
+var job_running: Callable = Callable()
 ## Main-thread time of this layer's physics frames, µs: {frames, total, max} (frame-time log).
 ## False keeps route buses out of the traffic (the before/after frame-time comparison).
 var routes_on: bool = true
@@ -384,7 +386,7 @@ func _crashed() -> bool:
 
 ## Board the route bus `id` standing at a stop: pay, then walk to the front door, up the step,
 ## past the conductor (the ticket) to a free seat, or to the standing place when the bus is full
-## (`BusBoarding`, G-220). The bus holds its doors until the player is inside.
+## (`BusBoarding`, G-520). The bus holds its doors until the player is inside.
 func board(id: int) -> bool:
 	var st: Dictionary = _snap.get(id, {})
 	if st.is_empty() or ride.riding():
@@ -455,7 +457,7 @@ func _walk_parts(on: bool) -> void:
 
 
 ## Seated adults from the cast on some of the bus's own passenger seats, and the conductor on
-## the conductor's seat (G-220; the driver is CityLife's, G-265). Adults only (walkers are).
+## the conductor's seat (G-520; the driver is CityLife's, G-265). Adults only (walkers are).
 func _seat_passengers(v: TrafficVehicleView) -> void:
 	_taken = PackedInt32Array()
 	var t := v.variant.type
@@ -581,8 +583,12 @@ func _step_ride(dt: float) -> void:
 		hint.show_ride(String(_announce["en"]), String(_announce["ta"]), detail, _can_fast_travel(st))
 
 
+func _job_on() -> bool:
+	return job_running.is_valid() and bool(job_running.call())
+
+
 func _can_fast_travel(st: Dictionary) -> bool:
-	return not st.is_empty() and ride.riding() and _boarding == null and int(st["next"]) < ride.route.stops.size() and not _jumping
+	return TransitJobs.allows_fast_travel(_job_on()) and not st.is_empty() and ride.riding() and _boarding == null and int(st["next"]) < ride.route.stops.size() and not _jumping
 
 
 ## Get off the bus at a stop: stand up, back along the aisle, down the step and onto the
@@ -656,7 +662,7 @@ func _finish_alight() -> void:
 ## next stop's streets are not loaded yet, the player is moved there first and the bus follows
 ## once they are (game time, at most JUMP_WAIT physics frames).
 func fast_travel() -> void:
-	if not ride.riding() or _jumping:
+	if not ride.riding() or _jumping or not TransitJobs.allows_fast_travel(_job_on()):
 		return
 	var st: Dictionary = _snap.get(ride.agent_id, {})
 	if st.is_empty():
@@ -740,6 +746,17 @@ func real_route_job(near: Vector2) -> JobData.Job:
 				best = r
 				best_k = k
 	return BusJobRoutes.from_route(network, best, best_k, 5) if best != null else null
+
+
+## A route bus was taken over by the player (G-615, `Carjacking.bus_taken`): its route ends (doors,
+## sign, stops), between the AI's steps (the pull is a boarding event, maybe mid-step).
+func on_bus_taken(id: int, _passengers: int) -> void:
+	if buses == null:
+		return
+	_queue(func(_t: AgentSystem) -> void: buses.forget(id))
+	if _requested_stop >= 0:
+		_requested_stop = -1
+		_queue(func(_t: AgentSystem) -> void: buses.cancel_request())
 
 
 func _exit_tree() -> void:

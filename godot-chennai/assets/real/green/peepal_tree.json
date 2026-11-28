@@ -1,0 +1,123 @@
+{
+ "id": "peepal_tree",
+ "kind": "tree",
+ "source_id": "BAN1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 16.134,
+  "width": 13.267,
+  "height": 13.856
+ },
+ "lods": [
+  {
+   "file": "peepal_tree.glb",
+   "triangles": 5892,
+   "bytes": 537616,
+   "textures": [
+    {
+     "name": "peepal_bark",
+     "mime": "image/jpeg",
+     "bytes": 347,
+     "px": [
+      32,
+      32
+     ]
+    },
+    {
+     "name": "peepal_leaves",
+     "mime": "image/png",
+     "bytes": 28230,
+     "px": [
+      146,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "peepal_tree_lod1.glb",
+   "triangles": 1200,
+   "bytes": 145504,
+   "textures": [
+    {
+     "name": "peepal_bark",
+     "mime": "image/jpeg",
+     "bytes": 348,
+     "px": [
+      32,
+      32
+     ]
+    },
+    {
+     "name": "peepal_leaves",
+     "mime": "image/png",
+     "bytes": 28230,
+     "px": [
+      146,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "peepal_tree_lod2.glb",
+   "triangles": 4,
+   "bytes": 60528,
+   "textures": [
+    {
+     "name": "card_atlas",
+     "mime": "image/png",
+     "bytes": 58853,
+     "px": [
+      256,
+      124
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    -0.222,
+    2.0,
+    -1.087
+   ],
+   "radius": 4.34,
+   "height": 4.0
+  }
+ ],
+ "credit": {
+  "source_id": "BAN1",
+  "name": "Peepal Tree",
+  "artist": "Lorna Inman",
+  "artist_url": "https://sketchfab.com/LornaInman",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/peepal-tree-a2d43c68161947aabea36dbbd6c5ea74",
+  "ai_generated": false,
+  "artist_credit": "Lorna Inman (Girmit project, Nutkhut)"
+ },
+ "credit_line": "\"Peepal Tree\" by Lorna Inman (Girmit project, Nutkhut) (https://sketchfab.com/3d-models/peepal-tree-a2d43c68161947aabea36dbbd6c5ea74), CC Attribution, modified",
+ "lod_distances_m": [
+  30,
+  120,
+  600
+ ],
+ "budget": {
+  "lod0": 6000,
+  "lod1": 1200,
+  "lod2": 150,
+  "texture_px": 1024
+ },
+ "alpha_modes": {
+  "peepal_bark": "OPAQUE",
+  "peepal_leaves": "MASK"
+ },
+ "note": "Tilt Brush strokes coloured by vertex colour; baked into a bark palette and a tinted leaf atlas because Godot ignores COLOR_0 here; LOD2 crossed cards"
+}

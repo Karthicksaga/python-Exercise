@@ -1,0 +1,576 @@
+{
+ "id": "lorry",
+ "kind": "lorry",
+ "source_id": "M1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 9.8,
+  "width": 2.82,
+  "height": 4.07
+ },
+ "lods": [
+  {
+   "file": "lorry.glb",
+   "triangles": 14943,
+   "bytes": 2076904,
+   "textures": [
+    {
+     "name": "aiStandardSurface7SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 273129
+    },
+    {
+     "name": "aiStandardSurface9SG_emissive",
+     "mime": "image/jpeg",
+     "bytes": 6985
+    },
+    {
+     "name": "aiStandardSurface9SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 143526
+    },
+    {
+     "name": "aiStandardSurface10SG_emissive",
+     "mime": "image/jpeg",
+     "bytes": 2841
+    },
+    {
+     "name": "aiStandardSurface10SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 43563
+    },
+    {
+     "name": "aiStandardSurface11SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 40627
+    },
+    {
+     "name": "aiStandardSurface12SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 59835
+    },
+    {
+     "name": "aiStandardSurface13SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 32771
+    },
+    {
+     "name": "aiStandardSurface14SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 34395
+    },
+    {
+     "name": "aiStandardSurface15SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 32446
+    },
+    {
+     "name": "aiStandardSurface16SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 49223
+    },
+    {
+     "name": "aiStandardSurface17SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 39420
+    },
+    {
+     "name": "aiStandardSurface18SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 27383
+    },
+    {
+     "name": "aiStandardSurface1SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 32916
+    },
+    {
+     "name": "aiStandardSurface3SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 40259
+    },
+    {
+     "name": "aiStandardSurface4SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17842
+    },
+    {
+     "name": "aiStandardSurface5SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 65892
+    },
+    {
+     "name": "aiStandardSurface6SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 36403
+    },
+    {
+     "name": "aiStandardSurface8SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 187089
+    },
+    {
+     "name": "aiStandardSurface2SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 36182
+    }
+   ]
+  },
+  {
+   "file": "lorry_lod1.glb",
+   "triangles": 2514,
+   "bytes": 207292,
+   "textures": [
+    {
+     "name": "aiStandardSurface13SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 9753
+    },
+    {
+     "name": "aiStandardSurface14SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 10523
+    },
+    {
+     "name": "aiStandardSurface8SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17638
+    },
+    {
+     "name": "aiStandardSurface1SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 9195
+    }
+   ]
+  },
+  {
+   "file": "lorry_lod2.glb",
+   "triangles": 338,
+   "bytes": 43188,
+   "textures": [
+    {
+     "name": "aiStandardSurface10SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 4458
+    },
+    {
+     "name": "aiStandardSurface13SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3173
+    },
+    {
+     "name": "aiStandardSurface1SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 2572
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    2.161,
+    0.34
+   ],
+   "size": [
+    2.82,
+    3.817,
+    9.8
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "M1",
+  "name": "Indian Truck",
+  "artist": "AFJAL ANSARI",
+  "artist_url": "https://sketchfab.com/afjalymail78692",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian Truck\" by AFJAL ANSARI (https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20), CC Attribution, modified",
+ "replaces": "lorry (new)",
+ "lod_distances_m": [
+  40,
+  250,
+  800
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -1.118,
+    0.503,
+    -3.227
+   ],
+   "radius": 0.503,
+   "steers": true,
+   "driven": false,
+   "islands": 305
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    1.118,
+    0.503,
+    -3.227
+   ],
+   "radius": 0.503,
+   "steers": true,
+   "driven": false,
+   "islands": 315
+  },
+  {
+   "node": "wheel_f2l",
+   "centre": [
+    -1.118,
+    0.503,
+    -1.532
+   ],
+   "radius": 0.503,
+   "steers": true,
+   "driven": false,
+   "islands": 289
+  },
+  {
+   "node": "wheel_f2r",
+   "centre": [
+    1.118,
+    0.503,
+    -1.532
+   ],
+   "radius": 0.503,
+   "steers": true,
+   "driven": false,
+   "islands": 317
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.993,
+    0.503,
+    0.988
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 250
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.993,
+    0.503,
+    0.988
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 269
+  },
+  {
+   "node": "wheel_r2l",
+   "centre": [
+    -0.993,
+    0.503,
+    2.087
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 250
+  },
+  {
+   "node": "wheel_r2r",
+   "centre": [
+    0.993,
+    0.503,
+    2.087
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 269
+  },
+  {
+   "node": "wheel_r3l",
+   "centre": [
+    -0.993,
+    0.503,
+    3.227
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 253
+  },
+  {
+   "node": "wheel_r3r",
+   "centre": [
+    0.993,
+    0.503,
+    3.227
+   ],
+   "radius": 0.503,
+   "steers": false,
+   "driven": true,
+   "islands": 250
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.55,
+   2.15,
+   -3.76
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.55,
+    1.85,
+    -3.31
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.987,
+    1.832,
+    -4.54
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.987,
+    1.832,
+    -4.54
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.987,
+    1.832,
+    5.22
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.987,
+    1.832,
+    5.22
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -1.027,
+    1.782,
+    -4.54
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    1.027,
+    1.782,
+    -4.54
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.987,
+    1.832,
+    5.22
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -1.027,
+    1.782,
+    5.22
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.987,
+    1.832,
+    5.22
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    1.027,
+    1.782,
+    5.22
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   2.035,
+   -4.56
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 6.454,
+  "track_m": 2.086,
+  "ground_clearance_m": 0.253,
+  "materials": 18
+ },
+ "physics_proposed": {
+  "rideHeight": 0.72,
+  "wheels": [
+   {
+    "x": -1.118,
+    "y": 0.083,
+    "z": -3.227,
+    "radius": 0.503,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 1.118,
+    "y": 0.083,
+    "z": -3.227,
+    "radius": 0.503,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -1.118,
+    "y": 0.083,
+    "z": -1.532,
+    "radius": 0.503,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 1.118,
+    "y": 0.083,
+    "z": -1.532,
+    "radius": 0.503,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.993,
+    "y": 0.083,
+    "z": 0.988,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.993,
+    "y": 0.083,
+    "z": 0.988,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": -0.993,
+    "y": 0.083,
+    "z": 2.087,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.993,
+    "y": 0.083,
+    "z": 2.087,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": -0.993,
+    "y": 0.083,
+    "z": 3.227,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.993,
+    "y": 0.083,
+    "z": 3.227,
+    "radius": 0.503,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {},
+ "notes": "",
+ "far_lods": {
+  "how": "hand-made (tools/blender/real/vehicles_rework.py FAR): boxes fitted to the LOD0, faces as colour cells sampled from the LOD0 with merged quads, texel colours from the LOD0's own textures, simple far wheels kept as wheel nodes",
+  "lods": [
+   {
+    "lod": 1,
+    "triangles": 2514,
+    "target": 3500,
+    "kb": 202,
+    "materials": 4,
+    "material_names": [
+     "aiStandardSurface13SG",
+     "aiStandardSurface14SG",
+     "aiStandardSurface8SG",
+     "aiStandardSurface1SG"
+    ],
+    "cell_m": 0.11
+   },
+   {
+    "lod": 2,
+    "triangles": 338,
+    "target": 600,
+    "kb": 42,
+    "materials": 3,
+    "material_names": [
+     "aiStandardSurface10SG",
+     "aiStandardSurface13SG",
+     "aiStandardSurface1SG"
+    ],
+    "cell_m": 0.3
+   }
+  ]
+ }
+}

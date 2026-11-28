@@ -27,7 +27,8 @@ signal swim_ended
 
 const HEIGHT := 1.75
 const RADIUS := 0.32
-const WALK_SPEED := 2.4
+## A person's ordinary walk (G-540): about 115 steps a minute on the walk clip.
+const WALK_SPEED := 1.4
 const RUN_SPEED := 6.2
 ## Pushing the stick past this share of its travel runs.
 const RUN_THRESHOLD := 0.82
@@ -72,6 +73,11 @@ var seat: Node3D = null
 ## False stops reading input (cutscenes, menus); gravity still applies.
 var controls_enabled: bool = true
 var figure: HumanFigure = null
+## Scene height of the drawn ground under a scene point (`CityWorld.drawn_ground_y`, G-530):
+## the body walks on the flat physics ground, the figure is drawn standing on the street's
+## surface (verge, carriageway, footpath slab) up to FIGURE_LIFT_MAX above it.
+var ground_lift: Callable = Callable()
+const FIGURE_LIFT_MAX := 0.3
 var _was_grounded: bool = true
 ## Jump buffer and coyote time (G-173).
 var _jump := JumpState.new()
@@ -122,12 +128,20 @@ func _ready() -> void:
 ## Loads the player's model: a person from a manifest (`person` id), else the default model.
 func load_figure(manifest_path: String = "", person: String = "") -> String:
 	var path := PeopleManifest.DEFAULT_PLAYER
+	figure.gentle_run = false
 	if manifest_path != "" and person != "":
 		var m := PeopleManifest.open(manifest_path)
 		path = m.model_path(person)
 		if path == "":
 			return "No person %s in %s." % [person, manifest_path]
+		figure.gentle_run = runs_gently(m, person)
 	return await figure.load_model(path, HEIGHT)
+
+
+## Sarees jog instead of sprinting (G-627): true for a person whose clothing has a saree.
+static func runs_gently(m: PeopleManifest, person: String) -> bool:
+	var clothing: Array = m.entry(person).get("clothing", [])
+	return clothing.has("saree")
 
 
 func is_on_foot() -> bool:
@@ -164,7 +178,15 @@ func _physics_process(dt: float) -> void:
 	step(input if controls_enabled else PlayerInput.new(), dt)
 	if figure != null:
 		figure.rotation.y = yaw - rotation.y
+		figure.position.y = _figure_lift()
 		figure.advance(dt, speed, is_on_floor())
+
+
+## How far the figure stands above the body's feet: onto the drawn street surface.
+func _figure_lift() -> float:
+	if not ground_lift.is_valid():
+		return 0.0
+	return clampf(float(ground_lift.call(global_position)) - global_position.y, 0.0, FIGURE_LIFT_MAX)
 
 
 ## One fixed step of movement (also called directly by tests).
@@ -187,6 +209,8 @@ func step(i: PlayerInput, dt: float) -> void:
 		_jump.press()
 	if _jump.tick(dt, grounded):
 		velocity.y = JUMP_SPEED
+		if figure != null:
+			figure.play_jump()
 		jumped.emit()
 	elif grounded:
 		velocity.y = 0.0
@@ -263,6 +287,8 @@ func enter_vehicle(ride: Node3D, at: Node3D) -> void:
 	vehicle = ride
 	seat = at
 	_solid_after = -1
+	if figure != null:
+		figure.position.y = 0.0
 	velocity = Vector3.ZERO
 	speed = 0.0
 	collision_layer = 0

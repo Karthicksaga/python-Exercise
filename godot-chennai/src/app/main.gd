@@ -55,8 +55,18 @@ var title_seed: int = -1
 var title_spot: StringName = &""
 ## Quality, overlay, perf log, feature switches (`PerfWiring`).
 var perf: PerfWiring = null
-## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-220).
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-219, G-520).
 var transit: TransitLayer = null
+## The bus route and train side jobs, stealing a bus (`TransitJobsLayer`, G-615…G-619).
+var transit_jobs: TransitJobsLayer = null
+## Tea kadais, messes, markets, beach stalls, bus stands and parks with their people and goods (G-550…G-555).
+var places: PlacesLayer = null
+## Road works sites, their people and closed lanes (G-635…G-639).
+var works: RoadWorksLayer = null
+## Dogs and ponies on the beaches (G-556).
+var animals: BeachAnimals = null
+## The beach animals are drawn only when this is on (G-556: placeholders off).
+const ANIMALS_ON := false
 ## Watches for a stalled main loop while loading (see `_watch_frames`).
 var _watchdog: Thread = null
 var _watching: bool = false
@@ -104,6 +114,8 @@ func _on_language() -> void:
 
 func _set_state(next: StringName) -> void:
 	state = next
+	# The time of day moves only in a game (loading took ~26 game minutes of golden hour, 27 Nov).
+	GameLoop.clock_running = next != &"loading" and next != &"title" and next != &"failed"
 	print("[boot] %s" % next)
 	state_changed.emit(next)
 
@@ -137,7 +149,8 @@ func _load() -> void:
 	var roads := source.loaded_roads()
 	hud.set_world_text(Tr.line("hud.world_text", [_thousands(roads.size()), _thousands(source.chunk_count())]))
 	hud.set_credit(source.get_attribution())
-	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library)
+	pause_menu.set_credit(source.get_attribution())
+	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library, source.get_data_credits())
 	if OS.get_cmdline_user_args().has("--start=play"):
 		play()
 	else:
@@ -233,6 +246,7 @@ func _add_player() -> String:
 		return error
 	var start: Vector2 = world.spawn["point"]
 	rig.place(WorldOrigin.to_scene(start, 0.05), world.spawn["heading"])
+	rig.body.ground_lift = world.drawn_ground_y
 	world.focus_node = rig.body
 	world.manage_origin = true
 	WorldOrigin.shifted.connect(func(_offset: Vector3) -> void: rig.camera.snap())
@@ -240,6 +254,9 @@ func _add_player() -> String:
 	add_child(MissionsLayer.for_main(self))
 	homes = HomesLayer.for_main(self)
 	add_child(homes)
+	# The full map's Homes for sale and Jams chips (G-611).
+	MapLayerMarkers.wire(find_child("MissionsLayer", false, false) as MissionsLayer, func() -> HomesLayer: return homes,
+		func() -> AgentSystem: return life.population.traffic if life != null and life.population != null else null)
 	return ""
 
 
@@ -256,8 +273,78 @@ func _add_play() -> String:
 	var error := await play_wiring.prepare(world.spawn["point"])
 	if error == "":
 		_add_carjacking()
+		_add_culture()
 		error = await _add_combat()
+	if error == "":
+		error = await _add_transit()
+	if error == "":
+		error = await _add_places()
+	if error == "":
+		error = await _add_works()
 	return error
+
+
+## Road works on the streets (`RoadWorksLayer`, G-635…G-639): kept out of the peace zones; the closed
+## lanes and pavements go to the traffic and walkers.
+func _add_works() -> String:
+	if works != null or life == null:
+		return ""
+	works = RoadWorksLayer.make(world, life, life.pool)
+	if culture != null:
+		works.keep_out = RoadWorksLayer.zones_of(culture.peace)
+	world.add_child(works)
+	return await works.prepare()
+
+
+## The places of the street (`PlacesLayer`): the purse is the mission session's, the health the
+## fight rules', the toasts the mission HUD's.
+func _add_places() -> String:
+	if places != null or life == null:
+		return ""
+	places = PlacesLayer.make(world, rig.body, life.pool, life.cast.walkers)
+	var body := rig.body
+	var drive := play_wiring.driving
+	places.on_foot = func() -> bool: return body.is_on_foot() and not body.swimming and (drive == null or drive.mode() == &"foot")
+	rig.controls.action_context.add_source(places.offer)
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer != null:
+		places.money_of = func() -> int: return layer.session.runner.balance() if layer.session != null else 0
+		places.charge = func(rupees: int) -> void:
+			if layer.session != null:
+				layer.session.runner.charge(rupees)
+				layer.session.save()
+		places.toast = func(title: String, detail: String, seconds: float) -> void:
+			if layer.hud != null:
+				layer.hud.toast(title, detail, seconds)
+	if combat != null and combat.combat != null:
+		var fight := combat.combat
+		places.heal = func(amount: float) -> void: fight.health = minf(Combat.PLAYER_MAX_HEALTH, fight.health + amount)
+	world.add_child(places)
+	places.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: places.active = s == &"play")
+	title.new_game_requested.connect(places.new_game)
+	var error := await places.prepare()
+	if error != "":
+		return error
+	# Street dogs and led ponies on the sand (G-556): off until realistic models replace the CC0
+	# placeholders, which rendered white and oversized in the game on 27 Nov.
+	if not ANIMALS_ON:
+		return ""
+	animals = BeachAnimals.make(world, rig.body, life.pool, life.cast.walkers, places.catalog)
+	world.add_child(animals)
+	animals.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: animals.active = s == &"play")
+	return await animals.prepare()
+
+
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-210…G-219, G-520).
+func _add_transit() -> String:
+	if transit != null or life == null:
+		return ""
+	transit = TransitLayer.make(world, life, rig)
+	transit.driving = play_wiring.driving
+	world.add_child(transit)
+	return await transit.prepare()
 
 
 ## Fights, weapons, gangs, Wanted and the police (G-410…G-429), on the missions layer's session.
@@ -305,7 +392,18 @@ func _add_railway() -> String:
 			var rail := railway
 			transit.stations_by_railway = true
 			transit.railway_busy = func() -> bool: return rail.state != &"foot"
+		_add_transit_jobs()
 	return error
+
+
+## The bus and train side jobs and taking a bus by force (G-615…G-619), once the railway is in.
+func _add_transit_jobs() -> void:
+	if transit_jobs != null or transit == null:
+		return
+	transit_jobs = TransitJobsLayer.attach(self)
+	world.add_child(transit_jobs)
+	transit_jobs.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: transit_jobs.active = s == &"play")
 
 
 ## TAKE OVER on the ACTION button: a traffic car, auto or bike beside the player on foot.
@@ -335,12 +433,21 @@ func _add_pause_menu() -> void:
 		host.call(&"add_setting", &"Language", language.label, language.next)
 	ControlSettingsRows.add_to(pause_menu, ControlSettings.shared())
 	# The HUD's map credit sits bottom-right and met the panel's corner on a wide phone: the menu has its own (G-455).
-	pause_menu.opened.connect(func() -> void: hud.set_credit_shown(false))
+	pause_menu.opened.connect(func() -> void:
+		hud.set_credit_shown(false)
+		Sound.cue("click"))
 	pause_menu.closed.connect(func() -> void: hud.set_credit_shown(true))
 	pause_menu.pause_requested.connect(pause)
-	pause_menu.resume_requested.connect(resume)
+	pause_menu.resume_requested.connect(func() -> void:
+		Sound.cue("click")
+		resume())
 	pause_menu.title_requested.connect(show_title)
-	pause_menu.map_requested.connect(_open_map)
+	pause_menu.map_requested.connect(func() -> void:
+		Sound.cue("click")
+		_open_map())
+	pause_menu.phone_requested.connect(func() -> void:
+		Sound.cue("click")
+		_open_phone())
 	pause_menu.journal_requested.connect(_open_journal)
 	# The map's one option, on the pause menu and on the title's SETTINGS page like the others (G-281).
 	var map_settings := MapSettings.shared()
@@ -387,6 +494,7 @@ func _watch_frames() -> void:
 
 func _exit_tree() -> void:
 	_stop_watchdog()
+	GameLoop.clock_running = true
 	if get_tree() != null:
 		get_tree().paused = false
 
@@ -473,6 +581,17 @@ func _open_map() -> void:
 		layer.full_map.closed.connect(_on_map_closed)
 
 
+## The phone (G-596) from the pause menu; the menu comes back when it closes, as after the map.
+func _open_phone() -> void:
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer == null or layer.phone == null:
+		return
+	pause_menu.close()
+	if not layer.phone.closed.is_connected(_on_map_closed):
+		layer.phone.closed.connect(_on_map_closed)
+	layer.open_phone()
+
+
 func _on_map_closed() -> void:
 	if state == &"paused" and not pause_menu.is_open():
 		pause_menu.open()
@@ -524,6 +643,13 @@ func quit() -> void:
 	get_tree().quit()
 
 
+## G-606 (the Windows test build): Escape on a desktop resumes from the pause menu instead of
+## leaving for the title; phones keep Back = up a level. Tests set it.
+var desktop_keys: bool = OS.has_feature("pc")
+## Set only while an Escape key press is being handled (Android Back never sets it).
+var escape_resumes: bool = false
+
+
 ## Android Back and Escape: one level up (chennai-game-design §3): play → pause menu → title,
 ## ABOUT → menu, then quit.
 func go_back() -> void:
@@ -537,7 +663,14 @@ func go_back() -> void:
 		&"play":
 			pause()
 		&"paused":
-			show_title()
+			# The settings page is a level above the plates (G-608); on a desktop a second Esc
+			# resumes (G-606); a phone's Back still goes up to the title.
+			if pause_menu.close_settings():
+				return
+			if escape_resumes:
+				resume()
+			else:
+				show_title()
 		&"home":
 			if homes != null:
 				homes.back()
@@ -563,8 +696,61 @@ func _unhandled_input(event: InputEvent) -> void:
 			resume()
 		return
 	if event.is_action_pressed(&"ui_cancel"):
+		# G-606: pad B is HIT on foot and GET OUT in a car, and the default ui_cancel includes it:
+		# in play only Start pauses.
+		var kind := cancel_kind(state, event, desktop_keys)
+		if kind == &"ignore":
+			return
 		get_viewport().set_input_as_handled()
+		escape_resumes = kind == &"resume"
 		go_back()
+		escape_resumes = false
+		return
+	if desktop_keys and _desktop_key(event):
+		get_viewport().set_input_as_handled()
+
+
+## What ui_cancel does (G-606): `ignore` (pad B in play: HIT or GET OUT, Start pauses), `resume`
+## (a second Esc on a desktop) or `back` (one level up, as Android Back).
+static func cancel_kind(st: StringName, event: InputEvent, desktop: bool) -> StringName:
+	if st == &"play" and event is InputEventJoypadButton:
+		return &"ignore"
+	if st == &"paused" and desktop and event is InputEventKey:
+		return &"resume"
+	return &"back"
+
+
+## M opens or closes the city map, J the phone's jobs, both from play (G-610, desktop keys).
+func _desktop_key(event: InputEvent) -> bool:
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer == null or not InputMap.has_action(&"open_map"):
+		return false
+	if event.is_action_pressed(&"open_map"):
+		if _is_map_open():
+			layer.close_map()
+			return true
+		if state == &"play":
+			layer.open_map()
+			return true
+	elif event.is_action_pressed(&"open_phone"):
+		if layer.phone != null and layer.phone.is_open():
+			layer.phone.close()
+			return true
+		if state == &"play" and layer.hud != null and layer.hud.jobs_button.visible:
+			layer.hud.jobs_button.pressed.emit()
+			return true
+	return false
+
+
+## The mouse wheel zooms the follow camera in play (G-610, desktop only).
+func _input(event: InputEvent) -> void:
+	var wheel := event as InputEventMouseButton
+	if not desktop_keys or wheel == null or not wheel.pressed or state != &"play" or rig == null or _is_map_open():
+		return
+	if wheel.button_index == MOUSE_BUTTON_WHEEL_UP:
+		rig.camera.zoom_by(1.0)
+	elif wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		rig.camera.zoom_by(-1.0)
 
 
 static func _thousands(n: int) -> String:

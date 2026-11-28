@@ -13,6 +13,7 @@ extends RefCounted
 ## | drive_left / drive_right | A/D, Left/Right | (the left stick, `pad_move_*`) |
 ## | drive_exit | E, Enter | B |
 ## | drive_horn | H | Y |
+## | drive_handbrake | X | X |
 ##
 ## The P / R / D gear keys and D-pad gears are gone (G-175): the D-pad is for menu focus.
 
@@ -29,6 +30,7 @@ func register_actions() -> void:
 	_add(&"drive_right", [KEY_D, KEY_RIGHT], [])
 	_add(&"drive_exit", [KEY_E, KEY_ENTER], [JOY_BUTTON_B])
 	_add(&"drive_horn", [KEY_H], [JOY_BUTTON_Y])
+	_add(&"drive_handbrake", [KEY_X], [JOY_BUTTON_X])
 
 
 func _add(action: StringName, keys: Array[int], buttons: Array[int], axis: int = -1, axis_sign: float = 0.0) -> void:
@@ -57,6 +59,7 @@ func read(driving: Driving) -> void:
 	var brake_key := Input.is_action_pressed(&"drive_brake")
 	_apply(driving, &"gas", gas_key or driving.touch_gas)
 	_apply(driving, &"brake", brake_key or driving.touch_brake)
+	_apply(driving, &"handbrake", Input.is_action_pressed(&"drive_handbrake") or driving.touch_handbrake)
 	# A trigger reports how far it is pulled; a key or a touch is all the way.
 	driving.gas_amount = Input.get_action_strength(&"drive_gas") if gas_key and not driving.touch_gas else 1.0
 	driving.brake_amount = Input.get_action_strength(&"drive_brake") if brake_key and not driving.touch_brake else 1.0

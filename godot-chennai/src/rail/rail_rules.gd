@@ -100,8 +100,10 @@ static func boarding(train: RailLine.TrainAt, index: int, money: int) -> Answer:
 		a.reason = Tr.t("rail.reason.doors_closing")
 	elif state.next_stop < 0:
 		a.reason = Tr.t("rail.reason.beyond", [line.to.name]) if line.to.beyond else Tr.t("rail.reason.terminates")
-	elif money < FARE:
-		a.reason = Tr.t("rail.reason.ticket", [FARE])
+	elif goes_underground(train):
+		a.reason = RailText.UNDERGROUND_NEXT
+	elif money < fare:
+		a.reason = Tr.t("rail.reason.ticket", [fare])
 	else:
 		a.ok = true
 		a.fare = fare

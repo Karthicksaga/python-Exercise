@@ -358,11 +358,16 @@ func set_place(coast_metres: float, traffic_level: float, enclosed: bool) -> voi
 	_coast = coast_metres
 	_traffic_level = traffic_level
 	_enclosed = enclosed
+	if engine == null:
+		var sea_air := 0.0 if is_inf(coast_metres) else maxf(0.0, 1.0 - coast_metres / 450.0)
+		var air_gain := (0.04 + 0.14 * sea_air) * (0.25 if enclosed else 1.0)
+		_loop(_wind, air_gain if active else 0.0, 0.85 + 0.15 * sea_air)
 
 
 ## Silence everything sustained (pause, menus): engines, sirens, skids, traffic, beds.
 func suspend() -> void:
 	engine_off(false)
+	_loop(_wind, 0.0, 1.0)
 	set_siren(false)
 	set_police_siren(0.0)
 	set_skid(0.0)

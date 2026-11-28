@@ -297,7 +297,9 @@ func test_lamp_kinds_by_road() -> bool:
 	for k: StringName in [&"arm", &"twin", &"mast", &"rural"]:
 		assert_true(kinds.has(k), "lamp kind %s is placed (%s)" % [k, kinds.keys()])
 	assert_true(warm > 0, "residential poles are warmer (%d)" % warm)
-	assert_true(RoadLamps.WARM.r > RoadLamps.COOL.r and RoadLamps.WARM.b < RoadLamps.COOL.b, "warm is warmer than cool")
+	# Main roads are sodium orange since 28 Nov 2026 (the art direction's Chennai night), so they are
+	# the more orange of the two; residential lamps stay a warm white.
+	assert_true(RoadLamps.COOL.b < RoadLamps.WARM.b and RoadLamps.COOL.g < RoadLamps.WARM.g, "main-road sodium is more orange than residential warm white")
 	return true
 
 
@@ -354,4 +356,105 @@ func test_low_drops_rubble_and_keeps_markings_and_lamps() -> bool:
 	assert_true(int(poles[0]) > 0 and poles[0] == poles[2], "Low keeps the lamp poles (%s)" % poles)
 	assert_eq(paths[0], paths[2], "Low keeps the footpaths (%s)" % paths)
 	assert_true(int(other[0]) > 0, "Low keeps the other road marks (%s)" % other)
+	return true
+
+
+## Median railings (G-641): a straight 30 m median of a railed road gets a post every 2.5 m and two
+## rails, all of it between the median's top and 1.1 m; a road without one gets nothing; the choice
+## is the road's (every chunk of it agrees); only High draws them, in the objects surface.
+func test_median_railings() -> bool:
+	var railed_id := -1
+	var bare_id := -1
+	for id in range(1, 400):
+		var probe := StreetFurniture.KerbRun.new()
+		probe.road_id = id
+		if RoadObjects.railed(probe) and railed_id < 0:
+			railed_id = id
+		elif not RoadObjects.railed(probe) and bare_id < 0:
+			bare_id = id
+	assert_true(railed_id > 0 and bare_id > 0, "some roads are railed and some are not")
+	var counts: Array[int] = []
+	for id: int in [railed_id, bare_id]:
+		var run := StreetFurniture.KerbRun.new()
+		run.road_id = id
+		for k in 7:
+			run.inner.append(Vector2(-StreetFurniture.MEDIAN_HALF, -5.0 * k))
+			run.outer.append(Vector2(StreetFurniture.MEDIAN_HALF, -5.0 * k))
+			run.along.append(5.0 * k)
+		var mb := MeshBuilder.new()
+		var runs: Array[StreetFurniture.KerbRun] = [run]
+		var posts := RoadObjects.railings(mb, runs, Vector2.ZERO)
+		counts.append(posts)
+		if id == bare_id:
+			assert_eq(mb.triangle_count(), 0, "a road without a railing draws nothing")
+			continue
+		assert_eq(posts, 12, "a post every 2.5 m along 30 m")
+		assert_true(mb.triangle_count() <= posts * 12 + 6 * 2 * 4, "posts and two-sided rails only (%d triangles)" % mb.triangle_count())
+		var lo := INF
+		var hi := -INF
+		for p in mb.positions:
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+			check(absf(p.x) <= 0.05, "the railing runs down the median's middle (x %.2f)" % p.x)
+		assert_true(lo >= StreetFurniture.KERB_HEIGHT and hi <= RoadObjects.RAIL_POST_TOP + 0.001, "from the median's top to 1.1 m (%.2f to %.2f)" % [lo, hi])
+	# In a chunk with a divided road: none on Low or Medium, and on High exactly the railed medians.
+	var kit := CityTestKit.regional_kit()
+	var cell := Vector2i(124, 251)
+	var per_level: Array[int] = []
+	var railed_runs := 0
+	for level: int in [0, 1, 2]:
+		kit.road_extras = level
+		var b := ChunkBuilder.build(kit, cell)
+		per_level.append(int(b.detail.get("median_railings", 0)))
+		if level == 2:
+			for run in b.furniture.medians:
+				railed_runs += 1 if RoadObjects.railed(run) and run.road_id != 0 else 0
+		CityTestKit.free_build(b)
+	kit.road_extras = 2
+	assert_eq(per_level[0], 0, "Low draws no railings")
+	assert_eq(per_level[1], 0, "Medium draws no railings")
+	assert_true((per_level[2] > 0) == (railed_runs > 0), "High draws the railed medians (%d posts, %d railed runs)" % [per_level[2], railed_runs])
+	return true
+
+
+## Rural crash barriers and chevron posts are solid (G-643): a wall along the barrier's line up to
+## the beam's top and a box round each chevron post, in the chunk's Solids body.
+func test_barriers_and_chevrons_are_solid() -> bool:
+	var run := StreetFurniture.KerbRun.new()
+	for k in 5:
+		run.inner.append(Vector2(100.0 + 4.0 * k, 50.0))
+		run.outer.append(Vector2(100.0 + 4.0 * k, 50.0))
+	var post := RoadDetail.Post.new()
+	post.position = Vector2(120.0, 52.0)
+	post.yaw = 0.3
+	var faces := PackedVector3Array()
+	var runs: Array[StreetFurniture.KerbRun] = [run]
+	var posts: Array[RoadDetail.Post] = [post]
+	ChunkBuilder.barrier_solids(faces, runs, posts, Vector2(100, 50))
+	assert_eq(faces.size(), 4 * 6 + 36, "four wall quads and one box")
+	var top := -INF
+	for k in 24:
+		top = maxf(top, faces[k].y)
+		check(absf(faces[k].z) < 0.001 and faces[k].x >= -0.001 and faces[k].x <= 16.001, "the wall stands on the barrier's line (%s)" % faces[k])
+	assert_near(top, ChunkBuilder.BARRIER_TOP, 0.001, "up to the beam's top")
+	var post_c := Vector3.ZERO
+	for k in range(24, 60):
+		post_c += faces[k] / 36.0
+	assert_true(Vector2(post_c.x, post_c.z).distance_to(Vector2(20.0, 2.0)) < 0.05, "the post's box stands at the post (%s)" % post_c)
+	# In the physics world a body there stops a ray across the barrier.
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	root.add_child(body)
+	await wait_physics_frames(2)
+	var space := body.get_world_3d().direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(6.0, 0.4, -2.0), Vector3(6.0, 0.4, 2.0)))
+	assert_false(hit.is_empty(), "a ray across the barrier at knee height hits it")
+	var over := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(6.0, 1.2, -2.0), Vector3(6.0, 1.2, 2.0)))
+	assert_true(over.is_empty(), "and passes over it at 1.2 m")
+	body.queue_free()
 	return true

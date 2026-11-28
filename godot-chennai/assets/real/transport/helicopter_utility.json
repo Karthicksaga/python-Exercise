@@ -1,0 +1,188 @@
+{
+ "id": "helicopter_utility",
+ "kind": "helicopter",
+ "source_id": "HEL1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 16.608,
+  "width": 12.447,
+  "height": 4.361
+ },
+ "lods": [
+  {
+   "file": "helicopter_utility.glb",
+   "triangles": 1644,
+   "bytes": 130100,
+   "textures": [
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 41712
+    }
+   ]
+  },
+  {
+   "file": "helicopter_utility_lod1.glb",
+   "triangles": 819,
+   "bytes": 69760,
+   "textures": [
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15934
+    }
+   ]
+  },
+  {
+   "file": "helicopter_utility_lod2.glb",
+   "triangles": 390,
+   "bytes": 33760,
+   "textures": [
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5729
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.0,
+    1.793,
+    3.091
+   ],
+   "size": [
+    2.957,
+    3.585,
+    15.3
+   ],
+   "note": "fuselage"
+  },
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    3.464,
+    -0.0
+   ],
+   "radius": 6.223,
+   "height": 0.73,
+   "note": "main rotor disc"
+  }
+ ],
+ "credit": {
+  "source_id": "HEL1",
+  "name": "helicopter Police",
+  "artist": "LeftysArt",
+  "artist_url": "https://sketchfab.com/LeftysArt",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/helicopter-police-595f18c1672c44049deb3be2cabaf169",
+  "ai_generated": false
+ },
+ "credit_line": "\"helicopter Police\" by LeftysArt (https://sketchfab.com/3d-models/helicopter-police-595f18c1672c44049deb3be2cabaf169), CC Attribution, modified",
+ "lod_distances_m": [
+  40,
+  250,
+  2000
+ ],
+ "budget": {
+  "lod0": 10000,
+  "lod1": 2500,
+  "lod2": 400
+ },
+ "frame_note": "front -Z, origin on the ground below the rotor mast",
+ "pivots": [
+  {
+   "node": "rotor_main",
+   "pivot": [
+    0.0,
+    3.464,
+    -0.0
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "rpm": 258
+  },
+  {
+   "node": "rotor_tail",
+   "pivot": [
+    -0.142,
+    3.178,
+    10.024
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "rpm": 1190
+  }
+ ],
+ "nodes": [
+  "body",
+  "rotor_main",
+  "rotor_tail"
+ ],
+ "landing_contacts": [
+  [
+   -0.642,
+   0.0,
+   -0.823
+  ],
+  [
+   0.642,
+   0.0,
+   -0.823
+  ]
+ ],
+ "landing_note": "wheel contact points (the source has a wheeled undercarriage, not skids)",
+ "mass_kg": {
+  "empty": 4800,
+  "max_takeoff": 9900
+ },
+ "flight": {
+  "max_speed_ms": 80,
+  "cruise_ms": 70,
+  "service_ceiling_m": 5800,
+  "hover_power_share": 0.7,
+  "notes": "proposed starting values for the arcade flight model (estimated, S-70-class utility helicopter)"
+ },
+ "far_lods": "rotors kept whole at LOD1; at LOD2 the main rotor is decimated and the tail rotor kept whole",
+ "scale_note": "scaled x2.176 so the fuselage is 15.3 m (S-70 class); the stylised source has a short main rotor (12.4 m here, real S-70 16.4 m)",
+ "livery_note": "POLICE, IGPD and the registration-style number painted out; navy recoloured to maroon-red (civil)",
+ "draw_calls_lod0": 3,
+ "lod_check": [
+  {
+   "file": "helicopter_utility.glb",
+   "min_y": 0.0,
+   "max_y": 4.361,
+   "length": 16.608,
+   "draw_calls": 3,
+   "empty_nodes": 0
+  },
+  {
+   "file": "helicopter_utility_lod1.glb",
+   "min_y": 0.0,
+   "max_y": 4.361,
+   "length": 16.608,
+   "draw_calls": 3,
+   "empty_nodes": 0
+  },
+  {
+   "file": "helicopter_utility_lod2.glb",
+   "min_y": 0.013,
+   "max_y": 4.361,
+   "length": 16.608,
+   "draw_calls": 3,
+   "empty_nodes": 0
+  }
+ ]
+}

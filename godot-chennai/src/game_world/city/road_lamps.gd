@@ -4,7 +4,9 @@ extends RefCounted
 ## (x, height, z) world points and a tint. Plain data. The sizes mirror `RoadModels` (arm lengths and
 ## the height of each head above the ground).
 
-const COOL := Color(0.78, 0.88, 1.0)
+## Main-road lamps glow sodium orange, the art direction's Chennai night (owner, 28 Nov 2026; the
+## name stays COOL so the data and callers keep working); residential streets a warm white.
+const COOL := Color(1.0, 0.68, 0.38)
 const WARM := Color(1.0, 0.9, 0.72)
 ## Head height and reach (metres from the pole towards the road, or along the cross arms).
 const ARM := Vector2(8.95, 2.5)

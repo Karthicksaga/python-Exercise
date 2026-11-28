@@ -132,6 +132,8 @@ static func wire(d: Driving, c: DrivingControls, player_rig: PlayerRig) -> Drivi
 	if c != null:
 		c.exit_pressed.connect(w.get_out)
 		c.horn_pressed.connect(d.press_horn)
+		c.gear_requested.connect(d.select_gear)
+		c.camera_pressed.connect(w.cycle_camera)
 		d.toast.connect(c.show_toast)
 	if player_rig != null and player_rig.controls != null:
 		w.action_source = player_rig.controls.action_context.add_source(w._get_in)
@@ -171,6 +173,7 @@ func _physics_process(dt: float) -> void:
 	if controls != null:
 		driving.touch_gas = controls.gas_held()
 		driving.touch_brake = controls.brake_held()
+		driving.touch_handbrake = controls.handbrake_held()
 		driving.touch_steer = controls.steer_value()
 	_stop_to_exit_step()
 	if camera == null:
@@ -180,10 +183,50 @@ func _physics_process(dt: float) -> void:
 		camera.follow(t)
 		var v := t as Vehicle
 		camera.reach = v.type.camera_distance if v != null else FollowCamera.DISTANCE
+		_set_vehicle_view(v)
 		_followed = t
+	# The Controls tab's reverse mode (G-607): "D/R only" turns hold-BRAKE-to-reverse off.
+	driving.reverse_hold.enabled = _control_settings().reverse_mode != ControlSettings.REVERSE_PILL
 	var driven := driving.vehicle
 	if driving.mode() == &"driving" and driven != null:
 		camera.chase(driven.linear_velocity, driven.yaw(), driven.forward_speed(), driven.type.spec.max_speed, dt)
+
+
+func _control_settings() -> ControlSettings:
+	return _settings if _settings != null else ControlSettings.shared()
+
+
+## The view remembered for this vehicle's kind (G-605); on foot the camera is the orbit again.
+func _set_vehicle_view(v: Vehicle) -> void:
+	if v == null:
+		camera.two_wheeler = false
+		camera.set_view(FollowCamera.VIEW_CHASE)
+		return
+	camera.two_wheeler = v.type.leans
+	camera.driver_seat = v.type.driver
+	camera.set_view(_control_settings().camera_view(v.type.kind))
+
+
+## The toast words of each driving view (G-605).
+const VIEW_KEYS := {&"chase": "ctl.view.chase", &"bonnet": "ctl.view.bonnet", &"helmet": "ctl.view.helmet", &"top": "ctl.view.top"}
+
+
+## CAMERA (button, C, pad View): the next view this vehicle offers, remembered for its kind, named
+## in a toast.
+func cycle_camera() -> void:
+	var v := driving.vehicle
+	if camera == null or driving.mode() != &"driving" or v == null:
+		return
+	var view := camera.cycle_view()
+	_control_settings().set_camera_view(v.type.kind, view)
+	if controls != null:
+		controls.show_toast(Tr.t(str(VIEW_KEYS.get(view, "ctl.view.chase"))))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if InputMap.has_action(&"camera_view") and event.is_action_pressed(&"camera_view") and driving != null and driving.mode() == &"driving":
+		get_viewport().set_input_as_handled()
+		cycle_camera()
 
 
 func _stop_to_exit_step() -> void:
@@ -210,5 +253,8 @@ func _process(_delta: float) -> void:
 	if mode == &"driving" and v != null:
 		controls.set_readout("%d km/h   %s" % [roundi(v.speed_kmh()), driving.gear_label()])
 		controls.set_reversing(driving.reverse_hold.reversing)
+		# The pill shows the gear asked for (one waiting for the stop counts), R while BRAKE reverses.
+		var g := driving.gearbox.pending if driving.gearbox.pending != "" else driving.gearbox.gear
+		controls.set_gear("R" if (g == "R" or driving.reverse_hold.reversing) else "D")
 		if v.has_siren():
 			controls.set_siren_lit(v.siren())

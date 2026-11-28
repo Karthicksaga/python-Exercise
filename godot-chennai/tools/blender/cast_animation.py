@@ -108,6 +108,50 @@ for _s, _x in (("Left", "L"), ("Right", "R")):
 # of the belly, which read as holding the stomach (review renders, 24 Nov 2026; G-104).
 UAL_CLIPS = {"idle": "Idle_Loop", "walk": "Walk_Formal_Loop", "run": "Jog_Fwd_Loop"}
 
+# ---- The player's sprint and action clips (G-625…G-628). Both of Quaternius' Universal
+# Animation Libraries (Standard, CC0 1.0): library 1 is the Godot GLB above (Rigify `DEF-*`
+# bones), library 2 its `Unreal-Godot/UAL2_Standard.glb` (Unreal mannequin bone names).
+UAL2_BONES = {"pelvis": "Hips", "spine_01": "Spine", "spine_02": "Spine1", "spine_03": "Spine2", "neck_01": "Neck",
+              "Head": "Head"}
+for _s, _x in (("Left", "l"), ("Right", "r")):
+    UAL2_BONES.update({f"clavicle_{_x}": f"{_s}Shoulder", f"upperarm_{_x}": f"{_s}Arm", f"lowerarm_{_x}": f"{_s}ForeArm",
+                       f"hand_{_x}": f"{_s}Hand", f"thigh_{_x}": f"{_s}UpLeg", f"calf_{_x}": f"{_s}Leg",
+                       f"foot_{_x}": f"{_s}Foot", f"ball_{_x}": f"{_s}ToeBase", f"ball_leaf_{_x}": f"{_s}Toe_End"})
+    for _f in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
+        for _k in (1, 2, 3):
+            UAL2_BONES[f"{_f.lower()}_0{_k}_{_x}"] = f"{_s}Hand{_f}{_k}"
+        UAL2_BONES[f"{_f.lower()}_04_leaf_{_x}"] = f"{_s}Hand{_f}4"
+# Ours: (library 1 or 2, the library's clip, loops). `sprint` goes into locomotion.glb with the
+# gaits; the rest into actions.glb.
+SPRINT = {"sprint": (1, "Sprint_Loop", True)}
+ACTIONS = {
+    "jab": (1, "Punch_Jab", False),
+    "cross": (1, "Punch_Cross", False),
+    "hook": (2, "Melee_Hook", False),
+    "hit_head": (1, "Hit_Head", False),
+    "hit_chest": (1, "Hit_Chest", False),
+    "jump_start": (1, "Jump_Start", False),
+    "jump_air": (1, "Jump_Loop", True),
+    "jump_land": (1, "Jump_Land", False),
+    "phone": (2, "Idle_TalkingPhone_Loop", True),
+    "pick_up": (1, "PickUp_Table", False),
+    "carry": (2, "Walk_Carry_Loop", True),
+}
+# Library 2's hook is thrown with the right hand; the game's hook is the lead (left) hand's, so the
+# clip is mirrored left to right while retargeting.
+MIRRORED = {"hook"}
+# Action clips keep most of their own posture: a punch leans and turns into the blow.
+for _n in ("jab", "cross", "hook"):
+    SPINE_UPRIGHT[_n] = 0.1
+    FINGER_CURL[_n] = (80, 95, 60)  # a closed fist
+for _n in ("hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "pick_up"):
+    SPINE_UPRIGHT[_n] = 0.15
+SPINE_UPRIGHT["sprint"] = 0.25
+FINGER_CURL["sprint"] = FINGER_CURL["run"]
+FINGER_CURL["carry"] = (30, 40, 25)
+ARM_OUT_MAX["sprint"] = 24.0
+CLIP_FPS["sprint"] = 60
+
 
 class SourceClips:
     """Clips from a glTF file whose bones are plain nodes. `bones` renames source bones to our
@@ -427,17 +471,38 @@ LEGS_IN_DEG = {"idle": 4.0}
 # The jog crouches into a long lunge (knee lifted high, the body low), which stretched sarees,
 # veshtis and lungis into sheets: a third of its leg motion is taken back too (G-104).
 LEGS_TO_REST = {"idle": 0.75, "run": 0.35}
+# The sprint lunges like the jog: a fifth of its leg motion is taken back (G-626).
+LEGS_TO_REST["sprint"] = 0.2
+# The hook steps in with a knee lifted high (it read as a kick): half of its leg motion is taken back.
+LEGS_TO_REST["hook"] = 0.5
 LEG_BONES = {f"{s}{b}" for s in ("Left", "Right") for b in ("UpLeg", "Leg", "Foot", "ToeBase")}
 # Seated hands: the wrist's bend between the forearm and the hand, at most (degrees).
 SIT_WRIST_MAX_DEG = 36.0
 
 
+MIRROR_X = Matrix(((-1, 0, 0), (0, 1, 0), (0, 0, 1)))
+
+
+def mirror_name(nm):
+    if nm.startswith("Left"):
+        return "Right" + nm[4:]
+    if nm.startswith("Right"):
+        return "Left" + nm[5:]
+    return nm
+
+
 def retarget_pose(src, tgt, align, clip, t):
     srot, _ = src.world(src.local_rotations(clip, t))
     world = {}
+    mirrored = clip in MIRRORED
     for nm in tgt.order:
         if nm in align and nm in srot:
-            delta = srot[nm] @ src.rest_rot[nm].transposed()
+            if mirrored:
+                # The other side's turn away from rest, reflected across the body's middle plane.
+                m = mirror_name(nm)
+                delta = MIRROR_X @ (srot[m] @ src.rest_rot[m].transposed()) @ MIRROR_X
+            else:
+                delta = srot[nm] @ src.rest_rot[nm].transposed()
             if nm in LEG_BONES and LEGS_TO_REST.get(clip):
                 delta = Quaternion().slerp(delta.to_quaternion(), 1 - LEGS_TO_REST[clip]).to_matrix()
             world[nm] = delta @ align[nm] @ tgt.rest_rot[nm]
@@ -646,6 +711,30 @@ def make_clips(src, tgt, body):
     return clips
 
 
+def make_action_clips(sources, tgt, body):
+    """{clip: frames} for the sprint and the action clips (G-626): `sources` maps our clip name to
+    its SourceClips (the clip under our name). Loops end on their first frame, one-shots on their
+    last; every frame has its soles planted like the gaits."""
+    sampler = SoleSampler(tgt, body)
+    aligns = {}
+    clips = {}
+    for clip, src in sources.items():
+        if id(src) not in aligns:
+            aligns[id(src)] = build_alignment(src, tgt)
+        loops = (SPRINT.get(clip) or ACTIONS[clip])[2]
+        dur = src.duration(clip)
+        fps = CLIP_FPS.get(clip, FPS)
+        n = frames_for(dur, fps)
+        frames = []
+        for k in range(n + 1):
+            t = dur * k / n
+            local = retarget_pose(src, tgt, aligns[id(src)], clip, 0.0 if (loops and k == n) else min(t, dur))
+            mats, off = solve_frame(tgt, sampler, local)
+            frames.append((k / fps, mats, off))
+        clips[clip] = frames
+    return clips
+
+
 def elbow_axis(world, tgt, side):
     arm = world[side + "Arm"] @ Vector((0, 1, 0))
     axis = arm.cross(Vector((0, -1, 0)))
@@ -707,9 +796,9 @@ def apply_sit(tgt, local, phase):
 # ----------------------------------------------------------------------------------------------
 # Blender actions
 # ----------------------------------------------------------------------------------------------
-def bake_to_rig(rig, tgt, clips):
-    """One action per clip, pushed to an NLA track of the same name (the glTF exporter writes one
-    animation per track)."""
+def bake_to_rig(rig, tgt, clips, names=CLIPS):
+    """One action per clip of `names`, pushed to an NLA track of the same name (the glTF exporter
+    writes one animation per track)."""
     import bpy
     # Keys are one per 1/FPS s: the scene must run at FPS too (Blender's default is 24 fps, which
     # had stretched every clip by a quarter until 24 Nov 2026).
@@ -718,7 +807,7 @@ def bake_to_rig(rig, tgt, clips):
     rig.animation_data_create()
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
-    for clip in CLIPS:
+    for clip in names:
         frames = clips[clip]
         action = bpy.data.actions.new(clip)
         rig.animation_data.action = action

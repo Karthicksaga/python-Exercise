@@ -141,11 +141,28 @@ func test_attacking_officers_escalates_fastest() -> bool:
 	return true
 
 
-func test_theft_ramming_or_shooting_a_police_car_give_a_star() -> bool:
-	for crime: String in ["vehicleTheft", "policeCarRammed", "policeCarShot"]:
+func test_ramming_or_shooting_a_police_car_give_a_star() -> bool:
+	for crime: String in ["policeCarRammed", "policeCarShot"]:
 		var w := Wanted.new()
 		w.report(crime)
 		eq(w.stars, 1, crime)
+	return true
+
+
+## Owner's rule, 27 Nov 2026: taking a parked vehicle gives a star only when someone sees it (it
+## was an instant star for every theft, which felt wrong in play).
+func test_a_theft_gives_a_star_only_when_witnessed() -> bool:
+	var unseen := Wanted.new()
+	unseen.report("vehicleTheft", Wanted.witnessed("vehicleTheft", false))
+	eq(unseen.stars, 0, "nobody saw it: no star")
+	gt(unseen.points, 0.0, "but a little heat")
+	var seen := Wanted.new()
+	seen.report("vehicleTheft", Wanted.witnessed("vehicleTheft", true))
+	eq(seen.stars, 1, "seen: one star")
+	var spree := Wanted.new()
+	for i in 3:
+		spree.report("vehicleTheft")
+	eq(spree.stars, 1, "three unseen thefts in a row add up to a star")
 	return true
 
 

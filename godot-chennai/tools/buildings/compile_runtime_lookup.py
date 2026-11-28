@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile data/chennai_building_mapping.json into a compact sorted binary lookup table
+"""Compile data/raw/buildings/chennai_building_mapping.json into a compact sorted binary lookup table
 (`assets/buildings/pack_100/lookup.bin`) for fast zero-allocation GDScript worker-thread reads.
 
 Format (`little-endian`):
@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path("godot-chennai")
 CATALOG = ROOT / "assets/buildings/pack_100/catalog.json"
-MAPPING = ROOT / "data/chennai_building_mapping.json"
+MAPPING = ROOT / "data/raw/buildings/chennai_building_mapping.json"
 PROTECTED = ROOT / "data/protected_buildings.json"
 OUT_BIN = ROOT / "assets/buildings/pack_100/lookup.bin"
 

@@ -226,14 +226,15 @@ func _moving(group: StringName, min_speed: float) -> AgentSystem.Agent:
 	return best
 
 
-## Keep the player standing beside the vehicle of agent `id`, on its right, until `done`.
-func _walk_with(id: int, done: Callable, frames: int) -> bool:
+## Keep the player standing beside the vehicle of agent `id`, on its right (the driver's side;
+## `side` -1: its left, the kerb side), until `done`.
+func _walk_with(id: int, done: Callable, frames: int, side: float = 1.0) -> bool:
 	var traffic := life.population.traffic
 	var follow := func() -> bool:
 		var a := traffic.agents[id]
 		var k := traffic.kinds[a.kind]
 		var right := Vector2(cos(a.heading), -sin(a.heading))
-		var p := a.pos + right * (k.half_width + 0.9)
+		var p := a.pos + right * side * (k.half_width + 0.9)
 		body.global_position = WorldOrigin.to_scene(p, a.y + 0.1)
 		return bool(done.call())
 	return await wait_until(follow, frames)
@@ -275,6 +276,7 @@ func _ride_off(jack: Carjacking, taken: Vehicle, crimes: Array[StringName]) -> v
 	assert_true(driving.last_crash == null, "no crash on the way in (%s)" % crash)
 	assert_eq(crimes.size(), 1, "pulling the driver out is a crime, once")
 	assert_eq(jack.fleeing_count(), 1, "the driver is out of the vehicle and running off")
+	assert_true(jack.last_pull_side > 0.0, "pulled out on the player's side, not the far side (%.2f)" % jack.last_pull_side)
 	assert_true(driving.vehicle == taken, "the player drives the taken vehicle")
 	assert_true(taken.is_driven(), "driven")
 	assert_eq(int(jack.stats["taken"]), 1, "taken")
@@ -345,6 +347,10 @@ func test_a_taken_vehicle_left_far_behind_is_freed() -> bool:
 	return true
 
 
+## G-615 changed this on purpose (the owner, 27 Nov: "Either I'm a passenger or I steal the bus and
+## drive it"): a standing or crawling bus is offered from its driver's side (the next test). Never
+## from the kerb side (that door is the passengers' BOARD) and never a bus going faster than
+## `Carjack.BUS_MAX_TAKE_SPEED`.
 func test_no_take_over_for_a_bus_or_a_vehicle_in_use() -> bool:
 	if not await _start():
 		return false
@@ -355,12 +361,166 @@ func test_no_take_over_for_a_bus_or_a_vehicle_in_use() -> bool:
 		return false
 	var bus := _moving(&"bus", 0.0)
 	var id := bus.id
-	# Standing right beside a bus, even a stopped one: never offered, never swapped.
-	await _walk_with(id, func() -> bool: return false, 60 * 5)
-	assert_true(jack.offer() == null, "no TAKE OVER beside a bus")
+	# Standing right beside a bus on its kerb side, even a stopped one: never offered, never swapped.
+	var offered_kerb := [false]
+	await _walk_with(id, func() -> bool:
+		offered_kerb[0] = bool(offered_kerb[0]) or jack.offer() != null
+		return false, 60 * 5, -1.0)
+	assert_false(bool(offered_kerb[0]), "no TAKE OVER beside a bus on the kerb side")
 	assert_true(jack.vehicle == null, "no swap for a bus")
 	assert_false(life.taken.has(id), "the bus stays the AI's")
+	# On the driver's side, only while it stands or crawls.
+	var fast_offer := [false]
+	await _walk_with(id, func() -> bool:
+		if life.population.traffic.agents[id].speed >= Carjack.BUS_MAX_TAKE_SPEED + 0.5 and jack.offer() != null:
+			fast_offer[0] = true
+		return false, 60 * 5)
+	assert_false(bool(fast_offer[0]), "no TAKE OVER beside a bus going faster than %.0f m/s" % Carjack.BUS_MAX_TAKE_SPEED)
+	assert_true(jack.vehicle == null, "nothing swapped without a press")
 	return true
+
+
+## Steal a bus (G-615): a bus stops in front of the player; from its driver's side ACTION reads
+## TAKE OVER; the driver is pulled out, the passengers get off and run, it is a crime with more
+## heat than a car, and the player drives the bus a few hundred metres along the streets.
+func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
+	if not await _start():
+		return false
+	var jack := Carjacking.make(life, driving)
+	var wanted := Wanted.new()
+	jack.wanted = wanted
+	var crimes: Array[String] = []
+	wanted.raised.connect(func(_stars: int, crime: String) -> void: crimes.append(crime))
+	var taken_signal: Array[int] = []
+	jack.bus_taken.connect(func(agent: int, ran: int) -> void: taken_signal.append_array([agent, ran]))
+	world.add_child(jack)
+	var ctx := ActionContext.new()
+	ctx.add_source(jack.offer)
+	var found := await wait_until(func() -> bool: return _moving(&"bus", 2.0) != null, 60 * 60)
+	if not check(found, "a bus is driving on the streets"):
+		return false
+	var bus := _moving(&"bus", 2.0)
+	var id := bus.id
+	# Step into its lane 18 m ahead: it stops for the player.
+	var f := Vector2(-sin(bus.heading), -cos(bus.heading))
+	body.global_position = WorldOrigin.to_scene(bus.pos + f * 18.0, 0.1)
+	if not check(await wait_until(func() -> bool: return life.population.traffic.agents[id].speed < 0.5, 60 * 15), "the bus stops in front of the player (%.1f m/s)" % life.population.traffic.agents[id].speed):
+		return false
+	var offered := await _walk_with(id, func() -> bool: return ctx.label() == Tr.t("act.take_over"), 60 * 4)
+	if not check(offered, "TAKE OVER is offered on the driver's side of the standing bus (%s)" % ctx.label()):
+		return false
+	assert_true(ctx.trigger(), "the button runs it")
+	if not check(await _walk_with(id, func() -> bool: return jack.vehicle != null, 60 * 2), "the bus is swapped in at the next step"):
+		return false
+	var taken := jack.vehicle
+	assert_eq(taken.type.kind, &"bus", "a drivable bus")
+	assert_eq(driving.mode(), &"boarding", "the boarding with the pull starts")
+	var ok := await wait_until(func() -> bool: return driving.mode() == &"driving", 60 * 20)
+	if not check(ok, "the player ends up at the bus's wheel (%s)" % driving.mode()):
+		return false
+	await wait_physics_frames(6)
+	assert_eq(int(jack.stats["buses"]), 1, "a bus taken")
+	assert_eq(taken_signal.size(), 2, "bus_taken told the transit layer once")
+	var ran := int(jack.stats["passengers"])
+	assert_true(ran >= 2 and ran <= Carjack.BUS_PASSENGERS_MAX, "passengers got off and ran (%d)" % ran)
+	assert_true(jack.fleeing_count() >= 1 + ran, "the driver and the passengers are running off (%d)" % jack.fleeing_count())
+	assert_true(crimes.has("busHijack"), "the crime is a bus hijack (%s)" % [crimes])
+	assert_true(wanted.stars >= 1, "wanted at once (%d stars)" % wanted.stars)
+	assert_true(float(Wanted.CRIMES["busHijack"]["points"]) > float(Wanted.CRIMES["carjacking"]["points"]), "a little more than a carjacking")
+	assert_true(driving.vehicle == taken and taken.is_driven(), "the player drives the bus")
+	# Drive it away along the streets the traffic uses: a few hundred metres.
+	var path := _road_path(WorldOrigin.to_world(taken.global_position), taken.yaw(), 420.0)
+	if not check(path.size() > 10, "a street ahead to drive (%d points)" % path.size()):
+		return false
+	var start := WorldOrigin.to_world(taken.global_position)
+	var progress := await _drive_path(taken, path, 320.0, 60 * 120)
+	driving.gas = false
+	driving.brake = true
+	await wait_physics_frames(60 * 3)
+	driving.brake = false
+	var gone := WorldOrigin.to_world(taken.global_position).distance_to(start)
+	assert_true(progress >= 300.0, "drove the bus %.0f m along the street (%.0f m from where it was taken)" % [progress, gone])
+	assert_true(gone > 150.0, "and it is far from where it was taken (%.0f m)" % gone)
+	assert_true(driving.vehicle == taken, "still at the wheel")
+	return true
+
+
+## Points every 5 m along the drive graph from `at` heading `yaw`: the edge under it that runs
+## that way, then the straightest way on at each junction, `metres` long, on the left lane.
+func _road_path(at: Vector2, yaw: float, metres: float) -> PackedVector2Array:
+	var g := life.population.area.drive
+	var forward := Vector2(-sin(yaw), -cos(yaw))
+	var edge := -1
+	var best := INF
+	for e in g.edge_count():
+		if g.edge_dir[e].dot(forward) < 0.7:
+			continue
+		var a := g.node_pos[g.edge_from[e]]
+		var t := clampf((at - a).dot(g.edge_dir[e]), 0.0, g.edge_length[e])
+		var d := (a + g.edge_dir[e] * t).distance_to(at)
+		if d < best:
+			best = d
+			edge = e
+	var out := PackedVector2Array()
+	if edge < 0 or best > 8.0:
+		return out
+	var a0 := g.node_pos[g.edge_from[edge]]
+	var along := clampf((at - a0).dot(g.edge_dir[edge]), 0.0, g.edge_length[edge])
+	var run := 0.0
+	var guard := 0
+	while run < metres and guard < 200:
+		guard += 1
+		var lane := 0.0 if g.edge_oneway[edge] != 0 else minf(1.8, g.edge_width[edge] * 0.25)
+		while along < g.edge_length[edge] and run < metres:
+			out.append(g.point_on(edge, along, lane))
+			along += 5.0
+			run += 5.0
+		along -= g.edge_length[edge]
+		# The straightest way on (never back the way it came unless it is a dead end).
+		var nxt := -1
+		var turn := INF
+		for e in g.node_out[g.edge_to[edge]]:
+			if g.edge_to[e] == g.edge_from[edge]:
+				continue
+			var tt := absf(g.edge_dir[edge].angle_to(g.edge_dir[e]))
+			if tt < turn:
+				turn = tt
+				nxt = e
+		if nxt < 0:
+			break
+		edge = nxt
+	return out
+
+
+## Drives `v` (the player's, through Driving) along `path`, steering at a point 15 m ahead,
+## about 25 km/h, slower in turns; until `metres` of the path are behind it or `frames` pass.
+## Returns the metres of the path driven.
+func _drive_path(v: Vehicle, path: PackedVector2Array, metres: float, frames: int) -> float:
+	var done := 0.0
+	for frame in frames:
+		var here := WorldOrigin.to_world(v.global_position)
+		var k := 0
+		var bd := INF
+		for i in path.size():
+			var d := path[i].distance_squared_to(here)
+			if d < bd:
+				bd = d
+				k = i
+		done = maxf(done, float(k) * 5.0)
+		if done >= metres or k >= path.size() - 3:
+			break
+		var target := path[mini(path.size() - 1, k + 3)]
+		var want := atan2(-(target.x - here.x), -(target.y - here.y))
+		var err := wrapf(want - v.yaw(), -PI, PI)
+		var speed := v.forward_speed()
+		var limit := 7.0 if absf(err) < 0.25 else 4.0
+		driving.gas = speed < limit
+		driving.brake = speed > limit + 2.0
+		# Steer +1 is to the right (`RaycastVehicle`: wheel angle = -steer x lock).
+		driving.steer = clampf(-err * 2.5, -1.0, 1.0)
+		await tree.physics_frame
+	driving.steer = 0.0
+	return done
 
 
 func test_take_over_is_refused_while_boarding_or_driving() -> bool:

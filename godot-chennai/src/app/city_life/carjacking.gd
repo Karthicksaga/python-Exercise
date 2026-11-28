@@ -17,11 +17,20 @@ extends Node
 ## - Moving ones too (G-300): within reach of a car, auto or bike going up to
 ##   `Carjack.MAX_TAKE_SPEED`, the ACTION button offers TAKE OVER (`offer`). Pressed, the next
 ##   step between the AI's steps swaps the vehicle in at once (stopped dead, the driver at the wheel)
-##   and starts the boarding with the pull phase. Buses and ambulances are never offered; drivers
-##   are adults by `CastPicker`, so no child is ever pulled out.
+##   and starts the boarding with the pull phase. Ambulances are never offered; drivers are adults
+##   by `CastPicker`, so no child is ever pulled out.
+## - Buses too (G-615, the owner: "Either I'm a passenger or I steal the bus and drive it"): a city
+##   or route bus standing or crawling (`Carjack.bus_takeable`), from its driver's side (the right:
+##   the kerb side's front door stays BOARD for passengers). The driver is pulled out as from a car,
+##   the passengers get off by the front door and run (adults from the cast), walkers near by are
+##   scared, the crime is `Wanted` "busHijack", and `bus_taken` tells the transit layer to stop the
+##   bus's route (doors, sign, stops). The player drives it as any bus (`bus_city`, `RaycastVehicle`).
 ## Runs between the AI's steps (`CityLife.between_steps`), never while the AI thread runs.
 
 signal carjacked(look: StringName, at: Vector2)
+## A bus's driver was pulled out (G-615): `agent_id` is the traffic agent it was, `passengers` how
+## many got off and ran.
+signal bus_taken(agent_id: int, passengers: int)
 
 ## The swap is undone when the player is this far from the vehicle without getting in.
 const GIVE_UP := 5.0
@@ -54,8 +63,17 @@ var _scare_at := Vector2(NAN, NAN)
 var _fleeing: Array[Array] = []
 ## Vehicles taken so far that still exist.
 var stolen: Array[Vehicle] = []
-## Counters for tests: swaps, undone, taken.
-var stats: Dictionary = {"swapped": 0, "undone": 0, "taken": 0}
+## For tests: where the last pulled driver landed, as the dot of his side of the vehicle with the
+## player's (positive: the player's side, as a real pull out of the door does).
+var last_pull_side: float = 0.0
+## Counters for tests: swaps, undone, taken; buses taken and passengers who ran.
+var stats: Dictionary = {"swapped": 0, "undone": 0, "taken": 0, "buses": 0, "passengers": 0}
+## () -> bool: whether a bus may be taken now (false while riding one as a passenger); invalid: yes.
+var buses_allowed: Callable = Callable()
+## () -> float: the game hour (how full the bus is); invalid: midday.
+var hour_of: Callable = Callable()
+## The swapped vehicle is a bus.
+var _is_bus := false
 
 
 static func make(city_life: CityLife, session: Driving) -> Carjacking:
@@ -116,7 +134,11 @@ func _step(dt: float) -> void:
 	if asked >= 0:
 		# The one the player pressed for, not whoever is nearest by now.
 		list = list.filter(func(e: Dictionary) -> bool: return int(e["id"]) == asked)
-	var pick := Carjack.pick(feet.x, feet.y, list, reach, Carjack.MAX_TAKE_SPEED)
+	var buses := not buses_allowed.is_valid() or bool(buses_allowed.call())
+	if buses:
+		# A bus only from its driver's side (the kerb side's front door is the passengers' BOARD).
+		list = list.filter(func(e: Dictionary) -> bool: return String(e["kind"]) != "bus" or Carjacking.on_driver_side(feet, e))
+	var pick := Carjack.pick(feet.x, feet.y, list, reach, Carjack.MAX_TAKE_SPEED, buses)
 	if pick.is_empty():
 		if asked >= 0:
 			# Gone, out of reach or too fast by now: never a silent press.
@@ -149,6 +171,15 @@ func offer() -> Variant:
 	var feet := WorldOrigin.to_world(driving.rider.position())
 	var gap := Carjack.distance_to_footprint(feet.x, feet.y, _offered)
 	return ActionCandidate.make(Tr.t("act.take_over"), ActionContext.P_TAKE_OVER, gap, func() -> void: request(id))
+
+
+## Whether `feet` (world metres) is on the right of a vehicle ({x, z, heading}): the driver's side
+## in India (right-hand drive), away from the kerb.
+static func on_driver_side(feet: Vector2, v: Dictionary) -> bool:
+	var h := float(v["heading"])
+	var forward := Vector2(-sin(h), -cos(h))
+	var right := Vector2(-forward.y, forward.x)
+	return (feet - Vector2(float(v["x"]), float(v["z"]))).dot(right) > 0.0
 
 
 ## How many pulled-out drivers are still running off.
@@ -188,6 +219,7 @@ func _swap(id: int) -> void:
 	vehicle = v
 	agent_id = id
 	_pulled = false
+	_is_bus = traffic.kinds[a.kind].group == &"bus"
 	var who := life.cast.driver(traffic.kinds[a.kind].group, id)
 	_driver = life.pool.make_view(who) if who != "" else null
 	if _driver != null:
@@ -223,23 +255,68 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 	var at := WorldOrigin.to_world(v.global_position)
 	var look := life.views[agent_id].variant.id
 	if wanted != null and (peace == null or peace.allows("wanted", at)):
-		wanted.report("carjacking")
+		wanted.report("busHijack" if _is_bus else "carjacking")
 	carjacked.emit(look, at)
 	_scare_at = at
+	if _is_bus:
+		var ran := _passengers_run(v)
+		stats["buses"] = int(stats["buses"]) + 1
+		stats["passengers"] = int(stats["passengers"]) + ran
+		bus_taken.emit(agent_id, ran)
 	if _driver != null:
-		# Out of the seat on the far side from the player, and away.
+		# Pulled out of the door the player opened, on the player's side (owner, 28 Nov 2026: before, he
+		# appeared on the far side), set down a little behind the player, facing the car; then he runs off
+		# away from the player, out and back from the car.
 		var side := v.global_basis.x
-		var away := WorldOrigin.to_world(driving.rider.position()) - at
-		var dir := Vector3(side.x, 0, side.z) * (-1.0 if Vector2(side.x, side.z).dot(away) > 0.0 else 1.0)
-		var feet := v.global_position + dir * (v.type.spec.half_extents.x + 0.6)
+		var flat := Vector2(side.x, side.z)
+		var toward := WorldOrigin.to_world(driving.rider.position()) - at
+		var sgn := 1.0 if flat.dot(toward) >= 0.0 else -1.0
+		var dir := Vector3(side.x, 0, side.z).normalized() * sgn
+		var back := Vector3(v.global_basis.z.x, 0.0, v.global_basis.z.z).normalized()
+		var feet := v.global_position + dir * (v.type.spec.half_extents.x + 0.9) + back * 0.9
 		feet.y = v.global_position.y + v.model.position.y
+		last_pull_side = Vector2(dir.x, dir.z).dot(toward.normalized())
 		_driver.reparent(life.pool)
-		_driver.global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)), feet)
+		_driver.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), feet)
 		# Stumbles first (the fall clips come with the animation work), then runs.
 		_driver.play(&"idle")
 		_driver.advance(0.0, 0.0, true)
-		_fleeing.append([_driver, FLEE_SECONDS, dir.normalized()])
+		_fleeing.append([_driver, FLEE_SECONDS, (dir * 0.6 + back * 0.8).normalized()])
 		_driver = null
+
+
+## The bus's passengers get off by the front door (kerb side) and run away from it: adults of the
+## cast, as many as `Carjack.bus_passengers` says for the hour. Returns how many.
+func _passengers_run(v: Vehicle) -> int:
+	if life.cast == null or life.pool == null:
+		return 0
+	var hour := float(hour_of.call()) if hour_of.is_valid() else 12.0
+	var n := Carjack.bus_passengers(hour, fposmod(float(agent_id) * 0.618034 + float(stats["swapped"]) * 0.37, 1.0))
+	var door := Vector3(v.type.entry.point.x, 0.0, v.type.entry.point.y)
+	var out_dir := v.global_basis.x * (-1.0 if door.x < 0.0 else 1.0)
+	out_dir.y = 0.0
+	out_dir = out_dir.normalized()
+	var made := 0
+	for i in n:
+		var who := life.cast.walker(57 + agent_id * 3 + i * 7)
+		if who == "":
+			continue
+		var fig := life.pool.make_view(who)
+		if fig == null:
+			continue
+		life.pool.add_child(fig)
+		# One after another out of the door, spreading out as they run.
+		var spread := (float(i) / maxf(1.0, float(n - 1)) - 0.5) * 1.6
+		var dir := (out_dir + v.global_basis.z * spread).normalized()
+		var feet := v.global_transform * (door + Vector3(-0.6 if door.x < 0.0 else 0.6, 0.0, 0.5 * float(i)))
+		feet.y = v.global_position.y + v.model.position.y
+		fig.global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)), feet)
+		fig.play(&"idle")
+		fig.advance(0.0, 0.0, true)
+		# Staggered starts: the first out runs first.
+		_fleeing.append([fig, FLEE_SECONDS + 0.25 * float(i), dir])
+		made += 1
+	return made
 
 
 ## Seated: the vehicle is the player's, the agent goes back into the pool elsewhere.
@@ -267,6 +344,8 @@ func _run_away(dt: float) -> void:
 		var staggering := FLEE_SECONDS - left < STAGGER_SECONDS
 		view.rotation.x = -0.4 if staggering else 0.0
 		if not staggering and view.clip != &"run":
+			# Turns from the car to the way he runs (he lands facing the door he came out of).
+			view.global_rotation.y = atan2(-dir.x, -dir.z)
 			view.play(&"run", FLEE_SPEED)
 		view.global_position += dir * FLEE_SPEED * (0.4 if staggering else 1.0) * dt
 		view.advance(dt, view.global_position.distance_to(cam.global_position) if cam != null else 0.0)

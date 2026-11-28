@@ -180,6 +180,7 @@ static func wildlife(hour: float) -> Dictionary:
 	return {
 		"koel": clampf(_bump(h, 6.3, 1.2), 0.0, 1.0),
 		"crows": clampf(0.5 + 0.5 * _bump(h, 8, 2), 0.0, 1.0) if h > 6.0 and h < 18.5 else 0.0,
+		"owl": clampf(0.4 + 0.6 * _bump(h, 2.5, 2.0), 0.0, 1.0) if h < 5.5 or h >= 21.0 else 0.0,
 		"crickets": 1.0 if h >= 19.0 or h < 5.0 else clampf(_bump(h, 19, 0.6) + _bump(h, 5, 0.6), 0.0, 1.0),
 	}
 

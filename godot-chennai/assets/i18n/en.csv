@@ -1,12 +1,16 @@
 key,text
+about.buildings,Buildings where OpenStreetMap has none: {0}.
 about.fonts,"Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1."
-about.intro,An original game set in real Chennai.
+about.intro,Madras 24/7 is an original game set in real Chennai.
 about.map,"Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none."
 about.map_date,(map data {0})
 about.tamil_review,"The Tamil text in this game is still being checked by Tamil speakers, so some lines may read oddly."
 act.board_train,BOARD THE TRAIN
 act.get_in,GET IN
 act.take_over,TAKE OVER
+brand.clock,24/7
+brand.name,MADRAS
+brand.tagline,"CHENNAI, DAY AND NIGHT"
 cab.doors_green,Doors closed. Signal green. Proceed.
 cab.doors_wait,Doors closed. Wait for the signal.
 cab.end_map,End of the line on the map. Score {0}.
@@ -30,7 +34,12 @@ ctl.action,ACTION
 ctl.brake,BRAKE
 ctl.exit,EXIT
 ctl.exit_tip,Exit
+ctl.get_out,GET OUT
 ctl.gas,GAS
+ctl.gear_d,D
+ctl.gear_r,R
+ctl.handbrake,HB
+ctl.handbrake_tip,Handbrake
 ctl.hold_reverse,hold to reverse
 ctl.horn,HORN
 ctl.jump,JUMP
@@ -237,6 +246,44 @@ hud.replay,(replay)
 hud.stages,Stages {0}/{1}
 hud.take,TAKE
 hud.world_text,{0} roads · {1} chunks
+item.bajji,Bajji
+item.balloon_game,Balloon shooting
+item.banana,Banana
+item.biscuit,Biscuit
+item.brinjal,Brinjal
+item.bun,Bun
+item.cabbage,Cabbage
+item.coconut,Coconut
+item.coffee,Coffee
+item.corn,Roasted corn
+item.crab,Crab
+item.dosa,Dosa
+item.filter_coffee,Filter coffee
+item.fish_fry,Fish fry
+item.greens,Greens
+item.idli,Idli
+item.jasmine,Jasmine
+item.juice,Juice
+item.kite,Kite
+item.lemon,Lemon
+item.marigold,Marigold
+item.meals,Meals
+item.murukku,Murukku
+item.onion,Onion
+item.peanut,Boiled peanuts
+item.pomfret,Pomfret
+item.pongal,Pongal
+item.potato,Potato
+item.prawn,Prawns
+item.raw_mango,Raw mango
+item.rose,Rose
+item.sardine,Sardines
+item.seer_fish,Seer fish
+item.sundal,Sundal
+item.tea,Tea
+item.tender_coconut,Tender coconut
+item.tomato,Tomato
+item.vadai,Vadai
 job.avoid_kept,Kept off {0}: +{1}%
 job.avoid_stuck,Stuck on {0} for {1} s: -{2}%
 job.needs_rep,Needs reputation {0}
@@ -318,13 +365,19 @@ life.ticket_costs,A ticket is ₹{0}. You have ₹{1}.
 life.treat_ambulance,"You came in with the ambulance, so the staff treat you free. A bandage, a tetanus shot and a lecture about helmets."
 life.treat_costs,"Treatment costs ₹{0} and you have ₹{1}. The free counter is always open, if you can wait."
 life.treat_paid,"Bandaged and patched up for ₹{0}. The doctor writes ""rest"" on the prescription in very large letters."
+life.wait,You wait until {0}.
 life.wait_lobby,You wait in the lobby for the {0} show.
 life.walk_in,You walk in just as the {0} show starts.
-loading.brand,OPEN WORLD
 loading.close,CLOSE
 loading.dots,{0}…
 loading.fail,Could not load
 loading.fail_step,Could not finish: {0}
+loading.film.0,The Marina at golden hour
+loading.film.1,An auto in the afternoon traffic
+loading.film.2,When the monsoon comes
+loading.film.3,A temple tower at dusk
+loading.film.4,"Chennai Central, the night trains"
+loading.film.5,The temple tank at night
 loading.retry,TRY AGAIN
 loading.slow,Still working on: {0} ({1} s). A slow phone can need a minute.
 loading.slow_default,loading
@@ -341,6 +394,8 @@ loading.tip.4,Marina Beach is one of the longest urban beaches in the world.
 map.close,CLOSE
 map.credit_estimated,"{0}, estimated heights and widths"
 map.drawing,Drawing the map...
+map.kind.character,Character
+map.kind.contact,Work
 map.kind.dropoff,Drop off
 map.kind.fight,Fight
 map.kind.mission,Mission
@@ -352,8 +407,7 @@ map.me,ME
 map.north,N
 map.title,MAP
 menu.pause.journal,HERITAGE JOURNAL
-menu.pause.map,MAP
-menu.pause.quit,QUIT TO TITLE
+menu.pause.phone,PHONE
 menu.pause.resume,RESUME
 menu.pause.tip,Pause
 menu.pause.title,PAUSED
@@ -414,6 +468,7 @@ msn.owned,Owned
 msn.panel_mission,Mission · {0}
 msn.panel_replay,Replay · {0}
 msn.panel_stage,Stage {0} · {1}
+msn.panel_strand,{0} {1}/{2} · {3}
 msn.passed_detail,There was a free seat: that costs reputation
 msn.passed_waiting,Passed someone waiting
 msn.passenger_in,Passenger in
@@ -448,23 +503,52 @@ msn.waving,Someone is waving at the kerb: pull up beside them
 msn.wearing,Wearing: {0}
 msn.workout,Workout: {0} reps
 msn.workout_detail,Day pass ₹{0} · fitness {1}/{2}
+ow.not_now,NOT NOW
+ow.open_detail,"People with work are on the map as letters. Go and talk to them, in any order."
+ow.pay,Pay ₹{0}
+ow.role.character,Someone in the city
+ow.role.durai,Mechanic
+ow.role.padma,Carnatic singer
+ow.role.selvi,Caterer
+ow.skip,SKIP THIS PART
+ow.strand.family,Family
+ow.strand.prologue,Prologue
+ow.strand.seva,Seva
+ow.strand.street,Street
+ow.strand_pos,{0} {1}/{2}
+ow.talk,TALK
+ow.trust,Trust {0}
+ow.wait_note,{0} only does this from {1} to {2}. WAIT lets the hours pass.
 quality.explain.high,"full resolution, long shadows, full traffic"
 quality.explain.low,"65% resolution, flat lighting, less traffic"
 quality.explain.medium,"80% resolution, short shadows, fewer people"
 quality.high,High
 quality.low,Low
 quality.medium,Medium
+rail.announce,PF {0}: the train to {1} is arriving.
 rail.aspect.green,green
 rail.aspect.red,red
 rail.aspect.yellow,yellow
 rail.at,At {0}
+rail.board.arrives,{0} · {1} min
+rail.board.arrives_at,{0} {1} · {2} min
+rail.board.booking_office,BOOKING OFFICE
+rail.board.col_arrives,ARRIVES
+rail.board.col_due,DUE
+rail.board.col_pf,PF
+rail.board.col_to,TO
+rail.board.header,{0}   {1}   {2}
+rail.board.pf,PF {0}
+rail.board.platforms.one,1 PLATFORM
+rail.board.platforms.other,{n} PLATFORMS
 rail.board_toast,Train to {0} · ticket ₹{1} · next: {2}
 rail.cab_title,{0} · to {1}
 rail.cant_board,Can't board: {0}
 rail.continues,The line continues to {0} beyond the map.
-rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board.
+rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving.
 rail.end_of_line,end of the line
 rail.every,{0} · every {1} min
+rail.hud.arrives,{0} {1} ({2} min)
 rail.hud.close,CLOSE
 rail.hud.doors_closed,Doors closed
 rail.hud.doors_open,Doors open
@@ -472,16 +556,25 @@ rail.hud.drive,DRIVE
 rail.hud.emg,EMG
 rail.hud.horn,HORN
 rail.hud.leave_cab,LEAVE CAB
+rail.hud.platforms.one,1 platform
+rail.hud.platforms.other,{n} platforms
+rail.hud.ride_leaves,Leaves in {0} s · {1}
+rail.hud.ride_leaves_end,Leaves in {0} s
+rail.hud.ride_next,{0}: {1} · {2}
+rail.hud.ride_next_end,{0}: {1} · arrives {2}
 rail.hud.score,Score {0}
 rail.hud.signal,Signal {0} · limit {1}
 rail.hud.sit,SIT
 rail.hud.stand,STAND
+rail.hud.station_facts,{0} · PF {1}: {2} · {3}
+rail.hud.station_facts_end,{0} · PF {1}: {2}
 rail.hud.step_off,STEP OFF
 rail.hud.timetable,TIMETABLE
 rail.hud.view,VIEW
 rail.leave_cab_hint,Stop at a platform and open the doors to leave the cab.
 rail.lines_note,"Lines (headways estimated, not the real timetable):"
 rail.next,Next: {0}
+rail.next_station,Next station: {0} ({1})
 rail.next_train,"Next train: {0}, {1}"
 rail.no_trains,No trains
 rail.reason.beyond,This train's next stop is beyond the map (towards {0}).
@@ -538,7 +631,6 @@ title.back,BACK
 title.continue_line,{0} · ₹{1} · {2} of {3} stages
 title.credit_prefix,Map data
 title.free_roam,Free roam
-title.name.open_world,OPEN WORLD
 title.row.about,ABOUT
 title.row.continue,CONTINUE
 title.row.controls,CONTROLS
@@ -852,3 +944,214 @@ c.missions.the-bandh.objectives.4.label,"Back door 3, the beach road: the parcel
 c.missions.the-bandh.objectives.4.hazards.0.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.1.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.2.label,Bandh: road shut
+ow.contact.amma,Amma and Paati
+ow.contact.divya,Divya
+ow.contact.durai,"""Spanner"" Durai"
+ow.contact.nirmala,Nirmala
+ow.contact.padma,Padma Raghavan
+ow.contact.raja,Raja anna
+ow.contact.selva,Selva
+ow.contact.selvi,Selvi akka
+ow.hours,{0} to {1}
+ow.leave,LEAVE MISSION
+ow.left_detail,The contact still has it for you.
+ow.left_title,Mission left
+ow.msg.auto-shift,One fare in Perambur. Come to the stand.
+ow.msg.bike-courier,Lunch boxes are waiting. Bring the bike.
+ow.msg.default,There is work for you: {0}. Come by.
+ow.msg.monsoon-night,The rain is coming. We need a driver tonight.
+ow.msg.mumbai-mail,You drove at the wedding. I have a train to catch.
+ow.msg.parcel-run,"Three parcels in Chetpet, the boy is sick."
+ow.msg.park-trouble,"Your auto is fixed. Come by the workshop, there is trouble in the park."
+ow.msg.planted-chain,Someone wants you in trouble. Meet me in Thousand Lights.
+ow.new_offer,{0} has work for you
+ow.new_offer_detail,{0} · {1}. Find them on the map.
+ow.notice_strand,{0} {1}/{2}: {3}
+ow.open_title,The city is open
+ow.role.amma,Family
+ow.role.divya,Nurse
+ow.role.nirmala,Crime reporter
+ow.role.raja,Auto stand leader
+ow.season_note,{0} needs a different season for this one. Come back later in the year.
+ow.start,START
+ow.strand.kitchens,Kitchens
+ow.strand.sabha,Sabha
+ow.strand.stand,The Stand
+ow.strand.truth,Truth
+ow.street_note,This strand has fights. You can leave it: the rest of the city never needs it.
+ow.talk_to,TALK · {0}
+ow.wait,WAIT
+ow.waited,Time passes
+phone.busy,Finish what you are doing first
+phone.checklist,CHECKLIST
+phone.checklist_header,Madras 24/7: {0} % done
+phone.empty,Nothing here yet.
+phone.locked,Opens after {0}
+phone.messages,MESSAGES
+phone.missions,MISSIONS
+phone.missions_header,Each strand keeps its own order; play them in any order you like.
+phone.next,"Next: {0}, from {1}"
+phone.next_auto,Next: {0}
+phone.open,PHONE
+phone.part.characters,Chennai characters
+phone.part.collectibles,Heritage and collectibles
+phone.part.property,Businesses and homes
+phone.part.strands,Story strands
+phone.part.trials,Time trials
+phone.part.work,Work ladders
+phone.part_count,{0} of {1} done
+phone.part_later,Comes later
+phone.percent_of,{0} % of {1} %
+phone.replay,REPLAY
+phone.strand_done,Finished.
+place.act.buy,BUY ₹{0}
+place.act.drink,DRINK ₹{0}
+place.act.eat,EAT ₹{0}
+place.act.play,PLAY ₹{0}
+place.act.ride,RIDE ₹{0}
+place.kind.beach_stalls,Beach stalls
+place.kind.bus_stand,Bus stand
+place.kind.coffee_mess,Mess
+place.kind.marina_boats,Fishing boats
+place.kind.marina_carousel,Merry-go-round
+place.kind.marina_corn,Corn and sundal
+place.kind.marina_fish_stalls,Fish stalls
+place.kind.marina_games,Balloon shooting
+place.kind.marina_wheel,Giant wheel
+place.kind.market_shed,Vegetable market
+place.kind.park,Park
+place.kind.shore_shrine,Shore shrine
+place.kind.tea_kadai,Tea stall
+place.price,₹{0} / {1}
+place.toast.ate,You ate: {0}
+place.toast.basket,In the basket: {0} {1} · {2}
+place.toast.bought,Bought: {0}
+place.toast.drank,You drank: {0}
+place.toast.full,The basket is full
+place.toast.health,+{0} health
+place.toast.played,"Six shots, four balloons: {0}"
+place.toast.poor,Not enough money: ₹{0}
+place.toast.ride,Enjoy the ride: {0}
+place.toast.ride_full,Every seat is taken: wait for the next turn
+unit.bunch,bunch
+unit.cup,cup
+unit.glass,glass
+unit.kg,kg
+unit.piece,piece
+unit.plate,plate
+unit.round,round
+unit.string,string
+ctl.camera,CAMERA
+ctl.camera_tip,Change the camera view (C)
+ctl.steer_left,LEFT
+ctl.steer_right,RIGHT
+ctl.view.chase,Chase camera
+ctl.view.bonnet,Bonnet camera
+ctl.view.helmet,Helmet camera
+ctl.view.top,Top-down camera
+menu.pause.city_map,CITY MAP
+menu.pause.settings,SETTINGS
+menu.pause.title_screen,TITLE
+menu.settings.title,SETTINGS
+menu.settings.tab_game,GAME
+menu.settings.tab_graphics,GRAPHICS
+menu.settings.tab_controls,CONTROLS
+menu.settings.back,BACK
+set.steering,Steering: {0}
+set.steering.ring,Ring
+set.steering.wheel,Wheel
+set.steering.arrows,Arrows
+set.handbrake_button,Handbrake button: {0}
+set.reverse,Reverse: {0}
+set.reverse.both,Hold brake and D/R
+set.reverse.pill,D/R only
+set.reverse.hold,Hold brake only
+set.steer_sensitivity,Steering sensitivity: {0}
+set.sens.low,Low
+set.sens.medium,Medium
+set.sens.high,High
+map.search,"Search a street, a station, a place"
+map.layer.roads,Roads
+map.layer.rail,Rail & Metro
+map.layer.jobs,Jobs
+map.layer.places,Places
+map.layer.homes,Homes for sale
+map.layer.jams,Jams
+map.kind.home,Home for sale
+map.kind.jam,Traffic jam
+map.set_route,SET ROUTE
+map.route,ROUTE
+map.north_up,North up
+map.heading_up,Heading up
+nav.arrive,Arrive
+nav.left,{0} left · {1} min
+bjob.fail.skips,{0} stops skipped: the route is not done
+bjob.hud.bay_rule,"Bay: stop with the front door within {0} m of the pole, kerb side"
+bjob.hud.boarding,Boarding {0} · alighting {1} · {2} s
+bjob.hud.close_doors,Everyone is aboard: close the doors and go
+bjob.hud.done,Route done: {0} of {1} points
+bjob.hud.doors_rule,Doors only when stopped
+bjob.hud.early,"Timetable: {0} early (wait, do not run early)"
+bjob.hud.late,Timetable: {0} late
+bjob.hud.score,Score {0} · fares ₹{1} · aboard {2} · skipped {3} of {4}
+bjob.hud.slow_rule,Next stop: slow to {0} km/h within {1} m
+bjob.hud.stop,Stop {0}/{1} {2} · {3} m
+bjob.hud.unnamed,Bus stop
+bjob.note.bay_far,front door {0} m from the pole
+bjob.note.bay_good,in the bay ({0} m)
+bjob.note.doors_moving,doors opened while moving
+bjob.note.dwell_done,everyone on and off
+bjob.note.early,{0} s early
+bjob.note.fast_stop,over {0} km/h near the stop
+bjob.note.fast_zone,over {0} km/h in a quiet zone
+bjob.note.hit_person,hit a person
+bjob.note.hit_vehicle,crashed
+bjob.note.late,{0} s late
+bjob.note.left_behind,"doors shut early, {0} left at the stop"
+bjob.note.moving_open,drove off with the doors open
+bjob.note.on_time,on time
+bjob.note.points,{0}{1} {2}
+bjob.note.skipped,skipped {0}
+bjob.note.wrong_side,pole on the wrong side
+tjob.act.bus,BUS JOB
+tjob.act.train,TRAIN JOB
+tjob.done_body,{0} of {1} points · {2} · ₹{3} paid
+tjob.done_title,{0}: done
+tjob.doors,OPEN DOORS
+tjob.doors_close,CLOSE DOORS
+tjob.doors_stop_first,Stop the bus before opening the doors
+tjob.fail.left_bus,You left the bus
+tjob.fail.left_cab,You left the cab before the last station
+tjob.fail.passed,The train ran past {0}
+tjob.failed_title,Job failed
+tjob.go_bus,Get in the bus waiting before {0}
+tjob.go_train,Go to the platform at {0} and DRIVE the next train from its front cab
+tjob.hud.board,Take a train at {0} (DRIVE at the front cab) and drive to {1}
+tjob.hud.get_in,Get in the bus
+tjob.hud.rules,"Stop at every platform, keep the timetable, hold the vigilance handle, obey the signals"
+tjob.hud.score,Score {0}/{1} · vigilance trips {2}
+tjob.hud.stop,Stop {0}/{1} {2} · mark {3} m
+tjob.no_data,This job is not in the map data
+tjob.no_medal,no medal
+tjob.not_now,NOT NOW
+tjob.note.vigilance,vigilance brake
+tjob.ok,OK
+tjob.quit,QUIT
+tjob.retry,RETRY
+tjob.rules.bus,"Stop in the bay at every stop (front door within {0} m of the pole, kerb side). Open the doors only when stopped and wait while people get on and off. Slow to {1} km/h near stops and in quiet zones. Keep to the timetable. No crashes. More than {2} skipped stops fails the job. Fares for every passenger, pay and a medal at the end."
+tjob.rules.train,"Drive from the cab and stop on the mark at every platform. Open doors cut the power. Keep to the timetable, hold the vigilance handle and obey the signals. Pay and a medal at the end."
+tjob.skip,SKIP
+tjob.skipped,"Job skipped: ₹{0} paid, no medal"
+tjob.start,START
+work.bus-21g-guindy.brief,"The Anna Salai half of the 21G, from Guindy to the High Court stop."
+work.bus-21g-guindy.title,Route 21G: Guindy to Broadway
+work.bus-21g-tambaram.brief,Drive the whole 21G from Tambaram down GST Road and Anna Salai to the High Court stop near Broadway.
+work.bus-21g-tambaram.title,Route 21G: Tambaram to Broadway
+work.train-beach-tambaram.brief,"The whole line from Chennai Beach to Tambaram, from the cab."
+work.train-beach-tambaram.title,Suburban: Beach to Tambaram
+work.train-egmore-guindy.brief,"Drive a Tambaram train from Chennai Egmore to Guindy, stopping at every station."
+work.train-egmore-guindy.title,Suburban: Egmore to Guindy
+works.sign.ahead,ROAD WORK AHEAD
+works.sign.sorry,WORK IN PROGRESS - SORRY FOR THE TROUBLE
+works.sign.footpath,FOOTPATH CLOSED - USE OTHER SIDE
+works.sign.slow,GO SLOW - KEEP RIGHT

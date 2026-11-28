@@ -147,6 +147,23 @@ func limit(walker_n: int, crowd_n: int, child_n: int) -> void:
 		_drivers[kind] = _drivers[kind].slice(0, 3)
 
 
+## Each walker's pace, in `walkers` order (G-633): their walk clip's speed (`clipSpeedsMps.walk`,
+## which grows with the figure's size) over the quickest walker's, so the AI walks every figure
+## at a speed its clip covers at a human cadence (shorter people take shorter steps, so walk a
+## little slower). 1 for a person without a measured clip.
+func walker_paces() -> PackedFloat32Array:
+	var speeds := PackedFloat32Array()
+	var top := 0.0
+	for id in walkers:
+		var s := float((entry(id).get("clipSpeedsMps", {}) as Dictionary).get("walk", 0.0))
+		speeds.append(s)
+		top = maxf(top, s)
+	var out := PackedFloat32Array()
+	for s in speeds:
+		out.append(s / top if s > 0.0 and top > 0.0 else 1.0)
+	return out
+
+
 ## Every person any pick can return (the models to load).
 func used_ids() -> PackedStringArray:
 	var out := PackedStringArray()

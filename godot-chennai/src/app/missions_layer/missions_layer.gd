@@ -23,12 +23,31 @@ var rig: PlayerRig = null
 var driving: Driving = null
 var hud: MissionHud
 var beacon: MissionBeacon
+## G-595/G-596: the briefing at a contact and the phone.
+var briefing: BriefingCard
+var phone: PhoneScreen
+## The contacts' offers, refreshed a few times a second (`MissionSession.offers`).
+var offers: Array[Dictionary] = []
+var _offers_clock := 0.0
+const OFFERS_STEP := 0.25
+## How many contacts the minimap shows (the nearest; the full map shows all).
+const MINIMAP_CONTACTS := 3
+var _phone_held := false
 var figures: FareFigures
 ## The fight's part of the player's status (G-418): fills `cleared`, `wanted` and `down` of the
 ## rules' `PlayerStatus` each step; (PlayerStatus) -> void. Unset: nobody fights.
 var combat_status: Callable = Callable()
 ## Why the job board takes no new job now ("" when it does): () -> String (the police, G-418).
 var board_refusal: Callable = Callable()
+## G-618: other layers' places on the maps and their rings (the bus and train depots):
+## (at: Vector2, reach: float) -> Array[Dictionary] markers; (at: Vector2) -> Array[Dictionary] entrances.
+var extra_markers: Callable = Callable()
+var extra_entrances: Callable = Callable()
+## G-623: () -> bool, another layer's side job runs (a bus route or train run): the story's
+## objective panel steps aside for that job's panel in the same column. Invalid: none.
+var side_job: Callable = Callable()
+## G-611: the full map's extra layers, () -> Array[Dictionary] markers (`MapLayerMarkers`).
+var full_map_markers: Array[Callable] = []
 ## False: no parked vehicles are spawned (another system parks them).
 var spawn_parking := true
 ## Only steps and shows while true (play, not the title).
@@ -109,6 +128,15 @@ func _ready() -> void:
 	hud.row_chosen.connect(_on_row)
 	hud.action_chosen.connect(_on_action)
 	hud.lift_pressed.connect(_on_lift)
+	hud.talk_pressed.connect(talk)
+	briefing = BriefingCard.new()
+	_canvas.add_child(briefing)
+	briefing.chosen.connect(_on_brief)
+	phone = PhoneScreen.new()
+	_canvas.add_child(phone)
+	phone.tab_changed.connect(_on_phone_tab)
+	phone.row_chosen.connect(_on_phone_row)
+	phone.closed.connect(_on_phone_closed)
 	session.notice.connect(func(title: String, detail: String, seconds: float) -> void: hud.toast(title, detail, seconds))
 	session.result.connect(_on_result)
 	session.cue.connect(_on_cue)
@@ -157,6 +185,10 @@ func set_active(on: bool) -> void:
 		hud.visible = on
 	if not on:
 		hud.hide_dialog()
+		if briefing != null:
+			briefing.hide_card()
+		if phone != null and phone.is_open():
+			phone.close()
 		_release()
 
 
@@ -174,12 +206,19 @@ func _physics_process(dt: float) -> void:
 	_measure_feel(dt, st)
 	session.step(dt, st, _impact)
 	_step_street_and_nav(dt, Vector2(st.x, st.z))
+	_step_turn_strip(Vector2(st.x, st.z))
+	if hud != null:
+		hud.set_driving(driven() != null)
 	_apply_hazards(st)
 	_follow_rain()
 	_impact = 0.0
 	_horned = false
 	if driving != null and driving.mode() == &"driving" and driving.vehicle != null and driving.vehicle.type.kind == &"ambulance":
 		session.by_ambulance = true
+
+
+## () -> bool: whether the player is on a train now (set by `RailwayWiring`).
+var on_train: Callable = Callable()
 
 
 ## Where the player is and how they travel, in world metres (the rules' `PlayerStatus`).
@@ -195,6 +234,9 @@ func status() -> MissionData.PlayerStatus:
 	p.rain = Weather.rain_level()
 	if combat_status.is_valid():
 		combat_status.call(p)
+	# Stage 19's "take the train": the railway says when the player is riding or driving a train.
+	if on_train.is_valid():
+		p.with_train(bool(on_train.call()))
 	return p
 
 
@@ -382,9 +424,24 @@ func _process(dt: float) -> void:
 		var where := Vector2(float(p["x"]), float(p["z"]))
 		if where.distance_to(at) <= PLACE_SHOW:
 			entrances.append({"position": WorldOrigin.to_scene_xz(where.x, where.y, _ground_y()), "radius": float(p["radius"]), "name": str(p["name"])})
+	_offers_clock -= dt
+	if _offers_clock <= 0.0:
+		_offers_clock = OFFERS_STEP
+		offers = session.offers(GameLoop.clock.hour, session.life.day())
+	# G-595: each contact with work has a ring and their name, like a door, within a short walk
+	# (not while a mission, job or story is being played: TALK waits then too).
+	for o in ([] as Array[Dictionary]) if session.busy() else offers:
+		var cw := Vector2(float(o["x"]), float(o["z"]))
+		if cw.distance_to(at) <= PLACE_SHOW:
+			entrances.append({"position": WorldOrigin.to_scene_xz(cw.x, cw.y, _ground_y()), "radius": float(o["radius"]), "name": "%s · %s" % [str(o["icon"]), str(o["name"])]})
+	if extra_entrances.is_valid():
+		entrances.append_array(extra_entrances.call(at))
 	beacon.set_entrances(entrances)
+	var near := {} if held else session.offer_near(at, GameLoop.clock.hour, session.life.day())
+	hud.set_talk_prompt(Tr.line("ow.talk_to", [str(near["name"])]) if not near.is_empty() else "")
 	hud.set_stats(MissionSession.rupees(session.runner.balance()), session.runner.stages_done(), session.runner.stage_count(), session.jobs.reputation())
-	hud.set_mission(session.view(st.mode, distance), bearing)
+	var side_on := side_job.is_valid() and bool(side_job.call())
+	hud.set_mission({} if side_on else session.view(st.mode, distance), bearing)
 	var place := session.place_near(at, st.mode)
 	hud.set_place_prompt(Tr.src_line(str(place.get("name", ""))) if not held else "")
 	figures.watch = (driven().global_position if driven() != null else rig.body.global_position)
@@ -434,7 +491,12 @@ func open_board() -> void:
 func _show_board() -> void:
 	var actions: Array[Dictionary] = []
 	var stages := _board_tab == "stages"
-	actions.append({"id": "tab", "label": Tr.t("dlg.jobs" if stages else "dlg.stages"), "quiet": true})
+	if session.runner.graph() != null:
+		# G-596: the phone's MISSIONS replaces the board's Stages tab.
+		stages = false
+		actions.append({"id": "phone", "label": Tr.t("phone.open"), "quiet": true})
+	else:
+		actions.append({"id": "tab", "label": Tr.t("dlg.jobs" if stages else "dlg.stages"), "quiet": true})
 	if session.jobs.job() != null:
 		actions.append({"id": "quit", "label": Tr.t("dlg.quit_job"), "quiet": true})
 	actions.append({"id": "close", "label": Tr.t("dlg.close"), "quiet": true})
@@ -452,6 +514,8 @@ func _show_board() -> void:
 
 func close_dialog() -> void:
 	hud.hide_dialog()
+	if briefing != null:
+		briefing.hide_card()
 	_needle_on = false
 	_dialog = ""
 	_release()
@@ -473,6 +537,12 @@ func _on_retry_offered(reason: String, _reason_id: String, checkpoint: int) -> v
 	var actions: Array[Dictionary] = [{"id": "retry", "label": Tr.t("dlg.retry")}]
 	if checkpoint > 0:
 		actions.append({"id": "start_over", "label": Tr.t("dlg.start_over"), "quiet": true})
+	# G-593: after three failures at one checkpoint the part can be skipped (half pay, no medal).
+	if session.runner.can_skip():
+		actions.append({"id": "skip", "label": Tr.t("ow.skip"), "quiet": true})
+	# A mission chosen at a contact can be left; its contact still offers it.
+	if session.runner.graph() != null and session.runner.is_replay():
+		actions.append({"id": "leave", "label": Tr.t("ow.leave"), "quiet": true})
 	var m := session.runner.mission()
 	var where := Tr.ref("dlg.from_checkpoint") if checkpoint > 0 else Tr.ref("dlg.from_start")
 	hud.show_dialog(reason, Tr.t("dlg.try_again", [Tr.srcref(m.title) if m != null else Tr.ref("dlg.the_stage"), where]), [] as Array[Dictionary], actions)
@@ -515,6 +585,8 @@ func _on_stage_result(title: String, medal: String, goals: Array, paid: int, rep
 	_hold()
 	_dialog = "medals"
 	var actions: Array[Dictionary] = [{"id": "continue", "label": Tr.t("dlg.continue")}, {"id": "stages", "label": Tr.t("dlg.stages"), "quiet": true}]
+	if session.runner.graph() != null:
+		actions[1] = {"id": "phone", "label": Tr.t("phone.open"), "quiet": true}
 	hud.show_medals(title, medal, goals, paid, replay, actions)
 
 
@@ -559,6 +631,16 @@ func _on_action(id: String) -> void:
 		"start_over":
 			close_dialog()
 			session.start_over()
+		"skip":
+			close_dialog()
+			session.skip_part()
+		"leave":
+			close_dialog()
+			session.leave_stage()
+			hud.toast(Tr.t("ow.left_title"), Tr.t("ow.left_detail"), 3.0)
+		"phone":
+			close_dialog()
+			open_phone("missions")
 
 
 func _go_inside() -> void:
@@ -620,6 +702,98 @@ func _apply_place(id: String, good: int) -> void:
 	_show_place(text)
 
 
+# --- Contacts and the briefing card (G-595) -------------------------------------------------
+
+## TALK at the contact the player stands at: the briefing card holds the game.
+func talk() -> void:
+	if not active or held or rig == null:
+		return
+	var st := status()
+	var o := session.offer_near(Vector2(st.x, st.z), GameLoop.clock.hour, session.life.day())
+	if o.is_empty():
+		return
+	_hold()
+	_dialog = "brief"
+	_show_brief(o)
+
+
+func _show_brief(o: Dictionary) -> void:
+	var choices: Array[Dictionary] = []
+	var note := ""
+	if bool(o["in_window"]):
+		choices.append({"id": "start", "label": Tr.t("ow.start"), "go": true})
+	elif float(o["wait"]) > 0.0:
+		var hours: Dictionary = o["hours"]
+		choices.append({"id": "wait", "label": Tr.t("ow.wait"), "go": true})
+		note = Tr.t("ow.wait_note", [str(o["name"]), Life.clock_text(float(hours.get("from", 0.0))), Life.clock_text(float(hours.get("to", 24.0)))])
+	else:
+		note = Tr.t("ow.season_note", [str(o["name"])])
+	choices.append({"id": "later", "label": Tr.t("ow.not_now")})
+	var strand := session.runner.graph().strand(str(o["strand"]))
+	if strand != null and strand.adult and int(o["index"]) == 1:
+		note = (note + " " if note != "" else "") + Tr.t("ow.street_note")
+	briefing.show_offer(o, session.trust_of(str(o["contact"])), choices, note)
+
+
+func _on_brief(action: String) -> void:
+	var o := briefing.offer
+	match action:
+		"start":
+			briefing.hide_card()
+			_dialog = ""
+			_release()
+			session.start_offer(str(o["id"]), GameLoop.clock.hour, session.life.day())
+		"wait":
+			var out := session.wait_for(str(o["id"]), GameLoop.clock.hour)
+			var hours := float(out.get("hours", 0.0))
+			if hours > 0.0:
+				GameLoop.clock.hour = GameLoop.clock.hour + hours
+			hud.toast(Tr.t("ow.waited"), str(out.get("message", "")), 3.0)
+			var fresh := session.offer_near(Vector2(float(o["x"]), float(o["z"])), GameLoop.clock.hour, session.life.day())
+			if fresh.is_empty():
+				briefing.hide_card()
+				_dialog = ""
+				_release()
+			else:
+				_show_brief(fresh)
+		_:
+			briefing.hide_card()
+			_dialog = ""
+			_release()
+
+
+# --- The phone (G-596) ---------------------------------------------------------------------
+
+## Open the phone on `tab` (from the pause menu, the job board or the medals screen).
+func open_phone(tab: String = "messages") -> void:
+	if phone == null or session.runner.graph() == null:
+		return
+	if not get_tree().paused:
+		_hold()
+		_phone_held = true
+	phone.open(tab)
+
+
+func _on_phone_tab(tab: String) -> void:
+	phone.set_badge("messages", session.phone_unread())
+	phone.set_rows(session.phone_rows(tab), session.phone_header(tab))
+	if tab == "messages":
+		session.mark_messages_read()
+
+
+func _on_phone_row(tab: String, id: String) -> void:
+	if session.jobs.job() != null and tab == "missions":
+		return
+	phone.close()
+	session.phone_choose(tab, id)
+
+
+func _on_phone_closed() -> void:
+	if _phone_held:
+		_phone_held = false
+		_release()
+
+
 ## The cues the rules ask for go to the real `Sound` autoload (W10): "chime", "fanfare", "cash",
 ## "fail" and "click" are its UI tones; a warning meter plays "hurt".
 func _on_cue(cue_name: StringName) -> void:
@@ -657,6 +831,13 @@ var _map_held := false
 var geo_index: ChennaiGeoIndex = null
 var street_service: StreetNameService = null
 var _player_route: Dictionary = {}
+## The railway as the maps draw it (G-465), given by `RailwayWiring` once the railway is loaded;
+## the minimap gets the part round the player, refreshed like its roads.
+var rail_map: MapRail = null
+var _mini_rail: MapRail = null
+## Game seconds of minimap refreshes, and when the whole city's map starts building (G-466).
+var _map_played := 0.0
+const MAP_CITY_AFTER := 20.0
 
 
 func _update_minimap(dt: float, at: Vector2, st: MissionData.PlayerStatus) -> void:
@@ -704,7 +885,30 @@ func map_markers(at: Vector2, reach: float) -> Array[Dictionary]:
 		var where := Vector2(float(p["x"]), float(p["z"]))
 		if reach == INF or where.distance_to(at) <= reach:
 			out.append({"x": where.x, "z": where.y, "radius": 0.0, "kind": MarkerKind.PLACE, "label": Tr.src_line(str(p["name"])), "primary": false})
+	out.append_array(contact_markers(at, reach))
+	if extra_markers.is_valid():
+		out.append_array(extra_markers.call(at, reach))
+	# The full map's own layers (G-611: homes for sale, jams), never on the minimap.
+	if reach == INF:
+		for source in full_map_markers:
+			out.append_array(source.call() as Array[Dictionary])
 	return out
+
+
+## The contacts with work as map markers (G-595): their letter in their colour, named; on the
+## minimap (`reach` finite) only the nearest few within reach.
+func contact_markers(at: Vector2, reach: float) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for o in offers:
+		var where := Vector2(float(o["x"]), float(o["z"]))
+		if reach != INF and where.distance_to(at) > reach:
+			continue
+		list.append({"x": where.x, "z": where.y, "radius": 0.0, "kind": MarkerKind.CHARACTER if bool(o["character"]) else MarkerKind.CONTACT,
+			"label": "%s · %s" % [str(o["name"]), str(o["title"])], "letter": str(o["icon"]), "colour": o["colour"], "primary": false, "id": str(o["id"])})
+	if reach != INF and list.size() > MINIMAP_CONTACTS:
+		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(float(a["x"]), float(a["z"])).distance_to(at) < Vector2(float(b["x"]), float(b["z"])).distance_to(at))
+		list.resize(MINIMAP_CONTACTS)
+	return list
 
 
 ## The full-screen map (from the pause menu, or by tapping the minimap). Holds the game while open
@@ -717,6 +921,7 @@ func open_map() -> void:
 		full_map.credit = Tr.line("map.credit_estimated", [world.source.get_attribution() if world != null and world.source != null else "© OpenStreetMap contributors"])
 		full_map.closed.connect(_on_map_closed)
 		full_map.route_requested.connect(_on_full_map_route)
+		full_map.view_moved.connect(_on_map_moved)
 		add_child(full_map)
 	full_map.geo_index = geo_index
 	full_map.street_service = street_service
@@ -829,7 +1034,55 @@ func _on_full_map_route(route: Dictionary) -> void:
 		hud.minimap.route_polyline = poly
 		hud.minimap.queue_redraw()
 		if poly.size() < 2:
-			hud.set_nav_guidance(false)
+			_nav_left = ""
+
+
+## G-608: the minimap's turn strip (next turn's arrow, distance along the route, the street Tamil
+## first) while a route is set; the Tamil name is looked up once per turn.
+var _turn_index := -1
+var _turn_street := ""
+## The route's distance left and minutes for the strip's third line ("" with no route).
+var _nav_left := ""
+
+
+func _step_turn_strip(at: Vector2) -> void:
+	if hud == null or hud.minimap == null:
+		return
+	var poly: PackedVector2Array = _player_route.get("polyline", PackedVector2Array()) if bool(_player_route.get("ok", false)) else PackedVector2Array()
+	var turn := NextTurn.find(_player_route.get("steps", []) as Array, poly, at) if poly.size() >= 2 else {}
+	if turn.is_empty():
+		if hud.minimap.turn_arrow != &"":
+			hud.minimap.clear_turn()
+		_turn_index = -1
+		return
+	var index := int(turn["index"])
+	var road := str(turn["road"])
+	if index != _turn_index:
+		_turn_index = index
+		var tamil := ""
+		if geo_index != null and geo_index.loaded and str(turn["maneuver"]) != "ARRIVE":
+			var after := NextTurn.point_along(poly, NextTurn.progress_along(poly, at) + float(turn["distance"]) + 15.0)
+			var found := geo_index.identify_street(after, road)
+			if str(found.get("name", "")) == road:
+				tamil = str(found.get("name_ta", ""))
+		_turn_street = NextTurn.tamil_first(road, tamil)
+		if str(turn["maneuver"]) == "ARRIVE":
+			# The last step: "Arrive" and the destination's name.
+			_turn_street = Tr.line("nav.arrive") + (" · " + road if road != "" else "")
+	hud.minimap.set_turn(Minimap.arrow_for(str(turn["maneuver"])), MapProjection.distance_text(float(turn["distance"])), _turn_street, _nav_left)
+
+
+## How fast the player covers a route, m/s, for the strip's minutes: walking, a two-wheeler, a bus,
+## or any other vehicle in city traffic (game-design estimates; the old card used 9.5 m/s for all).
+func _route_speed() -> float:
+	if driving == null or driving.mode() == &"foot" or driving.vehicle == null:
+		return 1.4
+	match str(driving.vehicle.type.kind):
+		"bike", "handlebar":
+			return 8.0
+		"bus":
+			return 5.5
+	return 7.0
 
 
 func _step_street_and_nav(dt: float, at: Vector2) -> void:
@@ -859,8 +1112,8 @@ func _step_street_and_nav(dt: float, at: Vector2) -> void:
 			var mode := str(_player_route.get("mode", "fastest"))
 			_on_full_map_route(ChennaiRouter.compute_route(geo_index, new_stops, mode))
 			return
-	var rem := at.distance_to(dest)
-	var eta_min := maxi(1, roundi(rem / 9.5 / 60.0))
-	var steps: Array = _player_route.get("steps", [])
-	var next_step: Dictionary = steps[0] if not steps.is_empty() else {}
-	hud.set_nav_guidance(true, "IN " + MapProjection.distance_text(rem).to_upper(), str(next_step.get("maneuver", "CONTINUE")), str(next_step.get("road", "Route")), "Remaining: %s · EST. %d min" % [MapProjection.distance_text(rem), eta_min])
+	# The distance left along the route (not in a straight line) and the minutes at the speed of how
+	# the player travels; shown as the turn strip's third line.
+	var left := NextTurn.remaining(poly, at)
+	var minutes := maxi(1, roundi(left / _route_speed() / 60.0))
+	_nav_left = Tr.line("nav.left", [MapProjection.distance_text(left), minutes])

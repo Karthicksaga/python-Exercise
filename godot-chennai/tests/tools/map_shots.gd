@@ -45,12 +45,8 @@ func _run() -> void:
 	var session: MissionSession = layer.get("session")
 	await _shot(out + "_near.png")
 	# Stage 11 is in Royapettah, 7 km away: the arrow on the rim with its distance.
-	var done: Array[String] = []
-	for m: MissionData.Mission in session.content.missions.slice(0, 10):
-		done.append(m.id)
-	session.store.set_section(SaveStore.PROGRESS, {"completed": done, "money": 5000})
-	session.store.write()
-	session.reload()
+	# G-591: stage 11 is a Street mission; jump there through the graph and start it.
+	(preload("res://tests/support/mission_jump.gd")).to(session, "courier-chase", 5000)
 	var step := session.runner.mission().objectives[0]
 	for i in 60:
 		await physics_frame
@@ -75,12 +71,7 @@ func _run() -> void:
 	for i in 5:
 		await physics_frame
 	# The passenger of stage 3 stands at the pick-up in Perambur, waving, with the labelled marker.
-	var ids: Array[String] = []
-	for m: MissionData.Mission in session.content.missions.slice(0, 2):
-		ids.append(m.id)
-	session.store.set_section(SaveStore.PROGRESS, {"completed": ids, "money": 100})
-	session.store.write()
-	session.reload()
+	(preload("res://tests/support/mission_jump.gd")).to(session, "auto-shift", 100)
 	var pick: MissionData.Objective = session.runner.mission().objectives[1]
 	var world: Node = main.get("world")
 	var here := Vector2(pick.x - 22.0, pick.z + 2.0)

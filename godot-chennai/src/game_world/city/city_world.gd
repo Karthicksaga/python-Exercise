@@ -33,6 +33,9 @@ const SPAWN_NEAR := Vector2(40.0, 60.0)
 
 var source: WorldSource
 var layouts: CityLayouts
+## The height of the ground as drawn (kerbs, slabs, carriageways, platforms, decks), for
+## everything that stands on the street without a body of its own (G-530).
+var drawn_ground: GroundSurface
 ## What the roads do to vehicles on them (G-450), filled in as chunks are built.
 var surface: RoadSurface
 var models: CityModels
@@ -84,6 +87,9 @@ func setup(world: WorldSource) -> String:
 	kit.layouts = layouts
 	surface = RoadSurface.create(layouts)
 	kit.surface = surface
+	drawn_ground = GroundSurface.create(layouts, road_detail)
+	streamer.chunk_shown.connect(_on_chunk_shown)
+	streamer.chunk_hidden.connect(drawn_ground.remove_chunk)
 	kit.models = models
 	kit.materials = materials
 	var tree_models: TreeModels = await BackgroundTask.start(TreeKit.build_models).finish(get_tree())
@@ -272,6 +278,20 @@ func _process(_delta: float) -> void:
 	# The ground plane follows the focus (Jolt caps a boundary plane's size, G-55).
 	var here := WorldOrigin.to_scene(f)
 	_ground.global_position = Vector3(snappedf(here.x, 100.0), 0.0, snappedf(here.z, 100.0))
+
+
+func _on_chunk_shown(cell: Vector2i) -> void:
+	var b := streamer.build_of(cell)
+	if b != null and drawn_ground != null:
+		drawn_ground.add_chunk(cell, b.surface_tops, b.surface_ys, b.rural)
+
+
+## Scene height of the drawn ground under a scene point, for a figure standing at that point's
+## height (the deck it is on, or the street below a flyover). 0 before the city is set up.
+func drawn_ground_y(scene_pos: Vector3) -> float:
+	if drawn_ground == null:
+		return 0.0
+	return drawn_ground.height_at(WorldOrigin.to_world(scene_pos), scene_pos.y)
 
 
 ## True when the chunks round a point (world metres) are in the scene with their colliders.

@@ -297,3 +297,200 @@ func test_a_jammed_vehicle_far_away_is_recycled_but_not_one_at_the_lights() -> b
 	assert_true(a.generation > gen, "let go with a respawn, it moves elsewhere out of sight")
 	assert_true(a.pos.length() >= s.settings.spawn_min - 1.0, "out of sight (%.0f m)" % a.pos.length())
 	return true
+
+
+## Two ways of a dual carriageway 10 m apart (G-531): the verge between them is the other way's
+## carriageway, so everyone walks on the outer sides; a building over the left verge of a street
+## keeps everyone on the right.
+func test_walkers_keep_off_a_neighbouring_carriageway_and_out_of_buildings() -> bool:
+	var dual: Array[Road] = [
+		road(1, &"secondary", [Vector2(0, 400), Vector2(0, -400)], 9.0, 2, true),
+		road(2, &"secondary", [Vector2(10, -400), Vector2(10, 400)], 9.0, 2, true),
+	]
+	var g := RoadGraph.build(dual, AiArea.walking_road, false)
+	var s := AgentSystem.new(g, BOUNDS, AgentPresets.pedestrians(16), 5)
+	s.populate(Vector2(5, 0))
+	var out := 0
+	for a in s.agents:
+		if not a.active:
+			continue
+		var outside := absf(a.pos.x + 5.9) < 0.6 or absf(a.pos.x - 15.9) < 0.6
+		if outside:
+			out += 1
+		assert_true(outside, "walker %d is on an outer verge, not between the carriageways (x=%.1f)" % [a.id, a.pos.x])
+	assert_true(out >= 8, "walkers were placed (%d)" % out)
+	for step in 60 * 20:
+		s.update(DT, PackedVector3Array(), Vector2(5, 0))
+	for a in s.agents:
+		if a.active:
+			assert_true(absf(a.pos.x + 5.9) < 1.0 or absf(a.pos.x - 15.9) < 1.0, "walker %d stays on an outer verge while walking (x=%.1f)" % [a.id, a.pos.x])
+	var street: Array[Road] = [road(3, &"residential", [Vector2(0, 400), Vector2(0, -400)], 7.0)]
+	var g2 := RoadGraph.build(street, AiArea.walking_road, false)
+	var s2 := AgentSystem.new(g2, BOUNDS, AgentPresets.pedestrians(10), 5)
+	s2.solid = func(p: Vector2) -> bool: return p.x < -2.0
+	s2.populate(Vector2.ZERO)
+	for a in s2.agents:
+		if a.active:
+			assert_true(absf(a.pos.x - 4.9) < 0.6, "walker %d keeps out of the building on the left (x=%.1f)" % [a.id, a.pos.x])
+	return true
+
+
+## A parked car on the verge (its three circles of 0.97 m) stops a walker, who after a moment
+## steps sideways out of its way and walks on past it, never through it (G-531).
+func test_a_walker_blocked_by_a_parked_car_steps_round_it() -> bool:
+	var street: Array[Road] = [road(1, &"residential", [Vector2(0, 400), Vector2(0, -400)], 7.0)]
+	var g := RoadGraph.build(street, AiArea.walking_road, false)
+	var s := AgentSystem.new(g, BOUNDS, AgentPresets.pedestrians(1), 2)
+	var w := s.agents[0]
+	s.put_on(w, 0, 100.0)
+	w.next = 0
+	var f := Vector2(-sin(w.heading), -cos(w.heading))
+	var car := w.pos + f * 8.0
+	var obstacles := PackedVector3Array()
+	for t: float in [-1.0, 0.0, 1.0]:
+		var p := car + f * t * 0.98
+		obstacles.append(Vector3(p.x, p.y, 0.97))
+	var nearest := INF
+	var stopped := false
+	for step in 60 * 16:
+		s.update(DT, obstacles, w.pos)
+		for o in obstacles:
+			nearest = minf(nearest, Vector2(o.x, o.y).distance_to(w.pos) - o.z)
+		if w.speed < 0.05 and (w.pos - car).dot(f) < 0.0:
+			stopped = true
+	assert_true(stopped, "the walker stopped behind the car first")
+	assert_true((w.pos - car).dot(f) > 3.0, "and is past it after 16 s (%.1f m beyond)" % (w.pos - car).dot(f))
+	assert_true(nearest > 0.2, "without walking through it (%.2f m from its side at the closest)" % nearest)
+	return true
+
+
+## Traffic held up by a parked car in its lane edges out and passes it, even when a stopped car
+## faces it from the other side (the jam the audit found: everyone waiting for everyone); it
+## never drives round a person standing in the road (the carjacking stand, G-128).
+func test_traffic_passes_a_parked_car_but_never_a_person() -> bool:
+	var street: Array[Road] = [road(1, &"secondary", [Vector2(0, 400), Vector2(0, -400)], 7.4)]
+	var g := RoadGraph.build(street, AiArea.vehicle_road)
+	var settings := AgentPresets.traffic(2)
+	settings.kinds = [AgentPresets.Kind.make(&"car", 1.0, 1.0, 16.0, 1.0, 0.82, 1.95, 1.8)]
+	var s := AgentSystem.new(g, BOUNDS, settings, 3)
+	var car := s.agents[0]
+	var facing := s.agents[1]
+	s.put_on(car, 0, 100.0)
+	car.next = 0
+	s.put_on(facing, 1, g.edge_length[1] - 145.0)
+	facing.next = 1
+	s.hold(facing)
+	var f := Vector2(-sin(car.heading), -cos(car.heading))
+	var parked := car.pos + f * 12.0
+	var obstacles := PackedVector3Array()
+	for t: float in [-1.0, 0.0, 1.0]:
+		var p := parked + f * t * 0.98
+		obstacles.append(Vector3(p.x, p.y, 0.97))
+	var nearest := INF
+	for step in 60 * 45:
+		s.update(DT, obstacles, car.pos)
+		nearest = minf(nearest, car.pos.distance_to(facing.pos))
+	assert_true((car.pos - parked).dot(f) > 4.0, "the car passed the parked one within 45 s, backing up to get round it (%.1f m beyond it)" % (car.pos - parked).dot(f))
+	assert_true(nearest > 1.9, "without touching the car facing it (%.1f m centre to centre at the closest)" % nearest)
+	s.let_go(facing)
+	var again := AgentSystem.new(g, BOUNDS, settings, 3)
+	var c2 := again.agents[0]
+	again.put_on(c2, 0, 100.0)
+	c2.next = 0
+	var f2 := Vector2(-sin(c2.heading), -cos(c2.heading))
+	var person := c2.pos + f2 * 12.0
+	var people := PackedVector3Array([Vector3(person.x, person.y, 0.45)])
+	for step in 60 * 20:
+		again.update(DT, people, person)
+	assert_true(c2.speed < 0.2 and (c2.pos - person).dot(f2) < 0.0, "a person in the lane is waited for, not passed (%.1f m/s, %.1f m)" % [c2.speed, (c2.pos - person).dot(f2)])
+	return true
+
+
+## A vehicle whose way out of a junction is blocked waits before it, not in it (the queue that
+## stood across the start's zebra, 27 Nov).
+func test_a_vehicle_does_not_enter_a_junction_it_cannot_leave() -> bool:
+	var roads: Array[Road] = [
+		road(1, &"secondary", [Vector2(0, 200), Vector2(0, 0), Vector2(0, -200)], 10.0),
+		road(2, &"residential", [Vector2(-200, 0), Vector2(0, 0), Vector2(200, 0)], 7.0),
+	]
+	var g := RoadGraph.build(roads, AiArea.vehicle_road)
+	var settings := AgentPresets.traffic(2)
+	settings.kinds = [AgentPresets.Kind.make(&"car", 1.0, 1.0, 16.0, 1.0, 0.82, 1.95, 1.8)]
+	var s := AgentSystem.new(g, BOUNDS, settings, 3)
+	var into := g.edge_between(g.node_at(Vector2(0, 200)), g.node_at(Vector2(0, 0)))
+	var out := g.edge_between(g.node_at(Vector2(0, 0)), g.node_at(Vector2(0, -200)))
+	var car := s.agents[0]
+	var blocker := s.agents[1]
+	s.put_on(car, into, 140.0)
+	car.next = out
+	s.put_on(blocker, out, 2.5)
+	blocker.next = out
+	s.hold(blocker)
+	for step in 60 * 15:
+		s.update(DT, PackedVector3Array(), Vector2.ZERO)
+	var radius := TrafficSignals.junction_radii(g)[g.node_at(Vector2(0, 0))]
+	assert_true(car.speed < 0.3, "it waits (%.1f m/s)" % car.speed)
+	assert_true(car.pos.y > radius + 1.0, "before the junction, not in it (%.1f m from the node, box %.1f m)" % [car.pos.y, radius])
+	s.let_go(blocker)
+	for step in 60 * 12:
+		s.update(DT, PackedVector3Array(), Vector2.ZERO)
+	assert_true(car.pos.y < 0.0, "and drives through once the way out is clear (y=%.1f)" % car.pos.y)
+	return true
+
+
+## A parking spot that lands in a junction slides along its road to a clear stretch (G-532).
+func test_a_parking_spot_in_a_junction_slides_out_of_it() -> bool:
+	var network := RoadNetwork.new()
+	network.roads = [
+		road(1, &"tertiary", [Vector2(0, 200), Vector2(0, 0), Vector2(0, -200)], 10.0),
+		road(2, &"residential", [Vector2(-200, 0), Vector2(0, 0), Vector2(200, 0)], 7.0),
+	]
+	var layout := CityLayout.build(network, Rect2(-500, -500, 1000, 1000), 100.0)
+	var hit := layout.nearest_road_point(Vector2(1.5, 3.5))
+	assert_eq(int(hit["road_index"]), 0, "the spot is nearest the main road")
+	var moved := ParkingSpots.clear_of_junctions(layout, hit, 3.5)
+	var p: Vector2 = moved["point"]
+	assert_true(absf(p.x) < 0.01, "still on that road's centre line (x=%.2f)" % p.x)
+	assert_true(absf(p.y) > 3.5 + 3.5, "out of the cross street's carriageway (y=%.1f)" % p.y)
+	assert_true(absf(p.y) < 40.0, "not far away (y=%.1f)" % p.y)
+	var kerb := ParkingSpots.kerb(Vector2(1.5, 3.5), moved, 10.0)
+	assert_true(absf(absf((kerb["point"] as Vector2).x) - 3.7) < 0.01, "at the kerb (x=%.2f)" % (kerb["point"] as Vector2).x)
+	var clear := layout.nearest_road_point(Vector2(3.5, 60.0))
+	var same := ParkingSpots.clear_of_junctions(layout, clear, 3.5)
+	assert_vec_near(same["point"], clear["point"], 0.01, "a spot already clear stays where it is")
+	return true
+
+
+## Traffic keeps the share of its speed a road's surface leaves (G-642, `RoadStyle.feel`, as the
+## player's vehicle since G-450): the same street driven faster when good than when damaged.
+func test_traffic_slows_on_a_damaged_road() -> bool:
+	var good_id := -1
+	var bad_id := -1
+	for id in range(100, 2000):
+		var probe := road(id, &"residential", [Vector2(0, 600), Vector2(0, -600)], 7.0)
+		var c := RoadStyle.condition(probe)
+		if c == RoadStyle.GOOD and good_id < 0:
+			good_id = id
+		elif c == RoadStyle.DAMAGED and bad_id < 0:
+			bad_id = id
+	assert_true(good_id > 0 and bad_id > 0, "a good and a damaged street")
+	var mean: Array[float] = []
+	for id: int in [good_id, bad_id]:
+		var street: Array[Road] = [road(id, &"residential", [Vector2(0, 600), Vector2(0, -600)], 7.0)]
+		var g := RoadGraph.build(street, AiArea.vehicle_road)
+		var s := AgentSystem.new(g, BOUNDS, AgentPresets.traffic(6), 7)
+		s.populate(Vector2.ZERO)
+		assert_near(s.settings.surface_share(g, 0), float(RoadStyle.feel(RoadStyle.condition(street[0]))["top_speed"]), 0.0001, "road %d: the surface's share" % id)
+		var sum := 0.0
+		var n := 0
+		for step in 60 * 30:
+			s.update(DT, PackedVector3Array(), Vector2.ZERO)
+			if step < 60 * 10:
+				continue
+			for a in s.agents:
+				if a.active and not a.at_signal and not a.blocked_by_obstacle:
+					sum += a.speed
+					n += 1
+		mean.append(sum / maxi(1, n))
+	assert_true(mean[1] < mean[0] * 0.93, "slower on the damaged street (%.2f against %.2f m/s)" % [mean[1], mean[0]])
+	return true

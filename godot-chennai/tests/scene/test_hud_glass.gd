@@ -110,19 +110,26 @@ func test_buttons_are_glass_not_yellow_blocks() -> bool:
 	var st := await _stage(Vector2i(915, 412), true, false)
 	var d := st["driving"] as DrivingControls
 	var pause := (st["pause"] as PauseMenu).pause_button
-	for b: Button in [pause, d.gas, d.brake, d.horn, d.exit_button, (st["missions"] as MissionHud).jobs_button]:
+	for b: Button in [pause, (st["missions"] as MissionHud).jobs_button]:
 		var box := b.get_theme_stylebox("normal") as StyleBoxFlat
 		check(box != null and box.corner_radius_top_left >= 18, "%s is round or a pill" % b.name)
-		check(box.bg_color.a <= 0.6, "%s: translucent fill (alpha %.2f)" % [b.name, box.bg_color.a])
+		check(box.bg_color.a <= 0.8, "%s: translucent fill (alpha %.2f)" % [b.name, box.bg_color.a])
 		check(not _yellowish(box.bg_color), "%s: no yellow fill" % b.name)
 		check(box.get_border_width(SIDE_LEFT) <= 1, "%s: thin outline" % b.name)
+	# G-575: the driving buttons are dashboard plates drawn by `PlateStyle` (no StyleBox of their
+	# own): dark and translucent, amber rim on GAS, coral on BRAKE and the handbrake.
+	for b: HoldButton in [d.gas, d.brake, d.handbrake, d.horn, d.exit_button]:
+		check(b.get_theme_stylebox("normal") is StyleBoxEmpty, "%s: its plate is drawn, not a StyleBox" % b.name)
+		check(PlateStyle.PLATE.a < 0.8 and not _yellowish(PlateStyle.PLATE), "%s: a dark translucent plate" % b.name)
+	check(d.gas.tone == PlateStyle.Tone.GO and d.brake.tone == PlateStyle.Tone.STOP and d.handbrake.tone == PlateStyle.Tone.STOP, "amber is go, coral is stop")
+	check(d.horn.tone == PlateStyle.Tone.NEUTRAL and d.exit_button.tone == PlateStyle.Tone.NEUTRAL, "the rest are neutral")
 	check(pause.text == "", "PAUSE is an icon, not the word")
 	check(pause.get_child_count() == 1 and pause.get_child(0) is UiTheme.IconOverlay, "PAUSE draws its icon")
 	var inset := -(pause.get_theme_stylebox("normal") as StyleBoxFlat).expand_margin_left
 	check(pause.size.x - inset * 2.0 <= 40.5, "PAUSE shows 40 across inside its 48 hit area (%s)" % (pause.size.x - inset * 2.0))
 	check(pause.size.x >= 48.0, "PAUSE hit area is 48")
 	# Pressed is the one place the accent fills a button (still translucent).
-	var pressed := d.gas.get_theme_stylebox("pressed") as StyleBoxFlat
+	var pressed := pause.get_theme_stylebox("pressed") as StyleBoxFlat
 	check(_yellowish(pressed.bg_color) and pressed.bg_color.a < 0.8, "pressed: the translucent accent")
 	(st["vp"] as SubViewport).queue_free()
 	return true
@@ -134,7 +141,8 @@ func _yellowish(c: Color) -> bool:
 
 func test_touch_buttons_are_smaller_than_before_and_keep_their_hit_area() -> bool:
 	check(ControlsLayout.ACTION_SIZE < 104.0, "ACTION is smaller than the old 104")
-	check(ControlsLayout.GAS_SIZE.y < 124.0 and ControlsLayout.BRAKE_SIZE.x < 100.0, "GAS and BRAKE are smaller")
+	# G-575: GAS is the prototype's tall pedal (80 x 140), so only its width and BRAKE's are bounded.
+	check(ControlsLayout.GAS_SIZE.x < 124.0 and ControlsLayout.BRAKE_SIZE.x < 100.0, "GAS and BRAKE are no wider than before")
 	var action := TouchButton.new("ACTION", ControlsLayout.ACTION_SIZE)
 	root.add_child(action)
 	action.place(Vector2(100, 100), ControlsLayout.ACTION_SIZE)

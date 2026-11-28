@@ -45,7 +45,10 @@ const MIN_LIGHT_ELEVATION := 4.0
 
 # hour, light colour, intensity, hemi sky, hemi ground, hemi intensity, zenith, horizon, glow,
 # glow strength, exposure, environment, night, haze (the Three.js keys, in order).
-const NIGHT_KEY: Array = [0x9db2de, 0.45, 0x34466e, 0x1c1a17, 0.55, 0x040a1a, 0x1b2539, 0x000000, 0.0, 1.3, 0.08, 1.0, 1.15]
+## Night (owner, 28 Nov 2026: "too dark to play"): a readable moonlit night, as open-world games
+## do it. The blue fill (hemi sky, ground, intensity) is about 2.5x the old 0x34466e at 0.55, and
+## exposure 1.3 -> 1.45; the sky itself stays dark, so it still reads as night.
+const NIGHT_KEY: Array = [0x9db2de, 0.45, 0x5f76ad, 0x2e2a25, 1.0, 0x040a1a, 0x1b2539, 0x000000, 0.0, 1.45, 0.08, 1.0, 1.15]
 const KEYS: Array = [
 	[0.0, NIGHT_KEY],
 	[4.9, NIGHT_KEY],
@@ -60,7 +63,7 @@ const KEYS: Array = [
 	[18.5, [0xff8a4c, 1.3, 0xd4a892, 0x5a4434, 0.65, 0x37589a, 0xee9a6c, 0xff7a3a, 1.3, 1.12, 0.3, 0.3, 1.25]],
 	# Dusk: the sun's light fades out just before the moon takes over.
 	[19.0, [0xb08a8a, 0.18, 0x6a6a8e, 0x3a3028, 0.55, 0x1a2a55, 0x8e6a72, 0xff6a3a, 0.65, 1.18, 0.15, 0.7, 1.2]],
-	[19.8, [0x9db2de, 0.35, 0x3c4c74, 0x221e1a, 0.55, 0x081230, 0x2c3048, 0x803a2a, 0.15, 1.25, 0.1, 0.95, 1.15]],
+	[19.8, [0x9db2de, 0.35, 0x56699c, 0x2a2621, 0.85, 0x081230, 0x2c3048, 0x803a2a, 0.15, 1.38, 0.1, 0.95, 1.15]],
 	[20.6, NIGHT_KEY],
 	[24.0, NIGHT_KEY],
 ]
@@ -124,7 +127,7 @@ static func at(hour: float, rain: float = 0.0) -> Look:
 	look.light_intensity = lerpf(a[1], b[1], t) * (1.0 - 0.7 * wet)
 	look.sun_disc = clampf((elevation + 1.0) / 4.0, 0.0, 1.0) * (1.0 - wet)
 	look.moonlight = clampf((look.night - 0.5) * 2.0, 0.0, 1.0) * (1.0 - wet)
-	look.hemi_sky = overcast(_rgb(a[2]).lerp(_rgb(b[2]), t), wet * 0.7)
+	look.hemi_sky = overcast(_rgb(a[2]).lerp(_rgb(b[2]), t), wet * 0.7 * (1.0 - 0.6 * look.night))
 	look.hemi_ground = _rgb(a[3]).lerp(_rgb(b[3]), t)
 	look.hemi_intensity = lerpf(a[4], b[4], t) * (1.0 + 0.15 * wet)
 	look.zenith = overcast(_rgb(a[5]).lerp(_rgb(b[5]), t), wet * 0.8)

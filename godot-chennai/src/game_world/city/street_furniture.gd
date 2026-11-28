@@ -59,6 +59,9 @@ class KerbRun:
 	var along := PackedFloat64Array()
 	## Ground layer of the kerb paint (`CityAtlas.GROUND_*`), or -1 for the default yellow-black (G-311).
 	var paint: int = -1
+	## The road it runs along (medians only, G-641: the railing choice is per road, so it carries on
+	## across chunks).
+	var road_id: int = 0
 
 
 class Result:
@@ -221,6 +224,7 @@ static func median_along(layout: CityLayout, ri: int, start: int, end: int, stre
 	var runs: Array[KerbRun] = []
 	for samples in _open_samples(layout, ri, start, end, stretches):
 		var run := KerbRun.new()
+		run.road_id = layout.roads[ri].id
 		for q: Dictionary in samples:
 			var p: Vector2 = q["p"]
 			var n: Vector2 = q["n"]

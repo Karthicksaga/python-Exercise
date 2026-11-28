@@ -1,0 +1,128 @@
+{
+ "id": "breakwater_rocks_b",
+ "kind": "coast",
+ "source_id": "SEA1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 8.043,
+  "width": 10.524,
+  "height": 2.156
+ },
+ "lods": [
+  {
+   "file": "breakwater_rocks_b.glb",
+   "triangles": 2472,
+   "bytes": 432956,
+   "textures": [
+    {
+     "name": "breakwater_rocks_b_normal",
+     "mime": "image/jpeg",
+     "bytes": 90509,
+     "px": [
+      476,
+      512
+     ]
+    },
+    {
+     "name": "breakwater_rocks_b_base",
+     "mime": "image/jpeg",
+     "bytes": 281984,
+     "px": [
+      952,
+      1024
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "breakwater_rocks_b_lod1.glb",
+   "triangles": 1235,
+   "bytes": 109484,
+   "textures": [
+    {
+     "name": "breakwater_rocks_b_base",
+     "mime": "image/jpeg",
+     "bytes": 77142,
+     "px": [
+      476,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "breakwater_rocks_b_lod2.glb",
+   "triangles": 499,
+   "bytes": 35172,
+   "textures": [
+    {
+     "name": "breakwater_rocks_b_base",
+     "mime": "image/jpeg",
+     "bytes": 19700,
+     "px": [
+      238,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.078,
+    -0.0
+   ],
+   "size": [
+    10.524,
+    2.156,
+    8.043
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "SEA1",
+  "name": "Breakwater coast",
+  "artist": "SKMT",
+  "artist_url": "https://sketchfab.com/srkmt",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241",
+  "ai_generated": false
+ },
+ "credit_line": "\"Breakwater coast\" by SKMT (https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241), CC Attribution, modified",
+ "lod_distances_m": [
+  80,
+  400,
+  2000
+ ],
+ "budget": {
+  "lod0": 10000,
+  "lod1": 2500,
+  "lod2": 500,
+  "texture_px": 1024
+ },
+ "alpha_modes": {
+  "breakwater_rocks_b_rock": "OPAQUE"
+ },
+ "note": "10 m tile of a scanned breakwater rock band; surface shell without underside, lay end to end along X; high grassy land side towards +Z, low sea/beach side towards -Z",
+ "land_side": "+Z",
+ "turned_180": true,
+ "apron_faces_trimmed": 181,
+ "source_cut_x_m": [
+  -16.0,
+  -6.0
+ ],
+ "uv_crop": [
+  0.615,
+  0.5623,
+  0.8427,
+  0.8071
+ ]
+}

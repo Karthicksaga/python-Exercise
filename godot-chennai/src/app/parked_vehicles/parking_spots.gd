@@ -75,14 +75,77 @@ static func kerb(near: Vector2, hit: Dictionary, road_width: float) -> Dictionar
 
 
 ## The kerb for a world point on the city's roads, {"point", "yaw"} or {} (worker thread: may
-## build a tile's road layout).
-static func resolve(near: Vector2, world: CityWorld) -> Dictionary:
+## build a tile's road layout). A spot that lands in a junction (on another road's carriageway,
+## or within a main junction's clearance, where the zebra and the stop line are) slides along
+## its road to the nearest clear stretch, `clearance` metres past the junction (G-532: the
+## Three.js spots were placed on another map; at the start one car stood across the zebra and
+## jammed the junction).
+static func resolve(near: Vector2, world: CityWorld, clearance: float = 3.5) -> Dictionary:
 	var layout := world.layouts.layout_for(world.source.cell_at(near))
 	var hit := layout.nearest_road_point(near)
 	var width := 0.0
 	if not hit.is_empty():
 		width = layout.roads[int(hit["road_index"])].width
+		hit = clear_of_junctions(layout, hit, clearance)
 	return kerb(near, hit, width)
+
+
+## Distance along a road (its layout `along` table) of a point on one of its segments.
+static func along_of(layout: CityLayout, ri: int, q: Vector2) -> float:
+	var road := layout.roads[ri]
+	var dist: PackedFloat64Array = layout.along[ri]
+	var best := INF
+	var at := 0.0
+	for i in road.points.size() - 1:
+		var a := road.points[i]
+		var b := road.points[i + 1]
+		var c := Geometry2D.get_closest_point_to_segment(q, a, b)
+		var d := c.distance_squared_to(q)
+		if d < best:
+			best = d
+			at = dist[i] + a.distance_to(c)
+	return at
+
+
+## True when a point `clearance` metres long on road `ri` would stand in a junction: on another
+## drivable road's carriageway or in a main junction's clearance (`blocked_stretches`).
+static func in_junction(layout: CityLayout, ri: int, p: Vector2, d: float, blocked: PackedVector2Array, clearance: float) -> bool:
+	if layout.on_other_road(p, layout.roads[ri].id, clearance):
+		return true
+	for b in blocked:
+		if d > b.x - clearance and d < b.y + clearance:
+			return true
+	return false
+
+
+## The nearest-road hit moved along its road out of any junction (see `resolve`); the hit
+## itself when it is clear or nothing within SLIDE metres is.
+const SLIDE := 40.0
+const SLIDE_STEP := 1.0
+
+static func clear_of_junctions(layout: CityLayout, hit: Dictionary, clearance: float) -> Dictionary:
+	var ri := int(hit["road_index"])
+	var road := layout.roads[ri]
+	var dist: PackedFloat64Array = layout.along[ri]
+	var total := dist[dist.size() - 1]
+	var blocked := layout.blocked_stretches(ri, false)
+	var d0 := along_of(layout, ri, hit["point"])
+	if not in_junction(layout, ri, hit["point"], d0, blocked, clearance):
+		return hit
+	var step := SLIDE_STEP
+	while step <= SLIDE:
+		for sign: float in [1.0, -1.0]:
+			var d := d0 + sign * step
+			if d < clearance or d > total - clearance:
+				continue
+			var q := CityLayout.point_along(road.points, dist, d)
+			var p: Vector2 = q["p"]
+			if in_junction(layout, ri, p, d, blocked, clearance):
+				continue
+			var dir: Vector2 = q["dir"]
+			return {"road_index": ri, "point": p, "distance": p.distance_to(hit["point"]), "heading": atan2(-dir.x, -dir.y)}
+		step += SLIDE_STEP
+	return hit
 
 
 ## Takes a `resolve` result on the main thread.

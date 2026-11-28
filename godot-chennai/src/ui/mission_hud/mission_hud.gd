@@ -13,6 +13,8 @@ extends Control
 signal jobs_pressed
 signal map_pressed
 signal inside_pressed
+## G-595: TALK at a contact (the briefing card follows).
+signal talk_pressed
 ## A dialog row's button (`id` of the row).
 signal row_chosen(id: String)
 ## A dialog's own button (CONTINUE, CLOSE, QUIT JOB...).
@@ -54,6 +56,7 @@ var toast_panel: PanelContainer
 var toast_title: Label
 var toast_detail: Label
 var inside_button: Button
+var talk_button: Button
 var dialog: Control
 var dialog_title: Label
 var dialog_message: Label
@@ -79,11 +82,6 @@ var _street_title: Label
 var _street_sub: Label
 var _street_left := 0.0
 
-var nav_card: PanelContainer
-var _nav_dist: Label
-var _nav_turn: Label
-var _nav_road: Label
-var _nav_eta: Label
 
 var _toast_left := 0.0
 ## The top-left column (stats, the combat row, the objective).
@@ -146,8 +144,7 @@ func _ready() -> void:
 	ControlSettings.shared().changed.connect(_place_minimap)
 	_build_toast()
 	_build_street_banner()
-	_build_nav_card()
-	inside_button = _button("GO INSIDE", "Inside", 16, true)
+	inside_button = _button("hud.go_inside", "Inside", 16, true)
 	inside_button.anchor_left = 0.5
 	inside_button.anchor_right = 0.5
 	inside_button.anchor_top = 1.0
@@ -159,6 +156,20 @@ func _ready() -> void:
 	inside_button.visible = false
 	inside_button.pressed.connect(func() -> void: inside_pressed.emit())
 	add_child(inside_button)
+	# G-595: TALK at a contact, a "go" plate above where GO INSIDE sits (both can show at a door).
+	talk_button = PlateBack.button(Tr.line("ow.talk"), PlateStyle.Tone.GO, 16, Vector2(220, 52))
+	talk_button.name = "Talk"
+	talk_button.anchor_left = 0.5
+	talk_button.anchor_right = 0.5
+	talk_button.anchor_top = 1.0
+	talk_button.anchor_bottom = 1.0
+	talk_button.offset_left = -130
+	talk_button.offset_right = 130
+	talk_button.offset_top = -GUTTER - 56 - 10 - 52
+	talk_button.offset_bottom = -GUTTER - 56 - 10
+	talk_button.visible = false
+	talk_button.pressed.connect(func() -> void: talk_pressed.emit())
+	add_child(talk_button)
 	_build_dialog()
 	set_mission({}, NAN)
 
@@ -169,7 +180,7 @@ func add_column_row(row: Control) -> void:
 	column.move_child(row, 1)
 
 
-func _button(text: String, node_name: String, font: int, accent: bool) -> Button:
+func _button(text: String, node_name: String, font: int, accent: bool, literal: bool = false) -> Button:
 	var b := Button.new()
 	b.name = node_name
 	if literal:
@@ -352,44 +363,6 @@ func _build_street_banner() -> void:
 	v.add_child(_street_sub)
 
 
-func _build_nav_card() -> void:
-	nav_card = PanelContainer.new()
-	nav_card.name = "NavGuidance"
-	nav_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav_card.visible = false
-	var box := _plate(0.84)
-	box.border_color = Color("#38bdf8")
-	box.set_border_width_all(1)
-	box.content_margin_left = 12
-	box.content_margin_right = 12
-	box.content_margin_top = 6
-	box.content_margin_bottom = 6
-	nav_card.add_theme_stylebox_override("panel", box)
-	nav_card.anchor_left = 0.5
-	nav_card.anchor_right = 0.5
-	nav_card.offset_left = -150.0
-	nav_card.offset_right = 150.0
-	nav_card.offset_top = 80.0
-	nav_card.offset_bottom = 142.0
-	add_child(nav_card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 1)
-	nav_card.add_child(v)
-	var row := HBoxContainer.new()
-	v.add_child(row)
-	_nav_dist = UiTheme.label("IN 100 M", 13, UiTheme.AMBER)
-	row.add_child(_nav_dist)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	_nav_turn = UiTheme.label("CONTINUE", 12, Color("#38bdf8"))
-	row.add_child(_nav_turn)
-	_nav_road = UiTheme.label("", 12, UiTheme.TEXT)
-	v.add_child(_nav_road)
-	_nav_eta = UiTheme.label("", 11, Color("#7ee787"))
-	v.add_child(_nav_eta)
-
-
 func _build_dialog() -> void:
 	dialog = Control.new()
 	dialog.name = "Dialog"
@@ -543,8 +516,8 @@ func toast(title: String, detail: String = "", seconds: float = 3.2) -> void:
 	# panel grows both ways from the middle of that gap.
 	var screen_w := size.x if size.x > 0.0 else 915.0
 	var gap_left := GUTTER + COLUMN_WIDTH + 12.0
-	var gap_right := screen_w - (GUTTER + MAP_ROOM)
-	var widest := minf(screen_w * 0.6, maxf(200.0, gap_right - gap_left))
+	var gap_right := screen_w - (GUTTER + MAP_ROOM + 24.0)
+	var widest := minf(screen_w * 0.55, maxf(240.0, gap_right - gap_left))
 	var width := minf(widest, maxf(240.0, toast_title.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 48.0))
 	if detail != "":
 		width = minf(widest, maxf(width, toast_detail.get_theme_font("font").get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x * 0.5 + 48.0))
@@ -597,16 +570,6 @@ func show_street_banner(tag: String, title: String, subtitle: String, duration: 
 	_street_left = duration
 
 
-func set_nav_guidance(on: bool, dist_text: String = "", maneuver: String = "", road: String = "", eta_text: String = "") -> void:
-	nav_card.visible = on
-	if not on:
-		return
-	_text(_nav_dist, dist_text)
-	_text(_nav_turn, maneuver)
-	_text(_nav_road, road)
-	_text(_nav_eta, eta_text)
-
-
 ## GO INSIDE at a place's entrance: the place's name, or "" to hide.
 func set_place_prompt(place_name: String) -> void:
 	inside_button.visible = place_name != ""
@@ -614,13 +577,22 @@ func set_place_prompt(place_name: String) -> void:
 		inside_button.tooltip_text = place_name
 
 
+## TALK at a contact: the words on the button ("TALK · Raja anna"), or "" to hide it.
+func set_talk_prompt(words: String) -> void:
+	talk_button.visible = words != ""
+	if words != "" and talk_button.text != words:
+		talk_button.text = words
+
+
 ## A full-screen dialog. `rows`: [{id, title, detail, meta, button, disabled}] (a disabled row
 ## shows its reason instead of the detail); `actions`: [{id, label, quiet}].
 func show_dialog(title: String, message: String, rows: Array[Dictionary] = [], actions: Array[Dictionary] = []) -> void:
 	hide_dialog()
-	# A toast behind a full-screen dialog is noise: it goes (the dialog says the news).
+	# A toast or street banner behind a full-screen dialog is noise: hide both.
 	toast_panel.visible = false
 	_toast_left = 0.0
+	street_banner.visible = false
+	_street_left = 0.0
 	dialog_title.text = title
 	dialog_message.text = message
 	dialog_message.visible = message != ""
@@ -645,6 +617,11 @@ func show_dialog(title: String, message: String, rows: Array[Dictionary] = [], a
 		dialog_actions.add_child(b)
 		buttons[id] = b
 	dialog.visible = true
+	if is_inside_tree():
+		dialog.modulate.a = 0.0
+		var tw := create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(dialog, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var first: Button = null
 	for id in buttons:
 		if not buttons[id].disabled:
@@ -694,11 +671,11 @@ func _row(r: Dictionary) -> Control:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	text.add_child(line)
-	# Tamil and two-language rows are longer: the meta goes on a line of its own under the detail.
-	var meta_line: Control = line if Tr.mode == Tr.Mode.ENGLISH else text
+	# Put meta on its own line so descriptions wrap cleanly without mid-word ellipsis truncation.
+	var meta_line: Control = text
 	var detail := UiTheme.label(disabled if disabled != "" else str(r.get("detail", "")), 12, UiTheme.TEXT_DIM)
-	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	detail.custom_minimum_size.x = 60
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.custom_minimum_size.x = 120
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(detail)
 	var meta := str(r.get("meta", ""))
@@ -808,15 +785,66 @@ func _place_minimap() -> void:
 		edges.append(r.position.x - 8.0)
 	edges.sort()
 	edges.reverse()
+	# The turn strip under the plate (G-608) needs its room too.
+	var strip := Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT
+	if driving and _place_minimap_driving(area, settings, strip):
+		return
 	for plate: float in [Minimap.PLATE, 112.0, 100.0, 92.0, MIN_PLATE]:
 		for right in edges:
 			var rect := Rect2(right - plate, top, plate, plate)
-			if rect.position.x < COLUMN_WIDTH + GUTTER * 2.0 or rect.end.y > area.y - GUTTER:
+			var room := Rect2(rect.position, rect.size + Vector2(0.0, strip))
+			if rect.position.x < COLUMN_WIDTH + GUTTER * 2.0 or room.end.y > area.y - GUTTER:
 				continue
-			if not blocked.any(func(b: Rect2) -> bool: return b.intersects(rect)):
+			if not blocked.any(func(b: Rect2) -> bool: return b.intersects(room)):
 				_put_minimap(rect)
 				return
 	minimap.visible = false
+
+
+## G-608 (the Marina prototype): while driving the plate moves up into the top-right row, left of
+## JOBS, so the pedals, the D/R pill and HORN keep their space; it must clear the driving buttons,
+## CAMERA, the readout and the mission column. False when no spot there fits (the usual place).
+func _place_minimap_driving(area: Vector2, settings: ControlSettings, strip: float) -> bool:
+	var drive := ControlsLayout.driving(area, settings)
+	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0)]
+	for key: Variant in ControlsLayout.buttons_of(drive):
+		blocked.append((drive[key] as Rect2).grow(4.0))
+	blocked.append((drive[&"readout"] as Rect2).grow(4.0))
+	var right := area.x - GUTTER - EXIT_ROOM - JOBS_SIZE.x - 8.0
+	for plate: float in [Minimap.PLATE, 120.0, 112.0, 100.0, 92.0, MIN_PLATE]:
+		var rect := Rect2(right - plate, GUTTER, plate, plate)
+		var room := Rect2(rect.position, rect.size + Vector2(0.0, strip))
+		if rect.position.x < COLUMN_WIDTH + GUTTER * 2.0 or room.end.y > area.y - GUTTER:
+			continue
+		if not blocked.any(func(b: Rect2) -> bool: return b.intersects(room)):
+			_put_minimap(rect)
+			return true
+	return false
+
+
+## Driving or on foot (the missions layer says each step): the minimap's place follows (G-608).
+var driving := false
+
+
+func set_driving(on: bool) -> void:
+	if on == driving:
+		return
+	driving = on
+	_place_minimap()
+	_dodge_minimap()
+
+
+## The street banner sits top-centre; with the plate up in the top row it moves down under it
+## and its turn strip, back up on foot. (The route card that sat under it is gone: the turn strip
+## carries the route, owner 28 Nov 2026.)
+func _dodge_minimap() -> void:
+	if street_banner == null:
+		return
+	var below := 0.0
+	if driving and minimap.visible:
+		below = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
+	street_banner.offset_top = maxf(14.0, below)
+	street_banner.offset_bottom = street_banner.offset_top + 58.0
 
 
 func _put_minimap(rect: Rect2) -> void:

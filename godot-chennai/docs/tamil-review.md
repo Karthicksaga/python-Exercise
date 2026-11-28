@@ -15,18 +15,22 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**853 Tamil strings, 853 still need native review, 0 reviewed.**
+**1156 Tamil strings, 1156 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
+| `about.buildings` | Buildings where OpenStreetMap has none: {0}. | OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}. | needs native review |
 | `about.fonts` | Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1. | எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1). | needs native review |
-| `about.intro` | An original game set in real Chennai. | உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம். | needs native review |
+| `about.intro` | Madras 24/7 is an original game set in real Chennai. | மெட்ராஸ் 24/7: உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம். | needs native review |
 | `about.map` | Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none. | வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான். | needs native review |
 | `about.map_date` | (map data {0}) | (வரைபடத் தரவு {0}) | needs native review |
 | `about.tamil_review` | The Tamil text in this game is still being checked by Tamil speakers, so some lines may read oddly. | இந்த ஆட்டத்தில் உள்ள தமிழ் எழுத்துக்களைத் தமிழ் தெரிந்தவர்கள் இன்னும் சரிபார்த்துக் கொண்டிருக்கிறார்கள்; சில வரிகள் இயல்பாக இல்லாமல் இருக்கலாம். | needs native review |
 | `act.board_train` | BOARD THE TRAIN | ரயிலில் ஏறு | needs native review |
 | `act.get_in` | GET IN | ஏறு | needs native review |
 | `act.take_over` | TAKE OVER | வண்டியைப் பிடி | needs native review |
+| `brand.clock` | 24/7 | 24/7 | needs native review |
+| `brand.name` | MADRAS | மெட்ராஸ் | needs native review |
+| `brand.tagline` | CHENNAI, DAY AND NIGHT | சென்னை, இரவும் பகலும் | needs native review |
 | `cab.doors_green` | Doors closed. Signal green. Proceed. | கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம். | needs native review |
 | `cab.doors_wait` | Doors closed. Wait for the signal. | கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள். | needs native review |
 | `cab.end_map` | End of the line on the map. Score {0}. | வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}. | needs native review |
@@ -50,7 +54,12 @@ English only.
 | `ctl.brake` | BRAKE | பிரேக் | needs native review |
 | `ctl.exit` | EXIT | இறங்கு | needs native review |
 | `ctl.exit_tip` | Exit | இறங்கு | needs native review |
+| `ctl.get_out` | GET OUT | இறங்கு | needs native review |
 | `ctl.gas` | GAS | வேகம் | needs native review |
+| `ctl.gear_d` | D | D | needs native review |
+| `ctl.gear_r` | R | R | needs native review |
+| `ctl.handbrake` | HB | HB | needs native review |
+| `ctl.handbrake_tip` | Handbrake | கை பிரேக் | needs native review |
 | `ctl.hold_reverse` | hold to reverse | பின்னால் செல்ல பிடியுங்கள் | needs native review |
 | `ctl.horn` | HORN | ஹாரன் | needs native review |
 | `ctl.jump` | JUMP | குதி | needs native review |
@@ -257,6 +266,44 @@ English only.
 | `hud.stages` | Stages {0}/{1} | நிலைகள் {0}/{1} | needs native review |
 | `hud.take` | TAKE | ஏற்றுக்கொள் | needs native review |
 | `hud.world_text` | {0} roads · {1} chunks | {0} சாலைகள் · {1} பகுதிகள் | needs native review |
+| `item.bajji` | Bajji | பஜ்ஜி | needs native review |
+| `item.balloon_game` | Balloon shooting | பலூன் சுடுதல் | needs native review |
+| `item.banana` | Banana | வாழைப்பழம் | needs native review |
+| `item.biscuit` | Biscuit | பிஸ்கட் | needs native review |
+| `item.brinjal` | Brinjal | கத்தரிக்காய் | needs native review |
+| `item.bun` | Bun | பன் | needs native review |
+| `item.cabbage` | Cabbage | முட்டைக்கோஸ் | needs native review |
+| `item.coconut` | Coconut | தேங்காய் | needs native review |
+| `item.coffee` | Coffee | காபி | needs native review |
+| `item.corn` | Roasted corn | சுட்ட சோளம் | needs native review |
+| `item.crab` | Crab | நண்டு | needs native review |
+| `item.dosa` | Dosa | தோசை | needs native review |
+| `item.filter_coffee` | Filter coffee | ஃபில்டர் காபி | needs native review |
+| `item.fish_fry` | Fish fry | மீன் வறுவல் | needs native review |
+| `item.greens` | Greens | கீரை | needs native review |
+| `item.idli` | Idli | இட்லி | needs native review |
+| `item.jasmine` | Jasmine | மல்லிகை | needs native review |
+| `item.juice` | Juice | ஜூஸ் | needs native review |
+| `item.kite` | Kite | பட்டம் | needs native review |
+| `item.lemon` | Lemon | எலுமிச்சை | needs native review |
+| `item.marigold` | Marigold | செண்டுமல்லி | needs native review |
+| `item.meals` | Meals | சாப்பாடு | needs native review |
+| `item.murukku` | Murukku | முறுக்கு | needs native review |
+| `item.onion` | Onion | வெங்காயம் | needs native review |
+| `item.peanut` | Boiled peanuts | வேர்க்கடலை | needs native review |
+| `item.pomfret` | Pomfret | வவ்வால் மீன் | needs native review |
+| `item.pongal` | Pongal | பொங்கல் | needs native review |
+| `item.potato` | Potato | உருளைக்கிழங்கு | needs native review |
+| `item.prawn` | Prawns | இறால் | needs native review |
+| `item.raw_mango` | Raw mango | மாங்காய் | needs native review |
+| `item.rose` | Rose | ரோஜா | needs native review |
+| `item.sardine` | Sardines | மத்தி | needs native review |
+| `item.seer_fish` | Seer fish | வஞ்சிரம் | needs native review |
+| `item.sundal` | Sundal | சுண்டல் | needs native review |
+| `item.tea` | Tea | டீ | needs native review |
+| `item.tender_coconut` | Tender coconut | இளநீர் | needs native review |
+| `item.tomato` | Tomato | தக்காளி | needs native review |
+| `item.vadai` | Vadai | வடை | needs native review |
 | `job.avoid_kept` | Kept off {0}: +{1}% | {0}-ஐத் தவிர்த்தீர்கள்: +{1}% | needs native review |
 | `job.avoid_stuck` | Stuck on {0} for {1} s: -{2}% | {0}-இல் {1} வினாடி சிக்கினீர்கள்: -{2}% | needs native review |
 | `job.needs_rep` | Needs reputation {0} | நற்பெயர் {0} தேவை | needs native review |
@@ -338,13 +385,19 @@ English only.
 | `life.treat_ambulance` | You came in with the ambulance, so the staff treat you free. A bandage, a tetanus shot and a lecture about helmets. | நீங்கள் ஆம்புலன்ஸில் வந்ததால் இலவசமாகச் சிகிச்சை அளிக்கிறார்கள். ஒரு கட்டு, ஒரு டெட்டனஸ் ஊசி, ஹெல்மெட் பற்றி ஒரு அறிவுரை. | needs native review |
 | `life.treat_costs` | Treatment costs ₹{0} and you have ₹{1}. The free counter is always open, if you can wait. | சிகிச்சைக்கு ₹{0} ஆகும்; உங்களிடம் ₹{1} இருக்கிறது. காத்திருக்க முடிந்தால் இலவசக் கவுண்ட்டர் எப்போதும் திறந்திருக்கும். | needs native review |
 | `life.treat_paid` | Bandaged and patched up for ₹{0}. The doctor writes "rest" on the prescription in very large letters. | ₹{0}-க்குக் கட்டுப்போட்டுச் சரிசெய்தார்கள். மருத்துவர் மருந்துச் சீட்டில் "ஓய்வு" என்று பெரிய எழுத்தில் எழுதுகிறார். | needs native review |
+| `life.wait` | You wait until {0}. | {0} வரை காத்திருக்கிறீர்கள். | needs native review |
 | `life.wait_lobby` | You wait in the lobby for the {0} show. | {0} காட்சிக்காக லாபியில் காத்திருக்கிறீர்கள். | needs native review |
 | `life.walk_in` | You walk in just as the {0} show starts. | {0} காட்சி தொடங்கும் நேரத்திலேயே உள்ளே நுழைகிறீர்கள். | needs native review |
-| `loading.brand` | OPEN WORLD | திறந்த உலகம் | needs native review |
 | `loading.close` | CLOSE | மூடு | needs native review |
 | `loading.dots` | {0}… | {0}… | needs native review |
 | `loading.fail` | Could not load | ஏற்ற முடியவில்லை | needs native review |
 | `loading.fail_step` | Could not finish: {0} | முடிக்க முடியவில்லை: {0} | needs native review |
+| `loading.film.0` | The Marina at golden hour | பொன்மாலைப் பொழுதில் மெரினா | needs native review |
+| `loading.film.1` | An auto in the afternoon traffic | மதியப் போக்குவரத்தில் ஒரு ஆட்டோ | needs native review |
+| `loading.film.2` | When the monsoon comes | பருவமழை வரும்போது | needs native review |
+| `loading.film.3` | A temple tower at dusk | அந்தி வேளையில் ஒரு கோபுரம் | needs native review |
+| `loading.film.4` | Chennai Central, the night trains | சென்னை சென்ட்ரல், இரவு ரயில்கள் | needs native review |
+| `loading.film.5` | The temple tank at night | இரவில் கோயில் குளம் | needs native review |
 | `loading.retry` | TRY AGAIN | மீண்டும் முயற்சி | needs native review |
 | `loading.slow` | Still working on: {0} ({1} s). A slow phone can need a minute. | இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம். | needs native review |
 | `loading.slow_default` | loading | ஏற்றுகிறது | needs native review |
@@ -361,6 +414,8 @@ English only.
 | `map.close` | CLOSE | மூடு | needs native review |
 | `map.credit_estimated` | {0}, estimated heights and widths | {0}, உயரங்களும் அகலங்களும் மதிப்பீடு | needs native review |
 | `map.drawing` | Drawing the map... | வரைபடத்தை வரைகிறது... | needs native review |
+| `map.kind.character` | Character | நபர் | needs native review |
+| `map.kind.contact` | Work | வேலை | needs native review |
 | `map.kind.dropoff` | Drop off | இறக்கும் இடம் | needs native review |
 | `map.kind.fight` | Fight | சண்டை | needs native review |
 | `map.kind.mission` | Mission | பணி | needs native review |
@@ -372,8 +427,7 @@ English only.
 | `map.north` | N | வ | needs native review |
 | `map.title` | MAP | வரைபடம் | needs native review |
 | `menu.pause.journal` | HERITAGE JOURNAL | பாரம்பரியக் குறிப்பேடு | needs native review |
-| `menu.pause.map` | MAP | வரைபடம் | needs native review |
-| `menu.pause.quit` | QUIT TO TITLE | தலைப்புத் திரைக்குச் செல் | needs native review |
+| `menu.pause.phone` | PHONE | ஃபோன் | needs native review |
 | `menu.pause.resume` | RESUME | தொடர் | needs native review |
 | `menu.pause.tip` | Pause | இடைநிறுத்து | needs native review |
 | `menu.pause.title` | PAUSED | இடைநிறுத்தம் | needs native review |
@@ -434,6 +488,7 @@ English only.
 | `msn.panel_mission` | Mission · {0} | பணி · {0} | needs native review |
 | `msn.panel_replay` | Replay · {0} | மீண்டும் · {0} | needs native review |
 | `msn.panel_stage` | Stage {0} · {1} | நிலை {0} · {1} | needs native review |
+| `msn.panel_strand` | {0} {1}/{2} · {3} | {0} {1}/{2} · {3} | needs native review |
 | `msn.passed_detail` | There was a free seat: that costs reputation | இடம் காலியாக இருந்தது: இது நற்பெயரைக் குறைக்கும் | needs native review |
 | `msn.passed_waiting` | Passed someone waiting | காத்திருந்தவரைத் தாண்டிவிட்டீர்கள் | needs native review |
 | `msn.passenger_in` | Passenger in | பயணி ஏறினார் | needs native review |
@@ -468,23 +523,52 @@ English only.
 | `msn.wearing` | Wearing: {0} | அணிந்திருப்பது: {0} | needs native review |
 | `msn.workout` | Workout: {0} reps | உடற்பயிற்சி: {0} முறை | needs native review |
 | `msn.workout_detail` | Day pass ₹{0} · fitness {1}/{2} | ஒரு நாள் அனுமதி ₹{0} · உடல் தகுதி {1}/{2} | needs native review |
+| `ow.not_now` | NOT NOW | இப்போது வேண்டாம் | needs native review |
+| `ow.open_detail` | People with work are on the map as letters. Go and talk to them, in any order. | வேலை தருபவர்கள் வரைபடத்தில் எழுத்துகளாக உள்ளனர். எந்த வரிசையிலும் சென்று பேசுங்கள். | needs native review |
+| `ow.pay` | Pay ₹{0} | கூலி ₹{0} | needs native review |
+| `ow.role.character` | Someone in the city | நகரத்தில் ஒருவர் | needs native review |
+| `ow.role.durai` | Mechanic | மெக்கானிக் | needs native review |
+| `ow.role.padma` | Carnatic singer | கர்நாடக இசைப் பாடகி | needs native review |
+| `ow.role.selvi` | Caterer | சமையல் ஒப்பந்தக்காரர் | needs native review |
+| `ow.skip` | SKIP THIS PART | இந்தப் பகுதியைத் தவிர் | needs native review |
+| `ow.strand.family` | Family | வீடு | needs native review |
+| `ow.strand.prologue` | Prologue | முன்னுரை | needs native review |
+| `ow.strand.seva` | Seva | சேவை | needs native review |
+| `ow.strand.street` | Street | தெரு | needs native review |
+| `ow.strand_pos` | {0} {1}/{2} | {0} {1}/{2} | needs native review |
+| `ow.talk` | TALK | பேசு | needs native review |
+| `ow.trust` | Trust {0} | நம்பிக்கை {0} | needs native review |
+| `ow.wait_note` | {0} only does this from {1} to {2}. WAIT lets the hours pass. | {0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும். | needs native review |
 | `quality.explain.high` | full resolution, long shadows, full traffic | முழுத் தெளிவுத்திறன், நீண்ட நிழல்கள், முழுப் போக்குவரத்து | needs native review |
 | `quality.explain.low` | 65% resolution, flat lighting, less traffic | 65% தெளிவுத்திறன், தட்டை ஒளி, குறைந்த போக்குவரத்து | needs native review |
 | `quality.explain.medium` | 80% resolution, short shadows, fewer people | 80% தெளிவுத்திறன், குட்டையான நிழல்கள், குறைவான மக்கள் | needs native review |
 | `quality.high` | High | உயர்வு | needs native review |
 | `quality.low` | Low | குறைவு | needs native review |
 | `quality.medium` | Medium | நடுத்தரம் | needs native review |
+| `rail.announce` | PF {0}: the train to {1} is arriving. | நடைமேடை {0}: {1} செல்லும் ரயில் வந்துகொண்டிருக்கிறது. | needs native review |
 | `rail.aspect.green` | green | பச்சை | needs native review |
 | `rail.aspect.red` | red | சிவப்பு | needs native review |
 | `rail.aspect.yellow` | yellow | மஞ்சள் | needs native review |
 | `rail.at` | At {0} | {0}-இல் | needs native review |
+| `rail.board.arrives` | {0} · {1} min | {0} · {1} நிமி | needs native review |
+| `rail.board.arrives_at` | {0} {1} · {2} min | {0} {1} · {2} நிமி | needs native review |
+| `rail.board.booking_office` | BOOKING OFFICE | பயணச்சீட்டு அலுவலகம் | needs native review |
+| `rail.board.col_arrives` | ARRIVES | சேரும் நேரம் | needs native review |
+| `rail.board.col_due` | DUE | வருகை | needs native review |
+| `rail.board.col_pf` | PF | நடை | needs native review |
+| `rail.board.col_to` | TO | செல்லுமிடம் | needs native review |
+| `rail.board.header` | {0}   {1}   {2} | {0}   {1}   {2} | needs native review |
+| `rail.board.pf` | PF {0} | நடைமேடை {0} | needs native review |
+| `rail.board.platforms.one` | 1 PLATFORM | 1 நடைமேடை | needs native review |
+| `rail.board.platforms.other` | {n} PLATFORMS | {n} நடைமேடைகள் | needs native review |
 | `rail.board_toast` | Train to {0} · ticket ₹{1} · next: {2} | {0} செல்லும் ரயில் · டிக்கெட் ₹{1} · அடுத்தது: {2} | needs native review |
 | `rail.cab_title` | {0} · to {1} | {0} · {1} நோக்கி | needs native review |
 | `rail.cant_board` | Can't board: {0} | ஏற முடியாது: {0} | needs native review |
 | `rail.continues` | The line continues to {0} beyond the map. | இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது. | needs native review |
-| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். | needs native review |
+| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள். | needs native review |
 | `rail.end_of_line` | end of the line | கடைசி நிறுத்தம் | needs native review |
 | `rail.every` | {0} · every {1} min | {0} · ஒவ்வொரு {1} நிமிடத்துக்கும் | needs native review |
+| `rail.hud.arrives` | {0} {1} ({2} min) | {0} {1} ({2} நிமி) | needs native review |
 | `rail.hud.close` | CLOSE | மூடு | needs native review |
 | `rail.hud.doors_closed` | Doors closed | கதவுகள் மூடியுள்ளன | needs native review |
 | `rail.hud.doors_open` | Doors open | கதவுகள் திறந்துள்ளன | needs native review |
@@ -492,16 +576,25 @@ English only.
 | `rail.hud.emg` | EMG | அவசரம் | needs native review |
 | `rail.hud.horn` | HORN | ஹாரன் | needs native review |
 | `rail.hud.leave_cab` | LEAVE CAB | கேபினை விடு | needs native review |
+| `rail.hud.platforms.one` | 1 platform | 1 நடைமேடை | needs native review |
+| `rail.hud.platforms.other` | {n} platforms | {n} நடைமேடைகள் | needs native review |
+| `rail.hud.ride_leaves` | Leaves in {0} s · {1} | {0} வினாடியில் புறப்படும் · {1} | needs native review |
+| `rail.hud.ride_leaves_end` | Leaves in {0} s | {0} வினாடியில் புறப்படும் | needs native review |
+| `rail.hud.ride_next` | {0}: {1} · {2} | {0}: {1} · {2} | needs native review |
+| `rail.hud.ride_next_end` | {0}: {1} · arrives {2} | {0}: {1} · {2}-க்கு சேரும் | needs native review |
 | `rail.hud.score` | Score {0} | மதிப்பெண் {0} | needs native review |
 | `rail.hud.signal` | Signal {0} · limit {1} | சிக்னல் {0} · வரம்பு {1} | needs native review |
 | `rail.hud.sit` | SIT | உட்கார் | needs native review |
 | `rail.hud.stand` | STAND | எழு | needs native review |
+| `rail.hud.station_facts` | {0} · PF {1}: {2} · {3} | {0} · நடைமேடை {1}: {2} · {3} | needs native review |
+| `rail.hud.station_facts_end` | {0} · PF {1}: {2} | {0} · நடைமேடை {1}: {2} | needs native review |
 | `rail.hud.step_off` | STEP OFF | இறங்கு | needs native review |
 | `rail.hud.timetable` | TIMETABLE | நேரப்பட்டியல் | needs native review |
 | `rail.hud.view` | VIEW | பார்வை | needs native review |
 | `rail.leave_cab_hint` | Stop at a platform and open the doors to leave the cab. | கேபினிலிருந்து இறங்க, நடைமேடையில் நிறுத்திக் கதவுகளைத் திறங்கள். | needs native review |
 | `rail.lines_note` | Lines (headways estimated, not the real timetable): | பாதைகள் (இடைவெளிகள் மதிப்பீடு, உண்மையான நேரப்பட்டியல் அல்ல): | needs native review |
 | `rail.next` | Next: {0} | அடுத்தது: {0} | needs native review |
+| `rail.next_station` | Next station: {0} ({1}) | அடுத்த நிலையம்: {0} ({1}) | needs native review |
 | `rail.next_train` | Next train: {0}, {1} | அடுத்த ரயில்: {0}, {1} | needs native review |
 | `rail.no_trains` | No trains | ரயில் இல்லை | needs native review |
 | `rail.reason.beyond` | This train's next stop is beyond the map (towards {0}). | இந்த ரயிலின் அடுத்த நிறுத்தம் வரைபடத்துக்கு அப்பால் ({0} பக்கம்). | needs native review |
@@ -558,7 +651,6 @@ English only.
 | `title.continue_line` | {0} · ₹{1} · {2} of {3} stages | {0} · ₹{1} · {3} நிலைகளில் {2} முடிந்தது | needs native review |
 | `title.credit_prefix` | Map data | வரைபடத் தரவு | needs native review |
 | `title.free_roam` | Free roam | சுதந்திரமாகச் சுற்றலாம் | needs native review |
-| `title.name.open_world` | OPEN WORLD | திறந்த உலகம் | needs native review |
 | `title.row.about` | ABOUT | பற்றி | needs native review |
 | `title.row.continue` | CONTINUE | தொடர் | needs native review |
 | `title.row.controls` | CONTROLS | கட்டுப்பாடுகள் | needs native review |
@@ -872,3 +964,214 @@ English only.
 | `c.missions.the-bandh.objectives.4.hazards.0.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `c.missions.the-bandh.objectives.4.hazards.1.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `c.missions.the-bandh.objectives.4.hazards.2.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `ow.contact.amma` | Amma and Paati | அம்மா, பாட்டி | needs native review |
+| `ow.contact.divya` | Divya | திவ்யா | needs native review |
+| `ow.contact.durai` | "Spanner" Durai | "ஸ்பானர்" துரை | needs native review |
+| `ow.contact.nirmala` | Nirmala | நிர்மலா | needs native review |
+| `ow.contact.padma` | Padma Raghavan | பத்மா ராகவன் | needs native review |
+| `ow.contact.raja` | Raja anna | ராஜா அண்ணா | needs native review |
+| `ow.contact.selva` | Selva | செல்வா | needs native review |
+| `ow.contact.selvi` | Selvi akka | செல்வி அக்கா | needs native review |
+| `ow.hours` | {0} to {1} | {0} முதல் {1} வரை | needs native review |
+| `ow.leave` | LEAVE MISSION | பணியை விடு | needs native review |
+| `ow.left_detail` | The contact still has it for you. | அவர் இன்னும் அதை உங்களுக்காக வைத்திருக்கிறார். | needs native review |
+| `ow.left_title` | Mission left | பணி விடப்பட்டது | needs native review |
+| `ow.msg.auto-shift` | One fare in Perambur. Come to the stand. | பெரம்பூரில் ஒரு சவாரி. ஸ்டாண்டுக்கு வா. | needs native review |
+| `ow.msg.bike-courier` | Lunch boxes are waiting. Bring the bike. | சாப்பாட்டுப் பெட்டிகள் காத்திருக்கின்றன. பைக்கைக் கொண்டு வா. | needs native review |
+| `ow.msg.default` | There is work for you: {0}. Come by. | உங்களுக்கு வேலை இருக்கிறது: {0}. வாருங்கள். | needs native review |
+| `ow.msg.monsoon-night` | The rain is coming. We need a driver tonight. | மழை வருகிறது. இன்றிரவு ஓட்டுநர் தேவை. | needs native review |
+| `ow.msg.mumbai-mail` | You drove at the wedding. I have a train to catch. | கல்யாணத்தில் நீங்கள் ஓட்டினீர்கள். நான் ஒரு ரயிலைப் பிடிக்க வேண்டும். | needs native review |
+| `ow.msg.parcel-run` | Three parcels in Chetpet, the boy is sick. | சேத்துப்பட்டில் மூன்று பார்சல்கள், பையனுக்கு உடம்பு சரியில்லை. | needs native review |
+| `ow.msg.park-trouble` | Your auto is fixed. Come by the workshop, there is trouble in the park. | உன் ஆட்டோ சரியாகிவிட்டது. பட்டறைக்கு வா, பூங்காவில் பிரச்சினை. | needs native review |
+| `ow.msg.planted-chain` | Someone wants you in trouble. Meet me in Thousand Lights. | யாரோ உங்களை சிக்கலில் மாட்ட நினைக்கிறார்கள். ஆயிரம் விளக்கில் சந்தியுங்கள். | needs native review |
+| `ow.new_offer` | {0} has work for you | {0} உங்களுக்கு வேலை வைத்திருக்கிறார் | needs native review |
+| `ow.new_offer_detail` | {0} · {1}. Find them on the map. | {0} · {1}. வரைபடத்தில் பாருங்கள். | needs native review |
+| `ow.notice_strand` | {0} {1}/{2}: {3} | {0} {1}/{2}: {3} | needs native review |
+| `ow.open_title` | The city is open | நகரம் திறந்துவிட்டது | needs native review |
+| `ow.role.amma` | Family | குடும்பம் | needs native review |
+| `ow.role.divya` | Nurse | செவிலியர் | needs native review |
+| `ow.role.nirmala` | Crime reporter | குற்றச் செய்தியாளர் | needs native review |
+| `ow.role.raja` | Auto stand leader | ஆட்டோ ஸ்டாண்ட் தலைவர் | needs native review |
+| `ow.season_note` | {0} needs a different season for this one. Come back later in the year. | இதற்கு {0}க்கு வேறு பருவம் வேண்டும். ஆண்டின் பிற்பகுதியில் வாருங்கள். | needs native review |
+| `ow.start` | START | தொடங்கு | needs native review |
+| `ow.strand.kitchens` | Kitchens | கல்யாண சாப்பாடு | needs native review |
+| `ow.strand.sabha` | Sabha | சபா | needs native review |
+| `ow.strand.stand` | The Stand | ஸ்டாண்ட் | needs native review |
+| `ow.strand.truth` | Truth | உண்மை | needs native review |
+| `ow.street_note` | This strand has fights. You can leave it: the rest of the city never needs it. | இந்தக் கதையில் சண்டைகள் உண்டு. இதை விட்டுவிடலாம்: மற்ற நகரத்துக்கு இது தேவையில்லை. | needs native review |
+| `ow.talk_to` | TALK · {0} | பேசு · {0} | needs native review |
+| `ow.wait` | WAIT | காத்திரு | needs native review |
+| `ow.waited` | Time passes | நேரம் கடக்கிறது | needs native review |
+| `phone.busy` | Finish what you are doing first | முதலில் இப்போதையதை முடியுங்கள் | needs native review |
+| `phone.checklist` | CHECKLIST | பட்டியல் | needs native review |
+| `phone.checklist_header` | Madras 24/7: {0} % done | மெட்ராஸ் 24/7: {0} % முடிந்தது | needs native review |
+| `phone.empty` | Nothing here yet. | இன்னும் எதுவும் இல்லை. | needs native review |
+| `phone.locked` | Opens after {0} | {0} முடிந்ததும் திறக்கும் | needs native review |
+| `phone.messages` | MESSAGES | செய்திகள் | needs native review |
+| `phone.missions` | MISSIONS | பணிகள் | needs native review |
+| `phone.missions_header` | Each strand keeps its own order; play them in any order you like. | ஒவ்வொரு கதைக்கும் அதன் வரிசை; எந்தக் கதையையும் எப்போதும் விளையாடலாம். | needs native review |
+| `phone.next` | Next: {0}, from {1} | அடுத்து: {0}, {1} இடமிருந்து | needs native review |
+| `phone.next_auto` | Next: {0} | அடுத்து: {0} | needs native review |
+| `phone.open` | PHONE | ஃபோன் | needs native review |
+| `phone.part.characters` | Chennai characters | சென்னை மனிதர்கள் | needs native review |
+| `phone.part.collectibles` | Heritage and collectibles | பாரம்பரியமும் சேகரிப்புகளும் | needs native review |
+| `phone.part.property` | Businesses and homes | தொழில்களும் வீடுகளும் | needs native review |
+| `phone.part.strands` | Story strands | கதைகள் | needs native review |
+| `phone.part.trials` | Time trials | நேரப் போட்டிகள் | needs native review |
+| `phone.part.work` | Work ladders | வேலை நிலைகள் | needs native review |
+| `phone.part_count` | {0} of {1} done | {1}இல் {0} முடிந்தது | needs native review |
+| `phone.part_later` | Comes later | பின்னர் வரும் | needs native review |
+| `phone.percent_of` | {0} % of {1} % | {1} %இல் {0} % | needs native review |
+| `phone.replay` | REPLAY | மீண்டும் | needs native review |
+| `phone.strand_done` | Finished. | முடிந்தது. | needs native review |
+| `place.act.buy` | BUY ₹{0} | வாங்கு ₹{0} | needs native review |
+| `place.act.drink` | DRINK ₹{0} | குடி ₹{0} | needs native review |
+| `place.act.eat` | EAT ₹{0} | சாப்பிடு ₹{0} | needs native review |
+| `place.act.play` | PLAY ₹{0} | விளையாடு ₹{0} | needs native review |
+| `place.act.ride` | RIDE ₹{0} | சவாரி ₹{0} | needs native review |
+| `place.kind.beach_stalls` | Beach stalls | கடற்கரைக் கடைகள் | needs native review |
+| `place.kind.bus_stand` | Bus stand | பேருந்து நிலையம் | needs native review |
+| `place.kind.coffee_mess` | Mess | மெஸ் | needs native review |
+| `place.kind.marina_boats` | Fishing boats | மீன்பிடி படகுகள் | needs native review |
+| `place.kind.marina_carousel` | Merry-go-round | குதிரை ராட்டினம் | needs native review |
+| `place.kind.marina_corn` | Corn and sundal | சோளம், சுண்டல் | needs native review |
+| `place.kind.marina_fish_stalls` | Fish stalls | மீன் கடைகள் | needs native review |
+| `place.kind.marina_games` | Balloon shooting | பலூன் சுடுதல் | needs native review |
+| `place.kind.marina_wheel` | Giant wheel | ராட்டினம் | needs native review |
+| `place.kind.market_shed` | Vegetable market | காய்கறி மார்க்கெட் | needs native review |
+| `place.kind.park` | Park | பூங்கா | needs native review |
+| `place.kind.shore_shrine` | Shore shrine | கடற்கரைக் கோயில் | needs native review |
+| `place.kind.tea_kadai` | Tea stall | டீ கடை | needs native review |
+| `place.price` | ₹{0} / {1} | ₹{0} / {1} | needs native review |
+| `place.toast.ate` | You ate: {0} | சாப்பிட்டது: {0} | needs native review |
+| `place.toast.basket` | In the basket: {0} {1} · {2} | கூடையில்: {0} {1} · {2} | needs native review |
+| `place.toast.bought` | Bought: {0} | வாங்கியது: {0} | needs native review |
+| `place.toast.drank` | You drank: {0} | குடித்தது: {0} | needs native review |
+| `place.toast.full` | The basket is full | கூடை நிறைந்துவிட்டது | needs native review |
+| `place.toast.health` | +{0} health | +{0} உடல்நலம் | needs native review |
+| `place.toast.played` | Six shots, four balloons: {0} | ஆறு சுடல், நான்கு பலூன்கள்: {0} | needs native review |
+| `place.toast.poor` | Not enough money: ₹{0} | பணம் போதாது: ₹{0} | needs native review |
+| `place.toast.ride` | Enjoy the ride: {0} | சவாரி மகிழுங்கள்: {0} | needs native review |
+| `place.toast.ride_full` | Every seat is taken: wait for the next turn | இடம் இல்லை: அடுத்த சுற்றுக்குக் காத்திருங்கள் | needs native review |
+| `unit.bunch` | bunch | கட்டு | needs native review |
+| `unit.cup` | cup | கப் | needs native review |
+| `unit.glass` | glass | கிளாஸ் | needs native review |
+| `unit.kg` | kg | கிலோ | needs native review |
+| `unit.piece` | piece | ஒன்று | needs native review |
+| `unit.plate` | plate | பிளேட் | needs native review |
+| `unit.round` | round | சுற்று | needs native review |
+| `unit.string` | string | முழம் | needs native review |
+| `ctl.camera` | CAMERA | கேமரா | needs native review |
+| `ctl.camera_tip` | Change the camera view (C) | கேமரா பார்வையை மாற்று (C) | needs native review |
+| `ctl.steer_left` | LEFT | இடது | needs native review |
+| `ctl.steer_right` | RIGHT | வலது | needs native review |
+| `ctl.view.chase` | Chase camera | பின்தொடர் கேமரா | needs native review |
+| `ctl.view.bonnet` | Bonnet camera | பானட் கேமரா | needs native review |
+| `ctl.view.helmet` | Helmet camera | ஹெல்மெட் கேமரா | needs native review |
+| `ctl.view.top` | Top-down camera | மேலிருந்து பார்க்கும் கேமரா | needs native review |
+| `menu.pause.city_map` | CITY MAP | நகர வரைபடம் | needs native review |
+| `menu.pause.settings` | SETTINGS | அமைப்புகள் | needs native review |
+| `menu.pause.title_screen` | TITLE | தொடக்கத் திரை | needs native review |
+| `menu.settings.title` | SETTINGS | அமைப்புகள் | needs native review |
+| `menu.settings.tab_game` | GAME | விளையாட்டு | needs native review |
+| `menu.settings.tab_graphics` | GRAPHICS | கிராஃபிக்ஸ் | needs native review |
+| `menu.settings.tab_controls` | CONTROLS | கட்டுப்பாடுகள் | needs native review |
+| `menu.settings.back` | BACK | பின்செல் | needs native review |
+| `set.steering` | Steering: {0} | திசைமாற்றி: {0} | needs native review |
+| `set.steering.ring` | Ring | வளையம் | needs native review |
+| `set.steering.wheel` | Wheel | சக்கரம் | needs native review |
+| `set.steering.arrows` | Arrows | அம்புகள் | needs native review |
+| `set.handbrake_button` | Handbrake button: {0} | கைப்பிரேக் பொத்தான்: {0} | needs native review |
+| `set.reverse` | Reverse: {0} | பின்னோக்கி: {0} | needs native review |
+| `set.reverse.both` | Hold brake and D/R | பிரேக் பிடி, D/R | needs native review |
+| `set.reverse.pill` | D/R only | D/R மட்டும் | needs native review |
+| `set.reverse.hold` | Hold brake only | பிரேக் பிடி மட்டும் | needs native review |
+| `set.steer_sensitivity` | Steering sensitivity: {0} | திசைமாற்ற உணர்திறன்: {0} | needs native review |
+| `set.sens.low` | Low | குறைவு | needs native review |
+| `set.sens.medium` | Medium | நடுத்தரம் | needs native review |
+| `set.sens.high` | High | அதிகம் | needs native review |
+| `map.search` | Search a street, a station, a place | தெரு, நிலையம், இடம் தேடு | needs native review |
+| `map.layer.roads` | Roads | சாலைகள் | needs native review |
+| `map.layer.rail` | Rail & Metro | ரயில், மெட்ரோ | needs native review |
+| `map.layer.jobs` | Jobs | வேலைகள் | needs native review |
+| `map.layer.places` | Places | இடங்கள் | needs native review |
+| `map.layer.homes` | Homes for sale | விற்பனைக்கு வீடுகள் | needs native review |
+| `map.layer.jams` | Jams | நெரிசல் | needs native review |
+| `map.kind.home` | Home for sale | விற்பனைக்கு வீடு | needs native review |
+| `map.kind.jam` | Traffic jam | போக்குவரத்து நெரிசல் | needs native review |
+| `map.set_route` | SET ROUTE | வழி அமை | needs native review |
+| `map.route` | ROUTE | வழி | needs native review |
+| `map.north_up` | North up | வடக்கு மேலே | needs native review |
+| `map.heading_up` | Heading up | செல்லும் திசை மேலே | needs native review |
+| `nav.arrive` | Arrive | சேருமிடம் | needs native review |
+| `nav.left` | {0} left · {1} min | {0} மீதம் · {1} நிமி | needs native review |
+| `bjob.fail.skips` | {0} stops skipped: the route is not done | {0} நிறுத்தங்களைத் தவறவிட்டீர்கள்: வழித்தடம் முடியவில்லை | needs native review |
+| `bjob.hud.bay_rule` | Bay: stop with the front door within {0} m of the pole, kerb side | நிறுத்தம்: முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம் நிறுத்துங்கள் | needs native review |
+| `bjob.hud.boarding` | Boarding {0} · alighting {1} · {2} s | ஏறுபவர் {0} · இறங்குபவர் {1} · {2} வி | needs native review |
+| `bjob.hud.close_doors` | Everyone is aboard: close the doors and go | எல்லோரும் ஏறிவிட்டனர்: கதவுகளை மூடிப் புறப்படுங்கள் | needs native review |
+| `bjob.hud.done` | Route done: {0} of {1} points | வழித்தடம் முடிந்தது: {1}-இல் {0} புள்ளிகள் | needs native review |
+| `bjob.hud.doors_rule` | Doors only when stopped | நின்றபின் மட்டுமே கதவுகள் | needs native review |
+| `bjob.hud.early` | Timetable: {0} early (wait, do not run early) | நேர அட்டவணை: {0} முன்னதாக (காத்திருங்கள்) | needs native review |
+| `bjob.hud.late` | Timetable: {0} late | நேர அட்டவணை: {0} தாமதம் | needs native review |
+| `bjob.hud.score` | Score {0} · fares ₹{1} · aboard {2} · skipped {3} of {4} | புள்ளி {0} · கட்டணம் ₹{1} · உள்ளே {2} · தவறியவை {4}-இல் {3} | needs native review |
+| `bjob.hud.slow_rule` | Next stop: slow to {0} km/h within {1} m | அடுத்த நிறுத்தம்: {1} மீ-க்குள் {0} கி.மீ/ம வேகத்துக்குக் குறையுங்கள் | needs native review |
+| `bjob.hud.stop` | Stop {0}/{1} {2} · {3} m | நிறுத்தம் {0}/{1} {2} · {3} மீ | needs native review |
+| `bjob.hud.unnamed` | Bus stop | பேருந்து நிறுத்தம் | needs native review |
+| `bjob.note.bay_far` | front door {0} m from the pole | முன் கதவு கம்பத்திலிருந்து {0} மீ | needs native review |
+| `bjob.note.bay_good` | in the bay ({0} m) | நிறுத்தத்தில் சரியாக ({0} மீ) | needs native review |
+| `bjob.note.doors_moving` | doors opened while moving | ஓடும்போது கதவு திறக்கப்பட்டது | needs native review |
+| `bjob.note.dwell_done` | everyone on and off | எல்லோரும் ஏறி இறங்கினர் | needs native review |
+| `bjob.note.early` | {0} s early | {0} வி முன்னதாக | needs native review |
+| `bjob.note.fast_stop` | over {0} km/h near the stop | நிறுத்தம் அருகே {0} கி.மீ/ம-க்கு மேல் | needs native review |
+| `bjob.note.fast_zone` | over {0} km/h in a quiet zone | அமைதி மண்டலத்தில் {0} கி.மீ/ம-க்கு மேல் | needs native review |
+| `bjob.note.hit_person` | hit a person | ஒருவர் மீது மோதல் | needs native review |
+| `bjob.note.hit_vehicle` | crashed | விபத்து | needs native review |
+| `bjob.note.late` | {0} s late | {0} வி தாமதம் | needs native review |
+| `bjob.note.left_behind` | doors shut early, {0} left at the stop | கதவு முன்பே மூடியது, {0} பேர் நிறுத்தத்தில் | needs native review |
+| `bjob.note.moving_open` | drove off with the doors open | கதவு திறந்தபடி புறப்பட்டது | needs native review |
+| `bjob.note.on_time` | on time | சரியான நேரம் | needs native review |
+| `bjob.note.points` | {0}{1} {2} | {0}{1} {2} | needs native review |
+| `bjob.note.skipped` | skipped {0} | {0} தவறவிடப்பட்டது | needs native review |
+| `bjob.note.wrong_side` | pole on the wrong side | கம்பம் தவறான பக்கம் | needs native review |
+| `tjob.act.bus` | BUS JOB | பேருந்து வேலை | needs native review |
+| `tjob.act.train` | TRAIN JOB | ரயில் வேலை | needs native review |
+| `tjob.done_body` | {0} of {1} points · {2} · ₹{3} paid | {1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது | needs native review |
+| `tjob.done_title` | {0}: done | {0}: முடிந்தது | needs native review |
+| `tjob.doors` | OPEN DOORS | கதவைத் திற | needs native review |
+| `tjob.doors_close` | CLOSE DOORS | கதவை மூடு | needs native review |
+| `tjob.doors_stop_first` | Stop the bus before opening the doors | கதவைத் திறக்கும் முன் பேருந்தை நிறுத்துங்கள் | needs native review |
+| `tjob.fail.left_bus` | You left the bus | பேருந்தை விட்டுச் சென்றீர்கள் | needs native review |
+| `tjob.fail.left_cab` | You left the cab before the last station | கடைசி நிலையத்துக்கு முன் ஓட்டுநர் அறையை விட்டீர்கள் | needs native review |
+| `tjob.fail.passed` | The train ran past {0} | ரயில் {0}-ஐத் தாண்டிச் சென்றது | needs native review |
+| `tjob.failed_title` | Job failed | வேலை தோல்வி | needs native review |
+| `tjob.go_bus` | Get in the bus waiting before {0} | {0}-க்கு முன் காத்திருக்கும் பேருந்தில் ஏறுங்கள் | needs native review |
+| `tjob.go_train` | Go to the platform at {0} and DRIVE the next train from its front cab | {0} நடைமேடைக்குச் சென்று அடுத்த ரயிலை முன் அறையிலிருந்து ஓட்டுங்கள் | needs native review |
+| `tjob.hud.board` | Take a train at {0} (DRIVE at the front cab) and drive to {1} | {0}-இல் ரயிலை எடுத்து (முன் அறையில் DRIVE) {1} வரை ஓட்டுங்கள் | needs native review |
+| `tjob.hud.get_in` | Get in the bus | பேருந்தில் ஏறுங்கள் | needs native review |
+| `tjob.hud.rules` | Stop at every platform, keep the timetable, hold the vigilance handle, obey the signals | ஒவ்வொரு நடைமேடையிலும் நிறுத்துங்கள், நேரத்தைக் காப்பாற்றுங்கள், விழிப்புக் கைப்பிடியைப் பிடியுங்கள், சிக்னலுக்குக் கீழ்ப்படியுங்கள் | needs native review |
+| `tjob.hud.score` | Score {0}/{1} · vigilance trips {2} | புள்ளி {0}/{1} · விழிப்பு நிறுத்தங்கள் {2} | needs native review |
+| `tjob.hud.stop` | Stop {0}/{1} {2} · mark {3} m | நிறுத்தம் {0}/{1} {2} · குறி {3} மீ | needs native review |
+| `tjob.no_data` | This job is not in the map data | இந்த வேலை வரைபடத் தரவில் இல்லை | needs native review |
+| `tjob.no_medal` | no medal | பதக்கம் இல்லை | needs native review |
+| `tjob.not_now` | NOT NOW | இப்போது வேண்டாம் | needs native review |
+| `tjob.note.vigilance` | vigilance brake | விழிப்புப் பிரேக் | needs native review |
+| `tjob.ok` | OK | சரி | needs native review |
+| `tjob.quit` | QUIT | விலகு | needs native review |
+| `tjob.retry` | RETRY | மீண்டும் | needs native review |
+| `tjob.rules.bus` | Stop in the bay at every stop (front door within {0} m of the pole, kerb side). Open the doors only when stopped and wait while people get on and off. Slow to {1} km/h near stops and in quiet zones. Keep to the timetable. No crashes. More than {2} skipped stops fails the job. Fares for every passenger, pay and a medal at the end. | ஒவ்வொரு நிறுத்தத்திலும் சரியாக நிறுத்துங்கள் (முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம்). நின்றபின் மட்டுமே கதவைத் திறந்து, மக்கள் ஏறி இறங்கும் வரை காத்திருங்கள். நிறுத்தங்கள் அருகிலும் அமைதி மண்டலங்களிலும் {1} கி.மீ/ம-க்குக் குறையுங்கள். நேர அட்டவணையைக் காப்பாற்றுங்கள். விபத்து வேண்டாம். {2}-க்கு மேல் நிறுத்தங்களைத் தவறவிட்டால் வேலை தோல்வி. ஒவ்வொரு பயணிக்கும் கட்டணம், முடிவில் ஊதியமும் பதக்கமும். | needs native review |
+| `tjob.rules.train` | Drive from the cab and stop on the mark at every platform. Open doors cut the power. Keep to the timetable, hold the vigilance handle and obey the signals. Pay and a medal at the end. | ஓட்டுநர் அறையிலிருந்து ஓட்டி, ஒவ்வொரு நடைமேடையிலும் குறியில் நிறுத்துங்கள். கதவுகள் திறந்திருந்தால் சக்தி கிடைக்காது. நேர அட்டவணை, விழிப்புக் கைப்பிடி, சிக்னல்கள். முடிவில் ஊதியமும் பதக்கமும். | needs native review |
+| `tjob.skip` | SKIP | தவிர் | needs native review |
+| `tjob.skipped` | Job skipped: ₹{0} paid, no medal | வேலை தவிர்க்கப்பட்டது: ₹{0}, பதக்கம் இல்லை | needs native review |
+| `tjob.start` | START | தொடங்கு | needs native review |
+| `work.bus-21g-guindy.brief` | The Anna Salai half of the 21G, from Guindy to the High Court stop. | 21G-இன் அண்ணா சாலைப் பகுதி, கிண்டியிலிருந்து உயர் நீதிமன்ற நிறுத்தம் வரை. | needs native review |
+| `work.bus-21g-guindy.title` | Route 21G: Guindy to Broadway | வழித்தடம் 21G: கிண்டி முதல் பிராட்வே வரை | needs native review |
+| `work.bus-21g-tambaram.brief` | Drive the whole 21G from Tambaram down GST Road and Anna Salai to the High Court stop near Broadway. | தாம்பரத்திலிருந்து ஜி.எஸ்.டி சாலை, அண்ணா சாலை வழியாக பிராட்வே அருகே உயர் நீதிமன்ற நிறுத்தம் வரை முழு 21G-ஐ ஓட்டுங்கள். | needs native review |
+| `work.bus-21g-tambaram.title` | Route 21G: Tambaram to Broadway | வழித்தடம் 21G: தாம்பரம் முதல் பிராட்வே வரை | needs native review |
+| `work.train-beach-tambaram.brief` | The whole line from Chennai Beach to Tambaram, from the cab. | சென்னை கடற்கரையிலிருந்து தாம்பரம் வரை முழு வழியையும் ஓட்டுநர் அறையிலிருந்து. | needs native review |
+| `work.train-beach-tambaram.title` | Suburban: Beach to Tambaram | புறநகர் ரயில்: கடற்கரை முதல் தாம்பரம் வரை | needs native review |
+| `work.train-egmore-guindy.brief` | Drive a Tambaram train from Chennai Egmore to Guindy, stopping at every station. | எழும்பூரிலிருந்து கிண்டி வரை தாம்பரம் ரயிலை ஒவ்வொரு நிலையத்திலும் நிறுத்தி ஓட்டுங்கள். | needs native review |
+| `work.train-egmore-guindy.title` | Suburban: Egmore to Guindy | புறநகர் ரயில்: எழும்பூர் முதல் கிண்டி வரை | needs native review |
+| `works.sign.ahead` | ROAD WORK AHEAD | முன்னால் சாலைப் பணி | needs native review |
+| `works.sign.sorry` | WORK IN PROGRESS - SORRY FOR THE TROUBLE | பணி நடைபெறுகிறது - சிரமத்திற்கு வருந்துகிறோம் | needs native review |
+| `works.sign.footpath` | FOOTPATH CLOSED - USE OTHER SIDE | நடைபாதை மூடப்பட்டுள்ளது - மறுபக்கம் செல்லவும் | needs native review |
+| `works.sign.slow` | GO SLOW - KEEP RIGHT | மெதுவாகச் செல்லவும் - வலப்புறம் செல்லவும் | needs native review |

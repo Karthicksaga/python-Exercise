@@ -1,16 +1,18 @@
 extends TestCase
-## The restyled loading screen (G-166): the real steps in order with a state each, a bar that moves
-## only when a real step finishes, a tip that changes only between steps, Tamil only where translated,
-## the slow-load line, the failure with TRY AGAIN and CLOSE, and nothing that runs on its own.
+## The loading screen (G-166, the film of G-577): the real steps in order with a state each, a bar
+## that moves only when a real step finishes, a tip that changes only between steps, Tamil only where
+## translated, the slow-load line, the failure with TRY AGAIN and CLOSE. The film of game stills is
+## the only thing that moves on its own; it stops on failure, and with reduced motion nothing runs.
 
 const LOADING := preload("res://src/ui/loading_screen/loading_screen.tscn")
 
 
-func _make() -> LoadingScreen:
+func _make(reduced: bool = false) -> LoadingScreen:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(915, 412)
 	root.add_child(vp)
 	var l: LoadingScreen = LOADING.instantiate()
+	l.reduced_motion = reduced
 	vp.add_child(l)
 	l.set_steps(Main.STEPS)
 	return l
@@ -49,7 +51,37 @@ func test_tip_changes_only_between_steps() -> bool:
 	assert_eq(l.tip_text(), first, "none on finishing either")
 	l.begin_step(1)
 	assert_true(l.tip_text() != first and l.tip_text() != "", "a new step, a new tip")
-	assert_false(l.is_processing() or l.is_physics_processing(), "nothing runs on its own: no timer, no animation")
+	assert_false(l.is_physics_processing(), "no physics step")
+	return true
+
+
+## Changed on purpose with G-577: the static screen became a film. Only the film moves; the bar and
+## the tip still change only with real steps (above), the film stops on failure, and with reduced
+## motion nothing runs on its own (as the whole screen did before).
+func test_the_film_plays_and_nothing_else_moves_by_itself() -> bool:
+	var l := _make()
+	l.begin_step(0)
+	var arrived := await wait_until(func() -> bool:
+		l._collect()
+		return l.reel_size() == LoadingScreen.SHOTS.size(), 600)
+	assert_true(arrived, "every still arrives from the loader's threads (%d of %d)" % [l.reel_size(), LoadingScreen.SHOTS.size()])
+	assert_true(l.film_running(), "the film runs while the screen is shown")
+	var t0 := l.film_time()
+	await wait_frames(20)
+	assert_true(l.film_time() > t0, "and its time moves")
+	assert_true(l.film_time() - t0 <= 20.0 * LoadingScreen.MAX_STEP + 0.001, "never faster than the cap per frame")
+	assert_eq(l.bar_fraction(), 0.0, "the bar does not move with the film")
+	l.visible = false
+	assert_false(l.film_running(), "hidden: the film stops")
+	l.visible = true
+	assert_true(l.film_running(), "shown again: it goes on")
+	l.fail(0, "x")
+	assert_false(l.film_running(), "a failure stops the film")
+	var calm := _make(true)
+	calm.begin_step(0)
+	await wait_frames(10)
+	assert_false(calm.is_processing() or calm.is_physics_processing(), "reduced motion: nothing runs on its own")
+	assert_eq(calm.film_time(), 0.0, "and the film does not advance")
 	return true
 
 

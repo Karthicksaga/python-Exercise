@@ -182,7 +182,9 @@ func test_stage_7_thugs_appear_fight_back_and_are_beaten_with_punches() -> bool:
 	assert_true(await wait_until(func() -> bool: return _standing().size() == 3, 120), "three thugs (%d)" % _standing().size())
 	assert_contains(_objective(), "Beat the three thugs", "the objective")
 	var lowest := await _fight("park-trouble", 80, false, false)
-	assert_eq(_mission_id(), "bike-thieves", "stage 8 next")
+	# G-591 (intended change): Street 2 is Durai's next offer, not queued after stage 7.
+	assert_eq(_mission_id(), "", "free roam after the fight")
+	assert_true(_session().offers(12.0, 1).any(func(o: Dictionary) -> bool: return o["id"] == "bike-thieves"), "stage 8 offered at Durai")
 	assert_eq(_session().runner.balance(), 2800 + 600, "paid ₹600")
 	assert_true(lowest < 100.0, "they hit back (lowest %.0f)" % lowest)
 	return true
@@ -475,9 +477,12 @@ func test_taking_someone_elses_car_is_a_star_and_at_two_stars_the_board_is_close
 	await wait_physics_frames(30)
 	g.driving.rider.place(car.ground_point(car.type.entry.point + Vector2(float(car.type.entry.side) * 0.6, 0.0)), 0.0)
 	await wait_physics_frames(1)
+	# A theft is a star only when seen (owner, 27 Nov); a bystander is set here so the test does not
+	# depend on who happens to walk by. `test_wanted.gd` covers the unseen case.
+	_cw().police.bystanders_see = func(_at: Vector2) -> bool: return true
 	g.driving.enter(car)
 	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"driving", 60 * 8), "in someone else's car")
-	assert_true(await wait_until(func() -> bool: return _cw().police.wanted.stars == 1, 30), "one star")
+	assert_true(await wait_until(func() -> bool: return _cw().police.wanted.stars == 1, 30), "one star (a bystander saw it)")
 	assert_eq(_cw().police.last_crime, "vehicleTheft", "for the theft")
 	g.layer.open_board()
 	assert_true(g.layer.held, "at one star the board opens")

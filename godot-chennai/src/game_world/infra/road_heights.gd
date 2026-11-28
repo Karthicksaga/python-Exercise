@@ -88,7 +88,11 @@ func top_at(p: Vector2) -> float:
 	return s[s.size() - 1]
 
 
-## Height of a raised roadside footpath under ground-level point p (FOOTPATH_HEIGHT or 0.0).
+## Height of a raised roadside footpath under ground-level point p (FOOTPATH_HEIGHT or 0.0), by
+## rule of thumb: beside any main road with a footpath style. Superseded for placing people by
+## `GroundSurface.height_at` (G-530), which knows where the slab is actually drawn (it is cut
+## at junctions, bus stops and road ends, and absent without road detail); kept for callers that
+## have no chunk data.
 func footpath_height_at(p: Vector2) -> float:
 	if layouts == null:
 		return 0.0

@@ -59,7 +59,8 @@ func test_events_never_overlap_and_zones_expire_with_them() -> bool:
 
 func test_a_rain_event_asks_for_rain_and_the_hall_ticket_runs_events_only_in_a_vehicle() -> bool:
 	var s := _session()
-	ok(s.play_stage("hall-ticket"))
+	# G-591: Hall Ticket is a Stand mission; jump there through the graph and start it.
+	ok((preload("res://tests/support/mission_jump.gd")).to(s, "hall-ticket"))
 	var m := s.runner.mission()
 	var started: Array = []
 	s.event_started.connect(func(e: Dictionary) -> void: started.append(e))

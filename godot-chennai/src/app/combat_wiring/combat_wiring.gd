@@ -31,6 +31,8 @@ const HOSPITAL_BILL := 100
 const CHEST := 1.2
 ## Civilians the rules may hit: walkers and crowd adults this near the player.
 const CIVILIAN_REACH := 6.0
+## A bystander this close sees a vehicle theft (metres; an estimate, no line-of-sight test).
+const WITNESS_REACH := 15.0
 ## Hit-stop on a landed blow: physics frames the struck enemies hold still (game-feel: a few).
 const HIT_STOP_FRAMES := 3
 ## Camera trauma: a punch, a bat, a blow taken, a bullet taken.
@@ -42,6 +44,8 @@ var driving: Driving = null
 var life: CityLife = null
 var layer: MissionsLayer = null
 var street_reactions: StreetReactions = null
+## () -> Array: vehicle kinds another layer's job lets the player take (a side job's bus, G-618).
+var allowed_kinds_extra: Callable = Callable()
 var content: GameContent
 var combat: Combat
 var arms: ArmsWiring
@@ -58,6 +62,8 @@ var load_models := true
 ## Main-thread cost of the fixed step, µs: last, max, total, steps (the 2.5 ms budget).
 var stats: Dictionary = {"usec": 0, "usec_max": 0, "usec_total": 0, "steps": 0}
 var _civilians: Array[Dictionary] = []
+## Bystanders within `WITNESS_REACH` of the player, taken between AI steps (world metres).
+var _witnesses := PackedVector2Array()
 var _minors: Dictionary = {}
 var _shots := PackedVector3Array()
 var _shown := ""
@@ -124,6 +130,11 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	# The police see past vehicles (the player's own box would block every ray to them).
 	police.line_clear = func(a: Vector2, b: Vector2) -> bool: return _line_clear_2d(a, b, PhysicsLayers.WORLD)
 	police.stations = _stations()
+	police.bystanders_see = func(at: Vector2) -> bool:
+		for w in _witnesses:
+			if w.distance_squared_to(at) < WITNESS_REACH * WITNESS_REACH:
+				return true
+		return false
 	police.busted.connect(_on_busted)
 	fighters.ground_y = func(_x: float, _z: float) -> float: return 0.0
 	if load_models:
@@ -213,13 +224,19 @@ func _between_steps(_dt: float) -> void:
 	if life.population.area != null:
 		_graph_cache = life.population.area.drive
 	_civilians.clear()
+	_witnesses.clear()
 	var at := _player_at()
 	var r2 := CIVILIAN_REACH * CIVILIAN_REACH
+	var w2 := WITNESS_REACH * WITNESS_REACH
 	var walkers := life.population.walkers
 	for a in walkers.agents:
+		if a.active and a.pos.distance_squared_to(at) < w2 and not life.downed.has(a.id):
+			_witnesses.append(a.pos)
 		if a.active and a.pos.distance_squared_to(at) < r2 and not life.downed.has(a.id):
 			_civilians.append({"id": a.id, "x": a.pos.x, "z": a.pos.y, "person": life.cast.walker(a.id)})
 	for p in life.population.people:
+		if p.pos.distance_squared_to(at) < w2 and not life.downed_crowd.has(p.key):
+			_witnesses.append(p.pos)
 		if p.child or p.play or p.pos.distance_squared_to(at) > r2 or life.downed_crowd.has(p.key):
 			continue
 		_civilians.append({"id": -1 - p.key, "x": p.pos.x, "z": p.pos.y, "person": life.cast.crowd_person(p.look, p.child, p.play)})
@@ -476,6 +493,8 @@ func _police_view(at: Vector2, speed: float, v: Vehicle, on_foot: bool) -> Dicti
 	var o := session.objective()
 	if o != null and o.type == "enter":
 		allowed.append(o.vehicle)
+	if allowed_kinds_extra.is_valid():
+		allowed.append_array(allowed_kinds_extra.call())
 	var vid := ""
 	if v != null:
 		vid = String(v.id)

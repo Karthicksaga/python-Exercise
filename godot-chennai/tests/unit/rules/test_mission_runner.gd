@@ -191,3 +191,75 @@ func test_chase_pays_money_and_weapons_travel_with_the_mission() -> bool:
 	eq(runner.balance(), 2000)
 	eq(chase.weapons, [{"id": "shotgun", "ammo": 10}])
 	return true
+
+
+# --- The open-world graph (G-591) and SKIP (G-593) -------------------------------------------
+
+func _graph() -> MissionGraph:
+	return MissionGraph.parse({"format": MissionGraph.FORMAT, "version": 1,
+		"contacts": [{"id": "raja", "icon": "R", "place": {"x": 0, "z": 0}}],
+		"strands": [
+			{"id": "prologue", "auto": true, "missions": [{"id": "walk"}]},
+			{"id": "stand", "contact": "raja", "opens": {"after": ["walk"]}, "missions": [{"id": "fare"}, {"id": "x1", "after": ["fare"]}]},
+		]})
+
+
+## With a graph only the prologue plays by itself; the rest waits for its contact (`start`). The
+## old linear tests above keep the no-graph path (fixtures and tools use it).
+func test_with_a_graph_only_the_prologue_starts_by_itself() -> bool:
+	var extra := M.make("x1", 0, 200, [O.reach("Go", 5, 0, 3)])
+	extra.kind = "extra"
+	var runner := MissionRunner.new(_missions(), {}, [extra])
+	runner.use_graph(_graph())
+	eq(runner.mission().id, "walk", "the prologue")
+	eq(types(runner.update(0.1, at(8))), ["completed"], "no allDone: the city is still to do")
+	is_nil(runner.mission(), "nothing plays by itself after the prologue")
+	ok(runner.start("fare"), "TALK + START at Raja anna")
+	no(runner.start("fare"), "already playing")
+	runner.update(0.1, at(0, "auto"))
+	runner.update(0.1, at(50, "auto", 0))
+	var events := runner.update(0.1, at(100, "auto", 0))
+	eq(types(events), ["completed"])
+	eq(runner.progress()["completed"], ["walk", "fare"], "a chosen stage counts as a stage")
+	eq(runner.balance(), 350)
+	no(runner.start("fare"), "finished: replays go through play()")
+	ok(runner.start("x1"))
+	eq(types(runner.update(0.1, at(5))), ["completed", "allDone"], "the last one: all done")
+	eq(runner.extras_state()["extrasDone"], ["x1"])
+	eq(runner.done_ids(), {"walk": true, "fare": true, "x1": true})
+	return true
+
+
+func test_an_unfinished_extra_is_not_replayable_with_a_graph() -> bool:
+	var extra := M.make("x1", 0, 200, [O.reach("Go", 5, 0, 3)])
+	extra.kind = "extra"
+	var runner := MissionRunner.new(_missions(), {"completed": ["walk"], "money": 0}, [extra])
+	runner.use_graph(_graph())
+	no(runner.play("x1"), "x1 waits for its strand")
+	eq(runner.replayable().map(func(m: MissionData.Mission) -> String: return m.id), ["walk"])
+	return true
+
+
+## G-593: three failures at one checkpoint offer SKIP; the part counts as done at half pay and
+## with no medal.
+func test_skip_after_three_failures_pays_half_and_no_medal() -> bool:
+	var pick := O.reach("Pick up", 50, 0, 5)
+	pick.checkpoint = true
+	var drop := O.reach("Drop off", 100, 0, 5)
+	drop.time_limit = 5
+	var m := M.make("run", 1, 400, [pick, drop])
+	m.goals = [{"id": "g", "label": "Fast", "kind": "par_time", "value": 999}]
+	var runner := MissionRunner.new([m])
+	runner.update(0.1, at(50))
+	eq(runner.objective().label, "Drop off", "past the checkpoint")
+	for i in 2:
+		match_obj(runner.update(6, at(60))[0], {"type": "failed", "can_skip": false})
+	no(runner.can_skip(), "two failures: no skip yet")
+	match_obj(runner.update(6, at(60))[0], {"type": "failed", "can_skip": true})
+	ok(runner.can_skip(), "the third: SKIP is offered")
+	var events := runner.skip_part()
+	match_obj(events[0], {"type": "completed", "paid": 200, "medal": "", "skipped": true})
+	eq(runner.medal_of("run"), "", "no medal for a skipped part")
+	eq(runner.balance(), 200)
+	no(runner.can_skip(), "a fresh attempt starts the count again")
+	return true

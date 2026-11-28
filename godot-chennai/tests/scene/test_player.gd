@@ -20,6 +20,13 @@ func before_each() -> void:
 	await wait_physics_frames(30)
 
 
+## What half the stick's travel should cover in its first second, metres: the walk speed it asks
+## for, less the short start (G-540).
+func _check_half_stick_walk(walked: float, what: String) -> void:
+	var asked := PlayerController.WALK_SPEED * 0.5 / PlayerController.RUN_THRESHOLD
+	assert_true(walked > asked * 0.75 and walked < asked * 1.1, "%s %.2f m in 1 s (%.2f m/s asked)" % [what, walked, asked])
+
+
 ## Holds the stick (x right, y forward) for `seconds` of game time, relative to the camera.
 func _hold(stick: Vector2, seconds: float, run: bool = false) -> void:
 	rig.reads_devices = false
@@ -44,7 +51,7 @@ func test_stick_walks_and_runs_relative_to_the_camera_and_stays_on_the_ground() 
 		await _hold(Vector2(0, 0.5), 1.0)
 		var walked := body.global_position
 		var walk := (walked - start).dot(_forward(yaw))
-		assert_true(walk > 0.8 and walk < 3.2, "yaw %.1f: walked %.2f m forward in 1 s" % [yaw, walk])
+		_check_half_stick_walk(walk, "yaw %.1f: walked forward" % yaw)
 		var side := absf((walked - start).dot(_forward(yaw).cross(Vector3.UP)))
 		assert_true(side < 0.15, "yaw %.1f: walking straight (%.2f m sideways)" % [yaw, side])
 		# Stick right goes the camera's right.
@@ -131,7 +138,8 @@ func test_kerbs_and_steps_are_climbed_but_not_ledges() -> bool:
 		rig.camera.yaw = 0.0
 		await wait_physics_frames(5)
 		# West (stick left), onto the block that spans x -6..-2.
-		await _hold(Vector2(-0.6, 0), 2.0)
+		# Long enough to cross the same ground at the 1.4 m/s walk (G-540).
+		await _hold(Vector2(-0.6, 0), 3.4)
 		var p := body.global_position
 		if case[3]:
 			assert_true(p.x < -2.6, "%s: walked on (x %.2f)" % [case[0], p.x])
@@ -230,7 +238,7 @@ func test_touch_stick_walks() -> bool:
 	await wait_physics_frames(2)
 	assert_eq(rig.controls.move, Vector2.ZERO, "stick centred when let go")
 	var walked := (body.global_position - from).dot(_forward(rig.camera.yaw))
-	assert_true(walked > 0.8 and walked < 3.2, "the touch stick walked %.2f m" % walked)
+	_check_half_stick_walk(walked, "the touch stick walked")
 	return true
 
 

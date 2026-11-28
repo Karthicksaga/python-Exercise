@@ -1,6 +1,6 @@
 class_name BusBoarding
 extends RefCounted
-## Getting on and off a city bus on foot (decision G-220, the owner's request of 25 Nov): walk to
+## Getting on and off a city bus on foot (decision G-520, the owner's request of 25 Nov): walk to
 ## the front door on the kerb side, up the step, along the aisle past the conductor (who sells the
 ## ticket), and sit on a free passenger seat, or stand by the rear rail when the bus is full; off
 ## again the same way back, down the step and onto the pavement. Every point comes from the bus's

@@ -43,6 +43,16 @@ var world_environment: WorldEnvironment
 var environment: Environment
 var rain: RainView
 var street_lights: StreetLights
+## A soft light near the camera's focus at night, so the player is never a black silhouette (the
+## open-world "hero light"; owner, 28 Nov 2026). No shadow, short range.
+var player_light: OmniLight3D
+const PLAYER_LIGHT_ENERGY := 0.45
+## The Settings choice Night brightness (Dark 0.72, Normal 1, Bright 1.38): scales the night's fill
+## light and exposure only; the day is untouched.
+var night_brightness: float = 1.0:
+	set(value):
+		night_brightness = clampf(value, 0.5, 2.0)
+		_applied_hour = -100.0
 
 var _sky_material: ShaderMaterial
 var _applied_hour: float = -100.0
@@ -86,6 +96,15 @@ func _init(with_poles: bool = false) -> void:
 	add_child(rain)
 	street_lights = StreetLights.new(with_poles)
 	add_child(street_lights)
+	player_light = OmniLight3D.new()
+	player_light.name = "PlayerLight"
+	player_light.light_color = Color(0.86, 0.9, 1.0)
+	player_light.omni_range = 7.0
+	player_light.omni_attenuation = 1.6
+	player_light.shadow_enabled = false
+	player_light.light_energy = 0.0
+	player_light.visible = false
+	add_child(player_light)
 
 
 func _ready() -> void:
@@ -112,6 +131,13 @@ func _process(dt: float) -> void:
 	var at := cam.global_position if cam != null else Vector3.ZERO
 	rain.step(dt, at, Weather.rain_level(), look.night)
 	street_lights.step(dt, at, look.night)
+	# The hero light sits a few metres ahead of the camera and above, where the player stands in the
+	# chase and orbit views.
+	var glow := clampf((look.night - 0.3) / 0.7, 0.0, 1.0)
+	player_light.visible = glow > 0.01 and cam != null
+	if player_light.visible:
+		player_light.global_position = at - cam.global_basis.z * 4.0 + Vector3(0.0, 1.5, 0.0)
+		player_light.light_energy = PLAYER_LIGHT_ENERGY * glow * night_brightness
 
 
 ## Turn the clock, the rain and the place into lights, sky, fog and exposure.
@@ -131,8 +157,9 @@ func _apply(force: bool) -> void:
 	# Godot lights shine along their -Z: point it from the light towards the ground.
 	sun.basis = Basis.looking_at(-look.light, Vector3.FORWARD if absf(look.light.y) > 0.999 else Vector3.UP)
 	environment.ambient_light_color = look.hemi_sky.lerp(look.hemi_ground, 0.3)
-	environment.ambient_light_energy = look.hemi_intensity * AMBIENT_ENERGY
-	environment.tonemap_exposure = look.exposure
+	var bright := lerpf(1.0, night_brightness, look.night)
+	environment.ambient_light_energy = look.hemi_intensity * AMBIENT_ENERGY * bright
+	environment.tonemap_exposure = look.exposure * lerpf(1.0, sqrt(night_brightness), look.night)
 	environment.fog_light_color = look.horizon
 	var haze := look.haze * place_haze
 	# Exponential haze (depth fog draws nothing on the Compatibility renderer): about 89 % at the
@@ -157,4 +184,4 @@ func _apply_wet(wet: float) -> void:
 		var dry_r: float = m.get_meta(&"dry_roughness", 0.9)
 		var dry_c: Color = m.get_meta(&"dry_albedo", Color.WHITE)
 		m.roughness = lerpf(dry_r, 0.18, wet * 0.85)
-		m.albedo_color = dry_c.darkened(0.28 * wet)
+		m.albedo_color = dry_c.darkened(0.28 * wet * (1.0 - 0.6 * night_level))

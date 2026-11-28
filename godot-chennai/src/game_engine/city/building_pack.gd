@@ -381,6 +381,9 @@ class Batch:
 		mmi.material_override = material
 		mmi.layers = render_layer
 		mmi.cast_shadow = shadow_mode
+		# Static buildings, re-sorted for LOD in `_process`: nothing to interpolate, and an
+		# interpolated MultiMesh keeps a second buffer and warns on every update.
+		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mmi.visible = false
 		return mmi
 

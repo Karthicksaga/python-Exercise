@@ -42,6 +42,41 @@ const DODGE_MAX := 1.3
 const DODGE_RATE := 1.1
 ## Room kept between two people passing, metres.
 const PASSING_ROOM := 0.3
+## Vehicles stopped behind an obstacle (parked or abandoned vehicle, not traffic) this long edge out
+## and pass it when nothing comes the other way within `PASS_ONCOMING` metres (owner's report,
+## 27 Nov: traffic queued for good behind the vehicles parked at the start). Estimates.
+const PASS_WAIT := 1.5
+const PASS_MAX := 3.4
+const PASS_ONCOMING := 35.0
+const PASS_RATE := 1.6
+## A vehicle blocked this long passes even when a stopped vehicle faces it (a jam at a junction
+## where everyone waits for everyone, found by `tests/tools/ai_audit.gd`, 27 Nov); only moving
+## traffic, or a vehicle within `ONCOMING_NEAR`, holds a pass back before that.
+const PASS_FORCE := 6.0
+const ONCOMING_NEAR := 10.0
+## Obstacles smaller than this are people (walkers 0.4 m, the player 0.45 m, 0.5 m in tests):
+## traffic waits for them and never drives round them. Vehicles are 0.55 m pieces and more.
+const PASSABLE_MIN := 0.55
+## A walker stopped by something in the way (a parked vehicle, a pole) this long walks round it,
+## as far out as `BLOCKED_DODGE_MAX` metres; still stuck after `TURN_BACK` seconds, it turns back.
+const BLOCKED_WAIT := 2.0
+const BLOCKED_DODGE_MAX := 2.8
+const TURN_BACK := 9.0
+## Speed a vehicle keeps while edging out of its lane round an obstacle (it cannot move sideways
+## standing still), m/s; a pass is considered from this far behind the obstacle, while there is
+## still room to steer out, and the steering aims this far ahead while edging out.
+const PASS_CREEP := 0.6
+const PASS_FROM := 9.0
+const PASS_LOOK := 1.6
+## Nose against the obstacle before the vehicle is out of its lane (it stopped behind it first):
+## it backs up this far, at most this many times, and tries again with the wheels turned.
+const PASS_BACK := 2.0
+const PASS_BACK_TRIES := 4
+## A walker standing still on a zebra this long no longer holds traffic (someone waiting at the
+## kerb, or stuck); people actually crossing keep their priority.
+const CROSSING_STANDING := 6.0
+## Side of the squares of the segment index (every stretch of road in every square it touches).
+const SEG_CELL := 50.0
 ## Side of the broad phase's squares, metres.
 const BUCKET := 16.0
 
@@ -67,13 +102,31 @@ class Agent:
 	var edge: int = 0
 	var next: int = 0
 	var stuck: float = 0.0
+	## Seconds at rest for any reason (lights, queues, obstacles); a claim held this long past
+	## JAMMED no longer holds others back.
+	var still: float = 0.0
 	## Held at a stop line this step, or queued behind someone who is.
 	var at_signal: bool = false
 	var giving_way: bool = false
 	## Braking for the player or an obstacle this step.
 	var blocked_by_obstacle: bool = false
 	## Walkers: metres stepped to the left (negative: right) of their line to pass someone.
+	## Vehicles: metres edged out to pass something stopped in their lane (`PASS_WAIT`).
 	var dodge: float = 0.0
+	## Vehicles: seconds held up by an obstacle (a parked or abandoned vehicle), the offset taken
+	## to pass it and the metres still to drive before easing back into the lane.
+	var blocked_for: float = 0.0
+	var pass_dodge: float = 0.0
+	var pass_left: float = 0.0
+	## Vehicles: metres still to reverse to get round the obstacle, reverses made this pass, and
+	## whether the vehicle is still moving out to (or back from) its passing line.
+	var backing: float = 0.0
+	var backed: int = 0
+	var edging: bool = false
+	## Walkers: the side of the road they walk on (1 left of the direction of travel, -1 right;
+	## 0 not chosen yet). Picked per stretch so the verge is not another road's carriageway or a
+	## building (`_choose_side`); vehicles ignore it.
+	var side: float = 0.0
 
 
 class Fear:
@@ -91,6 +144,9 @@ var graph: RoadGraph
 var bounds: Rect2
 var signals: TrafficSignals = null
 var ground_ready: Callable = Callable()
+## Optional, walkers: `solid(Vector2) -> bool`, inside a building; a walker's side of the road
+## keeps off such verges.
+var solid: Callable = Callable()
 ## Optional: called (with the method's name) by every method that changes agents from outside the
 ## step (hold, let_go, move_agent, place_at, slow, scare). The owner that steps this system on
 ## another thread checks there that no step is running (`CityLife`, G-364): a change made while
@@ -99,6 +155,10 @@ var on_change: Callable = Callable()
 var rng: AiRandom
 var _weights: PackedFloat32Array = PackedFloat32Array()
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
+## Every edge in every SEG_CELL square its stretch touches (for `_choose_side`).
+var _seg_cells: Dictionary[Vector2i, PackedInt32Array] = {}
+## The obstacles of the last step (spawning keeps clear of them).
+var _obstacles_now: PackedVector3Array = PackedVector3Array()
 var _pool_key: Vector2i = Vector2i(-999999, -999999)
 var _pool_edges: PackedInt32Array = PackedInt32Array()
 var _pool_cumulative: PackedFloat64Array = PackedFloat64Array()
@@ -115,6 +175,8 @@ var _fears: Dictionary[int, Fear] = {}
 var _longest: float = 0.0
 ## Fixed routes for some agents (bus routes, G-214); null: everyone turns at random as before.
 var routes: AgentRoutes = null
+## Lanes and pavements closed by road works (G-637); set between steps only. Null: none.
+var closures: RoadClosures = null
 
 
 func _init(g: RoadGraph, world_bounds: Rect2, s: AgentPresets.Settings, seed_value: int = 1) -> void:
@@ -159,12 +221,24 @@ func _index(g: RoadGraph) -> void:
 		_radius.resize(g.node_count())
 	_cells.clear()
 	_pool_key = Vector2i(-999999, -999999)
+	_seg_cells.clear()
 	for e in g.edge_count():
 		var m := g.middle(e)
 		var key := Vector2i(floori(m.x / CELL), floori(m.y / CELL))
 		if not _cells.has(key):
 			_cells[key] = PackedInt32Array()
 		_cells[key].append(e)
+		if not settings.vehicles:
+			var a := g.node_pos[g.edge_from[e]]
+			var b := g.node_pos[g.edge_to[e]]
+			var lo := a.min(b)
+			var hi := a.max(b)
+			for cx in range(floori(lo.x / SEG_CELL), floori(hi.x / SEG_CELL) + 1):
+				for cz in range(floori(lo.y / SEG_CELL), floori(hi.y / SEG_CELL) + 1):
+					var sk := Vector2i(cx, cz)
+					if not _seg_cells.has(sk):
+						_seg_cells[sk] = PackedInt32Array()
+					_seg_cells[sk].append(e)
 
 
 ## Move to a new road graph (the roads round a new area) without disturbing anyone: every agent
@@ -229,16 +303,65 @@ func wanted_count() -> int:
 	return _wanted
 
 
-## Put every agent on the map round a point. Call once before the first update.
-func populate(focus: Vector2) -> void:
+## Put every agent on the map round a point. Call once before the first update. `obstacles`:
+## what already stands on the streets (the player, parked vehicles), kept clear of.
+func populate(focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
+	_obstacles_now = obstacles
 	for a in agents:
 		if a.active:
 			_place(a, focus, true)
 
 
 ## Metres to the left of the centre line for an agent on an edge: its own lane.
-func lane_offset(a: Agent, e: int) -> float:
-	return settings.lane(graph, e, a.variation) + a.pull_over * PULL_OVER + a.dodge
+## `along`: metres down the edge the offset is wanted at (default: where the agent is); lanes and
+## pavements closed by road works (`closures`, G-637) move it out of the closed band.
+func lane_offset(a: Agent, e: int, along: float = NAN) -> float:
+	if closures == null or closures.is_empty():
+		return settings.lane(graph, e, a.variation, a.side) + a.pull_over * PULL_OVER + a.dodge
+	var from := graph.node_pos[graph.edge_from[e]]
+	var s := (a.pos - from).dot(graph.edge_dir[e]) if is_nan(along) else along
+	var at := graph.point_on(e, s)
+	if not settings.vehicles:
+		return closures.walker_lane(graph.road(e).id, at, graph.edge_dir[e], settings.lane(graph, e, a.variation, a.side), a.dodge)
+	var lane := settings.lane(graph, e, a.variation, a.side) + a.pull_over * PULL_OVER + a.dodge
+	return closures.vehicle_lane(graph.road(e).id, at, graph.edge_dir[e], lane, kinds[a.kind].half_width)
+
+
+## Walkers: pick the side of stretch `e` to walk on. Their own side by habit (`variation`, or the
+## side they are on), unless that verge lies on another road's carriageway (the two ways of a
+## dual carriageway run close together, G-531) or inside a building; then the other side.
+func _choose_side(a: Agent, e: int) -> void:
+	if settings.vehicles:
+		return
+	var habit := a.side if a.side != 0.0 else (1.0 if a.variation < 0.5 else -1.0)
+	var out := settings.lane(graph, e, a.variation, 1.0)
+	for s: float in [habit, -habit]:
+		var free := true
+		for t: float in [0.1, 0.3, 0.5, 0.7, 0.9]:
+			if _verge_blocked(graph.point_on(e, graph.edge_length[e] * t, out * s), e):
+				free = false
+				break
+		if free:
+			a.side = s
+			return
+	a.side = habit
+
+
+## A point of a verge that is on the carriageway of another road, or in a building.
+func _verge_blocked(p: Vector2, own: int) -> bool:
+	var own_road := graph.edge_road[own]
+	var key := Vector2i(floori(p.x / SEG_CELL), floori(p.y / SEG_CELL))
+	for e: int in _seg_cells.get(key, PackedInt32Array()):
+		if graph.edge_road[e] == own_road or graph.kind(e) == &"footway":
+			continue
+		var reach := graph.edge_width[e] / 2.0 + 0.3
+		var from := graph.node_pos[graph.edge_from[e]]
+		var along := clampf((p - from).dot(graph.edge_dir[e]), 0.0, graph.edge_length[e])
+		if (from + graph.edge_dir[e] * along).distance_squared_to(p) < reach * reach:
+			return true
+	if closures != null and closures.blocks(p):
+		return true
+	return solid.is_valid() and solid.call(p) == true
 
 
 func _pool_at(focus: Vector2) -> void:
@@ -313,6 +436,22 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 				break
 		if crowded or not _ready_at(m) or not _ready_at(graph.node_pos[graph.edge_to[e]]) or not _ready_at(graph.node_pos[graph.edge_from[e]]):
 			continue
+		if not settings.vehicles:
+			# Walkers: a verge to stand on (not another road's carriageway, not a building).
+			a.side = 0.0
+			_choose_side(a, e)
+			if _verge_blocked(graph.point_on(e, s, lane_offset(a, e)), e):
+				continue
+		# Never on top of the player, a parked vehicle or whatever else stood there last step
+		# (where the agent will stand: in its lane or on its verge).
+		var k := kinds[a.kind]
+		var at := graph.point_on(e, s, settings.lane(graph, e, a.variation, a.side))
+		for o in _obstacles_now:
+			if Vector2(o.x, o.y).distance_to(at) < k.half_length + o.z + 1.0:
+				crowded = true
+				break
+		if crowded:
+			continue
 		chosen = e
 		chosen_t = t
 		break
@@ -333,9 +472,17 @@ func put_on(a: Agent, e: int, along: float) -> void:
 	a.active = true
 	a.pull_over = 0.0
 	a.dodge = 0.0
+	a.blocked_for = 0.0
+	a.pass_dodge = 0.0
+	a.pass_left = 0.0
+	a.backing = 0.0
+	a.backed = 0
+	a.edging = false
 	a.edge = e
 	a.next = e
-	a.pos = graph.point_on(e, along, lane_offset(a, e))
+	a.side = 0.0
+	_choose_side(a, e)
+	a.pos = graph.point_on(e, along, lane_offset(a, e, along))
 	a.heading = graph.heading(e)
 	a.y = graph.height_on(e, along)
 	a.speed = 0.0
@@ -360,7 +507,38 @@ func _next_of(a: Agent) -> int:
 		var e := routes.next_edge(self, a)
 		if e != -2:
 			return e
-	return graph.next_edge(a.edge, rng)
+	if settings.vehicles:
+		return graph.next_edge(a.edge, rng)
+	# Walkers: any way onwards whose verge is free (not a carriageway, not through a building),
+	# at random; else as the road graph would.
+	var at := graph.edge_to[a.edge]
+	var back := graph.edge_from[a.edge]
+	var options := PackedInt32Array()
+	for e in graph.node_out[at]:
+		if graph.edge_to[e] != back:
+			options.append(e)
+	if options.is_empty():
+		return graph.next_edge(a.edge, rng)
+	var start := mini(options.size() - 1, floori(rng.next() * options.size()))
+	for i in options.size():
+		var e := options[(start + i) % options.size()]
+		if _has_free_verge(e):
+			return e
+	return options[start]
+
+
+## Either verge of a stretch is free along its length (`_verge_blocked` at three points).
+func _has_free_verge(e: int) -> bool:
+	var out := settings.lane(graph, e, 0.0, 1.0)
+	for s: float in [1.0, -1.0]:
+		var free := true
+		for t: float in [0.1, 0.3, 0.5, 0.7, 0.9]:
+			if _verge_blocked(graph.point_on(e, graph.edge_length[e] * t, out * s), e):
+				free = false
+				break
+		if free:
+			return true
+	return false
 
 
 ## Hold an agent still where it is (someone knocked down, a vehicle being taken): not steered,
@@ -425,6 +603,7 @@ func place_at(a: Agent, p: Vector2, heading: float) -> void:
 	if best >= 0:
 		a.edge = best
 		a.next = graph.next_edge(best, rng)
+		_choose_side(a, best)
 	a.active = true
 	a.pos = p
 	a.heading = heading
@@ -469,7 +648,11 @@ func is_scared(a: Agent) -> bool:
 func _carrot(a: Agent, front: Vector2) -> Vector2:
 	var e := a.edge
 	var from := graph.node_pos[graph.edge_from[e]]
-	var along := (front - from).dot(graph.edge_dir[e]) + settings.look_ahead
+	# Edging out round an obstacle, aim closer: a sharper turn at a crawl.
+	var look := settings.look_ahead
+	if a.edging:
+		look = minf(look, PASS_LOOK)
+	var along := (front - from).dot(graph.edge_dir[e]) + look
 	var following := a.next
 	# Look round the corner only when the route carries on roughly forwards (a target on a
 	# stretch that doubles back would circle the agent).
@@ -477,7 +660,7 @@ func _carrot(a: Agent, front: Vector2) -> Vector2:
 	if along > graph.edge_length[e] and following != e and gentle:
 		along -= graph.edge_length[e]
 		e = following
-	return graph.point_on(e, minf(along, graph.edge_length[e]), lane_offset(a, e))
+	return graph.point_on(e, minf(along, graph.edge_length[e]), lane_offset(a, e, minf(along, graph.edge_length[e])))
 
 
 ## Speed that brings the front to a halt `room` metres ahead.
@@ -524,7 +707,7 @@ func _turn_of(e: int, n: int) -> int:
 func _compatible(node: int, a: Agent, d: Vector2, turn: int) -> bool:
 	for claim: Array in _claims.get(node, []):
 		var other: Agent = claim[0]
-		if other == a or other.stuck > JAMMED:
+		if other == a or other.stuck > JAMMED or other.still > JAMMED:
 			continue
 		var dot := d.dot(claim[1] as Vector2)
 		if dot > 0.7:
@@ -566,8 +749,11 @@ func _release_passed(a: Agent, k: AgentPresets.Kind) -> void:
 			_release(a, n)
 
 
-## Distance from the front to a junction it must wait at, or INF; claims it when free.
-func _junction_gate(a: Agent, k: AgentPresets.Kind, along: float, may_enter: bool) -> float:
+## Distance from the front to a junction it must wait at, or INF; claims it when free. `clear`:
+## metres to whatever is in the path ahead (INF: nothing): a vehicle does not enter a junction it
+## could not leave (a queue past it would leave it standing in the box, across the zebra, and
+## everyone else waiting for it: the start junction jammed that way, 27 Nov).
+func _junction_gate(a: Agent, k: AgentPresets.Kind, along: float, may_enter: bool, clear: float = INF) -> float:
 	var e := a.edge
 	var n := graph.edge_to[e]
 	var r := _radius[n]
@@ -578,6 +764,8 @@ func _junction_gate(a: Agent, k: AgentPresets.Kind, along: float, may_enter: boo
 		return INF
 	if not may_enter and nose > 0.0:
 		return INF
+	if nose > -0.5 and clear < nose + 2.0 * r + 2.0 * k.half_length + k.gap:
+		return maxf(0.0, nose)
 	var turn := _turn_of(e, a.next)
 	if nose < -0.5 or _compatible(n, a, graph.edge_dir[e], turn):
 		if not _claims.has(n):
@@ -610,6 +798,7 @@ func _apply_active(focus: Vector2) -> void:
 func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Variant = null) -> void:
 	if routes != null:
 		routes.before_update(self, focus)
+	_obstacles_now = obstacles
 	_apply_active(focus)
 	# Broad phase (G-127): obstacles and agents by BUCKET-metre square, so each agent looks only
 	# at those in the squares its reach touches, not at everyone.
@@ -635,12 +824,29 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var f := Vector2(-sin(a.heading), -cos(a.heading))
 		# The nearest thing in the path: distance from the front to its near side.
 		var reach := k.gap + a.speed * 1.1 + 2.0 + k.half_length
+		if settings.takes_turns and a.next != e:
+			# Coming up to a junction, look to the far side of it and a length beyond: a vehicle
+			# does not enter a box it could not leave (`_junction_gate`).
+			var n_ahead := graph.edge_to[e]
+			if _radius[n_ahead] > 0.0 and not _holding[a.id].has(n_ahead):
+				var to_box := graph.edge_length[e] - (a.pos - from).dot(graph.edge_dir[e]) - _radius[n_ahead] - k.half_length
+				if to_box < 1.5 + a.speed * a.speed / settings.braking + 4.0:
+					reach = maxf(reach, to_box + 2.0 * _radius[n_ahead] + 2.0 * k.half_length + k.gap + 1.0)
 		var clear := INF
 		var blocker: Agent = null
 		var by_obstacle := false
 		var walker := not settings.vehicles
+		var pass_lateral := 0.0
+		var pass_room := 0.0
+		var pass_ahead := 0.0
+		var oncoming := false
+		var pass_blocked := false
 		var step_to := 0.0
 		var stepping := false
+		## Walkers: something passed close is still beside them (hold the step out until clear),
+		## and the step out may be wide once they have been held up or are already stepped out.
+		var abreast := false
+		var wide := a.blocked_for > 0.0 or absf(a.dodge) > DODGE_MAX - 0.05
 		var look := reach + maxf(_longest, biggest) + DODGE_AHEAD + 1.0
 		var c0 := Vector2i(floori((a.pos.x - look) / BUCKET), floori((a.pos.y - look) / BUCKET))
 		var c1 := Vector2i(floori((a.pos.x + look) / BUCKET), floori((a.pos.y + look) / BUCKET))
@@ -655,11 +861,13 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		for o in near_obstacles:
 			var r := Vector2(o.x, o.y) - a.pos
 			var ahead := r.dot(f)
+			var lateral := r.x * f.y - r.y * f.x
+			if walker and ahead > -o.z and ahead <= o.z + k.half_length + 0.15 and absf(lateral) < k.half_width + o.z + PASSING_ROOM + 0.5:
+				abreast = true
 			if ahead <= 0.0 or ahead > reach + o.z:
 				continue
-			var lateral := r.x * f.y - r.y * f.x
 			if walker and ahead > o.z + k.half_length + 0.15:
-				var aside := _aside(a, k.half_width + o.z + PASSING_ROOM, lateral, ahead)
+				var aside := _aside(a, k.half_width + o.z + PASSING_ROOM, lateral, ahead, BLOCKED_DODGE_MAX if wide else DODGE_MAX)
 				if aside != INF:
 					step_to = aside if not stepping or absf(aside) > absf(step_to) else step_to
 					stepping = true
@@ -668,12 +876,35 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				continue
 			clear = ahead - o.z - k.half_length
 			by_obstacle = true
+			pass_lateral = lateral
+			pass_room = k.half_width + o.z + PASSING_ROOM
+			pass_ahead = ahead + o.z
+			pass_blocked = o.z < PASSABLE_MIN
+		if by_obstacle and not walker and not pass_blocked:
+			# The pass goes to the side of the obstacle: nothing else may stand where the vehicle
+			# would then drive (the next post of a level crossing's barrier, a second parked car).
+			var shift := (-1.0 if pass_lateral >= 0.0 else 1.0) * (pass_room - absf(pass_lateral))
+			var reach_p := pass_ahead + 2.0 * k.half_length + 3.0
+			for o in near_obstacles:
+				var r := Vector2(o.x, o.y) - a.pos
+				var ahead := r.dot(f)
+				if ahead <= -o.z or ahead > reach_p + o.z:
+					continue
+				var lateral := r.x * f.y - r.y * f.x
+				if lateral > shift - k.half_width - o.z and lateral < shift + k.half_width + o.z:
+					pass_blocked = true
+					break
 		# Nobody further than this can be in the way this step (a bus's half length plus reach).
 		var near_sq := (reach + _longest + DODGE_AHEAD) * (reach + _longest + DODGE_AHEAD)
 		for other in near_agents:
 			if other == a or not other.active or other.pos.distance_squared_to(a.pos) > near_sq:
 				continue
 			var c := cos(other.heading - a.heading)
+			if not walker and c < -0.3:
+				var ro := other.pos - a.pos
+				var ahead_o := ro.dot(f)
+				if ahead_o > 0.0 and ahead_o < PASS_ONCOMING and absf(ro.x * f.y - ro.y * f.x) < 7.0 and (other.speed > 0.5 or ahead_o < ONCOMING_NEAR):
+					oncoming = true
 			if walker and (c < 0.0 or other.speed < a.speed * 0.7 or a.pos.distance_squared_to(other.pos) < 1.0):
 				# Someone coming the other way, dawdling ahead, or walking close abreast: step clear.
 				var rw := other.pos - a.pos
@@ -694,6 +925,13 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			var side := as_ * theirs.half_length + ac * theirs.half_width
 			var r := other.pos - a.pos
 			var ahead := r.dot(f)
+			if not walker and by_obstacle and ahead > -depth and ahead < pass_ahead + 2.0 * k.half_length + 3.0 + depth:
+				# Someone standing (or crawling) in the corridor a pass round the obstacle would
+				# take: no pass into them.
+				var shift := (-1.0 if pass_lateral >= 0.0 else 1.0) * (pass_room - absf(pass_lateral))
+				var lat := r.x * f.y - r.y * f.x
+				if lat > minf(0.0, shift) - k.half_width - side and lat < maxf(0.0, shift) + k.half_width + side and other.speed < 0.5:
+					pass_blocked = true
 			if ahead <= 0.0 or ahead > reach + depth:
 				continue
 			var offset := absf(r.x * f.y - r.y * f.x)
@@ -703,12 +941,51 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			blocker = other
 			by_obstacle = false
 		a.blocked_by_obstacle = by_obstacle
+		var side_stepping := false
 		if walker:
-			var goal := step_to if stepping else 0.0
-			a.dodge += clampf(goal - a.dodge, -DODGE_RATE * dt, DODGE_RATE * dt)
-		var target := minf(k.max_speed, settings.speed(graph, e, a.variation) * k.speed_factor)
+			# Stopped by something in the way: after BLOCKED_WAIT step sideways on the spot until
+			# clear of it (further out than a courtesy side-step), then walk on; still stuck after
+			# TURN_BACK, give up and go back the way they came.
+			if by_obstacle and clear <= k.gap + 0.2:
+				a.blocked_for += dt
+			elif not by_obstacle or a.speed > 0.3:
+				a.blocked_for = 0.0
+			if a.blocked_for >= TURN_BACK and _turn_back(a):
+				continue
+			if a.blocked_for >= BLOCKED_WAIT and by_obstacle and absf(a.dodge) < BLOCKED_DODGE_MAX:
+				var s := -1.0 if pass_lateral >= 0.0 else 1.0
+				var need := pass_room - absf(pass_lateral) + 0.1
+				var step := clampf(need, 0.0, DODGE_RATE * dt)
+				a.pos += Vector2(f.y, -f.x) * s * step
+				a.dodge += s * step
+				side_stepping = true
+			if not side_stepping:
+				# Back to the line once past what was stepped round, not into its side; while
+				# getting round something, step as far out as it takes.
+				var most := BLOCKED_DODGE_MAX if (abreast or a.blocked_for > 0.0) else DODGE_MAX
+				var goal := clampf(step_to, -most, most) if stepping else (a.dodge if abreast else 0.0)
+				a.dodge += clampf(goal - a.dodge, -DODGE_RATE * dt, DODGE_RATE * dt)
+		else:
+			_pass_step(a, k, dt, by_obstacle, pass_lateral, pass_room, pass_ahead, oncoming, pass_blocked)
+			# Still edging out while the vehicle itself (not only its lane line) is off the passing line.
+			var line_at := graph.point_on(e, (a.pos - from).dot(graph.edge_dir[e]), lane_offset(a, e))
+			var lane_error := (line_at - a.pos).dot(Vector2(graph.edge_dir[e].y, -graph.edge_dir[e].x))
+			a.edging = a.pass_left > 0.0 and absf(lane_error) > 0.3
+			if a.edging:
+				# Still edging out: creep, so the nose does not touch what is being passed; nose
+				# already against it, back up a little first.
+				if a.backing <= 0.0 and clear <= 0.15 and a.speed <= 0.05 and a.backed < PASS_BACK_TRIES:
+					a.backing = PASS_BACK
+					a.backed += 1
+				clear = minf(clear, 1.0 + k.gap)
+			if a.backing > 0.0:
+				a.backing -= maxf(0.0, -a.speed) * dt
+		var target := minf(k.max_speed, settings.speed(graph, e, a.variation) * k.speed_factor * settings.pace(a.id))
 		if clear < INF:
 			target = 0.0 if clear <= k.gap else minf(target, (clear - k.gap) * 1.2)
+		if not walker and a.pass_left > 0.0 and clear > 0.1:
+			# Edging out of a lane needs some way on: a stopped vehicle cannot move sideways.
+			target = maxf(target, PASS_CREEP)
 		var along := (a.pos - from).dot(graph.edge_dir[e])
 		var line := _signal_stop(a, k, along)
 		if line < INF:
@@ -723,7 +1000,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		if settings.takes_turns:
 			if not _holding[a.id].is_empty():
 				_release_passed(a, k)
-			var box := _junction_gate(a, k, along, line == INF) if _radius[graph.edge_to[e]] > 0.0 else INF
+			var box := _junction_gate(a, k, along, line == INF, clear) if _radius[graph.edge_to[e]] > 0.0 else INF
 			a.giving_way = box < INF
 			if a.giving_way:
 				target = minf(target, _stop_speed(box))
@@ -763,15 +1040,19 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			fear.left -= dt
 			if fear.left <= 0.0:
 				_fears.erase(a.id)
+		if a.backing > 0.0:
+			target = -PASS_CREEP
 		var rate := settings.acceleration * k.acceleration_factor if target > a.speed else settings.braking
 		a.speed += clampf(target - a.speed, -rate * dt, rate * dt)
-		# Steer towards the carrot, gently when barely moving so stopped agents don't spin.
+		# Steer towards the carrot, gently when barely moving so stopped agents don't spin (and
+		# straight back while reversing).
 		var axle := k.half_length * FRONT_AXLE
 		var front := a.pos + f * axle
 		var carrot := _carrot(a, front)
 		var wanted := atan2(-(carrot.x - front.x), -(carrot.y - front.y))
 		var diff := wrapf(wanted - a.heading, -PI, PI)
-		var turn := settings.turn_rate * dt * minf(1.0, a.speed / 1.5 + 0.15)
+		# (Full lock at a crawl while edging out: a driver turns the wheel before moving off.)
+		var turn := 0.0 if a.backing > 0.0 else settings.turn_rate * dt * (1.0 if a.edging else minf(1.0, a.speed / 1.5 + 0.15))
 		a.heading += clampf(diff, -turn, turn)
 		if absf(diff) > 0.5:
 			a.speed = minf(a.speed, maxf(1.2, target * 0.45))
@@ -785,23 +1066,46 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				continue
 			a.edge = a.next
 			a.next = _next_of(a)
+			_choose_side(a, a.edge)
 		# Recycle agents far away, or jammed a long time out of sight (waiting at lights is not jammed).
 		var kept := routes != null and routes.keeps(a)
 		a.stuck = a.stuck + dt if a.speed < 0.2 and not a.at_signal and fear == null and not kept else 0.0
+		a.still = a.still + dt if a.speed < 0.2 else 0.0
 		var distance := a.pos.distance_to(focus)
 		if not kept and (distance > settings.despawn or (a.stuck > 8.0 and distance > 45.0)):
 			_place(a, focus, false)
+
+
+## A vehicle held up by an obstacle edges out and passes it, holds the offset until it is past,
+## then eases back into its lane. Traffic in the way (an agent `blocker`) is queued for, never passed.
+func _pass_step(a: Agent, k: AgentPresets.Kind, dt: float, by_obstacle: bool, lateral: float, room: float, ahead: float, oncoming: bool, blocked: bool = false) -> void:
+	if a.pass_left > 0.0:
+		a.pass_left -= maxf(0.0, a.speed) * dt
+		a.dodge += clampf(a.pass_dodge - a.dodge, -PASS_RATE * dt, PASS_RATE * dt)
+		return
+	if by_obstacle and room > 0.0 and (a.speed < 1.0 or ahead < PASS_FROM):
+		a.blocked_for += dt
+	elif not by_obstacle:
+		a.blocked_for = 0.0
+	if a.blocked_for >= (PASS_FORCE if oncoming else PASS_WAIT) and room > 0.0 and not blocked:
+		var side := -1.0 if lateral >= 0.0 else 1.0
+		a.pass_dodge = clampf(a.dodge + side * (room - absf(lateral)), -PASS_MAX, PASS_MAX)
+		a.pass_left = ahead + k.half_length * 2.0 + 3.0
+		a.blocked_for = 0.0
+		a.backed = 0
+		return
+	a.dodge += clampf(0.0 - a.dodge, -PASS_RATE * dt, PASS_RATE * dt)
 
 
 ## Where a walker should stand across its line (its `dodge`, metres to the left) to pass someone
 ## `lateral` metres to its left (negative: right) and `ahead` metres in front with `room` between
 ## centres, or INF when there is room already. India keeps left: someone dead ahead is passed
 ## on the left; someone already to one side, on the other.
-func _aside(a: Agent, room: float, lateral: float, ahead: float) -> float:
+func _aside(a: Agent, room: float, lateral: float, ahead: float, most: float = DODGE_MAX) -> float:
 	if absf(lateral) >= room or ahead <= 0.0:
 		return INF
 	var side := -1.0 if lateral >= 0.0 else 1.0
-	return clampf(a.dodge + side * (room - absf(lateral)), -DODGE_MAX, DODGE_MAX)
+	return clampf(a.dodge + side * (room - absf(lateral)), -most, most)
 
 
 static func _bucket_points(points: PackedVector3Array) -> Dictionary[Vector2i, PackedInt32Array]:
@@ -812,6 +1116,33 @@ static func _bucket_points(points: PackedVector3Array) -> Dictionary[Vector2i, P
 			cells[key] = PackedInt32Array()
 		cells[key].append(i)
 	return cells
+
+
+## A walker turns round on its stretch (the way back is an edge of its own in the walk graph),
+## keeping to the same physical verge. False when the stretch has no way back.
+func _turn_back(a: Agent) -> bool:
+	var back := graph.edge_between(graph.edge_to[a.edge], graph.edge_from[a.edge])
+	if back < 0:
+		return false
+	a.edge = back
+	a.next = _next_of(a)
+	a.side = -a.side
+	a.heading = graph.heading(back)
+	a.dodge = 0.0
+	a.blocked_for = 0.0
+	a.speed = 0.0
+	a.generation += 1
+	return true
+
+
+## Positions of the active walkers that count as crossing a street: those moving, or still for
+## less than CROSSING_STANDING seconds (`TrafficSignals.update`).
+func crossing_positions() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for a in agents:
+		if a.active and (a.speed > 0.15 or a.stuck < CROSSING_STANDING):
+			out.append(a.pos)
+	return out
 
 
 ## Active agents' positions (for crossings and the sound of traffic).

@@ -90,18 +90,28 @@
       }
     },
     "bed.sea": {
-      "path": "res://assets/audio/standin/bed_sea.ogg",
+      "category": "ambience",
       "loop": true,
-      "what": "sea waves",
-      "source": "synth",
+      "what": "Ocean waves on Marina Beach (loop)",
+      "source": "recording",
       "licence": "CC0-1.0",
-      "author": "Chennai Open World project (synthesised by tools/audio/render_standins.gd)",
-      "url": "",
-      "original": "",
-      "edits": "Synthesised (Synth.sea); no recording yet",
-      "rms": 0.08102,
-      "seconds": 11.0,
-      "category": "ambience"
+      "author": "jasinski",
+      "url": "https://opengameart.org/content/beach-ocean-waves",
+      "original": "jasinski-wave-prev.ogg",
+      "kind": "",
+      "path": "res://assets/audio/rec/bed_sea.ogg",
+      "edits": "Imported CC0 OGG Vorbis recording",
+      "rms": 0.14,
+      "seconds": 12.26,
+      "metrics": {
+        "channels": 1,
+        "sha256": "7f2069b19449a8eabbd9d738c2d5cb07e718db5481f41bdf1347d4d713141c81",
+        "bytes": 163241,
+        "rms_db": -17.0,
+        "peak_db": -2.0,
+        "lufs": -16.0,
+        "loop_jump": 1.0
+      }
     },
     "bed.tea": {
       "path": "res://assets/audio/synthetic/bed_tea.ogg",
@@ -399,32 +409,52 @@
       "category": "cue"
     },
     "cue.hurt": {
-      "path": "res://assets/audio/standin/cue_hurt.ogg",
+      "category": "combat",
       "loop": false,
-      "what": "cue hurt",
-      "source": "synth",
+      "what": "Heavy impact / hurt blow",
+      "source": "recording",
       "licence": "CC0-1.0",
-      "author": "Chennai Open World project (synthesised by tools/audio/render_standins.gd)",
-      "url": "",
-      "original": "",
-      "edits": "Synthesised (Synth.cue); no recording yet",
-      "rms": 0.03429,
-      "seconds": 0.22,
-      "category": "cue"
+      "author": "OpenGameArt contributor",
+      "url": "https://opengameart.org/content/punch-slap-n-kick",
+      "original": "2.ogg (hits.zip)",
+      "kind": "",
+      "path": "res://assets/audio/rec/cue_hurt.ogg",
+      "edits": "Imported CC0 OGG Vorbis recording",
+      "rms": 0.14,
+      "seconds": 0.38,
+      "metrics": {
+        "channels": 1,
+        "sha256": "1eb0b778247d3be2005fc3e06947abb81e568784fab29d95215359190993f615",
+        "bytes": 6179,
+        "rms_db": -17.0,
+        "peak_db": -2.0,
+        "lufs": -16.0,
+        "loop_jump": 1.0
+      }
     },
     "cue.punch": {
-      "path": "res://assets/audio/standin/cue_punch.ogg",
+      "category": "combat",
       "loop": false,
-      "what": "cue punch",
-      "source": "synth",
+      "what": "Fist punch impact",
+      "source": "recording",
       "licence": "CC0-1.0",
-      "author": "Chennai Open World project (synthesised by tools/audio/render_standins.gd)",
-      "url": "",
-      "original": "",
-      "edits": "Synthesised (Synth.cue); no recording yet",
-      "rms": 0.08002,
-      "seconds": 0.09,
-      "category": "cue"
+      "author": "OpenGameArt contributor",
+      "url": "https://opengameart.org/content/punch-slap-n-kick",
+      "original": "1.ogg (hits.zip)",
+      "kind": "",
+      "path": "res://assets/audio/rec/cue_punch.ogg",
+      "edits": "Imported CC0 OGG Vorbis recording",
+      "rms": 0.14,
+      "seconds": 0.45,
+      "metrics": {
+        "channels": 1,
+        "sha256": "13d593ea53ccfaac9d8c7d9eee2eb15aec27564907a027b1123334d290e43c55",
+        "bytes": 6376,
+        "rms_db": -17.0,
+        "peak_db": -2.0,
+        "lufs": -16.0,
+        "loop_jump": 1.0
+      }
     },
     "cue.shot": {
       "path": "res://assets/audio/standin/cue_shot.ogg",
@@ -2566,18 +2596,28 @@
       "category": "vehicle"
     },
     "vehicle.wind": {
-      "path": "res://assets/audio/standin/vehicle_wind.ogg",
+      "category": "ambience",
       "loop": true,
-      "what": "noise_bed wind and tyres",
-      "source": "synth",
+      "what": "Wind and coastal air (loop)",
+      "source": "recording",
       "licence": "CC0-1.0",
-      "author": "Chennai Open World project (synthesised by tools/audio/render_standins.gd)",
-      "url": "",
-      "original": "",
-      "edits": "Synthesised (Synth.noise_bed); no recording yet",
-      "rms": 0.25109,
-      "seconds": 2.0,
-      "category": "vehicle"
+      "author": "OpenGameArt contributor",
+      "url": "https://opengameart.org/content/wind-loop",
+      "original": "wind_preview_0.ogg",
+      "kind": "",
+      "path": "res://assets/audio/rec/vehicle_wind.ogg",
+      "edits": "Imported CC0 OGG Vorbis recording",
+      "rms": 0.14,
+      "seconds": 5.75,
+      "metrics": {
+        "channels": 1,
+        "sha256": "4bfa558457aeb0def52dade79362c2f8015481c7082c271fc285dbe72fe94cd5",
+        "bytes": 70084,
+        "rms_db": -17.0,
+        "peak_db": -2.0,
+        "lufs": -16.0,
+        "loop_jump": 1.0
+      }
     }
   }
 }

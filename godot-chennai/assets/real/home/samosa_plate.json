@@ -1,0 +1,94 @@
+{
+ "id": "samosa_plate",
+ "kind": "food",
+ "source_id": "SNK1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.167,
+  "width": 0.167,
+  "height": 0.075
+ },
+ "lods": [
+  {
+   "file": "samosa_plate.glb",
+   "triangles": 584,
+   "bytes": 70416,
+   "textures": [
+    {
+     "name": "material0000_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 31620,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "samosa_plate_lod1.glb",
+   "triangles": 149,
+   "bytes": 22716,
+   "textures": [
+    {
+     "name": "material0000_baseColor_lod1",
+     "mime": "image/jpeg",
+     "bytes": 9568,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.038,
+    -0.0
+   ],
+   "size": [
+    0.167,
+    0.075,
+    0.167
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "SNK1",
+  "name": "Samosa scans with iPhone12 Pro (Trnio)",
+  "artist": "seirogan",
+  "artist_url": "https://sketchfab.com/seirogan",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/samosa-scans-with-iphone12-pro-trnio-63c8cc6b0f8a482cadc653b84019e784",
+  "ai_generated": false
+ },
+ "credit_line": "\"Samosa scans with iPhone12 Pro (Trnio)\" by seirogan (https://sketchfab.com/3d-models/samosa-scans-with-iphone12-pro-trnio-63c8cc6b0f8a482cadc653b84019e784), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  6,
+  25,
+  null
+ ],
+ "budget": {
+  "lod0": 600,
+  "lod1": 150,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": [],
+ "material": "lit PBR (roughness 0.8); the source's unlit scan material was replaced"
+}

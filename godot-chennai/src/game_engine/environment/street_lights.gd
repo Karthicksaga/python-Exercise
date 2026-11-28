@@ -7,18 +7,23 @@ extends Node3D
 ## chunk; the stand-in poles are drawn only when asked (`with_poles`, the test ground).
 
 ## Cool white-blue LED, as on the city's new lamps; `RoadLamps.WARM` for residential streets.
-const COOL := Color(0.78, 0.88, 1.0)
+## The default lamp tint: sodium orange (owner, 28 Nov 2026), as `RoadLamps.COOL`.
+const COOL := Color(1.0, 0.68, 0.38)
 ## Real lights at most (Mobile renderer: 8 omni lights per mesh; leave room for headlights).
 const POOL := 6
-const RANGE := 16.0
+const RANGE := 18.0
 const HEAD_HEIGHT := 7.5
-## Reduced 1.35→0.85: prevents blown-out white disk on road surface at night.
-const LIGHT_ENERGY := 0.85
+## 0.85 -> 1.1 now the lights reach the road and walls too (they did not before) and the tint is
+## sodium, which does not blow out to a white disk the way the cool white did.
+const LIGHT_ENERGY := 1.1
 const LIGHT_FADE_SPEED := 3.0
-const GLOW_ALPHA := 0.34
+## 0.34 -> 0.5: the ground pool under a lamp was barely visible (about 13 % at its centre).
+const GLOW_ALPHA := 0.5
 
 ## Lamp points: x and z on the ground, y the height of the head above it (0: `head_height`).
 var lamps: PackedVector3Array = PackedVector3Array()
+## Each lamp's tint (the real lights take the tint of the lamp they stand in for).
+var tints: PackedColorArray = PackedColorArray()
 ## Height of the lamp heads above the lamp points when a point carries none (G-88's default).
 var head_height: float = HEAD_HEIGHT
 var night: float = 0.0
@@ -79,8 +84,9 @@ func _init(with_poles: bool = false) -> void:
 		## Increased attenuation 1.5→2.2: steeper falloff avoids blown-out bright core on the road.
 		light.omni_attenuation = 2.2
 		light.shadow_enabled = false
-		# Not the merged chunk meshes (their glow is the ground pools); vehicles, people, props.
-		light.light_cull_mask = 0xFFFFF & ~ChunkBuilder.RENDER_LAYER
+		# Everything, the merged chunk meshes included: the road and the walls under the nearest lamps
+		# are lit, not only people and vehicles (owner, 28 Nov 2026: streets with lamps stayed black).
+		light.light_cull_mask = 0xFFFFF
 		light.light_energy = 0.0
 		light.visible = false
 		add_child(light)
@@ -145,8 +151,9 @@ func _head(i: int) -> float:
 
 ## Lamps (G-316): x and z the ground point, y the head's height above it (a point with y 0 uses
 ## `head_height`); `tints` colour each lamp's glow (cool white-blue, warmer on residential streets).
-func set_lamps(points: PackedVector3Array, tints: PackedColorArray = PackedColorArray()) -> void:
+func set_lamps(points: PackedVector3Array, lamp_tints: PackedColorArray = PackedColorArray()) -> void:
 	lamps = points
+	tints = lamp_tints
 	_glow.multimesh.instance_count = points.size()
 	if _poles != null:
 		_poles.multimesh.instance_count = points.size()
@@ -155,7 +162,7 @@ func set_lamps(points: PackedVector3Array, tints: PackedColorArray = PackedColor
 		var wide := clampf(h / 9.0, 0.8, 2.6)
 		var basis := Basis.from_scale(Vector3(wide, h / GLOW_REF, wide))
 		_glow.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(points[i].x, h, points[i].z)))
-		_glow.multimesh.set_instance_color(i, tints[i] if i < tints.size() else COOL)
+		_glow.multimesh.set_instance_color(i, lamp_tints[i] if i < lamp_tints.size() else COOL)
 		if _poles != null:
 			_poles.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(points[i].x, 0.0, points[i].z) + Vector3(0, HEAD_HEIGHT * 0.5, 0)))
 	_pick_timer = 0.0
@@ -230,6 +237,7 @@ func _pick(from: Vector3) -> void:
 			lamp_used[next_j] = 1
 			var was_lit := light.visible
 			light.position = Vector3(lamps[li].x, _head(li) - 0.3, lamps[li].z)
+			light.light_color = tints[li] if li < tints.size() else COOL
 			light.set_meta(&"lamp", li)
 			_slot_fade[k] = 0.0 if was_lit else 1.0
 		elif light.has_meta(&"lamp"):

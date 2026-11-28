@@ -58,3 +58,26 @@ func test_sources_come_and_go_and_dead_ones_are_dropped() -> bool:
 	assert_eq(c.label(), "", "a source whose owner was freed is skipped")
 	assert_eq(c.source_count(), 0, "and forgotten")
 	return true
+
+
+func test_the_button_icon_comes_from_the_candidate_or_its_priority() -> bool:
+	var c := ActionContext.new()
+	assert_eq(c.icon(), &"", "nothing near: no icon")
+	var offer := ActionCandidate.make("GET IN", ActionContext.P_BOARD, 1.0, func() -> void: pass)
+	c.add_source(func() -> Variant: return offer)
+	assert_eq(c.icon(), UiIcons.GET_IN, "boarding things get the car")
+	offer.priority = ActionContext.P_TAKE_OVER
+	assert_eq(c.icon(), UiIcons.GET_IN, "TAKE OVER too")
+	offer.priority = ActionContext.P_PICK_UP
+	assert_eq(c.icon(), UiIcons.PICK_UP, "PICK UP gets the hand")
+	offer.priority = ActionContext.P_TALK
+	assert_eq(c.icon(), &"", "a word with no icon of its own shows the word alone")
+	offer.icon = UiIcons.TALK
+	assert_eq(c.icon(), UiIcons.TALK, "an icon set on the candidate wins")
+	offer.icon = &""
+	offer.label = Tr.t("cul.act.swim")
+	offer.priority = ActionContext.P_ENTER
+	assert_eq(c.icon(), UiIcons.SWIM, "SWIM is known by its words")
+	for kind in UiIcons.GRID_KINDS:
+		assert_true(UiIcons.has(kind), "%s is a known icon" % kind)
+	return true

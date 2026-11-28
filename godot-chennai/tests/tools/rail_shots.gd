@@ -15,6 +15,10 @@ extends SceneTree
 ## metro_ground (the Blue Line's viaduct from the street at Meenambakkam), far (a train at Ponneri,
 ## beyond the old map), map (the full map with the rail lines round Guindy), map_low (the same on
 ## Low), minimap (the HUD at Guindy with the rail lines on the corner map).
+## Stations in the prototype's look (G-560…G-565): station (Egmore at the morning rush: along the
+## island towards the foot-over-bridge, the departure board up close, the benches with seated and
+## talking people, the FOB's deck; Kodambakkam's booking office and FOB from the street; the riding
+## panel's next stop and arrival), with each picture's draw calls and primitives in the log.
 ## Pictures go to `--out` (a scratch folder, never the repository).
 
 const MAIN := "res://src/app/main.tscn"
@@ -44,6 +48,9 @@ func _run() -> void:
 	for i in 60 * 240:
 		if main.get("state") == &"play":
 			break
+		# The title menu waits for a press: start playing, as the scene tests do.
+		if main.get("state") == &"title":
+			main.call("play")
 		if main.get("state") == &"failed":
 			print("[rail_shots] loading failed")
 			quit(1)
@@ -75,6 +82,8 @@ func _run() -> void:
 			await _map(true)
 		"minimap":
 			await _minimap()
+		"station":
+			await _station()
 	quit(0)
 
 
@@ -344,6 +353,148 @@ func _minimap() -> void:
 	for k in 60:
 		await physics_frame
 	await _save("minimap_rail_guindy")
+
+
+## The drawn platform of `station` on `line_id`, or null. (The railway and the camera are reached by
+## name, never by class: a class that uses an autoload does not compile in a SceneTree script.)
+func _layout(station: String, line_id: String) -> StationLayout.Platform:
+	var list: Array[StationLayout.Platform] = []
+	list.assign(_railway().get("platforms") as Array)
+	for p in list:
+		if p.station.name == station and (p.line.id == line_id or line_id == ""):
+			return p
+	for p in list:
+		if p.station.name == station:
+			return p
+	return null
+
+
+## Puts the player at platform-frame (u, w) of `p`, `y` above the rail top, looking along world
+## direction `look` (platform frame: x along, y across), the camera `reach` behind and `pitch` down.
+func _stand(p: StationLayout.Platform, u: float, w: float, y: float, look: Vector2, reach: float, pitch: float) -> void:
+	# A window that loses focus on a shared desktop sends the game back to its menu: play again.
+	if main.get("state") != &"play":
+		main.call("play")
+	var at := p.world(u, w)
+	var ahead := p.world(u + look.x, w + look.y) - at
+	var yaw := atan2(-ahead.x, -ahead.y)
+	await _teleport(at, p.base() + y, yaw)
+	var cam: Object = (main.get("rig") as Object).get("camera")
+	cam.set("yaw", yaw)
+	cam.set("pitch", pitch)
+	cam.set("reach", reach)
+	for k in 20:
+		await physics_frame
+
+
+func _station() -> void:
+	# The morning rush (autoloads are not known when a SceneTree script compiles: by node).
+	((root.get_node("/root/GameLoop") as Object).get("clock") as Object).set("hour", 8.4)
+	var rail := _railway()
+	var view: Object = rail.get("stations_view")
+	var line := _line("beach-tambaram")
+	var egmore := _layout("Chennai Egmore", "beach-tambaram")
+	if egmore == null:
+		print("[rail_shots] no Egmore platform")
+		return
+	var mid := egmore.middle()
+	var top := RailRules.PLATFORM_HEIGHT + 0.05
+	rail.set("money_of", func() -> int: return 100)
+	# Along the island towards the FOB stair, with a train due (the player's view, with the HUD).
+	await _stand(egmore, 12.0, mid - 1.0, top, Vector2(-1, 0), 6.0, 0.12)
+	for k in 120:
+		await physics_frame
+	await _save("station_egmore_along")
+	print("[rail_shots] station stats %s, sitters fitted in %d us" % [str(view.get("stats")), int(rail.get("sitters_usec"))])
+	var i: int = view.call("nearest_shown", egmore.line.path.at(egmore.stop.s).point())
+	print("[rail_shots] board:\n%s" % str(view.call("departure_text", i)))
+	print("[rail_shots] HUD: %s" % _hud_text())
+	# Details without the HUD, from a free camera: the island from above, the departure board,
+	# the benches, a PF sign, the FOB from its deck.
+	var side := 1.0 if egmore.services[0].inward > 0 else -1.0
+	var lift := egmore.base()
+	await _eye(egmore, Vector3(45.0, mid + side * 22.0, lift + 16.0), Vector3(-12.0, mid, lift + 2.0), "station_egmore_overview")
+	await _eye(egmore, Vector3(0.0, mid + side * 4.2, lift + 3.1), Vector3(0.0, mid, lift + 3.65), "station_egmore_board")
+	await _eye(egmore, Vector3(-3.0, mid - side * 4.2, lift + 3.1), Vector3(0.0, mid, lift + 3.65), "station_egmore_board_back")
+	await _eye(egmore, Vector3(30.0, mid + side * 4.0, lift + 3.0), Vector3(14.0, mid, lift + 1.2), "station_egmore_benches")
+	var edge0 := egmore.services[0]
+	await _eye(egmore, Vector3(-3.0, edge0.edge + edge0.inward * 2.4, lift + 2.6), Vector3(-12.0, edge0.edge + edge0.inward * 1.0, lift + 3.75), "station_egmore_pf")
+	await _eye(egmore, Vector3(egmore.fob_u + 22.0, egmore.fob_to + 10.0, lift + 12.0), Vector3(egmore.fob_u, (egmore.fob_from + egmore.fob_to) / 2.0, lift + 5.0), "station_egmore_fob")
+	await _eye(egmore, Vector3(egmore.fob_u, egmore.fob_to - 3.0, lift + 9.0), Vector3(egmore.fob_u, egmore.fob_from, lift + 7.6), "station_egmore_fob_deck")
+	var poses: Dictionary[String, int] = {"sit": 0, "talk": 0, "stand": 0}
+	var crowds: Dictionary = rail.get("crowds")
+	for key: Variant in crowds:
+		for person: StationCrowd.Passenger in (crowds[key] as StationCrowd).people:
+			var k := "sit" if person.pose == StationCrowd.SIT else ("talk" if person.pose == StationCrowd.TALK else "stand")
+			poses[k] = poses[k] + 1
+	print("[rail_shots] crowd poses %s" % str(poses))
+	# The player up on the FOB's deck (it is solid), with the HUD.
+	await _stand(egmore, egmore.fob_u, (egmore.fob_from + egmore.fob_to) / 2.0, StationLayout.FOB_HEIGHT + 0.05, Vector2(0, 1), 3.0, 0.05)
+	var feet: Vector3 = ((main.get("rig") as Object).get("body") as Node3D).global_position
+	print("[rail_shots] on the FOB deck: feet at %.2f m (deck %.2f)" % [feet.y, lift + StationLayout.FOB_HEIGHT])
+	await _save("station_egmore_on_fob")
+	# Kodambakkam's booking office, FOB and side platforms (fence) from above the street.
+	var kod := _layout("Kodambakkam", "beach-tambaram")
+	if kod != null:
+		var f := float(kod.office_facing)
+		await _stand(kod, 10.0, kod.middle(), top, Vector2(-1, 0), 6.0, 0.15)
+		await _save("station_kodambakkam_platform")
+		var kl := kod.base()
+		await _eye(kod, Vector3(kod.office_u + 24.0, kod.office_w + f * 18.0, kl + 13.0), Vector3(kod.office_u, kod.office_w, kl + 2.0), "station_kodambakkam_office")
+		await _eye(kod, Vector3(kod.office_u - 14.0, kod.office_w - f * 14.0, kl + 5.0), Vector3(kod.office_u, kod.office_w, kl + 2.5), "station_kodambakkam_office_front")
+	# Riding out of Egmore: the panel's next stop and arrival.
+	var stop_i := _stop_index(line, "Chennai Egmore")
+	await _stand(egmore, 0.0, egmore.services[0].edge + egmore.services[0].inward * 1.5, top, Vector2(1, 0), 5.0, 0.15)
+	_train_standing(line, stop_i, 4.0)
+	for k in 30:
+		await physics_frame
+	print("[rail_shots] board %s %s" % [str(rail.call("board")), str(rail.get("last_message"))])
+	for k in 60 * 6:
+		await physics_frame
+	rail.call("advance", 26.0)
+	for k in 60 * 10:
+		await physics_frame
+	rail.call("toggle_view")
+	await _save("station_ride_details")
+	print("[rail_shots] ride HUD: %s | toast %s" % [_hud_text(), str(rail.get("last_message"))])
+
+
+## A picture from a free camera at platform-frame (u, w, height) `from` looking at `to`, the HUD
+## hidden (a review picture of the station itself), then the player's camera back.
+func _eye(p: StationLayout.Platform, from: Vector3, to: Vector3, name: String) -> void:
+	var origin: Object = root.get_node("/root/WorldOrigin")
+	var a: Vector3 = origin.call("to_scene", p.world(from.x, from.y), from.z)
+	var b: Vector3 = origin.call("to_scene", p.world(to.x, to.y), to.z)
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.near = 0.05
+	main.add_child(cam)
+	cam.look_at_from_position(a, b, Vector3.UP)
+	var before := root.get_viewport().get_camera_3d()
+	cam.current = true
+	var hidden: Array[CanvasLayer] = []
+	for n in main.find_children("*", "CanvasLayer", true, false):
+		var layer := n as CanvasLayer
+		if layer.visible:
+			layer.visible = false
+			hidden.append(layer)
+	for k in 20:
+		await physics_frame
+	await _save(name)
+	for layer in hidden:
+		layer.visible = true
+	if before != null:
+		before.current = true
+	cam.queue_free()
+
+
+## The railway panel's title, line and details.
+func _hud_text() -> String:
+	var hud: Object = _railway().get("hud")
+	var out := PackedStringArray()
+	for part: String in ["info_title", "info_line", "info_more"]:
+		out.append(str((hud.get(part) as Label).text))
+	return " | ".join(out)
 
 
 func _measure() -> void:

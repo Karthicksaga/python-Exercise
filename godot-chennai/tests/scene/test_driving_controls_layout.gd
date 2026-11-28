@@ -2,7 +2,10 @@ extends TestCase
 ## The touch driving controls (scheme A, wheel) at every UI size phones give (chennai-game-design
 ## §3, G-78, G-174): all inside the screen, buttons at least 48 x 48 and 8 apart, nothing
 ## overlapping, the steering zone on the left, GAS and BRAKE under the right thumb. After G-174:
-## no steering slider, no P / R / D chips, no GET IN (that is the ACTION button on foot).
+## no steering slider, no P / R / D chips, no GET IN (that is the ACTION button on foot). After
+## G-575 (the Marina controls prototype) the set has seven pieces: a tall GAS, a wider BRAKE, HORN
+## above GAS, the D/R gear pill above BRAKE (a D and R pill only, no P), the handbrake left of
+## BRAKE, GET OUT and the readout.
 
 const SIZES: Array[Vector2i] = [Vector2i(915, 412), Vector2i(915, 458), Vector2i(1098, 412), Vector2i(915, 686)]
 
@@ -20,7 +23,7 @@ func _controls(size: Vector2i, settings: ControlSettings = null) -> DrivingContr
 
 func _visible_rects(c: DrivingControls) -> Dictionary:
 	var out := {}
-	for n: Control in [c.gas, c.brake, c.horn, c.exit_button, c.readout]:
+	for n: Control in [c.gas, c.brake, c.horn, c.exit_button, c.readout, c.handbrake, c.gear_pill]:
 		if n.is_visible_in_tree():
 			out[n.name] = n.get_global_rect()
 	return out
@@ -33,7 +36,7 @@ func test_driving_set_fits_every_size() -> bool:
 		await wait_frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
 		var rects := _visible_rects(c)
-		check(rects.size() == 5, "%s: the driving set shows (%s)" % [size, rects.keys()])
+		check(rects.size() == 7, "%s: the driving set shows (%s)" % [size, rects.keys()])
 		var names: Array = rects.keys()
 		for i in names.size():
 			var a: Rect2 = rects[names[i]]
@@ -51,8 +54,17 @@ func test_driving_set_fits_every_size() -> bool:
 			check(r.get_center().x > half.x and r.get_center().y > half.y, "%s: %s bottom-right" % [size, n])
 			check(not zone.intersects(r), "%s: %s clear of the steering zone" % [size, n])
 		check((rects[&"Gas"] as Rect2).get_area() >= (rects[&"Brake"] as Rect2).get_area(), "GAS is the biggest pedal")
-		check(c.find_child("Gear*", true, false) == null, "no P/R/D chips")
+		check((rects[&"Gas"] as Rect2).size.y > (rects[&"Gas"] as Rect2).size.x * 1.4, "GAS is a tall pedal")
+		check((rects[&"Brake"] as Rect2).size.x > (rects[&"Gas"] as Rect2).size.x, "BRAKE is wider than GAS")
+		# The prototype's cluster: HORN straight above GAS, the D/R pill above BRAKE, HB left of BRAKE.
+		var gas_r: Rect2 = rects[&"Gas"]
+		var brake_r: Rect2 = rects[&"Brake"]
+		var horn_r: Rect2 = rects[&"Horn"]
+		check(absf(horn_r.get_center().x - gas_r.get_center().x) < 1.0 and horn_r.end.y <= gas_r.position.y, "%s: HORN straight above GAS" % size)
+		check(absf((rects[&"GearPill"] as Rect2).position.x - brake_r.position.x) < 1.0 and (rects[&"GearPill"] as Rect2).end.y <= brake_r.position.y, "%s: the gear pill above BRAKE" % size)
+		check((rects[&"Handbrake"] as Rect2).end.x <= brake_r.position.x, "%s: the handbrake left of BRAKE" % size)
 		check(c.find_child("GetIn", true, false) == null, "no GET IN here (it is the ACTION button)")
+		check(c.gear_pill.gear == "D", "the pill starts in D")
 		c.get_parent().queue_free()
 		await wait_frames(1)
 	return true
@@ -128,5 +140,58 @@ func test_brake_says_hold_to_reverse_and_shows_reverse() -> bool:
 	assert_eq(c.brake.text, "BRAKE", "and BRAKE again after")
 	c.set_mode(&"driving", "SIREN")
 	assert_eq(c.horn.text, "SIREN", "HORN is SIREN on an ambulance")
+	c.get_parent().queue_free()
+	return true
+
+
+func test_gear_pill_flips_d_and_r_once_per_tap_and_shows_the_real_gear() -> bool:
+	var c := _controls(SIZES[0])
+	c.set_mode(&"driving")
+	await wait_frames(2)
+	var asked: Array[String] = []
+	c.gear_requested.connect(func(g: String) -> void: asked.append(g))
+	var pill := c.gear_pill
+	assert_eq(pill.gear, "D", "starts in D")
+	# One finger: down asks for R once, however long it stays and whatever the mouse also says.
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.pressed = true
+	pill._gui_input(down)
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	pill._gui_input(mouse)
+	assert_eq(asked, ["R"] as Array[String], "one tap, one request for R (the emulated mouse does not repeat it)")
+	down.pressed = false
+	pill._gui_input(down)
+	mouse.pressed = false
+	pill._gui_input(mouse)
+	# The pill only shows what the vehicle reports: still D until it says R.
+	assert_eq(pill.gear, "D", "the pill does not flip on its own")
+	c.set_gear("R")
+	assert_eq(pill.gear, "R", "the vehicle's R shows")
+	down.pressed = true
+	pill._gui_input(down)
+	assert_eq(asked, ["R", "D"] as Array[String], "a tap in R asks for D")
+	down.pressed = false
+	pill._gui_input(down)
+	c.set_mode(&"driving")
+	assert_eq(pill.gear, "D", "getting in again starts in D")
+	c.get_parent().queue_free()
+	return true
+
+
+func test_handbrake_is_a_hold_button_left_of_brake() -> bool:
+	var c := _controls(SIZES[0])
+	c.set_mode(&"driving")
+	await wait_frames(2)
+	assert_false(c.handbrake_held(), "not held")
+	c.handbrake.press(true)
+	assert_true(c.handbrake_held(), "held while a finger is on it")
+	assert_false(c.brake_held() or c.gas_held(), "and nothing else is")
+	c.handbrake.press(false)
+	assert_false(c.handbrake_held(), "released")
+	c.set_mode(&"foot")
+	assert_false(c.handbrake.is_visible_in_tree() or c.gear_pill.is_visible_in_tree(), "hidden on foot")
 	c.get_parent().queue_free()
 	return true

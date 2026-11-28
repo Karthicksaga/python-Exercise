@@ -110,6 +110,14 @@ func hold_doors(id: int, on: bool) -> void:
 			f.held_for = 0.0
 
 
+## The bus `id` is no longer a route bus (taken over by the player, G-615): its route, doors and
+## stops end; the agent drives freely when it is let go.
+func forget(id: int) -> void:
+	follows.erase(id)
+	if _sent_agent == id:
+		_sent_agent = -1
+
+
 func set_carrying(id: int, on: bool) -> void:
 	var f: Follow = follows.get(id)
 	if f != null:

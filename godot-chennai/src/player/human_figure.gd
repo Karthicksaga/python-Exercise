@@ -29,10 +29,28 @@ signal got_up
 ## in step through the blend.
 const WALK_CLIP_SPEED := 1.1
 const RUN_CLIP_SPEED := 4.2
-const RUN_BLEND_FROM := 2.6
-const RUN_BLEND_TO := 4.0
+## G-625/G-626: three gaits on one stride cycle: the formal walk up to about 2 m/s, the jog
+## (`run`) to about 5, the sprint above. Walk ↔ jog blends between RUN_BLEND_FROM and
+## RUN_BLEND_TO, jog ↔ sprint between SPRINT_BLEND_FROM and SPRINT_BLEND_TO (the Movement Lab's
+## thresholds). The walk plays at the rate that keeps its feet planted, limited to WALK_RATE_MIN
+## …WALK_RATE_MAX; the jog and the sprint play at a human cadence for the speed (steps a minute,
+## `cadence`), so their feet slide at speed rather than scurry (G-105).
+const RUN_BLEND_FROM := 2.0
+const RUN_BLEND_TO := 2.8
+const SPRINT_BLEND_FROM := 4.8
+const SPRINT_BLEND_TO := 5.6
+const WALK_RATE_MIN := 0.75
+const WALK_RATE_MAX := 1.45
+## Steps a minute of the jog from JOG_CADENCE_SPEEDS.x to .y m/s, and of the sprint.
+const JOG_CADENCE := Vector2(150.0, 170.0)
+const JOG_CADENCE_SPEEDS := Vector2(2.8, 5.0)
+const SPRINT_CADENCE := Vector2(170.0, 192.0)
+const SPRINT_CADENCE_SPEEDS := Vector2(5.6, 7.5)
+## A gentle runner (sarees, G-627) jogs at every speed: the sprint opened the saree at the waist
+## in the Movement Lab. The jog's cadence then rises to this at the top speed.
+const GENTLE_TOP_CADENCE := 178.0
 ## Where the run is the larger part of the blend (the reported `gait` switches here).
-const RUN_FROM := 3.3
+const RUN_FROM := 2.4
 const IDLE_BELOW := 0.25
 ## Gait blend time (standing ↔ moving), seconds; how fast the walk/run share follows speed, 1/s.
 const BLEND_TIME := 0.22
@@ -40,9 +58,32 @@ const RUN_SHARE_RATE := 6.0
 ## Seconds to get up (`play_getup`), as the crash throw's own get-up.
 const GETUP_TIME := Knockdown.GETUP_TIME
 ## Degrees each upper arm is brought in at full weight of each gait, and the least it stays out.
-const ARM_SETTLE := {"idle": 9.0, "walk": 8.0, "run": 10.0}
+const ARM_SETTLE := {"idle": 9.0, "walk": 8.0, "run": 10.0, "sprint": 10.0}
 const ARM_MIN_OUT := 4.0
-const GAITS: PackedStringArray = ["idle", "walk", "run"]
+const GAITS: PackedStringArray = ["idle", "walk", "run", "sprint"]
+## Action clips (G-626): fade in and out, seconds; airborne this long before the jump's air pose.
+const ACTION_FADE := 0.08
+const AIR_POSE_AFTER := 0.12
+## A landing after at least this long in the air plays the landing clip.
+const LAND_AFTER := 0.3
+## The jump: where in its clip the take-off push starts (share) and how fast it plays; the landing
+## clip from its touch-down (share), how much of it and how fast (the rest stands up slowly).
+const JUMP_TAKEOFF := 0.55
+const JUMP_TAKEOFF_RATE := 1.4
+const JUMP_LAND_FROM := 0.0
+const JUMP_LAND_SHARE := 0.5
+const JUMP_LAND_RATE := 1.3
+## The landing clip at this weight over the gait: the clip's own crouch is nearly a squat (G-632).
+const JUMP_LAND_WEIGHT := 0.45
+## Fade of the upper-body layer, seconds.
+const UPPER_FADE := 0.2
+## Bones the upper-body action layer (the phone) moves; the legs keep walking.
+const UPPER_BODY: PackedStringArray = ["Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+## The action layers: "blow" (blows and hit reactions, `ActionClips.OVER_LEGS`) moves every bone
+## but the hips and legs, so the feet stay where the gait puts them, standing or walking (G-632:
+## the clips' wide fighting stance slid the feet 0.2-0.3 m out and back); "act" (the jump) moves
+## the whole body.
+const ACTION_LAYERS: PackedStringArray = ["blow", "act"]
 
 ## The model instance (turned to face -Z, scaled to its height).
 var model: Node3D = null
@@ -54,7 +95,38 @@ var model_scale: float = 1.0
 ## Keep the soles on the ground every step (the player); false: only during blends.
 var plants_feet: bool = true
 ## Current weight of each gait (sum 1).
-var weights: Dictionary[String, float] = {"idle": 1.0, "walk": 0.0, "run": 0.0}
+var weights: Dictionary[String, float] = {"idle": 1.0, "walk": 0.0, "run": 0.0, "sprint": 0.0}
+## Jog at every running speed instead of sprinting (saree outfits, G-627).
+var gentle_run: bool = false
+## Retarget and play the action clips (blows, hits, the jump, carry; the player). Set false
+## before `load_model` for figures that never act (fare passengers, G-634): no retarget, no
+## action layers.
+var wants_actions: bool = true
+## Steps a minute the gaits played at on the last step (0 standing; tests).
+var steps_per_minute: float = 0.0
+## The retargeted action clips (null until loaded, or for a model without them).
+var actions: Retarget.Result = null
+## The full-body action playing (&"" none), its clip time, rate and end, and its weight.
+var action: StringName = &""
+var action_time: float = 0.0
+var action_weight: float = 0.0
+var _action_rate: float = 1.0
+var _action_end: float = 0.0
+var _action_loop: bool = false
+var _action_fading: bool = false
+var _action_next: StringName = &""
+## Each action layer's weight and the clip time it holds (a layer fading out keeps its pose).
+var _layer_weight: Dictionary[String, float] = {"blow": 0.0, "act": 0.0}
+var _layer_time: Dictionary[String, float] = {"blow": 0.0, "act": 0.0}
+## The upper-body layer (&"phone" or &""), its clip time and weight.
+var upper: StringName = &""
+var _upper_time: float = 0.0
+## Strides a second the legs took on the last step (0 standing): the carry clip keeps in step.
+var _strides: float = 0.0
+var _upper_weight: float = 0.0
+var _air_time: float = 0.0
+var _sprint_share: float = 0.0
+var _hits: int = 0
 var gait: String = "idle"
 ## The retargeted clips and run-time sole candidates this figure plays.
 var baked: Retarget.Result = null
@@ -122,6 +194,15 @@ func load_model(path: String, height: float = 0.0) -> String:
 	if not is_inside_tree():
 		instance.free()
 		return "The figure left the scene while loading."
+	# The action clips plant on the gaits' sole candidates only (a tenth of the work of every
+	# sole vertex; G-626).
+	var acted: Retarget.Result = null
+	if wants_actions:
+		acted = await ActionClips.retarget(new_rig, skeleton_path, soles.subset(result.candidates), get_tree())
+		if not is_inside_tree():
+			instance.free()
+			return "The figure left the scene while loading."
+	actions = acted
 	_install(instance, sk, new_rig, soles, all_feet, result, height, meshes)
 	model_loaded.emit()
 	return ""
@@ -148,6 +229,13 @@ func _install(instance: Node3D, sk: Skeleton3D, new_rig: RigData, soles: SoleSet
 	_soles = soles
 	_all_feet = all_feet
 	_candidates = soles.subset(baked_clips.candidates)
+	if actions != null:
+		# The action clips' own candidates are indices into the gaits' candidate subset.
+		var more := PackedInt32Array(baked_clips.candidates)
+		for v in actions.candidates:
+			if v < baked_clips.candidates.size() and not more.has(baked_clips.candidates[v]):
+				more.append(baked_clips.candidates[v])
+		_candidates = soles.subset(more)
 	_hips = rig.find("Hips")
 	_rest_low = soles.lowest(rig.rest_model())
 	_arms.clear()
@@ -176,7 +264,11 @@ func _build_tree() -> void:
 		tree.queue_free()
 	var library := AnimationLibrary.new()
 	for n in GAITS:
-		library.add_animation(n, baked.clips[n])
+		if baked.clips.has(n):
+			library.add_animation(n, baked.clips[n])
+	if actions != null:
+		for n: String in actions.clips:
+			library.add_animation(n, actions.clips[n])
 	tree = AnimationTree.new()
 	tree.name = "Locomotion"
 	tree.add_animation_library("", library)
@@ -185,48 +277,107 @@ func _build_tree() -> void:
 	var offsets := stride_offsets(baked)
 	for n in GAITS:
 		var clip := AnimationNodeAnimation.new()
-		clip.animation = n
+		# A model without a sprint (an old clip rig) sprints on the jog.
+		clip.animation = n if library.has_animation(n) else "run"
 		if n != "idle":
 			# One stride per second of the tree's time, starting at the left foot's
-			# furthest-forward moment, so walk and run are always at the same point of the stride.
+			# furthest-forward moment, so the gaits are always at the same point of the stride.
 			clip.use_custom_timeline = true
 			clip.timeline_length = 1.0
 			clip.stretch_time_scale = true
-			clip.start_offset = offsets[n]
+			clip.start_offset = offsets[n] if library.has_animation(n) else offsets["run"]
 			clip.loop_mode = Animation.LOOP_LINEAR
 		blend.add_node(n, clip, Vector2(x, 0))
 		blend.add_node(n + "_rate", AnimationNodeTimeScale.new(), Vector2(x, 120))
 		blend.connect_node(n + "_rate", 0, n)
 		x += 200.0
+	var fast := AnimationNodeBlend2.new()
+	fast.sync = true
+	blend.add_node("jog_sprint", fast, Vector2(500, 260))
+	blend.connect_node("jog_sprint", 0, "run_rate")
+	blend.connect_node("jog_sprint", 1, "sprint_rate")
 	var moving := AnimationNodeBlend2.new()
 	moving.sync = true
 	blend.add_node("walk_run", moving, Vector2(300, 260))
 	blend.connect_node("walk_run", 0, "walk_rate")
-	blend.connect_node("walk_run", 1, "run_rate")
+	blend.connect_node("walk_run", 1, "jog_sprint")
 	var gait_node := AnimationNodeBlend2.new()
 	gait_node.sync = true
 	blend.add_node("gait", gait_node, Vector2(400, 380))
 	blend.connect_node("gait", 0, "idle_rate")
 	blend.connect_node("gait", 1, "walk_run")
-	blend.connect_node("output", 0, "gait")
+	var last := "gait"
+	if actions != null:
+		# Action layers (G-626), their clip time set by `advance` (a seek each step): the upper
+		# body (the phone, carry) over the gaits, then blows and hits over all but the legs
+		# (G-632), then a full-body clip (the jump) on top.
+		var skeleton_path := String(model.get_path_to(skeleton))
+		var first := {"upper": "carry", "blow": "jab", "act": "jump_air"}
+		for layer: String in ["upper", "blow", "act"]:
+			var clip := AnimationNodeAnimation.new()
+			clip.animation = String(first[layer])
+			blend.add_node(layer + "_clip", clip, Vector2(x, 500))
+			blend.add_node(layer + "_seek", AnimationNodeTimeSeek.new(), Vector2(x, 620))
+			blend.connect_node(layer + "_seek", 0, layer + "_clip")
+			var mix := AnimationNodeBlend2.new()
+			# The gaits keep their time under an action (a jump lands in step; after a blow the
+			# idle is where it would have been): without sync a Blend2 stops an input at weight 0.
+			mix.sync = true
+			if layer == "upper":
+				mix.filter_enabled = true
+				for bone in UPPER_BODY:
+					var i := rig.find(bone)
+					if i >= 0:
+						mix.set_filter_path(NodePath("%s:%s" % [skeleton_path, rig.raw_names[i]]), true)
+			elif layer == "blow":
+				mix.filter_enabled = true
+				for i in rig.count():
+					if not ActionClips.is_leg_bone(rig.names[i]):
+						mix.set_filter_path(NodePath("%s:%s" % [skeleton_path, rig.raw_names[i]]), true)
+			blend.add_node(layer, mix, Vector2(x + 200, 560))
+			blend.connect_node(layer, 0, last)
+			blend.connect_node(layer, 1, layer + "_seek")
+			last = layer
+			x += 400.0
+	blend.connect_node("output", 0, last)
 	tree.tree_root = blend
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	tree.deterministic = true
 	add_child(tree)
 	tree.root_node = tree.get_path_to(model)
 	tree.active = true
-	weights = {"idle": 1.0, "walk": 0.0, "run": 0.0}
+	weights = {"idle": 1.0, "walk": 0.0, "run": 0.0, "sprint": 0.0}
 	gait = "idle"
 	_fade = 0.0
 	_run_share = 0.0
+	_sprint_share = 0.0
+	action = &""
+	action_weight = 0.0
+	for layer in ACTION_LAYERS:
+		_layer_weight[layer] = 0.0
+		_layer_time[layer] = 0.0
+	upper = &""
+	_upper_weight = 0.0
 	advance(0.0, 0.0, true)
+
+
+## The action layer a clip plays on: "blow" (over the gait's legs) or "act" (whole body).
+static func layer_of(clip: StringName) -> String:
+	return "blow" if ActionClips.OVER_LEGS.has(String(clip)) else "act"
+
+
+## How much of the body the action layers hold now (0 none, 1 an action at full weight).
+func action_cover() -> float:
+	return maxf(_layer_weight["blow"], _layer_weight["act"])
 
 
 ## Seconds into each gait clip where its left foot is furthest ahead of the right (the stride's
 ## start for the normalised timelines): from the baked tracks, so it holds for any skeleton.
 static func stride_offsets(clips: Retarget.Result) -> Dictionary[String, float]:
-	var out: Dictionary[String, float] = {"idle": 0.0, "walk": 0.0, "run": 0.0}
-	for n: String in ["walk", "run"]:
+	var out: Dictionary[String, float] = {"idle": 0.0, "walk": 0.0, "run": 0.0, "sprint": 0.0}
+	for n: String in ["walk", "run", "sprint"]:
+		if not clips.clips.has(n):
+			continue
 		var clip: Animation = clips.clips[n]
 		var tl := -1
 		var tr := -1
@@ -253,20 +404,30 @@ static func stride_offsets(clips: Retarget.Result) -> Dictionary[String, float]:
 	return out
 
 
-## Gait for a horizontal speed (m/s).
+## Gait for a horizontal speed (m/s): "idle", "walk" or "run" (the jog and the sprint).
 static func gait_for(speed: float) -> String:
 	if speed < IDLE_BELOW:
 		return "idle"
 	return "walk" if speed < RUN_FROM else "run"
 
 
-## One step: choose the gait, play the clips at the rate that keeps feet from sliding (slower in
-## the air), then settle the arms and plant the soles.
+## Steps a minute of the jog ("run") or the sprint ("sprint") at `speed` m/s (G-626).
+static func cadence(which: String, speed: float) -> float:
+	if which == "sprint":
+		var u := clampf(inverse_lerp(SPRINT_CADENCE_SPEEDS.x, SPRINT_CADENCE_SPEEDS.y, speed), 0.0, 1.0)
+		return lerpf(SPRINT_CADENCE.x, SPRINT_CADENCE.y, u)
+	var j := clampf(inverse_lerp(JOG_CADENCE_SPEEDS.x, JOG_CADENCE_SPEEDS.y, speed), 0.0, 1.0)
+	return lerpf(JOG_CADENCE.x, JOG_CADENCE.y, j)
+
+
+## One step: choose the gait, play the clips at a pace for the speed (slower in the air), lay
+## any action clip over them, then settle the arms and plant the soles.
 func advance(dt: float, speed: float, grounded: bool) -> void:
 	if tree == null:
 		return
 	var seated := seat != null and seat_amount > 0.0
-	if seated or (_knock != null and _knock.active()):
+	var knocked := _knock != null and _knock.active()
+	if seated or knocked:
 		speed = 0.0
 	var next := gait_for(speed)
 	if next != gait:
@@ -276,7 +437,9 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 			_fade = BLEND_TIME
 		gait = next
 	var want_run := smoothstep(RUN_BLEND_FROM, RUN_BLEND_TO, speed)
+	var want_sprint := 0.0 if gentle_run else smoothstep(SPRINT_BLEND_FROM, SPRINT_BLEND_TO, speed)
 	_run_share = want_run if dt <= 0.0 else move_toward(_run_share, want_run, RUN_SHARE_RATE * dt)
+	_sprint_share = want_sprint if dt <= 0.0 else move_toward(_sprint_share, want_sprint, RUN_SHARE_RATE * dt)
 	var moving := 0.0 if gait == "idle" else 1.0
 	if _fade > 0.0:
 		_fade = maxf(0.0, _fade - dt)
@@ -284,34 +447,206 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 		moving = lerpf(from_moving, moving, 1.0 - _fade / BLEND_TIME)
 	weights["idle"] = 1.0 - moving
 	weights["walk"] = moving * (1.0 - _run_share)
-	weights["run"] = moving * _run_share
+	weights["run"] = moving * _run_share * (1.0 - _sprint_share)
+	weights["sprint"] = moving * _run_share * _sprint_share
 	var air := 1.0 if grounded else 0.55
-	# Strides per second: each clip's own for this speed, blended like the clips.
-	var walk_len := clip_length("walk")
-	var run_len := clip_length("run")
-	var f_walk := maxf(0.6, speed / WALK_CLIP_SPEED) / maxf(0.01, walk_len)
-	var f_run := maxf(0.7, speed / RUN_CLIP_SPEED) / maxf(0.01, run_len)
-	var stride_rate := lerpf(f_walk, f_run, _run_share) * air
+	# Strides per second (one stride is two steps): the walk's for planted feet, the jog's and the
+	# sprint's for a human cadence; blended like the clips.
+	var walk_len := maxf(0.01, clip_length("walk"))
+	var f_walk := clampf(speed / WALK_CLIP_SPEED, WALK_RATE_MIN, WALK_RATE_MAX) / walk_len
+	var jog_steps := cadence("run", speed)
+	if gentle_run:
+		var top := clampf(inverse_lerp(JOG_CADENCE_SPEEDS.y, SPRINT_CADENCE_SPEEDS.x, speed), 0.0, 1.0)
+		jog_steps = lerpf(jog_steps, GENTLE_TOP_CADENCE, top)
+	var f_run := jog_steps / 120.0
+	var f_sprint := cadence("sprint", speed) / 120.0
+	var stride_rate := lerpf(f_walk, lerpf(f_run, f_sprint, _sprint_share), _run_share) * air
+	steps_per_minute = stride_rate * 120.0 if moving > 0.0 else 0.0
+	_strides = stride_rate * moving
 	tree.set("parameters/idle_rate/scale", 1.0)
 	tree.set("parameters/walk_rate/scale", stride_rate)
 	tree.set("parameters/run_rate/scale", stride_rate)
+	tree.set("parameters/sprint_rate/scale", stride_rate)
 	tree.set("parameters/walk_run/blend_amount", _run_share)
+	tree.set("parameters/jog_sprint/blend_amount", _sprint_share)
 	tree.set("parameters/gait/blend_amount", moving)
+	# Thrown off the feet is not a jump: the knockdown draws the flight (G-632).
+	_air_step(dt, grounded or seated or knocked)
+	_action_step(dt)
 	tree.advance(dt)
 	if _knock != null and _knock.active():
 		combat_interrupt()
 		if _knock.step(dt):
 			got_up.emit()
 		return
-	_settle_arms()
-	last_split = GaitSwing.apply(poser, weights["walk"], weights["run"]) if swing_enabled and poser != null and not seated else 0.0
+	var free := 1.0 - action_cover()
+	_settle_arms(free * (1.0 - _upper_weight))
+	var run_w := weights["run"] + weights["sprint"]
+	# The sprint clip leans into the stride by itself: the swing's run lean is the jog's alone.
+	last_split = GaitSwing.apply(poser, weights["walk"] * free, run_w * free, weights["run"] * free) if swing_enabled and poser != null and not seated and free > 0.01 else 0.0
 	if seated:
 		combat_interrupt()
 		_sit()
 	else:
 		combat_after_clip(dt)
-		if plants_feet or _fade > 0.0:
+		if plants_feet or _fade > 0.0 or action_cover() > 0.0:
 			_plant()
+
+
+# ---- Action clips (G-626) ----
+
+## Plays action clip `name` over the gaits from `start` s at `rate`, for `duration` s of clip time
+## (-1: to its end; a loop then runs until `stop_action`). `then` follows it (a loop, e.g. the
+## jump's air pose). False when the model has no such clip.
+func play_action(name: StringName, start: float = 0.0, rate: float = 1.0, duration: float = -1.0, then: StringName = &"") -> bool:
+	if not has_action(name) or tree == null:
+		return false
+	var clip: Animation = actions.clips[String(name)]
+	var anim := (tree.tree_root as AnimationNodeBlendTree).get_node(layer_of(name) + "_clip") as AnimationNodeAnimation
+	anim.animation = String(name)
+	action = name
+	action_time = clampf(start, 0.0, clip.length)
+	_action_rate = maxf(0.05, rate)
+	_action_loop = clip.loop_mode != Animation.LOOP_NONE and duration < 0.0
+	_action_end = clip.length if duration < 0.0 else minf(clip.length, action_time + duration)
+	_action_fading = false
+	_action_next = then
+	return true
+
+
+## Fades the action out (its clip holds its pose while it fades).
+func stop_action() -> void:
+	_action_fading = true
+	_action_next = &""
+
+
+## Drops any action at once (a knockdown takes the body, G-632).
+func cut_action() -> void:
+	action = &""
+	action_weight = 0.0
+	_action_fading = false
+	_action_next = &""
+	for layer in ACTION_LAYERS:
+		_layer_weight[layer] = 0.0
+		if tree != null:
+			tree.set("parameters/%s/blend_amount" % layer, 0.0)
+
+
+## The upper-body layer: &"phone" holds the phone to the ear (the legs keep their gait), &"carry"
+## (set by itself while a box is carried), &"" none.
+func hold_upper(name: StringName) -> bool:
+	if name == &"":
+		upper = &""
+		return true
+	if not has_action(name) or tree == null:
+		return false
+	var anim := (tree.tree_root as AnimationNodeBlendTree).get_node("upper_clip") as AnimationNodeAnimation
+	anim.animation = String(name)
+	if upper != name:
+		_upper_time = 0.0
+	upper = name
+	return true
+
+
+## True while the model has action clip `name` (callers fall back to the poses otherwise).
+func has_action(name: StringName) -> bool:
+	return actions != null and actions.clips.has(String(name))
+
+
+## The jump's take-off (the controller's `jumped`): the end of the clip's push from the ground,
+## then the air pose until landing.
+func play_jump() -> void:
+	if has_action(&"jump_start") and not is_striking():
+		var clip: Animation = actions.clips["jump_start"]
+		play_action(&"jump_start", clip.length * JUMP_TAKEOFF, JUMP_TAKEOFF_RATE, clip.length * (1.0 - JUMP_TAKEOFF), &"jump_air")
+		_air_time = AIR_POSE_AFTER
+
+
+func _air_step(dt: float, grounded: bool) -> void:
+	if actions == null:
+		return
+	var jumping := action == &"jump_air" or action == &"jump_start"
+	if not grounded:
+		_air_time += dt
+		if _air_time >= AIR_POSE_AFTER and not jumping and not is_striking():
+			play_action(&"jump_air")
+		return
+	if jumping and not _action_fading:
+		if _air_time >= LAND_AFTER:
+			var clip: Animation = actions.clips["jump_land"]
+			play_action(&"jump_land", clip.length * JUMP_LAND_FROM, JUMP_LAND_RATE, clip.length * JUMP_LAND_SHARE)
+		else:
+			stop_action()
+	_air_time = 0.0
+
+
+func _action_step(dt: float) -> void:
+	if actions == null:
+		return
+	var current := ""
+	if action != &"":
+		if not _action_fading:
+			action_time += dt * _action_rate
+			if action_time >= _action_end:
+				if _action_loop:
+					action_time = fmod(action_time, maxf(0.01, _action_end))
+				elif _action_next != &"":
+					play_action(_action_next)
+				else:
+					action_time = _action_end
+					_action_fading = true
+		current = layer_of(action)
+		_layer_time[current] = action_time
+	# Each layer fades towards 1 while its action plays, else towards 0 holding its last pose, so
+	# a blow thrown as the landing fades does not snap the legs.
+	for layer in ACTION_LAYERS:
+		var full := JUMP_LAND_WEIGHT if action == &"jump_land" else 1.0
+		var target := full if layer == current and not _action_fading else 0.0
+		_layer_weight[layer] = target if dt <= 0.0 else move_toward(_layer_weight[layer], target, dt / ACTION_FADE)
+		tree.set("parameters/%s_seek/seek_request" % layer, _layer_time[layer])
+		tree.set("parameters/%s/blend_amount" % layer, _layer_weight[layer])
+	action_weight = _layer_weight[current] if current != "" else 0.0
+	if action != &"" and _action_fading and action_weight <= 0.0:
+		action = &""
+	# A box carried in both hands (G-630): the carry clip holds the upper body, one loop a stride
+	# and still when standing; the hands still go to the box (`CarryPose`). The phone comes first.
+	var carry_clip: StringName = &"carry" if carrying() == CarryPose.BOX and has_action(&"carry") else &""
+	if (upper == &"" and carry_clip != &"") or (upper == &"carry" and carry_clip == &""):
+		hold_upper(carry_clip)
+	if upper != &"":
+		var clip: Animation = actions.clips[String(upper)]
+		var rate := clip.length * _strides if upper == &"carry" else 1.0
+		_upper_time = fmod(_upper_time + dt * rate, maxf(0.01, clip.length))
+	var upper_target := 1.0 if upper != &"" else 0.0
+	_upper_weight = upper_target if dt <= 0.0 else move_toward(_upper_weight, upper_target, dt / UPPER_FADE)
+	tree.set("parameters/upper_seek/seek_request", _upper_time)
+	tree.set("parameters/upper/blend_amount", _upper_weight)
+
+
+# ---- Blows and hits on the clips (CombatFigure hooks, G-628) ----
+
+func _start_strike_clip(kind: StringName, side: int, windup: float, _recover: float) -> bool:
+	var clip := ActionClips.strike_clip(kind, side)
+	if clip == &"" or not has_action(clip):
+		_end_strike_clip()
+		return false
+	var timing := ActionClips.strike_timing(clip, windup)
+	return play_action(clip, timing.x, timing.y)
+
+
+func _end_strike_clip() -> void:
+	if action == &"jab" or action == &"cross" or action == &"hook":
+		stop_action()
+
+
+func _flinch_clip(strength: float) -> bool:
+	if is_striking() or action == &"jump_air" or action == &"jump_start":
+		return false
+	# A heavy blow (a bat) rocks the chest; punches alternate head and chest. Library 2's
+	# knock-back falls to the ground: knockdowns stay `Knockdown`'s (G-628).
+	var name := ActionClips.hit_clip(strength, _hits)
+	_hits += 1
+	return play_action(name)
 
 
 ## Model-space bone poses in rig order.
@@ -343,10 +678,12 @@ func wrist_bend(side: String, at: Array[Transform3D] = []) -> float:
 	return rad_to_deg(fore.angle_to(hand))
 
 
-func _settle_arms() -> void:
+## `share`: how much of the settling applies (less under an action clip, which places its own arms).
+func _settle_arms(share: float = 1.0) -> void:
 	var want := 0.0
 	for n in GAITS:
 		want += float(ARM_SETTLE[n]) * weights[n]
+	want *= share
 	if want <= 0.0:
 		return
 	for side: String in ["Left", "Right"]:
@@ -420,6 +757,10 @@ func _sit() -> void:
 func play_fall(velocity: Vector3) -> void:
 	if poser == null:
 		return
+	# A blow, hit or jump clip in progress gives way to the fall at once (G-632).
+	cancel_strike()
+	cut_action()
+	_hits = 0
 	if _knock == null:
 		_knock = Knockdown.new(poser)
 	_knock.fall(global_basis.orthonormalized().inverse() * velocity)

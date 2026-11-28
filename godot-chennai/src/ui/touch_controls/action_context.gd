@@ -66,6 +66,28 @@ func candidates() -> Array[ActionCandidate]:
 	return all
 
 
+## The icon the button draws over `c`'s label (G-575): the candidate's own `icon`, else GET IN's
+## car for boarding things (the P_BOARD..P_TAKE_OVER band: GET IN, TAKE OVER, BOARD) and the hand
+## for PICK UP, else SWIM's swimmer by its label; `&""` shows the word alone.
+static func icon_for(c: ActionCandidate) -> StringName:
+	if c == null:
+		return &""
+	if c.icon != &"":
+		return c.icon
+	if c.priority >= P_BOARD and c.priority < P_TALK:
+		return UiIcons.GET_IN
+	if c.priority >= P_PICK_UP and c.priority < P_HAND_OVER:
+		return UiIcons.PICK_UP
+	if c.label == Tr.t("cul.act.swim"):
+		return UiIcons.SWIM
+	return &""
+
+
+## The icon of the candidate the button offers now.
+func icon() -> StringName:
+	return icon_for(best())
+
+
 ## The candidate the button offers, or null when nothing applies.
 func best() -> ActionCandidate:
 	var all := candidates()

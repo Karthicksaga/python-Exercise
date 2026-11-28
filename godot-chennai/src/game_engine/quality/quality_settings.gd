@@ -318,6 +318,10 @@ func explain() -> String:
 ## The player's choice of the motion blur (default off, G-451). It only takes effect where the
 ## preset allows it (`motion_blur_available`: High).
 var motion_blur: bool = false
+## Night brightness (owner, 28 Nov 2026): 0 Dark, 1 Normal, 2 Bright; scales the night's fill light.
+var night_brightness: int = 1
+const NIGHT_LEVELS: Array[float] = [0.72, 1.0, 1.38]
+const NIGHT_NAMES: Array[String] = ["Dark", "Normal", "Bright"]
 
 
 func motion_blur_available() -> bool:
@@ -339,6 +343,21 @@ func set_motion_blur(on: bool) -> void:
 ## The Settings row: "Motion blur: Off".
 func motion_blur_label() -> String:
 	return "Motion blur: %s" % ("On" if motion_blur else "Off")
+
+
+## The night's light multiplier for `CityEnvironment.night_brightness`.
+func night_factor() -> float:
+	return NIGHT_LEVELS[clampi(night_brightness, 0, 2)]
+
+
+func next_night_brightness() -> void:
+	night_brightness = (night_brightness + 1) % NIGHT_LEVELS.size()
+	_commit()
+
+
+## The Settings row: "Night brightness: Normal".
+func night_brightness_label() -> String:
+	return "Night brightness: %s" % NIGHT_NAMES[clampi(night_brightness, 0, 2)]
 
 
 func set_overlay(on: bool) -> void:
@@ -373,7 +392,7 @@ func to_dict() -> Dictionary:
 		if not switches[id]:
 			off.append(id)
 	off.sort()
-	return {"version": VERSION, "preset": preset, "auto": auto, "auto_cap": auto_cap, "overlay": overlay, "motion_blur": motion_blur, "off": off}
+	return {"version": VERSION, "preset": preset, "auto": auto, "auto_cap": auto_cap, "overlay": overlay, "motion_blur": motion_blur, "night_brightness": night_brightness, "off": off}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -387,6 +406,8 @@ func from_dict(d: Dictionary) -> void:
 	overlay = o if o is bool else false
 	var mb: Variant = d.get("motion_blur", false)
 	motion_blur = mb if mb is bool else false
+	var nb: Variant = d.get("night_brightness", 1)
+	night_brightness = clampi(int(nb) if (nb is int or nb is float) else 1, 0, 2)
 	switches.clear()
 	var off: Variant = d.get("off", [])
 	if off is Array:

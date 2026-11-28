@@ -63,3 +63,45 @@ func test_a_missing_or_damaged_file_is_a_new_game() -> bool:
 	eq(store.progress(), {}, "wrong types are ignored, as loadProgress does")
 	DirAccess.remove_absolute(PATH)
 	return true
+
+
+## G-594: a version 2 save (before the open world) reads 1:1: the same completed ids, money,
+## medals, choices and extras; the new `madras-world-v1` section is added empty, and the graph
+## reads the progress where it was. Written back, it is version 3 with nothing else changed.
+func test_a_version_2_save_migrates_to_version_3_one_to_one() -> bool:
+	var store := _fresh()
+	var v2 := {
+		"chennai-save-version": 2,
+		"cow-progress-v1": {"completed": ["morning-walk", "borrowed-wheels", "auto-shift", "parcel-run"], "money": 4321,
+			"medals": {"parcel-run": "silver"}, "flags": {"took_envelope": true}, "extrasDone": ["hall-ticket"],
+			"life": {"day": 4, "stories": ["paati-checkup"]}},
+		"cow-jobs-v1": {"reputation": 63, "done": 3, "failed": 1, "best": {}},
+		"chennai-settings-v1": {"language": "ta"},
+	}
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v2))
+	f.close()
+	store.read()
+	eq(store.read_version, 2)
+	eq(store.progress(), {"completed": ["morning-walk", "borrowed-wheels", "auto-shift", "parcel-run"], "money": 4321}, "progress unchanged")
+	eq(store.extras(), {"medals": {"parcel-run": "silver"}, "flags": {"took_envelope": true}, "extrasDone": ["hall-ticket"]}, "medals, choices, extras unchanged")
+	eq(store.world(), SaveStore.empty_world(), "the open-world section is added empty")
+	# The graph reads the same progress: Stand 3 is next, Street (after Stand 2) is open.
+	var runner := MissionRunner.new(GameContent.load_file().missions, store.progress(), GameContent.load_file().extras, store.extras())
+	var g := GameContent.load_file().graph
+	runner.use_graph(g)
+	var done := runner.done_ids()
+	done["paati-checkup"] = true
+	eq(g.next_in("stand", done), "cross-town", "Stand 3 next")
+	ok(g.is_available("park-trouble", done), "Street opened by the parcels")
+	ok(done.has("hall-ticket"), "the extra done before counts in its strand")
+	is_nil(runner.mission(), "the prologue is done: nothing plays by itself")
+	eq(store.write(), OK)
+	var back := SaveStore.new(PATH).read()
+	eq(back.read_version, 3, "written as version 3")
+	eq(back.progress(), store.progress())
+	eq(back.extras(), store.extras())
+	eq((back.section(SaveStore.JOBS, {}) as Dictionary)["reputation"], 63)
+	eq(back.section("chennai-settings-v1"), {"language": "ta"}, "other sections kept")
+	ok(SaveStore.PROGRESS_KEYS.has(SaveStore.WORLD), "NEW GAME clears the open-world section too")
+	return true

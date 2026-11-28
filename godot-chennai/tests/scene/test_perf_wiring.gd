@@ -206,6 +206,8 @@ func test_overlay_switches_and_log() -> bool:
 	assert_false(perf.overlay.visible, "the Settings row hides it again")
 	# Auto: a warm-up, then ten seconds under 24 fps drop one level, with a toast.
 	assert_true(perf.settings.auto and perf.settings.preset == QualitySettings.HIGH, "auto at High headless")
+	# The phone rule (G-609 gives a desktop a longer settle after the load; its own test below).
+	perf.settle_after_load = 0.0
 	for i in 100:
 		perf._watch_auto(0.05, 50.0)
 	assert_eq(perf.settings.preset, QualitySettings.HIGH, "not during the warm-up")
@@ -360,4 +362,39 @@ func test_the_map_credit_steps_aside_for_the_pause_menu() -> bool:
 	assert_true(plate.is_visible_in_tree(), "back after resuming")
 	DebugSettings.reset_shared()
 	_restore()
+	return true
+
+
+## G-609: the Windows build dropped to Low right after loading. A desktop waits AUTO_SETTLE_PC
+## more after the first load, frames over AUTO_SPIKE_MS neither advance the warm-up nor sink a
+## window; after the settle a really slow game still steps down.
+func test_a_desktop_ignores_the_load_hitches() -> bool:
+	var perf := PerfWiring.new()
+	perf.settings = QualitySettings.new()
+	perf.settings.path = PATH
+	perf.settings.auto = true
+	perf.settings.preset = QualitySettings.HIGH
+	perf.settle_after_load = PerfWiring.AUTO_SETTLE_PC
+	var main := Main.new()
+	main.state = &"play"
+	perf.main = main
+	# Loading hitches: two-second frames for a minute of wall time never count as play time.
+	for i in 30:
+		perf._watch_auto(2.0, 2000.0)
+	assert_eq(perf.settings.preset, QualitySettings.HIGH, "hitches alone never step down")
+	# Forty seconds of smooth play with a few big hitches: still High.
+	for i in 2500:
+		perf._watch_auto(0.016, 900.0 if i % 300 == 0 else 16.0)
+	assert_eq(perf.settings.preset, QualitySettings.HIGH, "the settle and the spike cap keep High (%s)" % perf.settings.preset)
+	# A game really at 20 fps after the settle steps down, within one window (the next window may
+	# drop again: that is the quick check of G-341, so stop at the first step).
+	var slow := 0.0
+	while perf.settings.preset == QualitySettings.HIGH and slow < 20.0:
+		perf._watch_auto(0.05, 50.0)
+		slow += 0.05
+	assert_eq(perf.settings.preset, QualitySettings.MEDIUM, "a slow game still drops a level")
+	assert_true(slow <= QualitySettings.AUTO_WINDOW + 0.5, "within a window of slow play (%.1f s)" % slow)
+	main.free()
+	perf.free()
+	_clean()
 	return true

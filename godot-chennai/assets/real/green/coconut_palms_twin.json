@@ -1,0 +1,233 @@
+{
+ "id": "coconut_palms_twin",
+ "kind": "tree",
+ "source_id": "COC1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 7.683,
+  "width": 12.024,
+  "height": 12.0
+ },
+ "lods": [
+  {
+   "file": "coconut_palms_twin.glb",
+   "triangles": 5999,
+   "bytes": 1410144,
+   "textures": [
+    {
+     "name": "Tree_0Mat_normal",
+     "mime": "image/jpeg",
+     "bytes": 19042,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_0Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 95421,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Tree_1Mat_normal",
+     "mime": "image/jpeg",
+     "bytes": 18267,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_1Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 102258,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Tree_2Mat_normal",
+     "mime": "image/jpeg",
+     "bytes": 13383,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_2Mat_baseColor",
+     "mime": "image/png",
+     "bytes": 902773,
+     "px": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "name": "Tree_3Mat_normal",
+     "mime": "image/jpeg",
+     "bytes": 548,
+     "px": [
+      16,
+      256
+     ]
+    },
+    {
+     "name": "Tree_3Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 2700,
+     "px": [
+      32,
+      512
+     ]
+    },
+    {
+     "name": "Tree_4Mat_normal",
+     "mime": "image/jpeg",
+     "bytes": 7594,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_4Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 63270,
+     "px": [
+      512,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "coconut_palms_twin_lod1.glb",
+   "triangles": 1200,
+   "bytes": 413540,
+   "textures": [
+    {
+     "name": "Tree_0Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 20730,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_1Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 27061,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Tree_2Mat_baseColor",
+     "mime": "image/png",
+     "bytes": 293422,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Tree_3Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1007,
+     "px": [
+      16,
+      256
+     ]
+    },
+    {
+     "name": "Tree_4Mat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 16879,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "coconut_palms_twin_lod2.glb",
+   "triangles": 4,
+   "bytes": 45124,
+   "textures": [
+    {
+     "name": "card_atlas",
+     "mime": "image/png",
+     "bytes": 43468,
+     "px": [
+      256,
+      156
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.695,
+    2.828,
+    0.043
+   ],
+   "radius": 0.919,
+   "height": 5.655
+  },
+  {
+   "shape": "cylinder",
+   "centre": [
+    -1.291,
+    4.449,
+    -0.177
+   ],
+   "radius": 1.111,
+   "height": 2.958
+  }
+ ],
+ "credit": {
+  "source_id": "COC1",
+  "name": "Coconut Palm",
+  "artist": "evolveduk",
+  "artist_url": "https://sketchfab.com/evolveduk",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3",
+  "ai_generated": false
+ },
+ "credit_line": "\"Coconut Palm\" by evolveduk (https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3), CC Attribution, modified",
+ "lod_distances_m": [
+  30,
+  120,
+  600
+ ],
+ "budget": {
+  "lod0": 6000,
+  "lod1": 1200,
+  "lod2": 150,
+  "texture_px": 1024
+ },
+ "alpha_modes": {
+  "Tree_0Mat": "OPAQUE",
+  "Tree_1Mat": "OPAQUE",
+  "Tree_2Mat": "MASK",
+  "Tree_3Mat": "OPAQUE",
+  "Tree_4Mat": "OPAQUE"
+ }
+}

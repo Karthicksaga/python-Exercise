@@ -6,7 +6,8 @@ extends RefCounted
 ## Three.js `clipCache`; retargeting runs on a worker thread (`BackgroundTask`).
 
 const PATH := "res://assets/animations/locomotion.glb"
-const NAMES: PackedStringArray = ["idle", "walk", "run"]
+## The jog is "run"; the sprint was added by G-626 (the Movement Lab).
+const NAMES: PackedStringArray = ["idle", "walk", "run", "sprint"]
 
 static var _source: RigData = null
 static var _clips: Dictionary[String, Animation] = {}
@@ -20,7 +21,8 @@ static func source() -> RigData:
 		var root := scene.instantiate() as Node3D
 		var player := root.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 		for n in NAMES:
-			_clips[n] = player.get_animation(n)
+			if player.has_animation(n):
+				_clips[n] = player.get_animation(n)
 		_source = RigData.from_joints(root.get_node("Armature") as Node3D, root)
 		root.free()
 	return _source

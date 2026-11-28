@@ -320,15 +320,15 @@ func _tap(local: Vector2) -> void:
 	_replaying = true
 	var vp := get_viewport()
 	var motion := InputEventMouseMotion.new()
-	motion.position = global
-	motion.global_position = global
+	motion.position = at
+	motion.global_position = at
 	vp.push_input(motion, true)
 	for down: bool in [true, false]:
 		var b := InputEventMouseButton.new()
 		b.button_index = MOUSE_BUTTON_LEFT
 		b.pressed = down
 		b.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		b.position = global
-		b.global_position = global
+		b.position = at
+		b.global_position = at
 		vp.push_input(b, true)
 	_replaying = false

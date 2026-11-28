@@ -27,13 +27,18 @@ const CRIMES := {
 	"pedestrianAssaulted": {"points": 0.3, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 2.0},
 	# A death: a star at once, a second soon after makes two (2.5 + 2.5 = 5).
 	"pedestrianKilled": {"points": 2.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": 2, "every": 0.0},
-	"vehicleTheft": {"points": 1.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
+	# Taking a parked vehicle (owner, 27 Nov): a star only when someone sees it (police in sight, a
+	# bystander close by); unseen it adds a little heat, so a spree still catches up.
+	"vehicleTheft": {"points": 0.4, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": 1, "every": 0.0},
 	"policeCarRammed": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 3.0},
 	"policeCarShot": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 2.0},
 	"officerAssaulted": {"points": 4.0, "points_wanted": -1.0, "min_stars": 2, "witnessed_stars": -1, "every": 1.0},
 	"officerDown": {"points": 10.0, "points_wanted": -1.0, "min_stars": 3, "witnessed_stars": -1, "every": 0.0},
 	# TD-30: a vehicle taken from traffic, its driver pulled out. Two in a row make two stars.
 	"carjacking": {"points": 3.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
+	# G-615: a bus taken from its driver with its passengers aboard: a carjacking and a little more
+	# (one is a star, a bus and a car in a row make two).
+	"busHijack": {"points": 4.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
 }
 ## Seconds unseen before the level drops one star (index = stars).
 const LOSE_AFTER: Array[float] = [0.0, 30.0, 40.0, 55.0, 70.0, 85.0]

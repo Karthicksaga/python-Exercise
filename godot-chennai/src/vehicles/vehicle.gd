@@ -112,6 +112,7 @@ func place(where: Vector3, heading: float) -> void:
 ## Nobody at the controls: the handbrake holds it.
 func park() -> void:
 	_driven = false
+	handbrake = false
 	set_ground(null)
 	contact_monitor = false
 	set_controls(0.0, 0.0, 0.4)

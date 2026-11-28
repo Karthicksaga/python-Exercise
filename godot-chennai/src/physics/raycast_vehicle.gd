@@ -60,6 +60,8 @@ const GROUND_EASE := 1.0
 const BUMP_GAIN := 500.0
 ## Rapier's gravity, m/s².
 const GRAVITY := 9.81
+## Share of the brake force the handbrake adds, all of it on the rear wheels.
+const HANDBRAKE_SHARE := 0.9
 
 ## -1 (full reverse) to 1 (full throttle).
 var throttle: float = 0.0
@@ -67,6 +69,9 @@ var throttle: float = 0.0
 var steer: float = 0.0
 ## 0 to 1.
 var brake: float = 0.0
+## The handbrake (G-575): locks the rear wheels (no engine on them, a hard brake force), and a
+## vehicle with `drift` loosens its rear tyres even without full lock.
+var handbrake: bool = false
 ## The surface the vehicle is on, as the wiring last reported it (`set_ground`), and what the
 ## wheels use now: eased towards it so a change of road is felt, not a jolt (G-450).
 var ground_target: GroundFeel = GroundFeel.new()
@@ -261,6 +266,10 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 	# Lifting off slows the vehicle gently, like engine braking.
 	var coasting := throttle == 0.0 and brake == 0.0
 	var brake_total := brake * spec.brake_force + (spec.brake_force * 0.06 if coasting else 0.0)
+	var rear_wheels := 0
+	for wheel in spec.wheels:
+		if not wheel.steers:
+			rear_wheels += 1
 
 	var countering := _update_grip(xf, v, w, speed, dt)
 	w = state.angular_velocity if spec.drift > 0.0 else _held_w
@@ -354,12 +363,15 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 		if not _contact[i]:
 			continue
 		var rolling := 0.0
-		var engine := force / driven if spec.wheels[i].driven else 0.0
+		var locked := handbrake and not spec.wheels[i].steers
+		var engine := force / driven if (spec.wheels[i].driven and not locked) else 0.0
 		var r := contact_point[i] - com
 		if engine != 0.0:
 			rolling = engine * dt
 		else:
 			var max_imp := brake_total / n
+			if locked:
+				max_imp += spec.brake_force * HANDBRAKE_SHARE / float(maxi(1, rear_wheels))
 			var vrel := (v + w.cross(r)).dot(fwds[i])
 			rolling = clampf(-vrel / _denominator(r, fwds[i]) / on_ground, -max_imp, max_imp)
 		fwd_imp[i] = rolling
@@ -432,6 +444,9 @@ func _update_grip(xf: Transform3D, v: Vector3, w: Vector3, speed: float, dt: flo
 	var countering := absf(slip) > 0.05 and signf(steer) == signf(slip)
 	var guard := 1.0 - smoothstep(SPIN_GUARD_FROM, SPIN_GUARD_TO, absf(slip))
 	var wanted := spec.drift * fast * hard * guard * (COUNTER_KEEP if countering else 1.0)
+	if handbrake:
+		# The handbrake lets the tail go whatever the lock.
+		wanted = maxf(wanted, spec.drift * fast * guard)
 	var rate := (RELEASE_RATE if wanted > _release else REGRIP_RATE) * dt
 	_release += clampf(wanted - _release, -rate, rate)
 	for i in spec.wheels.size():

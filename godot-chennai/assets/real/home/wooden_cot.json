@@ -1,0 +1,93 @@
+{
+ "id": "wooden_cot",
+ "kind": "furniture",
+ "source_id": "FUR1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 1.963,
+  "width": 1.224,
+  "height": 0.902
+ },
+ "lods": [
+  {
+   "file": "wooden_cot.glb",
+   "triangles": 2500,
+   "bytes": 205208,
+   "textures": [
+    {
+     "name": "cot_base",
+     "mime": "image/jpeg",
+     "bytes": 63815,
+     "px": [
+      512,
+      512
+     ]
+    }
+   ]
+  },
+  {
+   "file": "wooden_cot_lod1.glb",
+   "triangles": 599,
+   "bytes": 65688,
+   "textures": [
+    {
+     "name": "cot_base_lod1",
+     "mime": "image/jpeg",
+     "bytes": 17193,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.001,
+    0.45,
+    -0.001
+   ],
+   "size": [
+    1.224,
+    0.902,
+    1.963
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "FUR1",
+  "name": "Traditional Wooden Cot",
+  "artist": "Dinesh.Jallu",
+  "artist_url": "https://sketchfab.com/Dinesh.Jallu",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/traditional-wooden-cot-18079f5337bb44978ea1c5e212829eab",
+  "ai_generated": false
+ },
+ "credit_line": "\"Traditional Wooden Cot\" by Dinesh.Jallu (https://sketchfab.com/3d-models/traditional-wooden-cot-18079f5337bb44978ea1c5e212829eab), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  15,
+  60,
+  null
+ ],
+ "budget": {
+  "lod0": 2500,
+  "lod1": 600,
+  "lod2": null,
+  "texture_px": 512
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  512,
+  256
+ ],
+ "problems": []
+}

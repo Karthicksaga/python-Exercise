@@ -52,8 +52,10 @@ func test_full_map_hud_and_minimap_navigation_wiring() -> bool:
 	hud.show_street_banner("ENTERING STREET", "ANNA NAGAR 2ND AVENUE", "Anna Nagar, Chennai", 2.0)
 	assert_true(hud.street_banner.visible, "MissionHud street banner shown")
 
-	hud.set_nav_guidance(true, "IN 250 M", "TURN LEFT", "Poonamallee High Road", "Remaining: 2.1 km · EST. 4 min")
-	assert_true(hud.nav_card.visible, "MissionHud nav guidance card shown")
+	# The centre route card is gone (owner, 28 Nov 2026): the minimap's turn strip carries the route.
+	assert_true(hud.find_child("NavGuidance", true, false) == null, "no route card in the middle of the screen")
+	hud.minimap.set_turn(&"left", "250 m", "Poonamallee High Road", "2.1 km left · 4 min")
+	assert_true(hud.minimap.turn_strip.visible and hud.minimap.strip_text().ends_with("2.1 km left · 4 min"), "the turn strip carries the distance left")
 
 	var map := FullMap.new()
 	map.geo_index = geo

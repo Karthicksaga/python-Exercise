@@ -15,6 +15,11 @@ const MAX_TAKE_SPEED := 11.0
 const REACH := 2.6
 ## Spare drivable vehicles kept per kind.
 const PER_KIND := 2
+## A city or route bus can be taken over too (G-615, owner 27 Nov: "I steal the bus and drive it"),
+## but only standing or crawling (at a stop, a light, in a jam): slower than this, m/s. Ambulances never.
+const BUS_MAX_TAKE_SPEED := 3.0
+## Passengers in a taken bus who get off and run (adults; more at the rush), at most.
+const BUS_PASSENGERS_MAX := 8
 
 
 static func carjackable(kind: String, speed: float, max_speed: float = MAX_SPEED) -> bool:
@@ -44,13 +49,31 @@ static func distance_to_footprint(px: float, pz: float, v: Dictionary) -> float:
 	return RulesMath.hypot(dx, dz)
 
 
+## Whether a bus going `speed` m/s can be taken over (G-615): only standing or crawling.
+static func bus_takeable(kind: String, speed: float) -> bool:
+	return kind == "bus" and absf(speed) < BUS_MAX_TAKE_SPEED
+
+
+## Cars, autos and bikes as `carjackable`; with `buses`, a bus as `bus_takeable` too.
+static func takeable(kind: String, speed: float, max_speed: float = MAX_SPEED, buses: bool = false) -> bool:
+	return carjackable(kind, speed, max_speed) or (buses and bus_takeable(kind, speed))
+
+
+## How many passengers get off a taken bus at `hour` (the rush as `TransitLayer.full_at`), from a
+## 0..1 `roll`: 2..5 off-peak, 5..8 at the rush.
+static func bus_passengers(hour: float, roll: float) -> int:
+	var rush := (hour >= 8.0 and hour < 10.5) or (hour >= 17.5 and hour < 20.5)
+	var low := 5 if rush else 2
+	return mini(BUS_PASSENGERS_MAX, low + floori(clampf(roll, 0.0, 0.999) * 4.0))
+
+
 ## The nearest takeable vehicle ({id, kind, x, z, heading, speed, half_width, half_length})
-## within reach of (x, z), or {}.
-static func pick(x: float, z: float, vehicles: Array, reach: float = REACH, max_speed: float = MAX_SPEED) -> Dictionary:
+## within reach of (x, z), or {}. With `buses` a standing or crawling bus counts (G-615).
+static func pick(x: float, z: float, vehicles: Array, reach: float = REACH, max_speed: float = MAX_SPEED, buses: bool = false) -> Dictionary:
 	var best: Dictionary = {}
 	var best_distance := reach
 	for v: Dictionary in vehicles:
-		if not carjackable(v["kind"], v["speed"], max_speed):
+		if not takeable(v["kind"], v["speed"], max_speed, buses):
 			continue
 		var d := distance_to_footprint(x, z, v)
 		if d <= best_distance:

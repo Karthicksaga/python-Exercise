@@ -12,6 +12,7 @@ const MAX_GLB_TEXTURE: int = 1024
 ## A big texture whose file is this small is a flat palette and may stay lossless.
 const SMALL_LOSSLESS_BYTES: int = 16 * 1024
 const IMAGE_EXTENSIONS: Array[String] = ["png", "jpg", "jpeg", "webp"]
+const ExportFilters := preload("res://tests/support/export_filters.gd")
 
 
 static func _files(dir: String, out: Array[String]) -> void:
@@ -21,10 +22,17 @@ static func _files(dir: String, out: Array[String]) -> void:
 		_files(dir.path_join(d), out)
 
 
+## Every asset that some export preset carries. The budget is about what ships: review-only folders
+## (assets/real/*, assets/animals/real/*: excluded from every preset, G-602) and .gdignore'd sources
+## stay out of the guard; test_export_data and test_export_size keep the filters honest.
 func _assets() -> Array[String]:
 	var out: Array[String] = []
 	_files("res://assets", out)
-	return out
+	var shipped: Array[String] = []
+	for path in out:
+		if not ExportFilters.ships_nowhere(path.trim_prefix("res://")):
+			shipped.append(path)
+	return shipped
 
 
 func test_big_textures_are_vram_compressed() -> bool:

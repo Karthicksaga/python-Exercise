@@ -10,13 +10,27 @@ extends RefCounted
 ## two-way main roads, dashed lane lines where there is more than one lane each way, solid edge
 ## lines on primary roads. Lanes come from OSM `lanes` where mapped, else from the width.
 
-## Heights above the ground plane, far enough apart not to shimmer.
+## Heights above the ground plane, far enough apart not to shimmer. Two textures never share a
+## height: wherever they overlap on one plane the phone flickers between them
+## (`test_ground_layers.gd`).
 const Y_EARTH := 0.0
 const Y_SEA := 0.01
 const Y_PARK := 0.02
 const Y_VERGE := 0.035
+## Separately mapped footways (paving) often run along an arterial's own dust verge (laterite).
+const Y_FOOTWAY := 0.043
+## The lowest carriageway; `road_y` lifts the others above it, `ROAD_STEP` apart.
 const Y_ROAD := 0.06
+const ROAD_STEP := 0.002
+## Wheel ruts and soil lips lie above every carriageway, road marks above those, paint on top.
+const Y_LIP := 0.085
+const Y_RUT := 0.088
+const Y_DECAL := 0.092
 const Y_MARKING := 0.098
+## Speed breakers are drawn from just above the highest carriageway (their colliders are unmoved).
+const Y_BUMP := 0.083
+## A joint disc sits this far under its own ribbon.
+const DISC_DROP := 0.0003
 const DASH := 3.2
 const DASH_PITCH := 9.0
 ## No paint this close to a road's ends, where junctions usually are.
@@ -31,6 +45,10 @@ const ZEBRA_BAR := 0.5
 const ZEBRA_PITCH := 1.0
 ## Zebras painted (tests).
 var zebras := 0
+## The raised top faces drawn, as world polygons with their heights (kerb runs, footpath slabs,
+## park and sand covers): `GroundSurface` places people on them exactly (G-530).
+var tops: Array[PackedVector2Array] = []
+var top_ys: PackedFloat32Array = PackedFloat32Array()
 var bumps := 0
 ## Stop lines, decals, footpath runs (tests).
 var stop_lines := 0
@@ -101,7 +119,7 @@ func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float,
 		if d0.dot(d1) >= 0.998:
 			continue
 		var p := points[k] - origin
-		var yk := (y - 0.001) + (heights[k] if raised else 0.0)
+		var yk := (y - DISC_DROP) + (heights[k] if raised else 0.0)
 		var centre := _v(p, yk, uv_scale)
 		var rim: Array[int] = []
 		for s in sides:
@@ -329,7 +347,7 @@ func _raised(span: CityLayout.RoadSpan) -> void:
 	var road := span.road
 	var prof := DeckMeshes.profile(span)
 	if road.kind == &"footway":
-		ribbon(prof.points, road.width, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING, prof.heights)
+		ribbon(prof.points, road.width, Y_FOOTWAY, 3.0, CityAtlas.GROUND_PAVING, prof.heights)
 		return
 	if road.is_main():
 		var run := PackedVector2Array()
@@ -366,6 +384,8 @@ func kerbs(runs: Array[StreetFurniture.KerbRun], layer: int = CityAtlas.GROUND_K
 			var a1 := run.inner[i + 1] - origin
 			var b0 := run.outer[i] - origin
 			var b1 := run.outer[i + 1] - origin
+			tops.append(PackedVector2Array([run.inner[i], run.inner[i + 1], run.outer[i + 1], run.outer[i]]))
+			top_ys.append(h)
 			var u0 := run.along[i] / 2.0
 			var u1 := run.along[i + 1] / 2.0
 			var f := (a0 - b0).normalized()
@@ -414,6 +434,10 @@ func flat_runs(runs: Array[StreetFurniture.KerbRun], layer: int, y: float) -> vo
 			var a1 := run.inner[i + 1] - origin
 			var b0 := run.outer[i] - origin
 			var b1 := run.outer[i + 1] - origin
+			if y > Y_ROAD:
+				# Ruts and soil lips stand a little proud of the road; drains lie below it.
+				tops.append(PackedVector2Array([run.inner[i], run.inner[i + 1], run.outer[i + 1], run.outer[i]]))
+				top_ys.append(y)
 			var ids := [
 				mesh.vertex(Vector3(a0.x, y, a0.y), Vector3.UP, Vector2(_layer_index * LAYER_U + 0.5, 0.5)),
 				mesh.vertex(Vector3(a1.x, y, a1.y), Vector3.UP, Vector2(_layer_index * LAYER_U + 0.5, 0.5)),
@@ -432,7 +456,7 @@ func decal(d: RoadDetail.Mark) -> void:
 	var c := d.position - origin
 	var across := Vector2(-d.dir.y, d.dir.x)
 	var uv := Vector2(_layer_index * LAYER_U + 0.5, 0.5)
-	var y := Y_ROAD + 0.024
+	var y := Y_DECAL + decal_lift(d.layer)
 	if d.kind == &"patch" or d.kind == &"stripped":
 		var a := d.dir * (d.length / 2.0)
 		var s := across * (d.width / 2.0)
@@ -458,6 +482,37 @@ func decal(d: RoadDetail.Mark) -> void:
 	decals += 1
 
 
+## Height of a carriageway. Roads cross and run over each other in the data, so the height says
+## which one shows: first by class (primary and trunk over other main roads over minor ones), then
+## by surface (fresh tar over worn over concrete over mud). Equal class and surface may share a
+## height: their textures are placed by world position, so they look the same.
+static func road_y(kind: StringName, main: bool, surface: int) -> float:
+	var klass := 2 if kind == &"primary" or kind == &"trunk" else (1 if main else 0)
+	var top := 0
+	match surface:
+		CityAtlas.GROUND_CONCRETE:
+			top = 1
+		CityAtlas.GROUND_ASPHALT_WORN:
+			top = 2
+		CityAtlas.GROUND_ASPHALT:
+			top = 3
+	return Y_ROAD + (klass * 4 + top) * ROAD_STEP
+
+
+## Marks of different textures can overlap too: broad ones lie lowest.
+static func decal_lift(layer: int) -> float:
+	match layer:
+		CityAtlas.GROUND_STRIPPED:
+			return -0.0012
+		CityAtlas.GROUND_PUDDLE:
+			return 0.0006
+		CityAtlas.GROUND_DARK:
+			return 0.0012
+		CityAtlas.GROUND_BRICK:
+			return 0.0018
+	return 0.0
+
+
 ## Everything flat in one chunk (`buildGround`), roads first-come in the span order. `water` are
 ## the chunk's water polygons (`WaterMeshes.polygons`): the earth and the covers are cut round
 ## them, so the sunk water shows through.
@@ -477,6 +532,8 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 			pieces = subtract(pieces, water)
 		for piece in pieces:
 			polygon(piece, Y_PARK, layer)
+			tops.append(piece)
+			top_ys.append(Y_PARK)
 		if kerbed(area.kind):
 			edges.append_array(edge_runs(area.outline, square))
 	for span: CityLayout.RoadSpan in spans:
@@ -486,7 +543,7 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 			_raised(span)
 			continue
 		if road.kind == &"footway":
-			ribbon(pts, road.width, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING)
+			ribbon(pts, road.width, Y_FOOTWAY, 3.0, CityAtlas.GROUND_PAVING)
 			continue
 		var style := RoadStyle.of(road)
 		if plan != null:
@@ -496,8 +553,7 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 		elif road.is_main():
 			ribbon(pts, road.width + 5.0, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING)
 		var surface := RoadStyle.surface(road, plan.rural) if plan != null else CityAtlas.GROUND_ASPHALT
-		var road_bias := 0.006 if road.kind == &"primary" or road.kind == &"trunk" else (0.003 if road.is_main() else 0.0)
-		ribbon(pts, road.width, Y_ROAD + road_bias, 6.0 if surface == CityAtlas.GROUND_CONCRETE else 9.0, surface)
+		ribbon(pts, road.width, road_y(road.kind, road.is_main(), surface), 6.0 if surface == CityAtlas.GROUND_CONCRETE else 9.0, surface)
 		add_stripes(span)
 	kerbs(kerb_runs)
 	kerbs(edges, CityAtlas.GROUND_PAVING, PARK_KERB)
@@ -505,9 +561,17 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 		kerbs(plan.blocks, CityAtlas.GROUND_KERB_BW, 0.22)
 		kerbs(plan.footpaths, CityAtlas.GROUND_SLAB, FOOT_H, CityAtlas.GROUND_SLAB, SLAB_TILE)
 		flat_runs(plan.drains, CityAtlas.GROUND_DARK, Y_ROAD - 0.012)
-		var wear_layer := CityAtlas.GROUND_RUT
-		flat_runs(plan.lips, CityAtlas.GROUND_MUD, Y_ROAD + 0.012)
-		flat_runs(plan.ruts, wear_layer, Y_ROAD + 0.018)
+		flat_runs(plan.lips, CityAtlas.GROUND_MUD, Y_LIP)
+		# Tar tracks (a damaged road) and mud ruts (an unpaved one) cross at junctions.
+		var tar: Array[StreetFurniture.KerbRun] = []
+		var mud: Array[StreetFurniture.KerbRun] = []
+		for run in plan.ruts:
+			if run.paint == CityAtlas.GROUND_ASPHALT:
+				tar.append(run)
+			else:
+				mud.append(run)
+		flat_runs(mud, CityAtlas.GROUND_RUT, Y_RUT)
+		flat_runs(tar, CityAtlas.GROUND_ASPHALT, Y_RUT + 0.001)
 		for d in plan.decals:
 			decal(d)
 		for c in plan.crossings:
@@ -658,7 +722,7 @@ func bump(b: RoadBumps.Bump, h: float) -> PackedVector3Array:
 	for r in rows:
 		var u := -1.0 + 2.0 * r / (rows - 1)
 		var along := u * b.length / 2.0
-		var y := h + Y_ROAD + b.height * RoadBumps.Bump.profile(u, b.kind)
+		var y := h + Y_BUMP + b.height * RoadBumps.Bump.profile(u, b.kind)
 		var row := PackedInt32Array()
 		var prow := PackedVector3Array()
 		for k in cols + 1:
@@ -667,7 +731,7 @@ func bump(b: RoadBumps.Bump, h: float) -> PackedVector3Array:
 			var v := Vector3(q.x, y, q.y)
 			# Bands 1 m wide across the road (the kerb tile's u), and a light dip line at the crest.
 			row.append(mesh.vertex(v, Vector3.UP, Vector2((w + b.width / 2.0) / 2.0 + _layer_index * LAYER_U, 0.5)))
-			prow.append(Vector3(v.x, v.y - Y_ROAD, v.z))
+			prow.append(Vector3(v.x, v.y - Y_BUMP, v.z))
 		ids.append(row)
 		pos.append(prow)
 	var faces := PackedVector3Array()

@@ -1,7 +1,8 @@
 class_name TitleMenu
 extends CanvasLayer
 ## The title menu over the live city (TD-25; the landing-page design, decisions G-160…G-164):
-## the Tamil name in amber over a big condensed CHENNAI and a spaced OPEN WORLD, then the rows
+## the Tamil name in amber over a big condensed MADRAS with an amber 24/7 and the spaced line
+## CHENNAI, DAY AND NIGHT (the game's name, G-577), then the rows
 ## CONTINUE (only when there is a save: it shows the real stage, money and stages done), NEW GAME,
 ## SETTINGS, CONTROLS, ABOUT and QUIT (only where an app can quit), each with a one-line subtitle.
 ## A dark gradient on the left carries the text and leaves the middle of the city clear; the map
@@ -47,6 +48,8 @@ var _brand: VBoxContainer
 var _slots: Dictionary[Label, Control] = {}
 var _tamil: Label
 var _name: Label
+## The amber 24/7 beside MADRAS (a child of `_name`, so it enters with it).
+var _clock: Label
 var _sub: Label
 var _rows_box: VBoxContainer
 var _scroll: TouchScroll
@@ -64,7 +67,7 @@ var _chip: Control
 var _chip_place: Label
 var _chip_status: Label
 var _save: Dictionary = {}
-var _credit_args: Array = ["", "", null]
+var _credit_args: Array = ["", "", null, PackedStringArray()]
 var _entrance: Array[Tween] = []
 var _body: Control
 var _shade: TextureRect
@@ -114,7 +117,7 @@ func _ready() -> void:
 
 ## The language changed: the texts that are built, not bound, are built again.
 func _on_language() -> void:
-	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary)
+	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary, _credit_args[3] as PackedStringArray)
 	set_save(_save)
 	refresh_settings()
 	_fill_controls()
@@ -174,6 +177,10 @@ func _fit() -> void:
 	_tamil.add_theme_font_size_override("font_size", tamil_px)
 	_name.add_theme_font_override("font", TitleFonts.display(true, name_px * 0.005))
 	_name.add_theme_font_size_override("font_size", name_px)
+	_clock.add_theme_font_override("font", TitleFonts.display(true, name_px * 0.005))
+	_clock.add_theme_font_size_override("font_size", name_px)
+	var name_w := _name.get_theme_font("font").get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_px).x
+	_clock.position = Vector2(name_w + roundf(name_px * 0.2), 0.0)
 	_sub.add_theme_font_override("font", TitleFonts.display(false, sub_px * 0.5))
 	_sub.add_theme_font_size_override("font_size", sub_px)
 	_set_slot(_tamil, tamil_px, 1.2)
@@ -239,17 +246,22 @@ func _build_menu_page() -> void:
 	_brand.name = "Brand"
 	_brand.add_theme_constant_override("separation", 0)
 	page_box.add_child(_brand)
-	_tamil = UiTheme.label("சென்னை", 18, AMBER)
+	_tamil = UiTheme.label(Tr.raw("brand.name", "ta") + " " + Tr.raw("brand.clock", "ta"), 18, AMBER)
 	_tamil.name = "Tamil"
 	_slots[_tamil] = _slot(_tamil)
-	_name = UiTheme.label("CHENNAI", 64, PAPER)
+	_name = UiTheme.label(Tr.raw("brand.name", "en"), 64, PAPER)
 	_name.name = "Name"
 	_name.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
 	_name.add_theme_constant_override("shadow_offset_y", 2)
+	_clock = UiTheme.label(Tr.raw("brand.clock", "en"), 64, AMBER)
+	_clock.name = "Clock"
+	_clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	_clock.add_theme_constant_override("shadow_offset_y", 2)
+	_name.add_child(_clock)
 	_slots[_name] = _slot(_name)
 	_sub = UiTheme.label("", 14, AMBER)
-	Tr.bind(_sub, "title.name.open_world", null, true)
-	_sub.name = "OpenWorld"
+	Tr.bind(_sub, "brand.tagline", null, true)
+	_sub.name = "Tagline"
 	_slots[_sub] = _slot(_sub)
 	_scroll = UiTheme.touch_scroll()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -408,12 +420,21 @@ func _build_foot() -> void:
 # --- Data ------------------------------------------------------------------------------------
 
 ## The map credit: the index's attribution and its OSM data date, bottom left and on ABOUT.
-func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null) -> void:
-	_credit_args = [attribution, data_date, sounds]
+## `others`: the credit line of every other dataset in the world files (building footprints
+## added where OSM has none, G-226), shown on ABOUT.
+func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null, others: PackedStringArray = PackedStringArray()) -> void:
+	_credit_args = [attribution, data_date, sounds, others]
 	var credit := attribution if attribution != "" else "© OpenStreetMap contributors"
 	var day := data_date.substr(0, 10)
 	_credit.text = "%s %s" % [Tr.line("title.credit_prefix"), credit + (" · %s" % day if day != "" else "")]
-	var text := "%s\n%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, Tr.t("about.map_date", [day]) if day != "" else ""]), Tr.t("about.fonts")]
+	var text := "%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, " " + Tr.t("about.map_date", [day]) if day != "" else ""])]
+	var more := ""
+	for c in others:
+		if not c.contains("OpenStreetMap"):
+			more += ("; " if more != "" else "") + c
+	if more != "":
+		text += "\n" + Tr.t("about.buildings", [more])
+	text += "\n" + Tr.t("about.fonts")
 	if Tr.has_unreviewed():
 		text += "\n" + Tr.t("about.tamil_review")
 	if sounds != null:

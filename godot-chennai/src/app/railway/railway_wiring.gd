@@ -22,6 +22,7 @@ static func wire(main: Main, railway: Railway) -> void:
 	var missions := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	if missions != null:
 		missions.rail_map = railway.map_rail
+		missions.on_train = func() -> bool: return railway.state == &"ride" or railway.state == &"cab"
 		railway.money_of = func() -> int: return missions.session.runner.balance() if missions.session != null else 0
 		railway.charge = func(rupees: int) -> void:
 			if missions.session != null:
@@ -33,6 +34,7 @@ static func wire(main: Main, railway: Railway) -> void:
 	if main.life != null:
 		main.life.extra_obstacles = railway.crossing_obstacles
 		main.life.extra_people = railway.crowd_people
+		fit_sitters(railway, main.life)
 	# The graphics level (G-334): trains drawn, the overhead line, crowd figures.
 	var quality := QualitySettings.shared()
 	railway.apply_quality(quality.preset)
@@ -41,6 +43,23 @@ static func wire(main: Main, railway: Railway) -> void:
 	quality.changed.connect(railway.apply_shared_quality)
 	railway.state_changed.connect(func(_s: StringName) -> void: set_active(railway, rig, main.state == &"play"))
 	set_active(railway, rig, main.state == &"play")
+
+
+## Fits a bench seat to each person the platform crowds can show (G-564; once, while loading):
+## the eight crowd looks `StationCrowd` hands out, as `CityLife`'s cast picks them.
+static func fit_sitters(railway: Railway, life: CityLife) -> void:
+	if life.cast == null or life.pool == null:
+		return
+	var cast := life.cast
+	railway.crowd_person_of = func(look: int) -> String: return cast.crowd_person(look, false, false)
+	var ids := PackedStringArray()
+	for look in 8:
+		var id := cast.crowd_person(look, false, false)
+		if id != "" and not ids.has(id):
+			ids.append(id)
+	var t0 := Time.get_ticks_usec()
+	railway.sitters.fit_all(life.pool, ids, railway)
+	railway.sitters_usec = Time.get_ticks_usec() - t0
 
 
 ## Shows the railway HUD in play; the walking controls only while on foot.

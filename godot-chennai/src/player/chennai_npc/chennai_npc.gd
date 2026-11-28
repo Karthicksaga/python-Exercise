@@ -15,11 +15,27 @@ const JUMP_SPEED := 6.8
 const BLEND_TIME := 0.22
 
 const STATES := [&"Idle", &"Walk", &"Run", &"Jump", &"Talk", &"Wave", &"Sit", &"UsingPhone"]
+## The body walks on the flat physics ground (y = 0, G-55) while the street is drawn a little
+## above it (verges, carriageways, footpath slabs: `GroundSurface`, G-530): the visible model is
+## lifted onto the drawn surface by at most this much. Higher things (platforms, decks) have
+## colliders, so the body already stands on them.
+const MAX_LIFT := 0.3
+## No progress towards the target for this long (metres in seconds): stuck against something
+## (a pole, a wall); the NPC gives up this leg and walks the other way.
+const STUCK_SECONDS := 3.0
+const STUCK_DISTANCE := 0.25
 
 @export var model_path: String = DEFAULT_MODEL
 @export var walk_speed: float = WALK_SPEED
 @export var run_speed: float = RUN_SPEED
 @export var despawn_distance: float = 95.0
+## Scene height of the drawn ground under a scene point (`CityWorld.drawn_ground_y`); unset, the
+## model stands on the physics ground.
+var ground_height: Callable = Callable()
+## Legs given up because the NPC was stuck (tests).
+var stuck_count: int = 0
+var _progress_at: Vector3 = Vector3.ZERO
+var _progress_timer: float = 0.0
 
 var model_root: Node3D = null
 var skeleton: Skeleton3D = null
@@ -232,6 +248,38 @@ func _physics_process(delta: float) -> void:
 				walk_to(_waypoints[_waypoint_idx])
 
 	move_and_slide()
+	_watch_progress(delta)
+	_rest_on_drawn_ground()
+
+
+## Gives up a leg that makes no progress (walking into a pole or a wall for STUCK_SECONDS).
+func _watch_progress(delta: float) -> void:
+	if not _has_target:
+		_progress_timer = 0.0
+		_progress_at = global_position
+		return
+	if global_position.distance_to(_progress_at) > STUCK_DISTANCE:
+		_progress_at = global_position
+		_progress_timer = 0.0
+		return
+	_progress_timer += delta
+	if _progress_timer < STUCK_SECONDS:
+		return
+	_progress_timer = 0.0
+	stuck_count += 1
+	if _waypoints.size() > 1:
+		_waypoint_idx = (_waypoint_idx + 1) % _waypoints.size()
+		walk_to(_waypoints[_waypoint_idx], running)
+	else:
+		stop_walking()
+
+
+## Lifts the visible model from the physics ground onto the drawn street surface.
+func _rest_on_drawn_ground() -> void:
+	if model_root == null or not ground_height.is_valid():
+		return
+	var lift := float(ground_height.call(global_position)) - global_position.y
+	model_root.position.y = clampf(lift, 0.0, MAX_LIFT)
 
 
 func _on_safe_velocity(safe_vel: Vector3) -> void:

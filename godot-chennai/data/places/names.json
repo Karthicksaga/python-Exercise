@@ -1,0 +1,245 @@
+{
+ "version": 1,
+ "note": "Names on the boards of the places (G-551). Shops and stalls get a common first word and what they are: everyday names of the kind seen on any Tamil Nadu street, picked by a stable hash of the site; no chain, brand or real business is meant, and words that would read as a known chain with these endings are left out. Public places (bus stand, park, market) carry the name of the neighbourhood from the map. Tamil spellings need native review (docs/tamil-review.md).",
+ "first": [
+  [
+   "Amma",
+   "அம்மா"
+  ],
+  [
+   "Annai",
+   "அன்னை"
+  ],
+  [
+   "Sri Lakshmi",
+   "ஸ்ரீ லட்சுமி"
+  ],
+  [
+   "Kumaran",
+   "குமரன்"
+  ],
+  [
+   "Vel",
+   "வேல்"
+  ],
+  [
+   "Thangam",
+   "தங்கம்"
+  ],
+  [
+   "Selvi",
+   "செல்வி"
+  ],
+  [
+   "Ponni",
+   "பொன்னி"
+  ],
+  [
+   "Kaveri",
+   "காவேரி"
+  ],
+  [
+   "Mullai",
+   "முல்லை"
+  ],
+  [
+   "Thamarai",
+   "தாமரை"
+  ],
+  [
+   "Vaigai",
+   "வைகை"
+  ],
+  [
+   "Nila",
+   "நிலா"
+  ],
+  [
+   "Kathir",
+   "கதிர்"
+  ],
+  [
+   "Arasi",
+   "அரசி"
+  ],
+  [
+   "Malar",
+   "மலர்"
+  ],
+  [
+   "Anbu",
+   "அன்பு"
+  ],
+  [
+   "Iniya",
+   "இனியா"
+  ],
+  [
+   "Senthil",
+   "செந்தில்"
+  ],
+  [
+   "Thendral",
+   "தென்றல்"
+  ],
+  [
+   "Kani",
+   "கனி"
+  ],
+  [
+   "Mani",
+   "மணி"
+  ],
+  [
+   "Raja",
+   "ராஜா"
+  ],
+  [
+   "Rani",
+   "ராணி"
+  ],
+  [
+   "Kannan",
+   "கண்ணன்"
+  ],
+  [
+   "Meena",
+   "மீனா"
+  ],
+  [
+   "Velan",
+   "வேலன்"
+  ],
+  [
+   "Azhagu",
+   "அழகு"
+  ],
+  [
+   "Bharathi",
+   "பாரதி"
+  ],
+  [
+   "Ganesh",
+   "கணேஷ்"
+  ]
+ ],
+ "kinds": {
+  "tea": {
+   "from": "first",
+   "en": "{0} Tea Stall",
+   "ta": "{0} டீ ஸ்டால்"
+  },
+  "mess": {
+   "from": "first",
+   "en": "{0} Mess",
+   "ta": "{0} மெஸ்",
+   "alt": [
+    {
+     "en": "{0} Tiffin Centre",
+     "ta": "{0} டிபன் சென்டர்"
+    },
+    {
+     "en": "Hotel {0}",
+     "ta": "ஹோட்டல் {0}"
+    }
+   ]
+  },
+  "beach": {
+   "from": "first",
+   "en": "{0} Bajji Stall",
+   "ta": "{0} பஜ்ஜி கடை",
+   "by_index": {
+    "2": {
+     "en": "{0} Juice",
+     "ta": "{0} ஜூஸ்"
+    }
+   }
+  },
+  "market": {
+   "from": "area",
+   "en": "{0} Vegetable Market",
+   "ta": "காய்கறி மார்க்கெட்",
+   "plain": {
+    "en": "Vegetable Market",
+    "ta": "காய்கறி மார்க்கெட்"
+   }
+  },
+  "bus_stand": {
+   "from": "area",
+   "en": "{0} Bus Stand",
+   "ta": "பேருந்து நிலையம்",
+   "plain": {
+    "en": "Bus Stand",
+    "ta": "பேருந்து நிலையம்"
+   }
+  },
+  "park": {
+   "from": "area",
+   "en": "{0} Park",
+   "ta": "பூங்கா",
+   "plain": {
+    "en": "Park",
+    "ta": "பூங்கா"
+   }
+  },
+  "shrine": {
+   "from": "none",
+   "en": "Shore Shrine",
+   "ta": "கடற்கரைக் கோயில்"
+  },
+  "raatinam": {
+   "from": "first",
+   "en": "{0} Giant Wheel",
+   "ta": "{0} ராட்டினம்"
+  },
+  "carousel": {
+   "from": "first",
+   "en": "{0} Merry-Go-Round",
+   "ta": "{0} குதிரை ராட்டினம்"
+  },
+  "games": {
+   "from": "first",
+   "en": "{0} Balloon Shooting",
+   "ta": "{0} பலூன் சுடுதல்"
+  },
+  "corn": {
+   "from": "first",
+   "en": "{0} Corn & Sundal",
+   "ta": "{0} சோளம் · சுண்டல்"
+  },
+  "fish": {
+   "from": "area",
+   "en": "{0} Fish Stall",
+   "ta": "மீன் கடை",
+   "plain": {
+    "en": "Fish Stall",
+    "ta": "மீன் கடை"
+   }
+  },
+  "boats": {
+   "from": "none",
+   "en": "Fishing boats",
+   "ta": "மீன்பிடி படகுகள்"
+  }
+ },
+ "texts": {
+  "enquiry": {
+   "en": "Enquiry",
+   "ta": "விசாரணை"
+  }
+ },
+ "stall": [
+  {
+   "en": "{0} Vegetables",
+   "ta": "{0} காய்கறி"
+  },
+  {
+   "en": "{0} Fruits",
+   "ta": "{0} பழங்கள்"
+  },
+  {
+   "en": "{0} Stores",
+   "ta": "{0} ஸ்டோர்ஸ்"
+  }
+ ]
+}
