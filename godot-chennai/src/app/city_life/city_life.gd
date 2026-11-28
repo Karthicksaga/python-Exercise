@@ -262,7 +262,8 @@ func prepare(start: Vector2) -> String:
 	heads.use(area.signals)
 	_thread = Thread.new()
 	_thread.start(_run_steps, Thread.PRIORITY_LOW)
-	_spawn_chennai_npcs(area, start)
+	# Removed _spawn_chennai_npcs: the prototype ChennaiNpc stood frozen/hovering without a navmesh;
+	# streets use the animated PeoplePool cast instead.
 	_prepared = true
 	return ""
 

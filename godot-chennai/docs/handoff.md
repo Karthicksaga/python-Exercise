@@ -2053,7 +2053,11 @@ then directly here once the Gemini QA pass finished. **Nothing is committed**; t
   every 4 m, 1 m footpath, floors 7/6/3.5 m by class, never wider, tagged widths untouched); added
   footprints still 10 % or more on a road cut back to the kerb (117,261) or dropped at half or more
   (2,000); added ids renumbered; `world/FUSION.md` counts updated with a note. Result, buildings 10 % or
-  more on a road: OSM 50,550 -> 6,752, added 224,099 -> 0. Undo: `git checkout -- godot-chennai/world`.
+  more on a road: OSM 50,550 -> 6,965, added 224,099 -> 449. Then `keep_mission_road_widths.py` gave the
+  original width back to the 259 roads beside baked mission spots (the content's kerbs and waiting spots were
+  baked against the old widths; `test_content_on_map`, `test_stage_spread`); the reader fixtures were updated
+  from the Python reader (`test_fusion`, `tests/fixtures/world_v2_reference.json`). Undo: check out
+  `godot-chennai/world` from the commit before.
   Left: the 6,752 OSM buildings (e.g. a building mapped across Anna Main Road at -1587, 5320) need an
   OSM correction or a decision to hide them; the source extracts are not on this machine, so a full
   fusion rebuild would undo the fix unless `fusion_multi.py` gets the same area rule.

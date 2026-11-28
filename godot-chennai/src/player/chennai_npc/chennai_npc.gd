@@ -169,6 +169,7 @@ func _build_animation_tree() -> void:
 
 	anim_tree.tree_root = sm
 	add_child(anim_tree)
+	anim_tree.root_node = anim_tree.get_path_to(model_root)
 	anim_tree.anim_player = anim_tree.get_path_to(anim_player)
 	anim_tree.active = true
 	state_machine = anim_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
