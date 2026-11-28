@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Keep the original width of roads that carry baked mission spots (after fix_road_overlaps.py).
+"""Keep the original width of roads other baked data depends on (after fix_road_overlaps.py).
+
+Two kinds: roads that carry baked mission spots, and raised roads (flyover decks, ramps, embankments,
+underpasses: a deck entry in `infra.bin` or a layer other than 0), whose deck heights and deck kerbs were
+built at the old width (owner, 28 Nov 2026: the car got stuck at a flyover landing).
 
 The mission content (`src/missions/content/*.json`) was baked with kerbs and waiting spots placed
 against the road widths of the time; a road narrowed by `fix_road_overlaps.py` moves its kerb and
@@ -22,6 +26,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from chennai_geo import codec_v2  # noqa: E402
+from chennai_geo.infra import decode_infra  # noqa: E402
 
 MARGIN = 6.0
 CONTENT = ["content.json", "missions_v2.json", "world_missions.json", "anchors.json"]
@@ -75,6 +80,22 @@ def main() -> int:
             before[(pc.road.id, pc.piece)] = pc.road.width
     after = roads_of(a.world)
     restore_ids: set[int] = set()
+    raised = 0
+    wj = json.loads((a.world / "world.json").read_text(encoding="utf-8"))
+    for t, (path, _n, pieces) in after.items():
+        d = path.parent
+        tj = json.loads((d / "tile.json").read_text(encoding="utf-8"))
+        infra_name = tj.get("infra", "infra.bin")
+        deck_pieces: set[int] = set()
+        if (d / infra_name).exists():
+            deck_pieces = {i for i, _h in decode_infra((d / infra_name).read_bytes()).decks}
+        for i, pc in enumerate(pieces):
+            if i in deck_pieces or pc.road.layer != 0 or pc.road.bridge or pc.road.tunnel:
+                old = before.get((pc.road.id, pc.piece))
+                if old is not None and abs(old - pc.road.width) >= 0.01 and pc.road.id not in restore_ids:
+                    restore_ids.add(pc.road.id)
+                    raised += 1
+    del wj
     for _t, (_p, _n, pieces) in after.items():
         for pc in pieces:
             old = before.get((pc.road.id, pc.piece))
@@ -101,7 +122,7 @@ def main() -> int:
             if table.items != names:
                 raise SystemExit(f"tile {t}: the road name table would change")
             path.write_bytes(data)
-    print(f"{len(pts)} mission points; {len(restore_ids)} roads near them get their width back ({changed} pieces)"
+    print(f"{raised} raised roads and {len(restore_ids) - raised} roads near {len(pts)} mission points get their width back ({changed} pieces)"
           + ("" if a.write else "; dry run"))
     return 0
 

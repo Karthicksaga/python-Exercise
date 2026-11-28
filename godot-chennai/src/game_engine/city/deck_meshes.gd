@@ -259,7 +259,11 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			var top0 := y0 + (RAILING if foot else PARAPET) * (1.0 if guard else 0.0)
 			var top1 := y1 + (RAILING if foot else PARAPET) * (1.0 if guard else 0.0)
 			var outer_color := tint(FASCIA if bridge else WALL, road.id, seg_id)
-			_face(_v3(o0, bottom0), _v3(o1, bottom1), _v3(o1, top1), _v3(o0, top0), outer_color, not bridge)
+			# A ramp's retaining wall blocks only where it is a real wall (a parapet stands on it, so it is
+			# at least MIN_PARAPET high and not on another deck). Lower, it is a kerb-height strip, and at
+			# ramp feet where streets lifted a few cm to meet the ramp overlap the approach, those strips
+			# stood inside the carriageway and stopped cars dead (owner, 28 Nov 2026, Anna Arch flyover).
+			_face(_v3(o0, bottom0), _v3(o1, bottom1), _v3(o1, top1), _v3(o0, top0), outer_color, not bridge and guard)
 			if not guard:
 				# The deck edge between the carriageway and the outer face.
 				_face(_v3(o0, y0), _v3(o1, y1), _v3(e1, y1), _v3(e0, y0), tint(CONCRETE, road.id, seg_id), false)

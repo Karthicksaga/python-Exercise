@@ -2084,3 +2084,24 @@ or rerun `./run_tests.sh`. Failures that were already there before this work: `t
 (looks for the English credit text in `title_menu.gd`, which moved to the i18n CSVs). On this Windows
 machine `pyproj` is blocked by Application Control (tools/geo `test_fusion.py` cannot import) and
 the geo tests need `PYTHONUTF8=1`.
+
+**Flyover landing bug (owner, 28 Nov 2026: "under the bridge I can't see the road; at the bridge landing
+everything is stuck"). Diagnosed, not fixed; already there before the road work above.**
+- Reproduce: copy `tests/scene/test_decks_driving.gd` with `ANNA := "Anna Arch Flyover"` and
+  `NEAR := Vector2(884.0, 1107.0)`: car and bike stop after 91 of 637 m, at (918, 1111), the foot of the
+  Anna Arch flyover ramp (same result on the data before 28 Nov). With `DECK_DEBUG=1` the car climbs
+  smoothly at 19.5 m/s, centred on the path, then drops to 4 m/s in one frame at a surface height of 0.20 m.
+- Cause: a physics shape query in front of the stopped car finds only `Ground` and `Decks0`. Three
+  overlapping "raised" pieces meet there: Anna Arch Flyover 13137179420 (14 m, 0.15 -> 0.75 m), Anna Arch
+  Road 6700507130 (4.1 m, 0.15 -> 0) and 10395842000 (7.4 m, 0 -> 0.15). Each gets its own solid deck top at
+  a slightly different height over the same ground (`DeckMeshes.add_span` / `_deck_top`), so the car runs
+  into the edge of a higher sheet. The same stacking draws the patchy surface and low walls the owner saw.
+- Fix to try: in `DeckMeshes`, make a deck-top segment solid only where no other raised carriageway covers
+  it with a higher surface within about 1.5 m (the `_on_other_deck` test the parapets use), or give the ramp
+  foot one owner in `tools/geo/chennai_geo/infra.py` `solve_heights` (needs the OSM extract to rebuild
+  `infra.bin`). Keep `test_decks_driving` (Anna Flyover) and `test_infra` (Kathipara stacked decks) green.
+- Done on the way: a ramp's retaining wall is solid only where it carries a parapet
+  (`DeckMeshes`, `not bridge and guard`), so kerb-height strips at ramp feet no longer block; and the
+  1,304 raised roads (deck in `infra.bin`, a layer, bridge or tunnel) that the road-overlap fix had
+  narrowed got their width back (`keep_mission_road_widths.py`), since their decks were built at the old width.
+
