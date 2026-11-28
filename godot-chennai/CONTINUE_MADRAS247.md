@@ -1,5 +1,55 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 28 Nov 2026, 16:00: read this section first (the older sections below still hold)
+
+### Owner decisions on the six review pages
+The owner answered "All are approved". Each either/or question took its first option. The full
+list (V1–V8, S1–S5, T1–T5, G1–G4, H1–H4, P1–P3) is in
+`D:/tmp-build/fragments/coordinator/owner_decisions_2026-11-28.md`. Log them as G-645..G-649 when the
+fragments are merged. All PASS models may now enter the game.
+
+FES1 (pongal pot set) is the exception and stays out: the artist (rbkavin) has to confirm the cane
+shapes, or the owner has to say "accept the risk". It is committed under `assets/real/home/` in the
+local commits (review-only, export-excluded, not pushed): decide before pushing whether it belongs in
+the public history.
+
+### Wave 4 (workflow run wf_98966e7b-fee, finished 28 Nov; the usage limit stopped 4 agents)
+Every report is saved in `D:/tmp-build/fragments/coordinator/wave4/<track>_{report,defects,final}.md`.
+The commits 0baa85bc..cfa6bcfc (made by another session) already contain all of this work.
+
+| Track | G range | State |
+|---|---|---|
+| vehrework | G-650..G-656 | **Done** (built, checked, fixed). All 8 PASS: hand-made far versions for N1, M1, E1, H1; D1 rebuilt; I1/L1 atlases; A1 yellow plate. Fragment `fragments/vehrework/` |
+| proprework | G-657..G-663 | **Done**. RDF1 sawhorse yellow-black (PASS), FRU1 banana at 1,500 (PASS, weak), PLT1 cards (PASS), TMP1 downloaded and built (PASS, weak), HOU1 80 m switch, loco 512 px budget, animal-builder port. Fragment `fragments/proprework/` |
+| peoplesearch | G-664..G-669 | **Done**. Shortlist `suggestions/2026-11-28-godot-people-free-arm-shortlist.md` (needs a README row: `fragments/peoplesearch/readme_row.md`; it waits for the owner's picks). WRK1 downloaded and **FAILS** (Reallusion base content, copied real insignia) |
+| movement | G-625..G-631 | **Built and checked; fix round NOT run** (usage limit). Defects: `wave4/movement_defects.md`. Builder report: `wave4/movement_report.md` |
+| controls | G-605..G-614 | **Builder stopped mid-work, never checked.** Partial work is in the commits; notes in `fragments/controls/` |
+| transit | G-615..G-624 | **Builder stopped mid-work, never checked.** Notes in `fragments/transit/` |
+| works | G-635..G-644 | **Builder stopped mid-work, never checked.** Notes in `fragments/works/`. It should use the approved RDF1 barriers, including the repainted sawhorse (`fragments/proprework/S5_sawhorse_ready.txt`) |
+
+Script with the full task texts, shared RULES and the RESUME clause:
+`C:/Users/karthick/.claude/projects/d--python-Exercise/2ac61789-72a8-42b2-a05a-ac1e96169539/workflows/scripts/madras-wave4-wf_98966e7b-fee.js`.
+A run cannot be resumed from another session. To continue, copy that script, keep only the TASKS
+entries for controls, transit and works (each with its `resume` file list), and add a movement
+fix-only step that passes `wave4/movement_report.md` and `wave4/movement_defects.md` to its
+`fixPrompt`. Each track then goes build → independent check → one fix round, as before.
+
+### Next, in order
+1. **Finish wave 4**: the controls, transit and works builders plus checks and fixes, and the movement fix.
+2. **Wave 5: wire the approved models into the game.** One track per area, each with an independent check, real-game screenshots (`tests/tools/play_shot.gd`) and frame time:
+   - vehicles: `src/vehicles/vehicle_catalog.gd` and the manifests in `assets/vehicles/`. Use the 9 PASS models plus the reworked N1 (a shorter second bus), M1, E1, H1 and D1. Wheel positions follow the models; driving forces and controls stay unchanged. BUS1 is a parked bus only.
+   - street: `src/game_engine/city/city_models.gd`, `detail_meshes.gd`. Use the 28 street assets, MultiMesh, and the S4 hide distances. Drop the PWR1 lamp. RDF1 goes to works.
+   - transport: `src/game_engine/rail/train_models.gd` and `assets/aircraft/`. PAS1 coach, LOC1 as scenery (wheels don't turn), RLP1 track, PLN1, HEL1. BOT1 as a generic rowing boat.
+   - green: `src/game_engine/trees/tree_atlas.gd` and `tree_batch.gd`. Palms, peepal, banana tree, plants, parasols, breakwater rocks and bougainvillea.
+   - animals: the 22 real animals replace the placeholders in `src/app/places_layer/beach_animals.gd`. `assets/animals/real/*` is export-excluded today, so the export filter has to change.
+   - home: HOU1, FUR1, APL1, WEA1, PLY1, TEA1, SNK1, TIF1 and TMP1 in homes, stalls and temples. Not FES1.
+   - people: MAN1 locked-arms only as a far-away walker or stander (`src/player/people/people_pool.gd`). Its build is in `D:/tmp-build/people/build2/`.
+
+   Each model that ships moves out of `assets/real/` into a shipped folder and gets a licence row (the batch `licences.md` fragments). Publish one review page with the in-game shots, and mark one **recommended** option on every question.
+3. **Wave 6**: task 14 (end-to-end tests), the full `TEST_TIMEOUT=3600 ./run_tests.sh`, then merge every fragment into `assets/LICENSES.md`, `docs/handoff.md`, `docs/technical-decisions.md` and `suggestions/README.md`. Then the follow-ups listed below and the owner summary.
+
+Notes: another session is editing the city at the same time. At 16:00 it had 9 uncommitted files (`perf_wiring`, `trees`, `street_lights`, `traffic_vehicle_view`…): leave them alone. Before starting, delete stale slot locks in `D:/tmp-build` (older than 90 min). The machine is limited mainly by the single full-game slot (about 3 minutes per load), so keep scene-test runs batched.
+
 Read first: `godot-chennai/AGENTS.md`, `godot-chennai/BUILD_PROPS_PROMPT.md` (the original brief),
 `suggestions/2026-11-27-godot-madras-247-roadmap.md` (the full plan, tasks 0–14), and
 `D:/tmp-build/fragments/` (every agent's handoff, decision and licence notes, not yet merged into the docs).
