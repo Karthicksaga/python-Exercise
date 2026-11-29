@@ -1,5 +1,17 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 29 Nov 2026, 20:41: work list item 1 (bridges), in progress
+Done: reran `test_bridges_driving` alone; found FORK_ANNA_ARCH's climber/other ids were swapped by
+the BAND 0.1 tightening (fixed, commit 442aa491) -- the fork is now found in the data (was: assert
+failed before even driving). Confirmed with `bridge_drive_probe.gd --mode=fork-drive --verbose` at
+(1225,1174): both bus runs there stall around d=75-136 m touching `Decks1` (near-horizontal contact
+normals = a wall/parapet face, not a flat deck top); cars on the same lines cross fine.
+Tests: test_bridges_driving now 5/6 (up from 5/6 with a different failure before -- the fork is
+found, but the bus-up-the-ramp assertion still fails for a real reason, not a bad test id).
+Left: root-cause the bus/Decks1 contact at the Anna Arch fork (likely DeckMeshes parapet placement
+vs. the bus's wider lane offset in the overlap, G-741); then the queued probe chain --deck-ids,
+real-game check without --fixed-fps, and the Windows export to D:/Madras247_TestBuild_bridges/.
+
 ## Update 29 Nov 2026, 20:09: Step 0 repo repair done (WARP_PROMPT_V2)
 Done: killed orphaned Godot processes (pid 20304; 21008 already gone); `git reset --mixed feat/godot-chennai` then
 `git checkout -- .` restored all ~8.5k missing/modified files repo-wide (godot-chennai, chennai-open-world,
