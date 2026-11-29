@@ -22,7 +22,7 @@ func test_waits_in_game_time() -> bool:
 	await loop.call("wait_game_seconds", 0.5)
 	assert_eq(int(loop.get("physics_frames")) - frames, 40, "half a game second is 30 more steps")
 	assert_near(float(loop.get("game_seconds")) - seconds, 40.0 / 60.0, 0.000001, "game seconds")
-	assert_near((loop.get("clock") as GameClock).hour - hour, 40.0 / 60.0 / 60.0, 0.000001, "time of day moved by game time")
+	assert_near((loop.get("clock") as GameClock).hour - hour, (40.0 / 60.0) * GameClock.DEFAULT_RATE, 0.000001, "time of day moved by game time")
 	return true
 
 

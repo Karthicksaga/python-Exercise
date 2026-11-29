@@ -34,8 +34,14 @@ var driving: Driving = null
 var spots: Array[ParkingSpots.Spot] = []
 ## Spot id → its vehicle while one exists.
 var vehicles: Dictionary[StringName, Vehicle] = {}
-## Counters for tests and the HUD: spawned, freed, blocked.
-var stats: Dictionary = {"spawned": 0, "freed": 0, "blocked": 0}
+## Counters for tests and the HUD: spawned, freed, blocked, closed (kept out of road works).
+var stats: Dictionary = {"spawned": 0, "freed": 0, "blocked": 0, "closed": 0}
+## Asked whether a vehicle's footprint stands in closed ground (road works, G-637): `func(centre:
+## Vector2 world, yaw: float, half: Vector2) -> bool`. Such a spot gets no vehicle while it is
+## closed (`RoadWorksLayer.closed_footprint`; unset: none closed).
+var keep_clear: Callable = Callable()
+## A parked vehicle this near its own spot is still where it was parked (metres).
+const AT_SPOT := 2.0
 
 var _models: Array[Resource] = []
 var _resolving: Dictionary[StringName, BackgroundTask] = {}
@@ -171,6 +177,9 @@ func _collect() -> void:
 ## vehicle or the player is in the way (counted in `stats.blocked`; tried again later).
 func _ground_at(s: ParkingSpots.Spot) -> Variant:
 	var t := VehicleCatalog.variant(s.variant).type
+	if _closed(s.point, s.yaw, t.spec.half_extents):
+		stats["closed"] = int(stats["closed"]) + 1
+		return null
 	var space := world.get_world_3d().direct_space_state
 	var at := WorldOrigin.to_scene(s.point)
 	var ray := PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0), at + Vector3(0, -30, 0), PhysicsLayers.WORLD)
@@ -187,6 +196,32 @@ func _ground_at(s: ParkingSpots.Spot) -> Variant:
 		stats["blocked"] = int(stats["blocked"]) + 1
 		return null
 	return at
+
+
+func _closed(at: Vector2, yaw: float, half: Vector3) -> bool:
+	return keep_clear.is_valid() and keep_clear.call(at, yaw, Vector2(half.x, half.z)) == true
+
+
+## Frees the parked vehicles that stand in ground closed since they were parked (road works shown
+## after them): only those nobody uses and still at their own spot (one the player drove and left is
+## theirs). Their spots stay empty while closed. Returns how many went.
+func evict_closed() -> int:
+	if not keep_clear.is_valid():
+		return 0
+	var n := 0
+	for id: StringName in vehicles.keys():
+		var v: Vehicle = vehicles[id]
+		if not is_instance_valid(v) or _in_use(v):
+			continue
+		var s := spot(id)
+		if s == null or WorldOrigin.to_world(v.global_position).distance_to(s.point) > AT_SPOT:
+			continue
+		if _closed(s.point, s.yaw, v.type.spec.half_extents):
+			_free(id)
+			_retry[id] = _frame + RETRY_FRAMES
+			stats["closed"] = int(stats["closed"]) + 1
+			n += 1
+	return n
 
 
 func _in_use(v: Vehicle) -> bool:

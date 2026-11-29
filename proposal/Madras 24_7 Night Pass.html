@@ -1,0 +1,315 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Madras 24/7 Night Pass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column of four numbered findings, each ending in a decision block of options, recommended first. Night-street palette: sodium amber on asphalt. */
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d1f24; --muted:#5d6270; --line:#ddd8cc;
+  --amber:#b77400; --amber-soft:#fff1d6; --sodium:#ff9d2e; --cool:#2f6fb2; --bad:#b3261e; --good:#2c7a3f;
+  --road:#2a2d33; --sky:#10151f;
+  --f-display:"Archivo","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12141a; --panel:#1b1e26; --ink:#ebe7de; --muted:#a2a6b3; --line:#2e323d;
+  --amber:#ffb703; --amber-soft:#2d2412; --sodium:#ff9d2e; --cool:#7db4ef; --bad:#ff8a80; --good:#7fd08f;
+  --road:#2a2d33; --sky:#0a0d14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141a; --panel:#1b1e26; --ink:#ebe7de; --muted:#a2a6b3; --line:#2e323d;
+  --amber:#ffb703; --amber-soft:#2d2412; --sodium:#ff9d2e; --cool:#7db4ef; --bad:#ff8a80; --good:#7fd08f;
+  --road:#2a2d33; --sky:#0a0d14; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,2.9rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.6rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+header{display:flex;flex-direction:column;gap:14px}
+.lede{color:var(--muted);max-width:62ch}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.toc a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--panel)}
+.toc a:hover,.toc a:focus-visible{border-color:var(--amber);outline:none}
+.toc b{font-family:var(--f-display)}
+.toc span{font-size:.82rem;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;gap:14px;align-items:baseline;border-top:2px solid var(--ink);padding-top:14px}
+.sec-head .n{font-family:var(--f-mono);color:var(--amber);font-size:1rem}
+.col{display:flex;flex-direction:column;gap:12px;max-width:68ch}
+ul.facts{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
+code,.mono{font-family:var(--f-mono);font-size:.84em}
+code{background:var(--amber-soft);padding:1px 5px;border-radius:4px}
+.figure{background:var(--sky);border-radius:10px;padding:14px;overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:520px;height:auto}
+.cap{font-size:.82rem;color:var(--muted)}
+.twofig{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.twofig{grid-template-columns:1fr}}
+.twofig > div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tag{display:inline-block;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.tag.bad{color:var(--bad)} .tag.good{color:var(--good)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.decide{display:flex;flex-direction:column;gap:10px}
+.decide > .label{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.opt.rec{border:2px solid var(--amber)}
+.opt .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.opt .key{font-family:var(--f-mono);font-weight:500;color:var(--amber)}
+.opt .rbadge{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;background:var(--amber);color:#1d1f24;padding:2px 8px;border-radius:99px}
+.opt p{color:var(--muted);font-size:.92rem}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+@media (max-width:560px){.step{grid-template-columns:1fr;gap:4px}}
+.step .t{font-family:var(--f-mono);font-size:.8rem;color:var(--amber)}
+.step b{font-family:var(--f-display)}
+.reactions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.react{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);display:flex;flex-direction:column;gap:4px;min-width:0}
+.react .pct{font-family:var(--f-mono);font-size:.78rem;color:var(--amber)}
+.react p{font-size:.88rem;color:var(--muted)}
+.note{border-left:3px solid var(--amber);padding:6px 0 6px 14px;color:var(--muted);font-size:.92rem}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px}
+a{color:var(--cool)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Design proposal · godot-chennai · 28 Nov 2026 · no code changed</div>
+  <h1>Night, navigation, map and carjacking</h1>
+  <p class="lede">Four problems from the rainy-night screenshot at 8th Street. For each one: what the code does today, why it looks like that, and a redesign. Every section ends in a decision with the recommended option first, so “all approved” picks the recommended path.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#nav"><b>1 · Nav card</b><span>Centre card covers the view</span></a>
+    <a href="#night"><b>2 · Night look</b><span>Too dark to play</span></a>
+    <a href="#map"><b>3 · Buildings on roads</b><span>Data, not the renderer</span></a>
+    <a href="#jack"><b>4 · Carjacking</b><span>Pull and run is flat</span></a>
+  </nav>
+</header>
+
+<!-- ============ 1 NAV ============ -->
+<section id="nav">
+  <div class="sec-head"><span class="n">01</span><h2>The navigation card in the middle of the screen</h2></div>
+  <div class="col">
+    <p>I read “the city button” as the blue <b>IN 5.9 KM · 8th Street · HEAD</b> card at the top centre. If you meant a different element, tell me and I will redo this section. The card is <code>NavGuidance</code> in <code>src/ui/mission_hud/mission_hud.gd:372</code>, filled from <code>missions_layer.gd:1104</code>. It sits right where the player looks ahead, and it repeats a widget the game already has.</p>
+    <ul class="facts">
+      <li><b>Two navigation widgets at once.</b> The turn chip under the minimap (<span class="mono">↰ 32 m Anna Arch Road</span>) already gives the next turn. The centre card gives a different street for the same moment (8th Street).</li>
+      <li><b>The card has the wrong number.</b> “IN 5.9 KM” is the straight-line distance to the destination, written as if it were the distance to the next turn.</li>
+      <li><b>“HEAD” is a raw router code</b> (the first route step) shown to the player untranslated, and English-only.</li>
+      <li><b>ETA is invented:</b> distance ÷ 9.5 m/s, the same on foot and in a car.</li>
+    </ul>
+  </div>
+
+  <div class="twofig">
+    <div>
+      <span class="tag bad">Today</span>
+      <div class="figure">
+        <svg viewBox="0 0 915 412" role="img" aria-label="Today's HUD: centre navigation card overlaps the forward view">
+          <rect width="915" height="412" fill="#151a24"/>
+          <rect x="0" y="250" width="915" height="162" fill="#20232a"/>
+          <rect x="250" y="100" width="300" height="160" fill="#262b35"/>
+          <rect x="12" y="10" width="175" height="30" rx="8" fill="#000" opacity=".55"/>
+          <rect x="12" y="78" width="330" height="70" rx="8" fill="#000" opacity=".55"/>
+          <text x="22" y="100" fill="#ffb703" font-size="13" font-family="Inter,sans-serif">PROLOGUE 2/2</text>
+          <text x="22" y="124" fill="#fff" font-size="16" font-family="Inter,sans-serif">Get in the hatchback</text>
+          <rect x="305" y="85" width="300" height="64" rx="10" fill="#0b1220" stroke="#38bdf8" stroke-width="2" opacity=".92"/>
+          <text x="318" y="106" fill="#ffb703" font-size="14" font-family="Inter,sans-serif">IN 5.9 KM</text>
+          <text x="560" y="106" fill="#38bdf8" font-size="12" font-family="Inter,sans-serif">HEAD</text>
+          <text x="318" y="124" fill="#fff" font-size="12" font-family="Inter,sans-serif">8th Street</text>
+          <text x="318" y="141" fill="#7ee787" font-size="11" font-family="Inter,sans-serif">Remaining 5.9 km · EST 10 min</text>
+          <rect x="770" y="80" width="135" height="135" rx="16" fill="#000" opacity=".6"/>
+          <rect x="770" y="225" width="135" height="38" rx="8" fill="#000" opacity=".6" stroke="#fff" stroke-opacity=".3"/>
+          <text x="782" y="249" fill="#fff" font-size="12" font-family="Inter,sans-serif">↰ 32 m Anna Arch Rd</text>
+          <circle cx="90" cy="345" r="50" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+          <circle cx="840" cy="350" r="34" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+          <rect x="305" y="85" width="300" height="64" rx="10" fill="none" stroke="#ff6b6b" stroke-width="3" stroke-dasharray="6 5"/>
+          <text x="455" y="172" text-anchor="middle" fill="#ff8a80" font-size="13" font-family="Inter,sans-serif">covers the road ahead · duplicates the chip</text>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <span class="tag good">Proposed</span>
+      <div class="figure">
+        <svg viewBox="0 0 915 412" role="img" aria-label="Proposed HUD: one navigation chip under the minimap, centre clear">
+          <rect width="915" height="412" fill="#151a24"/>
+          <rect x="0" y="250" width="915" height="162" fill="#20232a"/>
+          <rect x="250" y="100" width="300" height="160" fill="#262b35"/>
+          <rect x="12" y="10" width="175" height="30" rx="8" fill="#000" opacity=".55"/>
+          <rect x="12" y="78" width="300" height="62" rx="8" fill="#000" opacity=".55"/>
+          <text x="22" y="100" fill="#ffb703" font-size="13" font-family="Inter,sans-serif">PROLOGUE 2/2</text>
+          <text x="22" y="124" fill="#fff" font-size="16" font-family="Inter,sans-serif">Get in the hatchback</text>
+          <rect x="770" y="80" width="135" height="135" rx="16" fill="#000" opacity=".6"/>
+          <rect x="770" y="223" width="135" height="58" rx="10" fill="#000" opacity=".72" stroke="#ffb703" stroke-width="1.5"/>
+          <text x="782" y="246" fill="#ffb703" font-size="18" font-family="Inter,sans-serif" font-weight="700">↰ 32 m</text>
+          <text x="782" y="262" fill="#fff" font-size="11" font-family="Inter,sans-serif">Anna Arch Road</text>
+          <text x="782" y="275" fill="#a2a6b3" font-size="10" font-family="Inter,sans-serif">5.9 km · 14 min</text>
+          <circle cx="90" cy="345" r="50" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+          <circle cx="840" cy="350" r="34" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+          <text x="400" y="180" text-anchor="middle" fill="#7fd08f" font-size="13" font-family="Inter,sans-serif">centre of the screen is clear</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Mock-ups at the 915×412 reference size. Positions follow the real screenshot; art is schematic.</p>
+
+  <div class="decide">
+    <div class="label">Decision 1 · where navigation lives</div>
+    <div class="opt rec"><div class="top"><span class="key">1A</span><h3>One chip under the minimap</h3><span class="rbadge">Recommended</span></div>
+      <p>Delete the centre card. Grow the existing turn chip into the only nav widget: big turn arrow and distance to the next turn, the street name, and a small third line with distance left and ETA (ETA from the vehicle's real road speed, walking speed on foot). Both strings go through <code>Tr</code> so Tamil works. On a turn closer than 60 m, the chip pulses once in amber, nothing more.</p></div>
+    <div class="opt"><div class="top"><span class="key">1B</span><h3>Move the details into the in-game phone</h3></div>
+      <p>Same chip on the HUD, plus a Maps page in the phone (<code>src/ui/phone</code>) that holds the full route list, total distance and ETA. More to build; useful if routes grow longer.</p></div>
+    <div class="opt"><div class="top"><span class="key">1C</span><h3>Keep a centre banner, only near turns</h3></div>
+      <p>A slim pill at the top centre that appears 150 m before a turn and hides after it. Closer to car sat-navs, but still covers the view at the moment you most need to see the junction.</p></div>
+  </div>
+</section>
+
+<!-- ============ 2 NIGHT ============ -->
+<section id="night">
+  <div class="sec-head"><span class="n">02</span><h2>The night is too dark to play</h2></div>
+  <div class="col">
+    <p>I traced the night through <code>lighting.gd</code>, <code>city_environment.gd</code> and <code>street_lights.gd</code>. The darkness comes from five settings that each take away a bit of light. Together they leave almost nothing.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Cause</th><th>Where</th><th>Value today</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td>Ambient light at night</td><td class="mono">lighting.gd NIGHT_KEY × AMBIENT_ENERGY</td><td class="num">0.55 × 0.55 ≈ 0.30, dark blue-grey</td><td>Walls and roads facing away from the moon are almost black</td></tr>
+      <tr><td>Street lamps do not light the city</td><td class="mono">street_lights.gd light_cull_mask</td><td class="num">~ChunkBuilder.RENDER_LAYER</td><td>The 6 real lamp lights skip every road and building mesh; they only light people and cars</td></tr>
+      <tr><td>Fake lamp pool on the ground</td><td class="mono">_radial() × GLOW_ALPHA</td><td class="num">0.38 × 0.34 ≈ 0.13 peak</td><td>Toned down twice to stop a white disc; now hardly visible</td></tr>
+      <tr><td>Rain darkens it again</td><td class="mono">overcast(), _apply_wet()</td><td class="num">sky greyed 70 %, roads −28 %</td><td>The screenshot is night and rain: the worst case</td></tr>
+      <tr><td>ACES tone mapping</td><td class="mono">TONE_MAPPER_ACES</td><td class="num">exposure 1.3</td><td>ACES pushes dark values further down; good for day, harsh at night</td></tr>
+      <tr><td>Streets with no lamp poles</td><td class="mono">RoadLamps from OSM poles</td><td class="num">only mapped poles</td><td>Where OSM maps no poles there is no light at all: the “too dark” places you walked into</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="col">
+    <h3>How other open-world games handle night</h3>
+    <p>Most of them do not show a realistic night, which would be too dark on a phone. They show a readable night: blue moonlight bright enough to see every wall, lit areas warm and clearly brighter, and the player always readable. In practice that means these techniques, all affordable on the Adreno 613:</p>
+    <ul class="facts">
+      <li><b>Bright blue ambient, warm lights.</b> The ambient light carries the moon. Readability comes from the contrast between cool fill and warm lamps, not from darkness.</li>
+      <li><b>Baked lamp light.</b> Light from fixed lamps is written into the city meshes when a chunk is built (vertex colour), so hundreds of lamps cost nothing per frame. Real lights are kept for moving things.</li>
+      <li><b>A hidden light on the player.</b> A soft, low light that follows the character, so the hero is never a silhouette.</li>
+      <li><b>Wet roads reflect.</b> At night rain should make streets brighter, with streaks of lamp light on the road, not darker.</li>
+      <li><b>A brightness setting.</b> Phone screens and rooms differ; players expect a slider.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <h3>Proposed night: “sodium monsoon”</h3>
+    <ul class="facts">
+      <li><b>Moonlight:</b> night ambient energy about 2.5 × today, tinted moon blue (#5b6f9c range), so building outlines read at 40 m. Rain greys the sky but no longer lowers the ambient.</li>
+      <li><b>Lamps:</b> sodium orange (#ffa64d) on main roads, as the art direction asks; it says sodium, the code uses cool LED. White LED stays on new arterials. Ground pool peak 0.13 → about 0.35, with a soft edge so the white disc does not come back.</li>
+      <li><b>Baked lamp light in chunks:</b> at chunk build, every vertex within 14 m of a lamp head gets a warm falloff in its vertex colour. Zero frame cost, and roads and walls finally show lamp light.</li>
+      <li><b>Fill lamps where OSM has none:</b> one generated pole about every 35 m along residential and larger roads that have no mapped poles, marked as estimated in the docs.</li>
+      <li><b>Shop light spill:</b> ground-floor shops (the signboard cells) cast a warm tube-light pool onto the footpath until 22:00. This is the most Chennai-looking night detail and is cheap: one more instance in the existing glow MultiMesh.</li>
+      <li><b>Player fill light:</b> one OmniLight3D (range 6 m, energy 0.35, no shadow) on the player at night. The pool still has room (6 of 8 per mesh used).</li>
+      <li><b>Wet road at night:</b> roughness drops with rain as today, but the road keeps its brightness and lamp pools stretch along the view direction.</li>
+      <li><b>Tone mapping:</b> try AgX at night (lifts shadows); measure the cost on the test phone and keep ACES by day if AgX changes the golden hour.</li>
+      <li><b>Settings:</b> a “Night brightness” choice of Dark, Normal and Bright, Normal by default.</li>
+    </ul>
+    <p class="note">Before and after must be measured: night-and-rain screenshots at the same three places (a lit arterial, an unlit lane, a shop street) at 915×412, plus the frame time on the densest street.</p>
+  </div>
+
+  <div class="decide">
+    <div class="label">Decision 2 · how far to go</div>
+    <div class="opt rec"><div class="top"><span class="key">2A</span><h3>Full “sodium monsoon” night</h3><span class="rbadge">Recommended</span></div>
+      <p>Everything in the list: brighter moon ambient, sodium lamps, baked lamp light, fill lamps, shop spill, player light, wet reflections, brightness setting. Built as a prototype night scene on a review page first, as for earlier visuals.</p></div>
+    <div class="opt"><div class="top"><span class="key">2B</span><h3>Number tuning only</h3></div>
+      <p>Ambient, lamp pool strength, lamp colour, rain, and the brightness setting. Quick, but the unlit lanes stay dark and lamps still don't light walls.</p></div>
+    <div class="opt"><div class="top"><span class="key">2C</span><h3>Let lamps light the city meshes</h3></div>
+      <p>Remove the cull mask so the 6 real lights hit roads and walls. Simplest change, but only 6 lamps near the camera glow, so light pops on and off as you move, and it costs fill rate on the phone.</p></div>
+  </div>
+</section>
+
+<!-- ============ 3 MAP ============ -->
+<section id="map">
+  <div class="sec-head"><span class="n">03</span><h2>Buildings standing on the road</h2></div>
+  <div class="col">
+    <p>This is mostly a <b>map-data problem</b>, and the project already knows about it. <code>docs/fusion.md</code> §8 lists it under “What is weak”:</p>
+    <ul class="facts">
+      <li><b>Added buildings are checked by their centre only.</b> Footprints from Google, Microsoft and Overture are rejected only when their centre point is on a road. A building whose centre is just off the road can still stand half on the carriageway.</li>
+      <li><b>Machine-drawn outlines are about a metre off</b> and often merge a row of houses into one long box that crosses a lane.</li>
+      <li><b>Roads without a width tag get a width estimated from their class.</b> Where the estimate is wider than the real street, the drawn road reaches into correct OSM buildings. This looks the same in play, but here the road is wrong, not the building.</li>
+      <li><b>OSM buildings are never tested against roads at all.</b> A wrongly mapped OSM building stays.</li>
+    </ul>
+    <p>Nothing points to the renderer: the chunk builder draws buildings and roads at the positions in the data.</p>
+  </div>
+  <div class="col">
+    <h3>Proposed fix: measure, then two rules</h3>
+    <ul class="facts">
+      <li><b>Road-overlap audit</b> (a tool next to <code>ground_audit.gd</code>): for every building, the share of its footprint that lies on a carriageway, split by source (OSM or added) and by road width source (tagged or estimated). It writes a list of the worst 200 with map coordinates and a screenshot of each.</li>
+      <li><b>Added buildings: an area rule instead of a centre test.</b> Reject a footprint when more than 10 % of it lies on a carriageway; trim it to the road edge when the overlap is under 10 %.</li>
+      <li><b>OSM buildings win over estimated road widths.</b> Where a road has no width tag and meets an OSM building, narrow the road at that spot to the gap between the buildings (with a 3 m minimum). Where the road has a tagged width, trim the building and log it for an OSM fix.</li>
+      <li>After the fix, the audit is run again and the numbers before and after are reported.</li>
+    </ul>
+    <p class="note">If you can tell me roughly where you saw the worst cases (an area name or the coordinates in the debug HUD), the audit screenshots will include those spots first.</p>
+  </div>
+  <div class="decide">
+    <div class="label">Decision 3</div>
+    <div class="opt rec"><div class="top"><span class="key">3A</span><h3>Audit first, then both rules</h3><span class="rbadge">Recommended</span></div>
+      <p>Measure, fix added buildings by area and narrow estimated roads at OSM buildings, then measure again.</p></div>
+    <div class="opt"><div class="top"><span class="key">3B</span><h3>Only reject overlapping added buildings</h3></div>
+      <p>Smaller change to the fusion step only. Leaves the cases where an estimated road width cuts into correct buildings.</p></div>
+  </div>
+</section>
+
+<!-- ============ 4 CARJACK ============ -->
+<section id="jack">
+  <div class="sec-head"><span class="n">04</span><h2>Carjacking that feels like a robbery</h2></div>
+  <div class="col">
+    <p>Today (<code>carjacking.gd</code>, <code>boarding.gd</code>): the player walks to the door; a 0.9 s “pull” step plays; the driver is teleported to the <b>far</b> side of the car, plays <i>idle</i>, leans back 0.4 rad for 0.6 s (a comment says the fall clips were never made) and runs off at 3.2 m/s. Every driver reacts the same way, and a bike, an auto and a bus all look like the same pull.</p>
+    <p>The redesign makes each theft a short scene of about 3 seconds with a struggle the player takes part in, a driver whose reaction varies, and a street that reacts.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step"><span class="t">0.0 s · Approach</span><div><b>HIJACK appears</b><p>Context button as today. With a car at a red light, the driver sees you coming in the mirror: a nervous driver may lock the doors (a second tap breaks the window: louder, more witnesses).</p></div></div>
+    <div class="step"><span class="t">0.0–0.5 s · Yank</span><div><b>Player opens the door</b><p>A door-grab animation with a quick camera push to over the shoulder (skipped with reduced motion). Door clack and a shout in Tamil.</p></div></div>
+    <div class="step"><span class="t">0.5–2.0 s · Struggle</span><div><b>The driver reacts (see below)</b><p>For a driver who resists: tap HIT 3 times within 1.5 s. Succeed: they are dragged out. Fail: you are shoved back and they drive off honking.</p></div></div>
+    <div class="step"><span class="t">2.0–3.0 s · Out</span><div><b>Thrown to the road on your side</b><p>The driver comes out <i>towards</i> the player (pulled, not teleported away), falls, gets up and reacts. The player climbs in while they are down.</p></div></div>
+    <div class="step"><span class="t">3 s + · Aftermath</span><div><b>The street notices</b><p>Walkers scatter; one or two stop and shout <span lang="ta">“திருடன்!”</span> (“Thief!”) and point. The wanted level rises a few seconds later, or at once if a police officer saw it. The driver may chase on foot for a few metres.</p></div></div>
+  </div>
+
+  <div class="col"><h3>Driver reactions (rolled per driver, weighted by time and place)</h3></div>
+  <div class="reactions">
+    <div class="react"><span class="pct">about 45 %</span><h3>Gives up</h3><p>Hands up, climbs out, backs away, then runs.</p></div>
+    <div class="react"><span class="pct">about 30 %</span><h3>Holds the wheel</h3><p>The tap struggle. Dragged out and falls if you win.</p></div>
+    <div class="react"><span class="pct">about 15 %</span><h3>Fights back</h3><p>Gets out and starts a fist fight, using the existing combat and its punch and hit clips. Win to take the car.</p></div>
+    <div class="react"><span class="pct">about 10 %</span><h3>Drives off</h3><p>Only at a green light or in slow traffic: floors it as you reach the door. You can hold on for 1 s (risky).</p></div>
+  </div>
+
+  <div class="col">
+    <h3>By vehicle</h3>
+    <ul class="facts">
+      <li><b>Bike or scooter:</b> no door. A shove from the side; the rider and the bike tip over, the rider rolls and gets up. You lift the bike and ride.</li>
+      <li><b>Auto:</b> open sides. The driver is pulled out by the collar; the passenger in the back (if any) jumps out the other side.</li>
+      <li><b>Bus:</b> climb the front steps; the conductor whistles, passengers scream and get off by both doors; the driver is pulled down the steps. Bigger wanted level, as today.</li>
+    </ul>
+    <h3>What it needs</h3>
+    <ul class="facts">
+      <li><b>Animations</b> (shortlist for your approval first, as with the people): door grab, pull, fall back, get up, hands up, hold the wheel, shove a rider. Mixamo has fall, get-up, hands-up and hit reactions; the car-specific ones would be hand-keyed in Blender.</li>
+      <li><b>Sound:</b> door clack, glass, Tamil shouts (male and female voices), horn.</li>
+      <li><b>Code:</b> a small state machine in <code>carjacking.gd</code> replacing the teleport; the reaction roll and struggle in <code>carjack.gd</code> (pure, unit-tested).</li>
+      <li><b>Cost:</b> one extra animated person for 3 s and a short camera move. Fine on the test phone.</li>
+    </ul>
+  </div>
+
+  <div class="decide">
+    <div class="label">Decision 4</div>
+    <div class="opt rec"><div class="top"><span class="key">4A</span><h3>Full robbery scene</h3><span class="rbadge">Recommended</span></div>
+      <p>The five beats, four reactions, per-vehicle versions and new animations. Built with the animation shortlist first, then car, then bike, auto and bus.</p></div>
+    <div class="opt"><div class="top"><span class="key">4B</span><h3>Animations only</h3></div>
+      <p>Same flow as today but with a real pull, fall and get-up, out on the player's side. Looks better, still the same every time.</p></div>
+    <div class="opt"><div class="top"><span class="key">4C</span><h3>Reactions without new animations</h3></div>
+      <p>The reaction roll and struggle on the existing clips. More variety now, the animations later.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>Sources read: <span class="mono">mission_hud.gd, missions_layer.gd, lighting.gd, city_environment.gd, street_lights.gd, road_lamps.gd, docs/fusion.md, carjack.gd, carjacking.gd, boarding.gd</span>. Values are from the code on branch feat/godot-chennai on 28 Nov 2026. Nothing was run or measured in the game for this page.</p>
+  <p>Reply with the option keys (for example “1A 2A 3A 4A”) or “all approved” for the recommended ones.</p>
+</footer>
+</div>
+
+</body></html>

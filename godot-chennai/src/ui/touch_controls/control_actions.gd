@@ -17,6 +17,12 @@ extends RefCounted
 ## | player_hit / player_fire / player_weapon | F / R / Q | B / RB / Y (G-414) |
 ## | open_map / open_phone (desktop, G-610) | M / J | |
 ## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
+## | look_back (held, driving, G-725) | V | LB, R3 |
+## | drive_doors (bus job DOORS, G-726) | G | RB |
+## | pad_map / pad_jobs / pad_phone (play, G-724) | (M / J) | D-pad up / down / right |
+## | cab_* (train cab, G-726): notch up/down, horn, handle, EMG, leave | W S H Space X E | D-pad up/down or RT/LT, Y, A, X, B |
+## | map_* (full map open, G-724): zoom in/out, pick centre, recentre | | RB / LB, X, Y |
+## | ui_accept / ui_cancel (menus, G-722) | Enter / Esc | A / B |
 ##
 ## The stick actions have dead zone 0 so a test (or a phone) can read the raw stick with
 ## `Input.get_vector`; every consumer applies its own dead zone once.
@@ -35,6 +41,15 @@ const KEYS := {
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],
 	&"camera_view": [KEY_C],
+	# G-721…G-725 (the owner's controller request): look back, bus doors and the train cab.
+	&"look_back": [KEY_V],
+	&"drive_doors": [KEY_G],
+	&"cab_notch_up": [KEY_W, KEY_UP],
+	&"cab_notch_down": [KEY_S, KEY_DOWN],
+	&"cab_horn": [KEY_H],
+	&"cab_handle": [KEY_SPACE],
+	&"cab_emergency": [KEY_X],
+	&"cab_leave": [KEY_E],
 }
 const BUTTONS := {
 	&"player_action": [JOY_BUTTON_A],
@@ -45,6 +60,32 @@ const BUTTONS := {
 	&"player_fire": [JOY_BUTTON_RIGHT_SHOULDER],
 	&"player_weapon": [JOY_BUTTON_Y],
 	&"camera_view": [JOY_BUTTON_BACK],
+	&"look_back": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
+	&"drive_doors": [JOY_BUTTON_RIGHT_SHOULDER],
+	&"pad_map": [JOY_BUTTON_DPAD_UP],
+	&"pad_jobs": [JOY_BUTTON_DPAD_DOWN],
+	&"pad_phone": [JOY_BUTTON_DPAD_RIGHT],
+	&"cab_notch_up": [JOY_BUTTON_DPAD_UP],
+	&"cab_notch_down": [JOY_BUTTON_DPAD_DOWN],
+	&"cab_horn": [JOY_BUTTON_Y],
+	&"cab_handle": [JOY_BUTTON_A],
+	&"cab_emergency": [JOY_BUTTON_X],
+	&"cab_leave": [JOY_BUTTON_B],
+	&"map_zoom_in": [JOY_BUTTON_RIGHT_SHOULDER],
+	&"map_zoom_out": [JOY_BUTTON_LEFT_SHOULDER],
+	&"map_pick": [JOY_BUTTON_X],
+	&"map_recentre": [JOY_BUTTON_Y],
+}
+## Triggers used as buttons (pressed past half way): the train cab's lever notches (G-726).
+const TRIGGERS := {
+	&"cab_notch_up": JOY_AXIS_TRIGGER_RIGHT,
+	&"cab_notch_down": JOY_AXIS_TRIGGER_LEFT,
+}
+## The menus' accept and back on the pad (G-722): Godot 4.7's defaults have only Enter/Space and
+## Escape; the D-pad and the left stick already move the focus.
+const UI_BUTTONS := {
+	&"ui_accept": [JOY_BUTTON_A],
+	&"ui_cancel": [JOY_BUTTON_B],
 }
 ## action → [axis, sign]
 const AXES := {
@@ -72,6 +113,19 @@ static func register() -> void:
 			var j := InputEventJoypadButton.new()
 			j.button_index = b
 			_add_once(action, j)
+	for action: StringName in UI_BUTTONS:
+		_ensure(action, 0.5)
+		for b: JoyButton in UI_BUTTONS[action]:
+			var u := InputEventJoypadButton.new()
+			u.button_index = b
+			_add_once(action, u)
+	for action: StringName in TRIGGERS:
+		_ensure(action, 0.5)
+		InputMap.action_set_deadzone(action, 0.5)
+		var t := InputEventJoypadMotion.new()
+		t.axis = TRIGGERS[action] as JoyAxis
+		t.axis_value = 1.0
+		_add_once(action, t)
 	for action: StringName in AXES:
 		_ensure(action, 0.0)
 		var m := InputEventJoypadMotion.new()

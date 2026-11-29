@@ -5,7 +5,8 @@ extends TestCase
 ## 3 % of their furthest reach) on the frame where the rules land the damage, the jump and the hits play their clips, sarees
 ## never sprint, and a street person's walk does not slide. G-632 (the fix round): blows and hits
 ## leave the feet where the gait puts them, standing or walking, a fall ends any clip, passengers
-## retarget nothing, and street people's fight clips load without a mesh scan mid-fight.
+## retarget nothing, and street people's fight clips load without a mesh scan mid-fight. Fix round
+## 2: getting up after a knockdown plays the CC0 get-up clip (G-628), on the player and on the street.
 
 const DT := 1.0 / 60.0
 ## Steps a minute people take (adults: walking about 100-125, jogging 150-170, sprinting 170-200;
@@ -13,6 +14,8 @@ const DT := 1.0 / 60.0
 const WALK_CADENCE := Vector2(95.0, 130.0)
 const JOG_CADENCE := Vector2(140.0, 180.0)
 const SPRINT_CADENCE := Vector2(165.0, 200.0)
+## A brisk walk's steps a minute at most (power walkers reach about 140).
+const BRISK_WALK_CADENCE := 140.0
 ## The planted foot moves back under the body at the walking speed, within this share.
 const SLIDE_SHARE := 0.15
 ## How far above its lowest an ankle still counts as planted, metres.
@@ -292,6 +295,16 @@ func test_a_street_persons_walk_does_not_slide() -> bool:
 			print("    %s at %.2f m/s (clip %.2f, pace %.2f): planted foot %.2f m/s, %.0f steps/min" % [id, speed, clip_speed, settings.pace(i), r["planted"], r["spm"]])
 			check(slide < SLIDE_SHARE, "%s at %.2f m/s: the planted foot keeps up (%.0f%% slide)" % [id, speed, slide * 100.0])
 			check(r["spm"] >= 80.0 and r["spm"] <= WALK_CADENCE.y, "%s at %.2f m/s: a walking cadence (%.0f, at most %.0f)" % [id, speed, r["spm"], WALK_CADENCE.y])
+		# Hurrying (a scared walker speeds up to FLEE_SPEED): the quickest walk before city life
+		# switches to the run (`run_from`) still plants its feet at a brisk walk's cadence.
+		var top_walk := v.run_from()
+		check(top_walk >= settings.speed(null, 0, 1.0) * settings.pace(i), "%s cruises below its run (%.2f m/s)" % [id, top_walk])
+		v.play(&"walk", top_walk)
+		var h := _measure(v, top_walk, 0.5, 3.0, func(_s: float) -> void: v.advance(DT, 3.0))
+		var h_slide := absf(float(h["planted"]) - top_walk) / top_walk
+		print("    %s hurrying at %.2f m/s: planted foot %.2f m/s, %.0f steps/min" % [id, top_walk, h["planted"], h["spm"]])
+		check(h_slide < SLIDE_SHARE, "%s hurrying: the planted foot keeps up (%.0f%% slide)" % [id, h_slide * 100.0])
+		check(h["spm"] <= BRISK_WALK_CADENCE, "%s hurrying: a brisk walk, not a scurry (%.0f steps/min)" % [id, h["spm"]])
 		v.queue_free()
 	pool.queue_free()
 	return true
@@ -528,5 +541,115 @@ func test_street_fight_clips_load_without_a_mesh_scan() -> bool:
 	check(b.actions != null, "a second view of the same person has the clips at once")
 	if b.actions != null:
 		check(a.actions != b.actions and a.actions.clips["jab"] == b.actions.clips["jab"], "shared clips, own result")
+	pool.queue_free()
+	return true
+
+
+## The rotation track of `bone` (a PoseRig bone) in `clip`, or -1.
+static func _rot_track(clip: Animation, poser: PoseRig, bone: int) -> int:
+	var name := poser.skeleton.get_bone_name(poser.index[bone])
+	for t in clip.get_track_count():
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D and clip.track_get_path(t).get_concatenated_subnames() == name:
+			return t
+	return -1
+
+
+func test_a_knocked_down_figure_gets_up_on_the_get_up_clip() -> bool:
+	if not check(figure.is_ready() and figure.has_action(&"get_up"), "the player has the get-up clip"):
+		return true
+	var ups: Array[int] = [0]
+	figure.got_up.connect(func() -> void: ups[0] += 1)
+	for i in 10:
+		_step_player(0.0)
+	# A shove from the front: falls on the back, lies, gets up.
+	figure.play_fall(figure.global_basis * Vector3(0, 0, 2.0))
+	check(figure.gets_up_on_clip(), "the get-up will play the clip")
+	for i in roundi((Knockdown.FALL_TIME + 1.0) / DT):
+		_step_player(0.0)
+	check(figure.knockdown_state() == &"down", "down (%s)" % figure.knockdown_state())
+	var r := figure.poser
+	var lying_hips := r.at(PoseRig.HIPS).y
+	figure.play_getup()
+	var clip: Animation = figure.actions.clips["get_up"]
+	var bones: Array[int] = [PoseRig.SPINE1, PoseRig.UPLEG[0], PoseRig.LEG[1], PoseRig.ARM[0]]
+	var last: Array[Vector3] = []
+	var jump := 0.0
+	var low := INF
+	var n := roundi(Knockdown.GETUP_TIME / DT)
+	var off := 0.0
+	var mid_hips := 0.0
+	for i in n + 3:
+		_step_player(0.0)
+		var k := 0
+		for b: int in [PoseRig.HEAD, PoseRig.HIPS, PoseRig.HAND[0], PoseRig.HAND[1], PoseRig.FOOT[0], PoseRig.FOOT[1]]:
+			var p := r.at(b)
+			if last.size() > k:
+				jump = maxf(jump, p.distance_to(last[k]))
+				last[k] = p
+			else:
+				last.append(p)
+			k += 1
+		if figure.knockdown_state() != &"":
+			low = minf(low, r.lowest_joint())
+		if i == n / 2 - 1:
+			# Halfway: the clip's own pose (the lying pose has blended in, the gait not yet).
+			var ct := lerpf(Knockdown.CLIP_FROM, clip.length, float(i + 1) / float(n))
+			for b in bones:
+				var want := clip.rotation_track_interpolate(_rot_track(clip, r, b), ct)
+				off = maxf(off, r.skeleton.get_bone_pose_rotation(r.index[b]).angle_to(want))
+			mid_hips = r.at(PoseRig.HIPS).y
+	print("    get-up on the clip: hips %.2f m lying, %.2f m halfway; largest joint step %.3f m, lowest joint %.3f m, off the clip halfway %.1f deg" % [lying_hips, mid_hips, jump, low, rad_to_deg(off)])
+	check(off < deg_to_rad(3.0), "halfway up, the body is in the clip's pose (%.1f deg off)" % rad_to_deg(off))
+	check(mid_hips > lying_hips + 0.15, "halfway up, the hips have risen (%.2f from %.2f m)" % [mid_hips, lying_hips])
+	check(jump < 0.15, "no snaps (%.3f m a frame)" % jump)
+	check(low > -0.005, "never through the ground (%.3f m)" % low)
+	check(figure.knockdown_state() == &"" and ups[0] == 1, "up in GETUP_TIME, once (%s, %d)" % [figure.knockdown_state(), ups[0]])
+	for i in 20:
+		_step_player(0.0)
+	check(r.at(PoseRig.HEAD).y > 1.4, "standing (head %.2f m)" % r.at(PoseRig.HEAD).y)
+	check(figure.feet_height() > -0.01 and figure.feet_height() < 0.02, "soles on the ground (%.3f m)" % figure.feet_height())
+	# Without action clips (a passenger) the key poses still get the figure up.
+	var plain := HumanFigure.new()
+	plain.wants_actions = false
+	root.add_child(plain)
+	check(await plain.load_model(PeopleManifest.DEFAULT_PLAYER, PlayerController.HEIGHT) == "", "loads")
+	plain.advance(DT, 0.0, true)
+	plain.play_fall(plain.global_basis * Vector3(0, 0, 2.0))
+	check(not plain.gets_up_on_clip(), "no clip without action clips")
+	for i in roundi((Knockdown.FALL_TIME + 0.5) / DT):
+		plain.advance(DT, 0.0, true)
+	plain.play_getup()
+	for i in roundi(Knockdown.GETUP_TIME / DT) + 3:
+		plain.advance(DT, 0.0, true)
+	check(plain.knockdown_state() == &"", "up on the key poses")
+	plain.queue_free()
+	return true
+
+
+func test_a_street_person_knocked_down_gets_up_on_the_clip() -> bool:
+	var pool := PeoplePool.new()
+	root.add_child(pool)
+	var id := "homemaker"
+	check(await pool.prepare(PackedStringArray([id])) == "", "street person loads")
+	var v := pool.make_view(id)
+	root.add_child(v)
+	v.play(&"walk", 1.2)
+	v.advance(DT, 3.0)
+	# A fall asks for the clips, so they are there by the time the person gets up.
+	v.play_fall(Vector3(0.0, 1.0, 3.0))
+	check(await wait_until(func() -> bool: return v.actions != null, 1500), "the clips load while down")
+	for i in 60:
+		v.advance(DT, 3.0)
+	check(v.knockdown_state() == &"down", "down (%s)" % v.knockdown_state())
+	v.play_getup()
+	check(v.gets_up_on_clip(), "the get-up plays the clip")
+	var low := INF
+	for i in roundi(Knockdown.GETUP_TIME / DT) + 3:
+		v.advance(DT, 3.0)
+		if v.knockdown_state() != &"":
+			low = minf(low, v.poser.lowest_joint())
+	check(v.knockdown_state() == &"", "up again (%s)" % v.knockdown_state())
+	check(v.poser.at(PoseRig.HEAD).y > 1.3, "standing (head %.2f m)" % v.poser.at(PoseRig.HEAD).y)
+	check(low > -0.005, "never through the ground (%.3f m)" % low)
 	pool.queue_free()
 	return true

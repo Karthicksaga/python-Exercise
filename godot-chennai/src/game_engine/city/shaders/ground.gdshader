@@ -15,6 +15,13 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 // Quality (G-252): false skips the ground covers' noise (eight value-noise lookups a pixel),
 // the lighter ground of the Low preset; covers keep their tint.
 uniform bool detail = true;
+// Lamp light baked into UV2 at chunk build (LampBake, G-760): x sodium, y white; added as
+// albedo x light x night. On a wet road at night the pools shine more (G-764).
+uniform vec3 lamp_sodium : source_color = vec3(1.0, 0.651, 0.302);
+uniform vec3 lamp_white : source_color = vec3(1.0, 0.9, 0.72);
+uniform float lamp_gain = 2.0;
+uniform float lamp_wet_gain = 0.8;
+global uniform float city_night;
 
 // The layer rides in u (GroundMeshes.LAYER_U): vertex colours and UV2 did not reach this shader
 // reliably under the Compatibility renderer.
@@ -96,7 +103,8 @@ void fragment() {
 		rgb *= 0.88 + 0.24 * vnoise(uv);
 	}
 	float paved = (l < 1.5 || l > 19.5) ? 1.0 : 0.0;
-	ALBEDO = rgb * (1.0 - 0.35 * wet * paved);
+	// Rain darkens paved ground by day; at night the street keeps its brightness (G-764).
+	ALBEDO = rgb * (1.0 - 0.35 * wet * paved * (1.0 - 0.8 * city_night));
 	// Water is smooth, asphalt and stone rough.
 	ROUGHNESS = (l > 3.5 && l < 4.5) ? 0.2 : mix(0.95, 0.35, wet * paved);
 	// Muddy puddles (road condition, G-315): shiny, shinier still after rain, no reflection pass.
@@ -106,4 +114,6 @@ void fragment() {
 		ALBEDO = rgb;
 	}
 	SPECULAR = 0.3;
+	vec3 lamp = UV2.x * lamp_sodium + UV2.y * lamp_white;
+	EMISSION = ALBEDO * lamp * (lamp_gain * city_night * (1.0 + lamp_wet_gain * wet * paved));
 }

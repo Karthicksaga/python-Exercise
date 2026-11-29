@@ -185,7 +185,9 @@ class PlateLayer:
 		var c := rect.get_center() + shift
 		match b.look:
 			HoldButton.Look.PEDAL:
-				PlateStyle.draw_tread(self, Vector2(c.x, c.y - rect.size.y * 0.2), rect.size.x * 0.6)
+				# The pedals have grip marks; the steering arrows (G-607) show only their arrow.
+				if b.icon_kind == &"":
+					PlateStyle.draw_tread(self, Vector2(c.x, c.y - rect.size.y * 0.2), rect.size.x * 0.6)
 		if b.icon_kind != &"":
 			if b.icon_only:
 				UiIcons.draw(self, b.icon_kind, c, m * 0.9)

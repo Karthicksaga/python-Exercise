@@ -440,6 +440,7 @@ func _process(dt: float) -> void:
 	var near := {} if held else session.offer_near(at, GameLoop.clock.hour, session.life.day())
 	hud.set_talk_prompt(Tr.line("ow.talk_to", [str(near["name"])]) if not near.is_empty() else "")
 	hud.set_stats(MissionSession.rupees(session.runner.balance()), session.runner.stages_done(), session.runner.stage_count(), session.jobs.reputation())
+	hud.set_clock(GameLoop.clock.text())
 	var side_on := side_job.is_valid() and bool(side_job.call())
 	hud.set_mission({} if side_on else session.view(st.mode, distance), bearing)
 	var place := session.place_near(at, st.mode)
@@ -981,6 +982,8 @@ func _poll_map() -> void:
 		return
 	if full_map.city == null and MapCityFeed.shared() != null:
 		full_map.set_city(MapCityFeed.shared())
+		# The city may arrive after the road sets: the map is drawn now.
+		full_map.loading = false
 	if _map_feed.result.is_empty() or not _map_feed.finished():
 		return
 	_map_feed.wait()

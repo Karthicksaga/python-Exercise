@@ -22,6 +22,8 @@ const MOVE_MIN := 1.5
 class Group:
 	extends RefCounted
 	var species: StringName = &""
+	## The approved model these instances wear (G-670); null: the kit's scripted plant.
+	var real: RealPlants.Model = null
 	var count: int = 0
 	## Chunk-local position of each instance (x, y, z).
 	var local: PackedVector3Array = PackedVector3Array()
@@ -57,17 +59,20 @@ static func build(tree_kit: TreeKit, spots: Array[TreeSpot], centre: Vector2, fo
 	batch.kit = tree_kit
 	var by: Dictionary[StringName, Group] = {}
 	for s in spots:
+		var model: RealPlants.Model = RealPlants.find(s.real) if s.real != &"" else null
+		var key := s.species if model == null else StringName("%s/%s" % [s.species, model.id])
 		var g: Group
-		if by.has(s.species):
-			g = by[s.species]
+		if by.has(key):
+			g = by[key]
 		else:
 			g = Group.new()
 			g.species = s.species
-			by[s.species] = g
+			g.real = model
+			by[key] = g
 			batch.groups.append(g)
 		g.local.append(Vector3(s.position.x - centre.x, 0.0, s.position.y - centre.y))
 		g.rank.append(s.rank)
-		_append_row(g.rows, s, centre)
+		_append_row(g.rows, s, centre, g.real)
 	for g in batch.groups:
 		g.count = g.local.size()
 		g.lod.resize(g.count)
@@ -80,14 +85,18 @@ static func build(tree_kit: TreeKit, spots: Array[TreeSpot], centre: Vector2, fo
 	return batch
 
 
-static func _append_row(rows: PackedFloat32Array, s: TreeSpot, centre: Vector2) -> void:
-	var size := s.scale
+static func _append_row(rows: PackedFloat32Array, s: TreeSpot, centre: Vector2, model: RealPlants.Model = null) -> void:
+	var size := s.scale if model == null else s.scale * model.game_scale
 	var basis := Basis(Vector3.UP, s.yaw)
-	if s.lean > 0.001 and s.lean_dir.length_squared() > 0.0:
+	# A model stands upright (its own trunks lean); the kit's plants lean as planned.
+	if model == null and s.lean > 0.001 and s.lean_dir.length_squared() > 0.0:
 		var d := Vector3(s.lean_dir.x, 0.0, s.lean_dir.y).normalized()
 		basis = Basis(Vector3.UP.cross(d).normalized(), s.lean) * basis
 	basis = basis.scaled(Vector3(size, size, size))
 	var o := Vector3(s.position.x - centre.x, 0.0, s.position.y - centre.y)
+	if model != null:
+		# The model's trunk, not its middle, stands on the planned spot (and its collider).
+		o -= basis * Vector3(model.trunk.x, 0.0, model.trunk.y)
 	rows.append_array(PackedFloat32Array([
 		basis.x.x, basis.y.x, basis.z.x, o.x,
 		basis.x.y, basis.y.y, basis.z.y, o.y,
@@ -103,20 +112,25 @@ static func _make_nodes(batch: TreeBatch, g: Group) -> void:
 		hi = hi.max(p)
 	var reach := TreeSpecies.number(g.species, "width") * 0.9 + 2.0
 	var tall := TreeSpecies.number(g.species, "height") * 1.8 + 2.0
+	if g.real != null:
+		reach = maxf(g.real.size.x, g.real.size.z) * g.real.game_scale * 1.6 + 2.0
+		tall = g.real.size.y * g.real.game_scale * 1.8 + 2.0
 	var box := AABB(Vector3(lo.x - reach, -1.0, lo.z - reach), Vector3(hi.x - lo.x + reach * 2.0, tall, hi.z - lo.z + reach * 2.0))
 	for lod in TreeSpecies.LODS:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = batch.kit.mesh_of(g.species, lod)
+		mm.mesh = batch.kit.mesh_of(g.species, lod) if g.real == null else g.real.meshes[lod]
 		mm.instance_count = g.count
 		mm.visible_instance_count = 0
 		mm.custom_aabb = box
 		var node := MultiMeshInstance3D.new()
-		node.name = "%s_%d" % [g.species, lod]
+		node.name = "%s_%d" % [g.species if g.real == null else g.real.id, lod]
 		node.multimesh = mm
 		node.layers = ChunkBuilder.RENDER_LAYER
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Dynamic LOD buffer re-sorts in _process: physics interpolation would lerp across swapped tree slots.
+		node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		node.visible = false
 		batch.add_child(node)
 		g.nodes.append(node)
@@ -185,6 +199,12 @@ func _refresh_group(g: Group, cam: Vector3, forced: bool) -> int:
 	var far := TreeQuality.far_of(g.species)
 	var keep := TreeQuality.kept(g.species)
 	var changed := forced or not g.built
+	if g.real != null:
+		# The manifest's switch distances, drawn in by the preset's share (never pushed out).
+		var near := minf(1.0, TreeQuality.lod0 / 45.0)
+		t0 = g.real.distances[0] * near
+		t1 = g.real.distances[1] * near
+		far = minf(far, g.real.distances[2])
 	for i in g.count:
 		var cur := g.lod[i]
 		var want: int
@@ -265,7 +285,7 @@ func max_draws_per_species() -> int:
 func triangles_now() -> int:
 	var n := 0
 	for g in groups:
-		var tris: PackedInt32Array = kit.triangles[g.species]
+		var tris := triangles_of(g)
 		for lod in TreeSpecies.LODS:
 			n += g.shown[lod] * tris[lod]
 	return n
@@ -278,11 +298,37 @@ func instance_count() -> int:
 	return n
 
 
+## Triangles per LOD of what a group draws.
+func triangles_of(g: Group) -> PackedInt32Array:
+	if g.real != null:
+		return g.real.triangles
+	return kit.triangles[g.species]
+
+
+## Instances wearing an approved model, by model id.
+func model_counts() -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	for g in groups:
+		if g.real != null:
+			out[g.real.id] = int(out.get(g.real.id, 0)) + g.count
+	return out
+
+
+## Mesh surfaces drawn now (a model with several materials costs a call for each).
+func surface_draws() -> int:
+	var n := 0
+	for g in groups:
+		for lod in TreeSpecies.LODS:
+			if g.shown[lod] > 0:
+				n += g.nodes[lod].multimesh.mesh.get_surface_count()
+	return n
+
+
 ## Species present, with counts.
 func species_counts() -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	for g in groups:
-		out[g.species] = g.count
+		out[g.species] = int(out.get(g.species, 0)) + g.count
 	return out
 
 

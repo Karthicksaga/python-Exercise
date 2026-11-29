@@ -1,0 +1,43 @@
+[
+ {"name": "marina_beach_golden", "focus": [7540.0, 3820.0], "secs": 7, "warm": 4, "hour": 17.6, "hour_end": 18.0, "fov": 45, "fog_far": 1400,
+  "cam": {"type": "orbit", "centre": [7540.0, 3820.0], "look_h": 8.0, "radius": 80.0, "radius_end": 55.0, "height": 22.0, "height_end": 14.0, "yaw0": 100.0, "yaw1": 200.0}},
+
+ {"name": "marina_beach_life", "focus": [7751.0, 3634.0], "secs": 6, "warm": 4, "hour": 16.5, "fov": 55,
+  "cam": {"type": "path", "keys": [
+    {"t": 0.0, "pos": [7761.0, 2.2, 3654.0], "look": [7751.0, 1.0, 3630.0]},
+    {"t": 1.0, "pos": [7741.0, 2.6, 3610.0], "look": [7755.0, 1.2, 3640.0]}
+  ]}},
+
+ {"name": "t_nagar_dense_street", "focus": [2543.0, 5160.0], "secs": 7, "warm": 4, "hour": 12.3, "fov": 60, "fog_far": 700,
+  "cam": {"type": "path", "keys": [
+    {"t": 0.0, "pos": [2533.0, 2.4, 5180.0], "look": [2545.0, 2.0, 5150.0]},
+    {"t": 1.0, "pos": [2553.0, 2.4, 5140.0], "look": [2543.0, 2.0, 5170.0]}
+  ]}},
+
+ {"name": "central_street_traffic", "focus": [7113.0, 254.0], "secs": 7, "warm": 5, "hour": 9.2, "fov": 50,
+  "cam": {"type": "orbit", "centre": [7113.0, 254.0], "radius": 55.0, "radius_end": 40.0, "height": 14.0, "height_end": 10.0, "yaw0": 10.0, "yaw1": 110.0}},
+
+ {"name": "city_flyover_haze", "focus": [7113.0, 254.0], "secs": 8, "warm": 3, "hour": 17.0, "fov": 42, "fog_far": 1600, "exposure": 1.05,
+  "cam": {"type": "orbit", "centre": [7113.0, 254.0], "radius": 220.0, "radius_end": 260.0, "height": 140.0, "height_end": 170.0, "yaw0": 0.0, "yaw1": 170.0}},
+
+ {"name": "emu_train_track", "focus": [5541.0, 806.0], "secs": 8, "warm": 4, "hour": 8.5, "fov": 48,
+  "cam": {"type": "track", "back": 10.0, "up": 3.2, "side": 1.0, "ahead": 7.0, "prefer": "train", "train_lead": 10.0}},
+
+ {"name": "metro_blue_viaduct", "focus": [-3641.0, 10822.0], "secs": 7, "warm": 4, "hour": 19.0, "fov": 46,
+  "cam": {"type": "track", "back": 12.0, "up": 4.5, "side": 2.0, "ahead": 8.0, "prefer": "train"}},
+
+ {"name": "metro_green_anna_nagar", "focus": [-157.0, -5.0], "secs": 7, "warm": 4, "hour": 13.0, "fov": 46,
+  "cam": {"type": "track", "back": 11.0, "up": 4.0, "side": 1.5, "ahead": 7.0, "prefer": "train"}},
+
+ {"name": "day_night_timelapse", "focus": [2543.0, 5160.0], "secs": 10, "warm": 3, "hour": 6.0, "hour_end": 20.5, "fov": 50,
+  "cam": {"type": "orbit", "centre": [2543.0, 5160.0], "radius": 70.0, "height": 20.0, "yaw0": 30.0, "yaw1": 90.0}},
+
+ {"name": "monsoon_rain_street", "focus": [6391.0, 9477.0], "secs": 7, "warm": 4, "hour": 16.0, "rain": true, "fov": 55, "fog_far": 300, "exposure": 0.85,
+  "cam": {"type": "path", "keys": [
+    {"t": 0.0, "pos": [6381.0, 2.2, 9497.0], "look": [6395.0, 1.6, 9470.0]},
+    {"t": 1.0, "pos": [6401.0, 2.4, 9460.0], "look": [6385.0, 1.6, 9490.0]}
+  ]}},
+
+ {"name": "besant_nagar_coastal_homes_street", "focus": [6392.0, 9480.0], "secs": 6, "warm": 4, "hour": 17.3, "fov": 48,
+  "cam": {"type": "orbit", "centre": [6392.0, 9480.0], "radius": 45.0, "radius_end": 30.0, "height": 10.0, "height_end": 7.0, "yaw0": 200.0, "yaw1": 260.0}}
+]

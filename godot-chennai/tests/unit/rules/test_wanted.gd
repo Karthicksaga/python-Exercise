@@ -149,20 +149,39 @@ func test_ramming_or_shooting_a_police_car_give_a_star() -> bool:
 	return true
 
 
-## Owner's rule, 27 Nov 2026: taking a parked vehicle gives a star only when someone sees it (it
-## was an instant star for every theft, which felt wrong in play).
-func test_a_theft_gives_a_star_only_when_witnessed() -> bool:
+## Owner's rule, 28 Nov 2026 (G-720; replaces the 27 Nov "a star when witnessed" on purpose: the owner
+## did not want stars for stealing at all): taking a parked or empty vehicle is never a star while not
+## wanted, seen or not, and adds no heat, so a spree does not add up either. Once wanted it still adds heat.
+func test_a_parked_theft_is_never_a_star_while_not_wanted() -> bool:
 	var unseen := Wanted.new()
 	unseen.report("vehicleTheft", Wanted.witnessed("vehicleTheft", false))
 	eq(unseen.stars, 0, "nobody saw it: no star")
-	gt(unseen.points, 0.0, "but a little heat")
 	var seen := Wanted.new()
 	seen.report("vehicleTheft", Wanted.witnessed("vehicleTheft", true))
-	eq(seen.stars, 1, "seen: one star")
+	eq(seen.stars, 0, "seen: still no star")
 	var spree := Wanted.new()
-	for i in 3:
+	for i in 5:
 		spree.report("vehicleTheft")
-	eq(spree.stars, 1, "three unseen thefts in a row add up to a star")
+	eq(spree.stars, 0, "five in a row: no star")
+	var wanted := Wanted.new()
+	wanted.set_level(1)
+	var before := wanted.points
+	wanted.report("vehicleTheft")
+	gt(wanted.points, before, "once wanted it adds heat as before")
+	return true
+
+
+## G-720: the theft table. Not wanted: a carjacking is counted at once only when a police unit sees
+## it, later when a witness saw it (a bus's passengers count), else never; a parked theft never.
+func test_theft_outcome_follows_the_table() -> bool:
+	eq(Wanted.theft_outcome("carjacking", 0, true, false, 0), &"now", "police see it")
+	eq(Wanted.theft_outcome("carjacking", 0, false, true, 0), &"later", "a bystander saw it")
+	eq(Wanted.theft_outcome("carjacking", 0, false, false, 4), &"none", "a car's passengers are not counted")
+	eq(Wanted.theft_outcome("busHijack", 0, false, false, 4), &"later", "a bus's passengers are witnesses")
+	eq(Wanted.theft_outcome("busHijack", 0, false, false, 0), &"none", "nobody")
+	eq(Wanted.theft_outcome("vehicleTheft", 0, true, true, 0), &"none", "a parked car, seen")
+	eq(Wanted.theft_outcome("carjacking", 1, false, false, 0), &"now", "already wanted")
+	gt(Wanted.WITNESS_ESCAPE, 100.0, "getting away needs real distance")
 	return true
 
 

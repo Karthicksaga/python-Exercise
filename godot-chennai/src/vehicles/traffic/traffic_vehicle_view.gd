@@ -28,9 +28,14 @@ var driver_seat: Vector3 = Vector3.ZERO
 var open_seat: bool = false
 ## The AI agent this view draws (-1 while not in use).
 var agent_id: int = -1
+## Its speed along its heading at the last pose, m/s (a hit shares momentum with it, G-750).
+var moving: float = 0.0
 var _hub_y: PackedFloat32Array = PackedFloat32Array()
 var _spin: float = 0.0
-var _shape: CollisionShape3D
+var _shapes: Array[CollisionShape3D] = []
+## False while something else owns the space (a knocked-over two-wheeler shoved out of the way,
+## G-750): the boxes stay off until `set_solid(true)` finds the place clear.
+var _solid_wanted: bool = true
 var _shown: bool = true
 ## The physics frame of the last jump: the box stays off until a step after it.
 var _jump_frame: int = -1
@@ -39,6 +44,16 @@ var _jump_frame: int = -1
 var keeps_doors: bool = false
 var route_sign: RouteSign = null
 var _doors_open: float = 0.0
+## Self-driven light-bar flashing for ambient traffic (detail-audit item 4): on by default while
+## shown, so a background police car or ambulance's light bar is never left permanently dark.
+## `PoliceWiring` sets this false on the views of its own fleet, which it drives itself frame by
+## frame (chase, parked, and off once a car is abandoned, item 2).
+var auto_flash_beacons: bool = true
+var _beacon_clock: float = 0.0
+## Nose-up angle along the road (G-740), eased from the climb since the last pose, and that pose.
+var _pitch: float = 0.0
+var _last_road: Vector3 = Vector3.ZERO
+var _has_road: bool = false
 
 
 ## A view of `variant_id` in a paint picked by `variation` (0..1) from the model's paints;
@@ -52,7 +67,13 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 	own.id = base.id
 	own.type = base.type
 	own.label = base.label
-	own.siren = false
+	# Kept from the variant (not zeroed, detail-audit item 4): `VehicleModel._build_extras` builds
+	# the code light bar for `light_bar` *or* for a siren vehicle whose model has no beacon
+	# materials of its own (the ambulance has no `light_bar` flag, only `siren`). Zeroing it here
+	# left ambient ambulances with no light bar to flash at all. `TrafficVehicleView` has no siren
+	# *audio* or player control to turn on by mistake (that is `Vehicle`'s alone), so keeping the
+	# flag only feeds this one decision.
+	own.siren = base.siren
 	own.light_bar = base.light_bar
 	own.roof_sign = base.roof_sign
 	own.paint = base.paint
@@ -75,12 +96,17 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 	v.collision_layer = PhysicsLayers.VEHICLES
 	v.collision_mask = 0
 	var spec := base.type.spec
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = spec.half_extents * 2.0
-	cs.shape = box
-	v.add_child(cs)
-	v._shape = cs
+	# The same chassis boxes as the drivable vehicle of this kind (G-750): one box of the main
+	# half-size at the centre left a bus's rear 0.48 m and its top 0.6 m hollow, so a car rear-ending
+	# it drove its nose (and the bonnet camera) into the bus before touching anything.
+	for b in spec.solid_boxes():
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = (b["half"] as Vector3) * 2.0
+		cs.shape = box
+		cs.position = b["centre"]
+		v.add_child(cs)
+		v._shapes.append(cs)
 	v.set_physics_process(false)
 	v.model = VehicleModel.build(base.type, own)
 	v.add_child(v.model)
@@ -93,6 +119,7 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 		v._hub_y.append(w.at.y - (RaycastVehicle.SUSPENSION_REST - sag))
 	for i in v._hub_y.size():
 		v.model.set_wheel(i, v._hub_y[i], 0.0, 0.0)
+	v.set_process(v.model.has_light_bar())
 	return v
 
 
@@ -215,22 +242,87 @@ func ride_height() -> float:
 func set_shown(on: bool) -> void:
 	visible = on
 	_shown = on
-	_shape.disabled = true
+	_set_boxes(false)
 	if on:
+		# Shown anew (a respawn, a view handed back): solid again whatever happened to it before.
+		_solid_wanted = true
 		_mark_jump()
+	set_process(on and model.has_light_bar())
+
+
+## Ambient traffic's own light bar (detail-audit item 4): a background police car or ambulance
+## flashes continuously (no "responding" vs. "patrol" flag exists to gate it on, so this is the
+## simple, always-visible choice). `auto_flash_beacons` is checked here too, not only through
+## `set_process`, so the guard holds even if something calls this directly (tests; `PoliceWiring`
+## keeps its own views at `auto_flash_beacons = false` and drives them itself, item 2's fix).
+func _process(delta: float) -> void:
+	if not auto_flash_beacons:
+		return
+	# Red and blue take turns, about three flashes a second (as the player's own siren).
+	_beacon_clock += delta
+	model.flash_beacons(int(floor(_beacon_clock * 6.0)) % 2)
 
 
 func is_solid() -> bool:
-	return not _shape.disabled
+	return not _shapes.is_empty() and not _shapes[0].disabled
+
+
+## Felt by other bodies or not (G-750). Off at once; back on from the next physics step, and only
+## once no vehicle or person overlaps the boxes (turning a box on inside a car would fling it).
+func set_solid(on: bool) -> void:
+	_solid_wanted = on
+	if on:
+		_mark_jump()
+	else:
+		_waits_clear = true
+		_set_boxes(false)
+
+
+func _set_boxes(on: bool) -> void:
+	for cs in _shapes:
+		cs.disabled = not on
+
+
+## True when a vehicle, the player or a person overlaps one of the boxes now.
+func _overlapped() -> bool:
+	if not is_inside_tree():
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = PhysicsLayers.VEHICLES | PhysicsLayers.PLAYER | PhysicsLayers.PEOPLE
+	q.exclude = [get_rid()]
+	for cs in _shapes:
+		q.shape = cs.shape
+		q.transform = global_transform * cs.transform
+		if not space.intersect_shape(q, 1).is_empty():
+			return true
+	return false
 
 
 ## Put the view at a road point (scene position of the road surface) facing `heading`.
 func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, camera_distance: float) -> void:
+	moving = speed
 	var to := road_point + Vector3(0, ride_height(), 0)
-	if not _shape.disabled and global_position.distance_to(to) > JUMP + absf(speed) * dt:
-		_shape.disabled = true
+	var jumped := global_position.distance_to(to) > JUMP + absf(speed) * dt
+	if is_solid() and jumped:
+		_set_boxes(false)
 		_mark_jump()
-	global_transform = Transform3D(Basis(Vector3.UP, heading), to)
+	# Pitched along a ramp like the driven vehicles (G-740): a level bus dug its nose into the
+	# ramp and floated its tail.
+	if jumped or not _has_road:
+		_pitch = 0.0
+	else:
+		var run := Vector2(road_point.x - _last_road.x, road_point.z - _last_road.z).length()
+		if run > 0.05:
+			var want := clampf(atan2(road_point.y - _last_road.y, run), -RaycastVehicle.MAX_PITCH, RaycastVehicle.MAX_PITCH)
+			if absf(want) < RaycastVehicle.PITCH_DEADBAND:
+				want = 0.0
+			_pitch = move_toward(_pitch, want, RaycastVehicle.PITCH_RATE * maxf(dt, 1.0 / 60.0))
+	_last_road = road_point
+	_has_road = true
+	global_transform = Transform3D(Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _pitch), to)
+	if jumped:
+		reset_physics_interpolation()
 	if camera_distance < WHEELS_NEAR and speed > 0.05:
 		var spec := variant.type.spec
 		_spin = fposmod(_spin + speed * dt / maxf(0.2, spec.wheels[0].radius), TAU)
@@ -259,17 +351,7 @@ func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> 
 			route_sign.visible = false
 		return
 	if route_sign == null:
-		# The body's real size from the manifest (the chassis box is smaller than the body).
-		var half := variant.type.spec.half_extents
-		var top := half.y
-		var m := VehicleCatalog.manifest_for(variant.type)
-		if m != null:
-			var size: Dictionary = m.data.get("body_size_m", m.data.get("size_m", {}))
-			if not size.is_empty():
-				# Width from the chassis box (the manifest's width counts the mirrors).
-				half = Vector3(half.x + 0.05, half.y, float(size.get("length", half.z * 2.0)) / 2.0)
-				top = model.position.y + float(size.get("height", half.y * 2.0))
-		route_sign = RouteSign.make(Vector3(half.x, top, half.z), font)
+		route_sign = RouteSign.for_vehicle(variant, model, font)
 		add_child(route_sign)
 	route_sign.show_route(ref, english, tamil)
 	route_sign.visible = true
@@ -289,6 +371,24 @@ func _mark_jump() -> void:
 func _physics_process(_delta: float) -> void:
 	if Engine.get_physics_frames() <= _jump_frame:
 		return
+	if not _shown or not _solid_wanted:
+		set_physics_process(false)
+		return
+	if not _solid_wanted_clear():
+		return
 	set_physics_process(false)
-	if _shown:
-		_shape.disabled = false
+	_set_boxes(true)
+
+
+## Ready to be solid again: after a jump at once (G-360 behaviour); after `set_solid(false)` only
+## once nothing overlaps the boxes.
+var _waits_clear: bool = false
+
+
+func _solid_wanted_clear() -> bool:
+	if not _waits_clear:
+		return true
+	if _overlapped():
+		return false
+	_waits_clear = false
+	return true

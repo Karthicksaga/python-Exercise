@@ -607,6 +607,10 @@ set.look_speed,பார்வை வேகம்: {0}x,needs native review
 set.minimap,சிறு வரைபடம்: {0},needs native review
 set.minimap.north,வடக்கு மேலே,needs native review
 set.minimap.turns,உங்களுடன் திரும்பும்,needs native review
+set.night,இரவு ஒளிர்வு: {0},needs native review
+set.night.bright,பிரகாசம்,needs native review
+set.night.dark,இருள்,needs native review
+set.night.normal,இயல்பு,needs native review
 set.off,ஆஃப்,needs native review
 set.on,ஆன்,needs native review
 set.perf_overlay,செயல்திறன் திரை: {0},needs native review
@@ -1107,11 +1111,12 @@ bjob.note.fast_zone,அமைதி மண்டலத்தில் {0} கி
 bjob.note.hit_person,ஒருவர் மீது மோதல்,needs native review
 bjob.note.hit_vehicle,விபத்து,needs native review
 bjob.note.late,{0} வி தாமதம்,needs native review
-bjob.note.left_behind,"கதவு முன்பே மூடியது, {0} பேர் நிறுத்தத்தில்",needs native review
+bjob.note.left_behind,கதவு முன்பே மூடியது: {0} பேர் ஏறவோ இறங்கவோ முடியவில்லை,needs native review
 bjob.note.moving_open,கதவு திறந்தபடி புறப்பட்டது,needs native review
 bjob.note.on_time,சரியான நேரம்,needs native review
 bjob.note.points,{0}{1} {2},needs native review
 bjob.note.skipped,{0} தவறவிடப்பட்டது,needs native review
+bjob.note.too_soon,கதவு {0} வி முன்பே மூடியது,needs native review
 bjob.note.wrong_side,கம்பம் தவறான பக்கம்,needs native review
 tjob.act.bus,பேருந்து வேலை,needs native review
 tjob.act.train,ரயில் வேலை,needs native review
@@ -1155,3 +1160,20 @@ works.sign.ahead,முன்னால் சாலைப் பணி,needs nat
 works.sign.sorry,பணி நடைபெறுகிறது - சிரமத்திற்கு வருந்துகிறோம்,needs native review
 works.sign.footpath,நடைபாதை மூடப்பட்டுள்ளது - மறுபக்கம் செல்லவும்,needs native review
 works.sign.slow,மெதுவாகச் செல்லவும் - வலப்புறம் செல்லவும்,needs native review
+about.models,"3D மாதிரிகள், இந்த விளையாட்டுக்காக மாற்றப்பட்டவை:",needs native review
+toast.witness,யாரோ அதைப் பார்த்துவிட்டார்கள்,needs native review
+toast.witness_detail,{0} வினாடியில் காவல்துறையை அழைப்பார்கள். {1} மீ தூரம் செல்லுங்கள்.,needs native review
+guide.hit,அடி (சண்டை),needs native review
+guide.fire,சுடு (துப்பாக்கியுடன்),needs native review
+guide.weapon,ஆயுதம் மாற்று,needs native review
+guide.run_toggle,ஓட்டம் ஆன் அல்லது ஆஃப்,needs native review
+guide.dpad,D-pad {0},needs native review
+guide.map,நகர வரைபடம்,needs native review
+guide.jobs_board,வேலைப் பலகை,needs native review
+guide.phone,தொலைபேசி,needs native review
+guide.handbrake,கைப் பிரேக்,needs native review
+guide.camera,கேமரா காட்சி,needs native review
+guide.look_back,பின்னால் பார் (அழுத்திப் பிடி),needs native review
+guide.doors,பேருந்துக் கதவுகள் (பேருந்து வேலை),needs native review
+pad.map_hint,இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு,needs native review
+transit.out_of_service,சேவையில் இல்லை,needs native review

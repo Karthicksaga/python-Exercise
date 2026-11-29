@@ -31,6 +31,10 @@ const FADE := 0.25
 ## Where the player stands in a city bus (bus frame, model ground at y 0; behind the middle, by the
 ## rear ceiling rail) and where the interior camera sits.
 const EYE := Vector3(0.35, 2.75, 4.9)
+## The interior dome light: no shadow, a warm cabin-light white, enough to read the seats and
+## passengers under the bus's own roof shadow (G-219).
+const EYE_LIGHT_ENERGY := 1.1
+const EYE_LIGHT_RANGE := 4.5
 const SEATED_PASSENGERS := 4
 const TICKET_NOTE := 6.0
 ## The player steps off at the stop's pole when it is this close to the door, metres.
@@ -75,6 +79,11 @@ var _fade: ColorRect
 var _requested_stop: int = -1
 var _anchor: Node3D = null
 var _eye: Camera3D = null
+## A soft, no-shadow fill light for the interior camera (G-219-ish; the owner's QA report, Ep03
+## "dark bus cabin"): the bus model has its own shell lit by the sun like any outdoor vehicle, and
+## its own roof self-shadows the seats below for most of a ride (`CityEnvironment`'s shadows are
+## tight to the camera, which sits right under that roof while riding).
+var _eye_light: OmniLight3D = null
 var _riding_view: TrafficVehicleView = null
 var _passengers: Array[PersonView] = []
 var _announce: Dictionary = {}
@@ -444,6 +453,14 @@ func _interior_camera(v: TrafficVehicleView) -> void:
 	_eye.position = EYE + Vector3(0, v.model.position.y, 0)
 	_eye.rotation = Vector3(-0.12, 0.0, 0.0)
 	_eye.make_current()
+	_eye_light = OmniLight3D.new()
+	_eye_light.name = "InteriorLight"
+	_eye_light.light_color = Color(1.0, 0.95, 0.85)
+	_eye_light.light_energy = EYE_LIGHT_ENERGY
+	_eye_light.omni_range = EYE_LIGHT_RANGE
+	_eye_light.shadow_enabled = false
+	v.add_child(_eye_light)
+	_eye_light.position = EYE + Vector3(0.0, v.model.position.y + 0.3, -1.0)
 
 
 ## Riding, the stick and JUMP do nothing: hide them (only real options); ACTION stays for ALIGHT.
@@ -525,6 +542,9 @@ func _step_boarding(dt: float) -> void:
 	elif _eye != null and String(s["kind"]) == String(BusBoarding.STEP):
 		_eye.queue_free()
 		_eye = null
+		if _eye_light != null:
+			_eye_light.queue_free()
+			_eye_light = null
 		rig.camera.camera.make_current()
 		rig.camera.snap()
 	if bool(s["done"]):
@@ -603,19 +623,30 @@ func alight() -> bool:
 		return true
 	_queue(func(_t: AgentSystem) -> void: buses.hold_doors(id, true))
 	var t := v.variant.type
-	var out_to: Variant = null
+	var door := v.global_transform * Vector3(t.entry.point.x, v.model.position.y, t.entry.point.y)
 	var st: Dictionary = _snap.get(id, {})
 	var n := int(st.get("next", -1))
+	# Off the kerb: a step towards the stop's mapped pole (OSM puts it at the kerb line; the
+	# shelter stands back on the pavement, further than this), or just sideways from the door when
+	# no pole is close (a route with no stop here, or the bus pulled up well short of its pole).
+	var away := Vector2(-1.0 if t.entry.point.x < 0.0 else 1.0, 0.0)
 	if ride.route != null and n >= 0 and n < ride.route.stops.size():
 		var stop := network.stops[ride.route.stops[n]]
-		var door := v.global_transform * Vector3(t.entry.point.x, v.model.position.y, t.entry.point.y)
 		var pole := WorldOrigin.to_scene(stop.position, door.y)
 		var to_door := Vector2(door.x - pole.x, door.z - pole.z)
 		if to_door.length() < ALIGHT_TO_POLE:
-			# Off the kerb: a step from the pole away from the bus (OSM puts poles at the kerb line;
-			# the shelter stands back on the pavement, further than this).
-			var away := -to_door.normalized() * PAVEMENT_STEP
-			out_to = v.to_local(pole + Vector3(away.x, 0.0, away.y))
+			away = -to_door.normalized()
+	# The bus may have stopped short of its kerb (queued behind another bus or a signal, not at
+	# its mapped pole, G-700/G-740's traffic findings): a single PAVEMENT_STEP can still land on
+	# the carriageway, so keep stepping away until clear instead of leaving the passenger in the
+	# road (the owner's QA report, Ep03 "tea kadai mid-road").
+	var scene_point := door + Vector3(away.x, 0.0, away.y) * PAVEMENT_STEP
+	if world != null:
+		var tries := 0
+		while world.on_carriageway(WorldOrigin.to_world(scene_point), 0.3) and tries < 6:
+			scene_point += Vector3(away.x, 0.0, away.y) * PAVEMENT_STEP
+			tries += 1
+	var out_to: Variant = v.to_local(scene_point)
 	_boarding = BusBoarding.alight(t, _ride_point, _seated, v.model.position.y, out_to)
 	_board_time = 0.0
 	hint.show_ride("Getting off", "", "", false)
@@ -641,6 +672,9 @@ func _finish_alight() -> void:
 	if _eye != null:
 		_eye.queue_free()
 		_eye = null
+	if _eye_light != null:
+		_eye_light.queue_free()
+		_eye_light = null
 	if _anchor != null:
 		_anchor.queue_free()
 		_anchor = null

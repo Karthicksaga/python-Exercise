@@ -575,6 +575,14 @@ func medal_of(id: String) -> String:
 	return str(_medals.get(id, ""))
 
 
+## A side job's medal (the transit jobs, G-619): kept with the missions' medals, the best one.
+## `id` is the job's own key ("work:<depot id>"), never a mission id. None is not kept.
+func record_medal(id: String, medal: String) -> void:
+	if id == "" or not Medals.RANK.has(medal) or medal == Medals.NONE:
+		return
+	_medals[id] = Medals.best(str(_medals.get(id, "")), medal)
+
+
 ## What is saved besides `progress()` (G-142): medals, choices made, extras finished.
 func extras_state() -> Dictionary:
 	return {"medals": _medals.duplicate(), "flags": _flags.duplicate(), "extrasDone": _extras_done.duplicate()}

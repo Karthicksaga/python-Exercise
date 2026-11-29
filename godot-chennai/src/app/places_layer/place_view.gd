@@ -77,6 +77,9 @@ static func make(place: PlaceCatalog.Site, places: PlaceCatalog, models: PlaceMo
 	v.cast_ids.resize(v.people_count())
 	v._add_boards()
 	v._add_dishes()
+	PlaceGreenery.dress(v, place)
+	PlaceAnimals.dress(v, place)
+	PlaceProps.dress(v, place)
 	return v
 
 
@@ -184,6 +187,8 @@ static func prop_material() -> StandardMaterial3D:
 
 func _add_dishes() -> void:
 	for d in site.kind.dishes:
+		if PlaceProps.replaces_dish(str(d[0])):
+			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = dish_mesh(str(d[0]))
 		mi.material_override = prop_material()
@@ -382,8 +387,13 @@ func set_figure(i: int, fig: PersonView, cast_id: String) -> void:
 		fig.carry(true, &"bag")
 	if p.pose == &"drink":
 		var glass := MeshInstance3D.new()
-		glass.mesh = dish_mesh("glass")
-		glass.material_override = prop_material()
+		var chai := RealHomeProps.find(RealHomeProps.CHAI)
+		if chai != null:
+			# The approved chai glass (G-681): its far mesh is plenty in a hand.
+			glass.mesh = chai.meshes[chai.meshes.size() - 1]
+		else:
+			glass.mesh = dish_mesh("glass")
+			glass.material_override = prop_material()
 		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glass.visibility_range_end = 25.0
 		fig.add_child(glass)

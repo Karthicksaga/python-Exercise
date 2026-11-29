@@ -77,7 +77,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--world", type=Path, default=here.parents[1] / "world")
     ap.add_argument("--out", type=Path, default=here.parents[1] / "reports" / "road_overlap.md")
-    ap.add_argument("--worst", type=int, default=60)
+    ap.add_argument("--worst", type=int, default=200)
     a = ap.parse_args()
     t0 = time.time()
     proj, geoms, src, roads, guessed, names = load(a.world)

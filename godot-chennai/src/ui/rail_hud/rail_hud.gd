@@ -26,6 +26,11 @@ const RIDE := &"ride"
 const CAB := &"cab"
 ## Room kept at the bottom right for the map credit's plate (`DebugHud`), UI units.
 const CREDIT_CLEAR := 30.0
+## The toast's room inside the safe margin (its 12 px gutter): from right of the mission HUD's
+## column (16 + 330 wide) to left of the corner map and the cab's score lines (300 from the edge).
+const TOAST_LEFT := 344.0
+const TOAST_RIGHT := 308.0
+const TOAST_MIN := 200.0
 
 var mode: StringName = OFF
 var tamil_font: Font = null
@@ -128,6 +133,8 @@ func _ready() -> void:
 	toast.size = Vector2(440, 24)
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(toast)
+	layer.resized.connect(_place_toast)
+	_place_toast()
 	# Cab: lever bottom-left, dial top-right, horn/EMG/doors bottom-right, score and signal.
 	lever = NotchLever.new()
 	lever.name = "Lever"
@@ -320,6 +327,18 @@ func set_details(text: String) -> void:
 	if info_more.text != text:
 		info_more.text = text
 	info_more.visible = text != ""
+
+
+## The toast keeps to the room between the mission HUD's left column and the right-hand block
+## (the corner map on foot, the cab's score and signal lines): it covered both (G-623). On a
+## screen too narrow for that it stays centred.
+func _place_toast() -> void:
+	var room := (toast.get_parent() as Control).size.x - TOAST_LEFT - TOAST_RIGHT
+	var between := room >= TOAST_MIN
+	toast.anchor_left = 0.0 if between else 0.5
+	toast.anchor_right = 1.0 if between else 0.5
+	toast.offset_left = TOAST_LEFT if between else -220.0
+	toast.offset_right = -TOAST_RIGHT if between else 220.0
 
 
 func show_toast(text: String, seconds: float = 2.5) -> void:

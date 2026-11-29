@@ -171,12 +171,30 @@ func test_suspend_silences_everything_sustained() -> bool:
 	_drive("bus", 5.0, 0.5, 0.3)
 	s.set_siren(true)
 	s.set_skid(0.8)
+	assert_near(float(s.state()["skid"]), 0.8, 0.01, "skid recorded while sliding")
 	s.set_traffic(_traffic(2, 4.0), DT, 12.0)
 	_ambience(19.0, 0.0, INF, 1.0)
 	s.suspend()
 	assert_eq(s.state()["engine"], null, "no engine")
+	assert_eq(float(s.state()["skid"]), 0.0, "no skid")
 	assert_eq((s.state()["traffic"] as Array).size(), 0, "no traffic")
 	assert_eq(s.ambience.active().size(), 0, "no beds")
+	return true
+
+
+func test_skid_sound_follows_drift_intensity() -> bool:
+	s.set_skid(0.05)
+	assert_near(float(s.state()["skid"]), 0.05, 0.001, "small slip tracked below cutoff")
+	assert_false(s._skid.playing, "quiet below 0.08 slip cutoff")
+	s.set_skid(0.55)
+	assert_true(s._skid.playing, "plays tyre squeal during drift")
+	var mid_pitch := s._skid.pitch_scale
+	var mid_vol := s._skid.volume_linear
+	s.set_skid(0.95)
+	assert_true(s._skid.pitch_scale > mid_pitch, "stronger drift raises squeal pitch")
+	assert_true(s._skid.volume_linear > mid_vol, "stronger drift raises squeal volume")
+	s.set_skid(0.0)
+	assert_false(s._skid.playing, "stops squealing once tyres grip")
 	return true
 
 

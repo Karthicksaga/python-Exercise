@@ -171,11 +171,23 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	_inside_camera.name = "InsideCamera"
 	_inside_camera.near = 0.05
 	_inside_camera.fov = 70.0
+	# Placed every drawn frame (`_place_inside`), like the cars' MultiMesh instances: with physics
+	# interpolation on, the engine drew the camera and the interior shell between their last two
+	# ticks instead, up to a tick's travel (0.2 m at 12 m/s) behind the car they belong to, so the
+	# shell's panels and the car's own front wall swapped depth frame by frame: the striped
+	# flicker over the windscreen while driving (G-703, frames in the handoff).
+	_inside_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_inside_camera)
 	_interior = MeshInstance3D.new()
 	_interior.name = "Interior"
+	_interior.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_interior.visible = false
 	_interior.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Nor does it take the sun's shadows: the car's own front and roof, a few centimetres away,
+	# threw shadow-map blocks on its panels that swam frame by frame as the train moved (G-705).
+	var inside_look := materials.platform.duplicate() as StandardMaterial3D
+	inside_look.disable_receive_shadows = true
+	_interior.material_override = inside_look
 	add_child(_interior)
 	crossing_amounts.resize(network.crossings.size())
 	for line in network.lines:

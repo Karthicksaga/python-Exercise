@@ -87,7 +87,8 @@ func _drag(at: Vector2) -> void:
 		if (at - _hub()).length() > 6.0:
 			_wheel_turn += wrapf(a - _wheel_last, -PI, PI)
 			_wheel_last = a
-		state.drag(state.origin_x + clampf(_wheel_turn / WHEEL_LOCK, -1.0, 1.0) * SteerState.FULL_LOCK / maxf(0.1, state.sensitivity))
+		# `drag` applies the sensitivity and clamps to full lock.
+		state.drag(state.origin_x + _wheel_turn / WHEEL_LOCK * SteerState.FULL_LOCK)
 	else:
 		state.drag(at.x)
 	queue_redraw()
@@ -112,7 +113,8 @@ func _physics_process(dt: float) -> void:
 	if scheme == ControlSettings.SCHEME_ARROWS and _finger == -2:
 		state.active = arrows != 0.0
 		state.raw = clampf(arrows, -1.0, 1.0)
-	state.step(dt)
+	# The arrows are on or off: the sensitivity sets how fast the steering follows them.
+	state.step(dt * state.sensitivity if scheme == ControlSettings.SCHEME_ARROWS else dt)
 	if state.value != before:
 		queue_redraw()
 

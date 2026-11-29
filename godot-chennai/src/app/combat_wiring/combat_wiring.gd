@@ -152,6 +152,10 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		reactions.report_crime = func(crime: String) -> void: police.report(crime)
 	if carjacking != null:
 		carjacking.wanted = police.wanted
+		# G-720: a theft reaches the police only when they see it or a witness reports it.
+		carjacking.report_theft = police.report_theft
+	police.witness_shouted.connect(func(_crime: String, _at: Vector2, seconds: float) -> void:
+		layer.hud.toast(Tr.t("toast.witness"), Tr.t("toast.witness_detail", [int(seconds), int(Wanted.WITNESS_ESCAPE)]), 4.0))
 	if life != null:
 		life.between_steps.connect(_between_steps)
 		if life.cast != null:

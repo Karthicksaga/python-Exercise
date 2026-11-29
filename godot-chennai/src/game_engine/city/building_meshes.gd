@@ -97,6 +97,9 @@ var roofs := MeshBuilder.new()
 var kit := MeshBuilder.new()
 ## One quad per wall and a flat roof: the far look of the same buildings.
 var far := MeshBuilder.new()
+## Each open, lit shop front (G-763): world x, world z of the middle of its front, the wall's outward
+## yaw (`atan2(n.x, n.y)`) and its width; `StreetLights` draws its tube light's pool on the footpath.
+var shop_lights := PackedVector4Array()
 ## Local origin: the chunk centre (world metres).
 var origin := Vector2.ZERO
 ## Where OSM maps none, colours, roof types and storeys come from this area palette (G-190).
@@ -320,6 +323,9 @@ func _add_shop_fronts(b: Building, wall: int, f: WallFrame, length: float, bays:
 		var s0 := first * bay_width
 		var s1 := s0 + count * bay_width
 		var state: StringName = shop["state"]
+		if state == &"lit":
+			var front := f.p + f.u * ((s0 + s1) * 0.5) + origin
+			shop_lights.append(Vector4(front.x, front.y, atan2(f.n.x, f.n.y), s1 - s0))
 		for k in count:
 			var a := s0 + k * bay_width + margin
 			var c := s0 + (k + 1) * bay_width - margin

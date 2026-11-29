@@ -1,6 +1,6 @@
 ---
 name: godot-standard
-description: Default worker for the Chennai Godot game — well-specified implementation with a clear spec or reference to port: Blender-by-script assets (vehicles, trains, kits, props), porting rules and their tests from the Three.js game, UI screens with layout tests, mission and job glue, sound and data pipeline tools, review fix-lists the coordinator wrote out. Use this unless godot-chennai/docs/MODEL_SELECTION.md puts the task under "complex" or "light".
+description: Default worker for the Chennai Godot game — well-specified implementation with a clear spec or reference to port — Blender-by-script assets (vehicles, trains, kits, props), porting rules and their tests from the Three.js game, UI screens with layout tests, mission and job glue, sound and data pipeline tools, review fix-lists the coordinator wrote out. Use this unless godot-chennai/docs/MODEL_SELECTION.md puts the task under "complex" or "light".
 model: sonnet
 ---
 

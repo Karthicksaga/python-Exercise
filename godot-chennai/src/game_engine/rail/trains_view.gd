@@ -6,12 +6,16 @@ extends Node3D
 ## 7 m either side of the car's middle), at the rail top (the viaduct's height on the MRTS).
 ## The cars of trains within `solid_range` are solid: one kinematic box each (pooled).
 ##
-## The scene node sits at the floating origin's zero and joins `WorldOrigin.GROUP`; instance
-## transforms are written in scene space every frame, so a recentre needs nothing more.
+## The scene node stays at the scene's zero: instance transforms are written in scene space every
+## frame, so a recentre needs nothing more. (It must not join `WorldOrigin.GROUP`: a recentre
+## would move the node as well and draw every train off by the origin's shift, G-689.)
 
 const MAX_CARS_PER_TYPE := 40
 ## Bogie centres from the car's middle, metres (the manifests' pivots: about 7.35 m).
 const BOGIE := 7.35
+## A car body further than this from where it was in the last frame is re-placed, not moved,
+## metres (a train covers well under this between two frames).
+const BODY_JUMP := 6.0
 
 ## Drawn within this distance of the camera (metres); solid within `solid_range` of the focus.
 @export var draw_range: float = 900.0
@@ -53,7 +57,6 @@ var _bodies_used: int = 0
 
 func setup(train_models: TrainModels) -> void:
 	models = train_models
-	add_to_group(WorldOrigin.GROUP)
 	for n: String in models.types.keys():
 		var t: TrainModels.CarType = models.types[n]
 		for lod in t.lods.size():
@@ -74,6 +77,8 @@ func _make(key: String, mesh: Mesh, shadows: bool) -> void:
 	mmi.name = key.replace(":", "_")
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Instances move and change counts every _process frame: disable physics interpolation.
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Instances move every frame: no culling by the stale bounds.
 	mmi.custom_aabb = AABB(Vector3(-1e5, -100, -1e5), Vector3(2e5, 400, 2e5))
 	add_child(mmi)
@@ -189,13 +194,21 @@ func _body(xf: Transform3D, t: TrainModels.CarType) -> void:
 		var box := BoxShape3D.new()
 		cs.shape = box
 		b.add_child(cs)
+		b.process_mode = Node.PROCESS_MODE_DISABLED  # not in the space until placed (below)
 		add_child(b)
 		_bodies.append(b)
 	_bodies_used += 1
 	var box_shape := (b.get_child(0) as CollisionShape3D).shape as BoxShape3D
 	box_shape.size = Vector3(t.width - 0.1, t.height - 1.0, t.length - 0.6)
+	var at := Transform3D(xf.basis, xf.origin + xf.basis.y * (0.5 + (t.height - 1.0) / 2.0))
+	# A kinematic body that is moved sweeps everything on the way (a player in between is thrown
+	# hundreds of metres). A new, parked or re-used body therefore appears at its car: it is
+	# placed while out of the physics space (a disabled body is), then switched on (G-689).
+	if b.process_mode != Node.PROCESS_MODE_DISABLED and b.global_position.distance_to(at.origin) > BODY_JUMP:
+		b.process_mode = Node.PROCESS_MODE_DISABLED
+	b.global_transform = at
+	b.force_update_transform()  # now, while it may still be out of the space: not at the frame's end
 	b.process_mode = Node.PROCESS_MODE_INHERIT
-	b.global_transform = Transform3D(xf.basis, xf.origin + xf.basis.y * (0.5 + (t.height - 1.0) / 2.0))
 
 
 func solid_cars() -> int:

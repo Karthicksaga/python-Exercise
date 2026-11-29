@@ -57,6 +57,11 @@ var _kolam: MeshInstance3D
 var _select: MeshInstance3D
 var _ground: MeshInstance3D
 var _shift_now: float = 0.0
+## The approved models' pieces (`_build_real_furniture`) and the fans' spinning blades.
+var _real: Node3D = null
+var fan_blades: Array[Node3D] = []
+## A ceiling fan's turn, radians a second (about 4 turns a second, a fan on its middle speed).
+const FAN_SPIN := 25.0
 var _look_clock: float = 99.0
 var _down: Vector2 = Vector2(-1, -1)
 var _walking_in: bool = false
@@ -152,11 +157,46 @@ func rebuild() -> void:
 
 
 func rebuild_furniture() -> void:
+	furniture.skip_solid.clear()
+	for prop_id: String in RealHomeProps.HOME_PROPS:
+		if RealHomeProps.find(RealHomeProps.HOME_PROPS[prop_id]) != null:
+			furniture.skip_solid[prop_id] = true
 	furniture.build(home.items, data.props)
 	var m := furniture.meshes(_solid_mat, _glow_mat)
 	_solid.mesh = m[0]
 	_glow.mesh = m[1]
-	triangles = furniture.triangles + _shell_triangles
+	triangles = furniture.triangles + _shell_triangles + _build_real_furniture()
+
+
+## The approved cot, ceiling fan and brass lamp (G-682) in place of their scripted solids: the
+## model's LOD 0 scene per piece (a room is seen up close). Returns their triangles.
+func _build_real_furniture() -> int:
+	if _real == null:
+		_real = Node3D.new()
+		_real.name = "RealFurniture"
+		add_child(_real)
+	for c in _real.get_children():
+		_real.remove_child(c)
+		c.queue_free()
+	fan_blades.clear()
+	var tris := 0
+	for it in home.items:
+		var def := data.props.get_prop(it.k)
+		if def == null or not furniture.skip_solid.has(def.id):
+			continue
+		var model := RealHomeProps.find(RealHomeProps.HOME_PROPS[def.id])
+		var piece := model.scene.instantiate() as Node3D
+		var xf := FurnitureMesh.transform_of(def, it)
+		if def.kind == PropDef.CEILING:
+			# The canopy's top is the ceiling (the manifest's mount note).
+			xf.origin.y = HomeRoom.HEIGHT - model.size.y
+		piece.transform = xf
+		_real.add_child(piece)
+		var blades := piece.find_child("Blades", true, false) as Node3D
+		if blades != null:
+			fan_blades.append(blades)
+		tris += model.triangles[0]
+	return tris
 
 
 var _shell_triangles: int = 0
@@ -422,6 +462,8 @@ func _process(dt: float) -> void:
 	if camera == null or room == null:
 		return
 	_fit_camera(dt)
+	for blades in fan_blades:
+		blades.rotate_y(-FAN_SPIN * dt)
 	door_open = move_toward(door_open, door_want, dt * 2.0)
 	_apply_door()
 	var was := walker.arrived()

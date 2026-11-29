@@ -70,10 +70,14 @@ var last_pull_side: float = 0.0
 var stats: Dictionary = {"swapped": 0, "undone": 0, "taken": 0, "buses": 0, "passengers": 0}
 ## () -> bool: whether a bus may be taken now (false while riding one as a passenger); invalid: yes.
 var buses_allowed: Callable = Callable()
+## (crime: String, at: Vector2, passengers: int) -> StringName: the police decide whether a theft
+## counts (G-720, `PoliceWiring.report_theft`); invalid: `wanted.report` at once.
+var report_theft: Callable = Callable()
 ## () -> float: the game hour (how full the bus is); invalid: midday.
 var hour_of: Callable = Callable()
 ## The swapped vehicle is a bus.
 var _is_bus := false
+var _font: Font
 
 
 static func make(city_life: CityLife, session: Driving) -> Carjacking:
@@ -87,6 +91,7 @@ static func make(city_life: CityLife, session: Driving) -> Carjacking:
 func _ready() -> void:
 	life.between_steps.connect(_step)
 	driving.boarding_event.connect(_on_boarding)
+	_font = TransitFonts.with_tamil()
 
 
 func _traffic_list() -> Array:
@@ -220,6 +225,8 @@ func _swap(id: int) -> void:
 	agent_id = id
 	_pulled = false
 	_is_bus = traffic.kinds[a.kind].group == &"bus"
+	if _is_bus:
+		_apply_taken_bus_sign(v, view)
 	var who := life.cast.driver(traffic.kinds[a.kind].group, id)
 	_driver = life.pool.make_view(who) if who != "" else null
 	if _driver != null:
@@ -230,6 +237,17 @@ func _swap(id: int) -> void:
 		_driver.advance(0.016, 0.0, true)
 		_driver.visible = true
 	stats["swapped"] = int(stats["swapped"]) + 1
+
+
+## A taken bus's destination board (G-615, G-860): the swap only changes who drives, so the sign
+## keeps whatever the AI bus was showing (a route bus's own destination, copied as-is); a bus with
+## no sign up (not on a route, or between routes) shows OUT OF SERVICE instead, so the player's bus
+## is never the one on the street with a blank board.
+func _apply_taken_bus_sign(v: Vehicle, view: TrafficVehicleView) -> void:
+	if view.route_sign != null and view.route_sign.visible:
+		v.set_route_sign_raw(view.route_sign.ref_text(), view.route_sign.destination_text(), _font)
+	else:
+		v.set_route_sign("–", Tr.raw("transit.out_of_service", "en"), Tr.raw("transit.out_of_service", "ta"), _font)
 
 
 ## The player walked away: the traffic vehicle is back where the drivable one stands.
@@ -254,12 +272,19 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 	v.remove_meta(&"driver_aboard")
 	var at := WorldOrigin.to_world(v.global_position)
 	var look := life.views[agent_id].variant.id
-	if wanted != null and (peace == null or peace.allows("wanted", at)):
-		wanted.report("busHijack" if _is_bus else "carjacking")
+	var crime := "busHijack" if _is_bus else "carjacking"
+	var may_report := wanted != null and (peace == null or peace.allows("wanted", at))
+	# G-720: through the police when wired (seen, a witness later, or nothing); else straight in.
+	if may_report and not report_theft.is_valid():
+		wanted.report(crime)
 	carjacked.emit(look, at)
 	_scare_at = at
+	if may_report and report_theft.is_valid() and not _is_bus:
+		report_theft.call(crime, at, 0)
 	if _is_bus:
 		var ran := _passengers_run(v)
+		if may_report and report_theft.is_valid():
+			report_theft.call(crime, at, ran)
 		stats["buses"] = int(stats["buses"]) + 1
 		stats["passengers"] = int(stats["passengers"]) + ran
 		bus_taken.emit(agent_id, ran)
@@ -347,11 +372,42 @@ func _run_away(dt: float) -> void:
 			# Turns from the car to the way he runs (he lands facing the door he came out of).
 			view.global_rotation.y = atan2(-dir.x, -dir.z)
 			view.play(&"run", FLEE_SPEED)
+		# Nobody runs through a wall (G-702): with a building, a pole or a vehicle just ahead he
+		# turns along it, to the side with room, and stands where every way is shut.
+		var way := _way_round(view.global_position, dir)
+		if way != dir:
+			dir = way
+			f[2] = way
+			if way != Vector3.ZERO and not staggering:
+				view.global_rotation.y = atan2(-way.x, -way.z)
+		if way == Vector3.ZERO and view.clip != &"idle":
+			view.play(&"idle")
 		view.global_position += dir * FLEE_SPEED * (0.4 if staggering else 1.0) * dt
 		view.advance(dt, view.global_position.distance_to(cam.global_position) if cam != null else 0.0)
 		if left <= 0.0:
 			view.queue_free()
 			_fleeing.remove_at(i)
+
+
+## How far ahead a runner looks for a wall, metres, and the turns he tries, radians.
+const FLEE_LOOK := 1.3
+const FLEE_TURNS: Array[float] = [0.0, 0.9, -0.9, 1.6, -1.6, 2.4, -2.4]
+
+
+## The way a runner at `from` (scene space) can go nearest to `dir`: `dir` itself when nothing solid
+## (world or vehicle, a ray at the waist) is within FLEE_LOOK, else the first turn that is clear;
+## zero when he is boxed in.
+func _way_round(from: Vector3, dir: Vector3) -> Vector3:
+	if dir == Vector3.ZERO or life == null or not life.is_inside_tree():
+		return dir
+	var space := life.get_world_3d().direct_space_state
+	var waist := from + Vector3(0, 0.6, 0)
+	for turn in FLEE_TURNS:
+		var d := dir.rotated(Vector3.UP, turn)
+		var q := PhysicsRayQueryParameters3D.create(waist, waist + d * FLEE_LOOK, PhysicsLayers.WORLD | PhysicsLayers.VEHICLES)
+		if space.intersect_ray(q).is_empty():
+			return d
+	return Vector3.ZERO
 
 
 func _forget_far() -> void:

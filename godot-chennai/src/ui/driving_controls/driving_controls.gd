@@ -20,7 +20,12 @@ signal horn_pressed
 signal gear_requested(gear: String)
 ## CAMERA was tapped (G-605): the wiring cycles the view and says which with `show_toast`.
 signal camera_pressed
+## A driving control was pressed and ticked the vibration (G-607, "vibrate on press").
+signal pressed_tick
 
+## The gear toast over the read-out: its size and the gap under it.
+const TOAST_SIZE := Vector2(300.0, 32.0)
+const TOAST_GAP := 8.0
 const GUTTER := 16.0
 ## The GET OUT pill is drawn this far inside its hit area (96 x 40 to the eye in 104 x 48).
 const EXIT_INSET := 4.0
@@ -133,12 +138,6 @@ func _init() -> void:
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_label.add_theme_stylebox_override("normal", panel)
-	toast_label.anchor_left = 0.5
-	toast_label.anchor_right = 0.5
-	toast_label.offset_left = -170
-	toast_label.offset_right = 170
-	toast_label.offset_top = 8
-	toast_label.offset_bottom = 40
 	toast_label.visible = false
 	_area.add_child(toast_label)
 	camera_button = _button("ctl.camera", "Camera", 12)
@@ -152,6 +151,9 @@ func _init() -> void:
 	steer_right = _button("ctl.steer_right", "SteerRight", 12)
 	steer_right.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.NEUTRAL, UiIcons.RIGHT, true)
 	_area.add_child(steer_right)
+	for b: HoldButton in [gas, brake, handbrake, horn, exit_button, camera_button, steer_left, steer_right]:
+		b.pressed_down.connect(_tick)
+	gear_pill.gear_requested.connect(func(_g: String) -> void: _tick())
 	exit_button.pressed_down.connect(func() -> void: exit_pressed.emit())
 	horn.pressed_down.connect(func() -> void: horn_pressed.emit())
 	_area.resized.connect(_place)
@@ -182,6 +184,11 @@ func _place() -> void:
 		var rect: Rect2 = r[pair[1]]
 		c.position = rect.position
 		c.size = rect.size
+	# The gear toast sits just over the speed read-out: the top row is the minimap's while driving
+	# (G-608), and a toast there covered it.
+	var read: Rect2 = r[&"readout"]
+	toast_label.position = Vector2(read.get_center().x - TOAST_SIZE.x * 0.5, read.position.y - TOAST_GAP - TOAST_SIZE.y)
+	toast_label.size = TOAST_SIZE
 	var zone: Rect2 = r[&"steer_zone"]
 	steer_pad.position = zone.position
 	steer_pad.size = zone.size
@@ -193,7 +200,7 @@ func _place() -> void:
 	var cam := ControlsLayout.camera(_area.size, settings)
 	camera_button.position = cam.position
 	camera_button.size = cam.size
-	# Its least size can be a pixel wider than the rect: keep the right edge on GET OUT's.
+	# Its least size can be a pixel wider than the rect: keep its right edge on the rect's.
 	camera_button.position.x = cam.end.x - camera_button.size.x
 	# G-607: the steering scheme, its sensitivity, and the optional handbrake and D/R pill.
 	steer_pad.scheme = settings.scheme
@@ -222,6 +229,7 @@ func _apply_visibility() -> void:
 		c.visible = drive
 	handbrake.visible = drive and settings.handbrake_button
 	gear_pill.visible = drive and settings.reverse_mode != ControlSettings.REVERSE_HOLD
+	_show_brake_hint()
 	var arrows := settings.scheme == ControlSettings.SCHEME_ARROWS
 	steer_left.visible = drive and arrows
 	steer_right.visible = drive and arrows
@@ -253,6 +261,14 @@ func _button(key: String, node_name: String, font: int) -> HoldButton:
 	else:
 		b.add_theme_font_size_override("font_size", font)
 	return b
+
+
+## A light buzz under the thumb, unless vibration is off.
+func _tick() -> void:
+	if not settings.haptics:
+		return
+	HapticsPlan.play(HapticsPlan.tick(), settings, DeviceTracker.shared().current)
+	pressed_tick.emit()
 
 
 func gas_held() -> bool:
@@ -306,7 +322,12 @@ func set_gear(g: String) -> void:
 func set_reversing(on: bool) -> void:
 	_reversing = on
 	Tr.bind(brake, "ctl.reverse" if on else "ctl.brake", null, false, &"text", 12 if on else 14)
-	brake_hint.visible = not on
+	_show_brake_hint()
+
+
+## "hold to reverse" only where holding BRAKE does reverse (not with "D/R only", G-607).
+func _show_brake_hint() -> void:
+	brake_hint.visible = not _reversing and settings.reverse_mode != ControlSettings.REVERSE_PILL
 
 
 ## The siren button lit while the siren is on.

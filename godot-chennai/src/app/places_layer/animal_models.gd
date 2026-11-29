@@ -1,0 +1,240 @@
+class_name AnimalModels
+extends RefCounted
+## The 22 realistic animals of `assets/animals/real` (G-576, wired in by G-675): loaded once and
+## shared. Each faces glTF +Z with its feet on y = 0 (the skinned ones, checked by the green
+## batch); unmoving ones are put on the ground from their own vertices. A model drops out of the
+## picture at its hide distance and uses the mesh LODs the import generates. A missing file is no
+## animal.
+
+const DIR := "res://assets/animals/real/"
+const MANIFEST := "res://assets/animals/real/animals.json"
+## Beyond this an animal is not drawn, metres (by its size on screen).
+const HIDE: Dictionary[String, float] = {
+	"street_dog": 90.0, "street_dog_mat": 60.0, "pet_dog": 80.0,
+	"cat_ginger": 45.0, "cat_black": 45.0,
+	"zebu_bull": 160.0, "cow_white": 160.0, "buffalo": 160.0, "beach_pony": 150.0,
+	"goat_brown": 90.0, "goat_white": 90.0,
+	"crow": 40.0, "crow_perched": 40.0, "myna": 35.0, "hen": 55.0, "hen_brown": 55.0,
+	"fish_mackerel": 25.0, "fish_snapper": 30.0, "fish_tuna": 40.0, "prawn": 12.0, "crab": 25.0,
+	"fish_swim": 40.0,
+}
+## How the unmoving ones are laid down: the mackerel and the prawn were built standing upright and lie
+## on a side (a quarter turn about their own length); the crab is drawn at a market crab's size.
+const ON_ITS_SIDE: PackedStringArray = ["fish_mackerel", "prawn"]
+const SIZE: Dictionary[String, float] = {"crab": 0.55}
+## Animals at least this tall cast a shadow, metres.
+const SHADOW_HEIGHT := 0.6
+
+
+class Part:
+	extends RefCounted
+	var mesh: Mesh = null
+	var xf: Transform3D = Transform3D.IDENTITY
+
+
+static var _scenes: Dictionary[String, PackedScene] = {}
+static var _parts: Dictionary[String, Array] = {}
+static var _feet: Dictionary[String, float] = {}
+static var _info: Dictionary = {}
+
+
+static func ids() -> PackedStringArray:
+	return PackedStringArray(HIDE.keys())
+
+
+static func path(id: String) -> String:
+	return "%s%s.glb" % [DIR, id]
+
+
+static func available(id: String) -> bool:
+	return ResourceLoader.exists(path(id), "PackedScene")
+
+
+## The manifest entry of an animal, or an empty dictionary.
+static func info(id: String) -> Dictionary:
+	if _info.is_empty() and FileAccess.file_exists(MANIFEST):
+		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+		if doc is Dictionary:
+			var all: Dictionary = doc
+			_info = all.get("animals", {})
+	var entry: Dictionary = _info.get(id, {})
+	return entry
+
+
+static func hide_distance(id: String) -> float:
+	return HIDE.get(id, 60.0)
+
+
+static func casts_shadow(id: String) -> bool:
+	var entry := info(id)
+	var tall: float = entry.get("height", 1.0)
+	return tall >= SHADOW_HEIGHT
+
+
+## Metres per second a gait clip covers at speed_scale 1 (`fallback` when not measured).
+static func clip_speed(id: String, clip: String, fallback: float) -> float:
+	var speeds: Dictionary = info(id).get("clip_speeds", {})
+	var speed: float = speeds.get(clip, fallback)
+	return speed
+
+
+static func scene(id: String) -> PackedScene:
+	if not _scenes.has(id):
+		if not available(id):
+			return null
+		var s := load(path(id)) as PackedScene
+		if s == null:
+			return null
+		_scenes[id] = s
+	return _scenes[id]
+
+
+## Loads every model on worker threads, so no place stops the game to load one.
+static func preload_all(tree: SceneTree) -> void:
+	var wanted := PackedStringArray()
+	for id in ids():
+		if not _scenes.has(id) and available(id) and ResourceLoader.load_threaded_request(path(id)) == OK:
+			wanted.append(id)
+	for id in wanted:
+		while ResourceLoader.load_threaded_get_status(path(id)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		var s := ResourceLoader.load_threaded_get(path(id)) as PackedScene
+		if s != null:
+			_scenes[id] = s
+
+
+## A model instance facing glTF +Z, with its draw distance and shadows set. Null when missing.
+static func instance(id: String) -> Node3D:
+	var s := scene(id)
+	if s == null:
+		return null
+	var model := s.instantiate() as Node3D
+	limit(model, id)
+	return model
+
+
+## Sets the draw distance and shadows of an animal's meshes.
+static func limit(model: Node3D, id: String) -> void:
+	for n in model.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		g.visibility_range_end = hide_distance(id)
+		if not casts_shadow(id):
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The meshes of a model with their places in it (for MultiMeshes of the unmoving ones).
+static func parts(id: String) -> Array:
+	if not _parts.has(id):
+		var out: Array = []
+		var model := instance(id)
+		if model == null:
+			return out
+		for n in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			var part := Part.new()
+			part.mesh = mi.mesh
+			var t := mi.transform
+			var p := mi.get_parent() as Node3D
+			while p != null and p != model:
+				t = p.transform * t
+				p = p.get_parent() as Node3D
+			part.xf = rest(id) * model.transform * t
+			out.append(part)
+		model.free()
+		_parts[id] = out
+	return _parts[id]
+
+
+## How an unmoving model is laid down and sized, round its own origin.
+static func rest(id: String) -> Transform3D:
+	var size: float = SIZE.get(id, 1.0)
+	var out := Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+	if ON_ITS_SIDE.has(id):
+		var high: float = info(id).get("height", 0.0)
+		# Turned about its length, then moved back so its middle lies over the origin.
+		out = Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(high * 0.5, 0.0, 0.0)) * out
+	return out
+
+
+## How far to raise an unmoving model so its lowest vertex stands on y = 0, metres.
+static func feet_offset(id: String) -> float:
+	if not _feet.has(id):
+		var low := INF
+		for part: Part in parts(id):
+			for v in part.mesh.get_faces():
+				low = minf(low, (part.xf * v).y)
+		_feet[id] = 0.0 if low == INF else -low
+	return _feet[id]
+
+
+## The box round a node's meshes as they are posed now (skinned ones through their skeleton), in the
+## node's parent space. Works outside the tree (a clip seeked with `seek(t, true)` is included).
+static func posed_box(top: Node3D) -> AABB:
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for n in top.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		var mats: Array[Transform3D] = []
+		var place := _above(mi, top)
+		if skel != null and mi.skin != null:
+			place = _above(skel, top)
+			for b in mi.skin.get_bind_count():
+				var bone := mi.skin.get_bind_bone(b)
+				if bone < 0:
+					bone = skel.find_bone(mi.skin.get_bind_name(b))
+				mats.append(skel.get_bone_global_pose(maxi(bone, 0)) * mi.skin.get_bind_pose(b))
+		for s in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones := PackedInt32Array()
+			var weights := PackedFloat32Array()
+			if not mats.is_empty() and arr[Mesh.ARRAY_BONES] != null and arr[Mesh.ARRAY_WEIGHTS] != null:
+				bones = arr[Mesh.ARRAY_BONES]
+				weights = arr[Mesh.ARRAY_WEIGHTS]
+			var per := 0 if bones.is_empty() or verts.is_empty() else bones.size() / verts.size()
+			for i in verts.size():
+				var v := verts[i]
+				var out := v
+				if per > 0:
+					out = Vector3.ZERO
+					for k in per:
+						var w := weights[i * per + k]
+						if w > 0.0:
+							out += (mats[bones[i * per + k]] * v) * w
+				out = place * out
+				lo = lo.min(out)
+				hi = hi.max(out)
+	if lo.x == INF:
+		return AABB()
+	return AABB(lo, hi - lo)
+
+
+## A node's transform in the parent space of `top` (an ancestor or the node itself).
+static func _above(node: Node3D, top: Node3D) -> Transform3D:
+	var t := node.transform
+	var p := node
+	while p != top and p.get_parent() is Node3D:
+		p = p.get_parent() as Node3D
+		t = p.transform * t
+	return t
+
+
+## Holds a clip's first frame (the animal stays as the clip has it, not in its bind pose).
+static func hold(model: Node3D, clip: StringName) -> AnimationPlayer:
+	var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player == null:
+		return null
+	if not player.has_animation(clip):
+		clip = StringName(player.get_animation_list()[0])
+	player.autoplay = clip
+	player.play(clip)
+	player.seek(0.0, true)
+	player.speed_scale = 0.0
+	return player
+
+
+## True when the model has a skeleton clip (it is then never drawn through a MultiMesh).
+static func animated(id: String) -> bool:
+	var clips: Dictionary = info(id).get("clips", {})
+	return not clips.is_empty()

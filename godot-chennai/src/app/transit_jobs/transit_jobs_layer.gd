@@ -35,6 +35,9 @@ const SKIP_AFTER := 3
 const SPAWN_BEFORE := 35.0
 const SPAWN_LEFT := 3.0
 const PANEL_WIDTH := 330.0
+## The DOORS plate, and the room it keeps from the driving controls (px).
+const DOORS_SIZE := Vector2(132, 48)
+const DOORS_CLEAR := 4.0
 
 var main: Node = null
 var transit: TransitLayer = null
@@ -51,6 +54,12 @@ var train: TrainRunJob = null
 ## The bus the job put at the start, and the route it drives.
 var job_bus: Vehicle = null
 var route: TransitNetwork.Route = null
+## The bus last given the job's destination sign (`_apply_bus_sign`), cleared at `_end`: the player's
+## own bus, if one was already driven into the depot, rather than `job_bus` (G-860).
+var _signed_bus: Vehicle = null
+## The people drawn getting on, sitting in and getting off the job's bus (G-790).
+var passengers: BusJobPassengers = null
+var _font: Font
 var fails := 0
 var retried := false
 var active := true
@@ -91,6 +100,12 @@ static func attach(game: Node) -> TransitJobsLayer:
 
 func _ready() -> void:
 	depots = TransitJobs.load_depots()
+	_font = TransitFonts.with_tamil()
+	passengers = BusJobPassengers.new()
+	passengers.name = "BusJobPassengers"
+	add_child(passengers)
+	if transit != null and transit.life != null:
+		passengers.setup(transit.life.pool, transit.life.cast)
 	_build_ui()
 	if rig != null and rig.controls != null:
 		_action_source = rig.controls.action_context.add_source(_action)
@@ -133,6 +148,8 @@ func running() -> bool:
 func _player_world() -> Vector2:
 	if driving != null and driving.mode() == &"driving" and driving.vehicle != null:
 		return WorldOrigin.to_world(driving.vehicle.global_position)
+	if rig == null or rig.body == null:
+		return Vector2.ZERO
 	return WorldOrigin.to_world(rig.body.global_position)
 
 
@@ -210,19 +227,15 @@ func _build_ui() -> void:
 	lines_box.add_theme_constant_override("separation", 2)
 	(p["body"] as MarginContainer).add_child(lines_box)
 	# DOORS: bottom, left of the speed readout (bottom centre) and right of the steering stick.
-	doors_button = PlateBack.button(Tr.t("tjob.doors"), PlateStyle.Tone.GO, 17, Vector2(132, 48))
+	doors_button = PlateBack.button(Tr.t("tjob.doors"), PlateStyle.Tone.GO, 17, DOORS_SIZE)
 	doors_button.name = "Doors"
-	doors_button.anchor_left = 0.5
-	doors_button.anchor_right = 0.5
-	doors_button.anchor_top = 1.0
-	doors_button.anchor_bottom = 1.0
-	doors_button.offset_left = -250.0
-	doors_button.offset_right = -118.0
-	doors_button.offset_top = -12.0 - 48.0
-	doors_button.offset_bottom = -12.0
 	doors_button.visible = false
 	doors_button.pressed.connect(press_doors)
 	root.add_child(doors_button)
+	# Clear of the driving controls in every scheme, hand and size (they move with the settings).
+	_place_doors()
+	ControlSettings.shared().changed.connect(_place_doors)
+	get_viewport().size_changed.connect(_place_doors)
 	# The offer and result card: centred.
 	var c := PlateBack.card(12, 18.0)
 	card = c["card"]
@@ -257,6 +270,49 @@ func _build_ui() -> void:
 	_card_buttons.add_theme_constant_override("separation", 10)
 	_card_buttons.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(_card_buttons)
+
+
+## Where DOORS goes on a `screen` this size: the first free spot nearest bottom centre-left (left
+## of the speed readout), row by row upwards in the lower half, clear of every driving button,
+## the readout, CAMERA and the steering ring as `DrivingControls` places them (its 16 px gutter).
+static func doors_rect(screen: Vector2, settings: ControlSettings) -> Rect2:
+	var size := DOORS_SIZE
+	var g := DrivingControls.GUTTER
+	var area := screen - Vector2.ONE * g * 2.0
+	var drive := ControlsLayout.driving(area, settings)
+	var blocked: Array[Rect2] = []
+	for key: Variant in ControlsLayout.buttons_of(drive):
+		blocked.append((drive[key] as Rect2))
+	blocked.append(drive[&"readout"] as Rect2)
+	blocked.append(ControlsLayout.camera(area, settings))
+	if settings.scheme != ControlSettings.SCHEME_ARROWS:
+		blocked.append(drive[&"steer_rest"] as Rect2)
+	for i in blocked.size():
+		blocked[i] = Rect2(blocked[i].position + Vector2.ONE * g, blocked[i].size).grow(DOORS_CLEAR)
+	var preferred := screen.x * 0.5 - 250.0
+	var xs: Array[float] = []
+	var x := g
+	while x <= screen.x - g - size.x:
+		xs.append(x)
+		x += 8.0
+	xs.sort_custom(func(a: float, b: float) -> bool: return absf(a - preferred) < absf(b - preferred))
+	var y := screen.y - 12.0 - size.y
+	while y >= screen.y * 0.45:
+		for px: float in xs:
+			var r := Rect2(px, y, size.x, size.y)
+			if not blocked.any(func(b: Rect2) -> bool: return b.intersects(r)):
+				return r
+		y -= size.y + 8.0
+	return Rect2(maxf(g, preferred), screen.y - 12.0 - size.y, size.x, size.y)
+
+
+func _place_doors() -> void:
+	if doors_button == null or not is_inside_tree():
+		return
+	var r := doors_rect(get_viewport().get_visible_rect().size, ControlSettings.shared())
+	doors_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	doors_button.position = r.position
+	doors_button.size = r.size
 
 
 func _show_card(title: String, body: String, buttons: Array) -> void:
@@ -385,6 +441,7 @@ func bus_spot(k: int) -> Dictionary:
 func _place_job_bus(k: int) -> void:
 	# A bus the player already drives will do.
 	if driving != null and driving.mode() == &"driving" and driving.vehicle != null and driving.vehicle.type.kind == &"bus":
+		_apply_bus_sign(driving.vehicle)
 		return
 	var spot := bus_spot(k)
 	if job_bus == null or not is_instance_valid(job_bus):
@@ -395,6 +452,17 @@ func _place_job_bus(k: int) -> void:
 	elif job_bus.is_driven():
 		return
 	job_bus.place(WorldOrigin.to_scene(spot["position"] as Vector2, 0.0), float(spot["yaw"]))
+	_apply_bus_sign(job_bus)
+
+
+## The job's destination board (G-214, G-860): the same Tamil-and-English route sign a traffic bus
+## on this route shows, so the player's own bus is never the only one on the street with a blank
+## board. The shift keeps one route for the whole job, so this is set once per bus.
+func _apply_bus_sign(v: Vehicle) -> void:
+	if route == null or v == null:
+		return
+	_signed_bus = v
+	v.set_route_sign(route.ref, route.to_name, route.to_ta, _font)
 
 
 func _physics_process(dt: float) -> void:
@@ -451,6 +519,9 @@ func _fit_next_bay() -> void:
 
 
 func _step_bus(dt: float) -> void:
+	# Failed (the card waits for RETRY, QUIT or SKIP) or done: nothing more is scored or failed.
+	if shift.failed or shift.done:
+		return
 	_fit_next_bay()
 	var v := driven_bus()
 	if v == null:
@@ -462,7 +533,8 @@ func _step_bus(dt: float) -> void:
 	_out_of_bus = 0.0
 	var front := front_door(v)
 	var in_zone := driving.peace != null and not driving.peace.allows("horn", front)
-	var events := shift.step(dt, front, forward_of(v), v.forward_speed(), in_zone)
+	# Under power: gas or reverse applied (a shove from the traffic is not driving off).
+	var events := shift.step(dt, front, forward_of(v), v.forward_speed(), in_zone, absf(v.throttle) > 0.05)
 	_handle_bus(events, v)
 
 
@@ -474,6 +546,22 @@ func _handle_bus(events: Array[Dictionary], v: Vehicle) -> void:
 				if v != null:
 					v.set_door(1.0 if bool(e["open"]) else 0.0)
 					Sound.door("bus")
+					passengers.bind(v)
+					if not bool(e["open"]):
+						passengers.doors_closed()
+			"arrived":
+				if v != null and shift != null:
+					# Those waiting at the kerb for the doors (G-790).
+					passengers.bind(v)
+					passengers.wait_for(shift.to_board)
+			"alighted":
+				if v != null:
+					passengers.bind(v)
+					passengers.alight()
+			"boarded":
+				if v != null:
+					passengers.bind(v)
+					passengers.board()
 			"completed":
 				_complete(shift.result())
 				return
@@ -511,6 +599,8 @@ func _on_person_hit(band: StringName, who: StringName, at: Vector2) -> void:
 
 
 func _step_train(dt: float) -> void:
+	if train.failed or train.done:
+		return
 	var cab: CabDrive = railway.cab if railway != null else null
 	var events := train.step(dt, cab)
 	for e in events:
@@ -530,12 +620,22 @@ func _complete(result: Dictionary) -> void:
 		medal = Medals.SILVER
 	result["medal"] = medal
 	var pay := int(result["pay"])
+	# The medal is kept with the missions' medals (saved with the session by `_earn`).
+	if missions != null and missions.session != null and depot != null and depot.id != "custom":
+		missions.session.runner.record_medal(medal_key(depot.id), medal)
+		if pay <= 0:
+			missions.session.save()
 	_earn(pay)
 	var title := Tr.t("work.%s.title" % depot.id) if depot.id != "custom" else (shift.title if shift != null else train.line.name)
 	var medal_text := Tr.t(Medals.KEYS[medal]) if Medals.KEYS.has(medal) else Tr.t("tjob.no_medal")
 	_end()
 	_show_card(Tr.t("tjob.done_title", [title]), Tr.t("tjob.done_body", [int(result["score"]), int(result["max"]), medal_text, pay]), [[Tr.t("tjob.ok"), close_card, true]])
 	job_finished.emit(result)
+
+
+## The key a depot's best medal is kept under in the mission runner's medals.
+static func medal_key(depot_id: String) -> String:
+	return "work:%s" % depot_id
 
 
 func _earn(rupees: int) -> void:
@@ -546,6 +646,7 @@ func _earn(rupees: int) -> void:
 
 
 func _fail(reason: String) -> void:
+	_out_of_bus = 0.0
 	fails += 1
 	job_failed.emit(reason)
 	var buttons: Array = [[Tr.t("tjob.quit"), quit, false], [Tr.t("tjob.retry"), retry, true]]
@@ -565,13 +666,15 @@ func retry() -> void:
 	close_card()
 	retried = true
 	if shift != null:
-		shift.failed = false
-		shift.fail_reason = ""
-		shift.skips = 0
-		shift.serving = false
-		shift.doors_open = false
-		shift.elapsed = shift.stops[mini(shift.next, shift.stops.size() - 1)].due
+		# The stop being served is served again from the start; a fail by skips goes back to the
+		# stop last skipped (`BusRouteShift.resume`).
+		shift.resume()
 		_out_of_bus = 0.0
+		var v := driven_bus()
+		if v != null:
+			v.set_door(0.0)
+		elif job_bus != null and is_instance_valid(job_bus):
+			job_bus.set_door(0.0)
 		_place_job_bus(shift.next)
 	elif train != null:
 		var from := train.from
@@ -599,9 +702,14 @@ func skip() -> void:
 
 
 func _end() -> void:
+	if passengers != null:
+		passengers.clear()
 	if shift != null and job_bus != null and is_instance_valid(job_bus) and not job_bus.is_driven():
 		job_bus.queue_free()
 		job_bus = null
+	if _signed_bus != null and is_instance_valid(_signed_bus):
+		_signed_bus.set_route_sign("", "", "", _font)
+	_signed_bus = null
 	shift = null
 	train = null
 	depot = null

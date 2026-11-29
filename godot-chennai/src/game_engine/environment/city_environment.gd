@@ -43,10 +43,39 @@ var world_environment: WorldEnvironment
 var environment: Environment
 var rain: RainView
 var street_lights: StreetLights
-## A soft light near the camera's focus at night, so the player is never a black silhouette (the
-## open-world "hero light"; owner, 28 Nov 2026). No shadow, short range.
+## A soft light on the player at night, so the player is never a black silhouette (the open-world
+## "hero light"; the approved night, G-765: range 6 m, energy 0.35, no shadow). It lights people,
+## vehicles and props, not the merged chunk meshes (G-259). It follows `player` when set (above
+## the head, a little towards the camera), else a point ahead of the camera.
 var player_light: OmniLight3D
-const PLAYER_LIGHT_ENERGY := 0.45
+const PLAYER_LIGHT_ENERGY := 0.35
+const PLAYER_LIGHT_RANGE := 6.0
+## The player's body (set by the game's wiring); null: follow the camera.
+var player: Node3D = null
+## Tone mapping (G-766): ACES by day (the golden hour as it was), AgX at night, which keeps the
+## shadows readable where ACES crushes them. Switched with the night level past NIGHT_TONE, with
+## exposure matched so the switch does not jump.
+const NIGHT_TONE := 0.5
+var night_tonemap: Environment.ToneMapper = Environment.TONE_MAPPER_AGX
+## AgX at the same exposure reads darker in the mid-tones than ACES: this times the exposure.
+const AGX_EXPOSURE := 1.0
+## Colour grading (G-871, owner: push towards a cleaner "high graphics" look within the mobile
+## budget). Cheap: it is a few extra ALU ops in the tonemap pass that already runs every frame, on
+## top of ACES/AgX (G-766), never instead of it. Small numbers on purpose: this is a finishing
+## pass, not a new look.
+const ADJUST_CONTRAST := 1.06
+const ADJUST_SATURATION := 1.1
+## Bloom (G-871): one extra blur pass a frame, so it is a preset switch
+## (`QualityApplier.apply_environment`), off on Low where the owner's own Adreno 613 auto-detects.
+## A high threshold keeps it to real highlights (lit windows and signs, the sun itself) rather than
+## blooming the whole sunlit scene; only the default single glow level is enabled, for one blur
+## pass, not several.
+const GLOW_INTENSITY := 0.25
+const GLOW_HDR_THRESHOLD := 1.15
+## The shops close (G-763): their light on the footpath fades out over the half hour before 22:00
+## and comes back at 06:00.
+const SHOPS_CLOSE := 22.0
+const SHOPS_OPEN := 6.0
 ## The Settings choice Night brightness (Dark 0.72, Normal 1, Bright 1.38): scales the night's fill
 ## light and exposure only; the day is untouched.
 var night_brightness: float = 1.0:
@@ -79,6 +108,14 @@ func _init(with_poles: bool = false) -> void:
 	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	environment.fog_sky_affect = 0.0
 	environment.fog_light_energy = 0.85
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = ADJUST_CONTRAST
+	environment.adjustment_saturation = ADJUST_SATURATION
+	# Off by default (Low); `QualityApplier.apply_environment` turns it on at Medium and High.
+	environment.glow_enabled = false
+	environment.glow_intensity = GLOW_INTENSITY
+	environment.glow_hdr_threshold = GLOW_HDR_THRESHOLD
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -99,9 +136,10 @@ func _init(with_poles: bool = false) -> void:
 	player_light = OmniLight3D.new()
 	player_light.name = "PlayerLight"
 	player_light.light_color = Color(0.86, 0.9, 1.0)
-	player_light.omni_range = 7.0
+	player_light.omni_range = PLAYER_LIGHT_RANGE
 	player_light.omni_attenuation = 1.6
 	player_light.shadow_enabled = false
+	player_light.light_cull_mask = 0xFFFFF & ~ChunkBuilder.RENDER_LAYER
 	player_light.light_energy = 0.0
 	player_light.visible = false
 	add_child(player_light)
@@ -130,14 +168,32 @@ func _process(dt: float) -> void:
 	var cam := camera if camera != null else get_viewport().get_camera_3d()
 	var at := cam.global_position if cam != null else Vector3.ZERO
 	rain.step(dt, at, Weather.rain_level(), look.night)
+	street_lights.wet = Weather.rain_level()
+	street_lights.shop_open = shops_open(look.hour)
 	street_lights.step(dt, at, look.night)
-	# The hero light sits a few metres ahead of the camera and above, where the player stands in the
-	# chase and orbit views.
 	var glow := clampf((look.night - 0.3) / 0.7, 0.0, 1.0)
-	player_light.visible = glow > 0.01 and cam != null
+	var on_player := player != null and is_instance_valid(player) and player.is_inside_tree()
+	player_light.visible = glow > 0.01 and (cam != null or on_player)
 	if player_light.visible:
-		player_light.global_position = at - cam.global_basis.z * 4.0 + Vector3(0.0, 1.5, 0.0)
+		if on_player:
+			# Above the head and a little towards the camera, so the face and chest the camera sees are lit.
+			var toward := Vector3.ZERO
+			if cam != null:
+				toward = cam.global_position - player.global_position
+				toward.y = 0.0
+				toward = toward.normalized() if toward.length_squared() > 0.01 else Vector3.ZERO
+			player_light.global_position = player.global_position + Vector3(0.0, 2.1, 0.0) + toward * 1.2
+		else:
+			player_light.global_position = at - cam.global_basis.z * 4.0 + Vector3(0.0, 1.5, 0.0)
 		player_light.light_energy = PLAYER_LIGHT_ENERGY * glow * night_brightness
+
+
+## 1 while the shops are open, 0 from 22:00 to 06:00, fading over the half hour before closing.
+static func shops_open(hour: float) -> float:
+	var h := Lighting.wrap_hour(hour)
+	if h < SHOPS_OPEN or h >= SHOPS_CLOSE:
+		return 0.0
+	return clampf((SHOPS_CLOSE - h) / 0.5, 0.0, 1.0)
 
 
 ## Turn the clock, the rain and the place into lights, sky, fog and exposure.
@@ -159,7 +215,13 @@ func _apply(force: bool) -> void:
 	environment.ambient_light_color = look.hemi_sky.lerp(look.hemi_ground, 0.3)
 	var bright := lerpf(1.0, night_brightness, look.night)
 	environment.ambient_light_energy = look.hemi_intensity * AMBIENT_ENERGY * bright
-	environment.tonemap_exposure = look.exposure * lerpf(1.0, sqrt(night_brightness), look.night)
+	var exposure := look.exposure * lerpf(1.0, sqrt(night_brightness), look.night)
+	if look.night >= NIGHT_TONE and night_tonemap != Environment.TONE_MAPPER_ACES:
+		environment.tonemap_mode = night_tonemap
+		exposure *= AGX_EXPOSURE if night_tonemap == Environment.TONE_MAPPER_AGX else 1.0
+	else:
+		environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure = exposure
 	environment.fog_light_color = look.horizon
 	var haze := look.haze * place_haze
 	# Exponential haze (depth fog draws nothing on the Compatibility renderer): about 89 % at the

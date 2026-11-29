@@ -29,6 +29,11 @@ var pieces: Dictionary[Vector2i, Array] = {}
 var crossings: Dictionary[Vector2i, PackedVector2Array] = {}
 ## Every drawn segment's two ends per chunk, for "is another track near this point" checks.
 var segments: Dictionary[Vector2i, PackedVector2Array] = {}
+## Length of each drawn track by its id, metres (the real track segments are spaced by it).
+var lengths: Dictionary[int, float] = {}
+## Each drawn track's densified line by its id, and the distance along it of each point.
+var track_points: Dictionary[int, PackedVector2Array] = {}
+var track_along: Dictionary[int, PackedFloat32Array] = {}
 
 
 static func build(network: RailNetwork, origin: Vector2, size: float) -> RailIndex:
@@ -94,6 +99,9 @@ func _add(id: int, kind: String, line: PackedVector2Array, heights: PackedFloat3
 	if not heights.is_empty():
 		hs.append(heights[heights.size() - 1])
 	dist.append(run)
+	lengths[id] = run
+	track_points[id] = pts
+	track_along[id] = dist
 	var current: Piece = null
 	var current_cell := Vector2i(-99999, -99999)
 	for i in pts.size() - 1:

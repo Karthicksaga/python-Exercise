@@ -73,7 +73,8 @@ func test_street_lights_at_night_within_the_budget() -> bool:
 	for light in env.street_lights.lights:
 		check(not light.shadow_enabled, "street lights cast no shadows")
 		check(light.light_energy <= StreetLights.LIGHT_ENERGY + 0.01 and light.light_energy <= 1.8, "street light energy stays balanced (%.2f)" % light.light_energy)
-	assert_true(env.street_lights._glow_material.albedo_color.a <= StreetLights.GLOW_ALPHA + 0.01 and env.street_lights._glow_material.albedo_color.a <= 0.5, "additive road glow does not clip white")
+	# The glow is a shader since G-761: its strength is the `glow` parameter, its pool peak POOL_PEAK.
+	assert_true(env.street_lights.glow_level() <= StreetLights.GLOW_ALPHA + 0.01 and StreetLights.POOL_PEAK <= 0.5, "additive road glow does not clip white")
 	assert_true(env.street_lights.lamps.size() > StreetLights.POOL, "more lamps than real lights: the rest only glow")
 	# Moving down the street preserves existing slot assignments and fades newly acquired lamps in smoothly.
 	var prev_slot := -1
@@ -149,5 +150,21 @@ func test_weather_costs_at_most_one_draw_call() -> bool:
 	assert_true(env.rain.mesh.get_surface_count() == 1, "one surface")
 	# Lamp heads and the stand-in poles are one MultiMesh each, however many lamps.
 	assert_true(dry <= 2, "street lights draw in at most two calls (%d)" % dry)
+	_restore()
+	return true
+
+
+## G-766: ACES by day keeps the golden hour as it was; AgX at night keeps the shadows readable.
+func test_aces_by_day_agx_at_night() -> bool:
+	_at(17.75)
+	assert_eq(env.environment.tonemap_mode, Environment.TONE_MAPPER_ACES, "golden hour keeps ACES")
+	_at(12.5)
+	assert_eq(env.environment.tonemap_mode, Environment.TONE_MAPPER_ACES, "noon keeps ACES")
+	_at(21.5)
+	assert_eq(env.environment.tonemap_mode, Environment.TONE_MAPPER_AGX, "AgX at night")
+	env.night_tonemap = Environment.TONE_MAPPER_ACES
+	_at(21.6)
+	assert_eq(env.environment.tonemap_mode, Environment.TONE_MAPPER_ACES, "ACES day and night when chosen")
+	env.night_tonemap = Environment.TONE_MAPPER_AGX
 	_restore()
 	return true

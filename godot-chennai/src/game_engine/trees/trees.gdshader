@@ -41,7 +41,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 tex = texture(atlas, UV, -0.35);
+	vec4 tex = texture(atlas, UV);
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.26;
 	float shade = 1.0 - 0.14 * wet - 0.25 * night;

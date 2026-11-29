@@ -8,7 +8,7 @@ func test_clock_starts_at_golden_hour_advances_and_wraps() -> bool:
 	near(clock.hour, 17.75)
 	eq(clock.label(), "Evening")
 	clock.hour = 23.9
-	clock.advance(60 * 0.2)
+	clock.advance(0.2 / GameClock.DEFAULT_RATE)
 	near(clock.hour, 0.1, 5)
 	eq(clock.text(), "00:06")
 	return true

@@ -57,6 +57,29 @@ static func from_dict(d: Dictionary) -> VehicleSpec:
 	return s
 
 
+## The chassis collision boxes, [{centre, half}] in the chassis frame: the model's boxes, or one
+## box of `half_extents` at the centre. A drivable chassis and an AI traffic view of the same kind
+## use these same boxes (G-750).
+func solid_boxes() -> Array[Dictionary]:
+	if not boxes.is_empty():
+		return boxes
+	var one: Array[Dictionary] = [{"centre": Vector3.ZERO, "half": half_extents}]
+	return one
+
+
+## The union of the chassis boxes in the chassis frame (x right, y up, -z forwards).
+func extent() -> AABB:
+	var out := AABB()
+	var first := true
+	for b in solid_boxes():
+		var c: Vector3 = b["centre"]
+		var h: Vector3 = b["half"]
+		var box := AABB(c - h, h * 2.0)
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
 ## Distance of the unsteered (rear) wheels behind the chassis centre, metres (+Z).
 func rear_axle() -> float:
 	var sum := 0.0

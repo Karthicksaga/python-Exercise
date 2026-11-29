@@ -154,8 +154,13 @@ static func driving(area: Vector2, s: ControlSettings) -> Dictionary:
 
 ## CAMERA while driving (G-605): under GET OUT at the right edge, never mirrored (the top-right row
 ## of GET OUT, PAUSE and JOBS stays put for either hand, G-494).
-static func camera(area: Vector2, _s: ControlSettings) -> Rect2:
-	return Rect2(area.x - CAMERA_SIZE, maxf(EXIT_SIZE.y, MIN_TARGET) + 8.0, CAMERA_SIZE, CAMERA_SIZE)
+## With Large buttons on a short screen HORN reaches up under it: CAMERA then steps left of HORN.
+static func camera(area: Vector2, s: ControlSettings) -> Rect2:
+	var r := Rect2(area.x - CAMERA_SIZE, maxf(EXIT_SIZE.y, MIN_TARGET) + 8.0, CAMERA_SIZE, CAMERA_SIZE)
+	var horn: Rect2 = driving(area, s)[&"horn"]
+	if r.grow(4.0).intersects(horn.grow(4.0)):
+		r.position.x = horn.position.x - 8.0 - CAMERA_SIZE
+	return r
 
 
 ## Only the touchable buttons of a layout (not zones, ring or readout), for tests and hit checks.

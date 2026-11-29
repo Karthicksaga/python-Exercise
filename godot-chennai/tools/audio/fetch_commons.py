@@ -71,7 +71,7 @@ def main():
             continue
         artist = html.unescape(re.sub(r"<[^>]+>", "", e.get("Artist", {}).get("value", ""))).strip()
         name = title[5:]
-        local = os.path.join(args.cache, "dl", re.sub(r"[^A-Za-z0-9._-]", "_", name))
+        local = os.path.abspath(os.path.join(args.cache, "dl", re.sub(r"[^A-Za-z0-9._-]", "_", name)))
         if not os.path.exists(local):
             print("downloading", name)
             blob = get(ii["url"])

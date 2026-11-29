@@ -238,6 +238,37 @@ func test_buses_out_follow_the_crowd_rules_and_a_request_sends_one() -> bool:
 	return check(arrived, "the sent bus reached the player's stop and stood there")
 
 
+## A bus being taken over is held (G-615) and off its route: a request for a bus at a stop far from
+## it must not re-place it onto a route (it did, when it stood more than 60 m from the player).
+func test_a_held_bus_taken_off_its_route_is_not_sent_to_a_stop() -> bool:
+	var net := network()
+	var s := _buses(net, 1)
+	var rb := s.routes as RouteBuses
+	rb.hour = 12.0
+	s.set_active_count(1, true)
+	s.populate(Vector2(-200, 0))
+	s.update(1.0 / 30.0, PackedVector3Array(), Vector2(-200, 0))
+	var a := s.agents[0]
+	if not check(a.active and rb.follows.has(a.id), "the one bus is out on a route"):
+		return false
+	s.hold(a)
+	rb.forget(a.id)
+	var stood := a.pos
+	var focus := Vector2(600, -8)
+	check(stood.distance_to(focus) > 60.0, "the held bus is far from the stop (%.0f m)" % stood.distance_to(focus))
+	rb.request(net.routes[0], 2)
+	for step in 60:
+		s.update(1.0 / 30.0, PackedVector3Array(), focus)
+	check(rb.sent_agent() < 0, "no bus sent: the only one is held")
+	check(not rb.follows.has(a.id), "the held bus stays off the routes")
+	check(a.pos.distance_to(stood) < 0.01, "and where it stood (moved %.1f m)" % a.pos.distance_to(stood))
+	# Let go (the player is at its wheel; the agent is another bus now): it may serve the stop.
+	s.let_go(a)
+	for step in 60:
+		s.update(1.0 / 30.0, PackedVector3Array(), focus)
+	return check(rb.sent_agent() == a.id and rb.follows.has(a.id), "let go, it is sent to the stop")
+
+
 func test_held_doors_wait_for_the_player_and_jump_to_stop() -> bool:
 	var net := network()
 	var s := _buses(net, 1)

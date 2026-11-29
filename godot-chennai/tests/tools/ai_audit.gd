@@ -22,6 +22,10 @@ const CROSSING_REACH := 9.0
 
 var _solid_cache: Dictionary[Vector2i, Array] = {}
 var _source: WorldSource
+var _layouts: CityLayouts
+var _clear: Clearway
+var _landmarks: Array[LandmarkSpec] = []
+var _landmarks_read: bool = false
 
 
 func _initialize() -> void:
@@ -51,6 +55,9 @@ func _run() -> void:
 		return
 	_source = source
 	var layouts := CityLayouts.create(source)
+	_layouts = layouts
+	if _arg("rule", "1") != "0":
+		_clear = Clearway.load_default(source.get_grid_origin(), source.get_chunk_size())
 	var near := Vector2(40.0, 60.0)  # CityWorld.SPAWN_NEAR (that class needs the autoloads)
 	var at_arg := _arg("at", "")
 	if at_arg != "":
@@ -77,6 +84,8 @@ func _run() -> void:
 	var population := AiPopulation.new(source.get_bounds(), int(pools[0]), int(pools[1]), AgentPresets.chennai_mix(), int(_arg("seed", "17")))
 	population.ground_ready = func(_p: Vector2) -> bool: return true
 	population.solid = _solid
+	# `--rule=0`: the footprints and the walkers as they were before G-700 and G-702.
+	AgentSystem.edge_walk = _arg("rule", "1") != "0" and _arg("walk", "edge") != "old"
 	var ts := population.traffic_settings
 	ts.spawn_min = 50.0
 	ts.spawn_max = 170.0
@@ -148,6 +157,7 @@ func _run() -> void:
 		"junction_block_seconds": 0.0, "crossing_block_seconds": 0.0, "jaywalk_seconds": 0.0, "walker_in_building_seconds": 0.0,
 		"run_over_steps": 0, "walker_overlap_steps": 0, "stuck_walker_seconds": 0.0, "bad_vehicle_spawns": 0, "bad_walker_spawns": 0,
 		"vehicle_respawns": 0, "walker_respawns": 0, "walker_off_graph_seconds": 0.0,
+		"vehicle_in_building_seconds": 0.0, "vehicle_seconds": 0.0, "walker_seconds": 0.0,
 	}
 	var worst: Dictionary = {}
 	var steps := int(minutes * 60.0 / DT)
@@ -173,6 +183,13 @@ func _run() -> void:
 				if _overlaps_anything(a, traffic, obstacles):
 					counts["bad_vehicle_spawns"] = int(counts["bad_vehicle_spawns"]) + 1
 					_note(worst, "bad_vehicle_spawn", "vehicle %d (%s) placed over something at %s" % [a.id, traffic.kinds[a.kind].name, a.pos])
+			# A vehicle's nose, tail or middle inside a building's footprint (G-702).
+			counts["vehicle_seconds"] = float(counts["vehicle_seconds"]) + DT
+			var fwd := Vector2(-sin(a.heading), -cos(a.heading)) * (traffic.kinds[a.kind].half_length - 0.2)
+			if _solid(a.pos) or _solid(a.pos + fwd) or _solid(a.pos - fwd):
+				counts["vehicle_in_building_seconds"] = float(counts["vehicle_in_building_seconds"]) + DT
+				if step % 300 == 0:
+					_note(worst, "vehicle_in_building", "vehicle %d (%s) inside a building at %s" % [a.id, traffic.kinds[a.kind].name, a.pos])
 			var held := a.at_signal
 			if a.speed < 0.2 and not held:
 				still_v[a.id] += DT
@@ -217,6 +234,7 @@ func _run() -> void:
 				still_w[w.id] = 0.0
 				continue
 			walking.append(w)
+			counts["walker_seconds"] = float(counts["walker_seconds"]) + DT
 			if w.generation != gen_w[w.id]:
 				gen_w[w.id] = w.generation
 				counts["walker_respawns"] = int(counts["walker_respawns"]) + 1
@@ -239,7 +257,11 @@ func _run() -> void:
 				counts["run_over_steps"] = int(counts["run_over_steps"]) + 1
 				if step % 150 == 0:
 					_note(worst, "run_over", "walker %d inside a vehicle at %s" % [w.id, w.pos])
-			if _on_carriageway(w.pos, layout):
+			if w.road_edge:
+				# Walking along the road's edge because both verges are built over (G-702): counted
+				# apart, not as jaywalking.
+				counts["walker_road_edge_seconds"] = float(counts.get("walker_road_edge_seconds", 0.0)) + DT
+			elif _on_carriageway(w.pos, layout):
 				var d := minf(_nearest(w.pos, junction_points), _nearest(w.pos, crossing_points))
 				if d > CROSSING_REACH:
 					counts["jaywalk_seconds"] = float(counts["jaywalk_seconds"]) + DT
@@ -354,11 +376,26 @@ static func _on_carriageway(p: Vector2, layout: CityLayout) -> bool:
 	return on[0]
 
 
+## The buildings the game builds in a chunk (G-702): every source (`apply_fusion`), without the
+## ones a landmark replaces, with the mapped parts, and cut back by the clear-way rule unless
+## `--rule=0`. The audit used the OSM footprints of the chunk file alone before, a fifth of what
+## stands in the game.
 func _solid(p: Vector2) -> bool:
 	var cell := _source.cell_at(p)
 	if not _solid_cache.has(cell):
 		var chunk := _source.read_chunk(cell)
-		var buildings: Array[Building] = chunk.buildings if chunk != null else ([] as Array[Building])
+		var buildings: Array[Building] = []
+		if chunk != null and chunk.ok():
+			_source.apply_fusion(chunk)
+			if _landmarks.is_empty() and not _landmarks_read:
+				_landmarks = LandmarkSpec.load_all()
+				_landmarks_read = true
+			chunk.buildings = ChunkBuilder.without_landmark_buildings(chunk.buildings, _landmarks)
+			ChunkBuilder.apply_detail(chunk, cell, _source.detail_for(cell), null, SignCategories.shared())
+			if _clear != null and _layouts != null:
+				var size := _source.get_chunk_size()
+				chunk.buildings = _clear.clear_chunk(chunk.buildings, _layouts.layout_for(cell), Rect2(_source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size)))
+			buildings = chunk.buildings
 		_solid_cache[cell] = [buildings, StreetFurniture.building_boxes(buildings)]
 	var entry: Array = _solid_cache[cell]
 	var b: Array[Building] = entry[0]

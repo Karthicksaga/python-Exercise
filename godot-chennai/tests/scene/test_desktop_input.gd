@@ -111,3 +111,74 @@ func test_fight_buttons_name_their_keys_and_pad_buttons() -> bool:
 	vp.queue_free()
 	await wait_frames(1)
 	return true
+
+
+func _wheel(button: MouseButton) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = true
+	return e
+
+
+func _key_event(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = true
+	return e
+
+
+## G-610: the wheel zooms and M / J act through `Main`'s own handlers; a phone build ignores them.
+func test_wheel_zoom_and_the_m_and_j_keys_reach_the_game() -> bool:
+	ControlActions.register()
+	var main := Main.new()
+	main.state = &"play"
+	main.rig = PlayerRig.new()
+	main.rig.camera = FollowCamera.new()
+	var cam := main.rig.camera
+	main.desktop_keys = false
+	main._input(_wheel(MOUSE_BUTTON_WHEEL_UP))
+	assert_near(cam.zoom, 1.0, 0.001, "a phone build ignores the wheel")
+	main.desktop_keys = true
+	main._input(_wheel(MOUSE_BUTTON_WHEEL_UP))
+	assert_true(cam.zoom < 1.0, "wheel up pulls the camera in (%.2f)" % cam.zoom)
+	main._input(_wheel(MOUSE_BUTTON_WHEEL_DOWN))
+	main._input(_wheel(MOUSE_BUTTON_WHEEL_DOWN))
+	assert_true(cam.zoom > 1.0, "wheel down pushes it out (%.2f)" % cam.zoom)
+	var held := cam.zoom
+	main.state = &"paused"
+	main._input(_wheel(MOUSE_BUTTON_WHEEL_UP))
+	assert_near(cam.zoom, held, 0.001, "not in the pause menu")
+	main.state = &"play"
+	var layer := MissionsLayer.new()
+	layer.name = "MissionsLayer"
+	main.add_child(layer)
+	# The HUD builds its buttons in the tree; Main stays out of it (in the tree it boots the game).
+	var hud := MissionHud.new()
+	root.add_child(hud)
+	await wait_frames(2)
+	layer.hud = hud
+	var jobs: Array[int] = [0]
+	layer.hud.jobs_button.pressed.connect(func() -> void: jobs[0] += 1)
+	layer.hud.jobs_button.visible = true
+	assert_true(main._desktop_key(_key_event(KEY_J)), "J is taken in play")
+	assert_eq(jobs[0], 1, "J opens the jobs")
+	layer.full_map = FullMap.new()
+	layer.add_child(layer.full_map)
+	layer.full_map.visible = true
+	assert_true(main._desktop_key(_key_event(KEY_M)), "M is taken with the map open")
+	assert_false(layer.full_map.is_open(), "M closes the city map")
+	assert_false(main._desktop_key(_key_event(KEY_K)), "other keys pass")
+	main.rig.camera.free()
+	main.rig.free()
+	main.free()
+	hud.queue_free()
+	await wait_frames(1)
+	return true
+
+
+## The Windows test build opens at 1280x720; phones ignore the override (G-606).
+func test_the_desktop_window_override() -> bool:
+	assert_eq(int(ProjectSettings.get_setting("display/window/size/window_width_override")), 1280, "width")
+	assert_eq(int(ProjectSettings.get_setting("display/window/size/window_height_override")), 720, "height")
+	return true

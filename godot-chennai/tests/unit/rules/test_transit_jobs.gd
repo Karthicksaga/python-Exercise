@@ -207,3 +207,20 @@ func test_a_stops_mark_moves_from_the_pole_to_the_bay_at_the_kerb() -> bool:
 	TransitJobs.fit_bay(r, lone, -1.0)
 	eq(lone.position(), Vector2(5.0, 6.0), "no road: the pole stays")
 	return true
+
+
+## The side job's medal is kept with the missions' medals (the best one) and saved with them.
+func test_a_side_job_medal_is_kept_and_saved() -> bool:
+	var runner := MissionRunner.new([], {}, [], {})
+	var key := TransitJobsLayer.medal_key("bus-21g-tambaram")
+	eq(key, "work:bus-21g-tambaram", "a key of its own, never a mission id")
+	runner.record_medal(key, Medals.SILVER)
+	eq(runner.medal_of(key), Medals.SILVER, "kept")
+	runner.record_medal(key, Medals.BRONZE)
+	eq(runner.medal_of(key), Medals.SILVER, "the best one stays")
+	runner.record_medal(key, Medals.NONE)
+	eq(runner.medal_of(key), Medals.SILVER, "no medal changes nothing")
+	runner.record_medal(key, Medals.GOLD)
+	var again := MissionRunner.new([], {}, [], runner.extras_state())
+	eq(again.medal_of(key), Medals.GOLD, "saved and loaded with the missions' medals")
+	return true

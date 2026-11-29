@@ -160,6 +160,38 @@ static func alight(t: VehicleType, ride_point: Vector3, seated: bool, ground_y: 
 	return b
 
 
+## No conductor sells a ticket here (the player's own bus job, G-790): the ticket legs go.
+func without_ticket() -> BusBoarding:
+	var kept: Array[Leg] = []
+	for l in legs:
+		if l.kind != TICKET:
+			kept.append(l)
+	legs = kept
+	return self
+
+
+## Walk on from where the plan ends to `to` (bus frame), e.g. away along the pavement.
+func walk_on(to: Vector3) -> BusBoarding:
+	var from := ride_point if legs.is_empty() else legs[legs.size() - 1].to
+	_walk(from, to)
+	ride_point = to
+	return self
+
+
+## The standing place when the bus is full: `k`-th person, spread across the aisle and back from the
+## conductor's seat, so nobody stands inside another (G-790).
+func stand_at(place: Vector3) -> BusBoarding:
+	if seat >= 0 or legs.size() < 2:
+		return self
+	var walk_leg := legs[legs.size() - 2]
+	var stand_leg := legs[legs.size() - 1]
+	walk_leg.to = place
+	stand_leg.from = place
+	stand_leg.to = place
+	ride_point = place
+	return self
+
+
 func _walk(a: Vector3, b: Vector3) -> void:
 	var d := Vector2(b.x - a.x, b.z - a.z).length()
 	if d > 0.02:

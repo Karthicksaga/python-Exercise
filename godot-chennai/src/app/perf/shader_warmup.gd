@@ -58,7 +58,25 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = world.materials.landmark
+		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		things.append(mmi)
+	# The lamps' glow (G-761) draws only at night, and loading ends at golden hour: warm it here.
+	var env := world.get_node_or_null("CityEnvironment") as CityEnvironment if world != null else null
+	if env != null:
+		var glow := MultiMesh.new()
+		glow.transform_format = MultiMesh.TRANSFORM_3D
+		glow.use_colors = true
+		glow.use_custom_data = true
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.05, 0.05)
+		glow.mesh = quad
+		glow.instance_count = 1
+		glow.set_instance_transform(0, Transform3D.IDENTITY)
+		var gi := MultiMeshInstance3D.new()
+		gi.multimesh = glow
+		gi.material_override = env.street_lights.glow_material()
+		gi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		things.append(gi)
 	if life != null and life.pool != null and life.cast != null:
 		var ids := life.cast.used_ids()
 		if not ids.is_empty():

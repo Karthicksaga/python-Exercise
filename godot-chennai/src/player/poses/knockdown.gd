@@ -9,6 +9,12 @@ extends RefCounted
 ## Down: crumple (knees drawn up, arms in), then lie still on the back, one knee raised, head to
 ## one side. Getting up: sit up on the hands, one knee, then stand into whatever the clip plays.
 ## Every phase starts from the pose the body is in, so nothing snaps.
+##
+## G-628 (fix round 2): when the figure has the get-up clip (library 2's `LayToIdle`, CC0,
+## `ActionClips`), getting up plays it instead of the four key poses: the clip starts on the back
+## with the head where the lying pose has it, so the lying pose blends into it, the fall's turn
+## unwinds while the person rises, and its last moments blend into the gait clip. Without the clip
+## (not loaded yet, or a figure that loads no action clips) the key poses draw it as before.
 
 ## Seconds to stand up from lying: sit up, turn onto the knees, one knee, stand. The crash
 ## throw's own get-up (`CrashFlight.RISE_TIME`) is the same (G-262; 0.75 s was too quick to
@@ -28,6 +34,12 @@ const DIVE_SPEED := 4.0
 const GRAVITY := 9.81
 ## Lowest a joint may be above the ground once down, metres (the body's surface is beyond it).
 const JOINT_CLEARANCE := 0.06
+## The get-up clip: seconds into it where the body starts to rise (it lies still before), how long
+## the lying pose blends into it and how long its end blends into the gait clip. It plays from
+## CLIP_FROM to its end over GETUP_TIME (LayToIdle: 1.23 s of clip, so at about 1x).
+const CLIP_FROM := 0.3
+const CLIP_IN := 0.25
+const CLIP_OUT := 0.25
 
 ## &"" (not down), &"falling", &"down", &"rising".
 var state: StringName = &""
@@ -54,6 +66,11 @@ var _landed: bool = false
 ## The dive's pitch when it touched down: the roll carries on through the crumple from there.
 var _land_pitch: float = 0.0
 var _dived_landing: bool = false
+## The get-up clip (null: the key poses), its rotation track per bone of the rig (-1: none, the
+## gait clip's pose) and its hips position track.
+var _getup_clip: Animation = null
+var _getup_rot: PackedInt32Array = PackedInt32Array()
+var _getup_hips: int = -1
 
 
 func _init(rig: PoseRig) -> void:
@@ -68,6 +85,37 @@ func _init(rig: PoseRig) -> void:
 
 func active() -> bool:
 	return state != &""
+
+
+## Gets up on `clip` (an `ActionClips` get-up retargeted to this rig's skeleton; null: the key
+## poses). Takes effect from the next get-up.
+func use_getup_clip(clip: Animation) -> void:
+	if clip == _getup_clip or state == &"rising":
+		return
+	_getup_clip = null
+	if clip == null:
+		return
+	var rot: Dictionary[String, int] = {}
+	var hips_name := _rig.skeleton.get_bone_name(_rig.index[PoseRig.HIPS])
+	var hips_track := -1
+	for t in clip.get_track_count():
+		var bone := clip.track_get_path(t).get_concatenated_subnames()
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			rot[bone] = t
+		elif clip.track_get_type(t) == Animation.TYPE_POSITION_3D and bone == hips_name:
+			hips_track = t
+	if hips_track < 0 or not rot.has(hips_name):
+		return
+	_getup_rot.resize(_rig.index.size())
+	for k in _rig.index.size():
+		_getup_rot[k] = rot.get(_rig.skeleton.get_bone_name(_rig.index[k]), -1)
+	_getup_hips = hips_track
+	_getup_clip = clip
+
+
+## True when getting up plays the get-up clip.
+func has_getup_clip() -> bool:
+	return _getup_clip != null
 
 
 ## Off the feet with `velocity` in the figure frame (m/s). Call after this frame's clip.
@@ -116,8 +164,16 @@ func get_up() -> void:
 		_getup_wanted = true
 		land()
 		return
+	_rise()
+
+
+## Getting up: on the clip when there is one, else through the key poses.
+func _rise() -> void:
 	state = &"rising"
-	_begin(&"situp", &"situp", GETUP_TIME * GETUP_SHARES[0])
+	if _getup_clip != null:
+		_begin(&"clip", &"", GETUP_TIME)
+	else:
+		_begin(&"situp", &"situp", GETUP_TIME * GETUP_SHARES[0])
 
 
 ## One update after the clip (`dt` game seconds). Returns true on the update the person is up.
@@ -137,8 +193,7 @@ func step(dt: float) -> bool:
 			&"crumple":
 				_dived_landing = false
 				if _getup_wanted:
-					state = &"rising"
-					_begin(&"situp", &"situp", GETUP_TIME * GETUP_SHARES[0])
+					_rise()
 				else:
 					_begin(&"settle", &"lying", SETTLE_TIME)
 			&"situp":
@@ -147,7 +202,7 @@ func step(dt: float) -> bool:
 				_begin(&"kneel", &"kneel", GETUP_TIME * GETUP_SHARES[2])
 			&"kneel":
 				_begin(&"stand", &"", GETUP_TIME * GETUP_SHARES[3])
-			&"stand":
+			&"stand", &"clip":
 				state = &""
 				_segment = &""
 				return true
@@ -167,7 +222,9 @@ func _begin(segment: StringName, key: StringName, seconds: float) -> void:
 
 func _write() -> void:
 	var t := smoothstep(0.0, 1.0, clampf(_seg_t / maxf(0.001, _seg_len), 0.0, 1.0))
-	if _segment == &"stand":
+	if _segment == &"clip":
+		_write_clip()
+	elif _segment == &"stand":
 		# Into the clip's own pose (read before it is overwritten), the turn unwinding.
 		var clip_hips := _rig.capture(_clip)
 		_rig.blend(_from, _from_hips, _clip, clip_hips, t)
@@ -189,6 +246,32 @@ func _write() -> void:
 			if low < JOINT_CLEARANCE:
 				_rig.place_hips(_hip_mid() + Vector3(0, JOINT_CLEARANCE - low, 0))
 	_shown_hips = _rig.capture(_shown)
+
+
+## The get-up clip's pose now: from the lying pose into the clip, the fall's turn unwinding over
+## the second half, and at the end into the gait clip's pose (on the skeleton before this runs).
+func _write_clip() -> void:
+	var gait_hips := _rig.capture(_clip)
+	var u := clampf(_seg_t / maxf(0.001, _seg_len), 0.0, 1.0)
+	var ct := lerpf(CLIP_FROM, _getup_clip.length, u)
+	var turn := Basis(Vector3.UP, yaw * (1.0 - smoothstep(0.5, 1.0, u)))
+	var skel_turn := _rig.turn * turn * _rig.turn.inverse()
+	for k in _to.size():
+		var tr := _getup_rot[k]
+		_to[k] = _getup_clip.rotation_track_interpolate(tr, ct) if tr >= 0 else _clip[k]
+	_to[PoseRig.HIPS] = (skel_turn * Basis(_to[PoseRig.HIPS])).get_rotation_quaternion()
+	_to_hips = _rig.to_skel * (turn * (_rig.to_fig * _getup_clip.position_track_interpolate(_getup_hips, ct)))
+	var w_in := smoothstep(0.0, 1.0, clampf(_seg_t / CLIP_IN, 0.0, 1.0))
+	var w_out := smoothstep(0.0, 1.0, clampf((_seg_t - (_seg_len - CLIP_OUT)) / CLIP_OUT, 0.0, 1.0))
+	for k in _to.size():
+		_rig.skeleton.set_bone_pose_rotation(_rig.index[k], _from[k].slerp(_to[k], w_in).slerp(_clip[k], w_out))
+	_rig.skeleton.set_bone_pose_position(_rig.index[PoseRig.HIPS], _from_hips.lerp(_to_hips, w_in).lerp(gait_hips, w_out))
+	# Lying and sitting up, the joints keep the body's thickness off the ground (as the key poses);
+	# once on the feet, only out of the ground (the clip plants the soles).
+	var clear := JOINT_CLEARANCE * (1.0 - smoothstep(0.45, 0.75, ct))
+	var low := _rig.lowest_joint()
+	if low < clear:
+		_rig.place_hips(_hip_mid() + Vector3(0, clear - low, 0))
 
 
 func _take_shown() -> void:

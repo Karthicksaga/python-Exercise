@@ -5,6 +5,9 @@ extends Node
 const MAIN := "res://src/app/main.tscn"
 
 var main: Main
+## "train": only the train job's pictures. "bus": only the ring, card and first bay (right- and
+## left-handed controls).
+var only := ""
 
 
 func _shot(path: String) -> void:
@@ -38,6 +41,10 @@ func run(out: String) -> void:
 	await _until(func() -> bool: return main.state == &"title" or main.state == &"failed", 60 * 240)
 	main.play()
 	await _wait(60)
+	if only == "train":
+		await _train(out)
+		await _wait(10)
+		return
 	var jobs := main.transit_jobs
 	var depot: TransitJobs.Depot = null
 	for d in jobs.depots:
@@ -47,7 +54,8 @@ func run(out: String) -> void:
 	var at := depot.position()
 	WorldOrigin.recentre(at.x, at.y)
 	main.rig.place(WorldOrigin.to_scene(at + Vector2(0, 3), 0.3), 0.0)
-	await _until(func() -> bool: return main.world.world_ready_around(at), 60 * 60)
+	await main.world.wait_ready_around(at, -1.0, 60 * 60)
+	main.rig.place(WorldOrigin.to_scene(at + Vector2(0, 3), 0.3), 0.0)
 	await _wait(120)
 	await _shot(out + "_ring.png")
 	jobs.open_offer(depot)
@@ -78,12 +86,41 @@ func run(out: String) -> void:
 	jobs.press_doors()
 	await _wait(150)
 	await _shot(out + "_bus_stop.png")
+	if only == "bus" or only == "people":
+		# G-790: the people who board are drawn walking in and sitting: a shot from outside while they
+		# walk, then from inside the bus down the aisle once they sit.
+		await _until(func() -> bool: return jobs.passengers != null and jobs.passengers.aboard() > 0 and jobs.passengers.aboard() == jobs.passengers.riders.size(), 60 * 30)
+		await _wait(60)
+		var eye := Camera3D.new()
+		eye.fov = 72.0
+		eye.near = 0.08
+		bus.add_child(eye)
+		eye.position = Vector3(0.35, bus.model.position.y + 2.75, 4.9)
+		eye.rotation = Vector3(-0.12, 0.0, 0.0)
+		eye.make_current()
+		await _shot(out + "_people_inside.png")
+		eye.queue_free()
+		main.rig.camera.camera.make_current()
+		await _wait(5)
+		await _shot(out + "_people_outside.png")
+		print("[transit-jobs shots] people: %d aboard, %d seated" % [jobs.passengers.aboard(), jobs.passengers.seated()])
+		if only == "people":
+			return
+	if only == "bus":
+		# --only=bus: the bay shot, then the same with left-handed controls (DOORS moves clear).
+		ControlSettings.shared().left_handed = true
+		ControlSettings.shared().changed.emit()
+		await _wait(10)
+		await _shot(out + "_bus_stop_left.png")
+		ControlSettings.shared().left_handed = false
+		ControlSettings.shared().changed.emit()
+		return
 	await _until(func() -> bool: return jobs.shift.results.size() > 0 and bool(jobs.shift.results[0].get("ready", false)), 60 * 40)
 	jobs.press_doors()
 	d.handbrake = false
 	# On to the next two stops; a picture part way, and one whenever the driver is stuck.
 	for k: int in [1, 2]:
-		var ok := await drv.drive_to_stop(k, 0.0, 60 * 90)
+		var ok := await drv.drive_to_stop(k)
 		if not ok:
 			await _shot(out + "_bus_stuck_%d.png" % k)
 			break
@@ -92,10 +129,18 @@ func run(out: String) -> void:
 			await _shot(out + "_bus_stop2.png")
 	await _wait(30)
 	await _shot(out + "_bus_done.png")
-	d.handbrake = false
+	# Stand still before getting out (Driving refuses while the bus rolls).
+	d.gas = false
+	d.steer = 0.0
+	d.brake = true
+	d.brake_amount = 1.0
+	await _until(func() -> bool: return d.vehicle == null or absf(d.vehicle.forward_speed()) < 0.3, 60 * 10)
+	d.brake = false
+	d.handbrake = true
 	jobs.quit()
 	d.exit()
 	await _until(func() -> bool: return d.mode() == &"foot", 60 * 10)
+	d.handbrake = false
 	print("[transit-jobs shots] bus notes %s" % [drv.notes])
 	# 3. Steal a bus: the nearest bus in traffic stops for the player; TAKE OVER from its right.
 	await _steal()
@@ -138,11 +183,12 @@ func _steal() -> void:
 		var right := Vector2(cos(bus.heading), -sin(bus.heading))
 		main.rig.place(WorldOrigin.to_scene(bus.pos + right * (k.half_width + 0.9), bus.y + 0.1), bus.heading)
 		return ctx.label() == Tr.t("act.take_over"), 60 * 4)
-	if not offered:
-		print("[transit-jobs shots] TAKE OVER not offered (%s)" % ctx.label())
-		return
+	if offered:
+		await _shot(_out + "_steal_offer.png")
+	else:
+		print("[transit-jobs shots] TAKE OVER not offered (%s, the bus at %.1f m/s): asked by its id" % [ctx.label(), bus.speed])
 	# A standing bus is swapped in as soon as the player is beside it; ACTION then gets in (and
-	# pulls the driver out). A moving one would be asked for by its id.
+	# pulls the driver out). A moving one is asked for by its id (as the button does).
 	if jack.vehicle != null and jack.vehicle.type.kind == &"bus":
 		ctx.trigger()
 	else:

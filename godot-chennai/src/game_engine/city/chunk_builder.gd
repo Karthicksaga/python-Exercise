@@ -40,6 +40,10 @@ class Kit:
 	## The railway's index once it is built (G-383): plants keep clear of tracks. Null until then
 	## (`CityWorld.set_rail_index` also removes what was planted too near in chunks already built).
 	var rail_index: RailIndex
+	## What must stay clear (G-700): buildings are cut back from the carriageways and the railway's
+	## corridor, street objects and plants are left out there. Null: the rule is off (tools that
+	## compare before and after).
+	var clearway: Clearway
 	## Where the camera is (world metres) when a build starts: the plants sort to a LOD for it
 	## on the worker, so adding the chunk costs the main thread no sorting.
 	var focus: Vector2 = Vector2.ZERO
@@ -72,6 +76,10 @@ class Kit:
 	## Bridge name boards and public place name plates (G-570 to G-573): off for a before and after
 	## comparison in tests and tools.
 	var name_boards: bool = true
+	## Lamp light baked into the ground and walls (G-760): off for a before and after comparison.
+	var lamp_bake: bool = true
+	## The lamp heads of chunks already built, so a chunk's edge is lit by its neighbours' lamps.
+	var lamp_cache := LampBake.Cache.new()
 
 
 ## A finished build, ready to add.
@@ -95,10 +103,15 @@ class Build:
 	## Lamp heads for the night glow (G-316): (x, height, z) in world metres and a tint each.
 	var lamp_points: PackedVector3Array = PackedVector3Array()
 	var lamp_tints: PackedColorArray = PackedColorArray()
+	## Open shops' tube-light pools on the footpath (G-763): world x, world z, the wall's outward yaw,
+	## the shop's width. `StreetLights` draws them in the lamps' glow until the shops close.
+	var shop_lights: PackedVector4Array = PackedVector4Array()
 	## The road detail planned for this chunk (null when switched off).
 	var roads: RoadDetail.Plan
 	## The chunk's trees, bushes and grass (G-384); null when there are none.
 	var tree_batch: TreeBatch
+	## The plants as planned (after the clearway), for audits (G-791).
+	var spots: Array[TreeSpot] = []
 	## Static roadside poles and solid tree trunks in world XZ + radius (for pedestrian avoidance).
 	var street_obstacles: PackedVector3Array = PackedVector3Array()
 	## Raised top faces of the drawn ground (kerbs, footpath slabs, covers, platforms) as world
@@ -163,6 +176,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
 	var detail := kit.source.detail_for(cell)
 	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
+	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
+	if kit.clearway != null:
+		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
 	out.furniture = StreetFurniture.for_chunk(layout, chunk, cell)
 	var near_objects := _objects_near(kit.source, cell)
 	use_mapped_lamps(out.furniture, near_objects, layout, square)
@@ -178,6 +194,19 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			for pole in out.furniture.poles:
 				pole.kind = &"rural"
 
+	# Whoever placed them: no pole, shelter, prop, post or avenue tree in a carriageway (crossing
+	# roads and junctions too) or on the railway (G-701).
+	if kit.clearway != null:
+		out.props = kit.clearway.clear_street(layout, out.furniture, out.props, out.roads)
+	# The poles are final: their lamp heads light the ground and walls built below (G-760).
+	_collect_lamps(out)
+	var lamps: LampBake.Lamps = null
+	if kit.lamp_bake:
+		lamps = LampBake.lamps_of(out.lamp_points, out.lamp_tints)
+		kit.lamp_cache.put(cell, LampBake.lamps_of(out.lamp_points, out.lamp_tints))
+		kit.lamp_cache.add_neighbours(cell, square, lamps)
+		lamps.index(square)
+
 	var view := Node3D.new()
 	view.name = "Chunk_%d_%d" % [cell.x, cell.y]
 	out.view = view
@@ -187,6 +216,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	water.polygons = WaterMeshes.gather(chunk.areas, layout.water_in(cell), square)
 	var ground := GroundMeshes.new()
 	ground.origin = out.centre
+	ground.layout = layout
+	ground.lamps = lamps
+	ground.lamp_square = square
 	ground.build(spans, chunk.areas, square, out.furniture.kerbs, water.polygons, out.furniture.medians, out.roads)
 	# Zebra crossings and speed breakers (G-153), on the road at its height.
 	var bump_faces := PackedVector3Array()
@@ -206,6 +238,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	view.add_child(far)
 	# Bridges, flyovers, ramps and covered roads (G-151): always drawn (seen from afar).
 	var decks := DeckMeshes.new()
+	decks.cross_cache = ground.deck_cross
 	decks.origin = out.centre
 	decks.layout = layout
 	for span: CityLayout.RoadSpan in spans:
@@ -223,12 +256,16 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	dm.water = water
 	dm.buildings = chunk.buildings
 	dm.boxes = StreetFurniture.building_boxes(chunk.buildings)
+	if kit.clearway != null:
+		dm.station_decks = kit.clearway.drawn_platforms_in(square.grow(60.0))
 	var line_trees: Array[WorldTree] = []
 	if detail != null:
 		var lines := _lines_near(kit.source, cell, size)
 		line_trees = dm.add_lines(lines, water.polygons)
 		dm.add_zones(detail.zones_in(cell), kit.models, water.polygons)
-	_add_mesh(out, view, "ground", ground.mesh, kit.materials.ground, false)
+	if lamps != null:
+		out.detail["lamp_baked_ground"] = LampBake.bake(ground.mesh, out.centre, lamps)
+	_add_mesh(out, view, "ground", ground.mesh, kit.materials.ground, false, lamps != null)
 	_add_mesh(out, view, "water", water.mesh, kit.materials.water, false)
 	_add_mesh(out, view, "decks", decks.mesh, kit.materials.decks, kit.shadows)
 	if not bump_faces.is_empty():
@@ -270,7 +307,10 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		meshes.add(b, plan)
 		if b.min_height <= 0.0:
 			_fixtures(kit.models, objects, b, plan, chunk.buildings, boxes, out.centre)
-	_add_mesh(out, near, "walls", meshes.walls, kit.materials.walls, kit.shadows)
+	if lamps != null:
+		out.detail["lamp_baked_walls"] = LampBake.bake(meshes.walls, out.centre, lamps)
+	out.shop_lights = meshes.shop_lights
+	_add_mesh(out, near, "walls", meshes.walls, kit.materials.walls, kit.shadows, true)
 	_add_mesh(out, near, "roofs", meshes.roofs, kit.materials.roofs, kit.shadows)
 	_add_mesh(out, near, "kit", meshes.kit, kit.materials.kit, false)
 	_add_mesh(out, far, "far", meshes.far, kit.materials.objects, kit.shadows)
@@ -311,10 +351,15 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
 	if kit.name_boards:
 		_add_name_boards(kit, out, near, layout, square, chunk, boxes, water.polygons, meshes.signs, objects, dm.solids)
-	_collect_lamps(out)
+	for t in chunk.trees:
+		t.origin = t.source
+	for t in line_trees:
+		t.origin = &"row"
 	var all_trees: Array[WorldTree] = chunk.trees.duplicate()
 	all_trees.append_array(line_trees)
 	if out.roads != null:
+		for t in out.roads.trees:
+			t.origin = &"avenue"
 		all_trees.append_array(out.roads.trees)
 	var trees := standing_trees(all_trees, water.polygons, layout)
 	if out.roads != null and kit.road_extras >= 2:
@@ -340,6 +385,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	plan.max_under = kit.under_species
 	plan.rural = out.roads.rural if out.roads != null else chunk.buildings.size() < RoadDetail.RURAL_BUILDINGS
 	var spots := TreePlan.for_chunk(plan, trees)
+	if kit.clearway != null:
+		spots = kit.clearway.clear_plants(spots)
+	out.spots = spots
 	_add_trees(kit, out, spots)
 	_add_colliders(out, chunk, spots)
 	if not dm.solids.is_empty():
@@ -391,19 +439,22 @@ static func _collect_lamps(out: Build) -> void:
 	poles.append_array(out.furniture.poles)
 	if out.roads != null:
 		poles.append_array(out.roads.poles)
+	var fill := 0
 	for pole in poles:
 		var heads := RoadLamps.heads(pole)
 		for h in heads:
 			out.lamp_points.append(h)
 			out.lamp_tints.append(RoadLamps.tint_of(pole))
+		fill += 1 if pole.fill else 0
+	out.detail["lamp_fill"] = fill
 
 
 static func _local3(p: Vector2, centre: Vector2, y: float = 0.0) -> Vector3:
 	return Vector3(p.x - centre.x, y, p.y - centre.y)
 
 
-static func _add_mesh(out: Build, parent: Node3D, layer: String, builder: MeshBuilder, material: Material, shadows: bool) -> void:
-	var mesh := builder.commit(material)
+static func _add_mesh(out: Build, parent: Node3D, layer: String, builder: MeshBuilder, material: Material, shadows: bool, with_uv2: bool = false) -> void:
+	var mesh := builder.commit(material, with_uv2)
 	if mesh == null:
 		return
 	var mi := MeshInstance3D.new()
@@ -514,14 +565,18 @@ static func _add_trees(kit: Kit, out: Build, spots: Array[TreeSpot]) -> void:
 	var trees_tris := 0
 	var palm_tris := 0
 	for g in batch.groups:
-		var tris: PackedInt32Array = kit.trees.triangles[g.species]
+		var tris := batch.triangles_of(g)
 		if TreeSpecies.kind_of(g.species) == TreeSpecies.PALM:
 			palm_tris += tris[0] * g.count
 		else:
 			trees_tris += tris[0] * g.count
 	out.triangles["trees"] = trees_tris
 	out.triangles["palms"] = palm_tris
-	out.detail["tree_species"] = batch.groups.size()
+	out.detail["tree_species"] = batch.species_counts().size()
+	var worn := 0
+	for n: int in batch.model_counts().values():
+		worn += n
+	out.detail["tree_models"] = worn
 	out.detail["tree_instances"] = spots.size()
 
 
@@ -734,6 +789,19 @@ static func use_mapped_lamps(furniture: StreetFurniture.Result, objects: Array[D
 		var road: Road = layout.roads[int(hit["road_index"])]
 		if road.is_raised():
 			continue
+		# A lamp mapped in a carriageway (on the way itself, or beside a road whose width is a
+		# guess) moves out to that road's pole line; one that then stands in another road is left
+		# out. A lamp on a raised median stays (G-700).
+		var at: Vector2 = hit["point"]
+		var in_median := StreetFurniture.has_median(road) and at.distance_to(l) < StreetFurniture.MEDIAN_HALF + 0.3
+		if not in_median and layout.on_carriageway(l, 0.3):
+			var away := l - at
+			if away.length() < 0.05:
+				var heading: float = hit["heading"]
+				away = Vector2(-cos(heading), sin(heading))
+			l = at + away.normalized() * (road.width / 2.0 + StreetFurniture.POLE_SETBACK)
+			if layout.on_carriageway(l, 0.3):
+				continue
 		var pole := StreetFurniture.Pole.new()
 		pole.position = l
 		pole.yaw = StreetFurniture.facing((hit["point"] as Vector2) - l)

@@ -172,8 +172,39 @@ func test_a_furnished_room_is_cheap_to_draw() -> bool:
 	for n: String in ["Furniture", "FurnitureGlow"]:
 		if (inside.get_node(n) as MeshInstance3D).mesh != null:
 			furniture_nodes += 1
-	assert_eq(furniture_nodes, 2, "all the furniture is two meshes (two draw calls)")
-	assert_true(inside.triangles < 5000, "a furnished room is under 5,000 triangles (%d)" % inside.triangles)
+	assert_eq(furniture_nodes, 2, "all the scripted furniture is two meshes (two draw calls)")
+	# Since G-682 the cot and the fan are the approved models (2,500 triangles each at most, the
+	# furniture budget), drawn on their own: the scripted rest keeps the old 5,000 limit.
+	var real := inside.get_node("RealFurniture")
+	assert_eq(real.get_child_count(), 2, "the cot and the fan are the approved models")
+	var real_tris := RealHomeProps.find(RealHomeProps.COT).triangles[0] + RealHomeProps.find(RealHomeProps.FAN).triangles[0]
+	assert_true(real_tris <= 5000, "the two models are within their budgets (%d)" % real_tris)
+	assert_true(inside.triangles - real_tris < 5000, "the scripted room is under 5,000 triangles (%d)" % (inside.triangles - real_tris))
+	vp.queue_free()
+	return true
+
+
+func test_the_cot_fan_and_lamp_are_the_approved_models() -> bool:
+	var vp := _viewport(Vector2i(915, 412))
+	var inside := _interior(vp)
+	for spec: Array in [["cot", 1, 1], ["fan", 4, 3], ["brass", 6, 0]]:
+		inside.editor.place(str(spec[0]), Vector2i(int(spec[1]), int(spec[2])), 99999)
+	inside.rebuild_furniture()
+	var real := inside.get_node("RealFurniture")
+	assert_eq(real.get_child_count(), 3, "three pieces are models")
+	assert_eq(inside.fan_blades.size(), 1, "the fan's blades are found")
+	var fan_piece: Node3D = null
+	for piece in real.get_children():
+		if piece.is_ancestor_of(inside.fan_blades[0]):
+			fan_piece = piece as Node3D
+	var top := HomeRoom.HEIGHT - RealHomeProps.find(RealHomeProps.FAN).size.y
+	assert_true(fan_piece != null and absf(fan_piece.position.y - top) < 0.001, "the fan's canopy touches the ceiling")
+	var before := inside.fan_blades[0].transform.basis
+	await wait_game_seconds(0.2)
+	assert_true(not inside.fan_blades[0].transform.basis.is_equal_approx(before), "the blades spin")
+	# The lamp's scripted flame still burns above the model; its stand is the model.
+	inside.set_hour(22.0)
+	assert_true((inside.get_node("FurnitureGlow") as MeshInstance3D).mesh != null, "the lamp's flame is drawn")
 	vp.queue_free()
 	return true
 

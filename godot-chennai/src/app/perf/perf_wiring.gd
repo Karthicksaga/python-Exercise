@@ -499,6 +499,10 @@ const AUTO_FIRST_WINDOW := 4.0
 ## no longer sinks a whole window) and does not advance the warm-up. Phones: 0, unchanged.
 const AUTO_SETTLE_PC := 20.0
 const AUTO_SPIKE_MS := 250.0
+## More long frames in a row than this are no hitch but the speed of the game: a desktop running
+## that slowly counts them (capped), so it still steps down.
+const AUTO_SPIKE_RUN := 40
+var _spike_run: int = 0
 var settle_after_load: float = AUTO_SETTLE_PC if OS.has_feature("pc") else 0.0
 var _settled: bool = false
 var _auto_first: bool = true
@@ -515,14 +519,19 @@ func _watch_auto(dt: float, ms: float) -> void:
 		_auto_sum = 0.0
 		_auto_n = 0
 		_auto_first = true
+		_spike_run = 0
 		return
 	var desktop := settle_after_load > 0.0
-	var spike := desktop and ms > AUTO_SPIKE_MS
+	var long_frame := desktop and ms > AUTO_SPIKE_MS
+	_spike_run = _spike_run + 1 if long_frame else 0
+	var spike := long_frame and _spike_run <= AUTO_SPIKE_RUN
 	if not spike:
 		_auto_play += dt
 	if _auto_play < AUTO_WARMUP + (0.0 if _settled else settle_after_load):
 		return
 	_settled = true
+	if spike:
+		return
 	if desktop:
 		ms = minf(ms, AUTO_SPIKE_MS)
 		dt = minf(dt, AUTO_SPIKE_MS / 1000.0)

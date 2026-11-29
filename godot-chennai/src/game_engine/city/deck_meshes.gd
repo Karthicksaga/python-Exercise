@@ -27,6 +27,12 @@ const PIER_SPACING := 30.0
 ## No parapet or pier below this deck height (ramp feet blend into the street).
 const MIN_PARAPET := 0.45
 const MIN_PIER := 2.8
+## A raised carriageway's edge on another carriageway within this height moves onto it (G-741).
+const SNAP := 0.6
+## Strips across a deck top where it meets another carriageway, at most this wide (m).
+const STRIP := 2.5
+## How far round a point other carriageways are looked for: more than the widest road's half.
+const SEARCH := 16.0
 const COVER_HEIGHT := 5.0
 const COVER_ROOF := 0.6
 const COVER_WALL := 0.4
@@ -41,6 +47,11 @@ const PARAPET_TOP := Color(0.83, 0.81, 0.76)
 const PIER := Color(0.68, 0.66, 0.62)
 const WALL := Color(0.62, 0.58, 0.52)
 const RAIL := Color(0.30, 0.33, 0.36)
+
+## False builds every raised road flat across as before G-741 (only for before/after measurements).
+static var meet_others: bool = true
+## Heights across raised roads, per span, shared with the chunk's `GroundMeshes` (`cross_of`).
+var cross_cache: Dictionary = {}
 
 var mesh := MeshBuilder.new()
 ## World metres of the chunk centre (mesh and collider vertices are local to it).
@@ -152,13 +163,118 @@ func solid_faces(tris: PackedVector3Array) -> void:
 		_solid([tris[k], tris[k + 1], tris[k + 2]])
 
 
-## Collider faces of the road surface itself (flush with the ground where the ramp starts).
-func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, h0: float, h1: float, half: float) -> void:
-	var a := _v3(p0 + l0 * half, h0)
-	var b := _v3(p1 + l1 * half, h1)
-	var c := _v3(p1 - l1 * half, h1)
-	var d := _v3(p0 - l0 * half, h0)
-	_solid([a, b, c, a, c, d])
+## Collider faces of the road surface itself (flush with the ground where the ramp starts), from
+## the heights across it at both ends (`cross_of`, G-741): one quad, or strips where the road meets
+## another carriageway.
+func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFloat32Array, c1: PackedFloat32Array, half: float) -> void:
+	var k := maxi(c0.size(), c1.size()) - 1
+	c0 = widen(c0, k)
+	c1 = widen(c1, k)
+	for j in k:
+		var s0 := 1.0 - 2.0 * j / k
+		var s1 := 1.0 - 2.0 * (j + 1) / k
+		var a := _v3(p0 + l0 * half * s0, c0[j])
+		var b := _v3(p1 + l1 * half * s0, c1[j])
+		var c := _v3(p1 + l1 * half * s1, c1[j + 1])
+		var d := _v3(p0 + l0 * half * s1, c0[j + 1])
+		_solid([a, b, c, a, c, d])
+
+
+## Heights across a raised carriageway at each point of a span's profile (G-741), computed once
+## per chunk build and shared by the drawn surface (`GroundMeshes`) and the colliders here
+## (`cache` is the chunk's, keyed by span). Each entry: [heights from the left edge (+normal) to
+## the right edge: 2 values when nothing is met, else one per STRIP; left edge meets another
+## carriageway; right edge does].
+static func cross_of(cache: Dictionary, lay: CityLayout, span: CityLayout.RoadSpan, prof: Profile, ns: PackedVector2Array, half: float) -> Array:
+	if cache.has(span):
+		return cache[span]
+	var out: Array = []
+	var n := prof.points.size()
+	for i in n:
+		var h := prof.heights[i]
+		var near := maxf(h, maxf(prof.heights[maxi(i - 1, 0)], prof.heights[mini(i + 1, n - 1)]))
+		if near < 0.02:
+			out.append([PackedFloat32Array([h, h]), false, false])
+			continue
+		out.append(cross_at(lay, span.road, prof.points[i], ns[i], half, h))
+	cache[span] = out
+	return out
+
+
+## Heights across a raised carriageway at centre point p (left normal l, half width, own height
+## h), left edge first, and whether each edge meets another carriageway. See `edge_height`.
+static func cross_at(lay: CityLayout, road: Road, p: Vector2, l: Vector2, half: float, h: float) -> Array:
+	var left := edge_height(lay, road, p + l * half, h, half)
+	var right := edge_height(lay, road, p - l * half, h, half)
+	var split := left.x != h or right.x != h
+	if not split:
+		# Neither edge moves: check the middle too (a road crossing it at about its height).
+		split = edge_height(lay, road, p, h, 0.0).y > 0.0
+	var out := PackedFloat32Array([left.x])
+	if split:
+		var k := maxi(2, ceili(half * 2.0 / STRIP))
+		for j in range(1, k):
+			var s := 1.0 - 2.0 * j / k
+			out.append(edge_height(lay, road, p + l * half * s, h, half * absf(s)).x)
+	out.append(right.x)
+	return [out, left.y > 0.0, right.y > 0.0]
+
+
+## Heights across resampled to k strips (k + 1 values; a plain 2-value cross is spread evenly).
+static func widen(c: PackedFloat32Array, k: int) -> PackedFloat32Array:
+	if c.size() == k + 1:
+		return c
+	var out := PackedFloat32Array()
+	for j in k + 1:
+		out.append(lerpf(c[0], c[c.size() - 1], float(j) / k))
+	return out
+
+
+## The surface height a raised carriageway takes at world point q, where its own surface is h
+## (decision G-741). Roads meeting at a node, a ramp leaving a deck or a street lifted to meet a
+## flyover overlap there, with heights estimated per road (G-151) and each road's surface flat
+## across: the higher one's edge stood up to 0.4 m inside the other's carriageway and stopped
+## cars and buses dead (owner, 29 Nov 2026: Anna Flyover north ramp, Anna Arch). So where q
+## (`own` metres from this road's centre line) lies on another drivable carriageway (raised or on
+## the ground) whose surface there is within SNAP of h and whose centre line is nearer, q takes
+## that road's surface (the nearest such): overlapping carriageways split at the line half-way
+## between their centres, each side at the height of the road it is nearer to, so no edge
+## stands up inside another's lanes and each road's own lanes keep their height. x = the height,
+## y = 1 when q is on another carriageway within SNAP of h at all (no wall stands there), else 0.
+## A road's carriageway ends at its end points (no disc past them).
+static func edge_height(lay: CityLayout, road: Road, q: Vector2, h: float, own: float = INF) -> Vector2:
+	if lay == null or not meet_others:
+		return Vector2(h, 0.0)
+	var best := [h, 0.0, own]
+	lay.segments_near(q, SEARCH, func(ri: int, i: int) -> bool:
+		var other := lay.roads[ri]
+		if other.id == road.id or other.kind == &"footway" or other.tunnel:
+			return false
+		var a := other.points[i]
+		var b := other.points[i + 1]
+		var ab := b - a
+		var len2 := ab.length_squared()
+		if len2 < 1e-9:
+			return false
+		var t := (q - a).dot(ab) / len2
+		var over := maxf(-t, t - 1.0) * sqrt(len2)
+		var at_end := (t < 0.0 and i == 0) or (t > 1.0 and i == other.points.size() - 2)
+		if at_end and over > 0.3:
+			return false
+		t = clampf(t, 0.0, 1.0)
+		var reach := other.width / 2.0 - 0.05
+		var d := (a + ab * t).distance_to(q)
+		if d > reach:
+			return false
+		var oh := other.height_at(i, t)
+		if absf(oh - h) >= SNAP:
+			return false
+		best[1] = 1.0
+		if d < float(best[2]):
+			best[0] = oh
+			best[2] = d
+		return false)
+	return Vector2(float(best[0]), float(best[1]))
 
 
 static func tint(color: Color, id: int, salt: int) -> Color:
@@ -231,6 +347,7 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 	var half := road.width / 2.0
 	var depth := FOOT_DEPTH if foot else DEPTH
 	var bridge := road.bridge
+	var cross := cross_of(cross_cache, layout, span, prof, ns, half)
 	for i in pts.size() - 1:
 		var h0 := prof.heights[i]
 		var h1 := prof.heights[i + 1]
@@ -242,7 +359,9 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 		var l1 := ns[i + 1]
 		var y0 := h0 + GroundMeshes.Y_ROAD
 		var y1 := h1 + GroundMeshes.Y_ROAD
-		_deck_top(p0, p1, l0, l1, h0, h1, half)
+		var x0: Array = cross[i]
+		var x1: Array = cross[i + 1]
+		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half)
 		var seg_id := int(prof.along[i] / 7.0)
 		for side: float in [1.0, -1.0]:
 			var e0 := p0 + l0 * side * half
@@ -250,7 +369,11 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			var o0 := p0 + l0 * side * (half + PARAPET_WIDTH)
 			var o1 := p1 + l1 * side * (half + PARAPET_WIDTH)
 			var mid := (e0 + e1) / 2.0
-			var guard := minf(h0, h1) >= MIN_PARAPET and not _on_other_deck(mid + (mid - (p0 + p1) / 2.0).normalized() * 0.6, road, (h0 + h1) / 2.0)
+			# No wall where this edge lies on another carriageway it meets (G-741): it would stand
+			# in that road's lanes (Anna Arch: a ramp's wall end across the approach road).
+			var flag := 1 if side > 0.0 else 2
+			var meets := bool(x0[flag]) or bool(x1[flag]) or edge_height(layout, road, mid, (h0 + h1) / 2.0).y > 0.0
+			var guard := minf(h0, h1) >= MIN_PARAPET and not meets and not _on_other_deck(mid + (mid - (p0 + p1) / 2.0).normalized() * 0.6, road, (h0 + h1) / 2.0)
 			if minf(h0, h1) >= MIN_PARAPET and not guard:
 				parapet_gaps += 1
 			# Outer face: the slab's fascia on a bridge, the retaining wall to the ground on a ramp.

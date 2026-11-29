@@ -4,10 +4,12 @@ extends RefCounted
 ## (x, height, z) world points and a tint. Plain data. The sizes mirror `RoadModels` (arm lengths and
 ## the height of each head above the ground).
 
-## Main-road lamps glow sodium orange, the art direction's Chennai night (owner, 28 Nov 2026; the
-## name stays COOL so the data and callers keep working); residential streets a warm white.
-const COOL := Color(1.0, 0.68, 0.38)
+## Main-road lamps glow sodium orange (#ffa64d, the approved "sodium monsoon" night, G-760; the name
+## stays COOL so the data and callers keep working); residential streets a warm white; high masts and
+## the motorway's new poles a white LED (`led`).
+const COOL := Color(1.0, 0.651, 0.302)
 const WARM := Color(1.0, 0.9, 0.72)
+const LED := Color(0.9, 0.95, 1.0)
 ## Head height and reach (metres from the pole towards the road, or along the cross arms).
 const ARM := Vector2(8.95, 2.5)
 const RURAL := Vector2(7.5, 1.2)
@@ -16,6 +18,8 @@ const MAST := 24.6
 
 
 static func tint_of(pole: StreetFurniture.Pole) -> Color:
+	if pole.led or pole.kind == &"mast":
+		return LED
 	return WARM if pole.warm else COOL
 
 

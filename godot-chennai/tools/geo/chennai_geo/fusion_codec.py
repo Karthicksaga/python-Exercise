@@ -1,12 +1,19 @@
-"""`fusion.bin` (format 2.3, G-221): the buildings other datasets add where OSM has none, and the
-heights they give OSM buildings whose height was estimated. One file per region tile next to
-`chunks.bin`; every 2.0, 2.1 and 2.2 file stays byte for byte the same. Layout in
-docs/world-format.md §3.9; `tests/test_fusion_world.py` pins it.
+"""`fusion.bin` (format 2.3, G-221; 2.4 adds `TRIM`, G-770): the buildings other datasets add where
+OSM has none, the heights they give OSM buildings whose height was estimated, and (2.4) the
+outlines of OSM buildings cut back to the edge of a road whose width is tagged. One file per region
+tile next to `chunks.bin`; every 2.0, 2.1 and 2.2 file stays byte for byte the same. Layout in
+docs/world-format.md §3.9; `tests/test_fusion_world.py` and `tests/test_fusion_trim.py` pin it.
 
 ```
-u32 magic "COWF", u16 format 2, u16 minor 3, i16 tc, i16 tr, u16 nSections
+u32 magic "COWF", u16 format 2, u16 minor 3 or 4, i16 tc, i16 tr, u16 nSections
 section × n: u32 tag, u32 length, payload      (unknown tags are skipped)
 "HGHT" u32 count; count × {u32 building id (chunks.bin), u16 height × 10, u8 floors, u8 heightFrom, u8 source}
+"TRIM" (minor 4) u32 chunks; per chunk {i16 col, i16 row, u16 n; n × trim}
+  trim: u32 building id (a chunks.bin building of that square), u8 pieces (>= 1);
+        pieces × {ring outline (anticlockwise from above), u8 holes, holes × ring (clockwise)}
+  ring: u8 n, n × {i16 dx, i16 dz} (5 cm steps from the chunk centre)
+  The first piece replaces the building's outline and courtyards; each further piece is a copy of
+  the building (same id, height, colour) with that outline.
 "BLDG" u32 chunks; per chunk {i16 col, i16 row, u8 ring, u32 firstId, u16 n; n × record}
   record: u8 head      bits 0-1 source (FUSION_SOURCES), 2-3 Overture origin, 4 polygon (else box),
                        5 apartments (else house), 6 height stored (else floors × 3.1 + 0.9),
@@ -37,11 +44,14 @@ from .util import js_round, round1
 
 MAGIC = 0x46574F43  # "COWF"
 FORMAT = 2
-MINOR = 3
+MINOR = 4
+## Files written before the TRIM section (2.3) still read.
+MIN_MINOR = 3
 Q = 20
 FIRST_ID = 0xC0000000
 TAG_HGHT = int.from_bytes(b"HGHT", "little")
 TAG_BLDG = int.from_bytes(b"BLDG", "little")
+TAG_TRIM = int.from_bytes(b"TRIM", "little")
 H_POLYGON, H_APARTMENTS, H_HEIGHT, H_FROM = 16, 32, 64, 128
 MAX_BOX_SIDE = 25.5
 
@@ -80,10 +90,27 @@ class HeightFix:
 
 
 @dataclass
+class TrimPiece:
+    outline: list[Point]
+    holes: list[list[Point]] = field(default_factory=list)
+
+
+@dataclass
+class OsmTrim:
+    """An OSM building (chunks.bin, square `col`, `row`) cut back to a tagged road's edge (G-770)."""
+    building_id: int
+    col: int
+    row: int
+    pieces: list[TrimPiece]
+
+
+@dataclass
 class FusionTile:
     tile: tuple[int, int]
     heights: list[HeightFix] = field(default_factory=list)
     chunks: list[FusedChunk] = field(default_factory=list)
+    trims: list[OsmTrim] = field(default_factory=list)
+    minor: int = MINOR
 
 
 def _estimated_height(floors: int) -> float:
@@ -120,8 +147,66 @@ def _read_varint(r: Reader) -> int:
     return (z >> 1) if not z & 1 else -((z + 1) >> 1)
 
 
-def encode(t: FusionTile, centre_of: object) -> bytes:
-    """`centre_of(col, row) -> (x, z)`: the chunk centre (Grid.centre)."""
+def _put_ring(w: Writer, pts: list[Point], cx: float, cz: float) -> None:
+    if not 3 <= len(pts) <= 255:
+        raise ValueError(f"A trimmed ring needs 3 to 255 points, not {len(pts)}.")
+    w.u8(len(pts))
+    for x, z in pts:
+        dx, dz = int(js_round((x - cx) * Q)), int(js_round((z - cz) * Q))
+        if not (-32768 <= dx <= 32767 and -32768 <= dz <= 32767):
+            raise ValueError("A trimmed outline reaches beyond 1.6 km of its chunk centre.")
+        w.i16(dx)
+        w.i16(dz)
+
+
+def _get_ring(r: Reader, cx: float, cz: float) -> list[Point]:
+    return [(round(cx + r.i16() / Q, 2), round(cz + r.i16() / Q, 2)) for _ in range(r.u8())]
+
+
+def _encode_trims(trims: list[OsmTrim], cf: object) -> bytes:
+    by_cell: dict[tuple[int, int], list[OsmTrim]] = {}
+    for tr in trims:
+        by_cell.setdefault((tr.col, tr.row), []).append(tr)
+    w = Writer()
+    w.u32(len(by_cell))
+    for (col, row) in sorted(by_cell, key=lambda c: (c[1], c[0])):
+        cx, cz = cf(col, row)  # type: ignore[operator]
+        group = sorted(by_cell[(col, row)], key=lambda x: x.building_id)
+        w.i16(col)
+        w.i16(row)
+        w.u16(len(group))
+        for tr in group:
+            if not 1 <= len(tr.pieces) <= 255:
+                raise ValueError("A trim needs 1 to 255 pieces.")
+            w.u32(tr.building_id)
+            w.u8(len(tr.pieces))
+            for p in tr.pieces:
+                _put_ring(w, p.outline, cx, cz)
+                w.u8(len(p.holes))
+                for h in p.holes:
+                    _put_ring(w, h, cx, cz)
+    return w.done()
+
+
+def _decode_trims(s: Reader, cf: object) -> list[OsmTrim]:
+    out: list[OsmTrim] = []
+    for _ in range(s.u32()):
+        col, row, n = s.i16(), s.i16(), s.u16()
+        cx, cz = cf(col, row)  # type: ignore[operator]
+        for _ in range(n):
+            bid = s.u32()
+            pieces = []
+            for _ in range(s.u8()):
+                outline = _get_ring(s, cx, cz)
+                pieces.append(TrimPiece(outline, [_get_ring(s, cx, cz) for _ in range(s.u8())]))
+            out.append(OsmTrim(bid, col, row, pieces))
+    return out
+
+
+def encode(t: FusionTile, centre_of: object, as_stored: bool = False) -> bytes:
+    """`centre_of(col, row) -> (x, z)`: the chunk centre (Grid.centre). `as_stored`: a record is a
+    box only when it was decoded as one (`rect` set), so a decoded file re-encodes byte for byte
+    (box_of would otherwise turn a stored polygon that happens to be a box into one)."""
     cf = centre_of  # typed loosely so the Grid method and test lambdas both fit
     sections: list[tuple[int, bytes]] = []
     h = Writer()
@@ -133,6 +218,10 @@ def encode(t: FusionTile, centre_of: object) -> bytes:
         h.u8(HEIGHT_FROM.index(fix.height_from))
         h.u8(fix.source)
     sections.append((TAG_HGHT, h.done()))
+    if t.trims:
+        if t.minor < 4:
+            raise ValueError("A TRIM section needs fusion.bin minor 4.")
+        sections.append((TAG_TRIM, _encode_trims(t.trims, cf)))
     w = Writer()
     w.u32(len(t.chunks))
     for c in t.chunks:
@@ -144,7 +233,7 @@ def encode(t: FusionTile, centre_of: object) -> bytes:
         w.u16(len(c.buildings))
         last: dict[int, int] = {}
         for b in c.buildings:
-            r = box_of(b)
+            r = (box_of(b) if b.rect is not None else None) if as_stored else box_of(b)
             stored_h = b.height_from != "estimated" or abs(b.height - _estimated_height(b.floors)) > 0.05
             head = (b.source | (b.origin << 2) | (0 if r is not None else H_POLYGON) | (H_APARTMENTS if b.kind == "apartments" else 0)
                     | (H_HEIGHT if stored_h else 0) | (H_FROM if b.height_from != "estimated" else 0))
@@ -176,7 +265,7 @@ def encode(t: FusionTile, centre_of: object) -> bytes:
     out = Writer()
     out.u32(MAGIC)
     out.u16(FORMAT)
-    out.u16(MINOR)
+    out.u16(t.minor)
     out.i16(t.tile[0])
     out.i16(t.tile[1])
     out.u16(len(sections))
@@ -192,9 +281,10 @@ def decode(data: bytes, centre_of: object) -> FusionTile:
     r = Reader(data)
     if r.u32() != MAGIC or r.u16() != FORMAT:
         raise ValueError("Not a fusion file.")
-    if r.u16() < MINOR:
+    minor = r.u16()
+    if minor < MIN_MINOR:
         raise ValueError("Fusion file minor version too old.")
-    t = FusionTile((r.i16(), r.i16()))
+    t = FusionTile((r.i16(), r.i16()), minor=minor)
     for _ in range(r.u16()):
         tag, length = r.u32(), r.u32()
         payload = r.raw(length)
@@ -226,6 +316,8 @@ def decode(data: bytes, centre_of: object) -> FusionTile:
                     ch.buildings.append(FusedBuilding(head & 3, (head >> 2) & 3, idx, -1.0 if conf_b == 255 else conf_b / 200, height, hf, floors,
                                                       "apartments" if head & H_APARTMENTS else "house", color, [(round(x, 2), round(z, 2)) for x, z in pts], rect))
                 t.chunks.append(ch)
+        elif tag == TAG_TRIM:
+            t.trims.extend(_decode_trims(s, cf))
         if s.left:
             raise ValueError(f"{s.left} trailing bytes in fusion section")
     if r.left:

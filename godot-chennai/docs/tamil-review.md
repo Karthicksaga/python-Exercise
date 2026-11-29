@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1156 Tamil strings, 1156 still need native review, 0 reviewed.**
+**1178 Tamil strings, 1178 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -627,6 +627,10 @@ English only.
 | `set.minimap` | Minimap: {0} | சிறு வரைபடம்: {0} | needs native review |
 | `set.minimap.north` | north up | வடக்கு மேலே | needs native review |
 | `set.minimap.turns` | turns with you | உங்களுடன் திரும்பும் | needs native review |
+| `set.night` | Night brightness: {0} | இரவு ஒளிர்வு: {0} | needs native review |
+| `set.night.bright` | Bright | பிரகாசம் | needs native review |
+| `set.night.dark` | Dark | இருள் | needs native review |
+| `set.night.normal` | Normal | இயல்பு | needs native review |
 | `set.off` | Off | ஆஃப் | needs native review |
 | `set.on` | On | ஆன் | needs native review |
 | `set.perf_overlay` | Performance overlay: {0} | செயல்திறன் திரை: {0} | needs native review |
@@ -1113,7 +1117,7 @@ English only.
 | `bjob.hud.doors_rule` | Doors only when stopped | நின்றபின் மட்டுமே கதவுகள் | needs native review |
 | `bjob.hud.early` | Timetable: {0} early (wait, do not run early) | நேர அட்டவணை: {0} முன்னதாக (காத்திருங்கள்) | needs native review |
 | `bjob.hud.late` | Timetable: {0} late | நேர அட்டவணை: {0} தாமதம் | needs native review |
-| `bjob.hud.score` | Score {0} · fares ₹{1} · aboard {2} · skipped {3} of {4} | புள்ளி {0} · கட்டணம் ₹{1} · உள்ளே {2} · தவறியவை {4}-இல் {3} | needs native review |
+| `bjob.hud.score` | {0} pts · fares ₹{1} · {2} aboard · skips {3}/{4} | புள்ளி {0} · கட்டணம் ₹{1} · உள்ளே {2} · தவறியவை {4}-இல் {3} | needs native review |
 | `bjob.hud.slow_rule` | Next stop: slow to {0} km/h within {1} m | அடுத்த நிறுத்தம்: {1} மீ-க்குள் {0} கி.மீ/ம வேகத்துக்குக் குறையுங்கள் | needs native review |
 | `bjob.hud.stop` | Stop {0}/{1} {2} · {3} m | நிறுத்தம் {0}/{1} {2} · {3} மீ | needs native review |
 | `bjob.hud.unnamed` | Bus stop | பேருந்து நிறுத்தம் | needs native review |
@@ -1127,11 +1131,12 @@ English only.
 | `bjob.note.hit_person` | hit a person | ஒருவர் மீது மோதல் | needs native review |
 | `bjob.note.hit_vehicle` | crashed | விபத்து | needs native review |
 | `bjob.note.late` | {0} s late | {0} வி தாமதம் | needs native review |
-| `bjob.note.left_behind` | doors shut early, {0} left at the stop | கதவு முன்பே மூடியது, {0} பேர் நிறுத்தத்தில் | needs native review |
+| `bjob.note.left_behind` | doors shut early: {0} could not get on or off | கதவு முன்பே மூடியது: {0} பேர் ஏறவோ இறங்கவோ முடியவில்லை | needs native review |
 | `bjob.note.moving_open` | drove off with the doors open | கதவு திறந்தபடி புறப்பட்டது | needs native review |
 | `bjob.note.on_time` | on time | சரியான நேரம் | needs native review |
 | `bjob.note.points` | {0}{1} {2} | {0}{1} {2} | needs native review |
 | `bjob.note.skipped` | skipped {0} | {0} தவறவிடப்பட்டது | needs native review |
+| `bjob.note.too_soon` | doors shut {0} s too soon | கதவு {0} வி முன்பே மூடியது | needs native review |
 | `bjob.note.wrong_side` | pole on the wrong side | கம்பம் தவறான பக்கம் | needs native review |
 | `tjob.act.bus` | BUS JOB | பேருந்து வேலை | needs native review |
 | `tjob.act.train` | TRAIN JOB | ரயில் வேலை | needs native review |
@@ -1175,3 +1180,20 @@ English only.
 | `works.sign.sorry` | WORK IN PROGRESS - SORRY FOR THE TROUBLE | பணி நடைபெறுகிறது - சிரமத்திற்கு வருந்துகிறோம் | needs native review |
 | `works.sign.footpath` | FOOTPATH CLOSED - USE OTHER SIDE | நடைபாதை மூடப்பட்டுள்ளது - மறுபக்கம் செல்லவும் | needs native review |
 | `works.sign.slow` | GO SLOW - KEEP RIGHT | மெதுவாகச் செல்லவும் - வலப்புறம் செல்லவும் | needs native review |
+| `about.models` | 3D models, changed for this game: | 3D மாதிரிகள், இந்த விளையாட்டுக்காக மாற்றப்பட்டவை: | needs native review |
+| `toast.witness` | Someone saw that | யாரோ அதைப் பார்த்துவிட்டார்கள் | needs native review |
+| `toast.witness_detail` | They will call the police in {0} s. Get {1} m away. | {0} வினாடியில் காவல்துறையை அழைப்பார்கள். {1} மீ தூரம் செல்லுங்கள். | needs native review |
+| `guide.hit` | Hit (fight) | அடி (சண்டை) | needs native review |
+| `guide.fire` | Fire (with a gun) | சுடு (துப்பாக்கியுடன்) | needs native review |
+| `guide.weapon` | Change weapon | ஆயுதம் மாற்று | needs native review |
+| `guide.run_toggle` | Run on or off | ஓட்டம் ஆன் அல்லது ஆஃப் | needs native review |
+| `guide.dpad` | D-pad {0} | D-pad {0} | needs native review |
+| `guide.map` | City map | நகர வரைபடம் | needs native review |
+| `guide.jobs_board` | Job board | வேலைப் பலகை | needs native review |
+| `guide.phone` | Phone | தொலைபேசி | needs native review |
+| `guide.handbrake` | Handbrake | கைப் பிரேக் | needs native review |
+| `guide.camera` | Camera view | கேமரா காட்சி | needs native review |
+| `guide.look_back` | Look back (hold) | பின்னால் பார் (அழுத்திப் பிடி) | needs native review |
+| `guide.doors` | Bus doors (bus job) | பேருந்துக் கதவுகள் (பேருந்து வேலை) | needs native review |
+| `pad.map_hint` | Left stick move · X pick · A press · LB/RB zoom · Y centre · B close | இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு | needs native review |
+| `transit.out_of_service` | OUT OF SERVICE | சேவையில் இல்லை | needs native review |

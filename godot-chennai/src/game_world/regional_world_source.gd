@@ -341,6 +341,8 @@ func tile_roads(tile: Vector2i) -> RoadNetwork:
 			for piece: int in infra.decks:
 				if piece < net.roads.size():
 					net.roads[piece].set_heights(infra.decks[piece], infra.step)
+			# Ramps start climbing where they leave the road they fork from (G-760).
+			ForkHeights.apply(net.roads)
 	_mutex.lock()
 	if not _roads.has(tile):
 		_roads[tile] = net

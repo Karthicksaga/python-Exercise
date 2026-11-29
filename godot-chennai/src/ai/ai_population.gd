@@ -19,6 +19,8 @@ extends RefCounted
 const LEVELS_EVERY := 2.0
 ## Radius of a walker as an obstacle to traffic, metres.
 const WALKER_RADIUS := 0.4
+## Someone walking along a road's edge where the verge is built over (G-702): pressed to the kerb.
+const EDGE_WALKER_RADIUS := 0.2
 
 var bounds: Rect2
 var traffic_settings: AgentPresets.Settings
@@ -129,8 +131,7 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 	# on a zebra for good must not hold the junction's traffic for good (G-533).
 	area.signals.update(dt, walkers.crossing_positions())
 	var for_traffic := obstacles.duplicate()
-	for p in walking:
-		for_traffic.append(Vector3(p.x, p.y, WALKER_RADIUS))
+	for_traffic.append_array(walkers.circles(WALKER_RADIUS, EDGE_WALKER_RADIUS))
 	traffic.update(dt, for_traffic, focus, siren)
 	var t1 := Time.get_ticks_usec()
 	var vehicles := vehicle_obstacles()

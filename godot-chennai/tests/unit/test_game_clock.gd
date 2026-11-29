@@ -7,7 +7,7 @@ func test_starts_at_golden_hour_advances_and_wraps() -> bool:
 	assert_near(clock.hour, 17.75, 0.000001, "golden hour")
 	assert_eq(clock.label(), "Evening", "label")
 	clock.hour = 23.9
-	clock.advance(60.0 * 0.2)  # 12 real seconds at one hour per minute
+	clock.advance(0.2 / GameClock.DEFAULT_RATE)
 	assert_near(clock.hour, 0.1, 0.00001, "wrapped past midnight")
 	assert_eq(clock.text(), "00:06", "text")
 	return true

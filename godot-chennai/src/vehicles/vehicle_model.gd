@@ -375,3 +375,23 @@ func is_door_part(n: Node) -> bool:
 func flash_beacons(phase: int) -> void:
 	for i in _beacons.size():
 		_beacons[i].emission_energy_multiplier = BEACON_ON if _beacon_colour[i] == phase else BEACON_OFF
+
+
+## Whether this model has a light bar or siren beacon to flash at all (a police car, an
+## ambulance), so callers can tell a real light bar from a vehicle with none.
+func has_light_bar() -> bool:
+	return not _beacons.is_empty()
+
+
+## Which beacon colour is lit now (0 red, 1 blue), or -1 while every beacon is off
+## (`flash_beacons(-1)`, or a model with none); for light-bar tests.
+func lit_colour() -> int:
+	for i in _beacons.size():
+		if _beacons[i].emission_energy_multiplier > BEACON_OFF + 0.01:
+			return _beacon_colour[i]
+	return -1
+
+
+## Whether any beacon is lit now (`flash_beacons` set it to `BEACON_ON`); for light-bar tests.
+func beacons_lit() -> bool:
+	return lit_colour() != -1

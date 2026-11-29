@@ -113,7 +113,8 @@ func test_controls_page_lists_the_guide() -> bool:
 	for l in t.find_children("*", "Label", true, false):
 		text += (l as Label).text + "\n"
 	var rows := 0
-	for group in ControlsGuide.groups():
+	# G-723: the page lists the device used last (touch unless an earlier test used a pad or keys).
+	for group in ControlsGuide.groups(DeviceTracker.shared().current):
 		assert_contains(text, str(group["title"]), "group %s" % group["title"])
 		for entry: Array in group["rows"]:
 			rows += 1

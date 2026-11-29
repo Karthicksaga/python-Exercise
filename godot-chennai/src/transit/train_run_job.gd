@@ -192,6 +192,11 @@ func hud_lines(cab: CabDrive) -> PackedStringArray:
 		return out
 	var n := mini(cab.next, to)
 	var mark := cab.to_mark()
+	if n <= from:
+		# Still at the first station (its doors open): the job's first stop is the next one, its mark
+		# as far on as the stations are apart.
+		n = from + 1
+		mark = (mark if mark != INF else 0.0) + line.stops[n].s - line.stops[from].s
 	out.append(Tr.t("tjob.hud.stop", [n - from, count(), line.stops[n].name, roundi(mark) if mark != INF else 0]))
 	var k := n - from
 	if k >= 0 and k < _due.size() and elapsed > 0.0:

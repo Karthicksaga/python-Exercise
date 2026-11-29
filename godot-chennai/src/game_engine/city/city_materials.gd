@@ -10,8 +10,11 @@ extends RefCounted
 
 const GROUND_SHADER := preload("res://src/game_engine/city/shaders/ground.gdshader")
 const WATER_SHADER := preload("res://src/game_engine/city/shaders/water.gdshader")
+## The walls' shader (G-760): the StandardMaterial3D look plus the lamp light baked into UV2.
+const WALLS_SHADER := preload("res://src/game_engine/city/shaders/walls.gdshader")
 
-var walls: StandardMaterial3D
+## Walls: `walls.gdshader` (facade atlas x vertex colour, lit windows at night, baked lamp light).
+var walls: ShaderMaterial
 var roofs: StandardMaterial3D
 var kit: StandardMaterial3D
 var ground: ShaderMaterial
@@ -52,15 +55,16 @@ static func _vertex_coloured(roughness: float) -> StandardMaterial3D:
 
 static func create() -> CityMaterials:
 	var c := CityMaterials.new()
-	c.walls = _vertex_coloured(0.93)
-	c.walls.albedo_texture = _texture("facade.png", c.loaded)
-	c.walls.texture_repeat = false
+	c.walls = ShaderMaterial.new()
+	c.walls.shader = WALLS_SHADER
+	var facade := _texture("facade.png", c.loaded)
+	if facade != null:
+		c.walls.set_shader_parameter(&"albedo_tex", facade)
 	var glow := _texture("facade_glow.png", c.loaded)
 	if glow != null:
-		c.walls.emission_enabled = true
-		c.walls.emission_texture = glow
-		c.walls.emission = Color.BLACK  # Godot adds the colour to the texture: black leaves only the lit glass
-		c.walls.emission_energy_multiplier = 0.0
+		c.walls.set_shader_parameter(&"glow_tex", glow)
+	c.walls.set_shader_parameter(&"lamp_sodium", RoadLamps.COOL)
+	c.walls.set_shader_parameter(&"lamp_white", RoadLamps.WARM)
 	c.roofs = _vertex_coloured(1.0)
 	c.roofs.albedo_texture = _texture("roof_tiles.png", c.loaded)
 	c.roofs.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -83,6 +87,8 @@ static func create() -> CityMaterials:
 		atlas = _fallback_ground()
 	c.ground.set_shader_parameter("atlas", atlas)
 	c.ground.set_shader_parameter("tiles", float(CityAtlas.GROUND_TILES))
+	c.ground.set_shader_parameter(&"lamp_sodium", RoadLamps.COOL)
+	c.ground.set_shader_parameter(&"lamp_white", RoadLamps.WARM)
 	c.objects = _vertex_coloured(0.85)
 	c.trees = TreeKit.make_material()
 	c.landmark = _vertex_coloured(0.82)
@@ -119,11 +125,13 @@ func set_flat(on: bool) -> void:
 		return
 	flat = on
 	var mode := BaseMaterial3D.SHADING_MODE_PER_VERTEX if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	for m: StandardMaterial3D in [walls, roofs, kit, objects, landmark, decks]:
+	for m: StandardMaterial3D in [roofs, kit, objects, landmark, decks]:
 		if m != null:
 			m.shading_mode = mode
 	for m in heroes:
 		m.shading_mode = mode
+	if walls != null:
+		walls.shader = vertex_lit(WALLS_SHADER) if on else WALLS_SHADER
 	ground.shader = vertex_lit(GROUND_SHADER) if on else GROUND_SHADER
 	trees.shader = vertex_lit(TreeKit.SHADER) if on else TreeKit.SHADER
 	water.shader = vertex_lit(WATER_SHADER) if on else WATER_SHADER
@@ -147,18 +155,26 @@ static func vertex_lit(shader: Shader) -> Shader:
 	return _vertex_shaders[shader]
 
 
-## 0 by day, 1 at night: lit windows and open shops glow.
+## The walls' lit-window glow now (tests: it follows the night).
+func window_glow() -> float:
+	return float(walls.get_shader_parameter(&"glow_energy"))
+
+
+## 0 by day, 1 at night: lit windows and open shops glow. (The baked lamp light reads the global
+## `city_night` itself.)
 func set_night(night: float) -> void:
-	walls.emission_energy_multiplier = night * 1.15
+	walls.set_shader_parameter(&"glow_energy", night * 1.15)
 	kit.emission_energy_multiplier = night * 1.15
 	trees.set_shader_parameter(&"night", night)
 
 
-## 0 dry, 1 soaked.
-func set_wet(wet: float) -> void:
+## 0 dry, 1 soaked; `night` (0 day, 1 night) keeps a wet street's brightness at night (G-764).
+func set_wet(wet: float, night: float = 0.0) -> void:
 	ground.set_shader_parameter("wet", wet)
 	water.set_shader_parameter("wet", wet)
 	trees.set_shader_parameter(&"wet", wet)
-	var shade := 1.0 - 0.12 * wet
-	walls.albedo_color = Color(shade, shade, shade)
+	# A wet wall darkens a little by day; at night the street keeps its brightness (G-764: the rain
+	# no longer darkens an already dark night).
+	var shade := 1.0 - 0.12 * wet * (1.0 - 0.75 * clampf(night, 0.0, 1.0))
+	walls.set_shader_parameter(&"albedo_tint", Color(shade, shade, shade))
 	roofs.roughness = 1.0 - 0.45 * wet

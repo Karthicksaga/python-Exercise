@@ -148,12 +148,12 @@ func test_day_night_rain_and_pause() -> bool:
 	GameLoop.clock.hour = 12.5
 	await wait_frames(3)
 	var noon_sun := env.environment.sun.light_energy
-	var noon_glow := main.world.materials.walls.emission_energy_multiplier
+	var noon_glow := main.world.materials.window_glow()
 	GameLoop.clock.hour = 21.5
 	await wait_frames(3)
 	await wait_game_seconds(0.5)
 	assert_true(env.environment.sun.light_energy < noon_sun * 0.6, "night is darker (sun %.2f, noon %.2f)" % [env.environment.sun.light_energy, noon_sun])
-	assert_true(main.world.materials.walls.emission_energy_multiplier > noon_glow + 0.5, "windows glow at night")
+	assert_true(main.world.materials.window_glow() > noon_glow + 0.5, "windows glow at night")
 	assert_true(env.environment.street_lights.lit_lights() > 0, "street lights lit at night")
 	Weather.set_raining(true, true, false)
 	await wait_frames(3)

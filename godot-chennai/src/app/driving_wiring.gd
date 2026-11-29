@@ -189,6 +189,7 @@ func _physics_process(dt: float) -> void:
 	driving.reverse_hold.enabled = _control_settings().reverse_mode != ControlSettings.REVERSE_PILL
 	var driven := driving.vehicle
 	if driving.mode() == &"driving" and driven != null:
+		camera.reverse_gear = 1 if driving.gearbox.gear == "R" else 0
 		camera.chase(driven.linear_velocity, driven.yaw(), driven.forward_speed(), driven.type.spec.max_speed, dt)
 
 
@@ -200,10 +201,15 @@ func _control_settings() -> ControlSettings:
 func _set_vehicle_view(v: Vehicle) -> void:
 	if v == null:
 		camera.two_wheeler = false
+		camera.reverse_gear = -1
+		camera.body_box = AABB()
 		camera.set_view(FollowCamera.VIEW_CHASE)
 		return
 	camera.two_wheeler = v.type.leans
 	camera.driver_seat = v.type.driver
+	camera.body_box = v.type.spec.extent()
+	var link := driving.rider as PlayerRiderLink
+	camera.rider_figure = link.player.figure if link != null else null
 	camera.set_view(_control_settings().camera_view(v.type.kind))
 
 

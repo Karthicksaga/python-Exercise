@@ -467,8 +467,7 @@ func _on_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
 		_drag_dist += mm.relative.length()
-		_pan -= mm.relative / projection.pixels_per_metre
-		_fit()
+		_pan_by(mm.relative)
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
@@ -479,10 +478,37 @@ func _on_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_drag_dist += sd.relative.length()
-		_pan -= sd.relative / projection.pixels_per_metre
-		_fit()
+		_pan_by(sd.relative)
 	elif event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
 		view_moved.emit(projection.centre)
+
+
+## A drag of `moved` screen pixels: the map follows the finger, also when turned heading-up.
+func _pan_by(moved: Vector2) -> void:
+	_pan -= (moved / projection.pixels_per_metre).rotated(-projection.angle())
+	_fit()
+
+
+## The gamepad (G-724): `stick` (x right, y down, -1..1) held for `dt` seconds moves the view
+## centre across the screen at `screens_per_second` of the view's height.
+func pad_pan(stick: Vector2, dt: float, screens_per_second: float = 0.6) -> void:
+	_pan_by(-stick * maxf(_view.size.y, 1.0) * screens_per_second * dt)
+
+
+## The gamepad's pick (G-724): the place under the view's centre (the crosshair), as a tap there.
+func pick_centre() -> void:
+	if geo_index != null and geo_index.loaded:
+		_on_map_tapped(_view.size * 0.5)
+
+
+## Where the map is drawn on screen (the gamepad crosshair sits at its centre).
+func view_rect() -> Rect2:
+	return _view.get_global_rect()
+
+
+## The view's centre in world metres.
+func centre() -> Vector2:
+	return projection.centre
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -557,7 +583,8 @@ func _paint(v: Control) -> void:
 	if geo_index != null and geo_index.loaded:
 		_paint_geo_labels(v, vrect, c)
 	if loading:
-		v.draw_string(_font, Vector2(c.x - 60.0, 62.0), Tr.line("map.drawing"), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, Color(1, 1, 1, 0.7))
+		# Under the top bar, never behind its plates (G-608).
+		v.draw_string(_font, Vector2(c.x - 60.0, close_button.get_global_rect().end.y + 24.0), Tr.line("map.drawing"), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, Color(1, 1, 1, 0.7))
 	var half := size / 2.0
 	# Places and the mission's marker, with their words; the mission's is pinned when off screen.
 	for i in markers.size():
@@ -598,7 +625,7 @@ func _paint(v: Control) -> void:
 		v.draw_string(_font, dat + Vector2(-4.0, 4.0), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
 	# The player.
 	var pp := c + projection.offset_of(player)
-	var fwd := Vector2(-sin(heading), -cos(heading))
+	var fwd := player_arrow()
 	var side := Vector2(-fwd.y, fwd.x)
 	v.draw_colored_polygon(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 8.0 + side * 7.0, pp - fwd * 3.0, pp - fwd * 8.0 - side * 7.0]), Color.WHITE)
 	v.draw_polyline(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 8.0 + side * 7.0, pp - fwd * 3.0, pp - fwd * 8.0 - side * 7.0, pp + fwd * 11.0]), Color(0.05, 0.06, 0.09, 0.9), 1.5)
@@ -607,7 +634,20 @@ func _paint(v: Control) -> void:
 	_paint_scale(v, size)
 	v.draw_string(_font, Vector2(GUTTER, size.y - 8.0), credit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
 	v.draw_string(_font, Vector2(size.x - GUTTER - 12.0, 92.0), Tr.line("map.north"), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, Color(1, 1, 1, 0.7))
-	v.draw_line(Vector2(size.x - GUTTER - 6.0, 124.0), Vector2(size.x - GUTTER - 6.0, 98.0), Color(1, 1, 1, 0.7), 2.0)
+	var mid := Vector2(size.x - GUTTER - 6.0, 111.0)
+	var north := north_direction()
+	v.draw_line(mid - north * 13.0, mid + north * 13.0, Color(1, 1, 1, 0.7), 2.0)
+	v.draw_colored_polygon(PackedVector2Array([mid + north * 17.0, mid + north * 9.0 + north.orthogonal() * 5.0, mid + north * 9.0 - north.orthogonal() * 5.0]), Color(1, 1, 1, 0.7))
+
+
+## The way the player's arrow points on the screen (up when heading-up).
+func player_arrow() -> Vector2:
+	return Vector2(-sin(heading), -cos(heading)).rotated(projection.angle())
+
+
+## The way north lies on the screen (up when north-up).
+func north_direction() -> Vector2:
+	return Vector2.UP.rotated(projection.angle())
 
 
 func _paint_geo_areas(v: Control, vrect: Rect2, ppm: float) -> void:
@@ -1046,7 +1086,12 @@ func _select_place(item: Dictionary) -> void:
 	var wp: Vector2 = item["pos"]
 	var br := ChennaiGeoIndex.compass_bearing(player, wp)
 	_inspector_title.text = NextTurn.tamil_first(str(item.get("name", "Location")), str(item.get("name_ta", "")))
-	_inspector_sub.text = "%s · %s · %s %s" % [str(item.get("category", "Place")), str(item.get("locality", "Chennai")), MapProjection.distance_text(float(br["distance"])), str(br["cardinal"])]
+	var parts := PackedStringArray()
+	for part: String in [str(item.get("category", "Place")), str(item.get("locality", "Chennai"))]:
+		if part != "":
+			parts.append(part)
+	parts.append("%s %s" % [MapProjection.distance_text(float(br["distance"])), str(br["cardinal"])])
+	_inspector_sub.text = " · ".join(parts)
 	if geo_index != null:
 		var ll := geo_index.to_latlng(wp)
 		_inspector_coords.text = "%.5f°N, %.5f°E" % [ll.x, ll.y]

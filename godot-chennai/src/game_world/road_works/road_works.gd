@@ -100,6 +100,36 @@ class Site:
 		var h := length / 2.0
 		return PackedVector2Array([point(-h, band.x), point(h, band.x), point(h, band.y), point(-h, band.y)])
 
+	## Whether a vehicle's footprint (world centre, heading `yaw` with 0 towards -Z, half width x and
+	## half length y) overlaps the closed band over the site's extent with its lead-in (plus
+	## `margin`): a parked vehicle there would stand in the barriers.
+	func overlaps(at: Vector2, heading: float, half: Vector2, margin: float = 0.3) -> bool:
+		var ext := extent()
+		var lo := Vector2(ext.x - margin, band.x - margin)
+		var hi := Vector2(ext.y + margin, band.y + margin)
+		var n := normal() * side
+		var fwd := Vector2(-sin(heading), -cos(heading))
+		var right := Vector2(cos(heading), -sin(heading))
+		var c := local(at)
+		var f := Vector2(fwd.dot(dir), fwd.dot(n)) * half.y
+		var r := Vector2(right.dot(dir), right.dot(n)) * half.x
+		# Separating axes: the site's two, then the vehicle's two.
+		var reach := Vector2(absf(f.x) + absf(r.x), absf(f.y) + absf(r.y))
+		if c.x + reach.x < lo.x or c.x - reach.x > hi.x or c.y + reach.y < lo.y or c.y - reach.y > hi.y:
+			return false
+		for axis: Vector2 in [f.normalized(), r.normalized()]:
+			var own := absf(f.dot(axis)) + absf(r.dot(axis))
+			var mid := c.dot(axis)
+			var s0 := INF
+			var s1 := -INF
+			for corner: Vector2 in [lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)]:
+				var d := corner.dot(axis)
+				s0 = minf(s0, d)
+				s1 = maxf(s1, d)
+			if mid + own < s0 or mid - own > s1:
+				return false
+		return true
+
 	## Along-road extent including the cones' lead-in (lane sites), as Vector2(from, to) in x.
 	func extent() -> Vector2:
 		var h := length / 2.0

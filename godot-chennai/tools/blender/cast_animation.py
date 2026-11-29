@@ -136,7 +136,13 @@ ACTIONS = {
     "phone": (2, "Idle_TalkingPhone_Loop", True),
     "pick_up": (1, "PickUp_Table", False),
     "carry": (2, "Walk_Carry_Loop", True),
+    # Getting up off the back after a knockdown (G-628, fix round 2): `Knockdown` hands its
+    # directional fall's lying pose over to this clip.
+    "get_up": (2, "LayToIdle", False),
 }
+# Clips whose posture is the motion itself (lying, sitting up): no straightening of the spine or
+# levelling of the head.
+KEEP_POSTURE = {"get_up"}
 # Library 2's hook is thrown with the right hand; the game's hook is the lead (left) hand's, so the
 # clip is mirrored left to right while retargeting.
 MIRRORED = {"hook"}
@@ -511,7 +517,8 @@ def retarget_pose(src, tgt, align, clip, t):
             rel = tgt.rest_rot[p].transposed() @ tgt.rest_rot[nm] if p else tgt.rest_rot[nm]
             world[nm] = (world[p] @ rel) if p else rel
     local = locals_from_world(tgt, world)
-    straighten(tgt, local, SPINE_UPRIGHT.get(clip, 0.7))
+    if clip not in KEEP_POSTURE:
+        straighten(tgt, local, SPINE_UPRIGHT.get(clip, 0.7))
     world = world_from_locals(tgt, local)
     arm_in = ARM_IN_BY_CLIP.get(clip, ARM_IN_DEG) * ARM_IN_SCALE
     for side, sign in (("Left", 1), ("Right", -1)):

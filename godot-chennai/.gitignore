@@ -10,3 +10,6 @@ export_credentials.cfg
 tests/out/
 __pycache__/
 *.pyc
+
+# Downloaded sound sources (re-fetched by tools/audio scripts; not shipped).
+tools/audio/cache/

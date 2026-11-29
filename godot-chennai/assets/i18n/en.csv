@@ -607,6 +607,10 @@ set.look_speed,Look speed: {0}x
 set.minimap,Minimap: {0}
 set.minimap.north,north up
 set.minimap.turns,turns with you
+set.night,Night brightness: {0}
+set.night.bright,Bright
+set.night.dark,Dark
+set.night.normal,Normal
 set.off,Off
 set.on,On
 set.perf_overlay,Performance overlay: {0}
@@ -1093,7 +1097,7 @@ bjob.hud.done,Route done: {0} of {1} points
 bjob.hud.doors_rule,Doors only when stopped
 bjob.hud.early,"Timetable: {0} early (wait, do not run early)"
 bjob.hud.late,Timetable: {0} late
-bjob.hud.score,Score {0} · fares ₹{1} · aboard {2} · skipped {3} of {4}
+bjob.hud.score,{0} pts · fares ₹{1} · {2} aboard · skips {3}/{4}
 bjob.hud.slow_rule,Next stop: slow to {0} km/h within {1} m
 bjob.hud.stop,Stop {0}/{1} {2} · {3} m
 bjob.hud.unnamed,Bus stop
@@ -1107,11 +1111,12 @@ bjob.note.fast_zone,over {0} km/h in a quiet zone
 bjob.note.hit_person,hit a person
 bjob.note.hit_vehicle,crashed
 bjob.note.late,{0} s late
-bjob.note.left_behind,"doors shut early, {0} left at the stop"
+bjob.note.left_behind,doors shut early: {0} could not get on or off
 bjob.note.moving_open,drove off with the doors open
 bjob.note.on_time,on time
 bjob.note.points,{0}{1} {2}
 bjob.note.skipped,skipped {0}
+bjob.note.too_soon,doors shut {0} s too soon
 bjob.note.wrong_side,pole on the wrong side
 tjob.act.bus,BUS JOB
 tjob.act.train,TRAIN JOB
@@ -1155,3 +1160,20 @@ works.sign.ahead,ROAD WORK AHEAD
 works.sign.sorry,WORK IN PROGRESS - SORRY FOR THE TROUBLE
 works.sign.footpath,FOOTPATH CLOSED - USE OTHER SIDE
 works.sign.slow,GO SLOW - KEEP RIGHT
+about.models,"3D models, changed for this game:"
+toast.witness,Someone saw that
+toast.witness_detail,They will call the police in {0} s. Get {1} m away.
+guide.hit,Hit (fight)
+guide.fire,Fire (with a gun)
+guide.weapon,Change weapon
+guide.run_toggle,Run on or off
+guide.dpad,D-pad {0}
+guide.map,City map
+guide.jobs_board,Job board
+guide.phone,Phone
+guide.handbrake,Handbrake
+guide.camera,Camera view
+guide.look_back,Look back (hold)
+guide.doors,Bus doors (bus job)
+pad.map_hint,Left stick move · X pick · A press · LB/RB zoom · Y centre · B close
+transit.out_of_service,OUT OF SERVICE

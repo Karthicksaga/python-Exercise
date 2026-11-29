@@ -65,6 +65,7 @@ func test_bus_route_and_train_side_jobs_in_the_game() -> bool:
 	await _depot_card_and_no_fast_travel()
 	await _three_stop_route()
 	await _taken_route_bus_leaves_its_route()
+	await _carjacked_route_bus_keeps_its_sign()
 	await _train_two_platforms()
 	await _restore()
 	return true
@@ -82,9 +83,14 @@ func _depot_card_and_no_fast_travel() -> void:
 	WorldOrigin.recentre(at.x, at.y)
 	main.rig.place(WorldOrigin.to_scene(at, 0.3), 0.0)
 	await main.world.wait_ready_around(at, -1.0, 60 * 60)
+	# Again on the loaded ground (the player may have dropped while the streets were coming in).
+	main.rig.place(WorldOrigin.to_scene(at, 0.3), 0.0)
 	await wait_physics_frames(30)
 	var ctx := main.rig.controls.action_context
-	assert_true(await wait_until(func() -> bool: return ctx.label() == Tr.t("tjob.act.bus"), 120), "ACTION reads BUS JOB at the depot (%s)" % ctx.label())
+	var state := func() -> String:
+		var feet := WorldOrigin.to_world(main.rig.body.global_position)
+		return "label '%s', on foot %s, %.1f m from the depot at height %.1f, ready %s, driving %s, rail %s, busy %s" % [ctx.label(), main.rig.body.is_on_foot(), feet.distance_to(at), main.rig.body.global_position.y, main.world.world_ready_around(at), main.play_wiring.driving.mode(), main.railway.state, jobs._busy_elsewhere()]
+	assert_true(await wait_until(func() -> bool: return ctx.label() == Tr.t("tjob.act.bus"), 120), "ACTION reads BUS JOB at the depot (%s)" % state.call())
 	assert_eq(jobs.depot_markers(at, INF).size(), 4, "the depots are on the maps")
 	assert_true(jobs.depot_entrances(at).size() >= 1, "its ring is drawn")
 	assert_true(ctx.trigger(), "pressed")
@@ -150,10 +156,17 @@ func _three_stop_route() -> void:
 	assert_true(jobs.doors_button.visible, "the DOORS plate shows")
 	var line0 := (jobs.lines_box.get_child(0) as Label).text
 	assert_contains(line0, "Stop 1/3", "the HUD names the next stop: %s" % line0)
+	# G-860: the job's bus gets the same destination board a traffic bus on this route shows (a
+	# plain `Vehicle`, not a `TrafficVehicleView`, has no sign of its own otherwise).
+	assert_true(bus.route_sign != null and bus.route_sign.visible, "the job's bus shows a destination board")
+	assert_eq(bus.route_sign.ref_text(), route.ref, "the route's number on the board")
+	assert_contains(bus.route_sign.destination_text(), route.to_name, "and its destination")
 	var drv := TransitJobDriver.new(main)
 	# Stop 1 (Thousand Lights): in the bay, doors, dwell.
 	assert_true(await drv.drive_to_stop(0), "drove to the first stop: %s" % [drv.notes])
 	assert_true(await drv.serve(0), "served it: %s" % [drv.notes])
+	var seated_at := await _boarders_sit(bus, drv)
+	var seated_before := jobs.passengers.aboard()
 	# Between stops: DOORS pressed while moving is refused and costs (the driver presses it once
 	# the bus goes faster than 2 m/s).
 	drv.press_doors_moving = true
@@ -163,7 +176,9 @@ func _three_stop_route() -> void:
 	var cost := _types(jobs.events_seen, "scored").filter(func(e: Dictionary) -> bool: return int(e["points"]) == -BusRouteShift.DOORS_MOVING_PENALTY)
 	assert_eq(cost.size(), 1, "and it cost %d points, with the reason on the HUD" % BusRouteShift.DOORS_MOVING_PENALTY)
 	assert_true(reached, "drove to the second stop: %s" % [drv.notes])
+	_riders_keep_their_places(bus, seated_at)
 	assert_true(await drv.serve(1), "served it: %s" % [drv.notes])
+	await _alighters_leave(seated_before)
 	# Stop 3: badly, 12 m short of the pole and the doors shut after a second.
 	assert_true(await drv.drive_to_stop(2, 12.0), "drove (short) to the last stop: %s" % [drv.notes])
 	await drv.serve(2, true)
@@ -175,21 +190,23 @@ func _three_stop_route() -> void:
 			assert_true(bool(arrived[i]["kerb"]), "stop %d: the pole on the kerb side" % [i + 1])
 		assert_true(int(arrived[2]["bay"]) < BusRouteShift.BAY_POINTS / 2, "the last stop scored less for the bay (%d, %.1f m)" % [int(arrived[2]["bay"]), float(arrived[2]["distance"])])
 	var served := _types(jobs.events_seen, "served")
+	var scored := _types(jobs.events_seen, "scored").map(func(e: Dictionary) -> String: return "%+d %s" % [int(e["points"]), String(e["why"])])
 	if assert_eq(served.size(), 3, "three stops served"):
-		assert_eq(int(served[0]["dwell"]), BusRouteShift.DWELL_POINTS, "the first dwell waited out")
-		assert_eq(int(served[1]["dwell"]), BusRouteShift.DWELL_POINTS, "the second too")
+		assert_eq(int(served[0]["dwell"]), BusRouteShift.DWELL_POINTS, "the first dwell waited out (%s; %s)" % [scored, drv.notes])
+		assert_eq(int(served[1]["dwell"]), BusRouteShift.DWELL_POINTS, "the second too (%s; %s)" % [scored, drv.notes])
 		assert_eq(int(served[2]["dwell"]), 0, "doors shut early: no dwell points")
 	assert_true(_types(jobs.events_seen, "boarded").size() > 0, "passengers boarded")
 	assert_true(_types(jobs.events_seen, "skipped").is_empty(), "no stop skipped")
 	if assert_eq(finished.size(), 1, "the job finished"):
 		var r := finished[0]
-		print("[transit-jobs test] bus result %s; %s" % [r, drv.notes])
+		print("[transit-jobs test] bus result %s; scored %s; %s" % [r, scored, drv.notes])
 		assert_true(int(r["score"]) > 0 and int(r["score"]) < int(r["max"]), "a score below the most (%d of %d)" % [int(r["score"]), int(r["max"])])
 		assert_true(int(r["fares"]) > 0, "fares collected (₹%d)" % int(r["fares"]))
 		assert_eq(money.session.runner.balance() - before, int(r["pay"]), "paid ₹%d" % int(r["pay"]))
 		assert_true(jobs.card.visible, "the result card shows")
 		assert_contains(jobs._card_title.text, "done", "with the result")
 	assert_false(jobs.running(), "the job is over")
+	assert_true(bus.route_sign == null or not bus.route_sign.visible, "the board goes blank once the job ends")
 	if jobs.running():
 		jobs.quit()
 	jobs.close_card()
@@ -198,15 +215,107 @@ func _three_stop_route() -> void:
 	await wait_until(func() -> bool: return d.mode() == &"foot", 60 * 10)
 
 
+## G-790: the people who boarded at the first stop are drawn inside the bus, each on a seat of the
+## bus's own manifest (hip height on the seat, none on another's seat), they ride with the bus, none
+## stands in the floor, and the one who alights at the next stop leaves by the door.
+func _boarders_sit(bus: Vehicle, drv: TransitJobDriver) -> Dictionary[int, Vector3]:
+	var people := jobs.passengers
+	var mark: Dictionary[int, Vector3] = {}
+	if not assert_true(people != null and people.bus == bus, "the job draws its people on the player's bus"):
+		return mark
+	await wait_physics_frames(60 * 8)
+	var t := bus.type
+	var boarded := _types(jobs.events_seen, "boarded").size()
+	assert_true(boarded > 0, "somebody boarded at the first stop (%s)" % [drv.notes])
+	assert_eq(people.aboard(), boarded, "everybody who boarded is drawn aboard")
+	assert_eq(people.seated(), people.aboard(), "all of them sit (the bus has %d seats)" % t.seats.size())
+	var floor_y := BusBoarding.floor_of(t)
+	var used: Dictionary[int, bool] = {}
+	for r in people.riders:
+		if not r.settled or r.leaving:
+			continue
+		assert_true(r.seat >= 0 and r.seat < t.seats.size(), "rider on a real seat (%d)" % r.seat)
+		assert_false(used.has(r.seat), "one rider to a seat (%d)" % r.seat)
+		used[r.seat] = true
+		assert_true(r.view.seat != null, "in the seated pose")
+		var seat := t.seats[r.seat]
+		var local := bus.model.global_transform.affine_inverse() * r.view.global_position + bus.model.position
+		assert_true(absf(local.x) < 1.6 and absf(local.z) < 5.7, "inside the body (%s)" % [local])
+		assert_true(absf(local.x - seat.x) < 0.05 and absf(local.z - seat.z) < 0.05, "on its seat (%s vs %s)" % [local, seat])
+		assert_true(absf(local.y + BusBoarding.SEAT_HIP - seat.y) < 0.03, "hips at seat height (%.2f vs %.2f)" % [local.y + BusBoarding.SEAT_HIP, seat.y])
+		assert_true(seat.y - BusBoarding.SEAT_HIP + 0.05 >= floor_y - 0.45 and local.y >= floor_y - 0.45, "not through the floor (feet origin %.2f, floor %.2f)" % [local.y, floor_y])
+		mark[r.seat] = r.view.global_position - bus.global_position
+	return mark
+
+
+## G-790: who alights at the second stop stands up and walks out by the door (gone once out),
+## and the rest, new boarders included, sit.
+func _alighters_leave(before: int) -> void:
+	await wait_physics_frames(60 * 8)
+	var out := _types(jobs.events_seen, "alighted").size()
+	var board := _types(jobs.events_seen, "boarded").size()
+	assert_true(out > 0, "somebody alighted at the second stop")
+	assert_eq(jobs.passengers.aboard(), board - out, "the people drawn aboard are those counted (%d on, %d off, was %d)" % [board, out, before])
+	assert_eq(jobs.passengers.seated(), jobs.passengers.aboard(), "and all of them sit")
+	for r in jobs.passengers.riders:
+		assert_false(r.leaving, "nobody is left half-way out the door")
+
+
+## They move with the bus: the same offset from it after it has driven to the next stop.
+func _riders_keep_their_places(bus: Vehicle, mark: Dictionary[int, Vector3]) -> void:
+	var kept := 0
+	for r in jobs.passengers.riders:
+		if r.settled and not r.leaving and mark.has(r.seat):
+			var off := r.view.global_position - bus.global_position
+			assert_true(off.distance_to(mark[r.seat]) < 0.5, "rider %d kept its place in the bus (moved %.2f m)" % [r.seat, off.distance_to(mark[r.seat])])
+			kept += 1
+	assert_true(kept > 0 and kept == mark.size(), "all %d riders still in their seats (%d)" % [mark.size(), kept])
+
+
 ## A route bus taken over leaves its route: no doors, stops or sign follow it any more.
 func _taken_route_bus_leaves_its_route() -> void:
+	var t := main.transit
+	# In the game a bus taken with TAKE OVER reaches the transit layer through this signal.
+	assert_true(main.carjacking != null and main.carjacking.bus_taken.is_connected(t.on_bus_taken), "Carjacking.bus_taken ends the route in the transit layer")
+	if t.buses == null or t.buses.follows.is_empty():
+		assert_true(false, "route buses run")
+		return
+	var id: int = t.buses.follows.keys()[0]
+	# As the carjack does: the agent is held from the swap until the player sits at its wheel, so the
+	# traffic never re-places it meanwhile (an agent let go would be recycled onto a route again).
+	var traffic := main.life.population.traffic
+	var agent := traffic.agents[id]
+	t._queue(func(system: AgentSystem) -> void: system.hold(agent))
+	await wait_physics_frames(4)
+	t.on_bus_taken(id, 3)
+	assert_true(await wait_until(func() -> bool: return not t.buses.follows.has(id), 60 * 3), "the taken bus is off its route")
+	await wait_physics_frames(60 * 2)
+	assert_false(t.buses.follows.has(id), "and stays off it while it is the player's")
+	t._queue(func(system: AgentSystem) -> void: system.let_go(agent, true, main.life.focus_world()))
+	await wait_physics_frames(4)
+
+
+## A bus taken by force (G-615) keeps the destination board it was showing (G-860): the swap only
+## changes who drives, never what a waiting passenger would have seen on the board.
+func _carjacked_route_bus_keeps_its_sign() -> void:
 	var t := main.transit
 	if t.buses == null or t.buses.follows.is_empty():
 		assert_true(false, "route buses run")
 		return
 	var id: int = t.buses.follows.keys()[0]
-	t.on_bus_taken(id, 3)
-	assert_true(await wait_until(func() -> bool: return not t.buses.follows.has(id), 60 * 3), "the taken bus is off its route")
+	var view: TrafficVehicleView = main.life.views[id]
+	if not assert_true(await wait_until(func() -> bool: return view.route_sign != null and view.route_sign.visible, 60 * 3), "the AI bus shows a destination board"):
+		return
+	var ref := view.route_sign.ref_text()
+	var dest := view.route_sign.destination_text()
+	main.carjacking.call(&"_swap", id)
+	var taken: Vehicle = main.carjacking.vehicle
+	if not assert_true(taken != null, "the bus was swapped in"):
+		return
+	assert_true(taken.route_sign != null and taken.route_sign.visible, "the taken bus keeps a destination board")
+	assert_eq(taken.route_sign.ref_text(), ref, "the same route number")
+	assert_eq(taken.route_sign.destination_text(), dest, "the same destination, Tamil above English")
+	main.carjacking.call(&"_undo")
 
 
 ## The train job from Chennai Egmore: two platforms.
@@ -247,11 +356,21 @@ func _train_two_platforms() -> void:
 				return true
 		return false, 60 * 30), "a train stands at Egmore")
 	await wait_physics_frames(30)
+	var map_on_foot := money.hud.minimap.visible
 	if not assert_true(rail.take_cab(), "DRIVE: into the cab"):
 		return
 	var drv := TransitJobDriver.new(main)
 	await wait_physics_frames(4)
 	assert_true(_types(jobs.events_seen, "started").size() == 1, "the job took the cab")
+	# G-623: in the cab the corner map gives its place to the cab's score and signal lines, and the
+	# railway's toast keeps between the job panel and those lines (it covered both).
+	assert_false(money.hud.minimap.visible, "no corner map in the cab")
+	rail.hud.show_toast("You are driving to Tambaram. Raise the lever when the doors close; stop at the red STOP board.", 1.0)
+	await wait_frames(3)
+	var toast := rail.hud.toast.get_global_rect()
+	assert_false(toast.intersects(jobs.panel.get_global_rect()), "the cab's toast %s clear of the job panel %s" % [toast, jobs.panel.get_global_rect()])
+	assert_false(toast.intersects(rail.hud.score.get_global_rect()), "and of the score line %s" % rail.hud.score.get_global_rect())
+	assert_false(toast.intersects(rail.hud.signal_chip.get_global_rect()), "and of the signal line %s" % rail.hud.signal_chip.get_global_rect())
 	assert_true(await drv.drive_cab_to_next(), "to the first platform: %s" % [drv.notes])
 	assert_eq(job.stops_made, 1, "one platform")
 	assert_true(await drv.drive_cab_to_next(), "to the second platform: %s" % [drv.notes])
@@ -268,3 +387,5 @@ func _train_two_platforms() -> void:
 	jobs.close_card()
 	if rail.can_leave_cab():
 		rail.leave_cab()
+		await wait_physics_frames(4)
+		assert_eq(money.hud.minimap.visible, map_on_foot, "the corner map is back out of the cab")

@@ -10,8 +10,8 @@ import shapely
 
 from chennai_geo import fusion_codec
 from chennai_geo.fusion_codec import FusedBuilding, FusedChunk, FusionTile, HeightFix
-from chennai_geo.fusion_multi import (ADD_MAX_OVERLAP, DUP_MIN_OVERLAP, FUSION_SOURCES, OVERTURE_ORIGINS, SRC_MICROSOFT, SRC_OVERTURE, Footprints, Masks,
-                                      OsmSide, as_rect, estimate_floors, external_height, fuse_footprints, rect_outline)
+from chennai_geo.fusion_multi import (ADD_MAX_OVERLAP, ADD_MAX_ROAD_OVERLAP, DUP_MIN_OVERLAP, FUSION_SOURCES, OVERTURE_ORIGINS, SRC_GOOGLE, SRC_MICROSOFT,
+                                      SRC_OVERTURE, Footprints, Masks, OsmSide, as_rect, estimate_floors, external_height, fuse_footprints, rect_outline)
 from chennai_geo.regions import Grid
 
 FIX = json.loads((Path(__file__).parent / "fixtures" / "fusion_small.json").read_text())
@@ -63,6 +63,31 @@ def test_thresholds_are_the_documented_ones() -> None:
     r = dict(zip(names, out.overlap_ratio))
     assert math.isclose(r["touch-14pc-of-osm-a"], 0.14, abs_tol=1e-6) and math.isclose(r["touch-16pc-of-osm-a"], 0.16, abs_tol=1e-6)
     assert math.isclose(r["partial-30pc-on-osm-a"], 0.30, abs_tol=1e-6) and r["village-house-google"] == 0
+
+
+def test_added_building_more_than_10pct_on_a_road_is_rejected() -> None:
+    assert ADD_MAX_ROAD_OVERLAP == 0.10
+    out = fuse_footprints(_osm(), _ext(FIX["external"]), _masks())
+    names = [e["name"] for e in FIX["external"]]
+    kept = {int(k) for k in out.kept}
+    i = names.index("on-the-road")
+    assert i not in kept
+    assert out.reasons[SRC_GOOGLE]["more than 10% on a carriageway"] >= 1
+
+
+def test_added_building_under_10pct_on_a_road_is_trimmed_not_rejected() -> None:
+    items = FIX["external"]
+    names = [e["name"] for e in items]
+    ext = _ext(items)
+    out = fuse_footprints(_osm(), ext, _masks())
+    i = names.index("edge-of-road-trimmed")
+    assert int(i) in {int(k) for k in out.kept}
+    road = shapely.buffer(shapely.LineString(FIX["masks"]["roads"][0]["line"]), FIX["masks"]["roads"][0]["width"] / 2, cap_style="flat")
+    original = shapely.Polygon(items[i]["outline"])
+    trimmed = ext.geoms[i]
+    # it was cut back to the kerb: smaller than the original, and no longer touches the road
+    assert trimmed.area < original.area
+    assert shapely.area(shapely.intersection(trimmed, road)) < 1e-6
 
 
 def test_osm_height_and_levels_win_and_estimated_osm_takes_an_overture_height() -> None:

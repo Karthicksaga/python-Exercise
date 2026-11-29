@@ -6,6 +6,12 @@ extends RefCounted
 ## acceptable recording keeps its stand-in (`source: "synth"`), and swapping in a recording is a
 ## manifest change, not a code change.
 ##
+## Licences: CC0, public domain and CC-BY are accepted outright. A licence starting "Pixabay" is
+## also accepted (owner's call, 29 Nov 2026) for the rare case — the Chennai auto-rickshaw engine
+## recording — where no CC0/CC-BY/public-domain original exists anywhere searched but a real
+## recording cleared under the Pixabay Content License (free commercial use, no attribution
+## required) does; this is a deliberate, narrow exception, not a general loosening of the policy.
+##
 ## Loading: `request_all()` starts threaded loads of every file (call it at boot); `stream()` then
 ## returns a file once it has arrived, or loads it on the spot if asked before (a small hitch,
 ## logged once).
@@ -142,11 +148,12 @@ func synth_engine_kinds() -> PackedStringArray:
 	return out
 
 
-## A licence string is acceptable for the game (CC0, public domain, CC-BY; CC-BY-SA only flagged).
+## A licence string is acceptable for the game (CC0, public domain, CC-BY, or the narrow Pixabay
+## exception above; CC-BY-SA only flagged).
 static func licence_ok(licence: String) -> bool:
 	if licence.strip_edges() == "":
 		return false
 	for bad in FORBIDDEN_LICENCES:
 		if licence.contains(bad):
 			return false
-	return licence.begins_with("CC0") or licence.begins_with("CC-BY") or licence == "Public domain"
+	return licence.begins_with("CC0") or licence.begins_with("CC-BY") or licence == "Public domain" or licence.begins_with("Pixabay")

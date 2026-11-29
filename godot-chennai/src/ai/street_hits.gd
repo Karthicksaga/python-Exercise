@@ -22,9 +22,15 @@ const RADIUS := 0.3
 ## Seconds a fallen person lies still before getting up; a rider knocked off lies a little longer.
 const LIE := 2.2
 const RIDER_LIE := 2.6
-## A knocked-down person keeps this share of the vehicle's speed, and leaves the ground at least
-## (and at most) this fast upwards, m/s.
-const PUSH_KEEP := 0.6
+## A knocked-down person leaves along the travel at this share of the vehicle's speed, and at least
+## (and at most) this fast upwards, m/s. More than the vehicle keeps (it keeps about 0.9 of its
+## speed after a person): at 0.6 the vehicle caught the body up at once and drove through it, which
+## read as a body stuck to the bonnet (G-750, the video review).
+const PUSH_KEEP := 1.1
+## Sideways off the vehicle's line, as a share of the speed, at least this fast (m/s): the body
+## leaves the vehicle's path instead of lying in front of the wheels.
+const SIDE_SHARE := 0.35
+const SIDE_MIN := 1.5
 const UP_MIN := 1.2
 const UP_MAX := 3.2
 const UP_PER_SPEED := 0.18
@@ -78,9 +84,28 @@ static func launch(velocity: Vector2, offset: Vector2) -> Vector3:
 	var speed := velocity.length()
 	var dir := velocity / speed if speed > 0.001 else Vector2.ZERO
 	var side := Vector2(-dir.y, dir.x)
-	var away := side * signf(offset.dot(side)) if absf(offset.dot(side)) > 0.05 else Vector2.ZERO
-	var flat := (dir + away * 0.35) * speed * PUSH_KEEP
+	# Always to one side: struck dead centre, the body still goes off the line (to the right).
+	var away := side * (signf(offset.dot(side)) if absf(offset.dot(side)) > 0.05 else 1.0)
+	var flat := dir * speed * PUSH_KEEP + away * maxf(SIDE_MIN, speed * SIDE_SHARE)
 	return Vector3(flat.x, clampf(UP_PER_SPEED * speed, UP_MIN, UP_MAX), flat.y)
+
+
+## The point `p` (x, z) pushed out of a vehicle's footprint (centre, unit forward, half width and
+## half length) to the nearest side, `radius` clear of it; `p` itself when it is outside already.
+static func out_of_box(centre: Vector2, forward: Vector2, half: Vector2, p: Vector2, radius: float) -> Vector2:
+	var right := Vector2(-forward.y, forward.x)
+	var r := p - centre
+	var along := r.dot(forward)
+	var across := r.dot(right)
+	var gx := half.x + radius - absf(across)
+	var gz := half.y + radius - absf(along)
+	if gx <= 0.0 or gz <= 0.0:
+		return p
+	if gx < gz:
+		across = (half.x + radius) * (signf(across) if across != 0.0 else 1.0)
+	else:
+		along = (half.y + radius) * (signf(along) if along != 0.0 else 1.0)
+	return centre + forward * along + right * across
 
 
 ## Does a traffic rider fall off at `their_kmh` (the severity their vehicle felt), given their

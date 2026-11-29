@@ -65,8 +65,8 @@ var places: PlacesLayer = null
 var works: RoadWorksLayer = null
 ## Dogs and ponies on the beaches (G-556).
 var animals: BeachAnimals = null
-## The beach animals are drawn only when this is on (G-556: placeholders off).
-const ANIMALS_ON := false
+## The beach animals are drawn only when this is on (G-675: on, with the realistic models).
+const ANIMALS_ON := true
 ## Watches for a stalled main loop while loading (see `_watch_frames`).
 var _watchdog: Thread = null
 var _watching: bool = false
@@ -83,6 +83,8 @@ func _ready() -> void:
 	LanguageSettings.shared().apply()
 	Tr.bus.changed.connect(_on_language)
 	_add_pause_menu()
+	# The whole game on a gamepad (G-721…G-727): menus, map, phone, cab, look back, hot-plug.
+	add_child(GamepadWiring.make(self))
 	# Quality presets, the performance overlay, the perf log and the feature switches (G-250…).
 	perf = PerfWiring.attach(self)
 	add_child(perf)
@@ -292,6 +294,11 @@ func _add_works() -> String:
 	works = RoadWorksLayer.make(world, life, life.pool)
 	if culture != null:
 		works.keep_out = RoadWorksLayer.zones_of(culture.peace)
+	# The sites' work flood lights glow with the street lights at night (G-644).
+	if play_wiring != null:
+		works.lamps_to = play_wiring.environment
+		# No parked vehicle stands in a closed lane or footpath.
+		works.parked = play_wiring.parked
 	world.add_child(works)
 	return await works.prepare()
 
@@ -326,8 +333,7 @@ func _add_places() -> String:
 	var error := await places.prepare()
 	if error != "":
 		return error
-	# Street dogs and led ponies on the sand (G-556): off until realistic models replace the CC0
-	# placeholders, which rendered white and oversized in the game on 27 Nov.
+	# Street dogs and led ponies on the sand (G-556), with the realistic models since G-675.
 	if not ANIMALS_ON:
 		return ""
 	animals = BeachAnimals.make(world, rig.body, life.pool, life.cast.walkers, places.catalog)
@@ -393,6 +399,8 @@ func _add_railway() -> String:
 			transit.stations_by_railway = true
 			transit.railway_busy = func() -> bool: return rail.state != &"foot"
 		_add_transit_jobs()
+		# Standing scenery (G-686): the stabled train, the airport's aircraft, parked buses, boats.
+		world.add_child(TransportScenery.make(world))
 	return error
 
 
@@ -648,6 +656,8 @@ func quit() -> void:
 var desktop_keys: bool = OS.has_feature("pc")
 ## Set only while an Escape key press is being handled (Android Back never sets it).
 var escape_resumes: bool = false
+## Set only while a pad B press is being handled: Back never quits the game from the title (G-722).
+var pad_back: bool = false
 
 
 ## Android Back and Escape: one level up (chennai-game-design §3): play → pause menu → title,
@@ -675,7 +685,7 @@ func go_back() -> void:
 			if homes != null:
 				homes.back()
 		&"title":
-			if not title.go_back():
+			if not title.go_back() and not pad_back:
 				quit()
 		&"failed":
 			quit()
@@ -703,8 +713,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		escape_resumes = kind == &"resume"
+		pad_back = event is InputEventJoypadButton
 		go_back()
 		escape_resumes = false
+		pad_back = false
 		return
 	if desktop_keys and _desktop_key(event):
 		get_viewport().set_input_as_handled()
@@ -712,11 +724,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## What ui_cancel does (G-606): `ignore` (pad B in play: HIT or GET OUT, Start pauses), `resume`
 ## (a second Esc on a desktop) or `back` (one level up, as Android Back).
+## G-722: pad B closes the pause menu (`resume`, never back to the title) and never quits: at the
+## title's top and on the failed screen it does nothing (`ignore`).
 static func cancel_kind(st: StringName, event: InputEvent, desktop: bool) -> StringName:
 	if st == &"play" and event is InputEventJoypadButton:
 		return &"ignore"
-	if st == &"paused" and desktop and event is InputEventKey:
+	if st == &"paused" and (event is InputEventJoypadButton or (desktop and event is InputEventKey)):
 		return &"resume"
+	if st == &"failed" and event is InputEventJoypadButton:
+		return &"ignore"
 	return &"back"
 
 
@@ -742,10 +758,18 @@ func _desktop_key(event: InputEvent) -> bool:
 	return false
 
 
+## The phone or a job dialog is up: the wheel scrolls it, not the camera.
+func _is_list_open() -> bool:
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer == null:
+		return false
+	return (layer.phone != null and layer.phone.is_open()) or (layer.hud != null and layer.hud.dialog_open())
+
+
 ## The mouse wheel zooms the follow camera in play (G-610, desktop only).
 func _input(event: InputEvent) -> void:
 	var wheel := event as InputEventMouseButton
-	if not desktop_keys or wheel == null or not wheel.pressed or state != &"play" or rig == null or _is_map_open():
+	if not desktop_keys or wheel == null or not wheel.pressed or state != &"play" or rig == null or _is_map_open() or _is_list_open():
 		return
 	if wheel.button_index == MOUSE_BUTTON_WHEEL_UP:
 		rig.camera.zoom_by(1.0)

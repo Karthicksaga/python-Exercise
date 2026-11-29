@@ -129,6 +129,80 @@ func test_closing_early_leaves_people_behind_and_no_dwell_points() -> bool:
 	return true
 
 
+## Shoved by the traffic while serving a stop (no power on): not driving off. The doors stay open, no
+## points are lost, the dwell waits while the bus moves and finishes once it stands again.
+func test_a_shove_with_the_doors_open_is_not_driving_off() -> bool:
+	var s := _shift(2, 0)
+	var at := s.stops[0].position() + Vector2(1.0, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	var before := s.score
+	var shoved: Array[Dictionary] = []
+	for i in 15:
+		shoved.append_array(s.step(DT, at + NORTH * 0.07 * float(i), NORTH, 2.1, false, false))
+	no(_types(shoved).has("doors"), "the doors stay open: %s" % [_types(shoved)])
+	ok(s.doors_open and s.serving, "still serving the stop")
+	eq(s.score, before, "no points lost")
+	var ev := _stand(s, at + NORTH, BusRouteShift.dwell_for(0, 2) + 1.0)
+	ok(_types(ev).has("ready"), "the dwell finishes once it stands: %s" % [_types(ev)])
+	# Under power it is driving off.
+	s.step(DT, at + NORTH * 2.0, NORTH, 2.1, false, true)
+	no(s.doors_open, "driven off: the doors shut")
+	return true
+
+
+## At the last stop everyone gets off: doors shut early keep some aboard, and the HUD's note counts
+## them (before, it said "0 left at the stop" while people were still in the bus).
+func test_closing_early_at_the_last_stop_counts_those_still_aboard() -> bool:
+	var s := _shift(3, 1)
+	_serve(s, 0)
+	_drive(s, -1.0, s.stops[0].z, s.stops[1].z + 1.0, 6.0)
+	_serve(s, 1)
+	_drive(s, -1.0, s.stops[1].z, s.stops[2].z + 1.0, 6.0)
+	var aboard := s.aboard
+	ok(aboard >= 2, "people aboard before the last stop (%d)" % aboard)
+	var at := s.stops[2].position() + Vector2(1.0, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	_stand(s, at, 1.2)
+	var ev := s.set_doors(false, 0.0)
+	ok(_types(ev).has("completed"), "the route is done")
+	eq(int(s.results[2]["dwell"]), 0, "no dwell points")
+	var kept := int(s.results[2]["kept_aboard"])
+	ok(kept > 0, "some could not get off (%d)" % kept)
+	eq(s.last_note, Tr.t("bjob.note.points", ["+", 0, Tr.t("bjob.note.left_behind", [kept])]), "the note counts them: %s" % s.last_note)
+	return true
+
+
+## A stop with nobody to get on or off still has its shortest dwell: until it is over the HUD says
+## how long to wait (not "close the doors and go"), and doors shut before it say so (before, the note
+## read "doors shut early: 0 could not get on or off").
+func test_doors_shut_before_the_shortest_dwell_say_too_soon() -> bool:
+	var s := _shift(0, 0)
+	var at := s.stops[0].position() + Vector2(1.0, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	_stand(s, at, 2.0)
+	var wait := s.wait_left()
+	ok(wait > 2.5 and wait < 3.5, "about 3 s of the %d s dwell left (%.1f)" % [roundi(BusRouteShift.MIN_DWELL), wait])
+	var lines := s.hud_lines(at)
+	ok(lines.has(Tr.t("bjob.hud.boarding", [0, 0, ceili(wait)])), "the HUD counts the wait down: %s" % [lines])
+	no(lines.has(Tr.t("bjob.hud.close_doors")), "and does not yet say close the doors")
+	var again := _shift(0, 0)
+	again.step(DT, at, NORTH, 0.0)
+	again.set_doors(true, 0.0)
+	_stand(again, at, BusRouteShift.MIN_DWELL + 0.5)
+	eq(again.wait_left(), 0.0, "the dwell is over")
+	ok(again.hud_lines(at).has(Tr.t("bjob.hud.close_doors")), "now the HUD says close the doors")
+	again.set_doors(false, 0.0)
+	eq(int(again.results[0]["dwell"]), BusRouteShift.DWELL_POINTS, "the full dwell scores")
+	s.set_doors(false, 0.0)
+	eq(int(s.results[0]["dwell"]), 0, "shut too soon: no dwell points")
+	eq(s.last_note, Tr.t("bjob.note.points", ["+", 0, Tr.t("bjob.note.too_soon", [ceili(wait)])]), "the note says too soon: %s" % s.last_note)
+	return true
+
+
 func test_a_bad_bay_stop_scores_less() -> bool:
 	var s := _shift(0, 0)
 	_serve(s, 0, 11.0)
@@ -227,4 +301,84 @@ func test_hud_lines_explain_the_rules() -> bool:
 	s.set_doors(true, 0.0)
 	s.step(DT, s.stops[0].position() + Vector2(1, 0), NORTH, 0.0)
 	ok("\n".join(s.hud_lines(s.stops[0].position())).contains("Boarding"), "serving: the boarding count")
+	return true
+
+
+## Every drive-off with the doors open costs, not only the first (CHECK-TRANSIT defect 5): opened
+## between stops and driven off, then opened at a stop and driven off before the dwell.
+func test_every_drive_off_with_the_doors_open_costs() -> bool:
+	var s := _shift(2, 0)
+	var between := Vector2(-1.0, 100.0)
+	s.step(DT, between, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	s.step(DT, between, NORTH, 5.0)
+	eq(s.score, -BusRouteShift.MOVING_OPEN_PENALTY, "off between stops with the doors open costs")
+	var at := s.stops[0].position() + Vector2(1.0, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	ok(s.serving, "serving stop 0")
+	var arrived := s.score
+	var off := s.step(DT, at + Vector2(0, -3), NORTH, 5.0)
+	ok(_types(off).has("served"), "driving off ends the stop")
+	eq(s.score, arrived - BusRouteShift.MOVING_OPEN_PENALTY, "the second drive-off with the doors open costs too")
+	return true
+
+
+## RETRY while a stop is being served (CHECK-TRANSIT defect 3): the stop is served again from the
+## start and scored once; its result row, passengers and fares of the first visit are taken back.
+func test_resume_while_serving_scores_the_stop_once() -> bool:
+	var s := _shift(2, 0)
+	var at := s.stops[0].position() + Vector2(1.0, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	s.set_doors(true, 0.0)
+	s.step(DT, at, NORTH, 0.0)
+	_stand(s, at, 2.0)
+	eq(s.aboard, 1, "one boarded before the failure")
+	s.abandon("left the bus")
+	ok(s.resume(), "resumes")
+	no(s.failed or s.serving or s.doors_open, "not failed, not serving, doors shut")
+	eq(s.results.size(), 0, "the half-served stop's row is gone")
+	eq(s.score, 0, "its bay and time points are taken back")
+	eq(s.aboard, 0, "its passenger is taken back")
+	eq(s.fares, 0, "and the fare")
+	eq(s.next, 0, "stop 0 is next again")
+	_serve(s, 0)
+	eq(s.score, BusRouteShift.STOP_POINTS, "served again: scored once (%d)" % s.score)
+	eq(s.results.size(), 1, "one row for stop 0")
+	eq(s.fares, 2 * TransitFare.ticket(600.0), "two fares, not three")
+	eq(s.next, 1, "on to stop 1")
+	_serve(s, 1)
+	eq(s.results.size(), 2, "stop 1's row is results[1]")
+	eq(int(s.results[1]["dwell"]), BusRouteShift.DWELL_POINTS, "stop 1's dwell lands on its own row")
+	return true
+
+
+## RETRY after failing by skips at the last stop (CHECK-TRANSIT defect 2): the last stop is next
+## again (no stop past the end), stepping is safe and the job can still finish.
+func test_resume_after_skipping_the_last_stop_goes_back_to_it() -> bool:
+	var s := _shift()
+	_serve(s, 0)
+	_drive(s, -1.0, 0.0, -340.0, 10.0)
+	eq(s.next, 2, "stop 1 skipped")
+	s.skips = BusRouteShift.MAX_SKIPS
+	_drive(s, -1.0, -340.0, -700.0, 10.0)
+	ok(s.failed, "the last skip fails the job")
+	eq(s.next, s.stops.size(), "past the end")
+	eq(s.step(DT, Vector2(-1.0, -700.0), NORTH, 0.0).size(), 0, "a failed shift does nothing")
+	var penalties := s.score
+	ok(s.resume(), "resumes")
+	eq(s.next, 2, "the last stop is next again")
+	not_nil(s.stop(), "there is a stop to serve")
+	eq(s.skips, 0, "the skips start again")
+	eq(s.score, penalties, "penalties stay")
+	eq(s.results.size(), 2, "the failing skip's row is gone")
+	ok(s.hud_lines(Vector2(-1.0, -500.0)).size() >= 2, "the HUD has lines")
+	var ev := _serve(s, 2)
+	ok(_types(ev).has("completed") and s.done, "the job finishes at the last stop")
+	# A shift stepped with nothing left to serve does nothing (no error).
+	var t := _shift()
+	t.next = t.stops.size()
+	eq(t.step(DT, Vector2.ZERO, NORTH, 0.0).size(), 1, "only the start event, no stop")
+	no(t.resume(), "not failed: nothing to resume")
 	return true

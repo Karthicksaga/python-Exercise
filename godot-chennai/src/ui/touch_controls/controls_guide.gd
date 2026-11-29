@@ -24,6 +24,14 @@ static func rows(mode: StringName, device: DeviceTracker.Device = DeviceTracker.
 				out.append(PackedStringArray([Tr.t("guide.stick.right"), Tr.t("guide.look")]))
 				out.append(PackedStringArray(["A", Tr.t("guide.action_pad")]))
 				out.append(PackedStringArray(["X", Tr.t("guide.jump")]))
+				# G-723: the whole pad on foot (the fight G-414, run toggle, map, jobs and phone).
+				out.append(PackedStringArray(["B", Tr.t("guide.hit")]))
+				out.append(PackedStringArray(["RB", Tr.t("guide.fire")]))
+				out.append(PackedStringArray(["Y", Tr.t("guide.weapon")]))
+				out.append(PackedStringArray(["L3", Tr.t("guide.run_toggle")]))
+				out.append(PackedStringArray([Tr.t("guide.dpad", ["↑"]), Tr.t("guide.map")]))
+				out.append(PackedStringArray([Tr.t("guide.dpad", ["↓"]), Tr.t("guide.jobs_board")]))
+				out.append(PackedStringArray([Tr.t("guide.dpad", ["→"]), Tr.t("guide.phone")]))
 				out.append(PackedStringArray(["Start", Tr.t("guide.pause")]))
 			DeviceTracker.Device.KEYBOARD:
 				out.append(PackedStringArray(["W A S D", Tr.t("guide.walk")]))
@@ -31,6 +39,11 @@ static func rows(mode: StringName, device: DeviceTracker.Device = DeviceTracker.
 				out.append(PackedStringArray(["E", Tr.t("guide.action_pad")]))
 				out.append(PackedStringArray(["Space", Tr.t("guide.jump")]))
 				out.append(PackedStringArray([Tr.t("guide.mouse_drag"), Tr.t("guide.look")]))
+				out.append(PackedStringArray(["F", Tr.t("guide.hit")]))
+				out.append(PackedStringArray(["R", Tr.t("guide.fire")]))
+				out.append(PackedStringArray(["Q", Tr.t("guide.weapon")]))
+				out.append(PackedStringArray(["M", Tr.t("guide.map")]))
+				out.append(PackedStringArray(["J", Tr.t("guide.jobs_board")]))
 				out.append(PackedStringArray(["Esc", Tr.t("guide.pause")]))
 			_:
 				out.append(PackedStringArray([Tr.t("guide.touch_side", [left]), Tr.t("guide.stick_appears" if not s.run_toggle else "guide.stick_appears_toggle")]))
@@ -45,6 +58,10 @@ static func rows(mode: StringName, device: DeviceTracker.Device = DeviceTracker.
 				out.append(PackedStringArray(["LT", Tr.t("guide.brake_reverse")]))
 				out.append(PackedStringArray(["Y", Tr.t("guide.horn_pad")]))
 				out.append(PackedStringArray(["B", Tr.t("guide.get_out")]))
+				out.append(PackedStringArray(["X", Tr.t("guide.handbrake")]))
+				out.append(PackedStringArray(["View", Tr.t("guide.camera")]))
+				out.append(PackedStringArray(["LB", Tr.t("guide.look_back")]))
+				out.append(PackedStringArray(["RB", Tr.t("guide.doors")]))
 				out.append(PackedStringArray(["Start", Tr.t("guide.pause")]))
 			DeviceTracker.Device.KEYBOARD:
 				out.append(PackedStringArray(["A D", Tr.t("guide.steer")]))
@@ -52,6 +69,10 @@ static func rows(mode: StringName, device: DeviceTracker.Device = DeviceTracker.
 				out.append(PackedStringArray([Tr.t("guide.brake_or_space"), Tr.t("guide.brake_reverse")]))
 				out.append(PackedStringArray(["H", Tr.t("guide.horn")]))
 				out.append(PackedStringArray(["E", Tr.t("guide.get_out")]))
+				out.append(PackedStringArray(["X", Tr.t("guide.handbrake")]))
+				out.append(PackedStringArray(["C", Tr.t("guide.camera")]))
+				out.append(PackedStringArray(["V", Tr.t("guide.look_back")]))
+				out.append(PackedStringArray(["G", Tr.t("guide.doors")]))
 				out.append(PackedStringArray(["Esc", Tr.t("guide.pause")]))
 			_:
 				out.append(PackedStringArray([Tr.t("guide.slide_side", [left]), Tr.t("guide.steer_touch")]))

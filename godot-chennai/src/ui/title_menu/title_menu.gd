@@ -358,7 +358,7 @@ func _fill_controls() -> void:
 	for old in columns.get_children():
 		columns.remove_child(old)
 		old.queue_free()
-	for group: Dictionary in ControlsGuide.groups():
+	for group: Dictionary in ControlsGuide.groups(DeviceTracker.shared().current):
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 3)
@@ -439,6 +439,9 @@ func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = 
 		text += "\n" + Tr.t("about.tamil_review")
 	if sounds != null:
 		text += "\n\n" + SoundCredits.text(sounds)
+	var model_credits := ModelCredits.text()
+	if model_credits != "":
+		text += "\n\n" + model_credits
 	_about_text.text = text
 
 
@@ -582,6 +585,8 @@ func show_settings() -> void:
 
 
 func show_controls() -> void:
+	# G-723: the page lists the device used last (a pad or keys on a PC, touch on a phone).
+	_fill_controls()
 	_show(PAGE_CONTROLS)
 	_controls_back.grab_focus()
 

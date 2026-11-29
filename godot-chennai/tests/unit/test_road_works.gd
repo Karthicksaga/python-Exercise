@@ -272,6 +272,217 @@ func test_signs_carry_tamil_and_english() -> bool:
 	return true
 
 
+## G-644: every site has one work flood light on a solid pole inside the works, its head high above
+## the road; the layer's lamps join the street lights' (and leave them again) without touching the
+## chunks' own lamps.
+func test_a_site_has_a_work_light_for_the_night() -> bool:
+	var scripted: Array[StringName] = []
+	var rdf1: Array[StringName] = [&"cone", &"concrete", &"sawhorse", &"rail"]
+	for models: Array[StringName] in [scripted, rdf1]:
+		for s: RoadWorks.Site in [_lane_site(), _pavement_site()]:
+			var b := WorksModels.build(s, 0.05, models)
+			assert_eq(b.floods.size(), 1, "%s site: one work light" % s.kind)
+			if b.floods.is_empty():
+				continue
+			var head := b.floods[0]
+			var u := -head.x * s.side
+			assert_true(head.y >= WorksModels.FLOOD_HEIGHT - 0.4 and head.y <= WorksModels.FLOOD_HEIGHT + 0.3, "%s site: the head is %.2f m up" % [s.kind, head.y])
+			assert_true(absf(head.z) <= s.length / 2.0 and u >= s.band.x - 1.5 and u <= s.band.y, "%s site: the light stands at the works (along %.1f, u %.2f)" % [s.kind, -head.z, u])
+			# The arm reaches out from the pole by the kerb or the back of the footpath, so the head
+			# hangs up to 3 m from it (1.5 m before the arm was lengthened to light the hut's front).
+			var pole := false
+			var hut_front := INF
+			var hut_along := Vector2.ZERO
+			for solid: Array in b.solids:
+				var size: Vector3 = solid[1]
+				var at: Vector3 = (solid[0] as Transform3D).origin
+				if is_equal_approx(size.y, WorksModels.FLOOD_HEIGHT) and Vector2(at.x, at.z).distance_to(Vector2(head.x, head.z)) < 3.0:
+					pole = true
+				if is_equal_approx(size.y, WorksModels.HUT_HEIGHT):
+					hut_front = -at.x * s.side - size.x / 2.0
+					hut_along = Vector2(-at.z - size.z / 2.0, -at.z + size.z / 2.0)
+			assert_true(pole, "%s site: its pole is solid" % s.kind)
+			# The head hangs in front of the hut's door side (towards the road's middle), beside the
+			# hut along the road, over the closed band: the hut's front and the works are lit.
+			assert_true(hut_front < INF, "%s site: it has a hut" % s.kind)
+			assert_true(u <= hut_front - 0.5 and u >= s.band.x, "%s site: the head is out in front of the hut (u %.2f, hut front %.2f, band from %.2f)" % [s.kind, u, hut_front, s.band.x])
+			assert_true(-head.z >= hut_along.x and -head.z <= hut_along.y, "%s site: the head is beside the hut's front (along %.1f, hut %.1f to %.1f)" % [s.kind, -head.z, hut_along.x, hut_along.y])
+			# The ground under the head: the road on a lane site, the raised footpath on a footpath site.
+			assert_eq(b.flood_grounds.size(), b.floods.size(), "%s site: a ground height per light" % s.kind)
+			if not b.flood_grounds.is_empty():
+				assert_near(b.flood_grounds[0], 0.0 if s.kind == &"lane" else 0.05, 1e-4, "%s site: the light's pool lies on the %s" % [s.kind, "road" if s.kind == &"lane" else "footpath"])
+			# Its steady glow card shares the lamps surface: one card (4 triangles) per lamp and flood.
+			assert_eq(b.lamps.triangle_count(), (b.lamp_count + b.floods.size()) * 4, "%s site: the flood's glow is in the lamps surface" % s.kind)
+			var steady := 0
+			for uv: Vector2 in b.lamps.uvs:
+				if uv.x > 1.5:
+					steady += 1
+			assert_eq(steady, 8, "%s site: one steady (non-blinking) glow card" % s.kind)
+	# The street lights take the floods beside the chunks' lamps.
+	var wiring := EnvironmentWiring.new()
+	wiring.environment = CityEnvironment.new(false)
+	var own := PackedVector3Array([Vector3(10, 8.9, 0)])
+	wiring._lamps[Vector2i.ZERO] = own
+	wiring._tints[Vector2i.ZERO] = PackedColorArray([StreetLights.COOL])
+	# A flood whose head is 4.1 m up (scene) over a footpath 0.15 m up.
+	var floods := PackedVector3Array([Vector3(20, 4.1, 5), Vector3(5000, 4.1, 0)])
+	var tints := PackedColorArray([RoadWorksLayer.FLOOD_TINT, RoadWorksLayer.FLOOD_TINT])
+	wiring.set_extra_lamps(RoadWorksLayer.FLOOD_KEY, floods, tints, PackedFloat32Array([0.15, 0.0]), RoadWorksLayer.FLOOD_GAIN, RoadWorksLayer.FLOOD_FALLOFF)
+	wiring._refresh_lamps(Vector2.ZERO)
+	var street := wiring.environment.street_lights
+	var lamps := street.lamps
+	assert_eq(lamps.size(), 2, "the chunk's lamp and the near flood (the far one is out of reach)")
+	var found := false
+	for i in lamps.size():
+		var flat := WorldOrigin.to_world(lamps[i])
+		# The street lights hold a lamp's height above its ground; its head is where it was given.
+		if flat.distance_to(Vector2(20, 5)) < 0.01 and is_equal_approx(street.head_position(i).y, 4.1):
+			found = true
+			assert_eq(street.tints[i], RoadWorksLayer.FLOOD_TINT, "the flood keeps its halogen tint")
+			# Its glow's pool of light (the shared mesh's flat quad) lies just above the footpath, not
+			# under it; the glow's middle is at the head.
+			# (The transform the glow MultiMesh is given: headless, the MultiMesh reads back identity.)
+			var xf := street.glow_transform(i)
+			var pool_y := (xf * Vector3(0, -StreetLights.GLOW_REF + 0.2, 0)).y
+			assert_true(pool_y >= 0.15 and pool_y <= 0.15 + 0.25, "the flood's pool lies on the footpath (%.3f m, footpath 0.15 m)" % pool_y)
+			assert_near(xf.origin.y, 4.1, 1e-4, "the flood's glow is at its head")
+		elif flat.distance_to(Vector2(10, 0)) < 0.01:
+			assert_near(street.head_position(i).y, 8.9, 1e-4, "the chunk's own lamp is unchanged (ground 0)")
+	assert_true(found, "the flood is a street light at its head")
+	# At night both get a real light: the flood's FLOOD_GAIN times as strong with a gentler falloff (it
+	# lights its works from 4 m), the street lamp's as before.
+	street.step(0.1, WorldOrigin.to_scene(Vector2(15, 2), 2.0), 1.0)
+	var flood_lit := false
+	var lamp_lit := false
+	for light in street.lights:
+		if not light.visible:
+			continue
+		if light.position.distance_to(WorldOrigin.to_scene(Vector2(20, 5), 4.1 - 0.3)) < 0.01:
+			flood_lit = true
+			assert_near(light.light_energy, StreetLights.LIGHT_ENERGY * RoadWorksLayer.FLOOD_GAIN, 1e-4, "the work light's real light is %.1f times a street lamp's" % RoadWorksLayer.FLOOD_GAIN)
+			assert_near(light.omni_attenuation, RoadWorksLayer.FLOOD_FALLOFF, 1e-4, "and falls off more gently")
+		elif light.position.distance_to(WorldOrigin.to_scene(Vector2(10, 0), 8.9 - 0.3)) < 0.01:
+			lamp_lit = true
+			assert_near(light.light_energy, StreetLights.LIGHT_ENERGY, 1e-4, "the street lamp's real light is unchanged")
+			assert_near(light.omni_attenuation, StreetLights.ATTENUATION, 1e-4, "its falloff too")
+	assert_true(flood_lit and lamp_lit, "both have a real light at night (flood %s, lamp %s)" % [flood_lit, lamp_lit])
+	wiring.set_extra_lamps(RoadWorksLayer.FLOOD_KEY, PackedVector3Array(), PackedColorArray())
+	wiring._refresh_lamps(Vector2.ZERO)
+	assert_eq(wiring.environment.street_lights.lamps.size(), 1, "the floods go when the sites go; the chunk's lamp stays")
+	wiring.environment.free()
+	wiring.free()
+	return true
+
+
+## No parked vehicle stands in the works: a footprint in the closed band or the cones' lead-in is
+## closed (the site's own geometry, any heading), the open lane and the kerb past the works are not;
+## a spot there gets no vehicle, and one parked there before the site was planned is taken away
+## unless it was moved off its spot (the player's to keep).
+func test_no_parked_vehicle_stands_in_the_works() -> bool:
+	var s := _lane_site()
+	var half := Vector2(0.9, 2.2)
+	var mid_u := (s.band.x + s.band.y) * 0.5
+	var along := s.yaw()
+	assert_true(s.overlaps(s.point(0.0, mid_u), along, half), "a car along the closed lane is in it")
+	assert_true(s.overlaps(s.point(s.upstream * (s.length / 2.0 + RoadWorks.TAPER * 0.5), mid_u), along, half), "and one on the cones' lead-in")
+	assert_true(s.overlaps(s.point(0.0, s.band.x - 1.6), along + PI / 2.0, half), "a car across the open lane with its nose in the band")
+	assert_false(s.overlaps(s.point(0.0, s.band.x - 1.6), along, half), "a car along the open lane beside the barriers is not")
+	assert_false(s.overlaps(s.point(-s.upstream * (s.length / 2.0 + 6.0), mid_u), along, half), "nor one at the kerb past the works' far end")
+	var p := _pavement_site()
+	assert_true(p.overlaps(p.point(0.0, (p.band.x + p.band.y) * 0.5), p.yaw(), half), "a car on the closed footpath is in it")
+	assert_false(p.overlaps(p.point(0.0, p.band.x - 2.0), p.yaw(), half), "a car in the kerb lane beside a closed footpath is not")
+	# The layer answers for every planned site; the parked vehicles ask it.
+	var layer := RoadWorksLayer.new()
+	layer.sites[s.id] = s
+	var parked := ParkedVehicles.new()
+	parked.keep_clear = layer.closed_footprint
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var places: Array[Vector2] = [s.point(0.0, mid_u), s.point(0.0, s.band.x - 3.6), s.point(4.0, mid_u)]
+	var names: Array[StringName] = [&"in_lane", &"open_lane", &"moved"]
+	for k in 3:
+		var spot := ParkingSpots.Spot.new()
+		spot.id = names[k]
+		spot.variant = &"hatchback"
+		spot.point = places[k]
+		spot.yaw = along
+		spot.state = &"ready"
+		parked.spots.append(spot)
+		var v := Vehicle.create(&"hatchback", names[k])
+		# The third was parked in the lane too, then driven 9 m on (it is not at its spot).
+		var stand := places[k] if k < 2 else places[k] + s.dir * 9.0
+		v.place(WorldOrigin.to_scene(stand, 0.0), along)
+		holder.add_child(v)
+		parked.vehicles[names[k]] = v
+	assert_true(parked._ground_at(parked.spots[0]) == null, "the closed spot gets no vehicle")
+	assert_eq(int(parked.stats["closed"]), 1, "counted as closed")
+	assert_eq(parked.evict_closed(), 1, "the one parked in the lane before the site is taken away")
+	assert_false(parked.vehicles.has(&"in_lane"), "it is gone")
+	assert_true(parked.vehicles.has(&"open_lane") and parked.vehicles.has(&"moved"), "the one outside and the one moved off its spot stay")
+	parked.keep_clear = Callable()
+	assert_eq(parked.evict_closed(), 0, "with no works nothing is closed")
+	holder.queue_free()
+	parked.free()
+	layer.free()
+	await wait_frames(2)
+	return true
+
+
+func test_works_keep_clear_of_parking_spots() -> bool:
+	var layout := streets()
+	var half := Vector2(0.9, 2.2)
+	var tried := 0
+	var lanes := 0
+	for cx in range(0, 10):
+		for cz in range(0, 10):
+			var cell := Vector2i(cx, cz)
+			var square := Rect2(layout.bounds.position + Vector2(cell) * 250.0, Vector2(250, 250))
+			var list := RoadWorks.for_chunk(layout, cell, square)
+			if list.is_empty():
+				continue
+			tried += 1
+			var s := list[0]
+			# A car's spot at the kerb where the works would stand (given 30 m away, as spots are).
+			var spot := ParkingSpots.Spot.new()
+			spot.id = &"own"
+			spot.variant = &"hatchback"
+			spot.point = s.point(0.0, s.half_width - ParkingSpots.KERB_INSET)
+			spot.near = spot.point + s.dir * 30.0
+			spot.yaw = s.yaw()
+			spot.state = &"ready"
+			var spots: Array[ParkingSpots.Spot] = [spot]
+			if s.kind == &"lane":
+				lanes += 1
+				assert_true(s.overlaps(spot.point, spot.yaw, half), "the car at the kerb would stand in the closed lane")
+			var zones := RoadWorksLayer.spot_zones(spots, square.grow(100.0))
+			assert_true(zones.size() == 1 and Vector2(zones[0].x, zones[0].y) == spot.point and zones[0].z == RoadWorksLayer.SPOT_KEEP, "a resolved spot keeps works off its kerb point")
+			for m in RoadWorks.for_chunk(layout, cell, square, zones):
+				assert_true(m.id != s.id, "the works went elsewhere in the chunk")
+				assert_false(m.overlaps(spot.point, spot.yaw, half), "and not onto the spot")
+				var ext := m.extent()
+				var near := Geometry2D.get_closest_point_to_segment(spot.point, m.point(ext.x, 0.0), m.point(ext.y, 0.0))
+				var away := Geometry2D.get_closest_point_to_segment(spot.point, m.point(ext.x, m.band.y + 1.0), m.point(ext.y, m.band.y + 1.0))
+				assert_true(minf(near.distance_to(spot.point), away.distance_to(spot.point)) >= RoadWorksLayer.SPOT_KEEP, "the moved works keep %.0f m from the spot" % RoadWorksLayer.SPOT_KEEP)
+			# The layer does not build a site whose spot resolved while it was being planned.
+			var layer := RoadWorksLayer.new()
+			var parked := ParkedVehicles.new()
+			parked.spots = spots
+			layer.parked = parked
+			if s.kind == &"lane":
+				assert_true(layer.on_a_spot(s), "a site planned over a resolved spot gives way")
+			spot.state = &"new"
+			assert_false(layer.on_a_spot(s), "a spot not resolved yet has no kerb point to give way to")
+			var given := RoadWorksLayer.spot_zones(spots)
+			assert_true(given.size() == 1 and Vector2(given[0].x, given[0].y) == spot.near, "it keeps works off the point it was given")
+			assert_eq(RoadWorksLayer.spot_zones(spots, Rect2(spot.near + Vector2(500, 500), Vector2(10, 10))).size(), 0, "spots outside the chunk's surroundings are left out")
+			spot.state = &"off_map"
+			assert_eq(RoadWorksLayer.spot_zones(spots).size(), 0, "a spot off the map keeps nothing clear")
+			parked.free()
+			layer.free()
+	assert_true(tried >= 3 and lanes >= 1, "tried on %d sites, %d of them lane sites" % [tried, lanes])
+	return true
+
+
 ## Vehicles' bodies overlapping the closed box, and vehicles that went all the way past it.
 func _drive(s: RoadWorks.Site, closures: RoadClosures, seconds: float) -> Vector2i:
 	var street: Array[Road] = [road(1, &"primary", [Vector2(0, 1000), Vector2(0, 0), Vector2(0, -1000)], 14.0, 4)]

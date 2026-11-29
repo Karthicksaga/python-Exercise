@@ -3,19 +3,25 @@ extends Node3D
 ## Street dogs and led ponies on the sand round the player (G-556): composition glue over `SandWalk`.
 ## Near a beach place (the places catalog's sites on sand) it finds sand points on a worker, then
 ## shows a few dogs that walk, trot, stand and lie about, and ponies walking slowly beside their
-## handler (a walker of the cast). Models: `assets/animals/*.glb` (CC0, Quaternius, recoloured by
-## `tools/blender/animals/build_animals.py`). Never on unloaded ground; nothing here can be hit.
+## handler (a walker of the cast). Models: the realistic dog and pony of `assets/animals/real`
+## (`AnimalModels`, G-675); the older CC0 ones of `assets/animals` stand in only when a real file is
+## missing. Never on unloaded ground; nothing here can be hit.
 
-const DOG := "res://assets/animals/street_dog.glb"
-const HORSE := "res://assets/animals/beach_horse.glb"
+const DOG_ID := "street_dog"
+const HORSE_ID := "beach_pony"
+const DOG_FALLBACK := "res://assets/animals/street_dog.glb"
+const HORSE_FALLBACK := "res://assets/animals/beach_horse.glb"
 ## Animals are made for sand within this distance of the player and freed beyond FREE, metres.
 const NEAR := 120.0
 const FREE := 170.0
 const DOGS_PER_PATCH := 5
 const HORSES_PER_PATCH := 1
 ## Clip speeds (m/s at speed_scale 1), estimated from the clips' stride against the model's legs.
+## The real dog's are in its manifest (`clip_speeds`); these are for the stand-ins and the pony.
 const DOG_WALK_CLIP := 1.0
 const HORSE_WALK_CLIP := 1.2
+## Faster than this the real dog trots, metres per second.
+const DOG_TROT_FROM := 1.4
 ## The dogs keep this far from the player when choosing where to go, metres.
 const KEEP := 3.0
 
@@ -40,6 +46,8 @@ class Animal:
 	var walk: SandWalk.Wanderer
 	var clip_speed: float = 1.0
 	var horse: bool = false
+	## The model is the realistic one.
+	var real: bool = false
 	var handler: PersonView = null
 
 
@@ -61,12 +69,22 @@ static func make(city: CityWorld, player_body: Node3D, people: PeoplePool, walke
 	return b
 
 
-## Loads the two models on worker threads. "" or the error.
+## The model file of the dog or the pony: the real one, or the stand-in when it is missing.
+static func model_path(horse: bool) -> String:
+	var id := HORSE_ID if horse else DOG_ID
+	if AnimalModels.available(id):
+		return AnimalModels.path(id)
+	return HORSE_FALLBACK if horse else DOG_FALLBACK
+
+
+## Loads the animals on worker threads (those of the places too). "" or the error.
 func prepare() -> String:
-	for path: String in [DOG, HORSE]:
+	await AnimalModels.preload_all(get_tree())
+	var wanted: PackedStringArray = [model_path(false), model_path(true)]
+	for path in wanted:
 		if ResourceLoader.load_threaded_request(path) != OK:
 			return "Could not start loading %s." % path
-	for path: String in [DOG, HORSE]:
+	for path in wanted:
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
 		var scene := ResourceLoader.load_threaded_get(path) as PackedScene
@@ -142,7 +160,12 @@ func _add_patch(s: PlaceCatalog.Site, points: PackedVector2Array) -> void:
 		var a := Animal.new()
 		a.horse = horse
 		a.walk = SandWalk.Wanderer.make(start, s.id * 31 + k * 7 + 1, 0.8 if horse else 1.0, 1.1 if horse else 2.8, 0.0 if horse else 0.3)
-		var model := (_scenes[HORSE if horse else DOG]).instantiate() as Node3D
+		var path := model_path(horse)
+		var id := HORSE_ID if horse else DOG_ID
+		a.real = path == AnimalModels.path(id)
+		var model := _scenes[path].instantiate() as Node3D
+		if a.real:
+			AnimalModels.limit(model, id)
 		model.name = "Horse" if horse else "Dog"
 		# The models face glTF +Z; the game's heading 0 faces -Z.
 		model.rotation.y = PI
@@ -170,18 +193,30 @@ func _ground(p: Vector2) -> float:
 	return world.drawn_ground.height_at(p, 0.0)
 
 
+## The clip and its speed_scale for an animal going at `speed` m/s: [StringName, float]. The real
+## dog trots above DOG_TROT_FROM and its clips cover the manifest's speeds; `covers` is the stand-in's.
+static func gait(player: AnimationPlayer, real: bool, horse: bool, speed: float, covers: float) -> Array:
+	var moving := speed > 0.05
+	var clip := &"walk" if moving else &"idle"
+	if horse and moving and speed < 0.95 and player.has_animation(&"walk_slow"):
+		clip = &"walk_slow"
+	if real and not horse and moving:
+		if speed > DOG_TROT_FROM and player.has_animation(&"trot"):
+			clip = &"trot"
+		covers = AnimalModels.clip_speed(DOG_ID, String(clip), covers)
+	return [clip, clampf(speed / covers, 0.4, 3.0) if moving else 1.0]
+
+
 func _step(a: Animal, patch: Patch, dt: float, here: Vector2) -> void:
 	a.walk.step(dt, patch.points, here, KEEP)
 	a.node.global_position = WorldOrigin.to_scene(a.walk.at, _ground(a.walk.at))
 	a.node.rotation.y = a.walk.yaw
 	if a.player != null:
-		var moving := a.walk.speed > 0.05
-		var clip := &"walk" if moving else &"idle"
-		if a.horse and moving and a.walk.speed < 0.95 and a.player.has_animation(&"walk_slow"):
-			clip = &"walk_slow"
+		var g := gait(a.player, a.real, a.horse, a.walk.speed, a.clip_speed)
+		var clip: StringName = g[0]
 		if a.player.current_animation != clip:
 			a.player.play(clip, 0.25)
-		a.player.speed_scale = clampf(a.walk.speed / a.clip_speed, 0.4, 3.0) if moving else 1.0
+		a.player.speed_scale = g[1]
 	if a.handler != null:
 		# The handler walks at the horse's left shoulder, holding the rope.
 		var side := Vector2(-cos(a.walk.yaw), sin(a.walk.yaw))

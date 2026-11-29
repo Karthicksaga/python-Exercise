@@ -21,11 +21,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := "user://transit"
+	var only := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		# --only=train: just the train job's pictures (a third of the run).
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
 	await process_frame
 	var runner: Node = (load(RUNNER) as GDScript).new()
 	root.add_child(runner)
+	runner.set(&"only", only)
 	await runner.call(&"run", out)
 	quit()

@@ -9,6 +9,9 @@ extends SceneTree
 ##
 ## Saves <out>_<seconds>.png for each entry of --at (game seconds after play began). Waits in
 ## game time; loading itself can take minutes on a slow machine.
+##
+## --quality=low|medium|high pins the preset (default: auto-detect) so a review shot can show a
+## level other than what the running machine would pick on its own (xvfb's software GPU auto-detects Low).
 
 const MAIN := "res://src/app/main.tscn"
 
@@ -30,6 +33,11 @@ func _run() -> void:
 	await process_frame
 	var main: Node = (load(MAIN) as PackedScene).instantiate()
 	root.add_child(main)
+	var quality_arg := _arg("quality", "")
+	if quality_arg != "":
+		var p: int = ["low", "medium", "high"].find(quality_arg)
+		if p >= 0:
+			QualitySettings.shared().set_preset(p)
 	# The title shows once loading is done; press PLAY.
 	for i in 60 * 600:
 		var state: StringName = main.get("state")

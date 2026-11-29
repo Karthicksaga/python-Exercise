@@ -185,6 +185,17 @@ func alive(pool: Pool) -> int:
 	return _alive[pool]
 
 
+## Whether the newest shard spawned (the most recently written ring-buffer slot, `Pool.SHARD`) is
+## a water drop that has landed (tests, G-450): a splash is thrown mostly upward and must keep
+## tumbling while airborne, settling to a flat puddle mark only once it reaches the ground, so it
+## never reads as a "static upright rod" for its whole flight (the owner's QA report).
+func last_shard_is_water_and_landed() -> Array:
+	var n := SHARDS
+	var slot := (_next[Pool.SHARD] - 1 + n) % n
+	var i := _base[Pool.SHARD] + slot
+	return [_water[i] == 1, _pos[i].y <= _floor[i] + 0.001]
+
+
 ## Vehicles smoking now.
 func smoking() -> int:
 	var n := 0
@@ -276,14 +287,21 @@ func _step_pool(p: int, dt: float) -> void:
 			Pool.SHARD:
 				v.y -= GRAVITY * dt
 				x += v * dt
-				if x.y < _floor[i]:
+				var landed := x.y < _floor[i]
+				if landed:
 					x.y = _floor[i]
 					v = Vector3(v.x * SHARD_BOUNCE, -v.y * SHARD_BOUNCE, v.z * SHARD_BOUNCE)
 				var spin := a * (9.0 + float(i % 5) * 3.0)
 				xf = Transform3D(Basis(Vector3(0.3, 1, 0.5).normalized(), spin + float(i)), x)
 				if _water[i] == 1:
 					c = Color(0.62, 0.74, 0.80, 1.0)
-					xf = Transform3D(Basis.IDENTITY.scaled(Vector3(0.6, 1.0, 0.6)), x)
+					# A splash is thrown mostly straight up (G-450): a flat disc held level would
+					# always face edge-on to a normal driving/chase camera for its whole flight,
+					# reading as a thin "static upright rod" instead of a droplet (the owner's QA
+					# report, Ep02). Tumble like a thrown drop of water while airborne; only the
+					# landed puddle mark lies flat.
+					if landed:
+						xf = Transform3D(Basis.IDENTITY.scaled(Vector3(0.6, 1.0, 0.6)), x)
 				else:
 					c = Color(0.82, 0.93, 0.97) if i % 3 != 0 else Color(0.95, 0.55, 0.2)
 			_:

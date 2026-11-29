@@ -1,0 +1,74 @@
+{
+ "comment": "Standing transport scenery (G-686): world metres (+X east, -Z north), yaw about +Y in degrees (models face -Z). The first three are the stabled scenery train on yard track OSM way 633900037 north of Anna Nagar (no building on or beside it on one side, no road across it; tests check both and the timetable lines; lift = RailGeometry.RAIL_TOP). The aircraft stand on mapped apron paving at Chennai airport, clear of mapped buildings and roads (the exact spots are invented). A site rule sets one model at every place of a kind; 'at' is [x, z] in the place model's frame.",
+ "fixed": [
+  {
+   "model": "loco_wap7",
+   "x": -357.49,
+   "z": -1486.71,
+   "yaw_deg": -97.29,
+   "lift": 0.3
+  },
+  {
+   "model": "coach_express",
+   "x": -380.5,
+   "z": -1489.65,
+   "yaw_deg": -97.29,
+   "lift": 0.3
+  },
+  {
+   "model": "coach_express",
+   "x": -404.99,
+   "z": -1492.78,
+   "yaw_deg": -97.29,
+   "lift": 0.3
+  },
+  {
+   "model": "airliner_narrowbody",
+   "x": -5384,
+   "z": 11312,
+   "yaw_deg": 65
+  },
+  {
+   "model": "airliner_narrowbody",
+   "x": -5436,
+   "z": 11330,
+   "yaw_deg": 65
+  },
+  {
+   "model": "helicopter_utility",
+   "x": -5312,
+   "z": 11312,
+   "yaw_deg": -30
+  }
+ ],
+ "sites": [
+  {
+   "kind": "bus_stand",
+   "model": "bus_suburban",
+   "at": [
+    24.0,
+    -10.7
+   ],
+   "yaw_deg": 90,
+   "lift": 0.03
+  },
+  {
+   "kind": "marina_boats",
+   "model": "boat_fishing",
+   "at": [
+    -3.8,
+    -5.0
+   ],
+   "yaw_deg": 9
+  },
+  {
+   "kind": "marina_boats",
+   "model": "boat_fishing",
+   "at": [
+    19.8,
+    -4.4
+   ],
+   "yaw_deg": -13
+  }
+ ]
+}

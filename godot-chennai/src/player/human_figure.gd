@@ -763,6 +763,7 @@ func play_fall(velocity: Vector3) -> void:
 	_hits = 0
 	if _knock == null:
 		_knock = Knockdown.new(poser)
+	_knock.use_getup_clip(_getup_clip())
 	_knock.fall(global_basis.orthonormalized().inverse() * velocity)
 
 
@@ -775,9 +776,20 @@ func play_landed() -> void:
 ## Stand up from lying (lands first if still falling); `got_up` when done.
 func play_getup() -> void:
 	if _knock != null:
+		_knock.use_getup_clip(_getup_clip())
 		_knock.get_up()
+
+
+## The get-up clip on this skeleton, or null (the knockdown's key poses draw the get-up).
+func _getup_clip() -> Animation:
+	return actions.clips["get_up"] if has_action(&"get_up") else null
 
 
 ## &"" upright, &"falling", &"down", &"rising".
 func knockdown_state() -> StringName:
 	return _knock.state if _knock != null else &""
+
+
+## True when the next (or this) get-up plays the get-up clip rather than the key poses.
+func gets_up_on_clip() -> bool:
+	return _knock != null and _knock.has_getup_clip()

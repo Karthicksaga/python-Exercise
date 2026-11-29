@@ -10,8 +10,18 @@ extends Node
 ##   and walk on: the walker agent is held meanwhile (traffic stops for the person lying in the
 ##   road) and handed back where they stood up.
 ## - **Traffic riders** (bike, auto) whose vehicle takes a hit of at least its kind's `fall_from`
-##   (their share of the severity) fall off; the vehicle stops where it is and leans (a bike lies
-##   on its side) until the rider has got up and walked back to it.
+##   (their share of the severity) fall off; the vehicle leans (a bike lies on its side) until the
+##   rider has got up and walked back to it.
+## - **The light vehicle gives way (G-750, the video review).** AI traffic is kinematic, so the
+##   solver stopped the player's car dead against a 190 kg motorbike and held it there with the
+##   throttle open (a race car at 69 km/h was left at 0.9 km/h). When a rider falls, the hit is
+##   shared by momentum instead: the player's vehicle carries on at the common speed, and the
+##   knocked-over vehicle, its boxes off, slides away along the hit and off the player's line,
+##   scraping to a stop; it is solid again once nothing overlaps it, and the AI takes it on from
+##   where it came to rest.
+## - **Bodies keep clear of vehicles (G-750).** A person knocked down is thrown faster than the
+##   vehicle goes on and off its line, and while down (flying, sliding, lying, getting up) is pushed
+##   out of any vehicle's footprint: a body never rides inside a bonnet or stands up inside a car.
 ## - Everyone within `StreetHits.BYSTANDER_REACH` turns to look (`CityLife.report_incident`) and
 ##   walkers stop or run off; a traffic vehicle near by honks (`honk`); the crime goes to `wanted`
 ##   when the game has one.
@@ -33,6 +43,17 @@ const WALK_BACK_MAX := 4.0
 ## A bike lies over this far (radians); an auto rocks onto two wheels this far.
 const BIKE_DOWN := 1.45
 const AUTO_LEAN := 0.12
+## A knocked-over vehicle shoved by a hit scrapes to a stop at this rate (m/s²), and leaves the
+## hitting vehicle's line at least this fast sideways (m/s), or this share of the closing speed.
+const SHOVE_SCRAPE := 6.0
+const SHOVE_SIDE_MIN := 2.0
+const SHOVE_SIDE_SHARE := 0.3
+## A person down is kept this far (metres, a body's half width) outside vehicle footprints; only
+## vehicles within this distance are looked at.
+const BODY_RADIUS := 0.35
+const CLEAR_REACH := 9.0
+## Frames a shoved vehicle that stopped against another may be nudged out of it.
+const MAX_NUDGES := 30
 
 ## A person reacted: &"stagger" or &"fall", who: &"walker", &"crowd" or &"rider", at a world point.
 signal reacted(band: StringName, who: StringName, at: Vector2)
@@ -49,7 +70,7 @@ var peace: PeaceZones = null
 ## report_crime(crime: String). Through it a crime counts as witnessed only when a unit sees.
 var report_crime: Callable = Callable()
 ## Counts for tests and the HUD.
-var stats: Dictionary = {"stagger": 0, "fall": 0, "rider": 0, "children_passed": 0, "tests": 0, "test_usec": 0, "test_usec_max": 0}
+var stats: Dictionary = {"stagger": 0, "fall": 0, "rider": 0, "children_passed": 0, "tests": 0, "test_usec": 0, "test_usec_max": 0, "gave_way": 0, "kept_clear": 0}
 ## Touch tests that found nobody (their cost is the per-step price of driving near people).
 var _quiet := Vector2i.ZERO
 
@@ -72,6 +93,12 @@ class Down:
 	var view: TrafficVehicleView = null
 	## Rider: where they walk back to (scene), the seat's foot point.
 	var back_to := Vector3.ZERO
+	## Rider: the knocked-over vehicle's slide (scene, m/s), and whether the AI agent was moved to
+	## where it came to rest.
+	var shove := Vector3.ZERO
+	var agent_moved := false
+	## Frames spent nudging the shoved vehicle out of another one after it stopped (bounded).
+	var nudges := 0
 
 
 var _downs: Array[Down] = []
@@ -136,11 +163,23 @@ func _on_vehicle_hit(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 	var theirs := outcome.impact_kmh * v.mass / maxf(1.0, view.variant.type.spec.mass)
 	if not StreetHits.rider_falls(view.variant.type.crash.fall_from, theirs):
 		return
-	var vel := Vector2(v.linear_velocity.x, v.linear_velocity.z)
-	if vel.length() < 1.0:
-		vel = hit.approach
+	# Momentum shared (G-750): the solver stopped this vehicle as if the light one were a wall.
+	var m_self := v.mass
+	var m_other := view.variant.type.spec.mass
+	var f := -view.global_basis.z
+	var theirs_v := Vector2(f.x, f.z).normalized() * view.moving
+	var common := (hit.approach * m_self + theirs_v * m_other) / (m_self + m_other)
+	view.set_solid(false)
+	v.carry_on(common)
+	stats["gave_way"] = int(stats["gave_way"]) + 1
 	var off := Vector2(view.global_position.x - v.global_position.x, view.global_position.z - v.global_position.z)
-	_riders.append([view, StreetHits.launch(vel, off)])
+	var travel := common.normalized() if common.length() > 0.5 else hit.approach.normalized()
+	var right := Vector2(-travel.y, travel.x)
+	var side := signf(off.dot(right)) if absf(off.dot(right)) > 0.05 else 1.0
+	var closing := (hit.approach - theirs_v).length()
+	var slide := common + right * side * maxf(SHOVE_SIDE_MIN, closing * SHOVE_SIDE_SHARE)
+	var vel := common if common.length() >= 1.0 else hit.approach
+	_riders.append([view, StreetHits.launch(vel, off), Vector3(slide.x, 0.0, slide.y)])
 
 
 ## Between the AI's steps: hand back people who are up, start rider falls, test the touch.
@@ -186,7 +225,7 @@ func _step(dt: float) -> void:
 			_release(_downs[i])
 			_downs.remove_at(i)
 	for r in _riders:
-		_knock_rider(r[0] as TrafficVehicleView, r[1] as Vector3)
+		_knock_rider(r[0] as TrafficVehicleView, r[1] as Vector3, r[2] as Vector3)
 	_riders.clear()
 	var v := driving.vehicle
 	if v == null or life.population == null:
@@ -300,12 +339,15 @@ func _reel(key: int, centre: Vector2) -> void:
 	fig.play_flinch(WorldOrigin.to_scene(centre, fig.global_position.y + 1.3), 1.0)
 
 
-func _knock_rider(view: TrafficVehicleView, launch: Vector3) -> void:
+func _knock_rider(view: TrafficVehicleView, launch: Vector3, shove: Vector3 = Vector3.ZERO) -> void:
 	if not is_instance_valid(view) or view.agent_id < 0 or life.taken.has(view.agent_id):
+		if is_instance_valid(view) and not life.taken.has(view.agent_id):
+			view.set_solid(true)
 		return
 	var traffic := life.population.traffic
 	var a := traffic.agents[view.agent_id]
 	if not a.active:
+		view.set_solid(true)
 		return
 	var group := traffic.kinds[a.kind].group
 	var who := life.cast.driver(group, a.id)
@@ -317,8 +359,10 @@ func _knock_rider(view: TrafficVehicleView, launch: Vector3) -> void:
 	d.view = view
 	d.heading = a.heading
 	d.ground = view.global_position.y - view.ride_height()
+	d.shove = shove
+	d.agent_moved = shove == Vector3.ZERO
 	var seat := view.driver_transform()
-	d.back_to = Vector3(seat.origin.x, d.ground, seat.origin.z) + view.global_basis.x * (view.variant.type.spec.half_extents.x + 0.5)
+	d.back_to = _beside_seat(view, d.ground)
 	# The vehicle stops where it is and goes over (a bike on its side, away from the push).
 	var side := -1.0 if launch.dot(view.global_basis.x) > 0.0 else 1.0
 	view.model.set_roll(side * (BIKE_DOWN if view.variant.type.leans else AUTO_LEAN))
@@ -394,9 +438,16 @@ func _settle(d: Down) -> void:
 	elif d.who == &"crowd" and d.phase == &"walking":
 		life.downed_crowd.erase(d.id)
 		d.phase = &"done"
-	elif d.who == &"rider" and d.phase == &"walking" and _back(d):
+	elif d.who == &"rider" and not d.agent_moved and d.shove == Vector3.ZERO and is_instance_valid(d.view):
+		# The shoved vehicle came to rest: the AI's agent is put there (held), so letting it go later
+		# carries on from where it lies, not from where it was hit.
+		var f := -d.view.global_basis.z
+		life.population.traffic.move_agent(life.population.traffic.agents[d.id], WorldOrigin.to_world(d.view.global_position), atan2(-f.x, -f.z))
+		d.agent_moved = true
+	if d.who == &"rider" and d.phase == &"walking" and (d.agent_moved or not is_instance_valid(d.view)) and _back(d):
 		if is_instance_valid(d.view):
 			d.view.model.set_roll(0.0)
+			d.view.set_solid(true)
 			life.taken.erase(d.id)
 			life.population.traffic.let_go(life.population.traffic.agents[d.id])
 		d.phase = &"done"
@@ -425,7 +476,11 @@ func _physics_process(dt: float) -> void:
 
 func _animate(d: Down, dt: float) -> void:
 	d.t += dt
+	if d.shove != Vector3.ZERO:
+		_slide_vehicle(d, dt)
 	var fig := d.fig
+	if fig != null and d.phase in [&"flying", &"sliding", &"lying", &"rising"]:
+		_keep_clear(d)
 	match d.phase:
 		&"flying":
 			d.velocity.y -= GRAVITY * dt
@@ -463,6 +518,8 @@ func _animate(d: Down, dt: float) -> void:
 					fig.play(&"walk", WALK_BACK_SPEED)
 		&"walking":
 			if d.who == &"rider" and fig != null and not _back(d):
+				if is_instance_valid(d.view):
+					d.back_to = _beside_seat(d.view, d.ground)
 				var to := d.back_to - fig.global_position
 				to.y = 0.0
 				var step := minf(to.length(), WALK_BACK_SPEED * dt)
@@ -490,6 +547,126 @@ func _blocked(d: Down, from: Vector3, to: Vector3) -> Vector3:
 	if not ground.is_empty():
 		d.ground = (ground["position"] as Vector3).y
 	return out
+
+
+## Where a rider stands to get back on: beside the seat, clear of the vehicle's side (scene).
+func _beside_seat(view: TrafficVehicleView, ground: float) -> Vector3:
+	var seat := view.driver_transform()
+	var p := Vector3(seat.origin.x, ground, seat.origin.z) + view.global_basis.x * (view.variant.type.spec.half_extents.x + 0.5)
+	return p
+
+
+## The knocked-over vehicle slides on its side away from the hit (G-750): it scrapes to a stop,
+## walls stop it, and it is pushed out of the player's vehicle rather than ridden over.
+func _slide_vehicle(d: Down, dt: float) -> void:
+	var view := d.view
+	if view == null or not is_instance_valid(view):
+		d.shove = Vector3.ZERO
+		return
+	var flat := Vector2(d.shove.x, d.shove.z)
+	var speed := maxf(0.0, flat.length() - SHOVE_SCRAPE * dt)
+	flat = flat.normalized() * speed if speed > 0.0 else Vector2.ZERO
+	var from := view.global_position
+	var to := from + Vector3(flat.x, 0.0, flat.y) * dt
+	var space := life.get_world_3d().direct_space_state
+	var lift := Vector3(0, 0.4, 0)
+	var q := PhysicsRayQueryParameters3D.create(from + lift, to + lift + Vector3(flat.x, 0.0, flat.y).normalized() * 0.4, PhysicsLayers.WORLD)
+	q.exclude = [view.get_rid()]
+	if speed > 0.0 and not space.intersect_ray(q).is_empty():
+		to = from
+		flat = Vector2.ZERO
+	var half := view.variant.type.spec.half_extents
+	var p := _out_of_vehicles(Vector2(to.x, to.z), maxf(half.x, half.z * 0.5), view)
+	to = Vector3(p.x, to.y, p.y)
+	view.global_position = to
+	d.shove = Vector3(flat.x, 0.0, flat.y)
+	if d.shove == Vector3.ZERO and d.nudges < MAX_NUDGES and _overlaps_vehicle(Vector2(to.x, to.z), maxf(half.x, half.z * 0.5), view):
+		# Came to rest against a vehicle: nudged out over the next frames (never for ever: wedged
+		# between two, it stays where it is and is solid again once they have gone).
+		d.nudges += 1
+		d.shove = Vector3(0.001, 0.0, 0.0)
+
+
+## A person down kept out of every vehicle's footprint; pushed by a moving vehicle, they are
+## carried along with it and off to the side (never ridden inside the body).
+func _keep_clear(d: Down) -> void:
+	var fig := d.fig
+	var at := fig.global_position
+	var p := Vector2(at.x, at.z)
+	var out := _out_of_vehicles(p, BODY_RADIUS, d.view, d)
+	if out == p:
+		return
+	fig.global_position = Vector3(out.x, at.y, out.y)
+	stats["kept_clear"] = int(stats["kept_clear"]) + 1
+
+
+## `p` (scene x, z) pushed out of the footprints of the vehicles near it (the driven one, parked
+## ones, traffic), `radius` clear; `skip` is left out (a rider's own vehicle). With `d`, a body
+## pushed by a moving vehicle takes on its speed (and goes on sliding).
+func _out_of_vehicles(p: Vector2, radius: float, skip: Node3D, d: Down = null) -> Vector2:
+	var out := p
+	for body in _vehicles_near(p):
+		if body == skip:
+			continue
+		var box := _footprint(body)
+		var moved := StreetHits.out_of_box(box[0] as Vector2, box[1] as Vector2, box[2] as Vector2, out, radius)
+		if moved == out:
+			continue
+		if d != null:
+			var vel := Vector2.ZERO
+			var rb := body as RigidBody3D
+			if rb != null:
+				vel = Vector2(rb.linear_velocity.x, rb.linear_velocity.z)
+			if vel.length() > 0.5:
+				var push := (moved - out).normalized()
+				var flat := Vector2(d.velocity.x, d.velocity.z)
+				# At least the vehicle's own speed, plus a step off to the side it was pushed.
+				if flat.dot(vel.normalized()) < vel.length():
+					flat = vel + push * 1.5
+				d.velocity = Vector3(flat.x, d.velocity.y, flat.y)
+				if d.phase == &"lying":
+					d.phase = &"sliding"
+		out = moved
+	return out
+
+
+func _overlaps_vehicle(p: Vector2, radius: float, skip: Node3D) -> bool:
+	for body in _vehicles_near(p):
+		if body == skip:
+			continue
+		var box := _footprint(body)
+		if StreetHits.out_of_box(box[0] as Vector2, box[1] as Vector2, box[2] as Vector2, p, radius) != p:
+			return true
+	return false
+
+
+## The drivable vehicles (driven, parked) and the shown traffic near `p` (scene x, z).
+func _vehicles_near(p: Vector2) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var reach2 := CLEAR_REACH * CLEAR_REACH
+	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := node as Vehicle
+		if v != null and v.is_inside_tree() and Vector2(v.global_position.x, v.global_position.z).distance_squared_to(p) < reach2:
+			out.append(v)
+	for view in life.views:
+		if view != null and view.visible and Vector2(view.global_position.x, view.global_position.z).distance_squared_to(p) < reach2:
+			out.append(view)
+	return out
+
+
+## [centre, unit forward, half width and half length] of a vehicle's chassis boxes on the ground.
+func _footprint(body: Node3D) -> Array:
+	var spec: VehicleSpec = null
+	var v := body as Vehicle
+	if v != null:
+		spec = v.type.spec
+	else:
+		spec = (body as TrafficVehicleView).variant.type.spec
+	var e := spec.extent()
+	var xf := body.global_transform
+	var c := xf * e.get_center()
+	var f := -xf.basis.z
+	return [Vector2(c.x, c.z), Vector2(f.x, f.z).normalized(), Vector2(e.size.x, e.size.z) * 0.5]
 
 
 func _take_fig(who: String) -> PersonView:

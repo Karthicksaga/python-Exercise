@@ -25,10 +25,17 @@ static func tick() -> Dictionary:
 	return {"ms": 12, "amp": 0.4, "weak": 0.2, "strong": 0.0, "seconds": 0.05}
 
 
+## The last pad rumble asked for (tests: a headless run has no pad to feel it).
+static var last_pad_rumble: Dictionary = {}
+
+
 static func play(plan: Dictionary, settings: ControlSettings, device: DeviceTracker.Device) -> void:
 	if plan.is_empty() or not settings.haptics:
 		return
 	if device == DeviceTracker.Device.PAD:
-		Input.start_joy_vibration(0, float(plan["weak"]), float(plan["strong"]), float(plan["seconds"]))
+		# The pad used last (G-727), not always the first one.
+		var pad := DeviceTracker.shared().pad_id
+		last_pad_rumble = {"device": pad, "weak": float(plan["weak"]), "strong": float(plan["strong"]), "seconds": float(plan["seconds"])}
+		Input.start_joy_vibration(pad, float(plan["weak"]), float(plan["strong"]), float(plan["seconds"]))
 	else:
 		Input.vibrate_handheld(int(plan["ms"]), float(plan["amp"]))

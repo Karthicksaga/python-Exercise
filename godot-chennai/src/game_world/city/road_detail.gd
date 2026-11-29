@@ -112,6 +112,9 @@ static func for_chunk(layout: CityLayout, chunk: ChunkData, cell: Vector2i, squa
 			out.trees.append_array(trees_on(layout, span, style, chunk, boxes, square, furniture))
 		if style.pole_pitch > 0.0:
 			out.poles.append_array(poles_on(layout, span, style, chunk, boxes, square, out.trees))
+		elif style.klass == RoadStyle.LANE and road.kind != &"service" and not out.rural:
+			# Lanes had no lamp at all (G-762): a thin fill pole every FILL_PITCH metres, one side.
+			out.poles.append_array(poles_on(layout, span, style, chunk, boxes, square, out.trees, true))
 		if style.klass == RoadStyle.ARTERIAL and not out.rural:
 			masts_on(out, layout, span, chunk, boxes, square, masts)
 	out.poles.append_array(twin_poles(furniture.medians, square))
@@ -404,22 +407,29 @@ static func trees_on(layout: CityLayout, span: CityLayout.RoadSpan, style: RoadS
 	return out
 
 
-## Poles (and so wires) along streets that have none: one side, every pole_pitch metres.
-static func poles_on(layout: CityLayout, span: CityLayout.RoadSpan, style: RoadStyle, chunk: ChunkData, boxes: Array[Rect2], square: Rect2, planted: Array[WorldTree]) -> Array[StreetFurniture.Pole]:
+## Fill lamps (G-762, the approved night): a street the city gave no pole (a quarter of the
+## residential streets by hash, and every lane) gets one every FILL_PITCH metres. Estimated, like
+## every generated pole; marked `fill`.
+const FILL_PITCH := 35.0
+
+
+## Poles (and so wires) along streets that have none: one side, every pole_pitch metres (a fill
+## pole every FILL_PITCH metres on the streets the hash leaves without, and on lanes with `lane`).
+static func poles_on(layout: CityLayout, span: CityLayout.RoadSpan, style: RoadStyle, chunk: ChunkData, boxes: Array[Rect2], square: Rect2, planted: Array[WorldTree], lane: bool = false) -> Array[StreetFurniture.Pole]:
 	var out: Array[StreetFurniture.Pole] = []
 	var road := span.road
-	if CityHash.unit(RoadStyle.way(road), 101) < 0.25:
-		return out
+	var fill := lane or CityHash.unit(RoadStyle.way(road), 101) < 0.25
+	var pitch := FILL_PITCH if fill else style.pole_pitch
 	var dist: PackedFloat64Array = layout.along[span.index]
 	var from := dist[span.start]
 	var to := dist[span.end]
 	var way := RoadStyle.way(road)
 	var blocked := layout.blocked_stretches(span.index, true)
 	var side := 1.0 if CityHash.unit(way, 102) < 0.5 else -1.0
-	var phase := CityHash.unit(way, 103) * style.pole_pitch
-	var k := maxi(0, ceili((from - phase) / style.pole_pitch))
-	while phase + k * style.pole_pitch < to:
-		var d := phase + k * style.pole_pitch
+	var phase := CityHash.unit(way, 103) * pitch
+	var k := maxi(0, ceili((from - phase) / pitch))
+	while phase + k * pitch < to:
+		var d := phase + k * pitch
 		k += 1
 		if d < from or _in(d, blocked):
 			continue
@@ -427,6 +437,10 @@ static func poles_on(layout: CityLayout, span: CityLayout.RoadSpan, style: RoadS
 		var dir: Vector2 = at["dir"]
 		var l := Vector2(dir.y * side, -dir.x * side)
 		var p: Vector2 = (at["p"] as Vector2) + l * (road.width / 2.0 + POLE_SETBACK)
+		if fill and StreetFurniture.in_building(chunk.buildings, boxes, p, 0.3):
+			# A fill lamp tries the other side of the street before giving up.
+			l = -l
+			p = (at["p"] as Vector2) + l * (road.width / 2.0 + POLE_SETBACK)
 		if not square.has_point(p) or StreetFurniture.in_building(chunk.buildings, boxes, p, 0.3) or layout.on_other_road(p, -1, 0.8):
 			continue
 		if _crowded(p, planted, [] as Array[WorldTree], 2.0):
@@ -437,7 +451,8 @@ static func poles_on(layout: CityLayout, span: CityLayout.RoadSpan, style: RoadS
 		pole.road_id = road.id
 		var cond := RoadStyle.condition(road)
 		pole.kind = &"rural" if (cond == RoadStyle.UNPAVED or style.klass == RoadStyle.LANE) else &"arm"
-		pole.warm = style.klass == RoadStyle.RESIDENTIAL
+		pole.warm = style.klass == RoadStyle.RESIDENTIAL or lane
+		pole.fill = fill
 		out.append(pole)
 	return out
 

@@ -7,7 +7,7 @@ extends SceneTree
 ##       --audio-driver Dummy --resolution 915x412 --script res://tests/tools/controls_play_shot.gd \
 ##       -- --out=C:/path/to/dir/real
 ##
-## Saves <out>_foot.png, <out>_near.png, <out>_drive.png and <out>_drive_r.png.
+## Saves <out>_foot, _near, _drive, _drive_r, _map, _map_route, _route_drive and _pause .png.
 
 const MAIN := "res://src/app/main.tscn"
 
@@ -119,4 +119,27 @@ func _run() -> void:
 	handbrake.call("press", true)
 	await _frames(20)
 	await _shot(out + "_drive_r.png")
+	handbrake.call("press", false)
+	# The full map over the real city, a route to a point 600 m away, then the turn strip on the
+	# minimap while driving, and the pause plates (G-608).
+	var layer: Node = main.find_child("MissionsLayer", false, false)
+	layer.call("open_map")
+	await _frames(60 * 6)
+	var at: Object = layer.call("status")
+	var here := Vector2(float(at.get("x")), float(at.get("z")))
+	var full: Node = layer.get("full_map")
+	full.call("_select_place", {"name": "Test point", "name_ta": "", "category": "Place", "locality": "", "pos": here + Vector2(420.0, -420.0), "distance": 594.0})
+	await _frames(60)
+	await _shot(out + "_map.png")
+	full.call("set_route_to_selected")
+	await _frames(60 * 4)
+	await _shot(out + "_map_route.png")
+	layer.call("close_map")
+	await _frames(60 * 3)
+	driving.call("select_gear", "D")
+	await _frames(60)
+	await _shot(out + "_route_drive.png")
+	main.call("pause")
+	await _frames(60)
+	await _shot(out + "_pause.png")
 	quit(0)

@@ -8,7 +8,9 @@ extends SceneTree
 ##       --fixed-fps 60 --script res://tests/tools/movement_shots.gd -- --out=D:/tmp-build/movement
 ##
 ## Writes `<out>/strip_<case>.png` (frames side by side, each labelled in the console output).
-## `--only=walk,jog,sprint,saree,jab,cross,hook,hits,walk_jab,jump,phone,pick_up,carry,street`.
+## `--only=walk,jog,sprint,saree,jab,cross,hook,hits,walk_jab,jump,phone,pick_up,carry,street,getup`.
+## `getup`: a shove from the front, lying, then getting up on the get-up clip (G-628, fix round 2),
+## and the same on the key poses (`getup_poses`, a figure without action clips) for comparison.
 
 const DT := 1.0 / 60.0
 const SAREE := "homemaker"
@@ -58,6 +60,18 @@ func _run() -> void:
 		await _carry()
 	if _want("street"):
 		await _street()
+	if _want("getup"):
+		await _getup(figure, "getup")
+		var plain := HumanFigure.new()
+		plain.wants_actions = false
+		root.add_child(plain)
+		figure.visible = false
+		if await plain.load_model(PeopleManifest.DEFAULT_PLAYER, 1.75) == "":
+			await _getup(plain, "getup_poses")
+		plain.queue_free()
+		figure.visible = true
+	if _want("getup_street"):
+		await _getup_street()
 	if _want("saree"):
 		var m := PeopleManifest.open("res://assets/people/people.json")
 		var woman := HumanFigure.new()
@@ -195,6 +209,28 @@ func _walk_jab() -> void:
 	_save(frames, "walk_jab")
 
 
+## Knocked back by a shove from the front, lying, then up: a frame lying and five over the
+## get-up (every 0.24 s), seen from the side.
+func _getup(f: HumanFigure, name: String) -> void:
+	cam.position = Vector3(4.6, 1.0, 0.4)
+	cam.look_at(Vector3(0, 0.7, 0.4))
+	cam.make_current()
+	_step(f, 30, 0.0)
+	f.play_fall(f.global_basis * Vector3(0, 0, 2.0))
+	_step(f, 90, 0.0)
+	var frames: Array[Image] = []
+	await process_frame
+	frames.append(await _grab())
+	f.play_getup()
+	for i in 5:
+		_step(f, 14 if i == 0 else 15, 0.0)
+		await process_frame
+		frames.append(await _grab())
+	print("%s: lying, then 0.23, 0.48, 0.73, 0.98, 1.23 s into the get-up (on the clip: %s)" % [name, f.gets_up_on_clip()])
+	_save(frames, name)
+	_step(f, 60, 0.0)
+
+
 func _jump() -> void:
 	_view(true)
 	# Pulled back so the top of the jump (about 1.1 m up) stays in frame.
@@ -304,6 +340,42 @@ func _street() -> void:
 			v.advance(DT, 3.0)
 	print("street: %s jab (cross clip) at 0, 0.06, 0.12 (contact), 0.24, 0.36 s, then a hit" % id)
 	_save(frames, "street")
+	v.queue_free()
+	pool.queue_free()
+	figure.visible = true
+
+
+## A street person in a saree knocked down and getting up on the get-up clip (G-628): lying, then
+## every 0.24 s.
+func _getup_street() -> void:
+	figure.visible = false
+	cam.position = Vector3(4.6, 1.0, 0.4)
+	cam.look_at(Vector3(0, 0.7, 0.4))
+	cam.make_current()
+	var pool := PeoplePool.new()
+	root.add_child(pool)
+	if await pool.prepare(PackedStringArray([SAREE])) != "":
+		return
+	var v := pool.make_view(SAREE)
+	root.add_child(v)
+	v.play(&"idle")
+	v.advance(DT, 3.0)
+	v.play_fall(Vector3(0, 0, 2.0))
+	while v.actions == null:
+		await process_frame
+	for i in 90:
+		v.advance(DT, 3.0)
+	var frames: Array[Image] = []
+	await process_frame
+	frames.append(await _grab())
+	v.play_getup()
+	for i in 5:
+		for k in (14 if i == 0 else 15):
+			v.advance(DT, 3.0)
+		await process_frame
+		frames.append(await _grab())
+	print("getup_street: %s lying, then 0.23-1.23 s into the get-up (on the clip: %s)" % [SAREE, v.gets_up_on_clip()])
+	_save(frames, "getup_street")
 	v.queue_free()
 	pool.queue_free()
 	figure.visible = true

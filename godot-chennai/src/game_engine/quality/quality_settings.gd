@@ -52,7 +52,7 @@ const TABLE: Array[Dictionary] = [
 		"animate_reach": 25.0, "npc_shadow": 0.0, "parked_reach": 100.0, "prop_shadows": false,
 		"fighters": 10, "crews": 1, "police_cars": 2,
 		"tree_density": 0.55, "scrub_density": 0.3, "tree_lod0": 28.0, "tree_lod1": 85.0, "tree_far": 220.0, "tree_sway": false, "tree_shadows": false, "tree_species": 4, "under_species": 1,
-		"hit_puffs": 4, "motion_blur": false,
+		"hit_puffs": 4, "motion_blur": false, "glow": false,
 	},
 	{
 		"scale": 0.8, "scale_mode": FSR1, "msaa": 0,
@@ -66,7 +66,7 @@ const TABLE: Array[Dictionary] = [
 		"animate_reach": 35.0, "npc_shadow": 0.0, "parked_reach": 150.0, "prop_shadows": false,
 		"fighters": 14, "crews": 2, "police_cars": 3,
 		"tree_density": 0.8, "scrub_density": 0.65, "tree_lod0": 32.0, "tree_lod1": 105.0, "tree_far": 250.0, "tree_sway": true, "tree_shadows": false, "tree_species": 5, "under_species": 2,
-		"hit_puffs": 6, "motion_blur": false,
+		"hit_puffs": 6, "motion_blur": false, "glow": true,
 	},
 	{
 		"scale": 1.0, "scale_mode": BILINEAR, "msaa": 1,
@@ -80,7 +80,7 @@ const TABLE: Array[Dictionary] = [
 		"animate_reach": 45.0, "npc_shadow": 18.0, "parked_reach": 200.0, "prop_shadows": true,
 		"fighters": 18, "crews": 2, "police_cars": 3,
 		"tree_density": 1.0, "scrub_density": 1.0, "tree_lod0": 45.0, "tree_lod1": 140.0, "tree_far": 340.0, "tree_sway": true, "tree_shadows": true, "tree_species": 7, "under_species": 3,
-		"hit_puffs": 8, "motion_blur": true,
+		"hit_puffs": 8, "motion_blur": true, "glow": true,
 	},
 ]
 
@@ -321,7 +321,7 @@ var motion_blur: bool = false
 ## Night brightness (owner, 28 Nov 2026): 0 Dark, 1 Normal, 2 Bright; scales the night's fill light.
 var night_brightness: int = 1
 const NIGHT_LEVELS: Array[float] = [0.72, 1.0, 1.38]
-const NIGHT_NAMES: Array[String] = ["Dark", "Normal", "Bright"]
+const NIGHT_KEYS: Array[String] = ["set.night.dark", "set.night.normal", "set.night.bright"]
 
 
 func motion_blur_available() -> bool:
@@ -357,7 +357,7 @@ func next_night_brightness() -> void:
 
 ## The Settings row: "Night brightness: Normal".
 func night_brightness_label() -> String:
-	return "Night brightness: %s" % NIGHT_NAMES[clampi(night_brightness, 0, 2)]
+	return Tr.t("set.night", [Tr.ref(NIGHT_KEYS[clampi(night_brightness, 0, 2)])])
 
 
 func set_overlay(on: bool) -> void:

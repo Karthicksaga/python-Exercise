@@ -72,13 +72,23 @@ func _label(font: Font, size: int) -> Label3D:
 
 ## Route number and destination (Tamil above English; either may be empty).
 func show_route(ref: String, english: String, tamil: String) -> void:
-	english = english if english.length() <= MAX_CHARS else english.left(MAX_CHARS - 1) + "."
-	tamil = tamil if tamil.length() <= MAX_CHARS else tamil.left(MAX_CHARS - 1) + "."
-	var dest := tamil + ("\n" if tamil != "" and english != "" else "") + english
+	show_raw(ref, compose(english, tamil))
+
+
+## Sets the board's text as already composed (a route's `show_route` passes through `compose`;
+## a sign copied from another one, or a fixed message such as OUT OF SERVICE, sets it directly).
+func show_raw(ref: String, destination: String) -> void:
 	for l in _ref_labels:
 		l.text = ref
 	for l in _dest_labels:
-		l.text = dest
+		l.text = destination
+
+
+## Tamil above English, trimmed to the board's width; either may be empty.
+static func compose(english: String, tamil: String) -> String:
+	english = english if english.length() <= MAX_CHARS else english.left(MAX_CHARS - 1) + "."
+	tamil = tamil if tamil.length() <= MAX_CHARS else tamil.left(MAX_CHARS - 1) + "."
+	return tamil + ("\n" if tamil != "" and english != "" else "") + english
 
 
 func ref_text() -> String:
@@ -87,3 +97,20 @@ func ref_text() -> String:
 
 func destination_text() -> String:
 	return _dest_labels[0].text if not _dest_labels.is_empty() else ""
+
+
+## A sign sized and placed for any vehicle body (a drivable `Vehicle` or an AI `TrafficVehicleView`):
+## both share the same frame, origin at the chassis centre and `model.position.y` the ground height
+## below it, so the board's size and height above the roof come from the variant's manifest body
+## size the same way for either.
+static func for_vehicle(variant: VehicleCatalog.VariantInfo, model: VehicleModel, font: Font) -> RouteSign:
+	var half := variant.type.spec.half_extents
+	var top := half.y
+	var m := VehicleCatalog.manifest_for(variant.type)
+	if m != null:
+		var size: Dictionary = m.data.get("body_size_m", m.data.get("size_m", {}))
+		if not size.is_empty():
+			# Width from the chassis box (the manifest's width counts the mirrors).
+			half = Vector3(half.x + 0.05, half.y, float(size.get("length", half.z * 2.0)) / 2.0)
+			top = model.position.y + float(size.get("height", half.y * 2.0))
+	return RouteSign.make(Vector3(half.x, top, half.z), font)

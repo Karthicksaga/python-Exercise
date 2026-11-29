@@ -67,6 +67,12 @@ var _runs: Dictionary[int, Run] = {}
 var _spare: Array[TrafficVehicleView] = []
 var _player := {}
 var _rng := RandomNumberGenerator.new()
+## Witness reports on their way (G-720): [{crime, at: Vector2, left: float}].
+var witness_reports: Array[Dictionary] = []
+
+## A bystander saw a theft and shouts (G-720): the star follows after `seconds` unless the player
+## gets away. `CombatWiring` shows it.
+signal witness_shouted(crime: String, at: Vector2, seconds: float)
 
 
 ## A car's moving parts (the fleet's `Unit` keeps its crew).
@@ -99,6 +105,9 @@ func prepare() -> void:
 
 func _new_view() -> TrafficVehicleView:
 	var v := TrafficVehicleView.make(&"police", 0.0, false, true)
+	# This fleet drives its own light bars frame by frame below (chase, parked, and off once a
+	# car is abandoned): the view must not also flash on its own (`auto_flash_beacons`, item 4).
+	v.auto_flash_beacons = false
 	v.set_shown(false)
 	add_child(v)
 	return v
@@ -123,6 +132,33 @@ func report(crime: String, seen: bool = false) -> Dictionary:
 		since_seen = 0.0
 		_responding = 0.0
 	return ev
+
+
+## A vehicle taken from its driver at `at` (G-720, `Wanted.THEFT`): counted at once when a police
+## unit sees it (or the player is already wanted), reported by a witness later, or not at all.
+## `passengers`: how many ran from a bus. Returns the outcome.
+func report_theft(crime: String, at: Vector2, passengers: int = 0) -> StringName:
+	var police_sees := _look(at)
+	var bystanders := bystanders_see.is_valid() and bool(bystanders_see.call(at))
+	var outcome := Wanted.theft_outcome(crime, wanted.stars, police_sees, bystanders, passengers)
+	if outcome == &"now":
+		report(crime, police_sees)
+	elif outcome == &"later":
+		witness_reports.append({"crime": crime, "at": at, "left": Wanted.WITNESS_REPORT_AFTER})
+		witness_shouted.emit(crime, at, Wanted.WITNESS_REPORT_AFTER)
+	return outcome
+
+
+## Witness reports count down; the player far enough from the scene by then is not reported.
+func _witness_step(dt: float, player: Vector2) -> void:
+	for i in range(witness_reports.size() - 1, -1, -1):
+		var w := witness_reports[i]
+		w["left"] = float(w["left"]) - dt
+		if float(w["left"]) > 0.0:
+			continue
+		witness_reports.remove_at(i)
+		if player.distance_to(w["at"] as Vector2) <= Wanted.WITNESS_ESCAPE:
+			report(str(w["crime"]), true)
 
 
 ## A shot from `from` ending at `to`. Shots in a story fight (its enemies close by) are part of
@@ -160,6 +196,7 @@ func clear() -> void:
 		_put_away(_runs[id])
 	_remove_police()
 	_officer_health.clear()
+	witness_reports.clear()
 	last_seen = Vector2.INF
 	since_seen = 99.0
 	seen_now = false
@@ -226,6 +263,7 @@ func step(dt: float, p: Dictionary) -> void:
 	var at := Vector2(float(p["x"]), float(p["z"]))
 	var speed := float(p["speed"])
 	var on_foot := bool(p["on_foot"])
+	_witness_step(dt, at)
 	var vehicle := str(p.get("vehicle_id", ""))
 	# Getting into someone else's vehicle (traffic taken over is the carjacking's own crime).
 	if vehicle != "" and vehicle != _last_vehicle:
@@ -503,7 +541,9 @@ func _arrest(fine: int, stars: int, at: Vector2) -> void:
 	busted.emit(fine, stars, out, 0.0)
 
 
-## Each frame: the light bars flash and the siren follows the nearest chasing car.
+## Each frame: the light bars flash and the siren follows the nearest chasing car. An abandoned
+## car's light bar turns off with its siren (item 2): the whole crew is dead, nobody is driving it
+## home, and nothing should keep strobing on an empty wreck.
 func _process(dt: float) -> void:
 	_flash += dt
 	var nearest := INF
@@ -514,10 +554,24 @@ func _process(dt: float) -> void:
 		var r := _runs[id]
 		if not r.unit.active or r.view == null:
 			continue
-		r.view.model.flash_beacons(0 if _flash_on else 1)
+		if r.unit.state == "abandoned":
+			r.view.model.flash_beacons(-1)
+		else:
+			r.view.model.flash_beacons(0 if _flash_on else 1)
 		if r.unit.state == "chase" and wanted.stars > 0 and not _player.is_empty():
 			nearest = minf(nearest, r.pursuer.position().distance_to(Vector2(float(_player["x"]), float(_player["z"]))))
 	Sound.set_police_siren(maxf(0.15, 1.0 - (nearest - 20.0) / (SIREN_HEARD - 20.0)) if nearest < SIREN_HEARD else 0.0)
+
+
+## Each active car's light bar now (tests): [{id, colour: int}], `colour` -1 while off (the
+## abandoned fix), else 0 (red) or 1 (blue) as it flashes (`VehicleModel.lit_colour`).
+func beacon_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: int in _runs:
+		var r := _runs[id]
+		if r.unit.active and r.view != null:
+			out.append({"id": id, "colour": r.view.model.lit_colour()})
+	return out
 
 
 ## Cars on the street now: [{x, z, speed, state, mode}] (tests, minimap).

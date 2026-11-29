@@ -23,12 +23,35 @@ var _nodes: Dictionary[Vector2i, Node3D] = {}
 var _tasks: Dictionary[Vector2i, BackgroundTask] = {}
 var _done: Array[RailGeometry.Built] = []
 var _with_ohe: bool = true
+## The real track (G-688) for the ground lines; null when its files are missing (then the built
+## ballast and rails are drawn).
+var real: RealTrack = null
+var _slabs: Dictionary[Vector2i, Array] = {}
+var _slabs_changed: bool = false
 
 
 func setup(rail_index: RailIndex, mats: RailMaterials) -> void:
 	index = rail_index
 	materials = mats
 	active = true
+	set_real(RealTrack.load_track())
+
+
+## Draws the ground lines with `track` (null: the built ballast and rails) and rebuilds the view.
+func set_real(track: RealTrack) -> void:
+	for cell: Vector2i in _tasks.keys():
+		_tasks[cell].result()
+	_tasks.clear()
+	_done.clear()
+	for cell: Vector2i in _nodes.keys():
+		_free(cell)
+	if real != null:
+		real.queue_free()
+	real = track
+	if real != null:
+		real.name = "RealTrack"
+		add_child(real)
+	_slabs_changed = true
 
 
 ## The Low preset draws no overhead line; changing it rebuilds the chunks in view.
@@ -57,7 +80,8 @@ func step() -> void:
 		var mat := materials.track
 		var ohe := _with_ohe
 		var idx := index
-		_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe))
+		var with_real := real != null
+		_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe, with_real))
 	for cell: Vector2i in _tasks.keys():
 		var task := _tasks[cell]
 		if task.is_done():
@@ -79,6 +103,9 @@ func step() -> void:
 		var d := Vector2(maxf(0.0, absf(focus.x - centre.x) - half), maxf(0.0, absf(focus.y - centre.y) - half)).length()
 		if d > unload_distance:
 			_free(cell)
+	if real != null:
+		real.update(_slabs, index, focus, _slabs_changed)
+		_slabs_changed = false
 
 
 func _show(built: RailGeometry.Built) -> void:
@@ -110,6 +137,8 @@ func _show(built: RailGeometry.Built) -> void:
 		holder.add_child(body)
 	add_child(holder)
 	_nodes[built.cell] = holder
+	_slabs[built.cell] = built.slabs
+	_slabs_changed = true
 	stats["built"] = int(stats["built"]) + 1
 	stats["shown"] = _nodes.size()
 	stats["triangles"] = int(stats["triangles"]) + built.triangles
@@ -119,6 +148,8 @@ func _show(built: RailGeometry.Built) -> void:
 func _free(cell: Vector2i) -> void:
 	var n: Node3D = _nodes[cell]
 	_nodes.erase(cell)
+	_slabs.erase(cell)
+	_slabs_changed = true
 	n.queue_free()
 	stats["freed"] = int(stats["freed"]) + 1
 	stats["shown"] = _nodes.size()

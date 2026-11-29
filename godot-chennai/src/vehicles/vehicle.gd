@@ -45,6 +45,10 @@ var id: StringName = &""
 var type: VehicleType
 var variant: VehicleCatalog.VariantInfo
 var model: VehicleModel
+## A destination board (G-214, G-860): a city bus the player drives (a bus job, a carjacked route
+## bus) gets the same sign a traffic bus shows, so the player's own bus is never the only one on
+## the street with a blank board.
+var route_sign: RouteSign = null
 
 var _impact := 0.0
 var _approach := Vector2.ZERO
@@ -220,6 +224,33 @@ func set_passenger_door(leaf: int, amount: float) -> void:
 	model.set_door(leaf, amount)
 
 
+## Shows (or with an empty `ref`, hides) the destination sign: route number, Tamil and English
+## destination, sized and placed as the traffic bus of the same variant shows it
+## (`RouteSign.for_vehicle`). `font` should carry a Tamil fallback.
+func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> void:
+	if ref == "":
+		if route_sign != null:
+			route_sign.visible = false
+		return
+	_ensure_route_sign(font)
+	route_sign.show_route(ref, english, tamil)
+	route_sign.visible = true
+
+
+## Shows the board with text already composed (copied as-is from another sign, e.g. a route bus's
+## board at the moment it was taken over): never hidden by an empty `ref`.
+func set_route_sign_raw(ref: String, destination: String, font: Font) -> void:
+	_ensure_route_sign(font)
+	route_sign.show_raw(ref, destination)
+	route_sign.visible = true
+
+
+func _ensure_route_sign(font: Font) -> void:
+	if route_sign == null:
+		route_sign = RouteSign.for_vehicle(variant, model, font)
+		add_child(route_sign)
+
+
 func has_siren() -> bool:
 	return variant.siren
 
@@ -256,6 +287,16 @@ func set_speed(forward: float) -> void:
 	linear_velocity = -global_basis.z * forward
 	sleeping = false
 	_has_last = false
+
+
+## Go on at `planar` m/s over the ground (x, z) without it counting as a crash: after a light
+## AI vehicle gave way (G-750), the solver had stopped this one dead against it (AI traffic is
+## kinematic, infinitely heavy to it), and the share of momentum it keeps is given back here.
+func carry_on(planar: Vector2) -> void:
+	linear_velocity = Vector3(planar.x, linear_velocity.y, planar.y)
+	_last_vel = planar
+	_approach = planar
+	sleeping = false
 
 
 ## Lose some speed without it counting as a crash (hitting a person).

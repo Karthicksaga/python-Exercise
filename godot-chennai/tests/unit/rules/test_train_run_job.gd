@@ -149,6 +149,22 @@ func test_leaving_the_cab_fails_and_the_vigilance_brake_costs() -> bool:
 	return true
 
 
+## Standing at the first station the HUD names the job's first stop (not "Stop 0/2" and the station
+## the train stands at), and its mark as far as the stations are apart.
+func test_the_hud_at_the_start_names_the_first_stop_ahead() -> bool:
+	var line := _line()
+	var job := TrainRunJob.make(line, 0, 2)
+	var cab := _cab(line, 0)
+	job.step(DT, cab)
+	var first := job.hud_lines(cab)[0]
+	var mark := roundi(cab.to_mark() + 1500.0)
+	eq(first, Tr.t("tjob.hud.stop", [1, 2, "Bravo", mark]), "the first stop ahead: %s" % first)
+	var ev := _drive_to_next(job, cab)
+	ok(_types(ev).has("arrived"), "at Bravo")
+	ok(job.hud_lines(cab)[0].contains("Bravo"), "standing there, the HUD still names it until the doors close: %s" % job.hud_lines(cab)[0])
+	return true
+
+
 func test_a_retry_carries_the_points_and_the_whole_runs_most() -> bool:
 	var line := _line()
 	var job := TrainRunJob.make(line, 1, 3)

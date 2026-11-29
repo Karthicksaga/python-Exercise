@@ -1,5 +1,119 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 29 Nov 2026, 19:10: HANDOVER — read this first
+The owner hit the usage limit and asked to stop every agent and commit everything. All work below is in the
+commit "wip(godot-chennai): bridges round 2, signals, trees/bus seating (handover)". The track notes are copied
+into `docs/handover-2026-11-29/` (the originals and logs stay in `D:/tmp-build/fragments/<track>/`).
+Standing rule from the owner: **decide, don't ask** (decisions and queue: `docs/handover-2026-11-29/owner_decisions_2026-11-29.md`).
+
+| Track | State | Next step |
+|---|---|---|
+| signals (G-770..773) | **Done, shipped**: `SignalHeads.model_id` = `kerb_sinowatcher` (`assets/vehicles/signals/`), box heads as fallback; `test_signal_heads` 5/71 pass. Coordinator raised unlit lens tint (0.05 -> 0.13 + sheen): not re-photographed | One real-game shot of a junction to confirm the lens tint; later: mast arm on wide roads, countdown box, pedestrian heads |
+| bridges2 (G-760..) | **Stopped mid-verification** (`bridges2_handoff.md`): fork height rule (BAND 0.1, SNAP 0.6) in deck/ground meshes; Kathipara landmark spec + GLB regenerated; new `test_fork_heights` 4/4; `test_bridges_driving` 5/6 (EVR fork check being narrowed); sweep_on 38/48 before the BAND change; probe chains 3-5 not run | Run chain5 (census, sweep by `--deck-ids`, build cost), the game run without `--fixed-fps` (AI traffic on decks), `test_bridges_driving` alone (crashes beside other runs at 1.5 GB RAM), then export the exe to `D:/Madras247_TestBuild_bridges/` |
+| roadclear (G-790..) | **Stopped before any test run** (`roadclear_handoff.md`): B code written (`src/app/transit_jobs/bus_job_passengers.gd`, BusBoarding walk_on/stand_at, asserts in `test_transit_jobs_game`); A audit tool `tests/tools/road_plants_audit.gd` written, not run | Run the audit city-wide (before numbers), fix tree sources, run `test_transit_jobs_game`, screenshots |
+| queue | not started | reversing set (proposal 2026-11-28 item 4), people picks, wave 5 wiring (see decisions file) |
+
+Unverified: nothing of bridges2/roadclear has a full test run; the full `./run_tests.sh` has not passed this round
+(known: test_asset_licences Mixamo, test_clearway siding, test_game_vehicles parked 49.2 m).
+`tools/audio/cache/` is now git-ignored (downloads, 18 MB, still on disk).
+
+## Update 29 Nov 2026, 16:40: owner delegated all decisions
+The owner: "Don't ask any approval from me. You take a decision." All open proposals were decided (recommended
+options; story mode starts at 18) in `D:/tmp-build/fragments/coordinator/owner_decisions_2026-11-29.md`, which also
+holds the build queue. Running: bridges2 (`fragments/bridges2/`, ramp/ground-road forks, AI on decks, fresh exe in
+`D:/Madras247_TestBuild_bridges/`) and signals (`fragments/signals/`, Sketchfab traffic signals, wiring behind a
+switch). Next: trees on roads + seated passengers in the bus-driving job; then the reversing set (proposal item 4).
+
+## Update 29 Nov 2026, 01:30: READ ONLY THIS SECTION FIRST (the sections below are older history)
+
+The owner is asleep and wants **as few tokens as possible**. Rules: at most 2 agents at once; no Monitor alerts or
+progress polling; short reports; no Fable (it now needs usage credits); standard work on `godot-standard`, only hard
+work on `godot-complex`, `godot-light` for test runs and docs (`docs/MODEL_SELECTION.md`). Filtered tests only until
+the final run. Agents keep their notes current so a usage-limit stop loses nothing. Don't commit or push.
+Checked at 01:27: 695 scripts compile, 0 broken; `test_road_works.gd` 12/0. No Godot runs or slot locks left.
+
+All notes are under `D:/tmp-build/fragments/` (one folder per track, `handoff.md`). Owner decisions:
+`coordinator/owner_decisions_2026-11-28.md`. Open items for the final round: `coordinator/followups_wave6.md`.
+Agent rules text to reuse: the `RULES` block of the saved workflow scripts (shared tree, slot locks in
+`D:/tmp-build`: `slot-game` + `godot-import.lock`, TMP on D:, one heavy process at a time, ~1 GB RAM free; a new
+`class_name` file needs `--import` or every agent's `main.gd` stops compiling).
+
+### Do in this order
+1. **NEW from the owner (top priority): driving a car or bus on bridges does not work.** Reproduce in the real game
+   first (several flyovers/bridges: ramp entry, deck, exit; car and bus; AI traffic too), find the root cause
+   (deck/ramp meshes and colliders in `deck_meshes.gd`, road heights, and today's `clearway.gd` cuts and road-works,
+   but don't assume), fix, add a driving test across bridges. `godot-complex`.
+2. **Controller + theft rule** (`fragments/controller/`): code and tests are written, the agent stopped before its
+   report. A Windows build was exported at 00:52: `D:/Madras247_TestBuild/madras247.exe` (not launched or checked).
+   Run its tests, fix what fails, re-export after step 1. `godot-standard`.
+3. **Trains/aircraft fix round** (cut off): `coordinator/wave4/transport_defects.md` (D1: scenery train inside a
+   building; D2: coach doors vs painted doors). `godot-standard`.
+4. **Home props** (build cut off partway, `fragments/home/`, `src/homes/real_home_props.gd`), then **street props**,
+   each build, check, one fix. `godot-standard`.
+5. **Vehicles + veshti man** (not started). `godot-complex` for vehicles.
+6. **Final:** end-to-end tests, `TEST_TIMEOUT=3600 ./run_tests.sh`, merge fragments into the docs and licences, one
+   review page with a recommended option per question.
+
+### Flicker: STOP here (owner). Saved and measured (`fragments/obstructions/handoff.md`, sections 12-14)
+Cab flicker cause found and fixed (coplanar faces on the EMU cab front, car shadows on the cab shell, camera
+interpolation). Heat maps show no flipping left in cab, platforms or buildings; sleepers/ballast still strobe at speed.
+The `emu_cab` model's own coplanar front is not fixed. Also fixed there: a shared-building-object race (possible cause
+of a one-off `city_life.gd` crash, unproven). Obstruction work left (lower priority than steps 1-3): real-game bus
+ride proof, NPC re-run and stuck vehicles in narrow lanes, city-wide tree/prop after-numbers, a bent-looking orange
+building (`D:/tmp-build/transit/v8_bus_stop.png`), unrun scene tests, an independent check. Building counts after the
+rule (section 10) were measured with the rule's own functions.
+
+### State of the other tracks
+Built, checked and fixed (per agent reports): controls, road works, trees/plants (bougainvillea model off: owner to
+compare), animals (+55 MB pack, +74 MB video memory: shrink textures before the phone build), transit (fix done by a
+resumed second agent, not re-checked; `test_transit_jobs_game` not rerun). Movement fix: no second check.
+Not tested on a phone. FES1 stays out. Tea-stall conversation: proposal only, owner answers pending.
+
+## Update 29 Nov 2026, 01:30: READ ONLY THIS SECTION FIRST (the sections below are older history)
+
+The owner is asleep and wants **as few tokens as possible**. Rules: at most 2 agents at once; no Monitor alerts or
+progress polling; short reports; no Fable (it now needs usage credits); standard work on `godot-standard`, only hard
+work on `godot-complex`, `godot-light` for test runs and docs (`docs/MODEL_SELECTION.md`). Filtered tests only until
+the final run. Agents keep their notes current so a usage-limit stop loses nothing. Don't commit or push.
+Checked at 01:27: 695 scripts compile, 0 broken; `test_road_works.gd` 12/0. No Godot runs or slot locks left.
+
+All notes are under `D:/tmp-build/fragments/` (one folder per track, `handoff.md`). Owner decisions:
+`coordinator/owner_decisions_2026-11-28.md`. Open items for the final round: `coordinator/followups_wave6.md`.
+Agent rules text to reuse: the `RULES` block of the saved workflow scripts (shared tree, slot locks in
+`D:/tmp-build`: `slot-game` + `godot-import.lock`, TMP on D:, one heavy process at a time, ~1 GB RAM free; a new
+`class_name` file needs `--import` or every agent's `main.gd` stops compiling).
+
+### Do in this order
+1. **NEW from the owner (top priority): driving a car or bus on bridges does not work.** Reproduce in the real game
+   first (several flyovers/bridges: ramp entry, deck, exit; car and bus; AI traffic too), find the root cause
+   (deck/ramp meshes and colliders in `deck_meshes.gd`, road heights, and today's `clearway.gd` cuts and road-works,
+   but don't assume), fix, add a driving test across bridges. `godot-complex`.
+2. **Controller + theft rule** (`fragments/controller/`): code and tests are written, the agent stopped before its
+   report. A Windows build was exported at 00:52: `D:/Madras247_TestBuild/madras247.exe` (not launched or checked).
+   Run its tests, fix what fails, re-export after step 1. `godot-standard`.
+3. **Trains/aircraft fix round** (cut off): `coordinator/wave4/transport_defects.md` (D1: scenery train inside a
+   building; D2: coach doors vs painted doors). `godot-standard`.
+4. **Home props** (build cut off partway, `fragments/home/`, `src/homes/real_home_props.gd`), then **street props**,
+   each build, check, one fix. `godot-standard`.
+5. **Vehicles + veshti man** (not started). `godot-complex` for vehicles.
+6. **Final:** end-to-end tests, `TEST_TIMEOUT=3600 ./run_tests.sh`, merge fragments into the docs and licences, one
+   review page with a recommended option per question.
+
+### Flicker: STOP here (owner). Saved and measured (`fragments/obstructions/handoff.md`, sections 12-14)
+Cab flicker cause found and fixed (coplanar faces on the EMU cab front, car shadows on the cab shell, camera
+interpolation). Heat maps show no flipping left in cab, platforms or buildings; sleepers/ballast still strobe at speed.
+The `emu_cab` model's own coplanar front is not fixed. Also fixed there: a shared-building-object race (possible cause
+of a one-off `city_life.gd` crash, unproven). Obstruction work left (lower priority than steps 1-3): real-game bus
+ride proof, NPC re-run and stuck vehicles in narrow lanes, city-wide tree/prop after-numbers, a bent-looking orange
+building (`D:/tmp-build/transit/v8_bus_stop.png`), unrun scene tests, an independent check. Building counts after the
+rule (section 10) were measured with the rule's own functions.
+
+### State of the other tracks
+Built, checked and fixed (per agent reports): controls, road works, trees/plants (bougainvillea model off: owner to
+compare), animals (+55 MB pack, +74 MB video memory: shrink textures before the phone build), transit (fix done by a
+resumed second agent, not re-checked; `test_transit_jobs_game` not rerun). Movement fix: no second check.
+Not tested on a phone. FES1 stays out. Tea-stall conversation: proposal only, owner answers pending.
+
 ## Update 28 Nov 2026, 16:00: read this section first (the older sections below still hold)
 
 ### Owner decisions on the six review pages

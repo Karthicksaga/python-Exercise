@@ -13,18 +13,21 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-11-29 | [Godot traffic signals: real artist-made heads](2026-11-29-godot-traffic-signals-prototype.md) | Built and shipped (G-770): why the box-and-sphere heads were replaced, the six candidates looked at, the one chosen (kerb pole with a 300 mm LED head), cost, and how to switch back | done |
+| 2026-11-28 | [Godot Chennai: people with free arms, Sketchfab shortlist](2026-11-28-godot-people-free-arm-shortlist.md) | Accepted (owner); download order M8, M1, M2/M3, W3, W4/W5, P2, K2; no waivers |
+| 2026-11-28 | [Godot Chennai: two-way NPC conversation (tea stall) prototype and voice sources](2026-11-28-godot-npc-conversation-prototype.html) | Accepted 29 Nov: 1A, 2A, 3A (coordinator, owner delegated); build queued |
 | 2026-11-28 | [Godot Chennai: night look, navigation chip, buildings on roads, hijack, street fight, reversing](2026-11-28-godot-night-nav-roads-carjack.md) | Accepted; night, nav chip, road fix and driver side built 28 Nov; hijack, fight, reversing, voices next |
-| 2026-11-28 | [Godot Chennai: AAA story & mission architecture proposal + HTML prototype](2026-11-28-godot-aaa-missions-proposal.md) | Proposed (Design + interactive HTML prototype) |
-| 2026-11-28 | [Godot Chennai: realistic sound engine architecture & open-source audio sources](2026-11-28-godot-sound-engine-architecture-and-sources.md) | Proposed (Architecture & sourcing research) |
-| 2026-11-28 | [Godot Chennai: fast-mode QA playtest, bug list, audio & design suggestions](2026-11-28-godot-qa-playtest-and-design.md) | Proposed (QA findings & design proposals) |
+| 2026-11-28 | [Godot Chennai: AAA story & mission architecture proposal + HTML prototype](2026-11-28-godot-aaa-missions-proposal.md) | Accepted 29 Nov (coordinator, owner delegated); build queued |
+| 2026-11-28 | [Godot Chennai: realistic sound engine architecture & open-source audio sources](2026-11-28-godot-sound-engine-architecture-and-sources.md) | Accepted 29 Nov (coordinator, owner delegated); build queued |
+| 2026-11-28 | [Godot Chennai: fast-mode QA playtest, bug list, audio & design suggestions](2026-11-28-godot-qa-playtest-and-design.md) | Accepted 29 Nov (coordinator, owner delegated) |
 | 2026-11-27 | [Godot Chennai: "Madras 24/7" world kit (trains, air, plants, food, shops, buildings, bridges, home goods, people)](2026-11-27-godot-madras-247-world-kit.md) | Proposed; prototype for review |
 | 2026-11-27 | [Godot Chennai: realistic Tamil Nadu vehicles shortlist from Sketchfab (autos, bikes, cars, lorry, buses, service vehicles)](2026-11-27-godot-realistic-vehicles-shortlist.md) | Accepted (owner, 27 Nov); build waits for the world kit review |
 | 2026-11-27 | [Godot Chennai: realistic animals shortlist from Sketchfab (dogs, cattle, buffalo, goats, pony, birds, fish)](2026-11-27-godot-realistic-animals-shortlist.md) | Accepted; 22 built and photographed (G-576), owner picks what goes in |
-| 2026-11-27 | [Godot Chennai: story mode "திண்ணை" (teen to adult, Tamil dialogue, everyday side jobs)](2026-11-27-godot-story-mode.md) | Proposed; prototype for review; owner decision on the teen lead open |
-| 2026-11-27 | [Godot Chennai: character movement and fighting](2026-11-27-godot-character-movement-prototype.md) | Proposed; prototype for review |
+| 2026-11-27 | [Godot Chennai: story mode "திண்ணை" (teen to adult, Tamil dialogue, everyday side jobs)](2026-11-27-godot-story-mode.md) | Accepted 29 Nov: D1 = B (story starts at 18), D2-D5 recommended (coordinator, owner delegated) |
+| 2026-11-27 | [Godot Chennai: character movement and fighting](2026-11-27-godot-character-movement-prototype.md) | Accepted 29 Nov: recommended options (coordinator, owner delegated) |
 | 2026-11-27 | [Godot Chennai: open issues from the gameplay video review](2026-11-27-godot-video-review-open-issues.md) | Proposed |
 | 2026-11-27 | [Godot Chennai: merge repair report and parallel work plan](2026-11-27-godot-merge-repair-and-work-plan.md) | Repairs done (uncommitted); plan Proposed |
-| 2026-11-26 | [Godot button & HUD controls visual redesign](2026-11-26-godot-buttons-redesign.md) | Proposed |
+| 2026-11-26 | [Godot button & HUD controls visual redesign](2026-11-26-godot-buttons-redesign.md) | Accepted 29 Nov: option B (coordinator, owner delegated) |
 | 2026-11-23 | [Chennai: real-world city reconstruction, audit and blueprint](2026-11-23-chennai-city-reconstruction-blueprint.md) | Accepted for the Godot version (owner, 23 Nov); written against the Three.js code, mapped to Godot in `godot-chennai/MIGRATION_PROMPT.md` §9 |
 | 2026-11-23 | [Chennai: real Tamil Nadu trains and buildings (Google 3D Tiles ruled out)](2026-11-23-chennai-real-trains-and-buildings.md) | Accepted for the Godot version (owner, 23 Nov), via `MIGRATION_PROMPT.md` §9 |
 | 2026-11-05 | [Intercity carpool app next to Hop](2026-11-05-intercity-carpool-app.md) | Proposed |
@@ -40,10 +43,12 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 | 2026-11-06 | [Hop originals: UX innovations](2026-11-06-hop-originals.md) | Approved; phases 1–3 built |
 | 2026-11-07 | [Customising the OpenStreetMap map](2026-11-07-openstreetmap-customisation.md) | 1–3 and 3D built |
 | 2026-11-07 | [Unique features we can advertise](2026-11-07-advertisable-unique-features.md) | Proposed |
-| 2026-11-24 | [Godot controls redesign: touch and gamepad](2026-11-24-godot-controls-redesign.md) | Proposed; prototype for review |
+| 2026-11-24 | [Godot controls redesign: touch and gamepad](2026-11-24-godot-controls-redesign.md) | Accepted 29 Nov: scheme A, tilt later (coordinator, owner delegated) |
 | 2026-11-24 | [Chennai culture and life: Tamil and English, temple visits, swimming, riding](2026-11-24-chennai-culture-and-life.md) | Proposed; owner decisions open |
 | 2026-11-27 | [Godot character pose review with renders](2026-11-27-godot-pose-render-review.md) | Proposed |
 | 2026-11-27 | [Godot: open issues after the street AI and grounding fix](2026-11-27-godot-street-ai-and-grounding-open-issues.md) | Proposed |
 | 2026-11-27 | [Godot: button look, shore waves, swimming and thirst (interactive prototype)](2026-11-27-godot-buttons-beach-prototype.md) | Proposed; prototype for review |
 | 2026-11-27 | [Godot: nine real-Chennai place prototypes (tea kadai, mess, market, station, bus stand, bridge, park, shore shrine, beach stalls)](2026-11-27-godot-real-places-prototypes.md) | Proposed; prototypes built and photographed |
 | 2026-11-27 | [Godot: two real-Chennai building prototypes with photo materials](2026-11-27-godot-real-buildings-prototype.md) | Proposed; prototype built and photographed |
+| 2026-11-28 | [Godot: title reveal, four in-engine ideas with playable storyboards (replaces the Gemini opening)](2026-11-28-godot-title-reveal-concepts.html) | Accepted 29 Nov: A with B's freeze (coordinator, owner delegated) |
+| 2026-11-28 | [Godot: YouTube reveal trailer, Short, thumbnail and upload text (built from in-engine footage)](2026-11-28-godot-youtube-reveal-trailer.md) | Built; owner to review music and Tamil before upload |

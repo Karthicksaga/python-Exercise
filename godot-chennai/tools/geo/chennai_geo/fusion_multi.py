@@ -58,6 +58,11 @@ ADD_MAX_OVERLAP = 0.15
 # two sources piles up above 90 % (570,483). The cut sits where the neighbours' tail meets the
 # floor: 30 %.
 DUP_MIN_OVERLAP = 0.3
+# Approved fix 3A (owner, 29 Nov 2026, "Madras 24/7 Night Pass" proposal, §map): the old rule
+# tested only the footprint's centre against the carriageway buffer, so a footprint whose centre
+# sat just off the road could still overhang it. This is an area test instead: >= 10 % of the
+# footprint's own area on a carriageway rejects it outright; under 10 % trims it back to the kerb.
+ADD_MAX_ROAD_OVERLAP = 0.10
 GOOGLE_MIN_CONFIDENCE = 0.75
 MIN_AREA = MIN_BUILDING_AREA
 REFUSE_MAE = 3.0
@@ -195,6 +200,43 @@ def _inside_any(points: NDArray[np.object_], masks: list[shapely.Geometry]) -> B
     return hit
 
 
+def _road_overlap_share(geoms: NDArray[np.object_], roads: list[shapely.Geometry]) -> F64:
+    """Share of each footprint's own area lying on any carriageway buffer (capped at 1.0; two
+    buffers meeting at a junction can otherwise double-count a corner)."""
+    n = len(geoms)
+    share = np.zeros(n)
+    if not roads or not n:
+        return share
+    road_arr = np.array(roads, dtype=object)
+    tree = shapely.STRtree(road_arr)
+    gi, _ri, inter = _pairs(tree, road_arr, geoms)
+    on = np.zeros(n)
+    if len(gi):
+        np.add.at(on, gi, inter)
+    area = shapely.area(geoms)
+    return np.minimum(1.0, np.divide(on, area, out=np.zeros(n), where=area > 0))
+
+
+def _trim_to_roads(geoms: NDArray[np.object_], ext: Footprints, idx: I64, roads: list[shapely.Geometry]) -> B:
+    """Cuts the footprints at `idx` back to the road edge, in place on `geoms` and `ext.geoms`.
+    Returns a bool array (same length as `idx`) of the ones left too small or shapeless to keep."""
+    too_small = np.zeros(len(idx), bool)
+    if not len(idx):
+        return too_small
+    roads_union = shapely.union_all(np.array(roads, dtype=object))
+    for pos, i in enumerate(idx):
+        trimmed = shapely.difference(geoms[i], roads_union)
+        if trimmed.geom_type == "MultiPolygon":
+            pieces = [p for p in trimmed.geoms if p.geom_type == "Polygon"]
+            trimmed = max(pieces, key=lambda p: p.area) if pieces else shapely.Polygon()
+        if trimmed.geom_type != "Polygon" or trimmed.area < MIN_AREA:
+            too_small[pos] = True
+            continue
+        geoms[i] = trimmed
+        ext.geoms[i] = trimmed
+    return too_small
+
+
 def fuse_footprints(osm: OsmSide, ext: Footprints, masks: Masks, ovt_osm: Footprints | None = None) -> FusionOutcome:
     """Decide which external footprints become new buildings and which OSM buildings get a height.
 
@@ -289,7 +331,19 @@ def fuse_footprints(osm: OsmSide, ext: Footprints, masks: Masks, ovt_osm: Footpr
         drop(~shapely.within(centres, masks.world), "outside the built world")
     drop(_inside_any(centres, masks.landmarks), "under a modelled landmark")
     drop(_inside_any(centres, masks.water), "in water")
-    drop(_inside_any(centres, masks.roads), "on a carriageway")
+    # Area test (approved fix 3A), not a centre test: >= 10 % of the footprint's own area on a
+    # carriageway rejects it; under 10 % is trimmed back to the kerb (area and geometry updated
+    # in place so the trimmed outline is what gets stored).
+    road_share = _road_overlap_share(geoms, masks.roads)
+    drop(road_share >= ADD_MAX_ROAD_OVERLAP, "more than 10% on a carriageway")
+    trim_idx = np.nonzero(alive & (road_share > 0) & (road_share < ADD_MAX_ROAD_OVERLAP))[0]
+    if len(trim_idx):
+        too_small = _trim_to_roads(geoms, ext, trim_idx, masks.roads)
+        area[trim_idx] = shapely.area(geoms[trim_idx])
+        if too_small.any():
+            m2 = np.zeros(n, bool)
+            m2[trim_idx[too_small]] = True
+            drop(m2, "left under 12 m² after trimming to the kerb")
     if masks.objects and alive.any():
         holds = np.zeros(n, bool)
         live_idx = np.nonzero(alive)[0]

@@ -14,15 +14,16 @@ extends RefCounted
 const PATH := "res://assets/animations/actions.glb"
 ## Every clip the game plays from the file. One-shots end on their last frame; loops wrap. The
 ## file's `hook` is not read (G-632: unused, see STRIKES), so nobody retargets it.
-const NAMES: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "phone", "pick_up", "carry"]
+const NAMES: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "phone", "pick_up", "carry", "get_up"]
 const LOOPS: PackedStringArray = ["jump_air", "phone", "carry"]
 ## The blows that have a clip, and the hand that lands each (0 left, 1 right). The hook is not
 ## here (G-628): library 2's `Melee_Hook`, mirrored to the left hand, read as a crouching lunge
 ## with both arms flung wide in the review strips, so `StrikePose` still draws the hook. Its clip
 ## stays in the file for a better source later.
 const STRIKES: Dictionary[StringName, int] = {&"jab": 0, &"cross": 1}
-## The clips a street person needs in a fight (G-629): fewer to retarget than the player's.
-const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest"]
+## The clips a street person needs in a fight (G-629): fewer to retarget than the player's. The
+## get-up (library 2's `LayToIdle`) is how a knocked-down person stands again (`Knockdown`).
+const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up"]
 ## The clips drawn over the gait's hips and legs (G-632): the clips' own legs stand in a wide
 ## fighting stance, which slid the feet 0.2-0.3 m out and back on every blow and froze a walk.
 const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest"]

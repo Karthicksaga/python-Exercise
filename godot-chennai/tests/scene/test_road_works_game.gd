@@ -3,7 +3,8 @@ extends TestCase
 ## the player comes near (the same site the plan makes), with the RDF1 barriers in at most 3 + 3 draw
 ## calls from any distance; its closed lane reaches the traffic and walkers (`RoadClosures`); no
 ## vehicle of the street's traffic drives through the closed box; and the player walking at the
-## barriers is stopped by them.
+## barriers is stopped by them; its work flood light is one of the street lights and at night a real
+## light burns there (G-644).
 
 const MAIN := preload("res://src/app/main.tscn")
 const LOAD_FRAMES := 60 * 180
@@ -149,6 +150,63 @@ func test_a_lane_site_in_the_city_closes_its_lane_and_stops_the_player() -> bool
 	assert_true(deepest > s.band.x - 1.5, "the player walked up to the barriers (reached %.2f m out, barriers at %.2f)" % [deepest, inner])
 	assert_true(deepest < inner, "and was stopped by them (reached %.2f m out, barrier line %.2f)" % [deepest, inner])
 	print("road works game: the player walking at the barriers reached %.2f m out (closed lane from %.2f, barrier line %.2f)" % [deepest, s.band.x, inner])
+	# G-644: the site's work flood light is one of the street lights; at night a real light burns there.
+	var lights := main.play_wiring.environment.environment.street_lights
+	var head := Vector3.INF
+	for p in works.flood_points():
+		if Vector2(p.x, p.z).distance_to(s.centre) < s.length:
+			head = p
+	if not assert_true(head != Vector3.INF, "the site has a work light"):
+		return true
+	var lamp_at := func() -> Vector3: return WorldOrigin.to_scene(Vector2(head.x, head.z), head.y)
+	# The street lights hold each lamp's height above its ground (G-644 fix round): compare heads.
+	var listed_at := func() -> bool:
+		for i in lights.lamps.size():
+			if lights.head_position(i).distance_to(lamp_at.call() as Vector3) < 0.05:
+				return true
+		return false
+	assert_true(await wait_until(listed_at, 60 * 3), "the work light is among the street lights")
+	GameLoop.clock.hour = 22.0
+	var lit_at := func() -> bool:
+		for light in lights.lights:
+			if light.visible and light.light_energy > 0.05 and light.position.distance_to(lamp_at.call() as Vector3) < 0.5:
+				return true
+		return false
+	assert_true(await wait_until(lit_at, 60 * 10), "at night a real light burns at the work light (real lights %d, pool %d)" % [lights.lit_lights(), lights.pool])
+	GameLoop.clock.hour = 10.0
+	# No parked vehicle stands in any planned site's works (those parked before their site was
+	# planned were taken away; spots there stay empty).
+	var parked := main.play_wiring.parked
+	assert_true(parked.keep_clear.is_valid(), "the parked vehicles ask the road works where not to park")
+	var in_works := 0
+	for id: StringName in parked.vehicles:
+		var v := parked.at_spot(id)
+		var sp := parked.spot(id)
+		if v == null or sp == null or WorldOrigin.to_world(v.global_position).distance_to(sp.point) > ParkedVehicles.AT_SPOT:
+			continue
+		var h := v.type.spec.half_extents
+		if works.closed_footprint(WorldOrigin.to_world(v.global_position), v.global_rotation.y, Vector2(h.x, h.z)):
+			in_works += 1
+	assert_eq(in_works, 0, "no parked vehicle stands in the works (%d parked)" % parked.vehicles.size())
+	print("road works game: %d parked vehicles, none in the works; spots kept closed %d times, %d taken away" % [parked.vehicles.size(), int(parked.stats["closed"]), int(works.stats.get("parked_evicted", 0))])
+	# The works are planned clear of the parking spots (the missions' own vehicles keep their places).
+	var resolved := 0
+	var crowded := 0
+	for sp in parked.spots:
+		if sp.state != &"ready":
+			continue
+		resolved += 1
+		for sid: int in works.sites:
+			var st := works.sites[sid]
+			var along := st.local(sp.point)
+			var ext := st.extent()
+			if along.x > ext.x and along.x < ext.y and along.y > st.band.x - 0.5 and along.y < st.band.y + 0.5:
+				crowded += 1
+	assert_true(resolved > 0, "some parking spots are resolved (%d)" % resolved)
+	assert_eq(crowded, 0, "no planned site lies over a parking spot")
+	for sid: int in works.sites:
+		assert_false(works.on_a_spot(works.sites[sid]), "site %d is not on a parking spot" % sid)
+	print("road works game: %d resolved parking spots, %d planned sites, none on a spot; %d sites gave way" % [resolved, works.sites.size(), int(works.stats.get("yielded", 0))])
 	main.queue_free()
 	await wait_frames(2)
 	return true

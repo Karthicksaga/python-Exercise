@@ -393,6 +393,11 @@ func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
 	wanted.raised.connect(func(_stars: int, crime: String) -> void: crimes.append(crime))
 	var taken_signal: Array[int] = []
 	jack.bus_taken.connect(func(agent: int, ran: int) -> void: taken_signal.append_array([agent, ran]))
+	# G-720 (owner, 28 Nov 2026): the theft goes to the police's rule as in the game; recorded here.
+	var thefts: Array[Array] = []
+	jack.report_theft = func(crime: String, at: Vector2, passengers: int) -> StringName:
+		thefts.append([crime, at, passengers])
+		return Wanted.theft_outcome(crime, wanted.stars, false, false, passengers)
 	world.add_child(jack)
 	var ctx := ActionContext.new()
 	ctx.add_source(jack.offer)
@@ -414,6 +419,10 @@ func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
 		return false
 	var taken := jack.vehicle
 	assert_eq(taken.type.kind, &"bus", "a drivable bus")
+	# G-860: no `TransitLayer` runs here, so the AI bus never had a destination board up; the taken
+	# bus still gets one (OUT OF SERVICE), never a blank board on the street.
+	assert_true(taken.route_sign != null and taken.route_sign.visible, "the taken bus shows a board")
+	assert_eq(taken.route_sign.destination_text(), RouteSign.compose(Tr.raw("transit.out_of_service", "en"), Tr.raw("transit.out_of_service", "ta")), "OUT OF SERVICE, Tamil above English")
 	assert_eq(driving.mode(), &"boarding", "the boarding with the pull starts")
 	var ok := await wait_until(func() -> bool: return driving.mode() == &"driving", 60 * 20)
 	if not check(ok, "the player ends up at the bus's wheel (%s)" % driving.mode()):
@@ -424,8 +433,14 @@ func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
 	var ran := int(jack.stats["passengers"])
 	assert_true(ran >= 2 and ran <= Carjack.BUS_PASSENGERS_MAX, "passengers got off and ran (%d)" % ran)
 	assert_true(jack.fleeing_count() >= 1 + ran, "the driver and the passengers are running off (%d)" % jack.fleeing_count())
-	assert_true(crimes.has("busHijack"), "the crime is a bus hijack (%s)" % [crimes])
-	assert_true(wanted.stars >= 1, "wanted at once (%d stars)" % wanted.stars)
+	# G-720 changed this on purpose: it was "wanted at once"; now no police saw it, so the passengers who
+	# ran are witnesses and the star waits for their report (PoliceWiring, test_police_wiring.gd).
+	assert_eq(thefts.size(), 1, "the theft was reported once (%s)" % [thefts])
+	if not thefts.is_empty():
+		assert_eq(str(thefts[0][0]), "busHijack", "the crime is a bus hijack")
+		assert_eq(int(thefts[0][2]), ran, "with the passengers who ran")
+	assert_eq(Wanted.theft_outcome("busHijack", 0, false, false, ran), &"later", "they are witnesses: a report later")
+	assert_true(crimes.is_empty() and wanted.stars == 0, "no star right after the takeover with no police in sight (%d)" % wanted.stars)
 	assert_true(float(Wanted.CRIMES["busHijack"]["points"]) > float(Wanted.CRIMES["carjacking"]["points"]), "a little more than a carjacking")
 	assert_true(driving.vehicle == taken and taken.is_driven(), "the player drives the bus")
 	# Drive it away along the streets the traffic uses: a few hundred metres.
@@ -599,4 +614,134 @@ func test_pressing_take_over_on_something_out_of_reach_says_so() -> bool:
 	await wait_physics_frames(6)
 	assert_true(toasts.has("Too far to take over"), "told it is out of reach (%s)" % [toasts])
 	assert_true(jack.vehicle == null, "nothing swapped in")
+	return true
+
+
+## --- Stealing from traffic through the police's theft rule (G-720) ------------------------
+## Owner, 29 Nov 2026: "a police star appears at once every time I steal a car". The carjacking is
+## wired to a real `PoliceWiring` the way `CombatWiring.prepare` does it (one `Wanted`,
+## `report_theft`), and the police are stepped every physics frame with the player as the combat
+## step does, so the whole path from the driver being pulled out to the star is the game's. The
+## rule (G-720): a star at once only when a police unit sees it; a bystander's report after
+## `Wanted.WITNESS_REPORT_AFTER` while the player stays near; nothing when nobody saw it. Bystanders
+## are set (as in `test_combat_play`) so the test does not depend on who walks by.
+
+## Steps the police each physics frame with the player's state; keeps `officer` (when set) in
+## sight of the player, 6 m off (out of arrest reach).
+class TheftPolice:
+	extends Node
+	var police: PoliceWiring
+	var driving: Driving
+	var officer: Combat.Enemy = null
+
+	func _physics_process(dt: float) -> void:
+		var v := driving.vehicle if driving.mode() == &"driving" else null
+		var at := WorldOrigin.to_world(v.global_position if v != null else driving.rider.position())
+		if officer != null:
+			officer.x = at.x + 6.0
+			officer.z = at.y
+		police.step(dt, {"x": at.x, "z": at.y, "speed": 0.0, "vx": 0.0, "vz": 0.0, "on_foot": driving.mode() == &"foot",
+			"vehicle_id": String(v.id) if v != null else "", "vehicle_kind": String(v.type.kind) if v != null else "",
+			"half_length": v.type.spec.half_extents.z if v != null else 0.0, "impact": 0.0, "allowed_kinds": []})
+
+
+## Take a moving car with the police watching as `seen_by` says ("police", "bystander" or ""), then
+## stay at the scene WITNESS_REPORT_AFTER + 3 s. Returns {ok, stars_at_pull, raised: [seconds after
+## the pull], crimes (what each rise was for), shouts, stars, pending} or {ok: false}.
+func _carjack_watched(seen_by: String) -> Dictionary:
+	if not await _start():
+		return {"ok": false}
+	var police := PoliceWiring.make(Combat.new(CombatWorld.new()))
+	police.load_models = false
+	world.add_child(police)
+	police.bystanders_see = func(_at: Vector2) -> bool: return seen_by == "bystander"
+	var jack := Carjacking.make(life, driving)
+	jack.wanted = police.wanted
+	jack.report_theft = police.report_theft
+	world.add_child(jack)
+	var stepper := TheftPolice.new()
+	stepper.police = police
+	stepper.driving = driving
+	world.add_child(stepper)
+	if seen_by == "police":
+		var o := Combat.Enemy.new()
+		o.id = 900
+		o.group = Wanted.POLICE_GROUP + "test"
+		police.combat.enemies.append(o)
+		stepper.officer = o
+	var frames := [0]
+	var pulled_at := [-1]
+	var stars_at_pull := [-1]
+	var raised: Array[float] = []
+	var crimes: Array = []
+	var shouts: Array[float] = []
+	var count := func() -> void: frames[0] = int(frames[0]) + 1
+	tree.physics_frame.connect(count)
+	# Connected after the carjacking's own handler: this sees the level just after the report.
+	driving.boarding_event.connect(func(v: Vehicle, ev: StringName) -> void:
+		if ev == &"pulled" and v == jack.vehicle:
+			pulled_at[0] = frames[0]
+			stars_at_pull[0] = police.wanted.stars)
+	# Frame numbers (the carjacking's report runs before the pull handler above sees the pull).
+	police.wanted.raised.connect(func(_s: int, c: String) -> void:
+		raised.append(float(frames[0]))
+		crimes.append(c))
+	police.witness_shouted.connect(func(_c: String, _at: Vector2, s: float) -> void: shouts.append(s))
+	var taken := await _take_over_moving(&"car", jack)
+	if taken == null:
+		tree.physics_frame.disconnect(count)
+		return {"ok": false}
+	if not check(await wait_until(func() -> bool: return driving.mode() == &"driving", 60 * 15), "the player ends up at the wheel"):
+		tree.physics_frame.disconnect(count)
+		return {"ok": false}
+	driving.handbrake = true
+	await wait_game_seconds(Wanted.WITNESS_REPORT_AFTER + 3.0)
+	tree.physics_frame.disconnect(count)
+	if not check(int(pulled_at[0]) >= 0, "the driver was pulled out"):
+		return {"ok": false}
+	# Seconds after the pull.
+	var after: Array[float] = []
+	for f in raised:
+		after.append((f - float(pulled_at[0])) / 60.0)
+	return {"ok": true, "stars_at_pull": stars_at_pull[0], "raised": after, "shouts": shouts, "stars": police.wanted.stars,
+		"pending": police.witness_reports.size(), "crimes": crimes}
+
+
+func test_a_carjacking_nobody_saw_is_no_star() -> bool:
+	var r := await _carjack_watched("")
+	if not bool(r["ok"]):
+		return false
+	assert_eq(int(r["stars_at_pull"]), 0, "no star when the driver is pulled out")
+	assert_eq(int(r["stars"]), 0, "and none %.0f s later" % (Wanted.WITNESS_REPORT_AFTER + 3.0))
+	assert_eq((r["raised"] as Array).size(), 0, "the level never rose (%s)" % [r["raised"]])
+	assert_eq((r["shouts"] as Array).size(), 0, "nobody shouted")
+	assert_eq(int(r["pending"]), 0, "no witness report on its way")
+	return true
+
+
+func test_a_carjacking_the_police_see_is_a_star_at_once() -> bool:
+	var r := await _carjack_watched("police")
+	if not bool(r["ok"]):
+		return false
+	assert_eq(int(r["stars_at_pull"]), 1, "one star the moment the driver is pulled out")
+	var raised: Array = r["raised"]
+	assert_true(not raised.is_empty() and absf(float(raised[0])) < 0.5 / 60.0, "raised in the pull's own step (%s s after)" % [raised])
+	assert_eq(r["crimes"], ["carjacking"], "for the carjacking")
+	assert_eq((r["shouts"] as Array).size(), 0, "no witness delay when the police saw it")
+	return true
+
+
+func test_a_carjacking_only_a_bystander_saw_is_a_star_after_the_witness_delay() -> bool:
+	var r := await _carjack_watched("bystander")
+	if not bool(r["ok"]):
+		return false
+	assert_eq(int(r["stars_at_pull"]), 0, "no star when the driver is pulled out")
+	var shouts: Array = r["shouts"]
+	assert_true(shouts.size() == 1 and float(shouts[0]) == Wanted.WITNESS_REPORT_AFTER, "the bystander shouted once (%s)" % [shouts])
+	var raised: Array = r["raised"]
+	assert_eq(raised.size(), 1, "one rise (%s)" % [raised])
+	if not raised.is_empty():
+		assert_near(float(raised[0]), Wanted.WITNESS_REPORT_AFTER, 0.1, "the star came with the witness's call, %.0f s after the pull" % Wanted.WITNESS_REPORT_AFTER)
+	assert_eq(int(r["stars"]), 1, "one star, the player having stayed at the scene")
+	assert_eq(r["crimes"], ["carjacking"], "for the carjacking")
 	return true

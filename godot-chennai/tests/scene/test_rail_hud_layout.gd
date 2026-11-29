@@ -68,6 +68,31 @@ func test_every_mode_fits_every_screen() -> bool:
 	return true
 
 
+## The toast (G-623) in every mode: right of the mission HUD's left column (16 + 330 wide), left of
+## the corner map's place and the cab's score and signal lines (300 from the right edge), on screen.
+func test_the_toast_keeps_between_the_mission_column_and_the_right_block() -> bool:
+	for size in SIZES:
+		var made := _hud(size)
+		var vp := made[0] as SubViewport
+		var hud := made[1] as RailHud
+		await wait_frames(2)
+		for mode: StringName in [RailHud.STATION, RailHud.RIDE, RailHud.CAB]:
+			hud.set_mode(mode)
+			if mode == RailHud.CAB:
+				hud.set_cab(54.0, 40.0, 0, true, "red", 100)
+			hud.show_toast("You are driving to Tambaram. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving.", 5.0)
+			await wait_frames(3)
+			var rect := hud.toast.get_global_rect()
+			check(rect.position.x >= 16.0 + 330.0, "%s at %s: the toast %s starts right of the mission column" % [mode, size, rect])
+			check(rect.end.x <= float(size.x) - 300.0, "%s at %s: the toast %s ends left of the right block" % [mode, size, rect])
+			check(Rect2(Vector2.ZERO, Vector2(vp.size)).encloses(rect), "%s at %s: the toast %s on screen" % [mode, size, rect])
+			if mode == RailHud.CAB:
+				check(not rect.intersects(hud.score.get_global_rect()) and not rect.intersects(hud.signal_chip.get_global_rect()), "cab at %s: the toast %s clear of the score %s and signal %s lines" % [size, rect, hud.score.get_global_rect(), hud.signal_chip.get_global_rect()])
+				check(not rect.intersects(hud.dial.get_global_rect()), "cab at %s: the toast clear of the dial" % size)
+		vp.queue_free()
+	return true
+
+
 ## The detail line (G-563) at a station and riding: inside the screen, clear of every button, in
 ## English and in Both (two lines).
 func test_the_detail_line_fits_with_the_buttons() -> bool:

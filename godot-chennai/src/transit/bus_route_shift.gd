@@ -126,6 +126,9 @@ var _approached := false
 var _moving_open_cost := false
 var _speeding := 0.0
 var _speed_cool := 0.0
+## Fares and passengers aboard when the stop being served was reached (a RETRY takes it back).
+var _arrived_fares := 0
+var _arrived_aboard := 0
 ## The last line of each kind the HUD shows (what was scored and why).
 var last_note := ""
 ## Per stop: {bay, dwell, time, notes}.
@@ -202,6 +205,16 @@ static func dwell_for(alight: int, board: int) -> float:
 	return maxf(MIN_DWELL, alight * ALIGHT_EACH + board * BOARD_EACH)
 
 
+## Seconds the doors still have to stay open at the stop being served: the rest of its dwell, or
+## the people still getting off and on if that takes longer (the last stop: everyone gets off).
+func wait_left() -> float:
+	var s := stop()
+	if not serving or s == null:
+		return 0.0
+	var people := to_alight * ALIGHT_EACH + to_board * BOARD_EACH - _board_clock
+	return maxf(0.0, maxf(dwell_for(s.alighting, s.boarding) - dwell_time, people))
+
+
 ## Timetable due times for stops at these distances along the route, counted from leaving the
 ## first stop (due 0): driving at TIMETABLE_SPEED plus the dwell of the stops in between.
 static func due_times(along: PackedFloat32Array, dwells: PackedFloat32Array) -> PackedFloat32Array:
@@ -227,6 +240,9 @@ func set_doors(open: bool, speed: float) -> Array[Dictionary]:
 		events.append({"type": "doors_refused"})
 		return events
 	doors_open = open
+	if open:
+		# Each opening can cost once if the bus then drives off with them open (anywhere).
+		_moving_open_cost = false
 	events.append({"type": "doors", "open": open})
 	if not open and serving:
 		_close_at_stop(events)
@@ -247,8 +263,10 @@ func crash(what: String) -> Array[Dictionary]:
 
 
 ## One step. `front`: the front door's point in world metres; `forward`: the bus's unit direction;
-## `speed` m/s; `in_zone`: inside a quiet zone (a temple's peace zone, a school).
-func step(dt: float, front: Vector2, forward: Vector2, speed: float, in_zone: bool = false) -> Array[Dictionary]:
+## `speed` m/s; `in_zone`: inside a quiet zone (a temple's peace zone, a school); `powered`: the
+## driver has the bus under power (gas, or reversing). A bus shoved by the traffic with its doors
+## open has not driven off: the doors stay open and the dwell waits until it stands again.
+func step(dt: float, front: Vector2, forward: Vector2, speed: float, in_zone: bool = false, powered: bool = true) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if done or failed or stops.is_empty():
 		return events
@@ -258,9 +276,11 @@ func step(dt: float, front: Vector2, forward: Vector2, speed: float, in_zone: bo
 	elapsed += dt
 	_speed_cool = maxf(0.0, _speed_cool - dt)
 	var s := stop()
+	if s == null:
+		return events
 	var d := front.distance_to(s.position())
 	# Driving off with the doors open.
-	if doors_open and absf(speed) > MOVING_OPEN:
+	if doors_open and absf(speed) > MOVING_OPEN and powered:
 		if not _moving_open_cost:
 			_moving_open_cost = true
 			_add(-MOVING_OPEN_PENALTY, Tr.t("bjob.note.moving_open"), events)
@@ -347,6 +367,8 @@ func _arrive(front: Vector2, forward: Vector2, d: float, events: Array[Dictionar
 		else:
 			notes.append(Tr.t("bjob.note.on_time"))
 	serving = true
+	_arrived_fares = fares
+	_arrived_aboard = aboard
 	dwell_time = 0.0
 	_board_clock = 0.0
 	to_alight = mini(s.alighting, aboard)
@@ -366,10 +388,15 @@ func _close_at_stop(events: Array[Dictionary]) -> void:
 	var dp := DWELL_POINTS if full else 0
 	if full:
 		_add(dp, Tr.t("bjob.note.dwell_done"), events)
+	elif to_board + to_alight == 0:
+		# Nobody left to wait for, but the doors shut before the stop's time was over.
+		_add(0, Tr.t("bjob.note.too_soon", [ceili(wait_left())]), events)
 	else:
-		_add(0, Tr.t("bjob.note.left_behind", [to_board]), events)
+		# Those still waiting to get on and those who could not get off (at the last stop, everyone).
+		_add(0, Tr.t("bjob.note.left_behind", [to_board + to_alight]), events)
 	results[next]["dwell"] = dp
 	results[next]["left"] = to_board
+	results[next]["kept_aboard"] = to_alight
 	serving = false
 	to_alight = 0
 	to_board = 0
@@ -415,6 +442,42 @@ func abandon(reason: String) -> void:
 	fail_reason = reason
 
 
+## RETRY after a failure: the job goes on before the stop it failed at (the game puts the bus there
+## and the timetable's clock at that stop's due time). A stop being served when it failed is served
+## again from the start: its bay and time points, its fares and its passengers are taken back, so
+## it is scored once. A failure by skips goes back to the last stop skipped (also when that was the
+## last stop). Penalties already scored stay; the skip allowance starts again. False if not failed.
+func resume() -> bool:
+	if not failed or done or stops.is_empty():
+		return false
+	if serving and not results.is_empty():
+		var r: Dictionary = results.pop_back()
+		score -= int(r.get("bay", 0)) + int(r.get("time", 0))
+		fares = _arrived_fares
+		aboard = _arrived_aboard
+	elif skips > MAX_SKIPS and next > 0 and not results.is_empty() and bool(results[results.size() - 1].get("skipped", false)):
+		results.pop_back()
+		next -= 1
+	next = clampi(next, 0, stops.size() - 1)
+	while results.size() > next:
+		results.pop_back()
+	failed = false
+	fail_reason = ""
+	skips = 0
+	serving = false
+	doors_open = false
+	to_alight = 0
+	to_board = 0
+	dwell_time = 0.0
+	_board_clock = 0.0
+	_approached = false
+	_moving_open_cost = false
+	_speeding = 0.0
+	_speed_cool = 0.0
+	elapsed = stops[next].due
+	return true
+
+
 ## Rupees for a finished job: the fares, plus the pay for the stops at the score's share.
 func pay() -> int:
 	return fares + roundi(PAY_PER_STOP * stops.size() * share())
@@ -438,8 +501,10 @@ func hud_lines(front: Vector2) -> PackedStringArray:
 	var label := s.name if s.name != "" else Tr.t("bjob.hud.unnamed")
 	out.append(Tr.t("bjob.hud.stop", [next + 1, stops.size(), label, roundi(front.distance_to(s.position()))]))
 	if serving:
-		if to_alight > 0 or to_board > 0:
-			out.append(Tr.t("bjob.hud.boarding", [to_board, to_alight, ceili(maxf(0.0, dwell_for(s.alighting, s.boarding) - dwell_time))]))
+		# Until the dwell is over (the last few seconds with nobody left count too): closing now
+		# gives no dwell points.
+		if wait_left() > 0.0:
+			out.append(Tr.t("bjob.hud.boarding", [to_board, to_alight, ceili(wait_left())]))
 		else:
 			out.append(Tr.t("bjob.hud.close_doors"))
 	elif front.distance_to(s.position()) < NEAR_STOP:

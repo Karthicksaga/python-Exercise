@@ -6,8 +6,12 @@ extends RigidBody3D
 ## `btRaycastVehicle`), so the same `VehicleSpec` numbers give the same handling (tested against
 ## `tests/data/threejs_handling.json`, decision G-71).
 ##
-## Local axes: forward is -Z, right +X, up +Y. The chassis cannot roll or pitch (axis locks),
-## which keeps handling predictable on a touchscreen and makes it impossible to flip over.
+## Local axes: forward is -Z, right +X, up +Y. The chassis cannot roll, and the solver cannot
+## pitch it (axis locks), which keeps handling predictable on a touchscreen and makes it
+## impossible to flip over. Instead the chassis is pitched to the slope under its wheels each step
+## (decision G-740): level on flat ground (so the handling parity is unchanged), along the ramp
+## on a flyover. Held level there, a bus's front corner dug into a 1:20 ramp and its driven rear
+## wheels hung out of reach of their rays, so it stalled on every ramp.
 ##
 ## Arcade drift: fast and at full lock, vehicles with a `drift` rating loosen their rear tyres so
 ## the tail steps out; a countersteer, easing the stick or losing speed brings the grip back.
@@ -62,6 +66,12 @@ const BUMP_GAIN := 500.0
 const GRAVITY := 9.81
 ## Share of the brake force the handbrake adds, all of it on the rear wheels.
 const HANDBRAKE_SHARE := 0.9
+## Pitch to the ground (G-740): the most it changes per second (rad/s), and the steepest it goes
+## (rad; footway stairs are 1:3.3, about 0.29).
+const PITCH_RATE := 0.9
+const MAX_PITCH := 0.3
+## Slopes flatter than this (rad, 1:500) count as level, so contact noise never tilts a vehicle.
+const PITCH_DEADBAND := 0.002
 
 ## -1 (full reverse) to 1 (full throttle).
 var throttle: float = 0.0
@@ -96,6 +106,10 @@ var _teleport_requested := false
 var _ray := PhysicsRayQueryParameters3D.new()
 ## Distance rolled (metres), the phase of the surface bumps.
 var _travel := 0.0
+## Nose-up angle of the chassis (rad), following the ground (G-740).
+var _pitch := 0.0
+## False holds every vehicle level as before G-740 (only for before/after measurements).
+static var follow_ground: bool = true
 
 
 ## Builds the chassis from a spec: mass, box collider, damping, axis locks, CCD. Call before
@@ -103,9 +117,7 @@ var _travel := 0.0
 func setup(vehicle_spec: VehicleSpec) -> void:
 	spec = vehicle_spec
 	mass = spec.mass
-	var boxes := spec.boxes
-	if boxes.is_empty():
-		boxes = [{"centre": Vector3.ZERO, "half": spec.half_extents}]
+	var boxes := spec.solid_boxes()
 	for i in boxes.size():
 		var box := BoxShape3D.new()
 		box.size = (boxes[i]["half"] as Vector3) * 2.0
@@ -181,6 +193,11 @@ func planar_velocity() -> Vector2:
 	return Vector2(linear_velocity.x, linear_velocity.z)
 
 
+## Nose-up angle of the chassis, radians (0 on level ground, positive climbing a ramp).
+func pitch() -> float:
+	return _pitch
+
+
 ## Current steering angle of the front wheels, radians (positive = left).
 func steering() -> float:
 	return _steer_angle
@@ -222,6 +239,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if _teleport_requested:
 		state.transform = _teleport_to
 		_teleport_requested = false
+		_pitch = 0.0
 	if _halt_requested:
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
@@ -398,6 +416,52 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 		v.y += _jostle(speed, dt)
 	state.linear_velocity = v
 	state.angular_velocity = Vector3(0.0, w.y, 0.0)
+	if follow_ground:
+		_follow_slope(state, xf, contact_point, contact_normal, dt)
+
+
+## Pitches the chassis towards the slope under its wheels (G-740), at most PITCH_RATE per second:
+## from the height difference between the front and rear axles' contact points when both touch,
+## else from the contact normals of the axle that does; airborne it keeps its pitch. On level
+## ground the target is exactly 0 and the transform is not touched.
+func _follow_slope(state: PhysicsDirectBodyState3D, xf: Transform3D, points: Array[Vector3], normals: Array[Vector3], dt: float) -> void:
+	var front := Vector3.ZERO
+	var rear := Vector3.ZERO
+	var front_n := Vector3.ZERO
+	var rear_n := Vector3.ZERO
+	var nf := 0
+	var nr := 0
+	for i in spec.wheels.size():
+		if not _contact[i]:
+			continue
+		if spec.wheels[i].at.z < 0.0:
+			front += points[i]
+			front_n += normals[i]
+			nf += 1
+		else:
+			rear += points[i]
+			rear_n += normals[i]
+			nr += 1
+	var target := _pitch
+	var fwd := -xf.basis.z
+	var flat := Vector3(fwd.x, 0.0, fwd.z).normalized()
+	if nf > 0 and nr > 0:
+		front /= nf
+		rear /= nr
+		var run := Vector2(front.x - rear.x, front.z - rear.z).length()
+		if run > 0.3:
+			target = atan2(front.y - rear.y, run)
+	elif nf + nr > 0:
+		var n := (front_n + rear_n).normalized()
+		target = atan2(-n.dot(flat), n.y)
+	target = clampf(target, -MAX_PITCH, MAX_PITCH)
+	if absf(target) < PITCH_DEADBAND:
+		target = 0.0
+	if target == 0.0 and _pitch == 0.0:
+		return
+	_pitch = move_toward(_pitch, target, PITCH_RATE * dt)
+	var heading := atan2(-flat.x, -flat.z)
+	state.transform = Transform3D(Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _pitch), xf.origin)
 
 
 ## Moves `ground` towards `ground_target`: at once when nothing is set, else over about a second.

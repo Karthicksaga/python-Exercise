@@ -182,6 +182,119 @@
           "what": "A temple bell struck, far away"
         }
       ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#click_002",
+      "note": "Kenney Interface Sounds (CC0): a short UI click.",
+      "pieces": [
+        {
+          "id": "cue.click",
+          "start": 0.0,
+          "length": 0.01,
+          "fade_out": 0.003,
+          "what": "cue click"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#confirmation_003",
+      "note": "Kenney Interface Sounds (CC0): a short confirm chime.",
+      "pieces": [
+        {
+          "id": "cue.chime",
+          "start": 0.0,
+          "length": 0.322,
+          "what": "cue chime"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#error_005",
+      "note": "Kenney Interface Sounds (CC0): a short negative/error buzz.",
+      "pieces": [
+        {
+          "id": "cue.fail",
+          "start": 0.0,
+          "length": 0.497,
+          "what": "cue fail"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:casinoAudio#chip-lay-2",
+      "note": "Kenney Casino Audio (CC0): a poker-chip clink, used as the closest CC0 stand-in for a coin/cash cue (neither Kenney pack has a literal cash-register sound).",
+      "pieces": [
+        {
+          "id": "cue.cash",
+          "start": 0.0,
+          "length": 0.228,
+          "what": "cue cash"
+        }
+      ]
+    },
+    {
+      "title": "BigSoundBank:outdoor-market-2",
+      "note": "A real outdoor market crowd ambience (Neuilly-sur-Seine), CC0. Replaces the market murmur synth stand-in; keeps audible speech (French), not pure wordless babble.",
+      "pieces": [
+        {
+          "id": "bed.market",
+          "start": 30.0,
+          "length": 12.0,
+          "loop": true,
+          "what": "Market crowd murmur loop"
+        }
+      ]
+    },
+    {
+      "title": "OGA:boiling-water-loops#without-cover",
+      "note": "Generic boiling-water loop, CC0 (OpenGameArt). Owner-approved substitute for bed.tea: no tea-stall-specific (tumblers/pouring) recording exists under an acceptable licence anywhere searched.",
+      "pieces": [
+        {
+          "id": "bed.tea",
+          "start": 0.0,
+          "length": 9.5,
+          "loop": true,
+          "what": "Tea stall boiling loop (substitute: generic boiling water, not a tea-stall-specific recording)"
+        }
+      ]
+    },
+    {
+      "title": "SoundBible:2070-railroad-crossing-bell",
+      "note": "A real Safetran-style railroad crossing bell, CC BY 3.0 (SoundBible). The recording rings continuously at about 0.4 s intervals; this cuts one clean repeating cycle window.",
+      "pieces": [
+        {
+          "id": "crossing.bell",
+          "start": 2.3,
+          "length": 2.0,
+          "loop": true,
+          "what": "Level-crossing gate bell loop"
+        }
+      ]
+    },
+    {
+      "title": "BigSoundBank:metal-barrier-closure-1",
+      "note": "A heavy metal barrier/barn-door closing, CC0 (BigSoundBank). Owner-approved substitute for crossing.boom: no railway-gate-specific boom recording exists under an acceptable licence anywhere searched.",
+      "pieces": [
+        {
+          "id": "crossing.boom",
+          "start": 1.6,
+          "length": 2.2,
+          "fade_out": 0.3,
+          "what": "Level-crossing boom lowering or lifting (substitute: metal barrier closing, not a railway-gate-specific recording)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:steam-release-sounds#marker1",
+      "note": "A steam/pressure-release hiss, CC0 (OpenGameArt collaborative pack). Owner-approved substitute for bus.airbrake: real air-brake recordings exist only on login-gated Freesound.",
+      "pieces": [
+        {
+          "id": "bus.airbrake",
+          "start": 0.02,
+          "length": 1.8,
+          "what": "Bus air-brake hiss (substitute: steam hiss, not an air-brake-specific recording)"
+        }
+      ]
     }
   ]
 }

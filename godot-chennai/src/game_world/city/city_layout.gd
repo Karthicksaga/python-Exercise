@@ -33,7 +33,11 @@ class RoadNode:
 
 ## Side of the road segment grid's cells, metres (`SEGMENT_CELL`).
 const SEGMENT_CELL := 64.0
+## Half the widest carriageway `on_carriageway` looks for, metres (the widest mapped is 30 m).
+const MAX_HALF_WIDTH := 24.0
 
+## Off only in tools that measure the placements as they were before `on_carriageway` (G-700).
+var all_roads_test: bool = true
 var bounds: Rect2
 var chunk_size: float
 var roads: Array[Road] = []
@@ -239,6 +243,45 @@ func nearest_road_point(p: Vector2, drivable_only: bool = true) -> Dictionary:
 		if not found.is_empty() and float(found["distance"]) <= radius:
 			return found
 	return {}
+
+
+## Road segments in the grid cells a rectangle touches, each once, as road index * 65536 +
+## segment index (G-700: the clear ways ask per chunk and per building).
+func segments_in(rect: Rect2) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	var seen: Dictionary[int, bool] = {}
+	for cx in range(floori(rect.position.x / SEGMENT_CELL), floori(rect.end.x / SEGMENT_CELL) + 1):
+		for cz in range(floori(rect.position.y / SEGMENT_CELL), floori(rect.end.y / SEGMENT_CELL) + 1):
+			var list: PackedInt64Array = _segments.get(Vector2i(cx, cz), PackedInt64Array())
+			for code in list:
+				if not seen.has(code):
+					seen[code] = true
+					out.append(code)
+	return out
+
+
+## Whether a point is on the carriageway of ANY drivable road that is not in a tunnel, or within
+## `margin` metres outside its edge (negative: that far inside), other than `except_id` (G-700).
+## Unlike "the nearest road's width" this sees the wide road whose centre line is further away
+## than a lane's or a footway's: the test every placement must pass.
+func on_carriageway(p: Vector2, margin: float = 0.0, except_id: int = -1) -> bool:
+	if not all_roads_test:
+		return false
+	var reach := MAX_HALF_WIDTH + maxf(margin, 0.0)
+	for cx in range(floori((p.x - reach) / SEGMENT_CELL), floori((p.x + reach) / SEGMENT_CELL) + 1):
+		for cz in range(floori((p.y - reach) / SEGMENT_CELL), floori((p.y + reach) / SEGMENT_CELL) + 1):
+			var list: PackedInt64Array = _segments.get(Vector2i(cx, cz), PackedInt64Array())
+			for code in list:
+				var road := roads[code >> 16]
+				if road.kind == &"footway" or road.tunnel or road.id == except_id:
+					continue
+				var r := road.width / 2.0 + margin
+				if r <= 0.0:
+					continue
+				var i := code & 0xffff
+				if Geometry2D.get_closest_point_to_segment(p, road.points[i], road.points[i + 1]).distance_squared_to(p) < r * r:
+					return true
+	return false
 
 
 ## Whether a point is on the carriageway of a drivable road other than `except_id`.

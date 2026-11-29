@@ -33,6 +33,9 @@ const MAX_PITCH := 1.15
 ## when a wall is directly behind the player (the probe sphere was clipping the body).
 const DISTANCE := 5.6
 const MIN_DISTANCE := 1.6
+## On foot, if a wall pinches the camera closer than this (m), hide the player's figure so the
+## near plane never clips inside the player's skull/eyes.
+const HIDE_TARGET_DISTANCE := 1.15
 ## Height above the feet that the camera looks at (about the shoulders).
 ## LOOK_HEIGHT 1.5→1.65: raises the focus above the shoulder blades so at min distance
 ## the view is still above the collar, not into the torso.
@@ -85,6 +88,8 @@ var _last_target: Vector3 = Vector3.ZERO
 var _velocity: Vector3 = Vector3.ZERO
 var _chasing: Dictionary = {}
 var _probe: SphereShape3D = SphereShape3D.new()
+var _eye_probe: SphereShape3D = SphereShape3D.new()
+var _hidden_figure: Node3D = null
 
 ## Driving views (G-605, the owner's Marina prototype): CAMERA cycles Chase, Bonnet, Helmet
 ## (two-wheelers only) and Top-down. Only while chasing a vehicle; on foot the camera is always
@@ -105,6 +110,17 @@ const TOP_BACK := 6.0
 const EYE_ABOVE_HIPS := 0.72
 const BONNET_FORWARD := 1.1
 const HELMET_ROLL := 0.18
+## Eye views inside the body (G-750, the video review: on an auto rickshaw the bonnet eye sat
+## 0.2 m ahead of the chassis, so nosing into a bus put the camera inside the bus): the bonnet eye
+## stays this far behind the body's front face; looking back in the bonnet view, the eye moves to
+## this far behind the rear face (a reversing camera; from the front it looked back through the
+## vehicle's own cabin, which filled the screen while reversing). Metres.
+const BONNET_INSET := 0.35
+const REAR_EYE_OUT := 0.3
+## An eye found inside something else (a wall, another vehicle) is pulled towards the driver's
+## head in steps this long, at most this many.
+const EYE_PULL_STEP := 0.15
+const EYE_PULL_TRIES := 16
 ## Mouse-wheel zoom (desktop): a multiplier on the follow distance.
 const ZOOM_MIN := 0.6
 const ZOOM_MAX := 1.8
@@ -114,9 +130,22 @@ var view: StringName = VIEW_CHASE
 ## The vehicle's driver hips in the chassis frame (from `VehicleType.driver`), for the eye views.
 var driver_seat: Vector3 = Vector3(0.0, 0.6, 0.0)
 var two_wheeler: bool = false
+## The seated rider's figure: hidden in the helmet view, whose eye is inside its head.
+var rider_figure: Node3D = null
 ## Looking back because the vehicle reverses (all views but top-down).
 var rear: bool = false
 var auto_rear: bool = true
+## The gear the driver has engaged, when the composition root knows it: 1 reverse, 0 a forward
+## gear, -1 unknown (the speed alone decides). In a forward gear a vehicle bouncing back off a
+## wall is not reversing, and the view stays ahead (G-750: in the video it flipped back and forth
+## at every bump against a road-works barricade).
+var reverse_gear: int = -1
+## The driven body's extent in its own frame (the union of its chassis boxes), for the eye views;
+## an empty box: unknown (the eyes are placed from the seat alone).
+var body_box: AABB = AABB()
+## Held LOOK BACK while driving (G-725): set each step by the composition root.
+var look_back: bool = false
+var _looked_back: bool = false
 ## Follow-distance multiplier (mouse wheel); 1 on phones.
 var zoom: float = 1.0
 var _view_heading: float = 0.0
@@ -134,6 +163,7 @@ static func views_for(on_two_wheels: bool) -> Array[StringName]:
 
 ## Sets the view (one this vehicle offers, else Chase).
 func set_view(v: StringName) -> void:
+	_restore_target_figure()
 	view = v if views_for(two_wheeler).has(v) else VIEW_CHASE
 	_primed = false
 
@@ -176,12 +206,40 @@ func _init() -> void:
 
 ## Follows `body` (a CharacterBody3D or any physics body: its own collider is ignored).
 func follow(body: Node3D) -> void:
+	_restore_target_figure()
 	target = body
 	exclude.clear()
 	var co := body as CollisionObject3D
 	if co != null:
 		exclude.append(co.get_rid())
 	_primed = false
+
+
+func _set_target_figure_hidden(hide_figure: bool) -> void:
+	if hide_figure:
+		if _hidden_figure != null or target == null:
+			return
+		_hide_figure(_target_figure())
+	else:
+		_restore_target_figure()
+
+
+## The followed body's own figure (a person on foot), or null (a vehicle has none).
+func _target_figure() -> Node3D:
+	var value: Variant = target.get(&"figure")
+	return value as Node3D if value is Node3D else null
+
+
+func _hide_figure(fig: Node3D) -> void:
+	if _hidden_figure == null and fig != null and fig.visible:
+		fig.visible = false
+		_hidden_figure = fig
+
+
+func _restore_target_figure() -> void:
+	if _hidden_figure != null and is_instance_valid(_hidden_figure):
+		_hidden_figure.visible = true
+	_hidden_figure = null
 
 
 ## Applies a drag of (dx, dy) UI units: right turns the view right, down tilts it up.
@@ -224,9 +282,21 @@ func snap() -> void:
 ## `heading` the way it points (yaw), `forward_speed` along it (negative reversing).
 func chase(velocity: Vector3, heading: float, forward_speed: float, top_speed: float, dt: float) -> void:
 	_chasing = {"velocity": velocity, "top": top_speed, "heading": heading}
-	if forward_speed < -REAR_ON and auto_rear:
+	# LOOK BACK held (G-725, pad LB or R3, key V): every view looks behind at once; let go, ahead again.
+	if look_back or _looked_back:
+		var first := look_back != _looked_back
+		_looked_back = look_back
+		if look_back:
+			rear = true
+			yaw = heading + PI
+			return
+		if first:
+			rear = false
+			yaw = heading
+			_since_look = LOOK_HOLD
+	if forward_speed < -REAR_ON and auto_rear and reverse_gear != 0:
 		rear = true
-	elif forward_speed > REAR_OFF or not auto_rear:
+	elif forward_speed > REAR_OFF or not auto_rear or reverse_gear == 0:
 		rear = false
 	if (absf(forward_speed) <= 1.5 and not rear) or _since_look < LOOK_HOLD:
 		return
@@ -293,13 +363,21 @@ func update(dt: float) -> void:
 	_pace += (pace - _pace) * ease
 	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace
 	if not chase_now.is_empty() and view != VIEW_CHASE:
+		if view == VIEW_HELMET:
+			_hide_figure(rider_figure)
+		else:
+			_restore_target_figure()
 		_view_update(dt, chase_now, snapping)
 		_shake(dt)
 		return
+	# The rider hidden by the helmet view comes back as soon as the view is not the eye any more.
+	if _hidden_figure != null and _hidden_figure != _target_figure():
+		_restore_target_figure()
 	var want := (reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)) * zoom
 
 	var dir := direction()
 	var hit := _sweep(_focus, dir, want)
+	var before_sweep := distance
 	if hit < 0.0:
 		blocked = &"clear"
 		distance += (want - distance) * (1.0 - exp(-EASE_OUT * dt))
@@ -316,14 +394,25 @@ func update(dt: float) -> void:
 		else:
 			blocked = &"wall"
 			distance = allowed if allowed < distance else distance + (allowed - distance) * (1.0 - exp(-EASE_OUT * dt))
-	# Never left inside a collider, whatever the easing.
+	# Never left inside a collider, whatever the easing. While easing past a thin obstacle, stay
+	# on the clear side rather than popping across its whole diameter in a single step.
 	if _inside(_focus + dir * distance):
-		distance = maxf(MIN_DISTANCE, (hit if hit >= 0.0 else distance) - MARGIN)
-		var tries := 0
-		while _inside(_focus + dir * distance) and distance > 0.3 and tries < 20:
-			distance -= 0.1
-			tries += 1
+		if blocked == &"thin" and distance < before_sweep and not _inside(_focus + dir * before_sweep):
+			distance = before_sweep
+		else:
+			distance = maxf(MIN_DISTANCE, (hit if hit >= 0.0 else distance) - MARGIN)
+			var tries := 0
+			while _inside(_focus + dir * distance) and distance > 0.3 and tries < 20:
+				distance -= 0.1
+				tries += 1
 	global_position = _focus + dir * distance
+	if chase_now.is_empty():
+		if distance < HIDE_TARGET_DISTANCE:
+			_set_target_figure_hidden(true)
+		elif distance >= HIDE_TARGET_DISTANCE + 0.1:
+			_set_target_figure_hidden(false)
+	else:
+		_set_target_figure_hidden(false)
 	var look_at_point := _focus + Vector3(_lead.x, 0.0, _lead.z)
 	if global_position.distance_to(look_at_point) > 0.01:
 		look_at(look_at_point, Vector3.UP)
@@ -352,8 +441,15 @@ func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
 			reset_physics_interpolation()
 		return
 	var seat := driver_seat
-	var local := Vector3(0.0 if view == VIEW_BONNET else seat.x, seat.y + EYE_ABOVE_HIPS, seat.z - (BONNET_FORWARD if view == VIEW_BONNET else 0.0))
-	var eye := target.global_transform * local
+	var head := Vector3(seat.x, seat.y + EYE_ABOVE_HIPS, seat.z)
+	var local := Vector3(0.0 if view == VIEW_BONNET else seat.x, head.y, seat.z - (BONNET_FORWARD if view == VIEW_BONNET else 0.0))
+	if view == VIEW_BONNET and body_box.size != Vector3.ZERO:
+		if rear:
+			# Looking back: a reversing camera just behind the rear face, not the cabin from the front.
+			local.z = body_box.end.z + REAR_EYE_OUT
+		else:
+			local.z = maxf(local.z, body_box.position.z + BONNET_INSET)
+	var eye := _clear_eye(target.global_transform * local, target.global_transform * head)
 	distance = 0.0
 	blocked = &"clear"
 	global_position = eye
@@ -364,9 +460,37 @@ func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
 	if view == VIEW_HELMET and dt > 0.0:
 		lean = clampf(turn, -HELMET_ROLL, HELMET_ROLL)
 	_view_roll += (lean - _view_roll) * (1.0 - exp(-6.0 * dt))
-	rotate_object_local(Vector3.FORWARD, _view_roll)
+	# A positive turn is to the left, and a positive roll about FORWARD tips the view right; looking
+	# back, the vehicle's left is on the view's right.
+	rotate_object_local(Vector3.FORWARD, _view_roll if rear else -_view_roll)
 	if snapping:
 		reset_physics_interpolation()
+
+
+## An eye view's place, never inside a wall or another vehicle (the followed body itself is
+## excluded): pulled from `eye` towards the driver's `head` until the near plane is clear.
+func _clear_eye(eye: Vector3, head: Vector3) -> Vector3:
+	if not is_inside_tree() or not _eye_inside(eye):
+		return eye
+	var to_head := head - eye
+	var steps := mini(EYE_PULL_TRIES, ceili(to_head.length() / EYE_PULL_STEP))
+	for i in range(1, steps + 1):
+		var p := eye + to_head * (float(i) / float(steps))
+		if not _eye_inside(p):
+			return p
+	return head
+
+
+## True when a sphere the size of the near plane at `at` overlaps a view blocker.
+func _eye_inside(at: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	_eye_probe.radius = camera.near * 0.6
+	q.shape = _eye_probe
+	q.transform = Transform3D(Basis.IDENTITY, at)
+	q.collision_mask = VIEW_MASK
+	q.exclude = exclude
+	return not space.intersect_shape(q, 1).is_empty()
 
 
 ## Distance along `dir` from `from` at which the probe sphere first touches a view blocker,

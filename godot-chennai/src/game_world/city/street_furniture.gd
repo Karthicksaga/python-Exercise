@@ -48,6 +48,11 @@ class Pole:
 	var kind: StringName = &"arm"
 	## Lit a little warmer (residential streets, G-316).
 	var warm: bool = false
+	## A white LED head (the motorway's new poles, G-760); high masts are LED whatever this says.
+	var led: bool = false
+	## A fill lamp (G-762): placed where the street had no pole at all, so nobody walks into a black
+	## street. Invented like every generated pole; counted apart (`detail["lamp_fill"]`) for the docs.
+	var fill: bool = false
 
 
 ## One unbroken stretch of kerb along one side of a road: carriageway edge, back edge, and the
@@ -347,7 +352,11 @@ static func for_chunk(layout: CityLayout, chunk: ChunkData, cell: Vector2i) -> R
 				if s.position.distance_to(p) < SHELTER_CLEAR:
 					return true
 			return layout.on_other_road(p, road_id, 0.6)
-		out.poles.append_array(poles_along(layout, span.index, span.start, span.end, layout.blocked_stretches(span.index, true), skip))
+		var along := poles_along(layout, span.index, span.start, span.end, layout.blocked_stretches(span.index, true), skip)
+		if span.road.kind == &"motorway":
+			for pole in along:
+				pole.led = true
+		out.poles.append_array(along)
 		out.kerbs.append_array(kerbs_along(layout, span.index, span.start, span.end, layout.blocked_stretches(span.index, false)))
 		if has_median(span.road):
 			out.medians.append_array(median_along(layout, span.index, span.start, span.end, layout.blocked_stretches(span.index, false)))

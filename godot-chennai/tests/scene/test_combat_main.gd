@@ -41,6 +41,8 @@ func test_combat_in_the_real_game() -> bool:
 		_restore()
 		return true
 	assert_true(main.carjacking.wanted == cw.wanted(), "the carjacking reports to the game's Wanted")
+	# G-720: always through the police's theft rule in the game, never the instant-star fallback.
+	assert_true(main.carjacking.report_theft.is_valid() and main.carjacking.report_theft.get_method() == &"report_theft", "the carjacking's thefts go through PoliceWiring.report_theft")
 	assert_true(main.street_reactions.wanted == cw.wanted() and main.street_reactions.report_crime.is_valid(), "the street reactions report hit-and-runs to the police")
 	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	assert_true(layer.hud.column.find_child("CombatRow", false, false) != null, "the health row is on the HUD")

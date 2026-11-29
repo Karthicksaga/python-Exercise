@@ -228,3 +228,134 @@ func test_no_child_is_ever_knocked_down() -> bool:
 		assert_false(reactions.is_minor(person), "%s is an adult" % person)
 	path["on"] = false
 	return true
+
+
+## True when `p` (scene x, z) lies more than `depth` metres inside `body`'s chassis footprint.
+static func _inside_footprint(body: Node3D, spec: VehicleSpec, p: Vector2, depth: float) -> bool:
+	var e := spec.extent()
+	var c := body.global_transform * e.get_center()
+	var f3 := -body.global_basis.z
+	var f := Vector2(f3.x, f3.z).normalized()
+	var r := p - Vector2(c.x, c.z)
+	var along := absf(r.dot(f))
+	var across := absf(r.dot(Vector2(-f.y, f.x)))
+	return along < e.size.z * 0.5 - depth and across < e.size.x * 0.5 - depth
+
+
+## G-750 (the video review, Ep07): a race car at 69 km/h into a traffic motorbike from behind was
+## stopped dead by the kinematic bike and held at 0.9 km/h with the throttle open, the rider and
+## the bike tangled at its nose. Now the momentum is shared: the car carries on, the bike slides
+## off its line and lies there, the rider is thrown clear and never rides inside the car; the bike
+## is solid again once clear, and the AI takes it on from where it came to rest.
+func test_a_fast_car_into_a_traffic_bike_carries_on_and_the_bike_gives_way() -> bool:
+	var state := {"id": -1, "want": false}
+	var hold := func(_dt: float) -> void:
+		if not bool(state["want"]) or int(state["id"]) >= 0:
+			return
+		var t := life.population.traffic
+		for a in t.agents:
+			if a.active and t.kinds[a.kind].group == &"bike" and not life.taken.has(a.id) and life.views[a.id].visible and a.pos.distance_to(life.focus_world()) < 60.0:
+				t.hold(a)
+				state["id"] = a.id
+				return
+	if not await _start(hold):
+		return false
+	var car := await _ride(&"race_car")
+	state["want"] = true
+	if not assert_true(await wait_until(func() -> bool: return int(state["id"]) >= 0, 60 * 40), "a traffic bike comes near"):
+		return true
+	await wait_physics_frames(4)
+	var id := int(state["id"])
+	var view := life.views[id]
+	var back := view.global_basis.z
+	var start := view.global_position + back * (car.type.spec.extent().size.z * 0.5 + view.variant.type.spec.half_extents.z + 5.0)
+	car.place(Vector3(start.x, view.global_position.y - view.ride_height(), start.z), atan2(back.x, back.z))
+	await wait_physics_frames(2)
+	var approach := 69.0 / 3.6
+	car.set_speed(approach)
+	driving.gas = true
+	var fell := await wait_until(func() -> bool: return events.any(func(e: Array) -> bool: return e[1] == &"rider"), 60 * 3)
+	if not assert_true(fell, "the rider fell off (last hit: %s)" % [driving.last_hit.type if driving.last_hit != null else &"none"]):
+		driving.gas = false
+		return true
+	var hit_at := car.global_position
+	var fig: PersonView = null
+	for d in reactions._downs:
+		if d.who == &"rider":
+			fig = d.fig
+	await wait_physics_frames(15)
+	var kept := car.forward_speed() * 3.6
+	assert_true(kept > 69.0 * 0.6, "the car carries on after the bike (%.0f km/h of 69; it kept 0.9 before)" % kept)
+	var inside_frames := 0
+	var bike_overlap := 0
+	for i in 60:
+		await wait_physics_frames(1)
+		if fig != null and is_instance_valid(fig) and fig.visible:
+			if _inside_footprint(car, car.type.spec, Vector2(fig.global_position.x, fig.global_position.z), 0.15):
+				inside_frames += 1
+		if _inside_footprint(car, car.type.spec, Vector2(view.global_position.x, view.global_position.z), 0.15):
+			bike_overlap += 1
+	driving.gas = false
+	var gone := Vector2(car.global_position.x - hit_at.x, car.global_position.z - hit_at.z).length()
+	assert_true(gone > 10.0, "not pinned: %.1f m on in 1.25 s with GAS held" % gone)
+	assert_eq(inside_frames, 0, "the rider is never inside the car")
+	assert_eq(bike_overlap, 0, "the car never drives through the bike")
+	assert_true(int(reactions.stats["gave_way"]) >= 1, "the bike gave way (%s)" % [reactions.stats])
+	car.set_speed(0.0)
+	driving.brake = true
+	var up := await wait_until(func() -> bool: return not life.taken.has(id), 60 * 16)
+	driving.brake = false
+	assert_true(up, "the rider got up, walked back and rides on")
+	if up:
+		await wait_physics_frames(3)
+		var a := life.population.traffic.agents[id]
+		var at := WorldOrigin.to_world(view.global_position)
+		assert_true(a.pos.distance_to(at) < 1.0, "the AI goes on from where the bike lay (%.2f m apart)" % a.pos.distance_to(at))
+		assert_true(await wait_until(func() -> bool: return view.is_solid(), 60 * 3), "the bike is solid again")
+	assert_eq(int(life.stats.get("off_step_changes", 0)), 0, "no agent changed while the AI step may run (G-364)")
+	return true
+
+
+## G-750: a walker struck at 54 km/h by a driver who does not brake is thrown clear and off the
+## car's line; the body is never inside the car (it read as a body on the bonnet), and they get up
+## beside, never inside, any vehicle.
+func test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear() -> bool:
+	if not await _start():
+		return false
+	var v := await _ride(&"hatchback")
+	assert_true(await wait_until(func() -> bool: return _walker() != null, 60 * 20), "a walker is out")
+	var a := _walker()
+	var reacted := await _run_at(v, a, 15.0, 60 * 3)
+	if not assert_true(reacted, "the walker reacted to the car"):
+		return true
+	var fig: PersonView = null
+	for d in reactions._downs:
+		fig = d.fig
+	if not assert_true(fig != null, "a figure is down"):
+		return true
+	var inside := 0
+	for i in 90:
+		v.set_speed(15.0 * 0.9)
+		await wait_physics_frames(1)
+		if i > 2 and _inside_footprint(v, v.type.spec, Vector2(fig.global_position.x, fig.global_position.z), 0.15):
+			inside += 1
+	v.set_speed(0.0)
+	driving.brake = true
+	assert_eq(inside, 0, "never inside the car while it drives on")
+	# Lambdas capture locals by value: the findings go in a dictionary.
+	var seen := {"stood": false, "clear": true}
+	var up := await wait_until(func() -> bool:
+		if fig.knockdown_state() == &"rising":
+			seen["stood"] = true
+			var p := Vector2(fig.global_position.x, fig.global_position.z)
+			for node in tree.get_nodes_in_group(Vehicle.GROUP):
+				var other := node as Vehicle
+				if other != null and _inside_footprint(other, other.type.spec, p, 0.1):
+					seen["clear"] = false
+			for tv in life.views:
+				if tv.visible and _inside_footprint(tv, tv.variant.type.spec, p, 0.1):
+					seen["clear"] = false
+		return not life.downed.has(a.id), 60 * 12)
+	assert_true(up and bool(seen["stood"]), "up again")
+	assert_true(bool(seen["clear"]), "standing up clear of every vehicle")
+	return true

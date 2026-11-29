@@ -19,6 +19,16 @@ extends RefCounted
 
 ## How far towards the kerb traffic moves for a siren, metres.
 const PULL_OVER := 1.8
+## Walkers with no verge to walk on keep this far inside the kerb line (clear of the half metre a
+## footprint may reach into a carriageway, `Clearway.ROAD_TOLERANCE`), and a stretch's verges are
+## looked at every VERGE_STEP metres (G-702).
+const EDGE_WALK := 0.45
+const VERGE_STEP := 8.0
+## The verge is looked at this far ahead of a walker (time to step down before the wall), per
+## bucket of this length, and the answers are forgotten after this many steps, metres and steps.
+const EDGE_AHEAD := 2.5
+const EDGE_BUCKET := 2.0
+const EDGE_FORGET := 600
 const SIREN_RANGE := 55.0
 const YIELD_SPEED := 2.0
 ## Stop lines further than this are ignored, metres.
@@ -127,6 +137,9 @@ class Agent:
 	## 0 not chosen yet). Picked per stretch so the verge is not another road's carriageway or a
 	## building (`_choose_side`); vehicles ignore it.
 	var side: float = 0.0
+	## Walkers: both verges of the stretch are blocked, so they walk along the road's own edge,
+	## `EDGE_WALK` inside the kerb line (G-702; `_choose_side`).
+	var road_edge: bool = false
 
 
 class Fear:
@@ -147,6 +160,12 @@ var ground_ready: Callable = Callable()
 ## Optional, walkers: `solid(Vector2) -> bool`, inside a building; a walker's side of the road
 ## keeps off such verges.
 var solid: Callable = Callable()
+## Walkers with no free verge walk along the road's edge (G-702). Off only in tools that measure
+## the walkers as they were (they then keep to the verge of habit, through what stands on it).
+static var edge_walk: bool = true
+## `_verge_shut`'s answers and the steps since they were last forgotten.
+var _verge_memo: Dictionary[int, bool] = {}
+var _verge_memo_age: int = 0
 ## Optional: called (with the method's name) by every method that changes agents from outside the
 ## step (hold, let_go, move_agent, place_at, slow, scare). The owner that steps this system on
 ## another thread checks there that no step is running (`CityLife`, G-364): a change made while
@@ -315,15 +334,60 @@ func populate(focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array
 ## Metres to the left of the centre line for an agent on an edge: its own lane.
 ## `along`: metres down the edge the offset is wanted at (default: where the agent is); lanes and
 ## pavements closed by road works (`closures`, G-637) move it out of the closed band.
+## The agent's line on stretch `e` at `s` metres down it, metres to the left of the centre line: a
+## vehicle's lane, a walker's verge, or (G-702) the road's own edge for a walker where the verge
+## here or just ahead is built over or is another road's carriageway: people then step down and
+## walk along the kerb, inside it, where no building stands (`Clearway` keeps footprints out of
+## the carriageway), and step back up where the verge is free again. Never through the walls.
+func _lane_of(a: Agent, e: int, s: float) -> float:
+	var verge := settings.lane(graph, e, a.variation, a.side)
+	if settings.vehicles or not edge_walk or graph.road(e).is_raised():
+		return verge
+	var side := signf(verge)
+	var shut := _verge_shut(e, s, verge) or _verge_shut(e, s + EDGE_AHEAD, verge)
+	if e == a.edge:
+		a.road_edge = shut
+	return maxf(0.5, graph.edge_width[e] / 2.0 - EDGE_WALK) * side if shut else verge
+
+
+## Whether the verge of stretch `e` (`verge` metres left of the centre line) is shut at `s` metres
+## down it: remembered per EDGE_BUCKET metres of each side of each stretch (asked several times a
+## step by every walker there) and forgotten every EDGE_FORGET steps (buildings come and go as
+## chunks load).
+func _verge_shut(e: int, s: float, verge: float) -> bool:
+	var bucket := clampi(floori(s / EDGE_BUCKET), 0, 4095)
+	var key := ((e << 12) | bucket) * 2 + (1 if verge > 0.0 else 0)
+	if _verge_memo.has(key):
+		return _verge_memo[key]
+	# Three places of the bucket: a house's corner may stand between two of its middles.
+	var shut := false
+	for t: float in [0.0, 0.5, 1.0]:
+		if _verge_blocked(graph.point_on(e, clampf((bucket + t) * EDGE_BUCKET, 0.0, graph.edge_length[e]), verge), e):
+			shut = true
+			break
+	_verge_memo[key] = shut
+	return shut
+
+
 func lane_offset(a: Agent, e: int, along: float = NAN) -> float:
-	if closures == null or closures.is_empty():
-		return settings.lane(graph, e, a.variation, a.side) + a.pull_over * PULL_OVER + a.dodge
 	var from := graph.node_pos[graph.edge_from[e]]
 	var s := (a.pos - from).dot(graph.edge_dir[e]) if is_nan(along) else along
+	if closures == null or closures.is_empty():
+		var line := _lane_of(a, e, s)
+		# A walker does not step aside into a wall (G-702): the step is left out where it would
+		# end inside a building.
+		if not settings.vehicles and edge_walk and absf(a.dodge) > 0.05 and solid.is_valid() and solid.call(graph.point_on(e, s, line + a.dodge)) == true:
+			return line
+		return line + a.pull_over * PULL_OVER + a.dodge
 	var at := graph.point_on(e, s)
 	if not settings.vehicles:
-		return closures.walker_lane(graph.road(e).id, at, graph.edge_dir[e], settings.lane(graph, e, a.variation, a.side), a.dodge)
-	var lane := settings.lane(graph, e, a.variation, a.side) + a.pull_over * PULL_OVER + a.dodge
+		# Works on the footpath lead walkers round them from their verge (`walker_lane`); the
+		# road's-edge line (G-702) may itself lie inside the works' fence, so of the two lines the
+		# one further into the road is walked: clear of the works and of the buildings both.
+		var by_works := closures.walker_lane(graph.road(e).id, at, graph.edge_dir[e], settings.lane(graph, e, a.variation, a.side), a.dodge)
+		var by_walls := _lane_of(a, e, s) + a.dodge
+		return by_works if absf(by_works) < absf(by_walls) else by_walls
+	var lane := _lane_of(a, e, s) + a.pull_over * PULL_OVER + a.dodge
 	return closures.vehicle_lane(graph.road(e).id, at, graph.edge_dir[e], lane, kinds[a.kind].half_width)
 
 
@@ -335,16 +399,29 @@ func _choose_side(a: Agent, e: int) -> void:
 		return
 	var habit := a.side if a.side != 0.0 else (1.0 if a.variation < 0.5 else -1.0)
 	var out := settings.lane(graph, e, a.variation, 1.0)
+	# Looked at every VERGE_STEP metres (five places at least): a single house on the verge of a
+	# long stretch fell between five fixed places (G-702).
+	var n := clampi(ceili(graph.edge_length[e] / VERGE_STEP), 5, 24) if edge_walk else 5
+	a.road_edge = false
+	var fewest := n + 1
+	var least := habit
 	for s: float in [habit, -habit]:
-		var free := true
-		for t: float in [0.1, 0.3, 0.5, 0.7, 0.9]:
-			if _verge_blocked(graph.point_on(e, graph.edge_length[e] * t, out * s), e):
-				free = false
-				break
-		if free:
+		var shut := 0
+		for k in n:
+			if _verge_blocked(graph.point_on(e, graph.edge_length[e] * (k + 0.5) / n, out * s), e):
+				shut += 1
+				if not edge_walk:
+					break
+		if shut == 0:
 			a.side = s
 			return
-	a.side = habit
+		if shut < fewest:
+			fewest = shut
+			least = s
+	# Neither verge is free all the way: the side with more of it free (the side of habit as it
+	# was, when measuring without the rule); where it is shut the walker keeps to the road's edge
+	# (`_lane_of`).
+	a.side = least if edge_walk else habit
 
 
 ## A point of a verge that is on the carriageway of another road, or in a building.
@@ -445,7 +522,7 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 		# Never on top of the player, a parked vehicle or whatever else stood there last step
 		# (where the agent will stand: in its lane or on its verge).
 		var k := kinds[a.kind]
-		var at := graph.point_on(e, s, settings.lane(graph, e, a.variation, a.side))
+		var at := graph.point_on(e, s, _lane_of(a, e, s))
 		for o in _obstacles_now:
 			if Vector2(o.x, o.y).distance_to(at) < k.half_length + o.z + 1.0:
 				crowded = true
@@ -799,6 +876,10 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 	if routes != null:
 		routes.before_update(self, focus)
 	_obstacles_now = obstacles
+	_verge_memo_age += 1
+	if _verge_memo_age >= EDGE_FORGET:
+		_verge_memo_age = 0
+		_verge_memo.clear()
 	_apply_active(focus)
 	# Broad phase (G-127): obstacles and agents by BUCKET-metre square, so each agent looks only
 	# at those in the squares its reach touches, not at everyone.
@@ -1140,9 +1221,36 @@ func _turn_back(a: Agent) -> bool:
 func crossing_positions() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for a in agents:
-		if a.active and (a.speed > 0.15 or a.stuck < CROSSING_STANDING):
+		# Someone walking along the road's edge passes through the ends of its zebras without
+		# crossing the road: they do not hold its traffic (G-702).
+		if a.active and not _along_edge(a) and (a.speed > 0.15 or a.stuck < CROSSING_STANDING):
 			out.append(a.pos)
 	return out
+
+
+## Walkers as circles the traffic stops for or passes: `radius` metres on a verge or crossing a
+## road, `edge_radius` for someone walking along the road's edge (pressed to the kerb, shoulder to
+## the wall; a driver squeezes past, G-702).
+func circles(radius: float, edge_radius: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for a in agents:
+		if a.active:
+			out.append(Vector3(a.pos.x, a.pos.y, edge_radius if _along_edge(a) else radius))
+	return out
+
+
+## A walker who is in the edge strip of the road it walks along, going along it (not across):
+## where it is, whatever its line says just ahead.
+func _along_edge(a: Agent) -> bool:
+	if settings.vehicles or not edge_walk:
+		return false
+	var e := a.edge
+	var d := graph.edge_dir[e]
+	var r := a.pos - graph.node_pos[graph.edge_from[e]]
+	var lateral := absf(r.x * d.y - r.y * d.x)
+	var half := graph.edge_width[e] / 2.0
+	var f := Vector2(-sin(a.heading), -cos(a.heading))
+	return lateral > half - EDGE_WALK - 0.6 and lateral < half + 0.3 and absf(f.dot(d)) > 0.7
 
 
 ## Active agents' positions (for crossings and the sound of traffic).

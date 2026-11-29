@@ -25,6 +25,18 @@ const DECK_DEPTH := 1.3
 const PIER_EVERY := 30.0
 ## Ballast is left out this close to a level crossing (the road runs over the rails there).
 const CROSSING_CLEAR := 5.0
+## The real track segment (`RealTrack`, G-688): its length. Pieces stop CROSSING_CLEAR from a
+## level crossing, exactly where the built rails take over.
+const SLAB_LENGTH := 13.0
+## A piece's chord may stray this far from the line before it is split, down to SLAB_MIN, metres.
+const SLAB_STRAY := 0.2
+const SLAB_MIN := 2.6
+## A piece this close along its whole length to a track with a lower id is the same track drawn
+## twice, metres: it is left out.
+const SLAB_SAME := 0.5
+## Pieces of different tracks that overlap (switches, close sidings) are drawn a few millimetres
+## apart in height, never above the wheels, so they do not flicker.
+const SLAB_STAGGER := 0.004
 
 const BALLAST := Color(1, 1, 1)
 const STEEL := Color(0.52, 0.52, 0.55)
@@ -45,9 +57,12 @@ class Built:
 	var faces: PackedVector3Array = PackedVector3Array()
 	var triangles: int = 0
 	var ohe_triangles: int = 0
+	## Where the real track segments go (local to the centre, formation height), when the build
+	## was asked for them; the ground track's ballast and rails are then left out of `track`.
+	var slabs: Array[Transform3D] = []
 
 
-static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe: bool) -> Built:
+static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe: bool, real_track: bool = false) -> Built:
 	var out := Built.new()
 	out.cell = cell
 	out.centre = index.cell_centre(cell)
@@ -60,9 +75,15 @@ static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe
 		var left := _lefts(piece.points)
 		if elevated:
 			_viaduct(mb, piece, left, out.centre, out.faces)
+			_rails(mb, piece, left, out.centre)
+		elif real_track:
+			var near := crossings_around(index, cell)
+			_slabs(out.slabs, index, piece, out.centre, near)
+			if not near.is_empty():
+				_crossing_rails(mb, piece, left, out.centre, near)
 		else:
 			_ballast(mb, piece, left, out.centre, crossings, 3.0 if piece.kind == "main" else 2.6)
-		_rails(mb, piece, left, out.centre)
+			_rails(mb, piece, left, out.centre)
 		if with_ohe and piece.kind != "service":
 			_ohe(wires, piece, left, out.centre, index)
 	out.triangles = mb.triangle_count()
@@ -132,6 +153,147 @@ static func _ballast(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector
 				mb.quad(s0, s1, s2, s3)
 			else:
 				mb.quad(s0, s3, s2, s1)
+
+
+## The level crossings of a chunk and the ones round it (one near an edge clears both sides).
+static func crossings_around(index: RailIndex, cell: Vector2i) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			out.append_array(index.crossings.get(cell + Vector2i(dx, dz), PackedVector2Array()))
+	return out
+
+
+## The part of the segment a..b within CROSSING_CLEAR of `x`, as [from, to] fractions;
+## empty (from >= to) when none of it is.
+static func _covered(a: Vector2, b: Vector2, x: Vector2) -> Vector2:
+	var d := b - a
+	var f := a - x
+	var qa := d.length_squared()
+	var qb := 2.0 * f.dot(d)
+	var disc := qb * qb - 4.0 * qa * (f.length_squared() - CROSSING_CLEAR * CROSSING_CLEAR)
+	if qa < 1e-9 or disc <= 0.0:
+		return Vector2.ZERO
+	var half := sqrt(disc)
+	return Vector2(clampf((-qb - half) / (2.0 * qa), 0.0, 1.0), clampf((-qb + half) / (2.0 * qa), 0.0, 1.0))
+
+
+## The stretches of a..b near any crossing, joined, as [from, to] fractions in order.
+static func covered_spans(a: Vector2, b: Vector2, crossings: PackedVector2Array) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	for x in crossings:
+		var span := _covered(a, b, x)
+		if span.y - span.x > 0.0001:
+			spans.append(span)
+	spans.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)
+	var out: Array[Vector2] = []
+	for span in spans:
+		if not out.is_empty() and span.x <= out[out.size() - 1].y:
+			out[out.size() - 1] = Vector2(out[out.size() - 1].x, maxf(out[out.size() - 1].y, span.y))
+		else:
+			out.append(span)
+	return out
+
+
+## The built rails over level crossings: exactly the stretches the real pieces leave out.
+static func _crossing_rails(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, crossings: PackedVector2Array) -> void:
+	for i in piece.points.size() - 1:
+		var a := piece.points[i]
+		var b := piece.points[i + 1]
+		for span in covered_spans(a, b, crossings):
+			var part := RailIndex.Piece.new()
+			part.points = PackedVector2Array([a.lerp(b, span.x), a.lerp(b, span.y)])
+			var l := PackedVector2Array([left[i].lerp(left[i + 1], span.x).normalized(), left[i].lerp(left[i + 1], span.y).normalized()])
+			_rails(mb, part, l, c)
+
+
+## The point `s` metres along a drawn track.
+static func _along(pts: PackedVector2Array, along: PackedFloat32Array, s: float) -> Vector2:
+	var i := clampi(along.bsearch(s) - 1, 0, pts.size() - 2)
+	return pts[i].lerp(pts[i + 1], clampf((s - along[i]) / maxf(0.001, along[i + 1] - along[i]), 0.0, 1.0))
+
+
+## The real track segments whose middle lies on this piece: the whole track cut into equal
+## lengths of about SLAB_LENGTH, trimmed where a level crossing takes over.
+static func _slabs(out: Array[Transform3D], index: RailIndex, piece: RailIndex.Piece, c: Vector2, crossings: PackedVector2Array) -> void:
+	var length: float = index.lengths.get(piece.track_id, 0.0)
+	if length <= 0.1:
+		return
+	var pts: PackedVector2Array = index.track_points[piece.track_id]
+	var along: PackedFloat32Array = index.track_along[piece.track_id]
+	var count := maxi(1, roundi(length / SLAB_LENGTH))
+	var step := length / count
+	var from := piece.along[0]
+	var to := piece.along[piece.along.size() - 1]
+	var lower := _lower_tracks(index, index.cell_at(_along(pts, along, (from + to) / 2.0)), piece.track_id)
+	for k in range(maxi(0, ceili(from / step - 0.5)), count):
+		var s := (k + 0.5) * step
+		if s >= to:
+			break
+		# What no crossing covers of this length, walked segment by segment.
+		var open_from := k * step
+		var end := (k + 1) * step
+		var i := clampi(along.bsearch(open_from) - 1, 0, pts.size() - 2)
+		while not crossings.is_empty() and i + 1 < pts.size() and along[i] < end:
+			for span in covered_spans(pts[i], pts[i + 1], crossings):
+				var u0 := lerpf(along[i], along[i + 1], span.x)
+				var u1 := lerpf(along[i], along[i + 1], span.y)
+				if u1 <= open_from or u0 >= end:
+					continue
+				if u0 > open_from:
+					_lay(out, pts, along, open_from, u0, piece.track_id, c, lower)
+				open_from = u1
+			i += 1
+		if end > open_from:
+			_lay(out, pts, along, open_from, end, piece.track_id, c, lower)
+
+
+## Segment ends (in pairs) of the ground tracks with lower ids near a chunk.
+static func _lower_tracks(index: RailIndex, cell: Vector2i, id: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for item: Variant in index.pieces.get(cell + Vector2i(dx, dz), []) as Array:
+				var other := item as RailIndex.Piece
+				if other.kind == "elevated" or other.track_id >= id:
+					continue
+				for i in other.points.size() - 1:
+					out.append(other.points[i])
+					out.append(other.points[i + 1])
+	return out
+
+
+static func _drawn_by(p: Vector2, segments: PackedVector2Array) -> bool:
+	for i in range(0, segments.size(), 2):
+		if Geometry2D.get_closest_point_to_segment(p, segments[i], segments[i + 1]).distance_squared_to(p) < SLAB_SAME * SLAB_SAME:
+			return true
+	return false
+
+
+## One piece on the chord from `s0` to `s1` metres along the track, halved while the line strays
+## from the chord.
+static func _lay(out: Array[Transform3D], pts: PackedVector2Array, along: PackedFloat32Array, s0: float, s1: float, id: int, c: Vector2, lower: PackedVector2Array) -> void:
+	if s1 - s0 < 0.05:
+		return
+	var a := _along(pts, along, s0)
+	var b := _along(pts, along, s1)
+	if s1 - s0 > SLAB_MIN:
+		var i := along.bsearch(s0)
+		while i < along.size() and along[i] < s1:
+			if Geometry2D.get_closest_point_to_segment(pts[i], a, b).distance_to(pts[i]) > SLAB_STRAY:
+				_lay(out, pts, along, s0, (s0 + s1) / 2.0, id, c, lower)
+				_lay(out, pts, along, (s0 + s1) / 2.0, s1, id, c, lower)
+				return
+			i += 1
+	var chord := a.distance_to(b)
+	if chord < 0.05:
+		return
+	var mid := (a + b) / 2.0
+	if _drawn_by(mid, lower) and _drawn_by(a, lower) and _drawn_by(b, lower):
+		return
+	var dir := (b - a) / chord
+	var turn := Basis(Vector3.UP, atan2(-dir.x, -dir.y)) * Basis.from_scale(Vector3(1, 1, chord / SLAB_LENGTH))
+	out.append(Transform3D(turn, _v3(mid, -SLAB_STAGGER * posmod(id, 5), c)))
 
 
 static func _rails(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2) -> void:

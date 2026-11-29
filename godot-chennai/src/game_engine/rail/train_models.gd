@@ -8,6 +8,12 @@ extends RefCounted
 ## `draw_note`). Loads and merges on a worker thread.
 
 const DIR := "res://assets/trains"
+## Car types drawn with an owner-approved real shell (G-687, `assets/transport/`, `RealShell`).
+## Only the looks change: doors, seats, length and floor stay the scripted car's, so boarding and
+## driving are as before. The scripted bogies, wheels and underframe stay under the shell.
+const REAL_COACHES: Dictionary[String, String] = {"lhb_coach": "coach_express"}
+## The gap left between a fitted real shell and the car's coupler faces, metres (both ends).
+const COUPLER_GAP := 0.6
 ## The game's four-car rakes per train type (estimated: real Chennai EMUs run 9 or 12 cars and
 ## expresses 18-24 coaches; the platforms and timetable are sized for four, as in the Three.js
 ## game). `@reversed` turns the car round (the rear cab).
@@ -47,6 +53,12 @@ class CarType:
 	var has_cab: bool = false
 	var floor_height: float = 1.2
 	var triangles: PackedInt32Array = PackedInt32Array()
+	## The real model drawn for this car ("" = the scripted one), and the scripted meshes and
+	## door leaves it stands in for (the measuring tool draws both).
+	var real_id: String = ""
+	var scripted_lods: Array[Mesh] = []
+	var scripted_door_left: Mesh = null
+	var scripted_door_right: Mesh = null
 
 
 var types: Dictionary[String, CarType] = {}
@@ -98,7 +110,84 @@ static func _load_type(n: String) -> CarType:
 		t.lods.append(merged)
 		t.lod_end.append(float(ld.get("max_distance_m", 900.0)))
 		t.triangles.append(int(ld.get("triangles", 0)))
+	if REAL_COACHES.has(n):
+		fit_real(t, REAL_COACHES[n])
 	return t
+
+
+## A car as the scripted manifest has it, with no real shell on it (`TransportModels` puts one
+## on for the standing scenery).
+static func load_car(n: String) -> CarType:
+	return _load_type(n)
+
+
+## Draws `t` with the real shell `id` from `dir` (`RealShell`): the shell above the floor, its
+## painted doors on the car's doorways and cut out as the sliding leaves, over the scripted
+## car's bogies, wheels and underframe. False, and `t` left as it was, when the real files are
+## not all there.
+static func fit_real(t: CarType, id: String, dir: String = TransportModels.DIR) -> bool:
+	var base := dir.path_join(id)
+	if not RealShell.SPECS.has(id) or not FileAccess.file_exists(base + ".json") or t.lods.is_empty():
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	if not parsed is Dictionary:
+		return false
+	var m: Dictionary = parsed
+	var spec: Dictionary = RealShell.SPECS[id]
+	var knots: Array = (spec.get("knots", []) as Array).duplicate(true)
+	if not knots.is_empty():
+		knots[0][1] = -(t.length - COUPLER_GAP) / 2.0
+		knots[knots.size() - 1][1] = (t.length - COUPLER_GAP) / 2.0
+	var shell_only := func(top: String) -> bool: return top == "body" or top.begins_with("pantograph")
+	var lods: Array[Mesh] = []
+	var ends := PackedFloat32Array()
+	var tris := PackedInt32Array()
+	var leaves: Dictionary[int, Mesh] = {}
+	var distances: Array = m.get("lod_distances_m", [])
+	var files: Array = m.get("lods", [])
+	for i in files.size():
+		var ld: Dictionary = files[i]
+		var path := dir.path_join(str(ld.get("file", "")))
+		if not ResourceLoader.exists(path):
+			return false
+		var scene := load(path) as PackedScene
+		if scene == null:
+			return false
+		var root := scene.instantiate() as Node3D
+		var shell := RealShell.read_scene(root, shell_only, spec.get("drop", []) as Array)
+		root.free()
+		RealShell.clip(shell, 1, float(spec["cut"]), true)
+		RealShell.fit(shell, knots, float(spec["cut"]), float(spec["floor"]), float(spec["top"]))
+		if i == 0 and spec.has("door") and not t.doors.is_empty():
+			var door: Array = spec["door"]
+			for side: int in [-1, 1]:
+				# The doorways at both ends, each side; the +Z one's paint becomes the leaf.
+				var taken := RealShell.cut_doorway(shell, side, door)
+				RealShell.cut_doorway(shell, side, [-float(door[1]), -float(door[0]), door[2], door[3]])
+				if not taken.is_empty():
+					leaves[side] = RealShell.leaf_mesh(taken, side, Vector3(side * 1.575, 0.0, float(door[0])))
+		# The scripted bogies, wheelsets and underframe (not its painted body).
+		var under := RealShell.read_mesh(t.lods[mini(i, t.lods.size() - 1)], "livery")
+		RealShell.clip(under, 1, float(spec["under"]), false)
+		shell.append_array(under)
+		if spec.has("lining") and i == 0:
+			shell.append(RealShell.lining(spec["lining"] as Array))
+		var mesh := RealShell.commit(shell)
+		lods.append(mesh)
+		ends.append(float(distances[i]) if i < distances.size() else 900.0)
+		tris.append(RealShell.triangles(mesh))
+	if lods.is_empty():
+		return false
+	t.scripted_lods = t.lods
+	t.scripted_door_left = t.door_left
+	t.scripted_door_right = t.door_right
+	t.lods = lods
+	t.lod_end = ends
+	t.triangles = tris
+	t.door_left = leaves.get(-1, t.door_left)
+	t.door_right = leaves.get(1, t.door_right)
+	t.real_id = id
+	return true
 
 
 ## Flattens every mesh under `root` into one mesh per material; door leaves (LOD 0) become the

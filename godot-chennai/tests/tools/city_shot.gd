@@ -42,6 +42,9 @@ func _run() -> void:
 	await process_frame
 	# Places are found on today's roads (always all in memory); the city streams the regional
 	# world unless --world=v1.
+	# --forks-off: the road heights as read, without G-760 (before/after shots of forks).
+	if OS.get_cmdline_user_args().has("--forks-off"):
+		ForkHeights.enabled = false
 	var today := FileWorldSource.new()
 	var err := today.open()
 	var source: WorldSource = today

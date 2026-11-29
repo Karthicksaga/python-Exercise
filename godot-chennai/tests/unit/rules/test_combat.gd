@@ -117,6 +117,48 @@ func test_spawning_a_group_twice_does_not_double_it() -> bool:
 	return true
 
 
+## A hit on a police officer (an ordinary `Combat.Enemy` in a "police:" group, G-418) staggers and
+## knocks them back like any other enemy: the rules hold no special case that drops the reaction
+## for police (`agent/combat-feel`).
+func test_a_punch_on_a_police_officer_staggers_and_knocks_them_back() -> bool:
+	var combat := Combat.new(open())
+	combat.spawn_group(Wanted.POLICE_GROUP + "1", [spot(0, -1.2, false)])
+	var officer := combat.enemies[0]
+	eq(officer.stun, 0.0, "not stunned before any hit")
+	eq(officer.knock_x, 0.0, "no knock-back before any hit")
+	var events: Array[Dictionary] = []
+	# jab, then cross: light hits (0.5 s apart keeps the combo going, as the three-punch test does).
+	combat.punch(player(), events)
+	gt(officer.stun, 0.0, "the jab staggers the officer, not just a health drop")
+	ok(officer.knock_x != 0.0 or officer.knock_z != 0.0, "the jab pushes the officer back")
+	var light_stun := officer.stun
+	var light_knock := RulesMath.hypot(officer.knock_x, officer.knock_z)
+	near(light_stun, float(Melee.COMBAT_FEEL["light"]["stun"]), 3, "light stun matches Melee's numbers")
+	combat.update(0.5, player())
+	combat.punch(player(), events)
+	# Third in the combo is a hook: a heavy hit, stronger stagger and push than the jab's.
+	combat.update(0.5, player())
+	combat.punch(player(), events)
+	eq(count_type(events, "enemyHit"), 3, "three hits land")
+	for ev: Dictionary in events:
+		if str(ev["type"]) == "enemyHit":
+			eq(ev["enemy"], officer, "every hit names the same officer")
+	ok(bool(events[2]["heavy"]), "the hook (the combo's third blow) is reported as a heavy hit")
+	var heavy_stun := officer.stun
+	var heavy_knock := RulesMath.hypot(officer.knock_x, officer.knock_z)
+	gt(heavy_stun, 0.0, "the officer is staggered after the heavy hit")
+	gt(heavy_knock, 0.0, "the officer is pushed back after the heavy hit")
+	gt(heavy_stun, light_stun, "the heavy hit staggers harder than the jab")
+	gt(heavy_knock, light_knock, "the heavy hit pushes harder than the jab")
+	near(heavy_stun, float(Melee.COMBAT_FEEL["heavy"]["stun"]), 3, "heavy stun matches Melee's numbers")
+	# While stunned the officer holds still: a stagger, not a frozen health bar with no reaction.
+	var before := Vector2(officer.x, officer.z)
+	combat.update(1.0 / 60.0, player({"x": -5.0}))
+	lt(before.distance_to(Vector2(officer.x, officer.z)), 0.3, "the officer does not resume fighting mid-stagger")
+	lt(officer.health, officer.max_health, "and the officer took damage too, not just a shove")
+	return true
+
+
 func test_hurt_a_crash_ignores_the_dodge_and_reports_a_knockout() -> bool:
 	var combat := Combat.new(open())
 	eq(combat.dodge(), true)

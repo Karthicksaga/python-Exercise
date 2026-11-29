@@ -126,16 +126,23 @@ func _grain(c: Node2D, ox: float, size: float, count: int, strength: float, s: i
 func _plaster(c: Node2D, ox: float, size: float, s: int) -> void:
 	_rect(c, ox, 0, size, size, _css("#f4f4f2"))
 	_seed(s)
-	for i in 26:
+	# G-870: more and darker stains than before (the owner's "cartoon flat" complaint) — weathered
+	# concrete and faded paint, within the facade atlas so it costs nothing at runtime.
+	for i in 34:
 		var x := _rand() * size
 		var y := _rand() * size
-		var r := 14.0 + _rand() * 40.0
-		_blotch(c, ox + x, y, r, _rgba(90, 80, 70, 0.03 + _rand() * 0.05))
+		var r := 12.0 + _rand() * 50.0
+		_blotch(c, ox + x, y, r, _rgba(88, 78, 66, 0.04 + _rand() * 0.08))
 	for i in 10:
 		var x := _rand() * size
 		var len := size * (0.3 + _rand() * 0.5)
-		_vgrad(c, ox + x, 0, 2.0 + _rand() * 5.0, len, _rgba(60, 55, 50, 0.10), _rgba(60, 55, 50, 0.0))
-	_grain(c, ox, size, 900, 0.05, s + 1)
+		_vgrad(c, ox + x, 0, 2.0 + _rand() * 5.0, len, _rgba(58, 52, 46, 0.14), _rgba(58, 52, 46, 0.0))
+	# Splash-back grime rising from the plinth (monsoon runoff pools at the base of a Chennai wall).
+	for i in 9:
+		var x := _rand() * size
+		var len := size * (0.12 + _rand() * 0.22)
+		_vgrad(c, ox + x, size - len, 3.0 + _rand() * 6.0, len, _rgba(50, 44, 38, 0.0), _rgba(50, 44, 38, 0.16))
+	_grain(c, ox, size, 900, 0.07, s + 1)
 
 
 func _window(c: Node2D, x: float, y: float, w: float, h: float) -> void:

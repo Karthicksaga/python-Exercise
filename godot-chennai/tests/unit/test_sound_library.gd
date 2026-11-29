@@ -43,7 +43,7 @@ func test_every_file_has_a_manifest_row_and_a_licence_row() -> bool:
 func test_forbidden_licences_are_refused() -> bool:
 	for bad: String in ["CC-BY-NC-4.0", "CC-BY-ND-3.0", "Sampling+", "", "unknown"]:
 		assert_false(SoundLibrary.licence_ok(bad), "refuses %s" % bad)
-	for good: String in ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0", "Public domain"]:
+	for good: String in ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0", "Public domain", "Pixabay License"]:
 		assert_true(SoundLibrary.licence_ok(good), "accepts %s" % good)
 	return true
 

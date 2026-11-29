@@ -64,6 +64,30 @@ func test_smoke_follows_a_wrecked_vehicle_until_it_is_gone() -> bool:
 	return true
 
 
+## A puddle splash (G-450) is thrown mostly upward: while still in the air it must keep tumbling,
+## never the landed puddle mark's flat orientation, or it reads as a "static upright rod" instead
+## of a droplet for its whole flight (QA report, Ep02 "Auto Rickshaw Monsoon Night Drive").
+func test_splash_tumbles_in_flight_and_lands_flat() -> bool:
+	var e := _effects()
+	e.splash(Vector3(2, 0.1, 3), 1.0)
+	var saw_airborne_not_flat := false
+	var saw_landed_flat := false
+	for i in ceili(0.9 * 60.0):
+		e.step(STEP)
+		var state := e.last_shard_is_water_and_landed()
+		var is_water: bool = state[0]
+		var landed: bool = state[1]
+		assert_true(is_water, "the newest shard is a water drop")
+		if not landed:
+			saw_airborne_not_flat = true
+		else:
+			saw_landed_flat = true
+	assert_true(saw_airborne_not_flat, "tumbles while still in the air")
+	assert_true(saw_landed_flat, "settles flat once it lands")
+	e.free()
+	return true
+
+
 func test_burst_plan_by_kind_and_band() -> bool:
 	var bump := DrivingWiring.burst_plan(&"bike", &"bike", &"bump", 10.0)
 	assert_eq(int(bump.y), 0, "a bump breaks no glass")

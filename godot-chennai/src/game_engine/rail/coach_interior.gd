@@ -11,6 +11,10 @@ const FLOOR := Color(0.36, 0.34, 0.32)
 const SEAT := Color(0.42, 0.52, 0.6)
 const POLE := Color(0.75, 0.76, 0.78)
 const DESK := Color(0.22, 0.24, 0.26)
+## The cab's panel above the windscreen: this far behind the windscreen frame (towards the seat)
+## and from this high above the seat to the roof, metres (G-703).
+const CAB_BAND_INSET := 0.2
+const CAB_BAND_LOW := 0.82
 
 
 static func coach(length: float, width: float, floor_y: float, material: Material) -> ArrayMesh:
@@ -59,7 +63,12 @@ static func cab(seat: Vector3, width: float, material: Material) -> ArrayMesh:
 	# Windscreen frame: pillars at the sides and the middle, the roof edge.
 	for x: float in [-hw, 0.0, hw]:
 		_box(mb, Vector3(x, (seat.y + ceil_y) / 2.0, front), Vector3(0.07, (ceil_y - seat.y) / 2.0, 0.05), DESK)
-	_quad(mb, Vector3(-hw, ceil_y, front), Vector3(hw, ceil_y, front), Vector3(hw, ceil_y, seat.z + 1.2), Vector3(-hw, ceil_y, seat.z + 1.2), WALL.darkened(0.2))
+	# The band above the windscreen is the shell's own panel, a little inside the car's front wall:
+	# the car model's front there is several coplanar layers (livery, number box, lamp housings on
+	# one plane, 0.56 m2 of overlap on the EMU cab) that z-fight as the train moves (G-703).
+	var band := front + CAB_BAND_INSET
+	_quad(mb, Vector3(-hw, seat.y + CAB_BAND_LOW, band), Vector3(-hw, ceil_y, band), Vector3(hw, ceil_y, band), Vector3(hw, seat.y + CAB_BAND_LOW, band), DESK)
+	_quad(mb, Vector3(-hw, ceil_y, band), Vector3(hw, ceil_y, band), Vector3(hw, ceil_y, seat.z + 1.2), Vector3(-hw, ceil_y, seat.z + 1.2), WALL.darkened(0.2))
 	_quad(mb, Vector3(-hw, floor_y, seat.z + 1.2), Vector3(hw, floor_y, seat.z + 1.2), Vector3(hw, floor_y, front), Vector3(-hw, floor_y, front), FLOOR)
 	for side: float in [-1.0, 1.0]:
 		var x := hw * side

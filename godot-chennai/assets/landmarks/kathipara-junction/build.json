@@ -2,13 +2,13 @@
  "id": "kathipara-junction",
  "kit": "hero_flyover",
  "script": "tools/blender/landmarks/hero_flyover.py",
- "blender": "5.2.4 LTS",
- "spec_sha256": "fc1530e20ce3dd1cef046e1e0f7ec6c99aa5673fff92f6676d38b84db233968a",
- "glb_sha256": "defaa2f5db9cda7ece57a951e37115c299f10e7a3e251c25d6518ae0833ab5af",
+ "blender": "5.3.0",
+ "spec_sha256": "fc3d22af8cf4ad4737232fcb7bdbeb9cff53fb6ebffb70a187c3877656b76933",
+ "glb_sha256": "813a4a0f187292395153fe748c6a8a726da7c7498f165837828846ec086d0c5f",
  "triangles": {
-  "lod0": 4180,
-  "lod1": 1465,
-  "lod2": 336
+  "lod0": 4192,
+  "lod1": 1477,
+  "lod2": 340
  },
  "collision_boxes": 75,
  "atlas": {

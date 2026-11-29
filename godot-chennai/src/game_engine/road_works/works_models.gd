@@ -62,6 +62,11 @@ class Built:
 	## RDF1 models placed (site frame): kind (`PROP_KINDS`) -> Array of Transform3D. Empty when
 	## every piece is a scripted shape.
 	var props: Dictionary[StringName, Array] = {}
+	## Heads of the site's work flood lights (site frame, G-644): the layer hands them to the street
+	## lights, which glow them at night and give the nearest ones a real light.
+	var floods: PackedVector3Array = PackedVector3Array()
+	## Site-frame height of the ground under each flood head (the street lights lay its pool there).
+	var flood_grounds: PackedFloat32Array = PackedFloat32Array()
 
 	func prop_count() -> int:
 		var n := 0
@@ -147,6 +152,10 @@ func _lane_site() -> void:
 	_hut(P(_at(8.3), outer - 0.85), room)
 	if room >= 2.9:
 		_bricks(P(_at(8.3), inner + 0.62))
+	# The work light on its pole just past the hut, by the kerb (G-644); its arm reaches out over
+	# the closed lane so the head hangs in front of the hut's door side, aimed back at the works.
+	var hut_front := outer - 0.85 - clampf(room - 1.25, 1.4, 1.7) / 2.0
+	_flood_light(P(_at(9.95), outer - 0.3), P(_at(8.8), maxf(inner + 0.3, hut_front - 1.6)), 0.0)
 	# Slot C (10.6 to 12.6 m) and the trench from 13.5 m to 3.8 m before the far end.
 	var t0 := 13.5
 	var t1 := maxf(t0 + 5.0, site.length - 3.8)
@@ -204,6 +213,9 @@ func _pavement_site() -> void:
 	_trench(trench_x, mid_u - 0.25, t1 - t0, 0.8, y)
 	_heap(P(-h + site.length - 4.0, mid_u, y), SAND if _unit(3) < 0.5 else SOIL, 0.7, 0.55)
 	_hut(P(h - 1.5, back - 0.85, y), back - kerb, true)
+	# The work light between the hut and the end rail, at the back (G-644); its arm reaches over the
+	# footpath in front of the hut's door side (the small hut is 1.6 m across).
+	_flood_light(P(h - 0.3, back - 0.15, y), P(h - 1.4, maxf(site.band.x + 0.25, back - 0.85 - 0.8 - 0.75)), y)
 	var lamps := maxi(2, floori(site.length / 4.0))
 	var lamp_y := RAIL_HEIGHT + 0.1 if _has(&"rail") else 1.95
 	for i in lamps:
@@ -422,11 +434,15 @@ func _pipes(at: Vector3) -> void:
 	_solid(at + Vector3(0, 0.42, 0), Vector3(1.0, 0.84, 2.8))
 
 
+## Height of the site hut's walls, metres.
+const HUT_HEIGHT := 2.1
+
+
 ## The site hut: sheet walls, a sloping roof, a door facing the road's middle.
 func _hut(at: Vector3, room: float, small: bool = false) -> void:
 	var w := 1.6 if small else clampf(room - 1.25, 1.4, 1.7)
 	var l := 2.0 if small else 2.6
-	var hgt := 2.1
+	var hgt := HUT_HEIGHT
 	var hx := w / 2.0
 	var hz := l / 2.0
 	CityModels.box(out.body, at + Vector3(-hx, 0, -hz), at + Vector3(hx, hgt, hz), 0x356e8c)
@@ -440,6 +456,38 @@ func _hut(at: Vector3, room: float, small: bool = false) -> void:
 	CityModels.box(out.body, Vector3(x0, at.y + 0.02, at.z - 0.4), Vector3(x1, at.y + 1.85, at.z + 0.35), 0x2a2522)
 	CityModels.box(out.body, Vector3(x0, at.y + 1.1, at.z + 0.55), Vector3(x1, at.y + 1.6, at.z + 0.95), 0xcfd6d8)
 	_solid(at + Vector3(0, hgt / 2.0, 0), Vector3(w, hgt, l))
+
+
+## Height of a work flood light's head above its foot, metres (G-644). 4.2 -> 3.4 (fix round): from
+## 4.2 m the light fell almost straight down past the hut's face and left it dark.
+const FLOOD_HEIGHT := 3.4
+
+
+## A work flood light (G-644): a steel pole at `at` (site frame, its foot), a slanting arm from its
+## top to the halogen head hung over `over` (site frame; its y is ignored), the head's pale lens on
+## its underside and its kerb side, aimed back at the works and away from the traffic; solid pole.
+## The head goes into `Built.floods` and `ground` (site frame y of the ground under the head) into
+## `Built.flood_grounds` (the layer lights it at night).
+func _flood_light(at: Vector3, over: Vector3, ground: float) -> void:
+	CityModels.box(out.body, at + Vector3(-0.045, 0, -0.045), at + Vector3(0.045, FLOOD_HEIGHT + 0.1, 0.045), STEEL)
+	CityModels.box(out.body, at + Vector3(-0.16, 0, -0.16), at + Vector3(0.16, 0.12, 0.16), CONCRETE)
+	# Towards the road's middle is lower u: site +X when the site is on the left, -X on the right.
+	var toward := Vector3(site.side, 0, 0)
+	var top := at + Vector3(0, FLOOD_HEIGHT, 0)
+	var head := Vector3(over.x, top.y, over.z)
+	var arm := head - top
+	if arm.length() > 0.05:
+		_cylinder(out.body, (top + head) * 0.5, arm, 0.035, arm.length() / 2.0 + 0.04, 6, STEEL)
+	CityModels.box(out.body, head + Vector3(-0.1, -0.2, -0.24), head + Vector3(0.1, 0.06, 0.24), 0x2c2d30)
+	# The lens: across the underside and up the side facing the works (away from the road's middle).
+	CityModels.box(out.body, head + Vector3(-0.085, -0.212, -0.2), head + Vector3(0.085, -0.198, 0.2), 0xfff1c9)
+	var lens := head - toward * 0.105
+	CityModels.box(out.body, lens + Vector3(-0.012, -0.17, -0.2), lens + Vector3(0.012, 0.03, 0.2), 0xfff1c9)
+	_solid(at + Vector3(0, FLOOD_HEIGHT / 2.0, 0), Vector3(0.14, FLOOD_HEIGHT, 0.14))
+	out.floods.append(head + Vector3(0, -0.1, 0))
+	out.flood_grounds.append(ground)
+	# Its steady glow at night, in the lamps surface (no draw call of its own).
+	_glow_card(head + Vector3(0, -0.2, 0), 2.0, 0.42)
 
 
 ## A small road roller: front steel drum, yellow body, rear tyres, a canopy over the seat. `yaw`
@@ -610,8 +658,13 @@ func _sign(at: Vector3, key: StringName, face: float, mode: StringName, y: float
 ## surface; UV.x carries its blink phase.
 func _lamp(at: Vector3, index: int) -> void:
 	CityModels.box(out.body, at + Vector3(-0.06, -0.06, -0.06), at + Vector3(0.06, 0.06, 0.06), 0xffb43a)
-	var phase := 0.5 if index % 2 == 1 else 0.0
-	var s := 0.32
+	_glow_card(at, 0.5 if index % 2 == 1 else 0.0, 0.32)
+	out.lamp_count += 1
+
+
+## A glow card in the lamps surface: two crossed upright quads of half size `s` at `at`; `phase` in
+## UV.x (0 or 0.5: a blinking amber lamp's phase; 2: a steady flood light, G-644).
+func _glow_card(at: Vector3, phase: float, s: float) -> void:
 	for k in 2:
 		var d := Vector3(s, 0, 0) if k == 0 else Vector3(0, 0, s)
 		var up := Vector3(0, s, 0)
@@ -621,7 +674,6 @@ func _lamp(at: Vector3, index: int) -> void:
 		var c := out.lamps.vertex(at + d + up, n, Vector2(phase, 2.0))
 		var e := out.lamps.vertex(at - d + up, n, Vector2(phase, 3.0))
 		out.lamps.quad(a, b, c, e)
-	out.lamp_count += 1
 
 
 ## The sign lettering: SIGNS stacked, Tamil over English (`NameBoardText`, G-573), on each sign's

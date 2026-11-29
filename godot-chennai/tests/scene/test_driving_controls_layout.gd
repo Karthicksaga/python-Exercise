@@ -65,6 +65,14 @@ func test_driving_set_fits_every_size() -> bool:
 		check((rects[&"Handbrake"] as Rect2).end.x <= brake_r.position.x, "%s: the handbrake left of BRAKE" % size)
 		check(c.find_child("GetIn", true, false) == null, "no GET IN here (it is the ACTION button)")
 		check(c.gear_pill.gear == "D", "the pill starts in D")
+		# G-608: the gear toast stays out of the top row (the minimap's while driving) and off
+		# every driving piece.
+		c.show_toast("Stopping to shift to R")
+		await wait_frames(2)
+		var toast := c.toast_label.get_global_rect()
+		check(screen.encloses(toast) and toast.position.y > half.y, "%s: the toast is low on the screen %s" % [size, toast])
+		for n: StringName in rects:
+			check(not toast.intersects(rects[n] as Rect2), "%s: the toast clear of %s" % [size, n])
 		c.get_parent().queue_free()
 		await wait_frames(1)
 	return true

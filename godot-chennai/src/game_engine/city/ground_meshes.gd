@@ -56,6 +56,16 @@ var decals := 0
 
 var mesh := MeshBuilder.new()
 var origin := Vector2.ZERO
+## The street layout, for the edges of raised carriageways where they meet others (G-741); null
+## draws every raised road flat across.
+var layout: CityLayout = null
+## Heights across raised roads per span, shared with the chunk's `DeckMeshes` (G-741).
+var deck_cross: Dictionary = {}
+## The lamps whose light is baked into this ground (G-760; null: none). Ribbon pieces near the
+## chunk's own lamps, or near the chunk's edge (its neighbours' lamps), are cut every
+## `LampBake.STEP` metres so the light pool has vertices to live on.
+var lamps: LampBake.Lamps = null
+var lamp_square := Rect2()
 ## Stripes painted (for tests).
 var stripes := 0
 var _layer_index := 0
@@ -97,8 +107,10 @@ func _uv(world: Vector2, scale: float) -> Vector2:
 
 
 ## A flat ribbon along a polyline with a disc at every vertex to close joints (`ribbon`). With
-## `heights` (one per point, G-151) the ribbon follows a deck or ramp.
-func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float, layer: int, heights: PackedFloat32Array = PackedFloat32Array()) -> void:
+## `heights` (one per point, G-151) the ribbon follows a deck or ramp; with `cross` (one entry of
+## `DeckMeshes.cross_of` per point) it is split into strips where the road meets another, like the
+## deck colliders (G-741).
+func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float, layer: int, heights: PackedFloat32Array = PackedFloat32Array(), cross: Array = []) -> void:
 	_layer(layer)
 	var half := width / 2.0
 	var raised := heights.size() == points.size()
@@ -111,7 +123,29 @@ func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float,
 		var ya := y + (heights[i] if raised else 0.0)
 		var yb := y + (heights[i + 1] if raised else 0.0)
 		var o := Vector2(-(b.y - a.y), b.x - a.x) / length * half
-		mesh.quad(_v(a + o, ya, uv_scale), _v(b + o, yb, uv_scale), _v(b - o, yb, uv_scale), _v(a - o, ya, uv_scale))
+		if not cross.is_empty():
+			# Where it meets another carriageway, strips across that follow it (G-741).
+			var c0: PackedFloat32Array = (cross[i] as Array)[0]
+			var c1: PackedFloat32Array = (cross[i + 1] as Array)[0]
+			var k := maxi(c0.size(), c1.size()) - 1
+			if k > 1:
+				c0 = DeckMeshes.widen(c0, k)
+				c1 = DeckMeshes.widen(c1, k)
+				var l := -o / half
+				for j in k:
+					var s0 := 1.0 - 2.0 * j / k
+					var s1 := 1.0 - 2.0 * (j + 1) / k
+					mesh.quad(_v(a + l * half * s1, y + c0[j + 1], uv_scale), _v(b + l * half * s1, y + c1[j + 1], uv_scale), _v(b + l * half * s0, y + c1[j], uv_scale), _v(a + l * half * s0, y + c0[j], uv_scale))
+				continue
+		var pieces := _lamp_pieces(a + origin, b + origin, length, half)
+		for j in pieces:
+			var t0 := float(j) / pieces
+			var t1 := float(j + 1) / pieces
+			var p0 := a.lerp(b, t0)
+			var p1 := a.lerp(b, t1)
+			var y0 := lerpf(ya, yb, t0)
+			var y1 := lerpf(ya, yb, t1)
+			mesh.quad(_v(p0 + o, y0, uv_scale), _v(p1 + o, y1, uv_scale), _v(p1 - o, y1, uv_scale), _v(p0 - o, y0, uv_scale))
 	var sides := 10 if width > 8.0 else 8
 	for k in range(1, points.size() - 1):
 		var d0 := (points[k] - points[k - 1]).normalized()
@@ -139,6 +173,17 @@ func strip(a: Vector2, b: Vector2, width: float, y: float, layer: int, uv_scale:
 	var la := a - origin
 	var lb := b - origin
 	mesh.quad(_v(la + o, y, uv_scale), _v(lb + o, y, uv_scale), _v(lb - o, y, uv_scale), _v(la - o, y, uv_scale))
+
+
+## Pieces a ribbon segment (world a-b) is cut into: 1, or one every `LampBake.STEP` metres where a
+## lamp's light falls on it (its own lamps, or the chunk's edge band where a neighbour's may).
+func _lamp_pieces(a: Vector2, b: Vector2, length: float, half: float) -> int:
+	if lamps == null or length <= LampBake.STEP:
+		return 1
+	var reach := LampBake.REACH + half
+	var inner := lamp_square.grow(-reach)
+	var lit := lamps.near_segment(a, b, reach) or not (inner.has_point(a) and inner.has_point(b))
+	return ceili(length / LampBake.STEP) if lit else 1
 
 
 func _v(p: Vector2, y: float, uv_scale: float) -> int:
@@ -360,7 +405,10 @@ func _raised(span: CityLayout.RoadSpan) -> void:
 			run = PackedVector2Array()
 		if run.size() >= 2:
 			ribbon(run, road.width + 5.0, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING)
-	ribbon(prof.points, road.width, Y_ROAD, 9.0, CityAtlas.GROUND_ASPHALT, prof.heights)
+	var cross: Array = []
+	if layout != null:
+		cross = DeckMeshes.cross_of(deck_cross, layout, span, prof, DeckMeshes.normals(prof.points), road.width / 2.0)
+	ribbon(prof.points, road.width, Y_ROAD, 9.0, CityAtlas.GROUND_ASPHALT, prof.heights, cross)
 	add_stripes(span)
 
 

@@ -69,7 +69,62 @@ static func for_chunk(ctx: Context, trees: Array[WorldTree]) -> Array[TreeSpot]:
 		extras.resize(MAX_EXTRAS)
 	out.append_array(extras)
 	_cap_species(out, ctx.max_species, ctx.max_under)
+	_pick_models(ctx, out)
 	return out
+
+
+## Which plants wear an approved model (G-670): every bougainvillea if WALL_MODEL is on; and,
+## capped per chunk, because they cost far more than the kit's own: twin coconut palms on the coast,
+## beaches and parks, the stroke-leaf peepal, banana plants in place of some crotons and hibiscus
+## shrubs in place of other crotons. A big model needs open ground round its trunk. By hash, so the
+## same plants every time.
+const REAL_CAPS: Dictionary[StringName, int] = {
+	&"coconut_palms_twin": 3, &"peepal_tree": 2, &"banana_tree": 2, &"hibiscus_clump": 6,
+}
+const S_REAL := 450
+## Off: in the game the card bougainvillea read thinner, darker and more speckled than the kit's
+## own bush (checked in screenshots, 28 Nov 2026), so the kit's bush stays until the owner compares.
+const WALL_MODEL := false
+
+
+static func _pick_models(ctx: Context, spots: Array[TreeSpot]) -> void:
+	var used: Dictionary[StringName, int] = {}
+	for s in spots:
+		var id := &""
+		var room := 0.0
+		var share := 1.0
+		match s.species:
+			TreeSpecies.BOUGAINVILLEA:
+				if WALL_MODEL:
+					s.real = &"bougainvillea_wall"
+				continue
+			TreeSpecies.COCONUT:
+				var kind := area_kind(ctx, s.position)
+				if kind == &"beach" or kind == &"park" or profile_at(ctx, s.position) == TreeStyle.COASTAL:
+					id = &"coconut_palms_twin"
+					room = 3.0
+			TreeSpecies.PEEPAL:
+				id = &"peepal_tree"
+				room = 2.5
+			TreeSpecies.CROTON:
+				if CityHash.tree_unit(s.position, S_REAL + 1) < 0.35:
+					id = &"banana_tree"
+					room = 2.6
+				else:
+					id = &"hibiscus_clump"
+					room = 0.9
+					share = 0.6
+		if id == &"" or int(used.get(id, 0)) >= REAL_CAPS[id]:
+			continue
+		if CityHash.tree_unit(s.position, S_REAL) >= share or not has_room(ctx, s.position, room):
+			continue
+		s.real = id
+		used[id] = int(used.get(id, 0)) + 1
+
+
+## Open ground within `room` metres of `p`: no carriageway, building, water or track.
+static func has_room(ctx: Context, p: Vector2, room: float) -> bool:
+	return can_stand(ctx, p, room) and not StreetFurniture.in_building(ctx.buildings, ctx.boxes, p, room)
 
 
 ## Whether a plant can stand at `p`: clear of buildings, carriageways, water and rails.
@@ -83,6 +138,9 @@ static func can_stand(ctx: Context, p: Vector2, margin: float = ROAD_MARGIN) -> 
 		var road: Road = ctx.layout.roads[int(hit["road_index"])]
 		if float(hit["distance"]) < road.width / 2.0 + margin:
 			return false
+	# The nearest centre line may be a lane's or a footway's inside a wide road (G-700).
+	if ctx.layout.on_carriageway(p, margin):
+		return false
 	if ctx.rail != null and ctx.rail.track_distance(p) < RAIL_MARGIN:
 		return false
 	return true
@@ -113,6 +171,8 @@ static func _from_tree(ctx: Context, t: WorldTree) -> TreeSpot:
 		d_road = float(hit["distance"])
 		if d_road < road.width / 2.0 + ROAD_MARGIN:
 			return null
+	if ctx.layout.on_carriageway(p, ROAD_MARGIN):
+		return null
 	if not ctx.water.is_empty() and WaterMeshes.inside_any(p, ctx.water, -1):
 		return null
 	if StreetFurniture.in_building(ctx.buildings, ctx.boxes, p, 0.4):
@@ -122,6 +182,7 @@ static func _from_tree(ctx: Context, t: WorldTree) -> TreeSpot:
 	var s := TreeSpot.new()
 	s.position = p
 	s.from_data = true
+	s.origin = t.origin
 	var profile := profile_at(ctx, p)
 	if ctx.rural and profile != TreeStyle.COASTAL:
 		profile = TreeStyle.RURAL
@@ -184,6 +245,7 @@ static func _companions(ctx: Context, trees: Array[TreeSpot]) -> Array[TreeSpot]
 		var s := TreeSpot.new()
 		s.position = at
 		s.from_data = false
+		s.origin = &"companion"
 		var w := TreeStyle.understory_for(profile, kind)
 		s.species = RoadStyle.pick_species(w, CityHash.tree_unit(at, S_COMPANION + 3))
 		_finish(s, 1.0, null, INF, {}, ctx.rural)
@@ -219,6 +281,7 @@ static func _walls(ctx: Context, _trees: Array[TreeSpot]) -> Array[TreeSpot]:
 		var s := TreeSpot.new()
 		s.position = at
 		s.from_data = false
+		s.origin = &"wall"
 		s.species = TreeSpecies.BOUGAINVILLEA
 		_finish(s, 1.0, null, INF, {}, false)
 		out.append(s)
@@ -241,6 +304,7 @@ static func _scrub(ctx: Context, _trees: Array[TreeSpot]) -> Array[TreeSpot]:
 					var s := TreeSpot.new()
 					s.position = at
 					s.from_data = false
+					s.origin = &"scrub"
 					s.species = TreeSpecies.SCRUB if CityHash.tree_unit(at, 433) < 0.6 else TreeSpecies.GRASS_TUFT
 					_finish(s, 1.0, null, INF, {}, true)
 					out.append(s)

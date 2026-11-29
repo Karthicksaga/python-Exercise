@@ -258,6 +258,8 @@ func prepare(start: Vector2) -> String:
 			await get_tree().process_frame
 	pool.warm(cast.walkers, 2)
 	heads = SignalHeads.new()
+	# A signal pole never stands in a carriageway (a crossing road, a junction) or on the railway (G-701).
+	heads.blocked = _pole_blocked
 	add_child(heads)
 	heads.use(area.signals)
 	_thread = Thread.new()
@@ -373,6 +375,20 @@ func _changing_agents(what: StringName) -> void:
 ## Worker-thread side of the gate: only the snapshot taken between steps is read.
 func _ground_ready(p: Vector2) -> bool:
 	return _ready_cells.has(_source.cell_at(p))
+
+
+## Whether a pole at `p` (world metres) would stand in a carriageway or on the railway. Never
+## waits: where the road layout of that tile is not built yet it answers no.
+func _pole_blocked(p: Vector2) -> bool:
+	if world == null or world.layouts == null:
+		return false
+	var regional := _source as RegionalWorldSource
+	if regional != null and not world.layouts.has_tile(regional.tile_of(regional.cell_at(p))):
+		return false
+	if world.layouts.layout_for(_source.cell_at(p)).on_carriageway(p, 0.2):
+		return true
+	var kit := world.streamer.kit if world.streamer != null else null
+	return kit != null and kit.clearway != null and kit.clearway.on_rail(p)
 
 
 ## Worker-thread side of `AiPopulation.solid`: inside a building of a shown chunk (the snapshot
@@ -659,7 +675,8 @@ func _sync(dt: float, focus: Vector2) -> void:
 			continue
 		var variation := population.walkers.agents[i].variation
 		fig.global_transform = Transform3D(Basis(Vector3.UP, st.z), at)
-		if st.w > 2.6:
+		# Into the run before the walk clip has to scurry (PersonView.run_from: at most 1.5x).
+		if st.w > fig.run_from():
 			fig.play(&"run", st.w, variation * 3.0)
 		elif st.w > 0.15:
 			fig.play(&"walk", st.w, variation * 3.0)

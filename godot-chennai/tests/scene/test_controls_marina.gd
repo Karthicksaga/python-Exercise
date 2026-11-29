@@ -333,7 +333,11 @@ func test_escape_and_the_pad_reach_back_as_a_desktop_needs() -> bool:
 	assert_eq(Main.cancel_kind(&"play", key, true), &"back", "Esc in play pauses (one level up)")
 	assert_eq(Main.cancel_kind(&"paused", key, true), &"resume", "a second Esc on a desktop resumes")
 	assert_eq(Main.cancel_kind(&"paused", key, false), &"back", "on a phone build Back goes up to the title")
-	assert_eq(Main.cancel_kind(&"paused", pad, true), &"back", "pad B in the menu is Back")
+	# G-722 (owner's controller request, 28 Nov 2026): pad B in the pause menu closes it (resumes); it was
+	# `back`, which left the game for the title from one B press. The settings page still closes first.
+	assert_eq(Main.cancel_kind(&"paused", pad, true), &"resume", "pad B in the menu closes the menu")
+	assert_eq(Main.cancel_kind(&"paused", pad, false), &"resume", "on any build")
+	assert_eq(Main.cancel_kind(&"failed", pad, true), &"ignore", "pad B never quits")
 	assert_eq(Main.cancel_kind(&"title", key, true), &"back", "the title keeps its own Back")
 	# The desktop keys exist: M, J, C (and the pad's View for CAMERA).
 	ControlActions.register()
@@ -531,4 +535,218 @@ func test_homes_for_sale_and_jams_markers() -> bool:
 	assert_eq(MapLayerMarkers.homes_for_sale(layer).size(), all - 1, "an owned one is off the market")
 	assert_eq(StringName(str(MapLayerMarkers.homes_for_sale(layer)[0]["kind"])), MarkerKind.HOME, "home markers")
 	layer.free()
+	return true
+
+
+# --- the checker's defects (controls fix round) ---------------------------------------------------
+
+func test_the_helmet_view_hides_the_rider_and_leans_into_the_turn() -> bool:
+	var target := Node3D.new()
+	root.add_child(target)
+	var figure := Node3D.new()
+	root.add_child(figure)
+	var cam := FollowCamera.new()
+	root.add_child(cam)
+	cam.target = target
+	cam.rider_figure = figure
+	cam.two_wheeler = true
+	cam.driver_seat = Vector3(0.0, 0.5, 0.2)
+	cam.set_view(&"helmet")
+	var heading := 0.0
+	# Turning left (the heading grows).
+	for i in 40:
+		heading += 0.02
+		cam.chase(Vector3(-sin(heading), 0.0, -cos(heading)) * 6.0, heading, 6.0, 20.0, 1.0 / 60.0)
+		cam.update(1.0 / 60.0)
+	assert_false(figure.visible, "the rider's figure is not drawn round the helmet eye")
+	var left := Vector3(-cos(heading), 0.0, sin(heading))
+	assert_true(cam.camera.global_basis.y.dot(left) > 0.01, "the view leans into the left turn (%.3f)" % cam.camera.global_basis.y.dot(left))
+	cam.cycle_view()
+	assert_true(figure.visible, "the next view shows the rider again")
+	cam.set_view(&"helmet")
+	cam.chase(Vector3.ZERO, heading, 0.0, 20.0, 1.0 / 60.0)
+	cam.update(1.0 / 60.0)
+	assert_false(figure.visible, "hidden again in the helmet view")
+	cam.update(1.0 / 60.0)
+	assert_true(figure.visible, "and back as soon as nothing is driven (thrown, got out)")
+	cam.chase(Vector3.ZERO, heading, 0.0, 20.0, 1.0 / 60.0)
+	cam.update(1.0 / 60.0)
+	cam.follow(target)
+	assert_true(figure.visible, "and when the camera follows something else")
+	cam.queue_free()
+	target.queue_free()
+	figure.queue_free()
+	await wait_frames(1)
+	return true
+
+
+func test_heading_up_turns_the_arrow_and_north_and_drags_follow_the_finger() -> bool:
+	var vp := _viewport(UI_SIZES[0])
+	var map := FullMap.new()
+	map.settings = MapSettings.new(MAP_SAVE)
+	vp.add_child(map)
+	# Facing west.
+	var none: Array[Dictionary] = []
+	map.open(Vector2.ZERO, PI / 2.0, MapRoads.new(), MapRoads.new(), none)
+	await wait_frames(3)
+	assert_true(map.player_arrow().dot(Vector2.LEFT) > 0.99, "north-up: the arrow points west")
+	assert_true(map.north_direction().dot(Vector2.UP) > 0.99, "north is up")
+	map.north_button.pressed.emit()
+	assert_true(map.player_arrow().dot(Vector2.UP) > 0.99, "heading-up: the arrow points up (%s)" % map.player_arrow())
+	assert_true(map.north_direction().dot(Vector2.RIGHT) > 0.99, "and north is to the right (%s)" % map.north_direction())
+	for touch: bool in [true, false]:
+		# The ground under the finger must travel with it.
+		var ground := map.projection.world_at(Vector2.ZERO)
+		if touch:
+			var drag := InputEventScreenDrag.new()
+			drag.relative = Vector2(100, 0)
+			map._on_input(drag)
+		else:
+			var down := InputEventMouseButton.new()
+			down.button_index = MOUSE_BUTTON_LEFT
+			down.pressed = true
+			map._on_input(down)
+			var motion := InputEventMouseMotion.new()
+			motion.relative = Vector2(100, 0)
+			map._on_input(motion)
+		var moved := map.projection.offset_of(ground)
+		assert_true(moved.distance_to(Vector2(100, 0)) < 0.5, "%s: a drag right moves the map right (%s)" % ["touch" if touch else "mouse", moved])
+	vp.queue_free()
+	await wait_frames(1)
+	for p: String in [MAP_SAVE, MAP_SAVE + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	return true
+
+
+func test_sensitivity_works_on_the_wheel_and_the_arrows() -> bool:
+	var raws: Array[float] = []
+	var reached: Array[float] = []
+	for sensitivity: float in ControlSettings.STEER_SENSITIVITIES:
+		var pad := SteerZone.new()
+		pad.size = Vector2(400, 400)
+		pad.scheme = ControlSettings.SCHEME_STEERING_WHEEL
+		pad.state.sensitivity = sensitivity
+		var hub := Vector2(200, 200)
+		pad._begin(0, hub + Vector2(0, -60))
+		pad._drag(hub + Vector2.from_angle(-PI / 2.0 + deg_to_rad(55.0)) * 60.0)
+		raws.append(pad.state.raw)
+		pad._drag(hub + Vector2.from_angle(-PI / 2.0 + deg_to_rad(150.0)) * 60.0)
+		assert_near(pad.state.raw, 1.0, 0.001, "%s: a big turn still reaches full lock" % sensitivity)
+		pad._end()
+		pad.state.value = 0.0
+		pad.scheme = ControlSettings.SCHEME_ARROWS
+		pad.arrows = 1.0
+		for i in 3:
+			pad._physics_process(1.0 / 60.0)
+		reached.append(pad.state.value)
+		pad.free()
+	assert_true(raws[0] < raws[1] - 0.05 and raws[1] < raws[2] - 0.05, "wheel: more lock for the same turn at higher sensitivity %s" % [raws])
+	assert_near(raws[1], 0.5, 0.02, "medium: half of 110 degrees is half lock")
+	assert_true(reached[0] < reached[1] and reached[1] < reached[2], "arrows: faster to the lock at higher sensitivity %s" % [reached])
+	return true
+
+
+func test_the_reverse_hint_only_where_holding_brake_reverses() -> bool:
+	var s := _settings()
+	var c := _driving(UI_SIZES[0], s)
+	await wait_frames(2)
+	assert_true(c.brake_hint.visible, "the hint by default")
+	s.set_reverse_mode(ControlSettings.REVERSE_PILL)
+	await wait_frames(1)
+	assert_false(c.brake_hint.visible, "no 'hold to reverse' with D/R only")
+	c.set_reversing(true)
+	c.set_reversing(false)
+	assert_false(c.brake_hint.visible, "nor after reversing")
+	s.set_reverse_mode(ControlSettings.REVERSE_HOLD)
+	await wait_frames(1)
+	assert_true(c.brake_hint.visible, "back with hold BRAKE only")
+	c.get_parent().queue_free()
+	await wait_frames(1)
+	_clean()
+	return true
+
+
+func test_camera_stays_clear_of_the_buttons_at_every_button_size() -> bool:
+	var sizes: Array[Vector2i] = [Vector2i(915, 412), Vector2i(915, 457), Vector2i(1098, 412), Vector2i(915, 686)]
+	for size in sizes:
+		for scale_i: int in [ControlSettings.SIZE_SMALL, ControlSettings.SIZE_MEDIUM, ControlSettings.SIZE_LARGE]:
+			for left: bool in [false, true]:
+				var s := _settings()
+				s.button_size = scale_i
+				s.left_handed = left
+				var c := _driving(size, s)
+				await wait_frames(3)
+				var what := "%s size %d left=%s" % [size, scale_i, left]
+				var cam := c.camera_button.get_global_rect()
+				check(Rect2(Vector2.ZERO, Vector2(size)).encloses(cam), "%s: CAMERA on screen %s" % [what, cam])
+				for b: Control in [c.gas, c.brake, c.horn, c.handbrake, c.gear_pill, c.exit_button]:
+					check(not cam.grow(3.9).intersects(b.get_global_rect().grow(3.9)), "%s: CAMERA 8 clear of %s (%s, %s)" % [what, b.name, cam, b.get_global_rect()])
+				c.get_parent().queue_free()
+				await wait_frames(1)
+	_clean()
+	return true
+
+
+func test_every_driving_press_ticks_unless_vibration_is_off() -> bool:
+	var s := _settings()
+	var c := _driving(UI_SIZES[0], s)
+	await wait_frames(2)
+	var ticks := [0]
+	c.pressed_tick.connect(func() -> void: ticks[0] += 1)
+	var all: Array[HoldButton] = [c.gas, c.brake, c.handbrake, c.horn, c.exit_button, c.camera_button, c.steer_left, c.steer_right]
+	for b in all:
+		var before: int = ticks[0]
+		b.press(true)
+		b.press(false)
+		check(ticks[0] == before + 1, "%s ticks once a press" % b.name)
+	var n: int = ticks[0]
+	c.gear_pill.gear_requested.emit("R")
+	assert_eq(ticks[0], n + 1, "the D/R pill ticks")
+	s.set_haptics(false)
+	for b in all:
+		b.press(true)
+		b.press(false)
+	assert_eq(ticks[0], n + 1, "no tick with vibration off")
+	c.get_parent().queue_free()
+	await wait_frames(1)
+	_clean()
+	return true
+
+
+func test_hud_toasts_never_cover_the_minimap_or_the_buttons_while_driving() -> bool:
+	for size in UI_SIZES:
+		for scale_i: int in [ControlSettings.SIZE_SMALL, ControlSettings.SIZE_MEDIUM, ControlSettings.SIZE_LARGE]:
+			for left: bool in [false, true]:
+				ControlSettings.reset_shared()
+				var s := ControlSettings.shared()
+				s.path = SAVE
+				s.button_size = scale_i
+				s.left_handed = left
+				var vp := _viewport(size)
+				var hud := MissionHud.new()
+				vp.add_child(hud)
+				await wait_frames(2)
+				# A toast already up when the player gets in moves out of the way too.
+				hud.toast("Graphics lowered to Medium", "The game was running at 22 frames a second.", 6.0)
+				hud.set_driving(true)
+				hud.minimap.set_turn(&"right", "120 m", "Second Avenue")
+				await wait_frames(6)
+				var what := "%s size %d left=%s" % [size, scale_i, left]
+				var toast := hud.toast_panel.get_global_rect()
+				var map_r := hud.minimap.get_global_rect().merge(hud.minimap.turn_strip.get_global_rect())
+				check(Rect2(Vector2.ZERO, Vector2(size)).encloses(toast), "%s: the toast on screen %s" % [what, toast])
+				check(not toast.intersects(map_r), "%s: clear of the minimap and strip (%s, %s)" % [what, toast, map_r])
+				var area := Vector2(size) - Vector2.ONE * MissionHud.GUTTER * 2.0
+				var drive := ControlsLayout.driving(area, s)
+				var at := Vector2.ONE * MissionHud.GUTTER
+				for key: Variant in ControlsLayout.buttons_of(drive):
+					var r: Rect2 = drive[key]
+					check(not toast.intersects(Rect2(r.position + at, r.size)), "%s: clear of %s (%s)" % [what, key, toast])
+				var cam := ControlsLayout.camera(area, s)
+				check(not toast.intersects(Rect2(cam.position + at, cam.size)), "%s: clear of CAMERA (%s)" % [what, toast])
+				vp.queue_free()
+				await wait_frames(1)
+	ControlSettings.reset_shared()
+	_clean()
 	return true

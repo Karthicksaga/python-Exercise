@@ -26,6 +26,9 @@ signal ready_to_stream
 @export var road_extras: int = 2
 ## Blender 100-building replacement pack (`BuildingPack`); off leaves legacy procedural boxes only.
 @export var pack100_buildings: bool = true
+## Keep carriageways and the railway's corridor clear of buildings, plants and street objects
+## (`Clearway`, G-700); off only to measure before and after.
+@export var clear_ways: bool = true
 ## Recentre the floating origin on `focus_node` when it wanders far (G-7).
 @export var manage_origin: bool = false
 ## The Three.js game's spawn: the nearest road to this point (`content.ts`).
@@ -55,6 +58,9 @@ var _fixed: Node3D
 
 
 func _ready() -> void:
+	# `-- --no-clear-ways` runs the game as it was before G-700, for before and after pictures.
+	if OS.get_cmdline_user_args().has("--no-clear-ways"):
+		clear_ways = false
 	streamer = ChunkStreamer.new()
 	streamer.name = "Chunks"
 	add_child(streamer)
@@ -114,6 +120,14 @@ func setup(world: WorldSource) -> String:
 	if show_landmarks:
 		landmarks = await BackgroundTask.start(func() -> Array[LandmarkSpec]: return LandmarkSpec.load_all()).finish(get_tree())
 	kit.landmarks = landmarks
+	if clear_ways:
+		# The railway's corridor is needed before the first chunk is built (G-700); the railway
+		# itself loads later (`Railway.prepare`).
+		var grid_origin := world.get_grid_origin()
+		var grid_size := world.get_chunk_size()
+		kit.clearway = await BackgroundTask.start(func() -> Clearway: return Clearway.load_default(grid_origin, grid_size)).finish(get_tree())
+		if kit.clearway.error != "":
+			push_warning(kit.clearway.error)
 	var fixed: Dictionary = await BackgroundTask.start(_build_fixed).finish(get_tree())
 	var fixed_nodes: Array = fixed["nodes"]
 	for node: Node3D in fixed_nodes:
@@ -157,6 +171,17 @@ func _find_spawn() -> Dictionary:
 ## tile's layout, so prefer a worker thread.
 func nearest_road_point(point: Vector2) -> Dictionary:
 	return layouts.layout_for(source.cell_at(point)).nearest_road_point(point)
+
+
+## True when `point` sits inside the nearest drivable road's carriageway, `margin` metres past its
+## edge (G-741: a passenger stepping off a bus must land off the road, never on it).
+func on_carriageway(point: Vector2, margin: float = 0.0) -> bool:
+	var layout := layouts.layout_for(source.cell_at(point))
+	var hit := layout.nearest_road_point(point)
+	if hit.is_empty():
+		return false
+	var road := layout.roads[int(hit["road_index"])]
+	return float(hit["distance"]) < road.width / 2.0 + margin
 
 
 ## Landmarks, sea and edge walls as nodes outside the tree (worker thread). Landmark models come
@@ -235,6 +260,9 @@ func _sea(sea: WorldSea) -> Node3D:
 		cs.shape = shape
 		body.add_child(cs)
 		holder.add_child(body)
+	var arms := Breakwaters.make(coast, c)
+	if arms != null:
+		holder.add_child(arms)
 	return holder
 
 

@@ -427,7 +427,9 @@ func _dispatch(system: AgentSystem, focus: Vector2) -> void:
 	var best: AgentSystem.Agent = null
 	for id in _buses:
 		var a := system.agents[id]
-		if keeps(a):
+		# Never a held bus (being taken over, G-615): it stays where it is until it is let go. A bus
+		# taken more than 60 m from a waiting player was sent to the stop, back on a route.
+		if keeps(a) or system.is_held(a):
 			continue
 		if not a.active or a.pos.distance_to(focus) > 60.0:
 			best = a

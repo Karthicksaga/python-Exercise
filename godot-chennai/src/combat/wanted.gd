@@ -27,9 +27,9 @@ const CRIMES := {
 	"pedestrianAssaulted": {"points": 0.3, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 2.0},
 	# A death: a star at once, a second soon after makes two (2.5 + 2.5 = 5).
 	"pedestrianKilled": {"points": 2.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": 2, "every": 0.0},
-	# Taking a parked vehicle (owner, 27 Nov): a star only when someone sees it (police in sight, a
-	# bystander close by); unseen it adds a little heat, so a spree still catches up.
-	"vehicleTheft": {"points": 0.4, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": 1, "every": 0.0},
+	# Taking a parked or empty vehicle (owner, 28 Nov, G-720; was a star when seen, 27 Nov): never a
+	# star and no heat while not wanted; once wanted it still adds heat. See THEFT.
+	"vehicleTheft": {"points": 0.0, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": -1, "every": 0.0},
 	"policeCarRammed": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 3.0},
 	"policeCarShot": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 2.0},
 	"officerAssaulted": {"points": 4.0, "points_wanted": -1.0, "min_stars": 2, "witnessed_stars": -1, "every": 1.0},
@@ -40,6 +40,19 @@ const CRIMES := {
 	# (one is a star, a bus and a car in a row make two).
 	"busHijack": {"points": 4.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
 }
+## Stealing a vehicle (owner, 28 Nov 2026, G-720: "when I steal any car or auto, police arrive
+## immediately"). One table to tune. While not wanted, a theft is counted (its CRIMES row, so the
+## star it gives) only when `police` is true and a police unit sees the player at that moment
+## (at once), or when `witness` is true and a bystander saw it (`passengers`: the bus's passengers
+## count): they shout, and after WITNESS_REPORT_AFTER seconds the star arrives unless the player is
+## more than WITNESS_ESCAPE metres from the scene by then. Already wanted: counted at once as before.
+const THEFT := {
+	"vehicleTheft": {"police": false, "witness": false, "passengers": false},
+	"carjacking": {"police": true, "witness": true, "passengers": false},
+	"busHijack": {"police": true, "witness": true, "passengers": true},
+}
+const WITNESS_REPORT_AFTER := 20.0
+const WITNESS_ESCAPE := 150.0
 ## Seconds unseen before the level drops one star (index = stars).
 const LOSE_AFTER: Array[float] = [0.0, 30.0, 40.0, 55.0, 70.0, 85.0]
 const SIGHT_CAR := 70.0
@@ -111,6 +124,19 @@ static func officers_to_deploy(crew: int, level: int, living_on_foot: int) -> in
 ## witnessed minimum, and only when a police unit can see the player at that moment.
 static func witnessed(crime: String, police_sees_player: bool) -> bool:
 	return int(CRIMES[crime]["witnessed_stars"]) >= 0 and police_sees_player
+
+
+## What a theft does now (THEFT, G-720): &"now" (count it at once, seen by the police when
+## `police_sees`), &"later" (a witness report after WITNESS_REPORT_AFTER) or &"none".
+static func theft_outcome(crime: String, stars_now: int, police_sees: bool, bystanders: bool, passengers: int) -> StringName:
+	var rule: Dictionary = THEFT.get(crime, {"police": true, "witness": true, "passengers": false})
+	if stars_now > 0:
+		return &"now"
+	if police_sees and bool(rule["police"]):
+		return &"now"
+	if bool(rule["witness"]) and (bystanders or (bool(rule["passengers"]) and passengers > 0)):
+		return &"later"
+	return &"none"
 
 
 ## Count a crime. Returns the "raised" event, or {} when the level did not rise.

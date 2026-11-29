@@ -1,8 +1,8 @@
 class_name GameClock
 extends RefCounted
-## Time of day in the game (`clock.ts`). One real minute is one game hour by default, so a full
-## day takes 24 minutes. Pure logic: the renderer reads `hour` for light and sky, the AI for traffic.
-## Advanced by the fixed step (`GameLoop`), so it follows game time, never the wall clock.
+## Time of day in the game (`clock.ts`). Four real minutes equal one game hour by default, so a
+## full 24-hour day takes 96 real minutes. Pure logic: the renderer reads `hour` for light and sky,
+## the AI for traffic. Advanced by the fixed step (`GameLoop`), so it follows game time, never the wall clock.
 
 ## Named times the player can jump to from the pause menu.
 const TIMES_OF_DAY: Array[Dictionary] = [
@@ -12,9 +12,11 @@ const TIMES_OF_DAY: Array[Dictionary] = [
 	{"label": "Night", "key": "time.night", "hour": 21.5},
 ]
 const GOLDEN_HOUR := 17.75
+## Default speed: 1 game hour per 240 real seconds (96 minutes per full 24h day).
+const DEFAULT_RATE := 1.0 / 240.0
 
 ## Game hours per real second; 0 stops the clock.
-var hours_per_second: float = 1.0 / 60.0
+var hours_per_second: float = DEFAULT_RATE
 var _time: float = GOLDEN_HOUR
 
 ## 0 (midnight) to just under 24.
@@ -25,7 +27,7 @@ var hour: float:
 		_time = _wrap(value)
 
 
-func _init(start_hour: float = GOLDEN_HOUR, rate: float = 1.0 / 60.0) -> void:
+func _init(start_hour: float = GOLDEN_HOUR, rate: float = DEFAULT_RATE) -> void:
 	_time = _wrap(start_hour)
 	hours_per_second = rate
 

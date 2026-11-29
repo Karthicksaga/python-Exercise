@@ -468,7 +468,10 @@ func test_far_away_and_out_of_sight_the_star_fades_but_not_before_its_time() -> 
 	return true
 
 
-func test_taking_someone_elses_car_is_a_star_and_at_two_stars_the_board_is_closed() -> bool:
+## G-720 (owner, 28 Nov 2026): this was "a star when a bystander saw it"; the owner did not want stars
+## for stealing a parked car at all, so the expectation is now no star after a minute and no police car,
+## with the bystander still forced. The board rule is checked at one and two stars set directly.
+func test_taking_someone_elses_parked_car_is_no_star_and_at_two_stars_the_board_is_closed() -> bool:
 	g.put(300.0, -330.0)
 	await wait_until(func() -> bool: return g.layer.parked.has("car-1"), 240)
 	var car: Vehicle = g.layer.parked.get("car-1")
@@ -482,8 +485,11 @@ func test_taking_someone_elses_car_is_a_star_and_at_two_stars_the_board_is_close
 	_cw().police.bystanders_see = func(_at: Vector2) -> bool: return true
 	g.driving.enter(car)
 	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"driving", 60 * 8), "in someone else's car")
-	assert_true(await wait_until(func() -> bool: return _cw().police.wanted.stars == 1, 30), "one star (a bystander saw it)")
-	assert_eq(_cw().police.last_crime, "vehicleTheft", "for the theft")
+	await wait_physics_frames(30)
+	assert_eq(_cw().police.last_crime, "vehicleTheft", "the theft was counted by the rules")
+	var raised := await wait_until(func() -> bool: return _cw().police.wanted.stars > 0 or not _cw().police.cars().is_empty(), 60 * 60)
+	assert_false(raised, "no star and no police car a minute later (%d stars)" % _cw().police.wanted.stars)
+	_cw().police.set_stars(1)
 	g.layer.open_board()
 	assert_true(g.layer.held, "at one star the board opens")
 	g.layer.close_dialog()

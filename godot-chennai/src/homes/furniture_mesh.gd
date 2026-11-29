@@ -11,6 +11,9 @@ const CEILING_DROP := 0.2
 var solid: MeshBuilder = MeshBuilder.new()
 var glow: MeshBuilder = MeshBuilder.new()
 var triangles: int = 0
+## Props drawn by a model of their own (G-682, `RealHomeProps.HOME_PROPS`): only their glow part
+## (a lamp's flame) is merged here.
+var skip_solid: Dictionary[String, bool] = {}
 var _cache: Dictionary[String, Dictionary] = {}
 
 
@@ -39,7 +42,8 @@ func build(items: Array[PlacedProp], props: PropCatalog) -> void:
 			_cache[def.id] = PropMesh.build(def)
 		var parts: Dictionary = _cache[def.id]
 		var xf := transform_of(def, it)
-		solid.append(parts["solid"] as MeshBuilder, xf)
+		if not skip_solid.has(def.id):
+			solid.append(parts["solid"] as MeshBuilder, xf)
 		glow.append(parts["glow"] as MeshBuilder, xf)
 	triangles = solid.triangle_count() + glow.triangle_count()
 

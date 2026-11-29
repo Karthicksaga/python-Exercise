@@ -49,7 +49,18 @@ func _physics_process(dt: float) -> void:
 		return
 	sound.set_engine(kind_of(v), v.forward_speed(), maxf(0.0, v.throttle), dt)
 	var side := v.global_basis.x.dot(v.linear_velocity)
-	sound.set_skid(absf(side) / FULL_SLIDE if absf(v.forward_speed()) > 3.0 else 0.0)
+	var speed := v.planar_velocity().length()
+	var grounded := false
+	for i in v.type.spec.wheels.size():
+		if v.wheel_in_contact(i):
+			grounded = true
+			break
+	var skid_level := 0.0
+	if grounded and speed > 2.5:
+		skid_level = maxf(v.drifting(), clampf(absf(side) / FULL_SLIDE, 0.0, 1.0))
+		if v.handbrake and speed > 3.0 and not v.type.leans:
+			skid_level = maxf(skid_level, clampf(speed / 12.0, 0.45, 0.85))
+	sound.set_skid(skid_level, v.type.leans)
 	sound.set_place(INF, 0.5, not v.type.open_seat)
 
 

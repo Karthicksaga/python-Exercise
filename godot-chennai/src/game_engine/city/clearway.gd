@@ -1,0 +1,775 @@
+class_name Clearway
+extends RefCounted
+## What must stay clear in the built city (G-700): the carriageways and the railway's corridor.
+##
+## A building, tree, lamp or prop that stands in a carriageway or on a running line is a fault of
+## the data (a road width guessed too wide, a footprint drawn across a road, a station mapped as
+## one roof over its tracks), and the data comes from several sources that are rebuilt. So the
+## rule lives here, in the chunk build, after every source has been merged: it holds whichever
+## world is on disk.
+##
+## Buildings: a footprint that reaches further than the tolerance into a clear strip is cut back
+## to the strip's edge (`Geometry2D.clip_polygons`); pieces too small or too thin to be a building
+## are left out. Nothing is cut under a deck or a viaduct that clears the roof, in a tunnel, or
+## for a part that starts above the headroom. Point objects (trees, poles, props): `blocked`.
+##
+## Pure data, built once on a worker thread, read-only after: every chunk build shares it.
+
+## A footprint may reach this far inside a carriageway's edge before it is cut (guessed widths
+## and hand-drawn footprints disagree by a few decimetres everywhere), metres.
+const ROAD_TOLERANCE := 0.5
+## Where the cut is made: this far behind the carriageway's edge, metres.
+const ROAD_SETBACK := 0.25
+## A footway: a footprint may reach this near its edge from inside, and is cut this far outside it.
+const FOOTWAY_TOLERANCE := 0.4
+const FOOTWAY_SETBACK := 0.1
+## A footprint closer than this to a running track's centre line is cut (a 3.66 m wide coach and
+## its sway), and the cut is made at RAIL_CLEAR (the ballast shoulder and the mast line), metres.
+const RAIL_HARD := 2.4
+const RAIL_CLEAR := 3.3
+## The viaduct's deck: half its width, and how far below the rail top its underside is, metres.
+const DECK_HALF := 2.6
+const DECK_CLEAR := 3.2
+const DECK_UNDER := 1.6
+## A road's deck: its underside this far below the surface, metres.
+const ROAD_DECK_UNDER := 1.2
+## A surface lower than this above the ground is treated as on the ground, metres.
+const RAISED := 2.5
+## A building part that starts this high clears what runs under it, metres.
+const HEADROOM := 4.5
+## Pieces smaller than this, or thinner than this on average, are not kept, m² and metres.
+const MIN_PIECE := 12.0
+const MIN_THICK := 1.2
+## Point objects: kept this far outside a carriageway's edge and a track's centre, metres.
+const OBJECT_RAIL := 3.0
+## Poles and trees keep this far outside a carriageway's edge, metres; plants this far from a track.
+const OBJECT_ROAD := 0.2
+const PLANT_RAIL := 3.4
+## A footprint may share this much of a platform's deck before it is cut, m².
+const PAD_TOLERANCE := 0.5
+## A wall this close to a road's very end stands at the end, not beside the road, metres.
+const END_SLACK := 0.05
+## Roads this far round a chunk's square are gathered for its buildings, metres.
+const CHUNK_REACH := 80.0
+
+const ROAD := 0
+const RAIL := 1
+const VIADUCT := 2
+const SIDING := 3
+## Spots of the standing transport scenery (the stabled train's cars among them, G-686).
+const STANDS_PATH := "res://src/game_engine/transport_scenery/transport_spots.json"
+## Length cleared under one standing rail car, metres (an LHB coach is 24 m over buffers).
+const STAND_LENGTH := 26.0
+const FOOTWAY := 4
+
+
+## A stretch to keep clear: a centre line segment, how near a footprint may come (`hard`) and
+## where it is cut (`clear`), and the surface's height above the ground (0 on the ground).
+class Strip:
+	extends RefCounted
+	var a: Vector2
+	var b: Vector2
+	var hard: float = 0.0
+	var clear: float = 0.0
+	var lift: float = 0.0
+	var kind: int = ROAD
+	## Round the join at `b` (the next segment of the same line starts there, or another way
+	## meets it), and at `a` (a way's first point where another way meets it).
+	var joint: bool = false
+	var joint_a: bool = false
+	var box: Rect2
+	## Road or track id and name, for the audit's lists.
+	var id: int = 0
+	var name: String = ""
+
+
+## What `clear_buildings` did.
+class Report:
+	extends RefCounted
+	var checked: int = 0
+	var trimmed: int = 0
+	var dropped: int = 0
+	var pieces: int = 0
+	var road_cuts: int = 0
+	var rail_cuts: int = 0
+	var area_before: float = 0.0
+	var area_after: float = 0.0
+
+
+var chunk_size: float = 250.0
+var grid_origin: Vector2 = Vector2.ZERO
+## Chunk cell -> the railway's strips whose box touches it.
+var _rail: Dictionary[Vector2i, Array] = {}
+## Chunk cell -> platform decks on the ground (world outlines).
+var _pads: Dictionary[Vector2i, Array] = {}
+## Chunk cell -> platform decks up on a viaduct (the station view draws them there).
+var _high_pads: Dictionary[Vector2i, Array] = {}
+var rail_strips: int = 0
+var error: String = ""
+
+
+## The clear ways of a world: its railway from the rail file (none when there is no file).
+static func load_default(origin: Vector2, size: float) -> Clearway:
+	if not FileAccess.file_exists(RailNetwork.PATH):
+		return create(null, origin, size)
+	var net := RailNetwork.load_file()
+	if net.error != "":
+		var failed := create(null, origin, size)
+		failed.error = net.error
+		return failed
+	return create(net, origin, size)
+
+
+static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearway:
+	var c := Clearway.new()
+	c.grid_origin = origin
+	c.chunk_size = size
+	if network == null:
+		return c
+	for t in network.tracks:
+		var running := t.kind == "main"
+		c._add_line(t.points, PackedFloat32Array(), RAIL if running else SIDING, t.id, t.kind)
+	for line in network.lines:
+		if not line.elevated():
+			# A line's own path (the trains follow it; it lies on a drawn track).
+			c._add_line(line.path.points, PackedFloat32Array(), RAIL, 0, line.id)
+			continue
+		var run := PackedVector2Array()
+		var hs := PackedFloat32Array()
+		for i in line.path.points.size():
+			if line.heights[i] >= RailLine.UNDERGROUND:
+				run.append(line.path.points[i])
+				hs.append(line.heights[i])
+				continue
+			c._add_line(run, hs, VIADUCT, 0, line.id)
+			run = PackedVector2Array()
+			hs = PackedFloat32Array()
+		c._add_line(run, hs, VIADUCT, 0, line.id)
+	for p in StationLayout.platforms(network):
+		var half := RailRules.PLATFORM_LENGTH / 2.0
+		var pad := PackedVector2Array()
+		var steps := 8
+		for k in steps + 1:
+			pad.append(p.world(lerpf(-half, half, float(k) / steps), p.near))
+		for k in steps + 1:
+			pad.append(p.world(lerpf(half, -half, float(k) / steps), p.far))
+		var box := Rect2(pad[0], Vector2.ZERO)
+		for q in pad:
+			box = box.expand(q)
+		var c0 := c.cell_at(box.position)
+		var c1 := c.cell_at(box.end)
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var cell := Vector2i(cx, cz)
+				var into := c._high_pads if p.elevated() else c._pads
+				if not into.has(cell):
+					into[cell] = []
+				into[cell].append(pad)
+	c.add_stands(read_stands(STANDS_PATH))
+	return c
+
+
+## Where rail cars stand on a siding (the stabled scenery train, G-686): [centre, yaw degrees] pairs
+## from the transport scenery's spots, rail models only. A siding is left alone (sheds stand over
+## sidings on purpose), but where a train stands on one it is a running line (G-708).
+static func read_stands(path: String) -> Array[Array]:
+	var out: Array[Array] = []
+	if not FileAccess.file_exists(path):
+		return out
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		return out
+	var fixed: Variant = (data as Dictionary).get("fixed", [])
+	if not fixed is Array:
+		return out
+	for e: Variant in fixed as Array:
+		if not e is Dictionary:
+			continue
+		var d := e as Dictionary
+		var model := str(d.get("model", ""))
+		if not (model.begins_with("loco_") or model.begins_with("coach_") or model.begins_with("emu_")):
+			continue
+		out.append([Vector2(float(d.get("x", 0.0)), float(d.get("z", 0.0))), float(d.get("yaw_deg", 0.0))])
+	return out
+
+
+## Adds a running-line strip of STAND_LENGTH under each standing rail car ([centre, yaw degrees];
+## models face -Z, yaw about +Y).
+func add_stands(stands: Array[Array]) -> void:
+	for st in stands:
+		var at: Vector2 = st[0]
+		var yaw := deg_to_rad(float(st[1]))
+		var ahead := Vector2(-sin(yaw), -cos(yaw)) * (STAND_LENGTH / 2.0)
+		_add_line(PackedVector2Array([at - ahead, at + ahead]), PackedFloat32Array(), RAIL, 0, "stand")
+
+
+func cell_at(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - grid_origin.x) / chunk_size), floori((p.y - grid_origin.y) / chunk_size))
+
+
+func _add_line(points: PackedVector2Array, heights: PackedFloat32Array, kind: int, id: int, name: String) -> void:
+	for i in points.size() - 1:
+		var s := Strip.new()
+		s.a = points[i]
+		s.b = points[i + 1]
+		if s.a.distance_squared_to(s.b) < 1e-6:
+			continue
+		s.kind = kind
+		s.id = id
+		s.name = name
+		s.joint = i + 2 < points.size()
+		if kind == VIADUCT:
+			s.lift = minf(heights[i], heights[i + 1])
+			# Where the viaduct comes down to the ground it is a ground track.
+			var low := s.lift < RAISED
+			s.hard = RAIL_HARD if low else DECK_HALF
+			s.clear = RAIL_CLEAR if low else DECK_CLEAR
+			if low:
+				s.lift = 0.0
+		else:
+			s.hard = RAIL_HARD
+			s.clear = RAIL_CLEAR
+		s.box = Rect2(s.a.min(s.b), (s.a.max(s.b) - s.a.min(s.b))).grow(s.clear)
+		var c0 := cell_at(s.box.position)
+		var c1 := cell_at(s.box.end)
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var cell := Vector2i(cx, cz)
+				if not _rail.has(cell):
+					_rail[cell] = []
+				_rail[cell].append(s)
+		rail_strips += 1
+
+
+## Every chunk cell with railway in it.
+func rail_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.assign(_rail.keys())
+	return out
+
+
+## The railway's strips whose box touches `rect` (sidings too: `kind`).
+func rail_in(rect: Rect2) -> Array[Strip]:
+	var out: Array[Strip] = []
+	var seen: Dictionary[int, bool] = {}
+	var c0 := cell_at(rect.position)
+	var c1 := cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for item: Variant in _rail.get(Vector2i(cx, cz), []) as Array:
+				var s := item as Strip
+				var key := s.get_instance_id()
+				if not seen.has(key) and s.box.intersects(rect):
+					seen[key] = true
+					out.append(s)
+	return out
+
+
+## Platform decks on the ground that touch `rect`.
+func pads_in(rect: Rect2) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var c0 := cell_at(rect.position)
+	var c1 := cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for item: Variant in _pads.get(Vector2i(cx, cz), []) as Array:
+				var pad := item as PackedVector2Array
+				if not out.has(pad):
+					out.append(pad)
+	return out
+
+
+## Every platform deck the station view draws that touches `rect`, on the ground or on a viaduct
+## (G-703: a mapped platform that shares its ground is not drawn a second time).
+func drawn_platforms_in(rect: Rect2) -> Array[PackedVector2Array]:
+	var out := pads_in(rect)
+	var c0 := cell_at(rect.position)
+	var c1 := cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for item: Variant in _high_pads.get(Vector2i(cx, cz), []) as Array:
+				var pad := item as PackedVector2Array
+				if not out.has(pad):
+					out.append(pad)
+	return out
+
+
+## The carriageways of a layout that touch `rect` as strips: every drivable road that is not in
+## a tunnel, a deck with its height.
+static func road_strips(layout: CityLayout, rect: Rect2) -> Array[Strip]:
+	var out: Array[Strip] = []
+	for code in layout.segments_in(rect.grow(20.0)):
+		var road := layout.roads[code >> 16]
+		if road.tunnel:
+			continue
+		var i := code & 0xffff
+		var s := Strip.new()
+		s.a = road.points[i]
+		s.b = road.points[i + 1]
+		if s.a.distance_squared_to(s.b) < 1e-6:
+			continue
+		var half := road.width / 2.0
+		if road.kind == &"footway":
+			# A mapped footway is a way through (a station's passage, a market aisle, a path between
+			# plots): people walk its line, so a footprint on it is opened to the footway's own
+			# width (G-702). Nothing drives there: a narrower band than a carriageway's.
+			s.kind = FOOTWAY
+			s.hard = maxf(0.3, half - FOOTWAY_TOLERANCE)
+			s.clear = half + FOOTWAY_SETBACK
+		else:
+			s.kind = ROAD
+			s.hard = maxf(0.9, half - ROAD_TOLERANCE)
+			s.clear = half + ROAD_SETBACK
+		s.box = Rect2(s.a.min(s.b), (s.a.max(s.b) - s.a.min(s.b))).grow(s.clear)
+		if not s.box.intersects(rect):
+			continue
+		if road.is_raised():
+			var h := minf(road.height_at(i, 0.0), road.height_at(i, 1.0))
+			s.lift = h if h >= RAISED else 0.0
+		# Round where the way carries on: its own next piece, or (at its ends) another way that
+		# meets it there, so the corner of a junction is clear as far as the carriageway is wide.
+		s.joint = i + 2 < road.points.size() or _meets_another(layout, road, s.b)
+		s.joint_a = i == 0 and _meets_another(layout, road, s.a)
+		s.id = road.id
+		s.name = road.name if road.name != "" else String(road.kind)
+		out.append(s)
+	return out
+
+
+## Whether another way of the layout (not a footway unless `road` is one) has a point at `p`.
+static func _meets_another(layout: CityLayout, road: Road, p: Vector2) -> bool:
+	for code in layout.segments_in(Rect2(p, Vector2.ZERO).grow(0.5)):
+		var other := layout.roads[code >> 16]
+		if other == road or other.tunnel or (other.kind == &"footway" and road.kind != &"footway"):
+			continue
+		var i := code & 0xffff
+		if other.points[i].distance_squared_to(p) < 0.09 or other.points[i + 1].distance_squared_to(p) < 0.09:
+			return true
+	return false
+
+
+## The strips of one kind (`ROAD`, `FOOTWAY`, `RAIL`, …).
+static func of_kind(strips: Array[Strip], kind: int) -> Array[Strip]:
+	var out: Array[Strip] = []
+	for s in strips:
+		if s.kind == kind:
+			out.append(s)
+	return out
+
+
+## Distance from a segment to a polygon's outline or inside (0 when they touch or the segment
+## starts inside it).
+static func segment_polygon_distance(a: Vector2, b: Vector2, poly: PackedVector2Array) -> float:
+	if Geometry2D.is_point_in_polygon(a, poly) or Geometry2D.is_point_in_polygon(b, poly):
+		return 0.0
+	var best := INF
+	var j := poly.size() - 1
+	for i in poly.size():
+		var c := Geometry2D.get_closest_points_between_segments(a, b, poly[j], poly[i])
+		best = minf(best, c[0].distance_squared_to(c[1]))
+		j = i
+	return sqrt(best)
+
+
+## Area two outlines share, m².
+static func overlap_area(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var sum := 0.0
+	for piece in Geometry2D.intersect_polygons(a, b):
+		sum += absf(signed_area(piece))
+	return sum
+
+
+static func box_of(poly: PackedVector2Array) -> Rect2:
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		box = box.expand(p)
+	return box
+
+
+## Whether a strip's surface is something this building must make room for: on the ground unless
+## the building starts above the headroom; a deck or viaduct only when the roof reaches its underside.
+static func concerns(s: Strip, b: Building) -> bool:
+	if s.kind == SIDING:
+		return false
+	if s.lift <= 0.0:
+		return b.min_height < HEADROOM
+	var under := s.lift - (DECK_UNDER if s.kind == VIADUCT else ROAD_DECK_UNDER)
+	return b.height > under - 0.3 and b.min_height < s.lift + HEADROOM
+
+
+## Distance from a strip's centre line to the part of a footprint that lies beside it: the ends
+## are square (a road that ends at a wall is not blocked by it), a join is round. 0 when the
+## centre line runs into the footprint.
+static func strip_distance(s: Strip, outline: PackedVector2Array, holes: Array[PackedVector2Array] = []) -> float:
+	var ab := s.b - s.a
+	var length := ab.length()
+	var dir := ab / length
+	# Just inside each end (an end that only touches a wall is not inside it); a courtyard is open.
+	var inset := minf(0.5, length / 2.0)
+	if _in_solid(s.a + dir * inset, outline, holes) or _in_solid(s.b - dir * inset, outline, holes):
+		return 0.0
+	var best := _ring_distance(s, outline, length, dir)
+	for h in holes:
+		if h.size() >= 3:
+			best = minf(best, _ring_distance(s, h, length, dir))
+	return sqrt(best)
+
+
+static func _in_solid(p: Vector2, outline: PackedVector2Array, holes: Array[PackedVector2Array]) -> bool:
+	if not Geometry2D.is_point_in_polygon(p, outline):
+		return false
+	for h in holes:
+		if h.size() >= 3 and Geometry2D.is_point_in_polygon(p, h):
+			return false
+	return true
+
+
+## Squared distance from a strip's centre line to the part of a ring beside it.
+static func _ring_distance(s: Strip, poly: PackedVector2Array, length: float, dir: Vector2) -> float:
+	var best := INF
+	var j := poly.size() - 1
+	for i in poly.size():
+		var p := poly[j]
+		var q := poly[i]
+		j = i
+		if s.joint:
+			best = minf(best, Geometry2D.get_closest_point_to_segment(s.b, p, q).distance_squared_to(s.b))
+		if s.joint_a:
+			best = minf(best, Geometry2D.get_closest_point_to_segment(s.a, p, q).distance_squared_to(s.a))
+		var tp := (p - s.a).dot(dir)
+		var tq := (q - s.a).dot(dir)
+		# Beyond either end (a wall the road ends at, to within the clipper's rounding).
+		if (tp <= END_SLACK and tq <= END_SLACK) or (tp >= length - END_SLACK and tq >= length - END_SLACK):
+			continue
+		var u0 := 0.0
+		var u1 := 1.0
+		if absf(tq - tp) > 1e-9:
+			var ua := (0.0 - tp) / (tq - tp)
+			var ub := (length - tp) / (tq - tp)
+			u0 = clampf(minf(ua, ub), 0.0, 1.0)
+			u1 = clampf(maxf(ua, ub), 0.0, 1.0)
+		var c := Geometry2D.get_closest_points_between_segments(s.a, s.b, p.lerp(q, u0), p.lerp(q, u1))
+		best = minf(best, c[0].distance_squared_to(c[1]))
+	return best
+
+
+## How far a footprint reaches past a strip's `hard` line, metres (0 or less: it does not).
+static func intrusion(s: Strip, outline: PackedVector2Array, box: Rect2, holes: Array[PackedVector2Array] = []) -> float:
+	if not s.box.intersects(box):
+		return -INF
+	return s.hard - strip_distance(s, outline, holes)
+
+
+## The worst intrusion of a building into the given strips: [metres, the strip] ([<= 0, null] when clear).
+static func worst(b: Building, strips: Array[Strip]) -> Array:
+	var best := 0.0
+	var which: Strip = null
+	if b.outline.size() < 3:
+		return [best, which]
+	var box := box_of(b.outline)
+	for s in strips:
+		if not concerns(s, b):
+			continue
+		var d := intrusion(s, b.outline, box, b.holes)
+		if d > best:
+			best = d
+			which = s
+	return [best, which]
+
+
+static func _quad(s: Strip) -> PackedVector2Array:
+	var d := (s.b - s.a).normalized()
+	var n := Vector2(d.y, -d.x) * s.clear
+	return PackedVector2Array([s.a + n, s.b + n, s.b - n, s.a - n])
+
+
+static func _disc(c: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in 12:
+		var a := TAU * k / 12.0
+		# Circumscribed, so the join is covered out to `r` between the corners too.
+		out.append(c + Vector2(cos(a), sin(a)) * (r / cos(PI / 12.0)))
+	return out
+
+
+static func signed_area(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	var j := poly.size() - 1
+	for i in poly.size():
+		sum += poly[j].x * poly[i].y - poly[i].x * poly[j].y
+		j = i
+	return sum / 2.0
+
+
+static func _perimeter(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	var j := poly.size() - 1
+	for i in poly.size():
+		sum += poly[j].distance_to(poly[i])
+		j = i
+	return sum
+
+
+## The pieces with `cutter` taken out. A cutter that lies wholly inside a piece leaves a hole: the
+## clipper gives it as a clockwise ring, and it joins `yards` (the open courtyards) instead of the
+## pieces, so the next cut that touches it opens it (`_with_yards`).
+static func _cut(polys: Array[PackedVector2Array], cutter: PackedVector2Array, yards: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var cbox := box_of(cutter)
+	for p in polys:
+		if p.size() < 3 or not box_of(p).intersects(cbox):
+			out.append(p)
+			continue
+		for piece in Geometry2D.clip_polygons(p, cutter):
+			if piece.size() < 3:
+				continue
+			if Geometry2D.is_polygon_clockwise(piece):
+				yards.append(piece)
+			else:
+				out.append(piece)
+	return out
+
+
+## A cutter joined with every courtyard it touches (they leave `yards`): cutting the outline with
+## the joined shape opens the courtyard to the road instead of laying one hole over another.
+static func _with_yards(cutter: PackedVector2Array, yards: Array[PackedVector2Array]) -> PackedVector2Array:
+	var out := cutter
+	var i := 0
+	while i < yards.size():
+		var yard := yards[i]
+		if yard.size() >= 3 and box_of(yard).intersects(box_of(out)) and not Geometry2D.intersect_polygons(yard, out).is_empty():
+			# Same winding for both (a courtyard ring winds against its outline).
+			var ring_in := yard.duplicate()
+			if signf(signed_area(ring_in)) != signf(signed_area(out)):
+				ring_in.reverse()
+			var joined := Geometry2D.merge_polygons(out, ring_in)
+			var biggest := out
+			var area := 0.0
+			for ring in joined:
+				if absf(signed_area(ring)) > area:
+					area = absf(signed_area(ring))
+					biggest = ring
+			out = biggest
+			yards.remove_at(i)
+		else:
+			i += 1
+	return out
+
+
+## The buildings of a chunk with the carriageways and the railway cut out of them. `strips` are the
+## road strips of the chunk's layout (`road_strips`); the railway's are added here.
+func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null) -> Array[Building]:
+	var kept: Array[Building] = []
+	for b in buildings:
+		if report != null:
+			report.checked += 1
+		if b.outline.size() < 3:
+			kept.append(b)
+			continue
+		var box := box_of(b.outline)
+		var cutters: Array[Strip] = []
+		var must := false
+		var by_rail := false
+		for s in strips:
+			if not s.box.intersects(box) or not concerns(s, b):
+				continue
+			var d := intrusion(s, b.outline, box, b.holes)
+			if d > -(s.clear - s.hard):
+				cutters.append(s)
+			if d > 0.0:
+				must = true
+		for s in rail_in(box):
+			if not concerns(s, b):
+				continue
+			var d := intrusion(s, b.outline, box, b.holes)
+			if d > -(s.clear - s.hard):
+				cutters.append(s)
+			if d > 0.0:
+				must = true
+				by_rail = true
+		var pads: Array[PackedVector2Array] = []
+		if b.min_height < HEADROOM:
+			for pad in pads_in(box):
+				if overlap_area(b.outline, pad) > PAD_TOLERANCE:
+					pads.append(pad)
+					must = true
+					by_rail = true
+		if not must:
+			kept.append(b)
+			continue
+		var sign := signf(signed_area(b.outline))
+		var area := absf(signed_area(b.outline))
+		var polys: Array[PackedVector2Array] = [b.outline]
+		# Courtyards still open: one a cut runs into becomes part of the cut.
+		var yards: Array[PackedVector2Array] = b.holes.duplicate()
+		for s in cutters:
+			polys = _cut(polys, _with_yards(_quad(s), yards), yards)
+			if s.joint:
+				polys = _cut(polys, _with_yards(_disc(s.b, s.clear), yards), yards)
+			if s.joint_a:
+				polys = _cut(polys, _with_yards(_disc(s.a, s.clear), yards), yards)
+		for pad in pads:
+			polys = _cut(polys, _with_yards(pad, yards), yards)
+		var made := 0
+		var left := 0.0
+		for o in polys:
+			if o.size() < 3:
+				continue
+			var a := absf(signed_area(o))
+			if a < MIN_PIECE or 2.0 * a / maxf(_perimeter(o), 1e-3) < MIN_THICK:
+				continue
+			# Always a copy: buildings added by fusion are the tile's cached objects, shared by every
+			# build of the chunk and read by other threads; cutting one in place raced with them
+			# (heap corruption, G-706) and cut the cache itself.
+			var piece := _copy(b)
+			var ring := o.duplicate()
+			if signf(signed_area(ring)) != sign:
+				ring.reverse()
+			piece.outline = ring
+			# Courtyards (the mapped ones still closed, and the roads cut out inside the piece).
+			var inner: Array[PackedVector2Array] = []
+			for h in yards:
+				if h.size() >= 3 and Geometry2D.is_point_in_polygon(h[0], o):
+					var hr := h.duplicate()
+					if signf(signed_area(hr)) == sign:
+						hr.reverse()
+					inner.append(hr)
+					a -= absf(signed_area(hr))
+			piece.holes = inner
+			kept.append(piece)
+			made += 1
+			left += a
+		if report != null:
+			if made == 0:
+				report.dropped += 1
+			else:
+				report.trimmed += 1
+				report.pieces += made
+			if by_rail:
+				report.rail_cuts += 1
+			else:
+				report.road_cuts += 1
+			report.area_before += area
+			report.area_after += left
+	return kept
+
+
+## The buildings of one chunk (`square`, world metres) cleared of the layout's carriageways and of
+## the railway: what the chunk build calls.
+func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null) -> Array[Building]:
+	if buildings.is_empty():
+		return buildings
+	var reach := square.grow(CHUNK_REACH)
+	var strips := road_strips(layout, reach)
+	# A footprint that reaches beyond the chunk's margin brings the roads round itself.
+	for b in buildings:
+		if b.outline.size() >= 3:
+			var box := box_of(b.outline)
+			if not reach.encloses(box):
+				strips.append_array(road_strips(layout, box))
+	return clear_buildings(buildings, strips, report)
+
+
+static func _copy(b: Building) -> Building:
+	var n := Building.new()
+	for p in b.get_property_list():
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			n.set(str(p["name"]), b.get(str(p["name"])))
+	return n
+
+
+## What `clear_street` left out.
+class StreetReport:
+	extends RefCounted
+	var poles: int = 0
+	var shelters: int = 0
+	var props: int = 0
+	var posts: int = 0
+	var trees: int = 0
+
+
+## The last check on a chunk's street objects, whoever placed them (G-701): lamp and wire poles,
+## masts, bus shelters, street props, chevron posts, kilometre stones and avenue trees that stand
+## in a carriageway (any road's: crossing roads and junctions too) or in the railway's corridor are
+## left out. A median's masts are checked against the other roads only.
+func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: Array[StreetProps.Prop], roads: RoadDetail.Plan, report: StreetReport = null) -> Array[StreetProps.Prop]:
+	var r := report if report != null else StreetReport.new()
+	var poles: Array[StreetFurniture.Pole] = []
+	for pole in furniture.poles:
+		if layout.on_carriageway(pole.position, OBJECT_ROAD) or on_rail(pole.position):
+			r.poles += 1
+		else:
+			poles.append(pole)
+	furniture.poles = poles
+	var shelters: Array[StreetFurniture.Shelter] = []
+	for s in furniture.shelters:
+		var bad := on_rail(s.position)
+		for c in StreetFurniture.shelter_corners(s):
+			bad = bad or layout.on_carriageway(c, 0.0)
+		if bad:
+			r.shelters += 1
+		else:
+			shelters.append(s)
+	furniture.shelters = shelters
+	var kept: Array[StreetProps.Prop] = []
+	for p in props:
+		var bad := on_rail(p.position)
+		for c in StreetProps.corners(p):
+			bad = bad or layout.on_carriageway(c, 0.0)
+		if bad:
+			r.props += 1
+		else:
+			kept.append(p)
+	if roads != null:
+		var road_poles: Array[StreetFurniture.Pole] = []
+		for pole in roads.poles:
+			var own := pole.road_id if pole.kind == &"mast" or pole.kind == &"twin" else -1
+			if layout.on_carriageway(pole.position, OBJECT_ROAD, own) or on_rail(pole.position):
+				r.poles += 1
+			else:
+				road_poles.append(pole)
+		roads.poles = road_poles
+		roads.chevrons = _clear_posts(layout, roads.chevrons, r)
+		roads.stones = _clear_posts(layout, roads.stones, r)
+		var trees: Array[WorldTree] = []
+		for t in roads.trees:
+			if layout.on_carriageway(t.position, OBJECT_ROAD) or on_rail(t.position, PLANT_RAIL):
+				r.trees += 1
+			else:
+				trees.append(t)
+		roads.trees = trees
+	return kept
+
+
+func _clear_posts(layout: CityLayout, posts: Array[RoadDetail.Post], r: StreetReport) -> Array[RoadDetail.Post]:
+	var out: Array[RoadDetail.Post] = []
+	for post in posts:
+		if layout.on_carriageway(post.position, 0.0) or on_rail(post.position):
+			r.posts += 1
+		else:
+			out.append(post)
+	return out
+
+
+## Plants that stand in the railway's corridor are left out (the railway's own index arrives after
+## the first chunks are built, G-383; the corridor is known from the start).
+func clear_plants(spots: Array[TreeSpot]) -> Array[TreeSpot]:
+	var out: Array[TreeSpot] = []
+	for s in spots:
+		if not on_rail(s.position, PLANT_RAIL):
+			out.append(s)
+	return out
+
+
+## Within `reach` of the centre line of a drawn track (sidings too; the viaduct counts where it
+## is near the ground, and its deck's width where it is up when `under_viaduct`).
+func on_rail(p: Vector2, reach: float = OBJECT_RAIL, tall: float = 0.0) -> bool:
+	for item: Variant in _rail.get(cell_at(p), []) as Array:
+		var s := item as Strip
+		if not s.box.grow(reach).has_point(p):
+			continue
+		if s.lift > 0.0 and tall < s.lift - DECK_UNDER:
+			continue
+		if Geometry2D.get_closest_point_to_segment(p, s.a, s.b).distance_squared_to(p) < reach * reach:
+			return true
+	return false

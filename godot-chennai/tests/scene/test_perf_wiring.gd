@@ -59,7 +59,8 @@ func test_presets_apply_live() -> bool:
 	var env := main.play_wiring.environment.environment
 	s.set_preset(QualitySettings.LOW)
 	assert_near(vp.scaling_3d_scale, 0.65, 0.001, "Low: 3D at 65 %")
-	assert_true(main.world.materials.flat and main.world.materials.walls.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "Low lights the city per vertex")
+	# The walls are a shader since G-760: per vertex means its vertex-lit copy.
+	assert_true(main.world.materials.flat and main.world.materials.walls.shader.code.contains("vertex_lighting"), "Low lights the city per vertex")
 	assert_true(main.world.materials.ground.shader != CityMaterials.GROUND_SHADER and main.world.materials.ground.shader.code.contains("vertex_lighting"), "the ground too")
 	assert_eq(vp.scaling_3d_mode, Viewport.SCALING_3D_MODE_BILINEAR, "bilinear on Low")
 	assert_eq(vp.msaa_3d, Viewport.MSAA_DISABLED, "no MSAA")
@@ -394,6 +395,11 @@ func test_a_desktop_ignores_the_load_hitches() -> bool:
 		slow += 0.05
 	assert_eq(perf.settings.preset, QualitySettings.MEDIUM, "a slow game still drops a level")
 	assert_true(slow <= QualitySettings.AUTO_WINDOW + 0.5, "within a window of slow play (%.1f s)" % slow)
+	# A desktop that never gets above 4 fps is not "still loading": it steps down too.
+	perf.settings.preset = QualitySettings.HIGH
+	for i in 200:
+		perf._watch_auto(0.3, 300.0)
+	assert_true(perf.settings.preset < QualitySettings.HIGH, "an unbroken run of slow frames steps down (%s)" % perf.settings.preset)
 	main.free()
 	perf.free()
 	_clean()

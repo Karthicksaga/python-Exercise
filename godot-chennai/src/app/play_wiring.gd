@@ -27,6 +27,7 @@ static func make(city: CityWorld, player: PlayerRig, content: GameContent) -> Pl
 	p.world = city
 	p.rig = player
 	p.environment = EnvironmentWiring.wire(city)
+	p.environment.environment.player = player.body
 	p.add_child(p.environment)
 	p.driving = Driving.new()
 	p.driving.name = "Driving"

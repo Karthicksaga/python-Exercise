@@ -23,7 +23,7 @@ static func _files(dir: String, out: Array[String]) -> void:
 
 
 ## Every asset that some export preset carries. The budget is about what ships: review-only folders
-## (assets/real/*, assets/animals/real/*: excluded from every preset, G-602) and .gdignore'd sources
+## (assets/real/*: excluded from every preset, G-602; assets/animals/real ships since G-675) and .gdignore'd sources
 ## stay out of the guard; test_export_data and test_export_size keep the filters honest.
 func _assets() -> Array[String]:
 	var out: Array[String] = []

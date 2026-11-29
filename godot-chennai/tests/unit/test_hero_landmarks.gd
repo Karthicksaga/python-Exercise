@@ -316,7 +316,8 @@ func test_hero_materials_follow_the_low_preset_lighting() -> bool:
 	# The hero atlas materials are made per landmark on a worker (G-390), so `set_flat` could not
 	# see them; `add_hero` registers them and Low lights them per vertex like the shared ones (G-452).
 	var mats := CityMaterials.new()
-	mats.walls = StandardMaterial3D.new()
+	mats.walls = ShaderMaterial.new()
+	mats.walls.shader = CityMaterials.WALLS_SHADER
 	mats.ground = ShaderMaterial.new()
 	mats.trees = ShaderMaterial.new()
 	mats.water = ShaderMaterial.new()

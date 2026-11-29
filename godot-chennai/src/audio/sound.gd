@@ -205,11 +205,20 @@ func crash(strength: float) -> void:
 	_one_shot(_vehicle_pool, "vehicle.crash.heavy" if strength > 4.0 else "vehicle.crash.light", loud, 1.0)
 
 
-## Tyre squeal while sliding: 0 gripping … 1 a full drift (quiet below a small slide).
-func set_skid(level: float) -> void:
+var _skid_level: float = 0.0
+
+
+## Tyre squeal while sliding: 0 gripping … 1 a full drift (quiet below a small slide). `leans`
+## (a motorcycle/bike) gets a quieter, lower scrape instead of a car's full tyre screech — a
+## leaning vehicle doesn't drag its tyres sideways the same way a car does.
+func set_skid(level: float, leans: bool = false) -> void:
 	var a := clampf(level, 0.0, 1.0)
-	var loud := 0.0 if a < 0.15 else (a - 0.15) / 0.85
-	_loop(_skid, loud * 0.8, 0.85 + a * 0.4)
+	_skid_level = a
+	var loud := 0.0 if a < 0.08 else (a - 0.08) / 0.92
+	if leans:
+		_loop(_skid, loud * 0.3, 0.65 + a * 0.2)
+	else:
+		_loop(_skid, loud * 0.9, 0.85 + a * 0.45)
 
 
 func set_siren(on: bool) -> void:
@@ -429,6 +438,7 @@ func state() -> Dictionary:
 	return {
 		"enabled": enabled,
 		"engine": null if engine == null else {"kind": engine.kind, "rpm": roundi(engine.rpm), "gear": engine.gear},
+		"skid": _skid_level,
 		"traffic": traffic,
 		"ambience": ambience.active(),
 		"rail": rail.playing(),

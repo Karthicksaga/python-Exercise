@@ -3862,3 +3862,33 @@ road scan (the dog could not be cut from the road), the pigeon (faceted, flat wh
 (trick clips only). FBX-converted rigs (pony, zebu) import with `guess_original_bind_pose` off, or
 their skins tear. CC BY credits are in `assets/LICENSES.md`. Review page of the Godot pictures:
 https://claude.ai/artifact/JtMQZkkS45k9nupW7FWuWU.
+
+## G-750: Collision response and the camera on close hits (gameplay-video review)
+The video review (29 Nov 2026) showed cars wedged against buses and barricades, the camera inside a
+bus or inside the player's own cabin, and hit people riding on a bonnet. Reproduced in the yard
+(`tests/scene/test_collision_response.gd`) and the city (`tests/scene/test_street_reactions.gd`):
+- **Eye views stay in the body.** The bonnet eye was the driver's hips 1.1 m forward with no
+  limit: on an auto rickshaw 0.2 m ahead of its nose, so nosing into a bus put the camera in the bus.
+  It now stays `BONNET_INSET` (0.35 m) behind the body's front face (`FollowCamera.body_box`, the
+  union of the chassis boxes, `VehicleSpec.extent()`), and an eye found inside any collider is pulled
+  towards the driver's head. Looking back in the bonnet view used the same front eye turned round,
+  so reversing showed the inside of the player's own cabin (the "34-second stall" in the video was
+  this view: the car was moving); the rear look is now a reversing camera `REAR_EYE_OUT` (0.3 m)
+  behind the rear face. Auto-rear follows the engaged gear when the wiring knows it
+  (`reverse_gear`): a bounce back off a barricade in D no longer flips the view.
+- **Traffic is as solid as its body.** A traffic view had one box of `half_extents` at its centre,
+  the drivable chassis the manifest's boxes with their centres: a bus's rear 0.48 m and top 0.6 m
+  were hollow and a car stopped inside it. Traffic views now use `VehicleSpec.solid_boxes()`.
+- **Light traffic gives way.** AI traffic is kinematic, so a 900 kg race car at 69 km/h stopped
+  dead against a 190 kg traffic motorbike and stayed pinned at 0.9 km/h with GAS held. When the hit
+  unseats the rider (`StreetReactions`), momentum is shared: the player's vehicle carries on at the
+  common velocity (`Vehicle.carry_on`), the knocked-over vehicle turns its boxes off
+  (`TrafficVehicleView.set_solid`), slides off the player's line and scrapes to a stop, the AI agent
+  is moved to where it rests, and the boxes come back once nothing overlaps them.
+- **Bodies keep clear.** People knocked down were launched at 0.6 of the vehicle's speed while the
+  vehicle kept 0.9, so it drove through them. They now leave at 1.1 of it and always off the line
+  (`StreetHits.PUSH_KEEP`, `SIDE_SHARE`), and while down are pushed out of every vehicle's footprint
+  (`StreetHits.out_of_box`), carried along when a moving vehicle pushes them; they get up clear.
+- Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
+  tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
+  (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.

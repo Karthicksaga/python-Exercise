@@ -78,6 +78,9 @@ static func apply_environment(env: CityEnvironment, v: Dictionary) -> void:
 	env.fog_far = float(v["fog_far"])
 	env.rain.density = float(v["rain"])
 	env.street_lights.pool = int(v["street_lights"])
+	# Bloom costs an extra blur pass a frame (G-871): off on Low, where the owner's own Adreno 613
+	# auto-detects and frame time is already tight (the 24 fps auto-drop window).
+	env.environment.glow_enabled = bool(v.get("glow", false))
 
 
 static func apply_camera(cam: Camera3D, v: Dictionary) -> void:

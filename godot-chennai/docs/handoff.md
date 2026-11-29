@@ -2105,3 +2105,22 @@ everything is stuck"). Diagnosed, not fixed; already there before the road work 
   1,304 raised roads (deck in `infra.bin`, a layer, bridge or tunnel) that the road-overlap fix had
   narrowed got their width back (`keep_mission_road_widths.py`), since their decks were built at the old width.
 
+
+## Collision response and ragdolls from the gameplay-video review (G-750), 29 Nov 2026
+**Uncommitted in the shared tree (coordinator's instruction: no commit).** The review's two worst
+findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
+- Camera: the bonnet eye sat ahead of an auto rickshaw's nose (inside a bus it touched) and the
+  reverse look turned the front eye round (the player's own cabin filled the screen: the video's
+  "34-second stall" and "body gone" frames). Fixed in `FollowCamera` (`body_box`, `reverse_gear`,
+  eye kept clear of colliders), wired in `DrivingWiring`.
+- Traffic boxes now match the chassis boxes (`VehicleSpec.solid_boxes()`); a bus's rear was hollow.
+- A traffic bike or auto whose rider is knocked off gives way (momentum share, slides off the line,
+  solid again when clear); downed people are thrown clear and kept out of vehicle footprints.
+- Tests: `tests/scene/test_collision_response.gd` (7), two more in `test_street_reactions.gd`.
+- Weak / not done: a bump that does not unseat the rider still meets an immovable kinematic
+  vehicle (the car is blocked at low speed until it steers or reverses); square-on into a wall or
+  barricade the car stays pinned while GAS is held (physically right; reversing works); the Ep07
+  "detached wheel" and the Ep01 road-works board under a wheel were not reproduced; knockdown poses
+  were measured (no impossible joint angles) but not changed.
+- Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
+  and `sync_from_threejs.py --check` (people.json, OFL.txt).

@@ -35,6 +35,12 @@ var ground: GroundMeshes
 var water: WaterMeshes
 var buildings: Array[Building] = []
 var boxes: Array[Rect2] = []
+## Platform decks the station view draws here (world outlines; G-703). A mapped railway platform
+## that shares ground with one is left out: two decks at one height flickered into each other all
+## along the platform (both tops stood at 0.9 m), most of all from a moving train.
+var station_decks: Array[PackedVector2Array] = []
+## A mapped platform sharing more than this with a drawn deck is the same platform, m².
+const SAME_PLATFORM := 4.0
 ## Closed collider boxes (12 triangles each), chunk-local.
 var solids := PackedVector3Array()
 ## Platform slab triangles (collider), chunk-local.
@@ -85,6 +91,10 @@ func add_objects(list: Array[DetailTile.ObjectSpot], water_polygons: Array[Packe
 			continue
 		var model: MeshBuilder = models.detail.models.get(o.kind)
 		if model == null or _blocked(o.position, water_polygons):
+			continue
+		# Nothing mapped stands in a carriageway (G-700), but what closes a road: gates, bollards.
+		if o.kind != &"gate" and o.kind != &"bollard" and layout.on_carriageway(o.position, 0.2):
+			_count("off_road:" + String(o.kind))
 			continue
 		var yaw := 0.0
 		if o.kind in [&"bench", &"waste_basket", &"drinking_water", &"post_box", &"toilets"]:
@@ -147,7 +157,7 @@ func _on_carriageway(p: Vector2) -> bool:
 	if hit.is_empty():
 		return false
 	var road: Road = layout.roads[int(hit["road_index"])]
-	return float(hit["distance"]) < road.width / 2.0 + ROAD_MARGIN
+	return float(hit["distance"]) < road.width / 2.0 + ROAD_MARGIN or layout.on_carriageway(p, ROAD_MARGIN)
 
 
 func _tree_row(a: Vector2, b: Vector2, length: float, travelled: float, trees: Array[WorldTree], water_polygons: Array[PackedVector2Array]) -> void:
@@ -250,9 +260,23 @@ func _platform_height(kind: StringName) -> float:
 	return RAIL_PLATFORM if kind == &"platform" else BUS_PLATFORM
 
 
+## True when the station view draws a deck on this mapped railway platform's ground.
+func _drawn_by_station(outline: PackedVector2Array) -> bool:
+	for deck in station_decks:
+		var shared := 0.0
+		for piece in Geometry2D.intersect_polygons(outline, deck):
+			shared += absf(_signed_area(piece))
+		if shared > SAME_PLATFORM:
+			return true
+	return false
+
+
 func _platform_line(li: DetailTile.LineFeature, a: Vector2, b: Vector2) -> void:
 	var u := (b - a).normalized()
 	var n := Vector2(-u.y, u.x) * PLATFORM_HALF
+	if li.kind == &"platform" and _drawn_by_station(PackedVector2Array([a + n, b + n, b - n, a - n])):
+		_count("platform_by_station")
+		return
 	_slab(PackedVector2Array([a + n, b + n, b - n, a - n]), _platform_height(li.kind), li.kind == &"platform")
 	if li.kind == &"platform":
 		_count("platform_line")
@@ -388,6 +412,9 @@ func _pool(outline: PackedVector2Array) -> void:
 
 func _platform_zone(z: DetailTile.Zone, models_: CityModels) -> void:
 	var rail := z.kind == &"platform"
+	if rail and _drawn_by_station(z.outline):
+		_count("platform_by_station")
+		return
 	_slab(z.outline, _platform_height(z.kind), rail)
 	if rail:
 		_count("platform_area")

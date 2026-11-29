@@ -17,6 +17,13 @@ extends Node
 ##   a worker before the first site is built) as one MultiMesh per kind and level of detail a site,
 ##   switched by distance (`PROP_LOD_M`): a lane site draws 3 + 3 calls at any distance, a footpath
 ##   site 3 + 2. A kind whose files are missing is drawn as its scripted shape in the body.
+## - Night: each site's work flood light (`WorksModels.Built.floods`) joins the street lights
+##   (`lamps_to`, G-644): it glows with them (no draw call of its own) and the nearest lamps of all
+##   get the few real lights; its pool of light lies on the ground under the head (`flood_grounds`).
+## - Parking spots: no site is planned within SPOT_KEEP of one (`spot_zones`), so the missions' own
+##   vehicles and the taxis keep their places; the two rules below only catch what is left.
+## - Parked vehicles (`parked`): none is parked in a planned site's closed band or lead-in, and those
+##   parked there before the site was planned are taken away (`ParkedVehicles.evict_closed`).
 ## Holds no gameplay.
 
 const FIGURE_REACH := 70.0
@@ -81,6 +88,26 @@ var prop_meshes: Dictionary[StringName, Array] = {}
 var use_models: bool = true
 var _prop_loads: PackedStringArray = PackedStringArray()
 var _props_ready := false
+## The street lights that glow the sites' work flood lights at night and give the nearest a real
+## light (G-644; null: the floods are not lit, as in the unit tests).
+var lamps_to: EnvironmentWiring = null
+## Halogen work light: warmer and whiter than the sodium street lamps.
+const FLOOD_TINT := Color(1.0, 0.87, 0.66)
+const FLOOD_KEY := &"road_works"
+## A work light's real light is this many times a street lamp's and falls off more gently
+## (attenuation FLOOD_FALLOFF, not the street lamps' 2.2): it is there to light the hut's front and
+## the works round it, 1 to 4 m from the head (with 2.2 they got a tenth of its energy and stayed
+## black while the tree over the head lit up).
+const FLOOD_GAIN := 3.0
+const FLOOD_FALLOFF := 1.0
+var _floods_dirty := false
+## The city's parked vehicles: none is parked in a site's closed band or lead-in, and one parked
+## there before its site was planned is taken away (null: none to keep out, as in the unit tests).
+var parked: ParkedVehicles = null
+var _evict := false
+## No works are planned this near a parking spot (metres): the parked vehicles are authored (the
+## missions' own, the taxis at the stations), the works are invented, so the works go elsewhere.
+const SPOT_KEEP := 8.0
 
 
 static func make(city: CityWorld, street: CityLife, people: PeoplePool) -> RoadWorksLayer:
@@ -99,6 +126,20 @@ static func zones_of(peace: PeaceZones) -> PackedVector3Array:
 		return out
 	for z in peace.zones:
 		out.append(Vector3(z.centre.x, z.centre.y, z.radius + 20.0))
+	return out
+
+
+## Circles round the parking spots inside `within`, like `keep_out`: at a spot's kerb point once it
+## is resolved, else at the point it was given (spots off the map have none).
+static func spot_zones(spots: Array[ParkingSpots.Spot], within: Rect2 = Rect2()) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for sp in spots:
+		if sp.state == &"off_map":
+			continue
+		var p := sp.point if sp.state == &"ready" else sp.near
+		if within.has_area() and not within.has_point(p):
+			continue
+		out.append(Vector3(p.x, p.y, SPOT_KEEP))
 	return out
 
 
@@ -133,6 +174,8 @@ func _ready() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Tool instances repack dynamically per frustum in _process: disable physics interpolation.
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(mi)
 		_tools.append(mi)
 	if use_models:
@@ -142,6 +185,8 @@ func _ready() -> void:
 				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
 					_prop_loads.append(path)
 	_props_ready = _prop_loads.is_empty()
+	if parked != null:
+		parked.keep_clear = closed_footprint
 	world.streamer.chunk_shown.connect(_on_chunk_shown)
 	world.streamer.chunk_hidden.connect(_on_chunk_hidden)
 	if life != null:
@@ -190,6 +235,9 @@ func _on_chunk_shown(cell: Vector2i) -> void:
 	var size := layout.chunk_size
 	var square := Rect2(world.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
 	var zones := keep_out
+	if parked != null and is_instance_valid(parked):
+		# A new array: `keep_out` itself stays as it was given.
+		zones = keep_out + spot_zones(parked.spots, square.grow(SPOT_KEEP + 60.0))
 	var solid := Callable()
 	var b := world.streamer.build_of(cell)
 	if b != null and b.chunk != null:
@@ -224,6 +272,7 @@ func _drop_site(id: int) -> void:
 		views.erase(id)
 	builts.erase(id)
 	sites.erase(id)
+	_floods_dirty = true
 
 
 ## Finished worker tasks: planned sites get their heights read and their meshes built; built sites
@@ -248,13 +297,22 @@ func _collect() -> void:
 		for s: RoadWorks.Site in planned:
 			if sites.has(s.id):
 				continue
+			if on_a_spot(s):
+				# Its spot was resolved while the site was being planned: the vehicle keeps it.
+				stats["yielded"] = int(stats.get("yielded", 0)) + 1
+				continue
 			sites[s.id] = s
 			ids.append(s.id)
 			stats["planned"] = int(stats["planned"]) + 1
+			_evict = true
 			var lift := _path_lift(s)
 			_builds[s.id] = BackgroundTask.start(_build.bind(s, lift, body_material, sign_material, lamp_material, model_kinds()))
 		_by_cell[cell] = ids
 		_closures_dirty = true
+	if _evict:
+		_evict = false
+		if parked != null and is_instance_valid(parked):
+			stats["parked_evicted"] = int(stats.get("parked_evicted", 0)) + parked.evict_closed()
 	for id: int in _builds.keys():
 		var t: BackgroundTask = _builds[id]
 		if not t.is_done():
@@ -309,6 +367,32 @@ func model_kinds() -> Array[StringName]:
 	for k: StringName in prop_meshes:
 		out.append(k)
 	return out
+
+
+## Whether a vehicle footprint (world centre, heading, half width and length) stands in a planned
+## site's closed band or its lead-in (`ParkedVehicles.keep_clear`).
+func closed_footprint(at: Vector2, heading: float, half: Vector2) -> bool:
+	for id: int in sites:
+		var s := sites[id]
+		if s.centre.distance_to(at) <= s.length / 2.0 + RoadWorks.TAPER + s.band.y + half.length() + 4.0 and s.overlaps(at, heading, half):
+			return true
+	return false
+
+
+## Whether a resolved parking spot's vehicle would stand in the site's closed band or lead-in.
+func on_a_spot(s: RoadWorks.Site) -> bool:
+	if parked == null or not is_instance_valid(parked):
+		return false
+	for sp in parked.spots:
+		if sp.state != &"ready" or s.centre.distance_to(sp.point) > s.length / 2.0 + RoadWorks.TAPER + s.band.y + 12.0:
+			continue
+		var v := VehicleCatalog.variant(sp.variant)
+		if v == null or v.type == null:
+			continue
+		var half := v.type.spec.half_extents
+		if s.overlaps(sp.point, sp.yaw, Vector2(half.x, half.z)):
+			return true
+	return false
 
 
 ## How much higher the footpath (or verge) beside a site is than its carriageway, metres.
@@ -368,6 +452,46 @@ func _show(s: RoadWorks.Site, r: Array) -> void:
 	slots.resize(b.workers.size())
 	figures[s.id] = slots
 	stats["shown"] = views.size()
+	_floods_dirty = true
+
+
+## The shown sites' work flood light heads (G-644): world x and z, y the head's scene height
+## (`EnvironmentWiring.set_extra_lamps`).
+func flood_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for id: int in views:
+		var xf := views[id].global_transform
+		for p: Vector3 in builts[id].floods:
+			var at := xf * p
+			var w := WorldOrigin.to_world(at)
+			out.append(Vector3(w.x, at.y, w.y))
+	return out
+
+
+## Scene height of the ground under each of `flood_points` (same order): the street lights lay the
+## flood's pool of light there, on the road or the footpath (G-644).
+func flood_grounds() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for id: int in views:
+		var xf := views[id].global_transform
+		var b := builts[id]
+		for i in b.floods.size():
+			var p := b.floods[i]
+			var g := b.flood_grounds[i] if i < b.flood_grounds.size() else 0.0
+			out.append((xf * Vector3(p.x, g, p.z)).y)
+	return out
+
+
+func _push_floods() -> void:
+	_floods_dirty = false
+	var points := flood_points()
+	stats["floods"] = points.size()
+	if lamps_to == null:
+		return
+	var tints := PackedColorArray()
+	tints.resize(points.size())
+	tints.fill(FLOOD_TINT)
+	lamps_to.set_extra_lamps(FLOOD_KEY, points, tints, flood_grounds(), FLOOD_GAIN, FLOOD_FALLOFF)
 
 
 func _between_steps(_dt: float) -> void:
@@ -385,6 +509,8 @@ func _between_steps(_dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_collect()
+	if _floods_dirty:
+		_push_floods()
 	_clock += dt
 	_check -= dt
 	if _check <= 0.0:
@@ -559,3 +685,7 @@ func _exit_tree() -> void:
 	if _sign_task != null:
 		_sign_task.result()
 		_sign_task = null
+	if lamps_to != null and is_instance_valid(lamps_to):
+		lamps_to.set_extra_lamps(FLOOD_KEY, PackedVector3Array(), PackedColorArray())
+	if parked != null and is_instance_valid(parked) and parked.keep_clear == Callable(self, &"closed_footprint"):
+		parked.keep_clear = Callable()

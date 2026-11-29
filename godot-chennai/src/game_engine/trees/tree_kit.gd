@@ -36,6 +36,8 @@ static func build_models() -> TreeModels:
 
 static func commit(built: TreeModels, mat: ShaderMaterial) -> TreeKit:
 	var k := TreeKit.new()
+	# The approved models (G-670), loaded here once on the main thread; chunk workers only read them.
+	RealPlants.load_all()
 	k.models = built
 	k.material = mat
 	for id in TreeSpecies.IDS:

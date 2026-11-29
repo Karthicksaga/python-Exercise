@@ -57,6 +57,8 @@ def licence_id(short):
     m = re.match(r"CC BY (\d\.\d)\s*(\w*)$", s)
     if m:
         return "CC-BY-" + m.group(1) + ("-" + m.group(2) if m.group(2) else "")
+    if s.lower() in ("pixabay", "pixabay license", "pixabay content license"):
+        return "Pixabay License"
     raise SystemExit("refused licence %r" % short)
 
 
@@ -103,7 +105,7 @@ def main():
                 x = dsp.resample(x[a:a + int((piece["length"] + 0.6) * dsp.RATE * speed)], speed)
                 src_start = piece["start"]
                 piece = dict(piece, start=0.0)
-            base = os.path.join(OUT_DIR, pid.replace(".", "_"))
+            base = OUT_DIR + "/" + pid.replace(".", "_")
             row = {"category": piece.get("category", stand_in.get("category", "")), "loop": bool(piece.get("loop", False)),
                    "what": piece.get("what", ""), "source": "recording", "licence": lic, "author": author,
                    "url": m["url"], "original": m.get("original") or m["file_url"].split("?")[0].rsplit("/", 1)[1], "kind": piece.get("kind", stand_in.get("kind", ""))}
@@ -167,7 +169,18 @@ def write_licences(files):
         if row.get("source") != "recording":
             continue
         rel = row["path"].replace("res://", "")
-        site = "OpenGameArt" if "opengameart.org" in row["url"] else "Wikimedia Commons"
+        if "opengameart.org" in row["url"]:
+            site = "OpenGameArt"
+        elif "bigsoundbank.com" in row["url"]:
+            site = "BigSoundBank"
+        elif "soundbible.com" in row["url"]:
+            site = "SoundBible"
+        elif "kenney.nl" in row["url"]:
+            site = "Kenney"
+        elif "pixabay.com" in row["url"]:
+            site = "Pixabay"
+        else:
+            site = "Wikimedia Commons"
         if row.get("licence", "").startswith("CC-BY"):
             site += " (credit shown on the About page)"
         lines.append("| `%s` | %s (`%s`) | %s, by %s, from %s (%s); edited: %s | **%s** |" % (

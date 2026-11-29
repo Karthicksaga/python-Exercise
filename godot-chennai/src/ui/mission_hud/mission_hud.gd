@@ -46,6 +46,7 @@ var _toast_checks := 0
 var money_label: Label
 var stage_label: Label
 var reputation_label: Label
+var clock_label: Label
 var mission_panel: PanelContainer
 var mission_title: Label
 var objective_label: Label
@@ -225,7 +226,7 @@ func _build_column() -> void:
 	stats_panel.add_theme_stylebox_override("panel", _plate())
 	column.add_child(stats_panel)
 	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 12)
+	stats.add_theme_constant_override("separation", 9)
 	stats_panel.add_child(stats)
 	money_label = UiTheme.label("₹0", 16, Color("#ffd166"))
 	money_label.name = "Money"
@@ -236,6 +237,9 @@ func _build_column() -> void:
 	reputation_label = UiTheme.label("★ 50", 14)
 	reputation_label.name = "Reputation"
 	stats.add_child(reputation_label)
+	clock_label = UiTheme.label("17:45", 13, UiTheme.TEXT_DIM)
+	clock_label.name = "Clock"
+	stats.add_child(clock_label)
 	mission_panel = PanelContainer.new()
 	mission_panel.name = "Mission"
 	mission_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -469,6 +473,10 @@ func set_stats(rupees: String, done: int, count: int, reputation: int) -> void:
 	_text(reputation_label, "★ %d" % reputation)
 
 
+func set_clock(clock_text: String) -> void:
+	_text(clock_label, clock_text)
+
+
 static func _text(l: Label, t: String) -> void:
 	if l.text != t:
 		l.text = t
@@ -515,17 +523,40 @@ func toast(title: String, detail: String = "", seconds: float = 3.2) -> void:
 	# column (left) and the minimap (right): Tamil and both-language texts are long (G-445). The
 	# panel grows both ways from the middle of that gap.
 	var screen_w := size.x if size.x > 0.0 else 915.0
-	var gap_left := GUTTER + COLUMN_WIDTH + 12.0
+	var col_w := maxf(COLUMN_WIDTH, maxf(column.size.x, column.get_combined_minimum_size().x))
+	var gap_left := GUTTER + col_w + 12.0
 	var gap_right := screen_w - (GUTTER + MAP_ROOM + 24.0)
-	var widest := minf(screen_w * 0.55, maxf(240.0, gap_right - gap_left))
-	var width := minf(widest, maxf(240.0, toast_title.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 48.0))
+	var screen_h := size.y if size.y > 0.0 else 412.0
+	var top_y := -1.0
+	var floor_w := 240.0
+	# While driving the minimap is in the top row (G-608): the toast keeps left of it, or, where
+	# that leaves too little, goes under its turn strip, between the column and the pedals.
+	if driving and minimap != null and minimap.visible:
+		var left_of_map := minimap.offset_left - 8.0
+		if left_of_map - gap_left >= floor_w:
+			gap_right = minf(gap_right, left_of_map)
+		else:
+			top_y = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
+			var settings := ControlSettings.shared()
+			gap_right = screen_w - GUTTER
+			if not settings.left_handed:
+				var pedals := ControlsLayout.driving(Vector2(screen_w, screen_h) - Vector2.ONE * GUTTER * 2.0, settings)
+				for key: Variant in [&"handbrake", &"brake", &"gear", &"horn"]:
+					gap_right = minf(gap_right, GUTTER + (pedals[key] as Rect2).position.x - 8.0)
+			floor_w = minf(floor_w, gap_right - gap_left)
+	toast_panel.anchor_top = 0.24 if top_y < 0.0 else 0.0
+	toast_panel.anchor_bottom = toast_panel.anchor_top
+	toast_panel.offset_top = maxf(top_y, 0.0)
+	toast_panel.offset_bottom = toast_panel.offset_top
+	var widest := minf(screen_w * 0.55, maxf(floor_w, gap_right - gap_left))
+	var width := minf(widest, maxf(floor_w, toast_title.get_theme_font("font").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 48.0))
 	if detail != "":
 		width = minf(widest, maxf(width, toast_detail.get_theme_font("font").get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x * 0.5 + 48.0))
 	var centre := (gap_left + gap_right) / 2.0 if gap_right - gap_left >= 200.0 else screen_w / 2.0
 	toast_panel.anchor_left = centre / screen_w
 	toast_panel.anchor_right = centre / screen_w
 	# Long Tamil or two-language text: smaller letters until the whole toast fits the screen.
-	var room := (size.y if size.y > 0.0 else 412.0) * 0.76 - 16.0
+	var room := (screen_h * 0.76 if top_y < 0.0 else screen_h - top_y) - 16.0
 	var title_h := _text_height(toast_title.get_theme_font("font"), title, width - 40.0, 16)
 	var fs := 13
 	if detail != "":
@@ -770,6 +801,9 @@ static func _thousands(n: int) -> String:
 func _place_minimap() -> void:
 	if minimap == null:
 		return
+	if map_hidden:
+		minimap.visible = false
+		return
 	var area := get_viewport_rect().size
 	var settings := ControlSettings.shared()
 	var top := GUTTER + JOBS_SIZE.y + 4.0
@@ -824,6 +858,17 @@ func _place_minimap_driving(area: Vector2, settings: ControlSettings, strip: flo
 
 ## Driving or on foot (the missions layer says each step): the minimap's place follows (G-608).
 var driving := false
+## In a train's cab (G-623): the cab's score and signal lines and its dial stand where the corner
+## map is on foot, and a train keeps to its line; the railway hides the map while the player drives.
+var map_hidden := false
+
+
+func set_map_hidden(on: bool) -> void:
+	if on == map_hidden:
+		return
+	map_hidden = on
+	_place_minimap()
+	_dodge_minimap()
 
 
 func set_driving(on: bool) -> void:
@@ -832,6 +877,9 @@ func set_driving(on: bool) -> void:
 	driving = on
 	_place_minimap()
 	_dodge_minimap()
+	if toast_showing():
+		# The minimap moved: the toast takes its place for the new layout.
+		toast(toast_title.text, toast_detail.text, _toast_left)
 
 
 ## The street banner sits top-centre; with the plate up in the top row it moves down under it

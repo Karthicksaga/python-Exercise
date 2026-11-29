@@ -18,3 +18,8 @@ var tint: Color = Color.WHITE
 var rank: float = 0.0
 ## True for the trees the chunk file or a mapped tree row carried, false for plants added around them.
 var from_data: bool = true
+## Which list made it (G-791): the tree's `origin`, or &"companion", &"wall", &"scrub".
+var origin: StringName = &""
+## An approved model drawn in place of the kit's plant (a `RealPlants` id, G-670), or &"". The
+## species, the collider and the placing rules stay the kit's.
+var real: StringName = &""

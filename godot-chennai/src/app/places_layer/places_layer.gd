@@ -116,6 +116,8 @@ func prepare() -> String:
 	if catalog.error != "":
 		push_warning("places: %s" % catalog.error)
 	shop = PlaceShop.load_from(SaveStore.new(save_path).read())
+	# The approved home and food models the places and homes wear (G-680): once, behind the loading screen.
+	RealHomeProps.load_all()
 	if pool != null:
 		var ids := PackedStringArray()
 		for key: StringName in CAST:

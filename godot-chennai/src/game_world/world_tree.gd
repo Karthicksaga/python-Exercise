@@ -10,3 +10,5 @@ var scale: float = 1.0
 var source: StringName = &"generated"
 ## Species silhouette: &"neem", &"rain", &"coconut", &"palmyra", or empty to pick by hash (G-312).
 var species: StringName = &""
+## Where the tree came from, for audits (G-791): set by `ChunkBuilder` to &"osm", &"generated", &"row" (a mapped tree row) or &"avenue".
+var origin: StringName = &""

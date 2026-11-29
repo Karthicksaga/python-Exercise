@@ -144,6 +144,9 @@ func test_board_ride_fast_travel_and_alight() -> bool:
 	var p := main.rig.body.global_position
 	var g := _ground_y(main, p)
 	assert_true(not is_nan(g) and absf(p.y - g) < 0.6, "standing on loaded ground (feet %.2f, ground %.2f)" % [p.y, g])
+	# The owner's QA report (Ep03 "tea kadai mid-road"): a passenger who alights must land off the
+	# carriageway, never stay standing in the road.
+	assert_false(main.world.on_carriageway(WorldOrigin.to_world(p)), "alighted off the carriageway, not left in the road")
 	# Requests, doors, carrying and fast travel reached the traffic only between AI steps (G-364).
 	assert_eq(int(main.life.stats.get("off_step_changes", 0)), 0, "no agent changed while the AI step may run (G-364)")
 	await _restore(main)
