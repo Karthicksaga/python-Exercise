@@ -197,8 +197,44 @@ static func cross_of(cache: Dictionary, lay: CityLayout, span: CityLayout.RoadSp
 			out.append([PackedFloat32Array([h, h]), false, false])
 			continue
 		out.append(cross_at(lay, span.road, prof.points[i], ns[i], half, h))
+	_ease_meets(out, prof)
 	cache[span] = out
 	return out
+
+
+## Where a carriageway stops meeting another (a fork or landing's overlap ends, G-760), the wall
+## would otherwise spring from no wall to full height in a single profile sample: a bend there
+## lets a wider vehicle (a bus) swing wide enough to clip the sudden corner (owner, 29 Nov 2026,
+## Anna Arch fork: bus stalled against the parapet 0.6-1.8 m up, just past the overlap). Samples
+## within EASE metres along the road of one that meets another carriageway also count as meeting
+## it, so the wall only resumes a short, gentler distance past the real overlap (and starts the
+## same distance early before one begins).
+const EASE := 4.0
+
+
+static func _ease_meets(out: Array, prof: Profile) -> void:
+	var n := out.size()
+	if n < 2:
+		return
+	for side in [1, 2]:
+		var orig: Array[bool] = []
+		for i in n:
+			orig.append(bool(out[i][side]))
+		var eased := orig.duplicate()
+		var since := -INF
+		for i in n:
+			if orig[i]:
+				since = prof.along[i]
+			elif prof.along[i] - since <= EASE:
+				eased[i] = true
+		since = INF
+		for i in range(n - 1, -1, -1):
+			if orig[i]:
+				since = prof.along[i]
+			elif since - prof.along[i] <= EASE:
+				eased[i] = true
+		for i in n:
+			out[i][side] = eased[i]
 
 
 ## Heights across a raised carriageway at centre point p (left normal l, half width, own height
