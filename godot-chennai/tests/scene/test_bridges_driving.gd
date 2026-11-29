@@ -18,10 +18,11 @@ const ANNA := {"id": 2145987290, "at": Vector2(4371.0, 3684.0)}
 const ANNA_ARCH := {"id": 4279620570, "at": Vector2(1145.0, 1159.0)}
 
 ## Forks (G-760): a ramp leaving a road that goes on along the ground. Kathipara, where the ramp
-## 10781101850 climbed 1.2 m inside the lanes of 236417520 it forks from, and EVR Periyar Salai
-## by the Anna Arch flyover, where 10433322450 stood 0.9 m over 11881622480's lanes.
+## 10781101850 climbed 1.2 m inside the lanes of 236417520 it forks from, and by the Anna Arch
+## flyover, where ramp 11881622480 stands over EVR Periyar Salai 10433322450's lanes (climber/
+## other flipped when BAND tightened to 0.1, G-760).
 const FORK_KATHIPARA := {"node": Vector2(-655.0, 8037.0), "climber": 10781101850, "other": 236417520}
-const FORK_ANNA_ARCH := {"node": Vector2(1225.0, 1174.0), "climber": 10433322450, "other": 11881622480}
+const FORK_ANNA_ARCH := {"node": Vector2(1225.0, 1174.0), "climber": 11881622480, "other": 10433322450}
 
 var streamer: ChunkStreamer
 var holder: Node3D
