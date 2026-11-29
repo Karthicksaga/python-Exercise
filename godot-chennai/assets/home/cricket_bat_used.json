@@ -1,0 +1,111 @@
+{
+ "id": "cricket_bat_used",
+ "kind": "small_prop",
+ "source_id": "PLY1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.064,
+  "width": 0.112,
+  "height": 0.878
+ },
+ "lods": [
+  {
+   "file": "cricket_bat_used.glb",
+   "triangles": 798,
+   "bytes": 54916,
+   "textures": [
+    {
+     "name": "bat_1_texture_normal",
+     "mime": "image/jpeg",
+     "bytes": 8297,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "bat_1_texture_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17328,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "cricket_bat_used_lod1.glb",
+   "triangles": 200,
+   "bytes": 17916,
+   "textures": [
+    {
+     "name": "bat_1_texture_normal_lod1",
+     "mime": "image/jpeg",
+     "bytes": 2044,
+     "px": [
+      128,
+      128
+     ]
+    },
+    {
+     "name": "bat_1_texture_baseColor_lod1",
+     "mime": "image/jpeg",
+     "bytes": 5038,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.439,
+    -0.0
+   ],
+   "size": [
+    0.112,
+    0.878,
+    0.064
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "PLY1",
+  "name": "Cricket bat used authentic photoscan and retop",
+  "artist": "roystoncinemo",
+  "artist_url": "https://sketchfab.com/roystoncinemo",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/cricket-bat-used-authentic-photoscan-and-retop-9b6b52ac743449fab2e262097b1de086",
+  "ai_generated": false
+ },
+ "credit_line": "\"Cricket bat used authentic photoscan and retop\" by roystoncinemo (https://sketchfab.com/3d-models/cricket-bat-used-authentic-photoscan-and-retop-9b6b52ac743449fab2e262097b1de086), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  12,
+  40,
+  null
+ ],
+ "budget": {
+  "lod0": 800,
+  "lod1": 200,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": []
+}

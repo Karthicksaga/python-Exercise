@@ -1,0 +1,141 @@
+{
+ "id": "boat_fishing",
+ "kind": "boat",
+ "source_id": "BOT1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 5.627,
+  "width": 4.134,
+  "height": 1.513
+ },
+ "lods": [
+  {
+   "file": "boat_fishing.glb",
+   "triangles": 5999,
+   "bytes": 439684,
+   "textures": [
+    {
+     "name": "UV_Map_Boat_normal",
+     "mime": "image/jpeg",
+     "bytes": 73139
+    },
+    {
+     "name": "UV_Map_Boat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 78924
+    }
+   ]
+  },
+  {
+   "file": "boat_fishing_lod1.glb",
+   "triangles": 1499,
+   "bytes": 147444,
+   "textures": [
+    {
+     "name": "UV_Map_Boat_normal",
+     "mime": "image/jpeg",
+     "bytes": 19102
+    },
+    {
+     "name": "UV_Map_Boat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 22574
+    }
+   ]
+  },
+  {
+   "file": "boat_fishing_lod2.glb",
+   "triangles": 240,
+   "bytes": 35744,
+   "textures": [
+    {
+     "name": "UV_Map_Boat_normal",
+     "mime": "image/jpeg",
+     "bytes": 5192
+    },
+    {
+     "name": "UV_Map_Boat_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 6469
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.634,
+    0.0
+   ],
+   "size": [
+    2.295,
+    1.268,
+    5.627
+   ],
+   "note": "hull only (the oars stick out sideways and are not collided)"
+  }
+ ],
+ "credit": {
+  "source_id": "BOT1",
+  "name": "FishingBoat",
+  "artist": "Godot2000",
+  "artist_url": "https://sketchfab.com/Godot2000",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/fishingboat-cc4200e4018843f28ddca72adc61e887",
+  "ai_generated": false
+ },
+ "credit_line": "\"FishingBoat\" by Godot2000 (https://sketchfab.com/3d-models/fishingboat-cc4200e4018843f28ddca72adc61e887), CC Attribution, modified",
+ "lod_distances_m": [
+  40,
+  250,
+  1200
+ ],
+ "budget": {
+  "lod0": 6000,
+  "lod1": 1500,
+  "lod2": 250
+ },
+ "frame_note": "bow towards -Z (boats follow docs/vehicles.md like trains and aircraft), keel on the ground (beached); the waterline is not marked",
+ "nodes": [
+  "body"
+ ],
+ "hull_size_m": {
+  "length": 5.627,
+  "width": 2.295,
+  "height": 1.268
+ },
+ "size_note_oars": "size_m includes the oars, which stick out sideways; hull_size_m is the hull alone",
+ "scale_note": "source is in metres (hull 5.6 m); not rescaled. Chennai FRP fishing boats are usually 7-9 m with an outboard; this is a smaller rowing skiff",
+ "edits": "lifebuoy and bucket deleted; oars and rope kept",
+ "draw_calls_lod0": 1,
+ "lod_check": [
+  {
+   "file": "boat_fishing.glb",
+   "min_y": 0.0,
+   "max_y": 1.513,
+   "length": 5.627,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  },
+  {
+   "file": "boat_fishing_lod1.glb",
+   "min_y": 0.0,
+   "max_y": 1.515,
+   "length": 5.627,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  },
+  {
+   "file": "boat_fishing_lod2.glb",
+   "min_y": -0.017,
+   "max_y": 1.494,
+   "length": 5.57,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  }
+ ]
+}

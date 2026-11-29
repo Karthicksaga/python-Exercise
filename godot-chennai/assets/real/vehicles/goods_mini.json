@@ -1,0 +1,400 @@
+{
+ "id": "goods_mini",
+ "kind": "goods_carrier",
+ "source_id": "L1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 3.8,
+  "width": 1.644,
+  "height": 1.63
+ },
+ "lods": [
+  {
+   "file": "goods_mini.glb",
+   "triangles": 2521,
+   "bytes": 133040,
+   "textures": [
+    {
+     "name": "atlas_base",
+     "mime": "image/jpeg",
+     "bytes": 37849
+    }
+   ]
+  },
+  {
+   "file": "goods_mini_lod1.glb",
+   "triangles": 1065,
+   "bytes": 80092,
+   "textures": [
+    {
+     "name": "atlas_base",
+     "mime": "image/jpeg",
+     "bytes": 29633
+    }
+   ]
+  },
+  {
+   "file": "goods_mini_lod2.glb",
+   "triangles": 530,
+   "bytes": 45868,
+   "textures": [
+    {
+     "name": "atlas_base",
+     "mime": "image/jpeg",
+     "bytes": 14526
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.922,
+    0.015
+   ],
+   "size": [
+    1.644,
+    1.416,
+    3.8
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "L1",
+  "name": "TATA ACE",
+  "artist": "rmihir560",
+  "artist_url": "https://sketchfab.com/rmihir560",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/tata-ace-a7d929f5c0c74838984fcfb6641c4612",
+  "ai_generated": false
+ },
+ "credit_line": "\"TATA ACE\" by rmihir560 (https://sketchfab.com/3d-models/tata-ace-a7d929f5c0c74838984fcfb6641c4612), CC Attribution, modified",
+ "replaces": "goods_carrier",
+ "lod_distances_m": [
+  28,
+  250,
+  600
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.702,
+    0.298,
+    -1.08
+   ],
+   "radius": 0.291,
+   "steers": true,
+   "driven": false,
+   "islands": 7
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.704,
+    0.291,
+    -1.074
+   ],
+   "radius": 0.291,
+   "steers": true,
+   "driven": false,
+   "islands": 8
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.702,
+    0.298,
+    1.083
+   ],
+   "radius": 0.291,
+   "steers": false,
+   "driven": true,
+   "islands": 7
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.704,
+    0.291,
+    1.08
+   ],
+   "radius": 0.291,
+   "steers": false,
+   "driven": true,
+   "islands": 10
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.345,
+   1.0,
+   -0.23
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.329,
+    0.733,
+    -0.108
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.575,
+    0.733,
+    -1.865
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.575,
+    0.733,
+    -1.865
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.575,
+    0.733,
+    1.895
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.575,
+    0.733,
+    1.895
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -0.615,
+    0.683,
+    -1.865
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    0.615,
+    0.683,
+    -1.865
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.575,
+    0.733,
+    1.895
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.615,
+    0.683,
+    1.895
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.575,
+    0.733,
+    1.895
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.615,
+    0.683,
+    1.895
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.815,
+   -1.885
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 2.159,
+  "track_m": 1.406,
+  "ground_clearance_m": 0.214,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.8,
+  "wheels": [
+   {
+    "x": -0.702,
+    "y": -0.209,
+    "z": -1.08,
+    "radius": 0.291,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 0.704,
+    "y": -0.209,
+    "z": -1.074,
+    "radius": 0.291,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.702,
+    "y": -0.209,
+    "z": 1.083,
+    "radius": 0.291,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.704,
+    "y": -0.209,
+    "z": 1.08,
+    "radius": 0.291,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "Material_10": [
+   0.004,
+   0.004,
+   0.004
+  ],
+  "Material_4": [
+   0.326,
+   0.004,
+   0.004
+  ],
+  "Material_5": [
+   0.398,
+   0.003,
+   0.003
+  ],
+  "Material_8": [
+   0.005,
+   0.004,
+   0.004
+  ]
+ },
+ "notes": "",
+ "atlas": {
+  "how": "textured materials packed into atlas_base (and atlas_metal) per LOD by tools/blender/real/vehicles_rework.py atlas; `paint` stays apart",
+  "lods": [
+   {
+    "file": "goods_mini.glb",
+    "materials": 1,
+    "groups": {
+     "base": {
+      "materials": [
+       "Material",
+       "Material_1",
+       "Material_2",
+       "Material_3",
+       "Material_7",
+       "Material_6",
+       "atlas",
+       "Material_9"
+      ],
+      "atlas_px": [
+       1024,
+       512
+      ],
+      "scale": 1.0,
+      "faces_spanning_tiles": 0
+     }
+    }
+   },
+   {
+    "file": "goods_mini_lod1.glb",
+    "materials": 1,
+    "groups": {
+     "base": {
+      "materials": [
+       "Material",
+       "Material_1",
+       "Material_2",
+       "Material_3",
+       "Material_7",
+       "Material_6",
+       "atlas"
+      ],
+      "atlas_px": [
+       512,
+       512
+      ],
+      "scale": 0.85,
+      "faces_spanning_tiles": 0
+     }
+    }
+   },
+   {
+    "file": "goods_mini_lod2.glb",
+    "materials": 1,
+    "groups": {
+     "base": {
+      "materials": [
+       "Material",
+       "Material_1",
+       "Material_2",
+       "Material_3",
+       "Material_7",
+       "Material_6",
+       "atlas"
+      ],
+      "atlas_px": [
+       512,
+       256
+      ],
+      "scale": 1.0,
+      "faces_spanning_tiles": 0
+     }
+    }
+   }
+  ]
+ }
+}

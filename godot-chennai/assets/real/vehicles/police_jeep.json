@@ -1,0 +1,338 @@
+{
+ "id": "police_jeep",
+ "kind": "car",
+ "source_id": "Q1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 3.995,
+  "width": 1.855,
+  "height": 1.847
+ },
+ "lods": [
+  {
+   "file": "police_jeep.glb",
+   "triangles": 11994,
+   "bytes": 594740,
+   "textures": [
+    {
+     "name": "part_normal",
+     "mime": "image/jpeg",
+     "bytes": 14299
+    },
+    {
+     "name": "part_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 73703
+    },
+    {
+     "name": "part_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 49756
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 859
+    }
+   ]
+  },
+  {
+   "file": "police_jeep_lod1.glb",
+   "triangles": 2997,
+   "bytes": 194656,
+   "textures": [
+    {
+     "name": "part_normal",
+     "mime": "image/jpeg",
+     "bytes": 3535
+    },
+    {
+     "name": "part_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 21564
+    },
+    {
+     "name": "part_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17683
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 929
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.024,
+    0.232
+   ],
+   "size": [
+    1.855,
+    1.646,
+    3.995
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "Q1",
+  "name": "Bolero",
+  "artist": "Waseem Kadri",
+  "artist_url": "https://sketchfab.com/Waseem_Kadri",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/bolero-9f1e594c45e24012b50992bbfeeecda0",
+  "ai_generated": false
+ },
+ "credit_line": "\"Bolero\" by Waseem Kadri (https://sketchfab.com/3d-models/bolero-9f1e594c45e24012b50992bbfeeecda0), CC Attribution, modified",
+ "replaces": "police jeep (new)",
+ "lod_distances_m": [
+  28,
+  250,
+  null
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.729,
+    0.347,
+    -1.218
+   ],
+   "radius": 0.347,
+   "steers": true,
+   "driven": false,
+   "islands": 66
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.729,
+    0.347,
+    -1.218
+   ],
+   "radius": 0.347,
+   "steers": true,
+   "driven": false,
+   "islands": 66
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.729,
+    0.347,
+    1.218
+   ],
+   "radius": 0.347,
+   "steers": false,
+   "driven": true,
+   "islands": 66
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.729,
+    0.347,
+    1.218
+   ],
+   "radius": 0.347,
+   "steers": false,
+   "driven": true,
+   "islands": 66
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.39,
+   1.0,
+   -0.368
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.371,
+    0.75,
+    -0.122
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.649,
+    0.831,
+    -1.746
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.649,
+    0.831,
+    -1.746
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.649,
+    0.831,
+    2.209
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.649,
+    0.831,
+    2.209
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -0.689,
+    0.781,
+    -1.746
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    0.689,
+    0.781,
+    -1.746
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.649,
+    0.831,
+    2.209
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.689,
+    0.781,
+    2.209
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.649,
+    0.831,
+    2.209
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.689,
+    0.781,
+    2.209
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.923,
+   -1.766
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 2.437,
+  "track_m": 1.459,
+  "ground_clearance_m": 0.201,
+  "materials": 2
+ },
+ "physics_proposed": {
+  "rideHeight": 0.72,
+  "wheels": [
+   {
+    "x": -0.729,
+    "y": -0.073,
+    "z": -1.218,
+    "radius": 0.347,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 0.729,
+    "y": -0.073,
+    "z": -1.218,
+    "radius": 0.347,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.729,
+    "y": -0.073,
+    "z": 1.218,
+    "radius": 0.347,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.729,
+    "y": -0.073,
+    "z": 1.218,
+    "radius": 0.347,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "lightbar_base_mat": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "lightbar_red_mat": [
+   0.8,
+   0.02,
+   0.02
+  ],
+  "lightbar_blue_mat": [
+   0.02,
+   0.1,
+   0.85
+  ]
+ },
+ "notes": ""
+}

@@ -1,0 +1,463 @@
+{
+ "id": "sedan_compact",
+ "kind": "car",
+ "source_id": "J1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 3.995,
+  "width": 1.915,
+  "height": 1.568
+ },
+ "lods": [
+  {
+   "file": "sedan_compact.glb",
+   "triangles": 11996,
+   "bytes": 541224,
+   "textures": [
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 1227
+    }
+   ]
+  },
+  {
+   "file": "sedan_compact_lod1.glb",
+   "triangles": 2995,
+   "bytes": 154040,
+   "textures": [
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 1409
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.912,
+    -0.028
+   ],
+   "size": [
+    1.915,
+    1.313,
+    3.995
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "J1",
+  "name": "Suzuki Swift Dzire",
+  "artist": "r34maxpro",
+  "artist_url": "https://sketchfab.com/unitygtt34",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/suzuki-swift-dzire-885c8f08674f48d7a54706fee791402f",
+  "ai_generated": false
+ },
+ "credit_line": "\"Suzuki Swift Dzire\" by r34maxpro (https://sketchfab.com/3d-models/suzuki-swift-dzire-885c8f08674f48d7a54706fee791402f), CC Attribution, modified",
+ "replaces": "sedan, taxi",
+ "lod_distances_m": [
+  28,
+  250,
+  null
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.724,
+    0.337,
+    -1.197
+   ],
+   "radius": 0.337,
+   "steers": true,
+   "driven": true,
+   "islands": 965
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.7,
+    0.337,
+    -1.221
+   ],
+   "radius": 0.337,
+   "steers": true,
+   "driven": true,
+   "islands": 965
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.724,
+    0.337,
+    1.233
+   ],
+   "radius": 0.337,
+   "steers": false,
+   "driven": false,
+   "islands": 965
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.713,
+    0.337,
+    1.221
+   ],
+   "radius": 0.337,
+   "steers": false,
+   "driven": false,
+   "islands": 965
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.402,
+   0.972,
+   -0.371
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.383,
+    0.706,
+    -0.122
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.67,
+    0.706,
+    -2.006
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.67,
+    0.706,
+    -2.006
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.67,
+    0.706,
+    1.949
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.67,
+    0.706,
+    1.949
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -0.71,
+    0.656,
+    -2.006
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    0.71,
+    0.656,
+    -2.006
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.67,
+    0.706,
+    1.949
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.71,
+    0.656,
+    1.949
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.67,
+    0.706,
+    1.949
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.71,
+    0.656,
+    1.949
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.784,
+   -2.026
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 2.442,
+  "track_m": 1.431,
+  "ground_clearance_m": 0.255,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.72,
+  "wheels": [
+   {
+    "x": -0.724,
+    "y": -0.083,
+    "z": -1.197,
+    "radius": 0.337,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.7,
+    "y": -0.083,
+    "z": -1.221,
+    "radius": 0.337,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.724,
+    "y": -0.083,
+    "z": 1.233,
+    "radius": 0.337,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.713,
+    "y": -0.083,
+    "z": 1.221,
+    "radius": 0.337,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "UnnamedMaterial_1": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial20": [
+   0.011,
+   0.011,
+   0.011
+  ],
+  "UnnamedMaterial3": [
+   0.004,
+   0.004,
+   0.004
+  ],
+  "UnnamedMaterial4": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "Material_3": [
+   0.2,
+   0.2,
+   0.21
+  ],
+  "UnnamedMaterial": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial_3": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial11": [
+   0.882,
+   0.875,
+   0.842
+  ],
+  "Material_4": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial1": [
+   0.032,
+   0.077,
+   0.208
+  ],
+  "UnnamedMaterial13": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "Material_6": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial14": [
+   0.967,
+   0.002,
+   0.002
+  ],
+  "Material": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial12": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "UnnamedMaterial16": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "UnnamedMaterial6": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "UnnamedMaterial8": [
+   0.003,
+   0.003,
+   0.003
+  ],
+  "UnnamedMaterial18": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Material_2": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial2": [
+   0.002,
+   0.002,
+   0.002
+  ],
+  "UnnamedMaterial17": [
+   0.995,
+   0.004,
+   0.004
+  ],
+  "UnnamedMaterial_4": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "Material_1": [
+   0.2,
+   0.2,
+   0.21
+  ],
+  "Material_5": [
+   0.2,
+   0.2,
+   0.21
+  ],
+  "UnnamedMaterial_2": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "UnnamedMaterial10": [
+   0.157,
+   0.153,
+   0.153
+  ],
+  "UnnamedMaterial19": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "UnnamedMaterial15": [
+   0.973,
+   0.196,
+   0.003
+  ],
+  "UnnamedMaterial5": [
+   0.043,
+   0.042,
+   0.042
+  ],
+  "UnnamedMaterial7": [
+   0.004,
+   0.003,
+   0.003
+  ],
+  "UnnamedMaterial9": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "Material_8": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "Material_7": [
+   0.2,
+   0.2,
+   0.21
+  ]
+ },
+ "notes": ""
+}

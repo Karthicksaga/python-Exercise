@@ -1,0 +1,4 @@
+raw/*
+!raw/.gdignore
+chennai_building_mapping.*
+building_replacement_*

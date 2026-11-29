@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "animals": {
+  "street_dog": {
+   "file": "street_dog.glb",
+   "height": 0.68,
+   "length": 1.072,
+   "width": 0.362,
+   "triangles": 602,
+   "clips": {
+    "idle": 1.667,
+    "walk": 1.667
+   }
+  },
+  "beach_horse": {
+   "file": "beach_horse.glb",
+   "height": 1.95,
+   "length": 2.609,
+   "width": 0.723,
+   "triangles": 690,
+   "clips": {
+    "idle": 6.25,
+    "run": 0.833,
+    "walk": 2.667,
+    "walk_slow": 2.0
+   }
+  }
+ }
+}

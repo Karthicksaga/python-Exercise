@@ -1,0 +1,2 @@
+# Prototype sources and review models: read by tools with GLTFDocument, not imported by Godot.
+# The models the game uses are copies in assets/places/.

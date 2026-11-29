@@ -1,0 +1,102 @@
+{
+  "format": "madras-world-missions",
+  "version": 1,
+  "note": "Godot-only overlay (G-590): strands, contacts and order over the baked missions by id. Visible text uses the ow.* keys in assets/i18n; the English here is for reading the file.",
+  "contacts": [
+    {"id": "raja", "name": "Raja anna", "role": "Auto stand leader", "icon": "R", "colour": "#f4a62a",
+     "place": {"x": 3481.9, "z": -3152.9, "radius": 4.0}, "where": "Perambur"},
+    {"id": "selvi", "name": "Selvi akka", "role": "Caterer", "icon": "S", "colour": "#e85d9a",
+     "place": {"x": 5544.6, "z": 859.0, "radius": 4.0}, "where": "Egmore"},
+    {"id": "padma", "name": "Padma Raghavan", "role": "Carnatic singer", "icon": "P", "colour": "#b48cff",
+     "place": {"x": 6559.0, "z": 5660.0, "radius": 4.0}, "where": "Mylapore"},
+    {"id": "durai", "name": "\"Spanner\" Durai", "role": "Mechanic", "icon": "D", "colour": "#ff6b5a",
+     "place": {"x": 200.4, "z": 3603.1, "radius": 4.0}, "where": "Vadapalani"},
+    {"id": "nirmala", "name": "Nirmala", "role": "Crime reporter", "icon": "N", "colour": "#4aa8ff",
+     "place": {"x": 5097.9, "z": 3072.0, "radius": 4.0}, "where": "Thousand Lights"},
+    {"id": "divya", "name": "Divya", "role": "Nurse", "icon": "V", "colour": "#46d17a",
+     "place": {"x": 3583.2, "z": 196.6, "radius": 4.0}, "where": "Sugam Hospital"},
+    {"id": "amma", "name": "Amma and Paati", "role": "Family", "icon": "H", "colour": "#ffd166",
+     "place": {"x": 19.5, "z": 42.4, "radius": 4.0}, "where": "Anna Nagar"}
+  ],
+  "strands": [
+    {"id": "prologue", "title": "Prologue", "auto": true,
+     "missions": [
+       {"id": "morning-walk"},
+       {"id": "borrowed-wheels", "after": ["morning-walk"]}
+     ]},
+    {"id": "stand", "title": "The Stand", "contact": "raja", "opens": {"after": ["borrowed-wheels"]},
+     "missions": [
+       {"id": "auto-shift", "message": "Raja anna: one fare in Perambur. Come to the stand."},
+       {"id": "parcel-run", "after": ["auto-shift"], "message": "Raja anna: three parcels in Chetpet, the boy is sick."},
+       {"id": "cross-town", "after": ["parcel-run"]},
+       {"id": "beach-road-brawl", "after": ["cross-town"]},
+       {"id": "hall-ticket", "after": ["beach-road-brawl"], "hours": {"from": 6, "to": 9}}
+     ]},
+    {"id": "kitchens", "title": "Kitchens", "contact": "selvi", "opens": {"after": ["borrowed-wheels"]},
+     "missions": [
+       {"id": "bike-courier", "message": "Selvi akka: lunch boxes are waiting. Bring the bike."},
+       {"id": "stadium-biryani", "after": ["bike-courier"]},
+       {"id": "wedding-party", "after": ["stadium-biryani"]},
+       {"id": "sambar-sixty", "after": ["wedding-party"]}
+     ]},
+    {"id": "sabha", "title": "Sabha", "contact": "padma", "opens": {"after": ["wedding-party"]},
+     "missions": [
+       {"id": "mumbai-mail", "message": "Padma Raghavan: you drove at the wedding. I have a train to catch."},
+       {"id": "harmonium-thief", "after": ["mumbai-mail"]}
+     ]},
+    {"id": "street", "title": "Street", "contact": "durai", "adult": true, "skippable": true,
+     "opens": {"after": ["parcel-run"]},
+     "missions": [
+       {"id": "park-trouble", "message": "Durai: your auto is fixed. Come by the workshop, there is trouble in the park."},
+       {"id": "bike-thieves", "after": ["park-trouble"]},
+       {"id": "godown-raid", "after": ["bike-thieves"]},
+       {"id": "roundtana-showdown", "after": ["godown-raid"]},
+       {"id": "courier-chase", "after": ["roundtana-showdown"]},
+       {"id": "tea-shop", "after": ["courier-chase"]},
+       {"id": "drive-by", "after": ["tea-shop"]},
+       {"id": "snake-pit", "after": ["drive-by"]},
+       {"id": "turf-war", "after": ["snake-pit"]}
+     ]},
+    {"id": "truth", "title": "Truth", "contact": "nirmala",
+     "opens": {"any_of": [["roundtana-showdown"], ["mumbai-mail"]]},
+     "missions": [
+       {"id": "planted-chain", "message": "Nirmala: someone wants you in trouble. Meet me in Thousand Lights."},
+       {"id": "wrong-number", "after": ["planted-chain"]},
+       {"id": "the-bandh", "after": ["wrong-number"]}
+     ]},
+    {"id": "seva", "title": "Seva", "contact": "divya", "opens": {"after": ["borrowed-wheels"]},
+     "missions": [
+       {"id": "monsoon-night", "hours": {"from": 19, "to": 5}, "message": "Divya: the rain is coming. We need a driver tonight."}
+     ]},
+    {"id": "family", "title": "Family", "contact": "amma", "opens": {"after": ["morning-walk"]},
+     "missions": [
+       {"id": "paati-checkup", "kind": "story"},
+       {"id": "first-show", "kind": "story", "after": ["paati-checkup"]}
+     ]}
+  ],
+  "characters": [
+    {"id": "selva", "name": "Selva", "place": {"x": 1069.0, "z": 4736.0, "radius": 4.0},
+     "appears": {"after": ["morning-walk"]},
+     "missions": [{"id": "gym-bet", "kind": "story"}]}
+  ],
+  "work": [
+    {"id": "bus-21g-tambaram", "kind": "bus_route", "icon": "B", "colour": "#2fb3a6", "where": "Tambaram",
+     "title": "Route 21G: Tambaram to Broadway", "brief": "Drive the whole 21G down GST Road and Anna Salai.",
+     "route": "21G", "from": "Tambaram Bus Stand", "to": "High Court",
+     "place": {"x": -9894.8, "z": 17488.9, "radius": 4.0}},
+    {"id": "bus-21g-guindy", "kind": "bus_route", "icon": "B", "colour": "#2fb3a6", "where": "Guindy",
+     "title": "Route 21G: Guindy to Broadway", "brief": "The Anna Salai half of the 21G.",
+     "route": "21G", "from": "Guindy", "to": "High Court",
+     "place": {"x": 116.2, "z": 8457.8, "radius": 4.0}},
+    {"id": "train-egmore-guindy", "kind": "train_run", "icon": "T", "colour": "#6aa7ff", "where": "Chennai Egmore",
+     "title": "Suburban: Egmore to Guindy", "brief": "Drive a Tambaram train from Egmore to Guindy.",
+     "line": "beach-tambaram", "from": "Chennai Egmore", "to": "Guindy",
+     "place": {"x": 5537.2, "z": 812.3, "radius": 4.0}},
+    {"id": "train-beach-tambaram", "kind": "train_run", "icon": "T", "colour": "#6aa7ff", "where": "Chennai Beach",
+     "title": "Suburban: Beach to Tambaram", "brief": "The whole Beach to Tambaram line from the cab.",
+     "line": "beach-tambaram", "from": "Chennai Beach", "to": "Tambaram",
+     "place": {"x": 8818.7, "z": -726.5, "radius": 4.0}}
+  ],
+  "calendar": {"start_day": 1, "days_per_month": 30, "months": ["monsoon", "margazhi", "pongal", "spring", "summer", "summer", "summer", "summer", "summer", "summer", "summer", "monsoon"]},
+  "completion": {"strands": 45, "characters": 15, "work": 15, "collectibles": 10, "property": 10, "trials": 5}
+}

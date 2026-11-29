@@ -1,0 +1,193 @@
+{
+ "id": "coach_express",
+ "kind": "train_coach",
+ "source_id": "PAS1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 21.287,
+  "width": 3.25,
+  "height": 4.058
+ },
+ "lods": [
+  {
+   "file": "coach_express.glb",
+   "triangles": 3710,
+   "bytes": 279020,
+   "textures": [
+    {
+     "name": "Compartmentlambert5SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 34743
+    }
+   ]
+  },
+  {
+   "file": "coach_express_lod1.glb",
+   "triangles": 521,
+   "bytes": 57820,
+   "textures": [
+    {
+     "name": "Compartmentlambert5SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 10734
+    }
+   ]
+  },
+  {
+   "file": "coach_express_lod2.glb",
+   "triangles": 100,
+   "bytes": 15380,
+   "textures": [
+    {
+     "name": "Compartmentlambert5SG_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3678
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    2.001,
+    0.004
+   ],
+   "size": [
+    3.25,
+    4.058,
+    21.287
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "PAS1",
+  "name": "Indian Express Train | Passenger Compartment",
+  "artist": "Prabhu Ram",
+  "artist_url": "https://sketchfab.com/virtualmakes",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-express-train-passenger-compartment-1e5e4bd92b3b4da092af1ee3c802d3d8",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian Express Train | Passenger Compartment\" by Prabhu Ram (https://sketchfab.com/3d-models/indian-express-train-passenger-compartment-1e5e4bd92b3b4da092af1ee3c802d3d8), CC Attribution, modified",
+ "lod_distances_m": [
+  60,
+  300,
+  900
+ ],
+ "budget": {
+  "lod0": 3800,
+  "lod1": 600,
+  "lod2": 120
+ },
+ "frame_note": "front -Z (symmetric coach), origin mid-car on the rail top, wheels 28 mm below",
+ "nodes": [
+  "body",
+  "bogie_front",
+  "bogie_rear",
+  "wheelset_r1",
+  "wheelset_r2",
+  "wheelset_f2",
+  "wheelset_f1"
+ ],
+ "pivots": [
+  {
+   "node": "bogie_front",
+   "pivot": [
+    0.0,
+    0.43,
+    -7.096
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range_deg": [
+    -6,
+    6
+   ]
+  },
+  {
+   "node": "bogie_rear",
+   "pivot": [
+    0.0,
+    0.43,
+    7.094
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range_deg": [
+    -6,
+    6
+   ]
+  }
+ ],
+ "bogies": [
+  {
+   "node": "bogie_front",
+   "centre": [
+    0.0,
+    0.43,
+    -7.096
+   ],
+   "axles": 2,
+   "wheel_radius_m": 0.4575,
+   "wheelsets": [
+    "wheelset_f1",
+    "wheelset_f2"
+   ]
+  },
+  {
+   "node": "bogie_rear",
+   "centre": [
+    0.0,
+    0.43,
+    7.094
+   ],
+   "axles": 2,
+   "wheel_radius_m": 0.4575,
+   "wheelsets": [
+    "wheelset_r1",
+    "wheelset_r2"
+   ]
+  }
+ ],
+ "gauge_m": 1.676,
+ "wheel_tread_x_m": 0.874,
+ "scale_note": "the source is not to scale: scaled x1.6176 to a 3.25 m body width, then stretched x1.014 along the car to 21.3 m (ICF 21.3-22.3 m over buffers); wheelsets resized from 1.19 m to 0.915 m wheels on broad gauge (treads at x = +-0.874), body and bogie frames lowered 0.136 m and scaled x0.928 in height so the roof is at 4.1 m above the rail",
+ "far_lods": "LOD1: bogies as closed hulls with their pivots; LOD2: body hulls plus a box per bogie",
+ "draw_calls_lod0": 10,
+ "lod_check": [
+  {
+   "file": "coach_express.glb",
+   "min_y": -0.028,
+   "max_y": 4.03,
+   "length": 21.287,
+   "draw_calls": 10,
+   "empty_nodes": 0
+  },
+  {
+   "file": "coach_express_lod1.glb",
+   "min_y": -0.031,
+   "max_y": 4.03,
+   "length": 20.497,
+   "draw_calls": 5,
+   "empty_nodes": 0
+  },
+  {
+   "file": "coach_express_lod2.glb",
+   "min_y": -0.031,
+   "max_y": 3.908,
+   "length": 20.497,
+   "draw_calls": 2,
+   "empty_nodes": 0
+  }
+ ]
+}

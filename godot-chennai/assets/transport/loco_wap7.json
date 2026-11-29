@@ -1,0 +1,264 @@
+{
+ "id": "loco_wap7",
+ "kind": "locomotive",
+ "source_id": "LOC1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 21.497,
+  "width": 3.158,
+  "height": 5.958
+ },
+ "lods": [
+  {
+   "file": "loco_wap7.glb",
+   "triangles": 7047,
+   "bytes": 897008,
+   "textures": [
+    {
+     "name": "main_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 16901
+    },
+    {
+     "name": "booggy_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 53485
+    },
+    {
+     "name": "ironupperwhi_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15320
+    },
+    {
+     "name": "ironupperblk_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 63252
+    },
+    {
+     "name": "mainupper_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 42695
+    }
+   ]
+  },
+  {
+   "file": "loco_wap7_lod1.glb",
+   "triangles": 794,
+   "bytes": 119584,
+   "textures": [
+    {
+     "name": "booggy_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15218
+    },
+    {
+     "name": "main_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5816
+    },
+    {
+     "name": "ironupperblk_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 19058
+    },
+    {
+     "name": "mainupper_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 12630
+    }
+   ]
+  },
+  {
+   "file": "loco_wap7_lod2.glb",
+   "triangles": 124,
+   "bytes": 25228,
+   "textures": [
+    {
+     "name": "main_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1971
+    },
+    {
+     "name": "mainupper_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3981
+    },
+    {
+     "name": "booggy_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 4242
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    2.951,
+    0.0
+   ],
+   "size": [
+    3.158,
+    5.958,
+    21.497
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "LOC1",
+  "name": "WAP 7 Indian Locomotive Low Poly model",
+  "artist": "knitro_vedant",
+  "artist_url": "https://sketchfab.com/knitro_vedant",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/wap-7-indian-locomotive-low-poly-model-1935cec9ac9446e3b2524ad73f0902a4",
+  "ai_generated": false
+ },
+ "credit_line": "\"WAP 7 Indian Locomotive Low Poly model\" by knitro_vedant (https://sketchfab.com/3d-models/wap-7-indian-locomotive-low-poly-model-1935cec9ac9446e3b2524ad73f0902a4), CC Attribution, modified",
+ "lod_distances_m": [
+  60,
+  300,
+  900
+ ],
+ "budget": {
+  "lod0": 7200,
+  "lod1": 1000,
+  "lod2": 150
+ },
+ "frame_note": "front -Z (either cab; twin-cab), origin mid-car on the rail top, wheels 28 mm below",
+ "nodes": [
+  "bogie_front",
+  "bogie_rear",
+  "pantograph_front",
+  "pantograph_rear",
+  "body"
+ ],
+ "pivots": [
+  {
+   "node": "bogie_front",
+   "pivot": [
+    -0.002,
+    0.546,
+    -6.739
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range_deg": [
+    -6,
+    6
+   ]
+  },
+  {
+   "node": "bogie_rear",
+   "pivot": [
+    0.002,
+    0.546,
+    6.739
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range_deg": [
+    -6,
+    6
+   ]
+  },
+  {
+   "node": "pantograph_front",
+   "pivot": [
+    -0.059,
+    3.816,
+    -5.578
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "range_deg": [
+    0,
+    60
+   ],
+   "note": "raised in the source (frame 2.11 m tall)"
+  },
+  {
+   "node": "pantograph_rear",
+   "pivot": [
+    -0.059,
+    3.816,
+    5.445
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "range_deg": [
+    0,
+    60
+   ],
+   "note": "folded in the source (frame 0.58 m tall)"
+  }
+ ],
+ "bogies": [
+  {
+   "node": "bogie_front",
+   "centre": [
+    -0.002,
+    0.546,
+    -6.739
+   ],
+   "axles": 3,
+   "wheel_radius_m": 0.546
+  },
+  {
+   "node": "bogie_rear",
+   "centre": [
+    0.002,
+    0.546,
+    6.739
+   ],
+   "axles": 3,
+   "wheel_radius_m": 0.546
+  }
+ ],
+ "scale_note": "scaled x1.0136 to the published width 3.152 m; length 21.497 m includes buffers and couplers (published 20.56 m over buffers); height 5.958 m with the front pantograph raised as in the source (the rear one is folded)",
+ "wheelsets": "not separate: the source fuses wheels into the bogie meshes",
+ "texture_note": "512 px maps, as docs/vehicles.md asks for trains (budgets.json allows 1,024)",
+ "far_lods": "LOD1 drops the pantographs and turns each bogie into a closed hull; LOD2 is body hulls plus a box per bogie, so both reach the rail",
+ "draw_calls_lod0": 14,
+ "lod_check": [
+  {
+   "file": "loco_wap7.glb",
+   "min_y": -0.028,
+   "max_y": 5.93,
+   "length": 21.497,
+   "draw_calls": 14,
+   "empty_nodes": 0
+  },
+  {
+   "file": "loco_wap7_lod1.glb",
+   "min_y": -0.028,
+   "max_y": 3.991,
+   "length": 21.492,
+   "draw_calls": 7,
+   "empty_nodes": 0
+  },
+  {
+   "file": "loco_wap7_lod2.glb",
+   "min_y": -0.028,
+   "max_y": 3.99,
+   "length": 21.492,
+   "draw_calls": 4,
+   "empty_nodes": 0
+  }
+ ]
+}

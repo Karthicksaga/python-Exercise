@@ -1,0 +1,263 @@
+<title>Tea Kadai Talk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@600;800&family=Mukta+Malar:wght@400;600&display=swap">
+<style>
+/* Layout: one column; the playable stall first, then the voice choices, then your decisions. */
+:root{--bg:#f4f7f6;--card:#ffffff;--ink:#14262b;--mute:#536a70;--line:#cfdcda;--teal:#0f6f69;--amber:#f2a900;--amberink:#241a00;--red:#b3321f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e191c;--card:#162529;--ink:#e8f1ef;--mute:#9db4b6;--line:#2a4046;--teal:#4cc5ba;--amber:#ffbb22;--amberink:#241a00;--red:#ff8b74;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e191c;--card:#162529;--ink:#e8f1ef;--mute:#9db4b6;--line:#2a4046;--teal:#4cc5ba;--amber:#ffbb22;--amberink:#241a00;--red:#ff8b74;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Mukta Malar",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:"Baloo Thambi 2",system-ui,sans-serif;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.35rem;margin-top:12px}p{margin:0;max-width:65ch}
+.mute{color:var(--mute);font-size:.9rem}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.on{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+button.go{background:var(--amber);border-color:var(--amber);color:var(--amberink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#scene{position:relative;border-radius:12px;overflow:hidden}
+#scene svg{display:block;width:100%;height:auto}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#10252acc;color:#fff;border-radius:999px;padding:3px 12px;font-size:.9rem;font-variant-numeric:tabular-nums}
+#talk{position:absolute;right:10px;bottom:10px}
+#bubble{border-left:6px solid var(--amber);padding:4px 0 4px 12px;min-height:78px}
+#bubble .who{font-size:.85rem;color:var(--mute)}
+#bubble .ta{font-family:"Baloo Thambi 2",sans-serif;font-size:1.3rem;line-height:1.35}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+#choices button{text-align:left;line-height:1.3}
+#choices small{display:block;color:var(--mute)}
+#say{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 12px;min-height:44px}
+#heard{font-size:.9rem;color:var(--teal);min-height:1.4em}
+#heard.no{color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;background:var(--amber);color:var(--amberink);border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:600}
+ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+.q{display:flex;flex-direction:column;gap:4px}
+#lines select{flex:1;min-width:0;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px}
+a{color:var(--teal)}
+@media (prefers-reduced-motion:no-preference){.pour{animation:pour .5s ease-in-out 4 alternate}.steam{animation:steam 2.4s ease-in infinite}}
+@keyframes pour{to{transform:translateY(-34px)}}
+@keyframes steam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}
+</style>
+<main>
+<header class="card" style="border:0;background:none;padding:0;gap:4px">
+<h1>Tea Kadai Talk</h1>
+<p>Walk up to the stall, order, pay and chat. This is a prototype of two-way talk for Madras 24/7. Nothing here is in the game yet.</p>
+<p class="mute">The Tamil lines were machine-written. A native speaker needs to check them before any of them go into the game.</p>
+</header>
+
+<section class="card" aria-label="Playable tea stall">
+<div id="scene">
+<svg viewBox="0 0 800 340" role="img" aria-label="A roadside tea stall with a tea master, a boiler and snack jars">
+<rect width="800" height="340" fill="#f6c98a"/><rect y="250" width="800" height="90" fill="#4b4f52"/><rect y="244" width="800" height="12" fill="#b9a98f"/>
+<rect x="250" y="62" width="390" height="190" fill="#1d6f6a"/><path d="M232 62h426l-18-34H250z" fill="#b3321f"/>
+<rect x="292" y="74" width="306" height="34" rx="4" fill="#ffd34d"/><text x="445" y="98" text-anchor="middle" font-size="22" font-weight="700" fill="#4a1d0f">தேநீர் கடை · TEA</text>
+<g id="master"><circle cx="440" cy="142" r="19" fill="#8a5a3b"/><path d="M421 137q19-26 38 0z" fill="#1b1410"/><path d="M410 235q0-70 30-70t30 70z" fill="#eef2f0"/><path d="M431 149q9 5 18 0" stroke="#1b1410" stroke-width="4" fill="none"/>
+<rect id="cupHi" x="470" y="162" width="14" height="18" rx="3" fill="#c98f4c"/><rect x="470" y="205" width="14" height="18" rx="3" fill="#c98f4c"/></g>
+<rect x="250" y="222" width="390" height="30" fill="#7a4a26"/>
+<g><rect x="545" y="150" width="54" height="72" rx="10" fill="#c7ced1"/><circle cx="572" cy="146" r="12" fill="#c7ced1"/>
+<path class="steam" d="M566 128q-10-14 0-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+<g fill="#ffffff55" stroke="#eee"><rect x="266" y="186" width="30" height="36" rx="6"/><rect x="302" y="186" width="30" height="36" rx="6"/><rect x="338" y="186" width="30" height="36" rx="6"/></g>
+<g fill="#d99a3d"><circle cx="281" cy="210" r="9"/><circle cx="317" cy="208" r="9"/><circle cx="353" cy="211" r="9"/></g>
+<g id="player" style="transition:transform 1.1s ease"><circle cx="90" cy="188" r="17" fill="#9a6844"/><path d="M73 182q17-24 34 0z" fill="#1b1410"/><rect x="72" y="206" width="36" height="54" rx="12" fill="#2f5fa8"/><rect x="76" y="256" width="11" height="40" fill="#20262b"/><rect x="93" y="256" width="11" height="40" fill="#20262b"/></g>
+<g id="glass" hidden><rect x="228" y="226" width="16" height="24" rx="3" fill="#c98f4c"/></g>
+</svg>
+<div id="hud"><span class="pill">Wallet ₹<span id="money">100</span></span><span class="pill" id="tab">Bill ₹0</span></div>
+<button id="talk" class="go">Walk up to the stall</button>
+</div>
+<div id="bubble" aria-live="polite"><div class="who" id="who">You are across the road</div><div class="ta" id="ta">…</div><div id="roman" class="mute"></div><div id="en"></div></div>
+<div id="choices"></div>
+<form class="row" id="sayform" autocomplete="off">
+<input id="say" aria-label="Say it your own way" placeholder="Say it your way: oru strong tea, sakkarai kammi">
+<button type="submit">Say</button>
+</form>
+<div id="heard">Typing stands in for the microphone. It shows how the game would understand free speech.</div>
+<div class="row"><button id="restart" type="button">Start again</button><span class="mute">The money and the prices are examples.</span></div>
+</section>
+
+<h2>Hear the voice styles</h2>
+<section class="card">
+<div class="row" id="voices"><button data-v="tts" class="on">This device's Tamil voice</button><button data-v="murmur">Game murmur (no words)</button><button data-v="off">Captions only</button><button id="replay">Replay line</button></div>
+<p class="mute" id="vnote">Checking for a Tamil voice on this device…</p>
+<h3>Try a real voice</h3>
+<p>Record someone saying a line on your phone, pick the line here and load the file. The stall will play that recording instead. The file stays in this browser and is not uploaded.</p>
+<div class="row" id="lines"><select id="linepick" aria-label="Line to replace"></select><input type="file" id="clip" accept="audio/*" aria-label="Your recording"></div>
+<p class="mute" id="clipnote">No recordings loaded.</p>
+</section>
+
+<h2>Where the voices could come from</h2>
+<div class="scroll"><table>
+<tr><th>Source</th><th>What it gives</th><th>Catch</th></tr>
+<tr><td><b>Real people recorded on a phone</b> <span class="tag">Recommended</span></td><td>True Chennai speech, slang and mood. Works offline.</td><td>Needs volunteers, signed consent and editing. New lines mean new recordings.</td></tr>
+<tr><td><a href="https://huggingface.co/ai4bharat/indic-parler-tts">AI4Bharat Indic Parler-TTS</a></td><td>Apache 2.0 model with two named Tamil voices (Jaya, Kavitha). Clips can be made on a PC and shipped as files.</td><td>Download is gated: you must agree to share your account details. Training data has its own CC BY terms to check. Whether it sounds like street Chennai is untested.</td></tr>
+<tr><td><a href="https://huggingface.co/rhasspy/piper-voices/tree/main/ta">Piper, Tamil (ta_IN)</a></td><td>Small voice files. The collection is listed as MIT.</td><td>Each voice's own licence and quality are not checked yet.</td></tr>
+<tr><td><a href="https://docs.godotengine.org/en/4.6/tutorials/audio/text_to_speech.html">Phone's built-in voice</a></td><td>No files to ship. Godot can call it.</td><td>Sounds different on every phone. A Tamil voice may be missing, and some voices need the internet.</td></tr>
+<tr><td><a href="https://huggingface.co/facebook/mms-tts-tam">Meta MMS-TTS Tamil</a></td><td>Free to try.</td><td>Licence is CC BY-NC 4.0, so it cannot ship in a commercial game.</td></tr>
+</table></div>
+
+<h2>Ideas to add after the tea stall</h2>
+<ol>
+<li><b>Regulars are remembered.</b> After a few visits the tea master says “the usual?” and makes it.</li>
+<li><b>Manners count.</b> “Anna” and a thank-you get a warmer reply and sometimes a free biscuit. Rudeness gets a short answer.</li>
+<li><b>Gossip carries clues.</b> Ask for news to hear about jams, rain, a side job nearby or the way to a temple.</li>
+<li><b>The street talks too.</b> Another customer orders, argues about cricket or asks you to pass the sugar.</li>
+<li><b>One system, many counters.</b> Flower seller, auto fare bargaining, bus conductor tickets and directions use the same conversation file format.</li>
+</ol>
+
+<h2>How it would fit the game</h2>
+<ol>
+<li>Each conversation is a small data file: lines in Tamil, Tamil in English letters and English, plus reply choices and prices.</li>
+<li>The stall already greets and sells in <code>places_layer.gd</code>. A TALK button on the existing action control would open the conversation there.</li>
+<li>The vendor turns to you and plays the existing talk animation while the clip plays from their position. Captions always show.</li>
+<li>Recorded clips would be small files. My estimate for one stall with about 30 short lines is under 1 MB. This is not measured.</li>
+<li>A microphone stays optional. Offline Tamil speech recognition exists (for example <a href="https://github.com/ggml-org/whisper.cpp">whisper.cpp</a>), but the models are large and untested on your phone. <a href="https://gameaccessibilityguidelines.com/?p=716">Accessibility guidance</a> says speech should never be required.</li>
+</ol>
+
+<h2>Your decisions</h2>
+<section class="card">
+<div class="q"><b>1. How should the player talk?</b><span>A. Tap a reply; the captions show what you say <span class="tag">Recommended</span></span><span>B. Tap a reply and hear your character say it</span><span>C. Hold a button and speak, with tapping as the backup (later, needs phone testing)</span></div>
+<div class="q"><b>2. Where do the voices come from?</b><span>A. Real people recorded on a phone, with signed consent; captions only until then <span class="tag">Recommended</span></span><span>B. Computer voices made on a PC, replaced by real voices later</span><span>C. The phone's built-in voice</span></div>
+<div class="q"><b>3. How much talk in the first version?</b><span>A. One tea stall, complete from greeting to goodbye <span class="tag">Recommended</span></span><span>B. All seven kinds of stall and shop with short exchanges</span><span>C. Stalls, auto fares and bus conductors together</span></div>
+<p class="mute">Reply with something like “1A, 2A, 3A”.</p>
+<div class="row"><button id="copyscript">Copy the recording script</button><span class="mute" id="copied"></span></div>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+// id: [speaker line in Tamil, Tamil in English letters, English]
+var L={
+hi:["வாங்க தம்பி! என்ன வேணும்? டீயா, காபியா?","Vaanga thambi! Enna venum? Tea-ya, coffee-ya?","Come, brother! What will you have? Tea or coffee?"],
+sugar:["சக்கரை எப்படி? சாதாரணமா, கம்மியா?","Sakkarai eppadi? Saadhaaranama, kammiya?","How much sugar? Normal or less?"],
+made:["இந்தாங்க, சூடான டீ. பாத்து, சுடும்!","Indhaanga, soodaana tea. Paathu, sudum!","Here, hot tea. Careful, it burns!"],
+coffee:["ஃபில்டர் காபி ரெடி. வாசனையே போதும்!","Filter coffee ready. Vaasanaye podhum!","Filter coffee is ready. Just smell that!"],
+snack:["சூடா பஜ்ஜி இருக்கு. இப்பதான் போட்டேன்.","Sooda bajji irukku. Ippadhaan potten.","Hot bajji, just out of the oil."],
+more:["வேற என்ன வேணும்?","Vera enna venum?","Anything else?"],
+price:["டீ பன்னிரண்டு, காபி இருபது, பஜ்ஜி பத்து ரூபா.","Tea pannirendu, coffee irubadhu, bajji pathu rooba.","Tea is 12, coffee 20, bajji 10 rupees."],
+news:["மவுண்ட் ரோட்ல பயங்கர டிராஃபிக். உள் தெருவுல போங்க.","Mount Road-la bayangara traffic. Ul theruvula ponga.","Terrible traffic on Mount Road. Take the inner streets."],
+way:["கோயிலா? நேரா போய், ரெண்டாவது ரைட்டு.","Koyilaa? Neraa poi, rendaavadhu right-u.","The temple? Straight on, then the second right."],
+bill:["மொத்தம் சொல்றேன். காசு குடுங்க.","Mottham solren. Kaasu kudunga.","Here is your total. Pay when ready."],
+paid:["நன்றி தம்பி! மறுபடியும் வாங்க.","Nandri thambi! Marubadiyum vaanga.","Thank you, brother! Come again."],
+change:["ஐநூறு ரூபாயா? சில்லறை இல்ல தம்பி!","Ainooru roobaayaa? Chillarai illa thambi!","A 500 note? I have no change, brother!"],
+broke:["காசு பத்தலையே. நாளைக்கு குடுங்க, பரவாயில்ல.","Kaasu pathalaiye. Naalaikku kudunga, paravaayilla.","That is not enough. Pay tomorrow, no problem."],
+rude:["மரியாதையா பேசுங்க தம்பி.","Mariyaadhaiya pesunga thambi.","Speak with some respect, brother."],
+huh:["என்ன சொன்னீங்க? திரும்ப சொல்லுங்க.","Enna sonneenga? Thirumba sollunga.","What did you say? Say that again."],
+bye:["சரி, போயிட்டு வாங்க!","Sari, poyittu vaanga!","All right, see you!"]};
+var PRICE={tea:12,coffee:20,bajji:10};
+var wallet=100,bill=0,node="away",voice="tts",last=null,clips={},taVoice=null,actx=null;
+var $=function(i){return document.getElementById(i)};
+// reply: [id, label, small caption]
+var R={
+order:[["tea","Anna, oru tea","One tea, please"],["coffee","Oru filter coffee","One filter coffee"],["bajji","Bajji irukka?","Any bajji?"],["price","Evvalavu?","How much?"],["way","Koyil enga irukku?","Where is the temple?"]],
+sugar:[["normal","Normal-a podunga","Normal sugar"],["less","Sakkarai kammi","Less sugar"]],
+more:[["bajji","Oru bajji kudunga","One bajji"],["tea","Innoru tea","One more tea"],["news","Enna anna vishesham?","What's the news?"],["bill","Bill evvalavu?","What do I owe?"]],
+pay:[["exact","Pay the exact amount","Sariyaana kaasu"],["big","Hand over a ₹500 note","Chillarai irukka?"]],
+end:[["bye","Nandri anna, varen","Thanks, bye"]]};
+function replies(){return node==="order"?R.order:node==="sugar"?R.sugar:node==="more"?R.more:node==="pay"?R.pay:node==="end"?R.end:[]}
+function render(){
+  $("money").textContent=wallet;$("tab").textContent="Bill ₹"+bill;
+  var box=$("choices");box.textContent="";
+  replies().forEach(function(r){var b=document.createElement("button");b.type="button";b.textContent=r[1];var s=document.createElement("small");s.textContent=r[2];b.appendChild(s);b.addEventListener("click",function(){$("heard").textContent="";act(r[0])});box.appendChild(b)});
+  $("talk").hidden=node!=="away";
+}
+function say(id){
+  var l=L[id];last=id;
+  $("who").textContent="Murugan anna, tea master";$("ta").textContent=l[0];$("roman").textContent=l[1];$("en").textContent=l[2];
+  speak(id);
+}
+function speak(id){
+  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+  if(clips[id]){new Audio(clips[id]).play().catch(function(){});return}
+  if(voice==="tts"&&taVoice){var u=new SpeechSynthesisUtterance(L[id][0]);u.voice=taVoice;u.lang=taVoice.lang;u.pitch=.9;speechSynthesis.speak(u)}
+  else if(voice==="murmur")murmur(L[id][1])
+}
+function murmur(text){
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  actx=actx||new AC();actx.resume();
+  var n=Math.min(22,(text.match(/[aeiou]+/gi)||[]).length),t=actx.currentTime+.02;
+  for(var i=0;i<n;i++){
+    var o=actx.createOscillator(),f=actx.createBiquadFilter(),g=actx.createGain();
+    o.type="sawtooth";o.frequency.value=112+((i*37)%46);f.type="bandpass";f.Q.value=5;f.frequency.value=420+((i*223)%900);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.03);g.gain.linearRampToValueAtTime(0,t+.11);
+    o.connect(f);f.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.12);t+=.125+(i%4===3?.07:0)
+  }
+}
+function serve(){var c=$("cupHi");c.classList.remove("pour");void c.getBoundingClientRect();c.classList.add("pour");$("glass").removeAttribute("hidden")}
+function act(a){
+  if(a==="greet"){node="order";say("hi")}
+  else if(a==="tea"){node="sugar";say("sugar")}
+  else if(a==="normal"||a==="less"){bill+=PRICE.tea;node="more";serve();say("made")}
+  else if(a==="coffee"){bill+=PRICE.coffee;node="more";serve();say("coffee")}
+  else if(a==="bajji"){bill+=PRICE.bajji;node="more";say("snack")}
+  else if(a==="price"){say("price")}
+  else if(a==="way"){say("way")}
+  else if(a==="news"){say("news")}
+  else if(a==="bill"){if(!bill){node="order";say("more")}else{node="pay";say("bill")}}
+  else if(a==="exact"){if(wallet>=bill){wallet-=bill;bill=0;node="end";say("paid")}else{node="end";say("broke")}}
+  else if(a==="big"){node="pay";say("change")}
+  else if(a==="bye"){if(bill){node="pay";say("bill")}else{say("bye");node="away";$("player").style.transform="";$("glass").setAttribute("hidden","")}}
+  else if(a==="rude"){say("rude")}
+  else say("huh");
+  render();
+}
+// Stand-in for speech recognition: keyword intents in Tamil, Tamil in English letters and English.
+var INTENTS=[
+["rude",/\b(dei|poda|loosu|waste)\b|போடா/i,"rude tone"],
+["bye",/\b(bye|nandri|thanks|thank you|varen)\b|நன்றி|வரேன்/i,"goodbye"],
+["way",/\b(koyil|kovil|temple|enga|where|way)\b|கோயில்|எங்க/i,"asking the way"],
+["price",/\b(rate|price|how much)\b|விலை/i,"asking prices"],
+["bill",/\b(bill|total|evvalavu|evlo|kaasu|pay)\b|எவ்வளவு|காசு/i,"asking for the bill"],
+["news",/\b(news|vishesham|traffic)\b|விசேஷம்/i,"asking for news"],
+["coffee",/\b(coffee|kaapi|kapi)\b|காபி/i,"order: filter coffee"],
+["bajji",/\b(bajji|vada|snack)\b|பஜ்ஜி/i,"order: bajji"],
+["tea",/\b(tea|chai|thee|teaa)\b|டீ|தேநீர்/i,"order: tea"],
+["greet",/\b(vanakkam|hello|hi)\b|வணக்கம்/i,"greeting"]];
+$("sayform").addEventListener("submit",function(ev){
+  ev.preventDefault();var t=$("say").value.trim();if(!t)return;$("say").value="";
+  var h=$("heard");h.className="";
+  if(node==="away"){h.className="no";h.textContent="He can't hear you from across the road. Walk up first.";return}
+  var less=/kammi|less|கம்மி/i.test(t);
+  if(node==="sugar"&&(less||/normal|sari|ok|சரி/i.test(t))){h.textContent="Understood: "+(less?"less sugar":"normal sugar");act(less?"less":"normal");return}
+  for(var i=0;i<INTENTS.length;i++){
+    if(INTENTS[i][1].test(t)){
+      var id=INTENTS[i][0];h.textContent="Understood: "+INTENTS[i][2];
+      if(id==="tea"&&(less||/sugar|sakkarai|சக்கரை/i.test(t))){h.textContent+=less?", less sugar":"";act(less?"less":"normal")}else act(id);
+      return;
+    }
+  }
+  h.className="no";h.textContent="Not understood. The tea master asks you to repeat it.";act("?");
+});
+$("talk").addEventListener("click",function(){$("player").style.transform="translateX(125px)";act("greet")});
+$("restart").addEventListener("click",function(){wallet=100;bill=0;node="away";$("player").style.transform="";$("glass").setAttribute("hidden","");$("who").textContent="You are across the road";$("ta").textContent="…";$("roman").textContent="";$("en").textContent="";$("heard").textContent="";render()});
+$("voices").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.id!=="replay"){voice=b.dataset.v;this.querySelectorAll("[data-v]").forEach(function(x){x.classList.toggle("on",x===b)})}
+  if(last)speak(last);else if(voice==="murmur")murmur(L.hi[1]);else speak("hi");
+});
+function findVoice(){
+  if(!window.speechSynthesis){$("vnote").textContent="This browser has no built-in speech. Try the game murmur.";return}
+  var all=speechSynthesis.getVoices();taVoice=all.filter(function(v){return /^ta/i.test(v.lang)})[0]||null;
+  $("vnote").textContent=taVoice?"Tamil voice found: "+taVoice.name+". This shows what a phone's built-in voice is like.":"No Tamil voice found here, so the first style is silent. That is the risk of relying on built-in voices.";
+}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=findVoice;findVoice();
+Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k][1];$("linepick").appendChild(o)});
+$("clip").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;var k=$("linepick").value;clips[k]=URL.createObjectURL(f);
+  $("clipnote").textContent=Object.keys(clips).length+" recording(s) loaded. Playing: "+L[k][1];speak(k);this.value="";
+});
+$("copyscript").addEventListener("click",function(){
+  var text="Tea stall recording script (tea master). Say each line naturally, in a quiet room, phone 20 cm away.\n\n"+Object.keys(L).map(function(k,i){return (i+1)+". ["+k+"] "+L[k][0]+"\n   "+L[k][1]+" ("+L[k][2]+")"}).join("\n");
+  var done=function(){$("copied").textContent="Copied."};
+  var fail=function(){var a=document.createElement("textarea");a.value=text;a.rows=10;a.style.width="100%";$("copied").textContent="Select and copy the text below.";$("copied").appendChild(a);a.select()};
+  try{navigator.clipboard.writeText(text).then(done,fail)}catch(e){fail()}
+});
+render();
+})();
+</script>

@@ -36,3 +36,6 @@ hop-mobile-platform/playwright-report/
 **/deploy.local.json
 # Agent git worktrees (temporary; their branches are merged when done)
 .claude/worktrees/
+
+# Local secrets (Sketchfab API token)
+APIKEY
