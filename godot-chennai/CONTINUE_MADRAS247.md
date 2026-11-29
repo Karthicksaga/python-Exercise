@@ -1,5 +1,13 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 29 Nov 2026, 20:09: Step 0 repo repair done (WARP_PROMPT_V2)
+Done: killed orphaned Godot processes (pid 20304; 21008 already gone); `git reset --mixed feat/godot-chennai` then
+`git checkout -- .` restored all ~8.5k missing/modified files repo-wide (godot-chennai, chennai-open-world,
+.claude, hop-platform, hop-mobile-platform, suggestions); removed the `feat-check` worktree; updated root
+`CLAUDE.md` and replaced `godot-chennai/WARP_PROMPT.md` with V2 (commit a7eef15e).
+Tests: none run (repair only, no gameplay code touched yet).
+Left: work list item 1 (bridges and ramp forks) onward, per `WARP_PROMPT.md`.
+
 ## Update 29 Nov 2026, 19:10: HANDOVER — read this first
 The owner hit the usage limit and asked to stop every agent and commit everything. All work below is in the
 commit "wip(godot-chennai): bridges round 2, signals, trees/bus seating (handover)". The track notes are copied
