@@ -5,6 +5,14 @@ project: `godot-chennai/`.
 This file is also committed on the branch as `godot-chennai/WARP_PROMPT.md`, in one commit on top of the handover
 commit `d6212da3` that adds only this file. So the branch tip is that commit, not `d6212da3`.
 
+## Update (29 Nov, later)
+The owner asked for everything to be pushed to `origin/master`, so origin's master holds this branch. The local
+`master` is still stale and checked out; keep working on `feat/godot-chennai`. The "never push" rule below still
+applies to you unless the owner asks. The handover commit now has later commits on top (this prompt, and patches of
+never-committed worktree changes in `godot-chennai/docs/handover-2026-11-29/worktree-snapshots/`; read its README,
+and use `godot-repairs.patch` for work item 4). In Step 0, `godot-chennai/WARP_PROMPT.md` on disk may differ from
+the branch; the branch copy wins.
+
 ## Hard rules
 - Work only on the local branch **`feat/godot-chennai`** (handover commit `d6212da3`). Never work on, check out or
   merge into `master`; it does not have this work. **Never push** to any remote.
