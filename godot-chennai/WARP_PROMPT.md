@@ -2,20 +2,17 @@
 
 You are taking over from another agent, on the same Windows laptop (7.8 GB RAM). Repo: `D:/python-Exercise`,
 project: `godot-chennai/`.
-This file is also committed on the branch as `godot-chennai/WARP_PROMPT.md`, in one commit on top of the handover
-commit `d6212da3` that adds only this file. So the branch tip is that commit, not `d6212da3`.
+This replaces the earlier version of this prompt.
 
-## Update (29 Nov, later)
-The owner asked for everything to be pushed to `origin/master`, so origin's master holds this branch. The local
-`master` is still stale and checked out; keep working on `feat/godot-chennai`. The "never push" rule below still
-applies to you unless the owner asks. The handover commit now has later commits on top (this prompt, and patches of
-never-committed worktree changes in `godot-chennai/docs/handover-2026-11-29/worktree-snapshots/`; read its README,
-and use `godot-repairs.patch` for work item 4). In Step 0, `godot-chennai/WARP_PROMPT.md` on disk may differ from
-the branch; the branch copy wins.
+## Scope
+- **Work on `godot-chennai/` only.** `chennai-open-world/` is paused: don't read, run, test, review or change it, and
+  don't spend any budget on it. Ignore `hop-platform/`, `hop-mobile-platform/` and the other old folders too.
+  Restoring their missing files in Step 0 is repair, not work on them. Never delete them from the branch.
+- `origin/master` already holds this branch (pushed at `dfae16e9`). Local `master` is stale. Don't touch either.
 
 ## Hard rules
-- Work only on the local branch **`feat/godot-chennai`** (handover commit `d6212da3`). Never work on, check out or
-  merge into `master`; it does not have this work. **Never push** to any remote.
+- Work only on the local branch **`feat/godot-chennai`**. Never check out, work on or merge into local `master`.
+  **Never push** to any remote unless I ask.
 - Decide product questions yourself (take the recommended option). Ask me first only for: destructive git or file
   commands, spending money, doubtful asset licences, child-safety rules, or publishing anything.
 - Never use `git clean`, `git stash` or `--force`. Never delete or edit `C:/Users/karthick/Desktop/wt-godot-repairs`
@@ -23,7 +20,7 @@ the branch; the branch copy wins.
 - The file `APIKEY` holds a Sketchfab token: pass it only as `SKETCHFAB_TOKEN`, never print, write or commit it.
 - No real brands, insignia, number plates or likenesses. Children are never placed where they can be hurt.
 
-## Budget: $90 total
+## Budget: $90 total (including what has been spent so far; check the usage page first)
 - **Work strictly in the order below.** One agent at a time, no parallel agents, no polling loops.
 - Commit locally after each finished step, so a stop loses nothing.
 - After each step, add 5 lines to the top of `godot-chennai/CONTINUE_MADRAS247.md` (done, tests, left), then
@@ -32,23 +29,34 @@ the branch; the branch copy wins.
 - Don't read generated folders (`.godot/`, `tests/out/`, `evidence/`) or load large logs whole; grep them.
 - Run filtered tests (`./run_tests.sh --filter=<name>`). The full suite only once, at the end.
 
-## Step 0: repair the repo (do this first)
-An interrupted `git checkout` left the repo half-switched: HEAD is `master`, the index is out of step, and many
-folders under `godot-chennai/` are missing from disk. The full work is safe in `d6212da3`.
-Read `D:/tmp-build/RECOVERY-1902.md`. Then:
-1. Back up first: copy `.github/workflows/hop.yml`, `.github/workflows/hop-mobile.yml`, `.gitignore` and
-   `CLAUDE.md` into a new folder `D:/tmp-build/backup-root-files/`. The first three differ from `master` and may
-   hold edits that are not committed (the earlier comparison was not conclusive). The recovery note predates this.
-2. Backups already exist: `D:/tmp-build/backup-godot-chennai-1902/` and `D:/tmp-build/aside-1902/`.
-3. Check for running Godot processes. Show me any you find before stopping them.
-4. The fix is `git reset --mixed feat/godot-chennai`, then restore missing tracked files under `godot-chennai/`
-   from the branch. The previous agent's permission check blocked this reset, so **show me the commands and wait
-   for my yes.** Before restoring anything else, show me how each of the three backed-up files differs from the branch.
-5. Done when `git branch --show-current` is `feat/godot-chennai` and every remaining `git status` line is explained.
-   Remove the temporary worktree `D:/tmp-build/feat-check` with `git worktree remove` if it is unmodified.
+## Step 0: finish the repo repair, then tidy the instructions
+Done already: HEAD is `feat/godot-chennai` at `dfae16e9`, and `godot-chennai/` is restored (0 diffs).
+Left: about 2,550 tracked files are still missing in other folders, and 14 files under `hop-platform/`,
+`hop-mobile-platform/` and `suggestions/README.md` show as modified. All 14 were checked: each is byte-identical to
+the old `master` (`ddd83b34`), left over from the interrupted checkout. They hold no new edits.
+
+1. Run `git status --porcelain`. Continue only if every line is a missing file (` D`) or one of those modified
+   files. Anything else: stop and show me.
+2. **I approve restoring the whole repo:** `git checkout -- .` (no other flags). Restore `chennai-open-world/` too:
+   if its files stay missing, a later `git add -A` or `git commit -a` would delete the project from the branch.
+3. `git status --porcelain` should now be empty. Explain anything left; don't delete untracked files.
+4. If `D:/tmp-build/feat-check` still exists and is unmodified, remove it with `git worktree remove`.
+5. Edit the root `CLAUDE.md` (only after step 2, or the restore would undo it). In the "# Workspace" section,
+   replace the opening "Four folders are active..." sentence with: "The active project is `godot-chennai/` (the
+   Madras 24/7 game), on the local branch `feat/godot-chennai`. `chennai-open-world/` is paused: don't read, run or
+   change it unless the owner asks. The Hop folders are not part of the game work." Replace the
+   `chennai-open-world/` bullet with "`chennai-open-world/`: paused (see above)." Change the `godot-chennai/` bullet
+   from "planned ... (not started yet)" to say it is the game in active development: read
+   `godot-chennai/AGENTS.md` and the top of `godot-chennai/CONTINUE_MADRAS247.md` first. Keep the Hop notes.
+6. Copy this prompt over `godot-chennai/WARP_PROMPT.md`, commit it with `CLAUDE.md` (only those two files).
+
+When a later session reads this and Step 0 is already done (clean status, `CLAUDE.md` updated), skip to the handoff.
 
 Then read: `godot-chennai/AGENTS.md`, the top section of `godot-chennai/CONTINUE_MADRAS247.md`, and
 `godot-chennai/docs/handover-2026-11-29/`. Longer notes and logs: `D:/tmp-build/fragments/<track>/`.
+**To resume after a stop:** the newest entry at the top of `CONTINUE_MADRAS247.md` and `git log` say what is done.
+Skills: use only the `godot-*`, `chennai-game-design` and game-technique skills in `.claude/skills/`, and only when
+a task needs one. If your tool doesn't load skills, read that skill's `SKILL.md`. Don't use the Hop skills.
 
 ## Machine facts
 - Before Godot, Blender or Python: `export TMP=D:/tmp-build TEMP=D:/tmp-build TMPDIR=D:/tmp-build`; give Godot a
@@ -73,10 +81,11 @@ Then read: `godot-chennai/AGENTS.md`, the top section of `godot-chennai/CONTINUE
 3. **Reversing** (item 4 of `suggestions/2026-11-28-godot-night-nav-roads-carjack.md`): no automatic 180-degree
    camera swing (keep it on the LOOK hold), camera rises and looks at the ground behind, driver head turn,
    rear-view mirror (off on Low), bus mirrors and beeper, two-wheeler look back, steering wheel turns.
-4. **C: drive lines.** `C:/Users/karthick/Desktop/wt-godot-repairs` (read only) has uncommitted 27 Nov edits with
-   lines the branch lacks (about 250 by a plain line diff; `D:/tmp-build/repairs-vs-feat.txt` lists the files).
-   Many may simply be older code. Check with `tools/merge/lost_lines.py` plus a reading of each hunk; restore only
-   features that really are missing, with a test for each.
+4. **Never-committed work.** `godot-chennai/docs/handover-2026-11-29/worktree-snapshots/` (read its README) holds
+   patches from three older worktrees. Don't apply them whole: they are older than the branch. Start with
+   `godot-repairs.patch`, then night-nav-carjack and vehicle-sound. Restore only features really missing from the
+   branch (check with `tools/merge/lost_lines.py` and by reading each change), with a test for each. Leave the
+   worktrees themselves untouched.
 5. **Re-check older open items** (may already be done): controller support and theft rule tests; scenery train
    inside a building and coach doors not matching painted doors (`D:/tmp-build/fragments/coordinator/wave4/transport_defects.md`);
    movement fix and bus/train jobs never independently checked.
