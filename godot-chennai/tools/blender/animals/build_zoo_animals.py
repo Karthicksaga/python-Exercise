@@ -393,7 +393,6 @@ def main() -> None:
     doc = json.loads(manifest.read_text(encoding="utf-8"))
     for animal_id in ids:
         doc["animals"][animal_id] = build(cache, animal_id)
-    doc["animals"] = dict(sorted(doc["animals"].items()))
     manifest.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
