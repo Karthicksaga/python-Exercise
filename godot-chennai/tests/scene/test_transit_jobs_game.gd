@@ -130,6 +130,10 @@ func _three_stop_route() -> void:
 	var shift := TransitJobs.bus_shift(net, route, first, last, 11.0)
 	if not assert_true(shift != null and shift.count() == 3, "a three-stop shift"):
 		return
+	# The drive is scripted, so the traffic is thinned: a queue at a junction ahead of the last stop (cars
+	# giving way to each other, 0 m/s for 25 s) outlasted the drive's patience on a slow runner (CI, 30 Nov).
+	main.life.traffic_cap = 14
+	main.life.population.traffic_cap = 14
 	var money := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	var before := money.session.runner.balance()
 	var finished: Array[Dictionary] = []

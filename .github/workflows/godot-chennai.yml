@@ -85,6 +85,8 @@ jobs:
         # The suite (600+ tests) outgrew run_tests.sh's 600 s default; the job limit is 30 min.
         env:
           TEST_TIMEOUT: "1500"
+        env:
+          TEST_TIMEOUT: 1500
         run: ./run_tests.sh --shard=${{ matrix.shard }}/8
       - name: Upload the test log
         if: always()
