@@ -280,10 +280,19 @@ func test_every_menu_row_takes_a_finger_tap_at_phone_scale() -> bool:
 		if not check(main.state == &"paused" and main.pause_menu.is_open(), "%s: a tap on PAUSE pauses (%s)" % [_setup_name, main.state]):
 			continue
 		await wait_frames(3)
+		# The settings rows live on their own page since the pause menu became plates: a finger tap on
+		# the SETTINGS plate opens it (the list on the hidden page takes no gesture, so dragging it
+		# there tested nothing), then every row, a drag, and BACK to the plates.
+		await press(main.pause_menu.find_child("Settings", true, false) as Control)
+		var page := main.pause_menu.find_child("SettingsPage", true, false) as Control
+		if not check(page != null and page.is_visible_in_tree(), "%s: a tap on SETTINGS opens the settings page" % _setup_name):
+			continue
 		var list := _buttons_in(main.pause_menu.find_child("List", true, false))
 		check(list.size() >= 8, "%s: the pause menu has its rows (%d)" % [_setup_name, list.size()])
 		await _tap_each("pause", list)
 		await _drag_scrolls("pause", _scroll_of(list[0]), list)
+		await press(main.pause_menu.find_child("Back", true, false) as Control)
+		check(not page.is_visible_in_tree() and main.pause_menu.is_open(), "%s: BACK returns to the plates" % _setup_name)
 		# MAP opens the full map; its buttons take taps; a drag pans as far as the finger, once.
 		await press(main.pause_menu.find_child("Map", true, false) as Control)
 		var ml := main.find_child("MissionsLayer", false, false) as MissionsLayer
