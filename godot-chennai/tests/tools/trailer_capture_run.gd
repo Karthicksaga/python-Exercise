@@ -78,6 +78,11 @@ func _run() -> void:
 			body.process_mode = Node.PROCESS_MODE_DISABLED
 			body.global_position = WorldOrigin.to_scene(focus, 0.5)
 			body.visible = false
+		# The places (stalls, terminuses, the zoo) draw only while `active`, which main ties to the
+		# play state; the capture may run in another state, so they are switched on here too.
+		var places: Object = _main.get("places")
+		if places != null:
+			places.set("active", true)
 		var animals: Object = _main.get("animals")
 		if animals != null:
 			animals.set("active", true)
