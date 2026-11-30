@@ -105,6 +105,11 @@ func steer(angle: float) -> void:
 		_seat.set_steer(angle)
 
 
+func look_back(amount: float, side: float) -> void:
+	if _seat != null:
+		_seat.set_look_back(amount, side)
+
+
 func set_figure_visible(on: bool) -> void:
 	player.figure.visible = on
 

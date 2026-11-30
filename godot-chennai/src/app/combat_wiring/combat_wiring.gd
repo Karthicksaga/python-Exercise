@@ -154,6 +154,8 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		carjacking.wanted = police.wanted
 		# G-720: a theft reaches the police only when they see it or a witness reports it.
 		carjacking.report_theft = police.report_theft
+		# The pulled driver's struggle (holds the wheel, fights back): HIT taps count.
+		carjacking.consume_hit = func() -> bool: return rig.controls.consume_hit() or Input.is_action_just_pressed(&"player_hit")
 	police.witness_shouted.connect(func(_crime: String, _at: Vector2, seconds: float) -> void:
 		layer.hud.toast(Tr.t("toast.witness"), Tr.t("toast.witness_detail", [int(seconds), int(Wanted.WITNESS_ESCAPE)]), 4.0))
 	if life != null:

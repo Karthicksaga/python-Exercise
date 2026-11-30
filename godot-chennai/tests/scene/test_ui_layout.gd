@@ -11,6 +11,16 @@ const TITLE := preload("res://src/ui/title_menu/title_menu.tscn")
 const HUD := preload("res://src/ui/debug_hud/debug_hud.tscn")
 
 
+## The nearest scroll box round `c`, or null.
+static func _scroll_box(c: Control) -> ScrollContainer:
+	var p := c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			return p as ScrollContainer
+		p = p.get_parent()
+	return null
+
+
 func _check(vp: SubViewport, what: String, need_focus: bool) -> void:
 	var screen := Rect2(Vector2.ZERO, Vector2(vp.size))
 	var buttons: Array[Control] = []
@@ -19,6 +29,13 @@ func _check(vp: SubViewport, what: String, need_focus: bool) -> void:
 		if not c.is_visible_in_tree():
 			continue
 		var rect := c.get_global_rect()
+		# Content inside a scroll box may run past the screen (that is what the box is for: the ABOUT
+		# text grew with the credits); the box itself is checked, and so is whatever is in view.
+		var box := _scroll_box(c)
+		if box != null:
+			rect = rect.intersection(box.get_global_rect())
+			if not rect.has_area():
+				continue
 		check(screen.encloses(rect), "%s at %s: %s off-screen %s" % [what, vp.size, c.name, rect])
 		if c is Button:
 			check(rect.size.y >= UiTheme.MIN_TARGET, "%s at %s: %s is %d tall" % [what, vp.size, c.name, rect.size.y])

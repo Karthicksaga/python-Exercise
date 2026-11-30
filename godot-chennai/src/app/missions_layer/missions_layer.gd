@@ -209,6 +209,8 @@ func _physics_process(dt: float) -> void:
 	_step_turn_strip(Vector2(st.x, st.z))
 	if hud != null:
 		hud.set_driving(driven() != null)
+		if hud.rear_mirror != null:
+			hud.rear_mirror.follow(driven(), int(QualitySettings.shared().current().get("mirror", 0)))
 	_apply_hazards(st)
 	_follow_rain()
 	_impact = 0.0
@@ -1072,7 +1074,7 @@ func _step_turn_strip(at: Vector2) -> void:
 		if str(turn["maneuver"]) == "ARRIVE":
 			# The last step: "Arrive" and the destination's name.
 			_turn_street = Tr.line("nav.arrive") + (" · " + road if road != "" else "")
-	hud.minimap.set_turn(Minimap.arrow_for(str(turn["maneuver"])), MapProjection.distance_text(float(turn["distance"])), _turn_street, _nav_left)
+	hud.minimap.set_turn(Minimap.arrow_for(str(turn["maneuver"])), MapProjection.distance_text(float(turn["distance"])), _turn_street, _nav_left, float(turn["distance"]))
 
 
 ## How fast the player covers a route, m/s, for the strip's minutes: walking, a two-wheeler, a bus,
@@ -1098,7 +1100,7 @@ func _step_street_and_nav(dt: float, at: Vector2) -> void:
 		return
 	var dest: Vector2 = poly[poly.size() - 1]
 	if at.distance_to(dest) <= 22.0:
-		hud.show_street_banner("ARRIVED", "DESTINATION REACHED", "Navigation complete", 3.0)
+		hud.show_street_banner(Tr.t("nav.arrived_tag"), Tr.t("nav.arrived_title"), Tr.t("nav.arrived_detail"), 3.0)
 		_on_full_map_route({})
 		return
 	# Off-route check (> 65m from route polyline)

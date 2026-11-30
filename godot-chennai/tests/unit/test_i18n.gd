@@ -8,7 +8,10 @@ const SRC := "res://src"
 const KEY_PATTERN := "\"([a-z][a-z0-9_]*(?:\\.[A-Za-z0-9_-]+)+)\""
 ## Keys the code builds at run time from an id (a life item, a film, a heritage stop): checked by the tests of their data
 ## (`tests/unit/test_culture.gd` for `cul.stop.`).
-const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work."]
+## Strings that end like these are file names, not catalog keys (`transit_network.gd` reads "transit.json").
+const FILE_EXTENSIONS: Array[String] = ["json", "bin", "csv", "png", "glb", "ogg", "wav", "tres", "tscn", "gd"]
+## Key prefixes the code completes at run time ("works.sign.%s" in `road_works_layer.gd`).
+const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work.", "works.sign."]
 ## Code whose key-shaped strings are not translation keys (sound ids such as `rail.door.open`).
 const NOT_TEXT_DIRS: Array[String] = ["res://src/audio/"]
 ## The audio files that do use translated text.
@@ -70,6 +73,9 @@ func _used_keys() -> Dictionary[String, String]:
 				continue
 			for m in rx.search_all(line):
 				var key := m.get_string(1)
+				# A file name in a namespace's folder ("transit.json") is not a key.
+				if key.get_extension() in FILE_EXTENSIONS:
+					continue
 				if namespaces.has(key.split(".")[0]) and not out.has(key):
 					out[key] = path
 	return out

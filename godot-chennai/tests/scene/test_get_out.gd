@@ -150,6 +150,9 @@ func test_get_out_after_taking_over_a_bike() -> bool:
 	if main == null:
 		_restore()
 		return true
+	# The pulled rider's reaction is rolled (and needs HIT taps); this test is about the wiring, so it
+	# is pinned to giving up (the reaction has its own tests: test_carjack, test_city_life).
+	main.carjacking.set_forced_reaction(&"gives_up")
 	var d := main.play_wiring.driving
 	var ctx := main.rig.controls.action_context
 	var traffic := main.life.population.traffic

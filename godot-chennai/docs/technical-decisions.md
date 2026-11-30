@@ -3892,3 +3892,32 @@ bus or inside the player's own cabin, and hit people riding on a bonnet. Reprodu
 - Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
   tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
   (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.
+
+## G-577: An engine's firing note from its comb of lines; the bus idle recorded, re-timed above it
+Plain autocorrelation (the old `firing_hz` and `AudioMeasure.fundamental`) finds the strongest
+periodicity, and in a real recording that is often not the firing note. The MAN SG 220 bus idle
+(`WWS CityBusMANSG220engine.ogg`) has its lines at every whole multiple of 4.385 Hz (one engine
+cycle, two turns: 526 rpm), the strongest at 2.5 and 3 times the 26.3 Hz firing note and the note
+itself 30 dB down, because its six cylinders do not sound alike: the sound repeats once a cycle,
+and most strongly every two firings. Autocorrelation read 33.6 Hz in the cut band (a 28 % wrong
+label) and about 71 Hz over the test's band. `audio_dsp.line_spacing` (and its GDScript twin
+`AudioMeasure.line_spacing`) scores each candidate spacing against the log-magnitude spectrum with
+its resonance trend removed, weighted by cos(2 pi f / spacing): every line counts, a half spacing is
+punished by the gaps and a double one by the odd lines. `engine_note` then takes the one multiple of
+that spacing that is a whole fraction of the engine's firings per cycle and lies in the piece's band
+(it refuses a band that fits two), and the importer cuts loops on whole repeats (a whole cycle for
+the bus), so the cylinders keep their order across the wrap. The manifest stores
+`firings_per_repeat` (6 for the bus, absent = 1); the engine tests measure a kind with more than one
+as line spacing x that count (stand-ins and the car keep the old autocorrelation, unchanged), and
+check the count is the same for all its loops and divides its cylinders. A label scaled by 0.5, 0.9,
+1.1, 1.28 or 2 fails every check (measured in GDScript and in a Python mirror).
+The file has no steady revs above idle (only half-second blips), so the five higher bus points are
+the idle re-timed (`audio_dsp.retime`): each firing cut out with a Hann window two new firing periods
+long, centred on its exhaust pulse, laid down at 1.35-4.2 x the rate in cylinder order into a
+circular buffer (exact wrap). Playing the file faster would raise the resonances with the firing
+rate (a bus at 3x sounds like a scooter, spectral centroid 564 to 1080 Hz); re-timing keeps them
+(560 to 660 Hz). What it cannot give is the louder, darker sound of a diesel under load (the real
+blips are darker, centroid 230-400 Hz), so the bus pulling away is the idle sped up, not a bus
+under load; a phone recording of an MTC bus pulling away is still the thing to get. The Jawa 250 and
+350 recordings are two-strokes with no steady stretch and stay out (the bike and thumper keep their
+stand-ins); the auto still has no source.

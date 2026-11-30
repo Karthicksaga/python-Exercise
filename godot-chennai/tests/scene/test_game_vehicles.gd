@@ -240,6 +240,9 @@ func test_main_wires_take_over_for_moving_traffic() -> bool:
 		return true
 	assert_true(main.carjacking != null, "main made the carjacking")
 	assert_true(main.carjacking.life == main.life and main.carjacking.driving == main.play_wiring.driving, "on the game's life layer and driving")
+	# The pulled rider's reaction is rolled (and needs HIT taps); this test is about the wiring, so it
+	# is pinned to giving up (the reaction has its own tests: test_carjack, test_city_life).
+	main.carjacking.set_forced_reaction(&"gives_up")
 	var ctx := main.rig.controls.action_context
 	var d := main.play_wiring.driving
 	var traffic := main.life.population.traffic

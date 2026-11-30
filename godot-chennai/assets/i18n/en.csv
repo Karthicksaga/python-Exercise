@@ -658,6 +658,7 @@ toast.load_shaking,The load is shaking: smooth and slow
 toast.noticing,He is noticing you
 toast.stop_first,Stop the vehicle first
 toast.too_far_take,Too far to take over
+toast.carjack_resisted,Shoved back — the driver got away
 veh.label.ambulance,Ambulance
 veh.label.auto,Auto-rickshaw
 veh.label.bike,Motorbike
@@ -1089,6 +1090,9 @@ map.north_up,North up
 map.heading_up,Heading up
 nav.arrive,Arrive
 nav.left,{0} left · {1} min
+nav.arrived_tag,ARRIVED
+nav.arrived_title,DESTINATION REACHED
+nav.arrived_detail,Navigation complete
 bjob.fail.skips,{0} stops skipped: the route is not done
 bjob.hud.bay_rule,"Bay: stop with the front door within {0} m of the pole, kerb side"
 bjob.hud.boarding,Boarding {0} · alighting {1} · {2} s

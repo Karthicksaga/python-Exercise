@@ -172,3 +172,40 @@ func _pose_baked(rig: RigData, clip: Animation, time: float) -> Array[Transform3
 		elif clip.track_get_type(tr) == Animation.TYPE_POSITION_3D:
 			positions[bone] = clip.position_track_interpolate(tr, time)
 	return rig.pose_model(locals, positions)
+
+
+## The head bone's facing about the vertical in the figure's frame (radians, + to the left).
+func _head_yaw() -> float:
+	var sk := figure.skeleton
+	var bone := -1
+	for i in sk.get_bone_count():
+		if sk.get_bone_name(i).ends_with("Head"):
+			bone = i
+			break
+	if not check(bone >= 0, "the figure has a head bone"):
+		return 0.0
+	var head := (figure.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(bone)).basis
+	return atan2(head.z.x, head.z.z)
+
+
+## Reversing (owner, 28 Nov 2026): a seated driver looks back over the shoulder; the head turns
+## well round towards the side asked, and back to ahead when the look ends.
+func test_a_seated_driver_looks_back_over_the_shoulder() -> bool:
+	var pose := SeatPose.driver(0.5, 0.05, Vector3(0.2, 0.25, -0.4), Vector3(0.12, -0.4, -0.5), 0.0)
+	figure.set_seat(pose)
+	for i in 3:
+		figure.advance(1.0 / 60.0, 0.0, true)
+	var ahead := _head_yaw()
+	for side: float in [1.0, -1.0]:
+		pose.set_look_back(1.0, side)
+		for i in 3:
+			figure.advance(1.0 / 60.0, 0.0, true)
+		var turn := wrapf(_head_yaw() - ahead, -PI, PI)
+		assert_true(absf(turn) > 1.2, "the head turns well round (%.2f rad)" % turn)
+		assert_true(signf(turn) == side, "towards the side asked (%.2f, side %d)" % [turn, int(side)])
+		pose.set_look_back(0.0, side)
+		for i in 3:
+			figure.advance(1.0 / 60.0, 0.0, true)
+		assert_near(wrapf(_head_yaw() - ahead, -PI, PI), 0.0, 0.02, "and ahead again")
+	return true
+

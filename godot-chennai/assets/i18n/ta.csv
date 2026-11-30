@@ -658,6 +658,7 @@ toast.load_shaking,"சுமை ஆடுகிறது: மெதுவாக
 toast.noticing,அவர் உங்களைக் கவனிக்கிறார்,needs native review
 toast.stop_first,முதலில் வண்டியை நிறுத்துங்கள்,needs native review
 toast.too_far_take,பிடிக்க முடியாத அளவு தொலைவு,needs native review
+toast.carjack_resisted,பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார்,needs native review
 veh.label.ambulance,ஆம்புலன்ஸ்,needs native review
 veh.label.auto,ஆட்டோ,needs native review
 veh.label.bike,மோட்டார் பைக்,needs native review
@@ -1089,6 +1090,9 @@ map.north_up,வடக்கு மேலே,needs native review
 map.heading_up,செல்லும் திசை மேலே,needs native review
 nav.arrive,சேருமிடம்,needs native review
 nav.left,{0} மீதம் · {1} நிமி,needs native review
+nav.arrived_tag,சேர்ந்தது,needs native review
+nav.arrived_title,இலக்கு அடைந்தது,needs native review
+nav.arrived_detail,வழிகாட்டல் முடிந்தது,needs native review
 bjob.fail.skips,{0} நிறுத்தங்களைத் தவறவிட்டீர்கள்: வழித்தடம் முடியவில்லை,needs native review
 bjob.hud.bay_rule,"நிறுத்தம்: முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம் நிறுத்துங்கள்",needs native review
 bjob.hud.boarding,ஏறுபவர் {0} · இறங்குபவர் {1} · {2} வி,needs native review

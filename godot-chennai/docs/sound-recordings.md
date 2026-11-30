@@ -11,7 +11,8 @@ are on the ABOUT page (`SoundCredits`). Tools: `tools/audio/` (`fetch_commons.py
 | Car engine, start and stop; crickets, rain, three crows, four stone footsteps | Real (before this work) | NSU Prinz (CC BY 4.0), OpenGameArt (CC0) |
 | `bell.temple` (a far temple bell) | **Real** | Bonsyou5599.ogg, Jnn, Wikimedia Commons, CC BY 2.1 jp |
 | `rail.horn.emu`, `rail.door.chime`, `rail.door.open`, `rail.door.close`, `rail.announce`, `rail.rumble`, `rail.clatter`, `rail.squeal`, `crossing.bell`, `crossing.boom`, `bus.airbrake`, `bed.market`, `bed.tea` | **Synthetic** (`tools/audio/synth_extras.py`) | none found that could be downloaded, see below |
-| Engines: auto, share auto (same), bike, thumper, bus, ambulance, goods; horns of auto, bike, thumper, bus, goods; the bus door | Synthesised stand-ins (G-81), unchanged | |
+| Bus engine loops (`engine.bus.loop.0-5.off`, G-577) | **Real**, re-timed above idle | `WWS CityBusMANSG220engine.ogg`, Work With Sounds / Technical Museum of Slovenia, CC BY 4.0: its idle (529 rpm) cut on whole engine cycles; the five higher points are that idle with its firings re-spaced (`audio_dsp.retime`), because the file has no steady revs above idle. The bus start and stop stay synthesised (the file only fades in and out) |
+| Engines: auto, share auto (same), bike, thumper, ambulance, goods; horns of auto, bike, thumper, bus, goods; the bus door | Synthesised stand-ins (G-81), unchanged | |
 | `bed.city`, `bed.sea`, koel, sirens, wind, skid, crashes, gear clunk, interface cues | Synthesised stand-ins, out of this task | |
 
 Wikimedia Commons answered every download after the first three with HTTP 429 and
@@ -25,7 +26,10 @@ once the limit lifts (add the pieces to `recordings.json`, run `fetch_commons.py
 (CC BY 4.0) for the ambulance and the goods carrier; `USSR bicycle 2T engine D-4.wav` (public domain) and `WWS MotorcycleTOMOSD-9.ogg`
 (CC BY 4.0), two-stroke singles, for the auto (they need `speed` retuning: two-stroke idle is about twice the game's four-stroke auto).
 Downloaded and analysed but not used: `Jawa250/350 motorbike exhaust sound.ogg` (public domain): revving and gear changes
-only (no idle, firing note 37 to 80 Hz), so they cannot make a thumper that idles at 8 Hz.
+only (no idle, firing note 37 to 80 Hz), so they cannot make a thumper that idles at 8 Hz. Measured again (G-577): both are
+two-strokes (the 350 a twin firing twice a turn, the 250 a single), and neither has a steady stretch whose lines hold from one
+second to the next (the comb tracker wanders at random where the bus idle holds within 1 %); the 350's clean lines are only
+in its rev sweeps, firing 60 Hz and up, above the thumper's whole range. Not usable for the thumper or the bike.
 Nothing here has been listened to by a person: the loops, levels and clicks are measured, the sound is not judged.
 
 ## How a recording gets in
@@ -35,7 +39,10 @@ Nothing here has been listened to by a person: the loops, levels and clicks are 
    OpenGameArt answers without a limit. The Internet Archive, Freesound, BBC and others are blocked
    by the network policy here (HTTP 403 from the proxy).
 2. Add the cut to `tools/audio/recordings.json` (start, length, what; engine loops also the band of
-   the firing note; `speed` to resample, `highpass` to remove an offset).
+   the firing note, narrow enough that only one whole multiple of the sound's repeat fits it, and
+   `measure` seconds of steady sound to measure over; `retime` to run the engine faster with its
+   resonances kept, `speed` to resample, `highpass` to remove an offset). Find steady stretches with
+   `audio_dsp.track` (the line spacing holds within about 1 % from window to window).
 3. `python3 tools/audio/import_recordings.py --cache <dir>` trims, finds the loop period, crossfades
    the wrap, normalises (-16 LUFS, peak at most -2.2 dBFS; engine and horn replacements match the
    stand-in's RMS so the mix keeps its balance), writes mono Ogg Vorbis (engine loops WAV), and

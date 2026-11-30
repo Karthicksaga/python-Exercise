@@ -6,9 +6,12 @@
 Reads `tools/audio/recordings.json`: for each recording, its Wikimedia Commons file title and the
 pieces cut from it (engine loops at measured rpm, one-shots, beds). For each piece it decodes the
 recording (ffmpeg), cuts the segment, and:
-- engine loops: measures the firing note in the segment, cuts a whole number of firing periods
-  with a crossfaded wrap (so the loop repeats on the beat and pitch-shifting keeps time), stores
-  the measured rpm (firing Hz x 60 / (cylinders / 2)) and writes 16-bit mono WAV;
+- engine loops: measures the firing note in the segment from its comb of lines (`dsp.engine_note`,
+  decision G-577: the sound repeats every firing, or every few firings when the cylinders differ),
+  cuts a whole number of those repeats with a crossfaded wrap (so the loop repeats on the beat and
+  pitch-shifting keeps time), optionally re-times it (`retime`: the same engine run faster, its
+  resonances kept), stores the rpm (firing Hz x 60 / (cylinders / 2)) and `firings_per_repeat`,
+  and writes 16-bit mono WAV;
 - other loops: crossfaded wrap, OGG Vorbis; one-shots: short fades, OGG Vorbis;
 - loudness: every piece is matched to the RMS of the stand-in it replaces (the mix was tuned on
   the stand-ins, `tests/unit/test_sound_mix.gd`), peaks kept under -1 dBFS.
@@ -71,12 +74,12 @@ def main():
     ap.add_argument("--cache", required=True)
     ap.add_argument("--only", default="")
     args = ap.parse_args()
-    spec = json.load(open(SPEC))
+    spec = json.load(open(SPEC, encoding="utf-8"))
     meta = {}
     for name in sorted(os.listdir(args.cache)):
         if name.startswith("meta") and name.endswith(".json"):
-            meta.update(json.load(open(os.path.join(args.cache, name))))
-    manifest = json.load(open(MANIFEST))
+            meta.update(json.load(open(os.path.join(args.cache, name), encoding="utf-8")))
+    manifest = json.load(open(MANIFEST, encoding="utf-8"))
     files = manifest["files"]
     os.makedirs(os.path.join(ROOT, OUT_DIR), exist_ok=True)
     rows = {}
@@ -98,11 +101,14 @@ def main():
             target = float(piece.get("rms", stand_in.get("rms", 0.05)))
             norm = bool(piece.get("normalise", pid not in files or stand_in.get("normalised") == "-16 LUFS"))
             speed = float(piece.get("speed", 1.0))
+            # Seconds of steady sound from `start` the firing note is measured over: lines a few hertz
+            # apart (a bus's engine cycle at idle) need about a second to resolve.
+            measure = max(float(piece.get("length", 0.0)) + 0.1, float(piece.get("measure", 0.0)))
             x = dsp.highpass(x_full, float(piece["highpass"])) if piece.get("highpass") else x_full
             if speed != 1.0:
                 # Played at `speed` x (< 1: slower and lower) so its note lands where the game's engine profile puts it.
                 a = int(piece["start"] * dsp.RATE)
-                x = dsp.resample(x[a:a + int((piece["length"] + 0.6) * dsp.RATE * speed)], speed)
+                x = dsp.resample(x[a:a + int((max(piece["length"], measure) + 0.6) * dsp.RATE * speed)], speed)
                 src_start = piece["start"]
                 piece = dict(piece, start=0.0)
             base = OUT_DIR + "/" + pid.replace(".", "_")
@@ -112,14 +118,29 @@ def main():
             if pid.startswith("engine.") and ".loop." in pid:
                 kind = pid.split(".")[1]
                 recorded_kinds.add(kind)
-                seg = x[int(piece["start"] * dsp.RATE):int((piece["start"] + piece["length"] + 0.1) * dsp.RATE)]
-                hz = dsp.firing_hz(dsp.lowpass(seg, piece.get("lowpass", 400)), piece["hz"][0], piece["hz"][1])
-                y, hz = dsp.loop(x, piece["start"], piece["length"], hz)
+                seg = x[int(piece["start"] * dsp.RATE):int((piece["start"] + measure) * dsp.RATE)]
+                # The recorded engine's firings per cycle (its cylinder count; a two-stroke's cycle is
+                # one turn): the sound repeats every cycle or every few firings, and the firing note is
+                # the one multiple of that repeat inside the piece's `hz` band.
+                per_cycle = int(piece.get("source_cylinders", CYLINDERS[kind]))
+                hz, repeat_hz, firings = dsp.engine_note(seg, piece["hz"][0], piece["hz"][1], per_cycle)
+                # Whole repeats (not whole firings), so the cylinders keep their order across the wrap.
+                y, repeat_hz = dsp.loop(x, piece["start"], piece["length"], repeat_hz)
+                cut = len(y)
+                retimed = float(piece.get("retime", 1.0))
+                if retimed != 1.0:
+                    # The same engine run faster: its firings re-spaced, its resonances kept (`dsp.retime`).
+                    y, repeat_hz = dsp.retime(y, repeat_hz, firings, retimed, float(piece.get("seconds", cut / dsp.RATE)))
+                hz = repeat_hz * firings
                 rpm = hz * 60 / (CYLINDERS[kind] / 2)
                 y = level(y, target, norm)
                 dsp.write_wav(os.path.join(ROOT, base + ".wav"), y)
+                what_repeats = "firing periods" if firings == 1 else "repeats of %d firings" % firings
                 row.update({"path": "res://%s.wav" % base, "loop": True, "rpm": round(rpm, 3), "load": piece.get("load", "off"),
-                            "edits": "Cut %.2f-%.2f s, %d whole firing periods at %.2f Hz (measured), crossfaded wrap, mono 22.05 kHz, RMS matched to the stand-in" % (piece["start"], piece["start"] + len(y) / dsp.RATE, round(len(y) * hz / dsp.RATE), hz)})
+                            "firings_per_repeat": firings,
+                            "edits": "Cut %.2f-%.2f s, %d whole %s (firing note %.2f Hz, measured by its comb of lines), crossfaded wrap, mono 22.05 kHz, RMS matched to the stand-in" % (piece["start"], piece["start"] + cut / dsp.RATE, round(cut * repeat_hz / retimed / dsp.RATE), what_repeats, hz / retimed)})
+                if retimed != 1.0:
+                    row["edits"] += "; then re-timed to %.2fx the firing rate (%.2f Hz): each firing laid down again at the new spacing, in cylinder order, by pitch-synchronous overlap-add, so the engine's resonances keep their pitch; %d whole repeats" % (retimed, hz, round(len(y) * repeat_hz / dsp.RATE))
             elif piece.get("loop"):
                 y = dsp.loop(x, piece["start"], piece["length"], 4.0 / piece["length"], fade=0.25)[0]
                 y = level(y, target, norm)
@@ -139,6 +160,9 @@ def main():
             row["normalised"] = "-16 LUFS" if norm else "stand-in RMS"
             if norm:
                 row["edits"] = row["edits"].replace("RMS matched to the stand-in", "normalised to -16 LUFS").replace("RMS matched", "normalised to -16 LUFS")
+            elif "rms" in piece:
+                # A level given in recordings.json (a loop at an rpm no stand-in had: the stand-ins' level curve there).
+                row["edits"] = row["edits"].replace("RMS matched to the stand-in", "RMS set to %.4f (the stand-ins' level at this rpm)" % target)
             row["metrics"] = dsp.measure(os.path.join(ROOT, row["path"].replace("res://", "")))
             if piece.get("highpass"):
                 row["edits"] = "High-passed at %d Hz. " % piece["highpass"] + row["edits"]
@@ -158,7 +182,8 @@ def main():
                     os.remove(p)
             del files[pid]
     manifest["files"] = dict(sorted(files.items()))
-    with open(MANIFEST, "w") as f:
+    # UTF-8 and LF on every OS (Windows defaults to cp1252 and CRLF; the repository keeps LF).
+    with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     write_licences(files)
 
@@ -186,13 +211,13 @@ def write_licences(files):
         lines.append("| `%s` | %s (`%s`) | %s, by %s, from %s (%s); edited: %s | **%s** |" % (
             rel, row.get("what") or pid, pid, row["original"], row["author"], site, row["url"], row["edits"], row["licence"]))
     lines.append(END)
-    text = open(LICENSES).read()
+    text = open(LICENSES, encoding="utf-8").read()
     block = "\n".join(lines)
     if BEGIN in text:
         text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]
     else:
         text = text.rstrip("\n") + "\n\n" + block + "\n"
-    open(LICENSES, "w").write(text)
+    open(LICENSES, "w", encoding="utf-8", newline="\n").write(text)
 
 
 if __name__ == "__main__":

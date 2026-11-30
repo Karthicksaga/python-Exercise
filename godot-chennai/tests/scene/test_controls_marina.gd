@@ -92,12 +92,13 @@ func test_eye_and_top_views_and_the_rear_view_when_reversing() -> bool:
 		cam.update(1.0 / 60.0)
 	assert_true(cam.global_position.y > target.global_position.y + FollowCamera.TOP_HEIGHT * 0.9, "top-down is high above (%s)" % cam.global_position)
 	assert_true((-cam.global_basis.z).dot(Vector3.DOWN) > 0.9, "looking down")
-	# Chase: reversing swings the orbit round to the front, looking back over the vehicle.
+	# Chase: reversing no longer swings the orbit round (owner, 28 Nov 2026: only the LOOK BACK
+	# hold does); it stays behind the vehicle (see the test after this one for the rise).
 	cam.set_view(&"chase")
 	cam.yaw = 0.0
 	for i in 240:
 		cam.chase(Vector3(0, 0, 3), 0.0, -3.0, 20.0, 1.0 / 60.0)
-	assert_true(absf(wrapf(cam.yaw - PI, -PI, PI)) < 0.2, "the chase camera swings to look back (%.2f)" % cam.yaw)
+	assert_true(absf(wrapf(cam.yaw, -PI, PI)) < 0.05, "the chase camera does not swing round on its own (%.2f)" % cam.yaw)
 	# The wheel zoom (desktop) scales the follow distance, within limits.
 	cam.zoom_by(20.0)
 	assert_near(cam.zoom, FollowCamera.ZOOM_MIN, 0.001, "zoomed in to the limit")
@@ -118,6 +119,49 @@ func _driving(size: Vector2i, s: ControlSettings) -> DrivingControls:
 	vp.add_child(c)
 	c.set_mode(&"driving")
 	return c
+
+
+## Reversing in the chase view (owner, 28 Nov 2026): no automatic 180-degree swing (only the LOOK
+## BACK hold turns it); the camera stays behind the vehicle, rises and looks at the ground behind it,
+## and comes back down when driving forwards again.
+func test_reversing_in_the_chase_view_rises_and_looks_behind_without_swinging() -> bool:
+	var target := Node3D.new()
+	root.add_child(target)
+	target.global_position = Vector3(10, 0, 20)
+	var cam := FollowCamera.new()
+	root.add_child(cam)
+	cam.target = target
+	cam.set_view(&"chase")
+	cam.yaw = 0.0
+	cam.reverse_gear = 1
+	for i in 120:
+		cam.chase(Vector3(0, 0, -6), 0.0, 6.0, 20.0, 1.0 / 60.0)
+		cam.update(1.0 / 60.0)
+	var ahead_y := cam.global_position.y - target.global_position.y
+	var ahead_look := -cam.global_basis.z
+	for i in 180:
+		cam.chase(Vector3(0, 0, 3), 0.0, -3.0, 20.0, 1.0 / 60.0)
+		cam.update(1.0 / 60.0)
+	assert_true(cam.rear, "reversing is seen")
+	assert_near(absf(wrapf(cam.yaw, -PI, PI)), 0.0, 0.05, "the chase view did not swing round (yaw %.2f)" % cam.yaw)
+	assert_true(cam.global_position.z > target.global_position.z, "still behind the vehicle (+Z is its back)")
+	var up := cam.global_position.y - target.global_position.y
+	assert_true(up > ahead_y + 1.0, "it rose (%.2f m, was %.2f)" % [up, ahead_y])
+	var look := -cam.global_basis.z
+	assert_true(look.y < ahead_look.y - 0.15, "it looks further down (%.2f, was %.2f)" % [look.y, ahead_look.y])
+	# The aim is the ground just behind the vehicle: the ray from the eye meets the ground there.
+	var t := -cam.global_position.y / look.y
+	var ground := cam.global_position + look * t
+	assert_true(ground.z > target.global_position.z + 1.0, "it looks at the ground behind the vehicle (z %.1f)" % ground.z)
+	for i in 180:
+		cam.chase(Vector3(0, 0, -6), 0.0, 6.0, 20.0, 1.0 / 60.0)
+		cam.update(1.0 / 60.0)
+	assert_false(cam.rear, "forwards again")
+	assert_near(cam.global_position.y - target.global_position.y, ahead_y, 0.2, "back down")
+	cam.queue_free()
+	target.queue_free()
+	await wait_frames(1)
+	return true
 
 
 func test_the_camera_button_sits_under_get_out_and_asks_for_the_next_view() -> bool:
@@ -710,6 +754,54 @@ func test_every_driving_press_ticks_unless_vibration_is_off() -> bool:
 	assert_eq(ticks[0], n + 1, "no tick with vibration off")
 	c.get_parent().queue_free()
 	await wait_frames(1)
+	_clean()
+	return true
+
+
+## The driving mirror (owner, 28 Nov 2026) stands in the top row while driving: on screen, right of
+## the mission column, clear of the minimap and its strip, every driving button and CAMERA, with
+## the street banner below it; on foot it has no place. Every phone size has room for one.
+func test_the_driving_mirror_has_a_place_clear_of_everything() -> bool:
+	for size in UI_SIZES:
+		for scale_i: int in [ControlSettings.SIZE_SMALL, ControlSettings.SIZE_MEDIUM, ControlSettings.SIZE_LARGE]:
+			for left: bool in [false, true]:
+				ControlSettings.reset_shared()
+				var s := ControlSettings.shared()
+				s.path = SAVE
+				s.button_size = scale_i
+				s.left_handed = left
+				var vp := _viewport(size)
+				var hud := MissionHud.new()
+				vp.add_child(hud)
+				await wait_frames(2)
+				var what := "%s size %d left=%s" % [size, scale_i, left]
+				check(not hud.mirror_rect.has_area(), "%s: no mirror on foot" % what)
+				hud.set_driving(true)
+				hud.minimap.set_turn(&"right", "120 m", "Second Avenue")
+				await wait_frames(4)
+				var m := hud.mirror_rect
+				check(m.size.x >= MissionHud.MIRROR_MIN, "%s: the mirror has a place (%s)" % [what, m])
+				check(Rect2(Vector2.ZERO, Vector2(size)).encloses(m), "%s: on screen %s" % [what, m])
+				check(m.position.x >= MissionHud.COLUMN_WIDTH + MissionHud.GUTTER, "%s: right of the mission column (%s)" % [what, m])
+				if hud.minimap.visible:
+					var map_r := hud.minimap.get_global_rect().merge(hud.minimap.turn_strip.get_global_rect())
+					check(not m.intersects(map_r), "%s: clear of the minimap and strip (%s, %s)" % [what, m, map_r])
+				var area := Vector2(size) - Vector2.ONE * MissionHud.GUTTER * 2.0
+				var drive := ControlsLayout.driving(area, s)
+				var at := Vector2.ONE * MissionHud.GUTTER
+				for key: Variant in ControlsLayout.buttons_of(drive):
+					var r: Rect2 = drive[key]
+					check(not m.intersects(Rect2(r.position + at, r.size)), "%s: clear of %s (%s)" % [what, key, m])
+				var cam := ControlsLayout.camera(area, s)
+				check(not m.intersects(Rect2(cam.position + at, cam.size)), "%s: clear of CAMERA (%s)" % [what, m])
+				check(hud.street_banner.offset_top >= m.end.y, "%s: the street banner below it" % what)
+				check(hud.rear_mirror.position == m.position and hud.rear_mirror.size == m.size, "%s: the mirror node stands there" % what)
+				hud.set_driving(false)
+				await wait_frames(2)
+				check(not hud.mirror_rect.has_area() and not hud.rear_mirror.visible, "%s: gone on foot again" % what)
+				vp.queue_free()
+				await wait_frames(1)
+	ControlSettings.reset_shared()
 	_clean()
 	return true
 

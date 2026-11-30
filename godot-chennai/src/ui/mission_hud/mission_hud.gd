@@ -140,6 +140,8 @@ func _ready() -> void:
 	minimap = Minimap.new()
 	minimap.pressed.connect(func() -> void: map_pressed.emit())
 	add_child(minimap)
+	rear_mirror = RearMirror.new()
+	add_child(rear_mirror)
 	_place_minimap()
 	get_viewport().size_changed.connect(_place_minimap)
 	ControlSettings.shared().changed.connect(_place_minimap)
@@ -822,7 +824,9 @@ func _place_minimap() -> void:
 	# The turn strip under the plate (G-608) needs its room too.
 	var strip := Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT
 	if driving and _place_minimap_driving(area, settings, strip):
+		_place_mirror(area, settings)
 		return
+	_place_mirror(area, settings)
 	for plate: float in [Minimap.PLATE, 112.0, 100.0, 92.0, MIN_PLATE]:
 		for right in edges:
 			var rect := Rect2(right - plate, top, plate, plate)
@@ -833,6 +837,43 @@ func _place_minimap() -> void:
 				_put_minimap(rect)
 				return
 	minimap.visible = false
+
+
+## The mirror goes in the top row while driving, right of the mission column and left of the minimap
+## (or of JOBS when the map is not up there), as wide as fits up to MIRROR_MAX, clear of every
+## driving button, CAMERA and the readout; where no MIRROR_MIN fits it has no place (hidden).
+func _place_mirror(area: Vector2, settings: ControlSettings) -> void:
+	if rear_mirror == null:
+		return
+	mirror_rect = Rect2()
+	if not driving:
+		rear_mirror.size = Vector2.ZERO
+		rear_mirror.visible = false
+		return
+	var drive := ControlsLayout.driving(area, settings)
+	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0)]
+	for key: Variant in ControlsLayout.buttons_of(drive):
+		blocked.append((drive[key] as Rect2).grow(4.0))
+	blocked.append((drive[&"readout"] as Rect2).grow(4.0))
+	var right := area.x - GUTTER - EXIT_ROOM - JOBS_SIZE.x - 8.0
+	if minimap.visible and minimap.offset_top < GUTTER + 1.0:
+		right = minimap.offset_left - 12.0
+	var left := COLUMN_WIDTH + GUTTER * 2.0
+	var w := minf(MIRROR_MAX, right - left)
+	while w >= MIRROR_MIN:
+		# Centred in the gap, so it reads as the windscreen's mirror.
+		var x := left + (right - left - w) / 2.0
+		var rect := Rect2(x, GUTTER, w, roundf(w * MIRROR_ASPECT))
+		if not blocked.any(func(b: Rect2) -> bool: return b.intersects(rect)):
+			mirror_rect = rect
+			break
+		w -= 20.0
+	rear_mirror.position = mirror_rect.position
+	rear_mirror.size = mirror_rect.size
+
+
+## Where the mirror stands while driving (empty: no room), for tests and the street banner.
+var mirror_rect: Rect2 = Rect2()
 
 
 ## G-608 (the Marina prototype): while driving the plate moves up into the top-right row, left of
@@ -858,6 +899,12 @@ func _place_minimap_driving(area: Vector2, settings: ControlSettings, strip: flo
 
 ## Driving or on foot (the missions layer says each step): the minimap's place follows (G-608).
 var driving := false
+## The driving mirror (`RearMirror`), in the top row left of the minimap while driving.
+var rear_mirror: RearMirror = null
+## Its height as a share of its width, and the widest it gets (px).
+const MIRROR_ASPECT := 1.0 / 3.0
+const MIRROR_MAX := 300.0
+const MIRROR_MIN := 120.0
 ## In a train's cab (G-623): the cab's score and signal lines and its dial stand where the corner
 ## map is on foot, and a train keeps to its line; the railway hides the map while the player drives.
 var map_hidden := false
@@ -891,6 +938,8 @@ func _dodge_minimap() -> void:
 	var below := 0.0
 	if driving and minimap.visible:
 		below = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
+	if driving and mirror_rect.has_area():
+		below = maxf(below, mirror_rect.end.y + 6.0)
 	street_banner.offset_top = maxf(14.0, below)
 	street_banner.offset_bottom = street_banner.offset_top + 58.0
 

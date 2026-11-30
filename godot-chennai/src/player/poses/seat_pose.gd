@@ -28,6 +28,15 @@ var hub: Vector3 = Vector3(0, 0.25, -0.4)
 var steer_axis: Vector3 = Vector3.UP
 var steer_ratio: float = 1.0
 var steer: float = 0.0
+## Looking back over a shoulder while reversing (owner, 28 Nov 2026): 0 eyes ahead to 1 turned
+## right round, and the side (+1 over the left shoulder, -1 the right).
+var look_back: float = 0.0
+var look_side: float = 1.0
+## The turn about the vertical at full look-back, radians: upper spine, neck and head (about 100
+## degrees in all, what a seated person manages without moving the hips).
+const LOOK_SPINE := 0.3
+const LOOK_NECK := 0.45
+const LOOK_HEAD := 0.95
 ## Feet pointing up onto pedals (cars) instead of flat on a footboard.
 var on_pedals: bool = false
 ## Bumped when anything above changes (cached solves compare it).
@@ -77,6 +86,15 @@ func ankle_target(side: int) -> Vector3:
 	return hip + (foot if side == 1 else Vector3(-foot.x, foot.y, foot.z))
 
 
+func set_look_back(amount: float, side: float) -> void:
+	var a := clampf(amount, 0.0, 1.0)
+	var sd := 1.0 if side >= 0.0 else -1.0
+	if absf(a - look_back) > 0.002 or sd != look_side:
+		look_back = a
+		look_side = sd
+		version += 1
+
+
 func set_steer(angle: float) -> void:
 	if absf(angle - steer) > 0.0005:
 		steer = angle
@@ -103,7 +121,11 @@ func apply(r: PoseRig) -> float:
 	r.bend(PoseRig.NECK, Vector3.RIGHT, l * 0.45)
 	r.bend(PoseRig.HEAD, Vector3.RIGHT, l * 0.35)
 	if hands_on_grips:
-		r.bend(PoseRig.HEAD, Vector3.UP, clampf(steer * 0.55, -0.35, 0.35))
+		r.bend(PoseRig.HEAD, Vector3.UP, clampf(steer * 0.55, -0.35, 0.35) * (1.0 - look_back))
+		if look_back > 0.0:
+			r.bend(PoseRig.SPINE2, Vector3.UP, look_side * LOOK_SPINE * look_back)
+			r.bend(PoseRig.NECK, Vector3.UP, look_side * LOOK_NECK * look_back)
+			r.bend(PoseRig.HEAD, Vector3.UP, look_side * LOOK_HEAD * look_back)
 	var miss := 0.0
 	for side in 2:
 		miss = maxf(miss, _leg(r, side))

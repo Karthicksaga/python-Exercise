@@ -1,0 +1,13 @@
+{
+  "id": "kerb_sinowatcher",
+  "model": "sig5_kerb_sinowatcher.glb",
+  "what": "Kerb-pole three-aspect 300 mm traffic signal head (SignalHeads.model_id, G-770): head housings from the source, reduced to one head and re-coloured; pole, foot, cap and straps built in Blender (original)",
+  "credit": {
+    "name": "300mm Sinowatcher Traffic Signal Housings",
+    "artist": "Signalrenders",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/300mm-sinowatcher-traffic-signal-housings-13b67a64c79840e59c6f76cbb59ba86e",
+    "ai_generated": false
+  }
+}

@@ -13,6 +13,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-11-29 | [Godot Chennai: the test failures left after the 29 Nov work list](2026-11-29-godot-open-test-failures.md) | Proposed: Mixamo clips on `chennai_male`, parked car 49.2 m, pause menu scroll vs plates, `bed.sea` metrics |
 | 2026-11-29 | [Godot traffic signals: real artist-made heads](2026-11-29-godot-traffic-signals-prototype.md) | Built and shipped (G-770): why the box-and-sphere heads were replaced, the six candidates looked at, the one chosen (kerb pole with a 300 mm LED head), cost, and how to switch back | done |
 | 2026-11-28 | [Godot Chennai: people with free arms, Sketchfab shortlist](2026-11-28-godot-people-free-arm-shortlist.md) | Accepted (owner); download order M8, M1, M2/M3, W3, W4/W5, P2, K2; no waivers |
 | 2026-11-28 | [Godot Chennai: two-way NPC conversation (tea stall) prototype and voice sources](2026-11-28-godot-npc-conversation-prototype.html) | Accepted 29 Nov: 1A, 2A, 3A (coordinator, owner delegated); build queued |

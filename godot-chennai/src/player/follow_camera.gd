@@ -90,10 +90,14 @@ var _chasing: Dictionary = {}
 var _probe: SphereShape3D = SphereShape3D.new()
 var _eye_probe: SphereShape3D = SphereShape3D.new()
 var _hidden_figure: Node3D = null
+## 0..1: how far the chase view has risen to look at the ground behind a reversing vehicle.
+var _reverse_k: float = 0.0
 
 ## Driving views (G-605, the owner's Marina prototype): CAMERA cycles Chase, Bonnet, Helmet
 ## (two-wheelers only) and Top-down. Only while chasing a vehicle; on foot the camera is always
-## the orbit. Reversing turns the view round automatically (`rear`) and back when moving off.
+## the orbit. Reversing (`rear`) turns the eye views round (a reversing camera); the chase view does
+## not swing round on its own any more (owner, 28 Nov 2026: only the LOOK BACK hold turns it), it
+## rises and looks down at the ground behind the vehicle instead (`REVERSE_RISE`).
 const VIEW_CHASE := &"chase"
 const VIEW_BONNET := &"bonnet"
 const VIEW_HELMET := &"helmet"
@@ -102,6 +106,12 @@ const VIEWS: Array[StringName] = [&"chase", &"bonnet", &"helmet", &"top"]
 ## Reversing faster than this (m/s) turns the view round; it turns back above REAR_OFF forwards.
 const REAR_ON := 0.8
 const REAR_OFF := 0.3
+## Chase view while reversing: the camera climbs this much pitch (radians) and aims this far
+## behind the vehicle and this far down, eased in and out at REVERSE_RATE per second.
+const REVERSE_RISE := 0.38
+const REVERSE_AIM_BACK := 2.0
+const REVERSE_AIM_DOWN := 1.0
+const REVERSE_RATE := 3.0
 ## Top-down: height above the vehicle (m) at rest, more with speed, and the gap behind it.
 const TOP_HEIGHT := 24.0
 const TOP_SPEED_HEIGHT := 10.0
@@ -301,10 +311,8 @@ func chase(velocity: Vector3, heading: float, forward_speed: float, top_speed: f
 	if (absf(forward_speed) <= 1.5 and not rear) or _since_look < LOOK_HOLD:
 		return
 	# Forwards at speed, follow the travel so a drift shows the car sliding; else the nose.
-	# Reversing: the camera swings round to look back along the way the vehicle is going.
+	# Reversing: the camera stays behind the vehicle (no swing round), see `update`.
 	var travel := atan2(-velocity.x, -velocity.z) if forward_speed > TRAVEL_TRAIL_FROM else heading
-	if rear:
-		travel = heading + PI
 	yaw += wrapf(travel - yaw, -PI, PI) * minf(1.0, dt * TRAIL_RATE)
 
 
@@ -315,7 +323,8 @@ func _physics_process(dt: float) -> void:
 
 ## The unit vector from the focus to the camera.
 func direction() -> Vector3:
-	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var p := minf(pitch + REVERSE_RISE * _reverse_k, 1.3)
+	return Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p))
 
 
 func focus() -> Vector3:
@@ -370,6 +379,8 @@ func update(dt: float) -> void:
 		_view_update(dt, chase_now, snapping)
 		_shake(dt)
 		return
+	var reversing := rear and not _looked_back and not chase_now.is_empty()
+	_reverse_k += ((1.0 if reversing else 0.0) - _reverse_k) * (1.0 if snapping else 1.0 - exp(-REVERSE_RATE * dt))
 	# The rider hidden by the helmet view comes back as soon as the view is not the eye any more.
 	if _hidden_figure != null and _hidden_figure != _target_figure():
 		_restore_target_figure()
@@ -413,7 +424,15 @@ func update(dt: float) -> void:
 			_set_target_figure_hidden(false)
 	else:
 		_set_target_figure_hidden(false)
-	var look_at_point := _focus + Vector3(_lead.x, 0.0, _lead.z)
+	# Reversing, the look-ahead would point back past the camera and push the vehicle off the top
+	# of the view (seen in the screenshots): it fades out as the view rises.
+	var lead_k := 1.0 - _reverse_k
+	var look_at_point := _focus + Vector3(_lead.x, 0.0, _lead.z) * lead_k
+	if _reverse_k > 0.0 and not chase_now.is_empty():
+		# Reversing: aim at the ground just behind the vehicle (its back is towards the camera).
+		var h := float(chase_now.get("heading", yaw))
+		var back := Vector3(sin(h), 0.0, cos(h))
+		look_at_point += (back * REVERSE_AIM_BACK + Vector3(0.0, -REVERSE_AIM_DOWN, 0.0)) * _reverse_k
 	if global_position.distance_to(look_at_point) > 0.01:
 		look_at(look_at_point, Vector3.UP)
 	if snapping:

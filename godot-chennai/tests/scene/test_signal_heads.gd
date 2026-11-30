@@ -34,9 +34,12 @@ func _mm(heads: SignalHeads, i: int) -> MultiMesh:
 
 
 func _with_model(id: String) -> SignalHeads:
+	# The review-only candidates are not in the shipped list: registered for the build only.
+	SignalHeads.review_models = REVIEW
 	SignalHeads.model_id = id
 	var heads := SignalHeads.new()
 	SignalHeads.model_id = SignalHeads.RECOMMENDED_MODEL
+	SignalHeads.review_models = {}
 	root.add_child(heads)
 	return heads
 
@@ -61,8 +64,18 @@ func test_the_recommended_model_is_the_default_and_the_box_heads_the_fallback() 
 	return true
 
 
+## The review-only candidates (not exported), registered for the model test below.
+const REVIEW: Dictionary[String, String] = {
+	"kerb_ferreira": "res://assets/real/signals/sig2_kerb_ferreira.glb",
+	"mast_kunkun": "res://assets/real/signals/sig1_mast_kunkun.glb",
+}
+
+
 func test_an_artist_model_draws_one_pole_and_one_lens_per_approach() -> bool:
-	for id: String in SignalHeads.MODELS:
+	var ids: Array[String] = []
+	ids.append_array(SignalHeads.MODELS.keys())
+	ids.append_array(REVIEW.keys())
+	for id: String in ids:
 		var signals := _crossing()
 		var heads := _with_model(id)
 		heads.blocked = func(p: Vector2) -> bool: return _on_road(p)
@@ -142,4 +155,19 @@ func test_a_pole_with_no_free_kerb_is_not_drawn() -> bool:
 	var n := _mm(heads, 0).instance_count
 	for i in n:
 		assert_true(heads.placed[i].basis.get_scale().length() < 0.001, "pole %d has no kerb, so no pole" % i)
+	return true
+
+
+## The shipped signal head is CC BY 4.0 (`docs/handover-2026-11-29/signals_licences.md`): the ABOUT
+## page credits it by its title and artist, from its manifest, as it does the transport models.
+func test_the_signal_head_model_is_credited_in_the_game() -> bool:
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/vehicles/signals/sig5_kerb_sinowatcher.json"))
+	if not assert_true(manifest is Dictionary and (manifest as Dictionary).has("credit"), "the signal head has a manifest with its credit"):
+		return true
+	var credit: Dictionary = (manifest as Dictionary)["credit"]
+	assert_eq(str(credit["artist"]), "Signalrenders", "the artist")
+	assert_true(SignalHeads.MODELS.values().has("res://assets/vehicles/signals/" + str((manifest as Dictionary)["model"])), "the manifest names the shipped model")
+	var text := ModelCredits.text()
+	assert_true(text.contains("\"%s\" (%s), CC BY 4.0" % [str(credit["name"]), str(credit["artist"])]), "the ABOUT text credits it")
+	assert_true(text.begins_with(Tr.t("about.models")), "under the models heading")
 	return true

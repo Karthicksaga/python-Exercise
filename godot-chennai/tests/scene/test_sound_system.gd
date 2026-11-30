@@ -182,6 +182,36 @@ func test_suspend_silences_everything_sustained() -> bool:
 	return true
 
 
+## Reversing (owner, 28 Nov 2026): the beeper loops while a bus backs up and stops with it; the
+## glue sounds it only for buses, ambulances and the goods carrier.
+func test_the_reverse_beeper_loops_while_backing_up() -> bool:
+	assert_true(s.library.stream("vehicle.reverse_beep") != null, "the beeper's sound loads")
+	assert_false(s.reverse_beeper_on(), "silent at first")
+	s.set_reverse_beeper(true)
+	assert_true(s.reverse_beeper_on(), "beeping while backing up")
+	for i in 30:
+		s.set_reverse_beeper(true)
+	assert_eq(int((s.state()["played"] as Dictionary).get("reverse_beep", 0)), 1, "one start, not one per step")
+	s.set_reverse_beeper(false)
+	assert_false(s.reverse_beeper_on(), "stops with the bus")
+	s.set_reverse_beeper(true)
+	s.suspend()
+	assert_false(s.reverse_beeper_on(), "and on suspend")
+	for id: StringName in [&"bus", &"bus_lowfloor", &"ambulance", &"goods_carrier"]:
+		var v := Vehicle.new()
+		v.variant = VehicleCatalog.variant(id)
+		v.type = v.variant.type
+		assert_true(VehicleSounds.beeps_reversing(v), "%s beeps reversing" % id)
+		v.free()
+	for id: StringName in [&"hatchback", &"auto", &"motorbike", &"taxi"]:
+		var v := Vehicle.new()
+		v.variant = VehicleCatalog.variant(id)
+		v.type = v.variant.type
+		assert_false(VehicleSounds.beeps_reversing(v), "%s does not" % id)
+		v.free()
+	return true
+
+
 func test_skid_sound_follows_drift_intensity() -> bool:
 	s.set_skid(0.05)
 	assert_near(float(s.state()["skid"]), 0.05, 0.001, "small slip tracked below cutoff")

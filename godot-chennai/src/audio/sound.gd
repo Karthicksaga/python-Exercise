@@ -6,7 +6,8 @@ extends Node
 ## Vehicles (player's vehicle):  Sound.set_engine("car", speed, accelerator)  every frame driving,
 ##                               Sound.engine_off()  on getting out; Sound.horn("auto");
 ##                               Sound.door("bus"); Sound.crash(strength); Sound.set_skid(slide);
-##                               Sound.set_siren(on); Sound.set_police_siren(level)
+##                               Sound.set_siren(on); Sound.set_police_siren(level);
+##                               Sound.set_reverse_beeper(on) (buses and lorries in reverse)
 ## Player on foot:               Sound.walk(dt, speed, grounded, wet) every frame; Sound.land(drop)
 ## World/traffic:                Sound.set_traffic([{id, position, speed, kind}], dt, hour)
 ## The place (ambience):         Sound.set_place(coast_m, traffic01, enclosed); Sound.active = true
@@ -51,6 +52,7 @@ var _wind: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _siren: AudioStreamPlayer
 var _police: AudioStreamPlayer
+var _beeper: AudioStreamPlayer
 var _world_pool: Array[AudioStreamPlayer] = []
 var _vehicle_pool: Array[AudioStreamPlayer] = []
 var _ui_pool: Array[AudioStreamPlayer] = []
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_skid = _loop_player("vehicle.skid", &"Vehicles")
 	_siren = _loop_player("siren.ambulance", &"Vehicles")
 	_police = _loop_player("siren.police", &"Vehicles")
+	_beeper = _loop_player("vehicle.reverse_beep", &"Vehicles")
 	for i in STEP_POOL:
 		_world_pool.append(_pool_player(&"World"))
 		_vehicle_pool.append(_pool_player(&"Vehicles"))
@@ -223,6 +226,22 @@ func set_skid(level: float, leans: bool = false) -> void:
 
 func set_siren(on: bool) -> void:
 	_loop(_siren, 0.7 if on else 0.0, 1.0)
+
+
+## The reversing beeper of the player's bus or lorry (owner, 28 Nov 2026): on while it backs up.
+func set_reverse_beeper(on: bool) -> void:
+	if on and not _beeper.playing:
+		_counts["reverse_beep"] = int(_counts.get("reverse_beep", 0)) + 1
+		# Each time it starts, from the start of a beep (not half-way through the gap).
+		_loop(_beeper, 0.55, 1.0)
+		if _beeper.playing:
+			_beeper.seek(0.0)
+		return
+	_loop(_beeper, 0.55 if on else 0.0, 1.0)
+
+
+func reverse_beeper_on() -> bool:
+	return _beeper != null and _beeper.playing
 
 
 ## A police siren somewhere near: 0 off … 1 right beside the player.
@@ -379,6 +398,7 @@ func suspend() -> void:
 	_loop(_wind, 0.0, 1.0)
 	set_siren(false)
 	set_police_siren(0.0)
+	set_reverse_beeper(false)
 	set_skid(0.0)
 	set_traffic([], 0.0, 12.0)
 	ambience.stop_all()

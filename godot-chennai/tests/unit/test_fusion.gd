@@ -10,7 +10,7 @@ const VILLAGE_TILE := Vector2i(1, 5)
 ## A T. Nagar square west of Panagal Park (13.042 N, 80.229 E): 103 OSM buildings, 52 added.
 const T_NAGAR := Vector2i(121, 248)
 ## The mesh layers a chunk may have; added buildings must use the existing ones.
-const LAYERS: PackedStringArray = ["ground", "water", "decks", "walls", "roofs", "kit", "far", "objects", "trees", "palms", "collider"]
+const LAYERS: PackedStringArray = ["ground", "water", "decks", "walls", "roofs", "kit", "far", "objects", "trees", "palms", "collider", "name_boards"]
 
 
 func test_fusion_tile_matches_the_python_reader() -> bool:

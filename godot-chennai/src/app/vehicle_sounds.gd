@@ -5,10 +5,13 @@ extends Node
 ## physics step while driving (speed and accelerator), off when the player gets out or is
 ## thrown; the horn (the siren on vehicles with one); a door or seat sound when a door shuts or
 ## the rider sits on an open seat; the crash thump by impact; tyre squeal from the sideways
-## slide; the place's enclosure (a closed car or bus muffles the street).
+## slide; the place's enclosure (a closed car or bus muffles the street); the reversing beeper of
+## a bus, an ambulance or the goods carrier while it backs up in R.
 
 ## Sideways speed (m/s) that counts as a full slide for the squeal.
 const FULL_SLIDE := 6.0
+## Rolling back faster than this (m/s) in R sounds the beeper.
+const BEEP_FROM := 0.2
 
 var driving: Driving
 ## The sound system to drive (the `Sound` autoload unless a test gives its own).
@@ -41,6 +44,11 @@ static func kind_of(v: Vehicle) -> String:
 	return String(v.variant.id)
 
 
+## Vehicles that beep when they back up: buses, ambulances and the goods carrier.
+static func beeps_reversing(v: Vehicle) -> bool:
+	return v.type.kind == &"bus" or v.type.kind == &"ambulance" or v.variant.id == &"goods_carrier"
+
+
 func _physics_process(dt: float) -> void:
 	if sound == null or not sound.active:
 		return
@@ -62,6 +70,7 @@ func _physics_process(dt: float) -> void:
 			skid_level = maxf(skid_level, clampf(speed / 12.0, 0.45, 0.85))
 	sound.set_skid(skid_level, v.type.leans)
 	sound.set_place(INF, 0.5, not v.type.open_seat)
+	sound.set_reverse_beeper(beeps_reversing(v) and driving.gearbox.gear == "R" and v.forward_speed() < -BEEP_FROM)
 
 
 func _on_mode(mode: StringName) -> void:
@@ -70,6 +79,7 @@ func _on_mode(mode: StringName) -> void:
 	sound.engine_off(mode != &"thrown")
 	sound.set_skid(0.0)
 	sound.set_siren(false)
+	sound.set_reverse_beeper(false)
 	sound.set_place(INF, 0.5, false)
 
 

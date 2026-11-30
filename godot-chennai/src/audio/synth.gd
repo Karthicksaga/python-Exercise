@@ -435,6 +435,29 @@ static func skid(seed: int = 23) -> PackedFloat32Array:
 
 
 ## Sirens: the ambulance's slow two-tone wail and the police car's faster one. One sweep per loop.
+## A bus's or lorry's reversing beeper (owner, 28 Nov 2026): a hard 1.2 kHz tone, half a second
+## on and half off, as one loop. The edges are 5 ms ramps (no clicks at the loop point either).
+static func reverse_beep() -> PackedFloat32Array:
+	var period := 1.0
+	var on := 0.5
+	var hz := 1200.0
+	var length := roundi(RATE * period)
+	var ramp := 0.005
+	var out := PackedFloat32Array()
+	out.resize(length)
+	var phase := 0.0
+	for i in length:
+		var s := float(i) / RATE
+		var env := 0.0
+		if s < on:
+			env = clampf(s / ramp, 0.0, 1.0) * clampf((on - s) / ramp, 0.0, 1.0)
+		# Square-ish (sine plus a little third harmonic): piezo beepers are harsh but not raw.
+		var v := sin(TAU * phase) + 0.3 * sin(TAU * phase * 3.0)
+		out[i] = v * env * 0.32
+		phase = fposmod(phase + hz / RATE, 1.0)
+	return out
+
+
 static func siren(police: bool) -> PackedFloat32Array:
 	var sweep := 1.6 if police else 0.55
 	var base := 900.0 if police else 850.0

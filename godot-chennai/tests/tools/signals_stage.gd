@@ -44,6 +44,8 @@ func shoot(main: Node, out: String, models: PackedStringArray, hours: PackedStri
 	for model: String in models:
 		var old := life.heads
 		var blocked := old.blocked
+		# The review-only candidates are not in the shipped list (not exported): registered here.
+		SignalHeads.review_models = {"kerb_ferreira": "res://assets/real/signals/sig2_kerb_ferreira.glb", "mast_kunkun": "res://assets/real/signals/sig1_mast_kunkun.glb"}
 		SignalHeads.model_id = model
 		var heads := SignalHeads.new()
 		heads.blocked = blocked

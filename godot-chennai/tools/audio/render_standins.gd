@@ -123,6 +123,7 @@ func _horns_and_vehicles() -> void:
 	_put("vehicle.wind", Synth.noise_bed(2.0, [["lowpass", 300.0, 0.707]], 2.5, 31), true, {"category": "vehicle"}, "noise_bed wind and tyres")
 	_put("siren.ambulance", Synth.siren(false), true, {"category": "siren"}, "siren ambulance")
 	_put("siren.police", Synth.siren(true), true, {"category": "siren"}, "siren police")
+	_put("vehicle.reverse_beep", Synth.reverse_beep(), true, {"category": "vehicle"}, "reverse_beep beeper")
 
 
 func _people() -> void:

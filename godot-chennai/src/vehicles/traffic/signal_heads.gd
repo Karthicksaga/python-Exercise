@@ -14,15 +14,21 @@ const KERB_OUT := 0.7
 const LIT := {TrafficSignals.RED: Color(1.0, 0.12, 0.08), TrafficSignals.AMBER: Color(1.0, 0.62, 0.05), TrafficSignals.GREEN: Color(0.15, 1.0, 0.45)}
 const DIM := Color(0.08, 0.08, 0.08)
 
-## Artist-made heads (G-770). `model_id` names one of MODELS; "" falls back to the box heads above
-## (kept as the fallback, also used when a model fails to load). The shipped model lives in
-## assets/vehicles/signals/; the other two candidates stay in assets/real/signals/ (review only,
-## not exported) for comparison shots.
+## Artist-made heads (G-770). `model_id` names one of MODELS (or of `review_models`); "" falls back
+## to the box heads above (kept as the fallback, also used when a model fails to load). The shipped
+## model lives in assets/vehicles/signals/. The other candidates stay in assets/real/signals/ (review
+## only, not exported): the tests and the comparison-shot tool register them in `review_models`, so
+## no shipped code names a file the export leaves out (`test_export_size`).
 const MODELS: Dictionary[String, String] = {
 	"kerb_sinowatcher": "res://assets/vehicles/signals/sig5_kerb_sinowatcher.glb",
-	"kerb_ferreira": "res://assets/real/signals/sig2_kerb_ferreira.glb",
-	"mast_kunkun": "res://assets/real/signals/sig1_mast_kunkun.glb",
 }
+## Review-only candidates (id -> path), registered by tests and tools; empty in the game.
+static var review_models: Dictionary[String, String] = {}
+
+
+## The file of a head model, shipped or registered for review; "" when unknown.
+static func path_of(id: String) -> String:
+	return MODELS.get(id, review_models.get(id, ""))
 const RECOMMENDED_MODEL := "kerb_sinowatcher"
 static var model_id: String = RECOMMENDED_MODEL
 ## Lens glow multiplier (the lit aspect is unshaded; more than 1 blooms where glow is on).
@@ -109,14 +115,14 @@ func _init() -> void:
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(m)
 	_poles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	if model_id != "" and MODELS.has(model_id):
+	if model_id != "" and path_of(model_id) != "":
 		_apply_model(model_id)
 
 
 ## Swap the box pole and the sphere lamps for an artist model: its `Body` mesh as the pole
 ## MultiMesh, its `LensR/A/G` meshes merged into one lens mesh (one draw call, one lit per head).
 func _apply_model(id: String) -> void:
-	var scene := load(MODELS[id]) as PackedScene
+	var scene := load(path_of(id)) as PackedScene
 	if scene == null:
 		push_warning("SignalHeads: model %s did not load; keeping the box heads" % id)
 		return

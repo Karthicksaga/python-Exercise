@@ -1,5 +1,59 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 29 Nov 2026 (cloud session): work list items 5, 6 and 7 done
+Done: 5) re-checked in the full run, all pass: gamepad 7, gamepad_controls 8, gamepad_game 1, police_wiring 8 (+2 light
+bar), wanted 37, movement 17, railway 6, rail_platform_people 2, transport_models 13 (D2: painted doors cut onto the
+doorways, tested). D1 (scenery train inside a building) found and fixed: the cut under a standing car punched a hole, now
+`Clearway._band` opens the building right across (test_clearway 11/11). 6) full run (TEST_TIMEOUT=3600, hit the hour; the 12
+files it did not reach run one by one): fixed test_export_size (review signal models now registered by tests/tools via
+`SignalHeads.review_models`), test_fusion (`name_boards` layer), test_i18n (file names / `works.sign.` dynamic), test_ui_layout
+(content inside a scroll box), take-over wiring tests pinned to "gives up". 7) signals shot in the real game (day + night,
+unlit lenses read); CC BY credit for the shipped head on ABOUT (`ModelCredits.OTHER_DIRS`, manifest, export filter; test).
+Left (see suggestions/2026-11-29-godot-open-test-failures.md): Mixamo clips on chennai_male, parked car 49.2 m,
+test_menu_touch vs the no-scroll pause menu, bed.sea metrics.
+
+## Update 29 Nov 2026 (cloud session): work list item 4 (never-committed worktree patches) done
+Done (each patch line checked against today's files): godot-repairs: nothing missing (all on the branch, newer).
+night-nav-carjack: restored the turn-strip flash under 60 m (`Minimap.PULSE_DISTANCE`), the arrival banner through `Tr`
+(`nav.arrived_*`, was hard-coded English), the route-speed test, and the pulled driver's reaction (`Carjack.reaction_roll`,
+`Struggle`; `Carjacking` gives up / holds the wheel / fights back / drives off, HIT taps, Boarding.paused; crime still at
+the yank, owner's G-720). Not restored: test_follow_camera_rear (superseded by item 3; LOOK keeps the 180 look). vehicle-sound:
+the recorded MAN bus engine (6 loops, `audio_dsp.engine_note`/`retime`, G-577, licence rows) applied; importer hand-merged.
+Tests: carjack 20, city_life 17 (new: holds-the-wheel), boarding_safety 2, chennai_navigation 3, missions_layer 8, engine_sound
+5, sound_* all pass. Pre-existing, not mine: test_audio_files.py bed.sea rms_db (file replaced in 0baa85bc, metrics stale);
+test_i18n transit.json / works.sign.*; test_asset_licences Mixamo (known).
+
+## Update 29 Nov 2026 (cloud session): work list item 3 (reversing) done
+Done: `FollowCamera` chase view no longer swings 180° on its own (LOOK BACK hold still does); reversing it rises
+(`REVERSE_RISE`) and aims 2 m behind, look-ahead faded. Driver looks back over the shoulder (`SeatPose.set_look_back`,
+`Driving.look_back_amount`; cars left through the cabin, two-wheelers right). Reverse beeper for buses, ambulance, goods
+carrier (`Synth.reverse_beep`, `vehicle.reverse_beep` stand-in, `Sound.set_reverse_beeper`). `RearMirror` on the HUD left
+of the minimap: one rear pane, two side mirrors on buses; quality "mirror" 0 on Low, every 3/2 frames Medium/High.
+Steering wheel already turned (manifest `steering` on every vehicle). Tests (all pass): controls_marina 20, collision_response 8,
+human_figure 6, rear_mirror 3, sound_system 13, sound_library 5, gamepad 8, quality 8, missions_v2 7. Shots: marina_shots
+`--shots=reverse` / `reverse_bus`. Left: no motion clip for the look-back (procedural bones; clip shortlist needs the owner).
+
+## Update 29 Nov 2026 (cloud session): work list item 2 (trees on roads, bus passengers) done
+Done: `road_plants_audit.gd` never compiled under `--script` (autoload `WorldOrigin` missing): split into a SceneTree
+wrapper + `road_plants_audit_run.gd` (as `bridge_drive_probe`/`_run`). `BusJobPassengers.doors_closed` dropped boarders
+still on the step when the doors shut (7 counted, 5 drawn): now they are placed in their seat at once.
+Tests: audit city-wide 43,885 chunks: 0 of 2,012,588 plants in a carriageway with the net, 0 of 2,013,060 with --net=0 (no
+source to fix); test_transit_jobs_game 1/161 pass (was 2 failed asserts). Shots: bus interior seated, street trees.
+Left: some seated riders' heads read grey/flat in the rear shot (cast textures? not checked). Next: item 3 (reversing).
+
+## Update 29 Nov 2026 (cloud session, Linux, Godot 4.7.2): work list item 1 (bridges), fork fixed
+Done: root cause of the bus stall at the Anna Arch fork (1225,1174): the ramp 11881622480 has a 22-degree OSM kink just
+past the fork; a 12 m bus in the inner lane cuts it and its side crosses the edge line by ~0.7 m, into a wall that began
+full height at once. `deck_meshes.gd`: walls stand back up to 1.2 m on the inside of bends (`_bend_room`, a shoulder flush
+with the deck collider), and wall runs that start/end where carriageways part rise over 8 m (`_nose_scales`); the owner's
+`_ease_meets` typed. Tests: test_bridges_driving 6/6 (was 5/6); fork_heights 4, decks_driving 3, hero_landmarks 13,
+city_meshes 7, infra 8, ground 4, road_detail 14, clear_ways 3, driving 16, all pass. Probe fork-drive at the fork: 8/8
+(was 6/8). Sweep (`--mode=stream --deck-ids=<22 ids>`): 36/48 OK; every BAD is pre-existing, checked against the old wall
+code (HEAD's file does not compile: the untyped `_ease_meets`; baseline = HEAD + those two type fixes): Koyambedu 151,
+Morasali Maran 231, Basin Bridge 234, Royapettah 249 (known since round 1), Kodambakkam 244 dir -1 car+bus (fails the same
+on the old code), Madhavaram 122 bus (order-dependent: stalls at d=1089, where ramp 8125895750 meets 291993440, on the old
+code too when run alone; passes after the car). Not run: game run without --fixed-fps, Windows export (no Windows here).
+
 ## Update 29 Nov 2026, 20:41: work list item 1 (bridges), in progress
 Done: reran `test_bridges_driving` alone; found FORK_ANNA_ARCH's climber/other ids were swapped by
 the BAND 0.1 tightening (fixed, commit 442aa491) -- the fork is now found in the data (was: assert

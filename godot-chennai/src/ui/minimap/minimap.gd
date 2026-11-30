@@ -180,8 +180,20 @@ func _paint_disc(l: Control) -> void:
 		l.draw_colored_polygon(pts, Color(0.06, 0.07, 0.09, 0.62))
 
 
-## The next turn on the route, shown under the plate; `arrow` &"" hides the strip.
-func set_turn(arrow: StringName, distance_text: String, street: String, left: String = "") -> void:
+## The turn strip flashes once when a turn comes within this many metres (the night-nav pass, restored
+## from the uncommitted worktree, 29 Nov 2026): a glance tells the player "this one, now".
+const PULSE_DISTANCE := 60.0
+## Emitted on each flash (tests count them).
+signal pulsed
+var pulse_count := 0
+## The turn (arrow and street) that flashed last, so it flashes once.
+var _pulsed_turn: String = ""
+
+
+## The next turn on the route, shown under the plate; `arrow` &"" hides the strip. `distance_m`,
+## when known (>= 0), flashes the strip once as the turn comes within PULSE_DISTANCE.
+func set_turn(arrow: StringName, distance_text: String, street: String, left: String = "", distance_m: float = -1.0) -> void:
+	_maybe_pulse(arrow, street, distance_m)
 	if arrow == turn_arrow and distance_text == turn_distance and street == turn_street and left == turn_left and turn_strip.visible == (arrow != &""):
 		return
 	turn_arrow = arrow
@@ -195,6 +207,22 @@ func set_turn(arrow: StringName, distance_text: String, street: String, left: St
 
 func clear_turn() -> void:
 	set_turn(&"", "", "")
+	_pulsed_turn = ""
+
+
+func _maybe_pulse(arrow: StringName, street: String, distance_m: float) -> void:
+	if arrow == &"" or distance_m < 0.0 or distance_m >= PULSE_DISTANCE:
+		return
+	var key := "%s|%s" % [arrow, street]
+	if key == _pulsed_turn:
+		return
+	_pulsed_turn = key
+	pulse_count += 1
+	pulsed.emit()
+	if is_inside_tree():
+		var tw := create_tween()
+		tw.tween_property(turn_strip, "modulate", Color(1.7, 1.35, 0.55, 1.0), 0.12)
+		tw.tween_property(turn_strip, "modulate", Color.WHITE, 0.4)
 
 
 func _place_strip() -> void:

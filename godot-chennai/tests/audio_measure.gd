@@ -63,10 +63,18 @@ static func peak(samples: PackedFloat32Array, lo: float, hi: float, step: float,
 	return at
 
 
-## The fundamental between lo and hi Hz by normalised autocorrelation: the shortest period whose
-## correlation is within 10 % of the best (so a recording's strong second harmonic, or an
-## engine's half-order beat, does not move it an octave). Parabolic refinement.
-static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate: int = Synth.RATE) -> float:
+## The fundamental (the firing note) between lo and hi Hz.
+## `firings_per_repeat` 1 (stand-ins, and recordings whose cylinders all sound alike): by normalised
+## autocorrelation, the shortest period whose correlation is within 10 % of the best (so a strong
+## second harmonic, or an engine's half-order beat, does not move it an octave), parabolic
+## refinement. More than 1 (a recording whose sound repeats only every few firings, its manifest
+## `firings_per_repeat`: a bus whose six cylinders differ repeats once an engine cycle): the
+## spacing of its comb of lines (`line_spacing`, the frequency it repeats at) times that count.
+## Autocorrelation cannot find the note there: the strongest periodicity of a recorded bus idle
+## is two firings, and its strongest line is 2.5-3 x the note.
+static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate: int = Synth.RATE, firings_per_repeat: int = 1) -> float:
+	if firings_per_repeat > 1:
+		return line_spacing(samples, lo / firings_per_repeat, hi / firings_per_repeat, rate) * firings_per_repeat
 	var factor := maxi(1, floori(rate / (hi * 8.0)))
 	var x := decimate(samples, factor, rate)
 	var r := float(rate) / factor
@@ -96,6 +104,133 @@ static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate:
 			var d := 0.5 * (a - c) / den if den != 0.0 else 0.0
 			return r / (lag + d)
 	return 0.0
+
+
+## The spacing (Hz, between lo and hi) of the comb of spectral lines that best explains the sound:
+## the frequency it repeats at. Same method as `tools/audio/audio_dsp.py::line_spacing`: the
+## log-magnitude spectrum (Hann, zero-padded FFT) with its slow trend (the resonances) removed,
+## scored against cos(2 pi f / s) for each candidate s (+1 on every multiple of s, -1 half-way
+## between: half the true spacing puts +1s on the gaps, twice it puts -1s on the odd lines). Log
+## magnitude so many middling lines outvote one strong one. Coarse 0.5 % steps, then 0.05 %.
+static func line_spacing(samples: PackedFloat32Array, lo: float, hi: float, rate: int = Synth.RATE) -> float:
+	var fmax := minf(rate * 0.45, maxf(300.0, hi * 12.0))
+	var fmin := lo * 0.5
+	var factor := maxi(1, floori(rate / (fmax * 2.6)))
+	var x := decimate(samples, factor, rate)
+	var r := float(rate) / factor
+	var n := x.size()
+	var size := 1
+	while size < 2 * n:
+		size *= 2
+	var re := PackedFloat64Array()
+	var im := PackedFloat64Array()
+	re.resize(size)
+	im.resize(size)
+	var mean := 0.0
+	for i in n:
+		mean += x[i]
+	mean /= maxi(1, n)
+	for i in n:
+		re[i] = (x[i] - mean) * (0.5 - 0.5 * cos(TAU * i / maxi(1, n - 1)))
+	_fft(re, im)
+	var df := r / size
+	var b0 := ceili(fmin / df)
+	var b1 := mini(size / 2, floori(fmax / df))
+	var count := b1 - b0 + 1
+	if count < 8:
+		return 0.0
+	var level := PackedFloat64Array()
+	level.resize(count)
+	for i in count:
+		var b := b0 + i
+		level[i] = 20.0 * log(sqrt(re[b] * re[b] + im[b] * im[b]) + 1e-12) / log(10.0)
+	# Moving-average trend, edges held (prefix sums).
+	var width := maxi(3, floori(maxf(3.0 * hi, 30.0) / df) | 1)
+	var half := width / 2
+	var sums := PackedFloat64Array()
+	sums.resize(count + 2 * half + 1)
+	for i in count + 2 * half:
+		sums[i + 1] = sums[i] + level[clampi(i - half, 0, count - 1)]
+	var d := PackedFloat64Array()
+	d.resize(count)
+	for i in count:
+		d[i] = clampf(level[i] - (sums[i + width] - sums[i]) / width, -20.0, 40.0)
+	var best := lo
+	var top := -INF
+	var step := 0.005
+	var c := lo
+	while c <= hi * (1.0 + step):
+		var s := _comb_score(d, b0, df, c)
+		if s > top:
+			top = s
+			best = c
+		c *= exp(step)
+	var around := best
+	for j in range(-10, 11):
+		var cand := around * exp(j * 0.0005)
+		var s := _comb_score(d, b0, df, cand)
+		if s > top:
+			top = s
+			best = cand
+	return best
+
+
+## Mean of d[i] cos(2 pi f_i / spacing), f_i = (b0 + i) df; the cosine by a rotating phasor.
+static func _comb_score(d: PackedFloat64Array, b0: int, df: float, spacing: float) -> float:
+	var step := TAU * df / spacing
+	var cr := cos(step)
+	var ci := sin(step)
+	var pr := cos(step * b0)
+	var pi := sin(step * b0)
+	var sum := 0.0
+	for i in d.size():
+		sum += d[i] * pr
+		var t := pr * cr - pi * ci
+		pi = pr * ci + pi * cr
+		pr = t
+	return sum / d.size()
+
+
+## In-place iterative radix-2 FFT (size a power of two).
+static func _fft(re: PackedFloat64Array, im: PackedFloat64Array) -> void:
+	var n := re.size()
+	var j := 0
+	for i in range(1, n):
+		var bit := n >> 1
+		while (j & bit) != 0:
+			j ^= bit
+			bit >>= 1
+		j |= bit
+		if i < j:
+			var tr := re[i]
+			re[i] = re[j]
+			re[j] = tr
+			var ti := im[i]
+			im[i] = im[j]
+			im[j] = ti
+	var length := 2
+	while length <= n:
+		var angle := -TAU / length
+		var wr := cos(angle)
+		var wi := sin(angle)
+		var i := 0
+		while i < n:
+			var ur := 1.0
+			var ui := 0.0
+			for k in length / 2:
+				var a := i + k
+				var b := a + length / 2
+				var vr := re[b] * ur - im[b] * ui
+				var vi := re[b] * ui + im[b] * ur
+				re[b] = re[a] - vr
+				im[b] = im[a] - vi
+				re[a] += vr
+				im[a] += vi
+				var t := ur * wr - ui * wi
+				ui = ur * wi + ui * wr
+				ur = t
+			i += length
+		length <<= 1
 
 
 ## Largest |second difference| (a click shows as a spike far above the signal's own curvature).

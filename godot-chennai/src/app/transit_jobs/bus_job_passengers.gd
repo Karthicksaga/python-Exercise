@@ -201,12 +201,18 @@ func doors_closed() -> void:
 			continue
 		if r.settled:
 			continue
-		if r.waiting or r.time < r.plan.inside_at():
+		if r.waiting:
 			if r.seat >= 0:
 				var at := _taken.find(r.seat)
 				if at >= 0:
 					_taken.remove_at(at)
 			_release(r)
+			continue
+		# The rules counted them on board, so they are: still on the step or in the aisle when the
+		# doors shut, they are drawn in their place at once (dropping them left fewer people drawn
+		# than counted, G-790).
+		r.time = r.plan.total()
+		_place(r)
 	_prune()
 
 

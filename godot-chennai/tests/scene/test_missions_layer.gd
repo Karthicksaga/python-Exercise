@@ -271,3 +271,39 @@ func test_talk_at_a_contact_briefs_and_starts_and_the_phone_opens() -> bool:
 	g.layer.phone.close()
 	assert_false(g.layer.get_tree().paused, "closed: the game goes on")
 	return true
+
+
+## Decision 1A (Madras 24/7 proposal, 29 Nov 2026): the nav chip's ETA comes from the player's
+## real current speed for how they travel, not one number for everyone (the old centre card used
+## 9.5 m/s on foot and in a car alike).
+func test_route_speed_follows_the_real_travel_mode() -> bool:
+	assert_eq(g.layer._route_speed(), 1.4, "on foot: walking speed")
+
+	var bike := Vehicle.create(&"motorbike", &"speed-test-bike")
+	bike.add_to_group(WorldOrigin.GROUP)
+	g.add_child(bike)
+	bike.place(Vector3(40.0, 0.0, 40.0), 0.0)
+	await wait_physics_frames(2)
+	assert_true(await _board(bike), "on the bike")
+	assert_eq(g.layer._route_speed(), 8.0, "a two-wheeler keeps up with city traffic better than walking")
+	assert_true(g.driving.exit(), "start getting off the bike")
+	# `mode()` flips to foot partway through the boarding sequence (free of the vehicle before the
+	# door finishes closing); wait for the whole sequence so the vehicle is safe to free.
+	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"foot" and g.driving.boarding == null, 60 * 8), "off the bike, boarding sequence finished")
+	bike.queue_free()
+	await wait_physics_frames(1)
+
+	var bus := Vehicle.create(&"bus", &"speed-test-bus")
+	bus.add_to_group(WorldOrigin.GROUP)
+	g.add_child(bus)
+	bus.place(Vector3(40.0, 0.0, 40.0), 0.0)
+	await wait_physics_frames(2)
+	assert_true(await _board(bus), "on the bus")
+	assert_eq(g.layer._route_speed(), 5.5, "a bus is slower in city traffic")
+	assert_true(g.driving.exit(), "start getting off the bus")
+	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"foot" and g.driving.boarding == null, 60 * 8), "off the bus, boarding sequence finished")
+	bus.queue_free()
+	await wait_physics_frames(1)
+
+	assert_eq(g.layer._route_speed(), 1.4, "back to walking speed on foot")
+	return true

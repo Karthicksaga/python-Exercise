@@ -49,6 +49,11 @@ func steer(_angle: float) -> void:
 	pass
 
 
+## Looking back over a shoulder while reversing, 0 to 1, and the side (+1 left, -1 right).
+func look_back(_amount: float, _side: float) -> void:
+	pass
+
+
 ## Shown or hidden (closed vehicles hide their driver).
 func set_figure_visible(_on: bool) -> void:
 	pass

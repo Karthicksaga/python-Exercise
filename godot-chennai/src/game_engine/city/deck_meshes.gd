@@ -216,11 +216,11 @@ static func _ease_meets(out: Array, prof: Profile) -> void:
 	var n := out.size()
 	if n < 2:
 		return
-	for side in [1, 2]:
+	for side: int in [1, 2]:
 		var orig: Array[bool] = []
 		for i in n:
 			orig.append(bool(out[i][side]))
-		var eased := orig.duplicate()
+		var eased: Array[bool] = orig.duplicate()
 		var since := -INF
 		for i in n:
 			if orig[i]:
@@ -365,6 +365,135 @@ func _on_lower_road(p: Vector2, road: Road, h: float, margin: float) -> bool:
 	return hit[0]
 
 
+## Whether each profile segment of a raised span has a wall (parapet, and a blocking retaining wall
+## on a ramp) on its left ([0]) and right ([1]) edge: at least MIN_PARAPET high, and not where the
+## edge lies on another carriageway it meets (G-741: it would stand in that road's lanes; Anna
+## Arch: a ramp's wall end across the approach road) or on another deck.
+func _guards(span: CityLayout.RoadSpan, prof: Profile, ns: PackedVector2Array, cross: Array, half: float) -> Array:
+	var road := span.road
+	var pts := prof.points
+	var out := []
+	for side: float in [1.0, -1.0]:
+		var flag := 1 if side > 0.0 else 2
+		var g: Array[bool] = []
+		for i in pts.size() - 1:
+			var h0 := prof.heights[i]
+			var h1 := prof.heights[i + 1]
+			var mid := (pts[i] + ns[i] * side * half + pts[i + 1] + ns[i + 1] * side * half) / 2.0
+			var x0: Array = cross[i]
+			var x1: Array = cross[i + 1]
+			var meets := bool(x0[flag]) or bool(x1[flag]) or edge_height(layout, road, mid, (h0 + h1) / 2.0).y > 0.0
+			g.append(minf(h0, h1) >= MIN_PARAPET and not meets and not _on_other_deck(mid + (mid - (pts[i] + pts[i + 1]) / 2.0).normalized() * 0.6, road, (h0 + h1) / 2.0))
+		out.append(g)
+	return out
+
+
+## Where a wall run starts or ends because the edge leaves another carriageway (a fork, a landing),
+## its end used to stand full height at once: a vehicle a little wide of its lane (a bus cutting a
+## bend just past the Anna Arch fork, 29 Nov 2026) hit that end face square and stopped dead. So,
+## like a crash barrier's turned-down end, the wall rises from the deck to full height over NOSE
+## metres from such an end. Returns, per profile point, the share of the full wall height. Span
+## ends are left full height: the run may go on in the next chunk's span.
+const NOSE := 8.0
+
+
+static func _nose_scales(guard: Array[bool], prof: Profile) -> PackedFloat32Array:
+	var n := prof.along.size()
+	var out := PackedFloat32Array()
+	out.resize(n)
+	out.fill(1.0)
+	var ends := PackedFloat32Array()
+	for i in range(1, n - 1):
+		if guard[i - 1] != guard[i]:
+			ends.append(prof.along[i])
+	if ends.is_empty():
+		return out
+	for i in n:
+		for e: float in ends:
+			out[i] = minf(out[i], clampf(absf(prof.along[i] - e) / NOSE, 0.0, 1.0))
+	return out
+
+
+## Mapped roads bend at sharp corners (OSM vertices), and a wall right on the carriageway edge left
+## a bus no way round one: on the inside of a 22-degree kink just past the Anna Arch fork (29 Nov
+## 2026) a 12 m bus in the inner lane of a 7 m ramp cuts the corner and its rear wheels track
+## further in, so its side crosses the edge line by about 0.7 m and it hit the wall whoever drove.
+## Flyovers have a shoulder there. So on the inside of each bend of the whole road (not just this
+## chunk's span, so neighbouring chunks agree) the wall stands BEND_ROOM metres per radian of turn
+## further out (at most MAX_ROOM), fading out over BEND_SPREAD metres either side of the corner,
+## never onto another carriageway. Returns per profile point the extra room on the left ([0]) and
+## right ([1]).
+const BEND_ROOM := 3.0
+const MAX_ROOM := 1.2
+const BEND_SPREAD := 12.0
+const MIN_BEND := 0.09
+
+
+func _bend_room(road: Road, prof: Profile, ns: PackedVector2Array, half: float) -> Array:
+	var n := prof.along.size()
+	var left := PackedFloat32Array()
+	var right := PackedFloat32Array()
+	left.resize(n)
+	right.resize(n)
+	left.fill(0.0)
+	right.fill(0.0)
+	var pts := road.points
+	if pts.size() < 3 or road.along.size() != pts.size():
+		return [left, right]
+	var first := prof.along[0] - BEND_SPREAD
+	var last := prof.along[n - 1] + BEND_SPREAD
+	for k in range(1, pts.size() - 1):
+		var at := road.offset_along + road.along[k]
+		if at < first or at > last:
+			continue
+		var d0 := (pts[k] - pts[k - 1]).normalized()
+		var d1 := (pts[k + 1] - pts[k]).normalized()
+		var turn := absf(d0.angle_to(d1))
+		if turn < MIN_BEND:
+			continue
+		var room := minf(MAX_ROOM, turn * BEND_ROOM)
+		# The inside of the bend is the side it turns to: the left (+normal) when d1 leans that way.
+		var to_left := d1.dot(Vector2(d0.y, -d0.x)) > 0.0
+		for i in n:
+			var w := 1.0 - absf(prof.along[i] - at) / BEND_SPREAD
+			if w <= 0.0:
+				continue
+			if to_left:
+				left[i] = maxf(left[i], room * w)
+			else:
+				right[i] = maxf(right[i], room * w)
+	for i in n:
+		for side: float in [1.0, -1.0]:
+			var r := left[i] if side > 0.0 else right[i]
+			if r <= 0.0:
+				continue
+			if _on_carriageway(prof.points[i] + ns[i] * side * (half + r + PARAPET_WIDTH), road):
+				if side > 0.0:
+					left[i] = 0.0
+				else:
+					right[i] = 0.0
+	return [left, right]
+
+
+## True when p lies on another drivable carriageway, at any height.
+func _on_carriageway(p: Vector2, road: Road) -> bool:
+	if layout == null:
+		return false
+	var hit := [false]
+	layout.segments_near(p, SEARCH, func(ri: int, i: int) -> bool:
+		var other := layout.roads[ri]
+		if other.id == road.id or other.kind == &"footway" or other.tunnel:
+			return false
+		var a := other.points[i]
+		var ab := other.points[i + 1] - a
+		var len2 := ab.length_squared()
+		var t := 0.0 if len2 < 1e-9 else clampf((p - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_to(p) <= other.width / 2.0:
+			hit[0] = true
+		return hit[0])
+	return hit[0]
+
+
 ## Everything for one span of a raised or covered road.
 func add_span(span: CityLayout.RoadSpan) -> void:
 	var road := span.road
@@ -384,6 +513,9 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 	var depth := FOOT_DEPTH if foot else DEPTH
 	var bridge := road.bridge
 	var cross := cross_of(cross_cache, layout, span, prof, ns, half)
+	var guards := _guards(span, prof, ns, cross, half)
+	var noses := [_nose_scales(guards[0] as Array[bool], prof), _nose_scales(guards[1] as Array[bool], prof)]
+	var rooms := _bend_room(road, prof, ns, half)
 	for i in pts.size() - 1:
 		var h0 := prof.heights[i]
 		var h1 := prof.heights[i + 1]
@@ -400,23 +532,37 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half)
 		var seg_id := int(prof.along[i] / 7.0)
 		for side: float in [1.0, -1.0]:
-			var e0 := p0 + l0 * side * half
-			var e1 := p1 + l1 * side * half
-			var o0 := p0 + l0 * side * (half + PARAPET_WIDTH)
-			var o1 := p1 + l1 * side * (half + PARAPET_WIDTH)
-			var mid := (e0 + e1) / 2.0
-			# No wall where this edge lies on another carriageway it meets (G-741): it would stand
-			# in that road's lanes (Anna Arch: a ramp's wall end across the approach road).
-			var flag := 1 if side > 0.0 else 2
-			var meets := bool(x0[flag]) or bool(x1[flag]) or edge_height(layout, road, mid, (h0 + h1) / 2.0).y > 0.0
-			var guard := minf(h0, h1) >= MIN_PARAPET and not meets and not _on_other_deck(mid + (mid - (p0 + p1) / 2.0).normalized() * 0.6, road, (h0 + h1) / 2.0)
+			var si := 0 if side > 0.0 else 1
+			var guard: bool = (guards[si] as Array[bool])[i]
+			# A wall on the inside of a bend stands back from the carriageway edge (see `_bend_room`).
+			var room: PackedFloat32Array = rooms[si]
+			var r0 := room[i] if guard else 0.0
+			var r1 := room[i + 1] if guard else 0.0
+			var e0 := p0 + l0 * side * (half + r0)
+			var e1 := p1 + l1 * side * (half + r1)
+			var o0 := p0 + l0 * side * (half + r0 + PARAPET_WIDTH)
+			var o1 := p1 + l1 * side * (half + r1 + PARAPET_WIDTH)
+			if r0 > 0.0 or r1 > 0.0:
+				# The shoulder between the carriageway edge and the wall, flush with the deck top's
+				# edge (its collider; a step up to the drawn road height caught a bus's wheels).
+				var k0 := p0 + l0 * side * half
+				var k1 := p1 + l1 * side * half
+				var c0: PackedFloat32Array = x0[0]
+				var c1: PackedFloat32Array = x1[0]
+				var s0 := c0[0] if side > 0.0 else c0[c0.size() - 1]
+				var s1 := c1[0] if side > 0.0 else c1[c1.size() - 1]
+				_face(_v3(e0, s0), _v3(e1, s1), _v3(k1, s1), _v3(k0, s0), tint(CONCRETE, road.id, seg_id), true)
 			if minf(h0, h1) >= MIN_PARAPET and not guard:
 				parapet_gaps += 1
+			# Wall height at each end: full, or less on a nose where a wall run starts or ends.
+			var rise := RAILING if foot else PARAPET
+			var g0 := rise * (noses[si] as PackedFloat32Array)[i] if guard else 0.0
+			var g1 := rise * (noses[si] as PackedFloat32Array)[i + 1] if guard else 0.0
 			# Outer face: the slab's fascia on a bridge, the retaining wall to the ground on a ramp.
 			var bottom0 := maxf(0.0, y0 - depth) if bridge else 0.0
 			var bottom1 := maxf(0.0, y1 - depth) if bridge else 0.0
-			var top0 := y0 + (RAILING if foot else PARAPET) * (1.0 if guard else 0.0)
-			var top1 := y1 + (RAILING if foot else PARAPET) * (1.0 if guard else 0.0)
+			var top0 := y0 + g0
+			var top1 := y1 + g1
 			var outer_color := tint(FASCIA if bridge else WALL, road.id, seg_id)
 			# A ramp's retaining wall blocks only where it is a real wall (a parapet stands on it, so it is
 			# at least MIN_PARAPET high and not on another deck). Lower, it is a kerb-height strip, and at
@@ -429,11 +575,11 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 				continue
 			if foot:
 				# A railing: posts and a rail as one thin solid strip.
-				_face(_v3(e0, y0), _v3(e1, y1), _v3(e1, y1 + RAILING), _v3(e0, y0 + RAILING), RAIL, true)
-				_face(_v3(e0, y0 + RAILING), _v3(e1, y1 + RAILING), _v3(o1, y1 + RAILING), _v3(o0, y0 + RAILING), RAIL, false)
+				_face(_v3(e0, y0), _v3(e1, y1), _v3(e1, top1), _v3(e0, top0), RAIL, true)
+				_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), RAIL, false)
 				continue
-			_face(_v3(e1, y1), _v3(e0, y0), _v3(e0, y0 + PARAPET), _v3(e1, y1 + PARAPET), tint(CONCRETE, road.id, seg_id + 1), true)
-			_face(_v3(e0, y0 + PARAPET), _v3(e1, y1 + PARAPET), _v3(o1, y1 + PARAPET), _v3(o0, y0 + PARAPET), PARAPET_TOP, true)
+			_face(_v3(e1, y1), _v3(e0, y0), _v3(e0, top0), _v3(e1, top1), tint(CONCRETE, road.id, seg_id + 1), true)
+			_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), PARAPET_TOP, true)
 		if bridge and minf(y0, y1) > depth + 0.15:
 			var u0 := p0 + l0 * (half + PARAPET_WIDTH)
 			var u1 := p1 + l1 * (half + PARAPET_WIDTH)

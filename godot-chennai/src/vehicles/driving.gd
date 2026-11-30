@@ -84,6 +84,11 @@ var reads_devices: bool = true:
 			touch_steer = 0.0
 
 var gearbox := Gearbox.new()
+## The driver's look back over a shoulder while reversing, 0 to 1 (see `_hold_seat`): it starts
+## once rolling back faster than LOOK_BACK_FROM (m/s) and eases at LOOK_BACK_RATE per second.
+var look_back_amount := 0.0
+const LOOK_BACK_FROM := 0.3
+const LOOK_BACK_RATE := 5.0
 ## The vehicle being driven (seated, in control), else null.
 var vehicle: Vehicle = null
 ## The vehicle being got into or out of, else null.
@@ -449,6 +454,15 @@ func _hold_seat(v: Vehicle) -> void:
 	var t := v.rider_transform()
 	rider.hold(Transform3D(t.basis.orthonormalized(), t.origin))
 	rider.steer(v.steering())
+	# Reversing in R: the driver turns to look back (owner, 28 Nov 2026), eased over about a
+	# quarter of a second; a car's driver on the right turns left, back through the cabin, a
+	# two-wheeler's rider over the right shoulder.
+	var want := 1.0 if gearbox.gear == "R" and v.forward_speed() < -LOOK_BACK_FROM else 0.0
+	look_back_amount += (want - look_back_amount) * minf(1.0, LOOK_BACK_RATE / float(Engine.physics_ticks_per_second))
+	if look_back_amount < 0.01 and want == 0.0:
+		look_back_amount = 0.0
+	var side := -1.0 if v.type.leans or v.type.driver.x < -0.05 else 1.0
+	rider.look_back(look_back_amount, side)
 
 
 ## On foot beside the door (or wherever there is room), in control.

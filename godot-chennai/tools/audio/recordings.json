@@ -61,6 +61,100 @@
       ]
     },
     {
+      "title": "File:WWS CityBusMANSG220engine.ogg",
+      "note": "MAN SG 220 articulated city bus: in-line six-cylinder four-stroke diesel. Steady idle at 526-531 rpm (engine cycle 4.385-4.42 Hz: every line in the spectrum is a whole multiple of it; the strongest are 2.5x and 3x the 26.4 Hz firing note) with short throttle blips to about 1.6x idle, no steady higher revs, and a fade in and out (no real start or stop: the bus keeps the stand-in start and stop). The idle is cut on whole engine cycles (six firings: the cylinders are not alike, so the sound repeats once a cycle) and re-timed for the higher points. Levels: the stand-ins' off-load level curve, 0.03558 x (rpm / 650) ^ 0.634.",
+      "pieces": [
+        {
+          "id": "engine.bus.loop.0.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.03124,
+          "normalise": false,
+          "what": "City bus engine idling (six-cylinder diesel, about 530 rpm)"
+        },
+        {
+          "id": "engine.bus.loop.1.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.03779,
+          "normalise": false,
+          "what": "City bus engine at about 715 rpm",
+          "retime": 1.35,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.2.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.04535,
+          "normalise": false,
+          "what": "City bus engine at about 955 rpm",
+          "retime": 1.8,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.3.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.05442,
+          "normalise": false,
+          "what": "City bus engine at about 1270 rpm",
+          "retime": 2.4,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.4.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.06531,
+          "normalise": false,
+          "what": "City bus engine at about 1695 rpm",
+          "retime": 3.2,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.5.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.07759,
+          "normalise": false,
+          "what": "City bus engine at about 2225 rpm",
+          "retime": 4.2,
+          "seconds": 1.0
+        }
+      ]
+    },
+    {
       "title": "OGA:crickets-ambient-noise-loopable",
       "note": "Crickets at night, loopable.",
       "pieces": [

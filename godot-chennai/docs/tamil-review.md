@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1178 Tamil strings, 1178 still need native review, 0 reviewed.**
+**1182 Tamil strings, 1182 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -678,6 +678,7 @@ English only.
 | `toast.noticing` | He is noticing you | அவர் உங்களைக் கவனிக்கிறார் | needs native review |
 | `toast.stop_first` | Stop the vehicle first | முதலில் வண்டியை நிறுத்துங்கள் | needs native review |
 | `toast.too_far_take` | Too far to take over | பிடிக்க முடியாத அளவு தொலைவு | needs native review |
+| `toast.carjack_resisted` | Shoved back — the driver got away | பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார் | needs native review |
 | `veh.label.ambulance` | Ambulance | ஆம்புலன்ஸ் | needs native review |
 | `veh.label.auto` | Auto-rickshaw | ஆட்டோ | needs native review |
 | `veh.label.bike` | Motorbike | மோட்டார் பைக் | needs native review |
@@ -1109,6 +1110,9 @@ English only.
 | `map.heading_up` | Heading up | செல்லும் திசை மேலே | needs native review |
 | `nav.arrive` | Arrive | சேருமிடம் | needs native review |
 | `nav.left` | {0} left · {1} min | {0} மீதம் · {1} நிமி | needs native review |
+| `nav.arrived_tag` | ARRIVED | சேர்ந்தது | needs native review |
+| `nav.arrived_title` | DESTINATION REACHED | இலக்கு அடைந்தது | needs native review |
+| `nav.arrived_detail` | Navigation complete | வழிகாட்டல் முடிந்தது | needs native review |
 | `bjob.fail.skips` | {0} stops skipped: the route is not done | {0} நிறுத்தங்களைத் தவறவிட்டீர்கள்: வழித்தடம் முடியவில்லை | needs native review |
 | `bjob.hud.bay_rule` | Bay: stop with the front door within {0} m of the pole, kerb side | நிறுத்தம்: முன் கதவு கம்பத்திலிருந்து {0} மீ-க்குள், நடைபாதைப் பக்கம் நிறுத்துங்கள் | needs native review |
 | `bjob.hud.boarding` | Boarding {0} · alighting {1} · {2} s | ஏறுபவர் {0} · இறங்குபவர் {1} · {2} வி | needs native review |

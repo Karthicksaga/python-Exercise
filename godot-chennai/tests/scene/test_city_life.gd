@@ -134,6 +134,7 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var crimes: Array[StringName] = []
 	jack.carjacked.connect(func(look: StringName, _at: Vector2) -> void: crimes.append(look))
@@ -169,6 +170,7 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	assert_true(driving.boarding.phase() == &"approach" or driving.boarding.phase() == &"open", "walking to the door")
 	ok = await wait_until(func() -> bool: return driving.mode() == &"driving", 60 * 15)
 	assert_true(ok, "the player ends up at the wheel")
+	await wait_physics_frames(6)  # the next AI step hands the vehicle over (as `_ride_off` waits)
 	assert_eq(crimes.size(), 1, "pulling the driver out is a crime, once")
 	assert_eq(int(jack.stats["taken"]), 1, "the car is taken")
 	assert_true(driving.vehicle == taken, "the player drives the taken car")
@@ -181,10 +183,58 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	return true
 
 
+## The pulled driver's reaction (the "Night Pass" decision 4/C1/J1/R1, restored 29 Nov 2026): one
+## who holds the wheel keeps his car unless the player lands the HIT taps in time; without them the
+## boarding is cancelled, the swap undone and the player told; with them he is pulled out on the
+## player's side, falls and gets up, and the player drives off.
+func test_a_driver_who_holds_the_wheel_keeps_the_car_unless_the_player_taps() -> bool:
+	if not await _start():
+		return false
+	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(Carjack.REACTION_HOLDS_WHEEL)
+	world.add_child(jack)
+	var toasts: Array[String] = []
+	driving.toast.connect(func(t: String) -> void: toasts.append(t))
+	await wait_physics_frames(60 * 4)
+	for attempt: int in [0, 1]:
+		var tapping := attempt == 1
+		jack.consume_hit = func() -> bool: return tapping
+		var car := _car_ahead()
+		if not check(car != null, "a car is driving near the player (%d)" % attempt):
+			return false
+		var f := Vector2(-sin(car.heading), -cos(car.heading))
+		body.global_position = WorldOrigin.to_scene(car.pos + f * 14.0, 0.1)
+		if not check(await wait_until(func() -> bool: return car.speed < 0.3, 60 * 12), "the car stops (%d)" % attempt):
+			return false
+		body.global_position = WorldOrigin.to_scene(car.pos + f * (life.population.traffic.kinds[car.kind].half_length + 1.0), 0.1)
+		if not check(await wait_until(func() -> bool: return jack.vehicle != null, 60 * 3), "it can be taken (%d)" % attempt):
+			return false
+		var taken := jack.vehicle
+		var undone := int(jack.stats["undone"])
+		assert_true(driving.enter(driving.nearest_vehicle()), "getting in starts (%d)" % attempt)
+		assert_true(await wait_until(func() -> bool: return jack.reaction() == Carjack.REACTION_HOLDS_WHEEL, 60 * 8), "he holds the wheel (%d)" % attempt)
+		assert_true(driving.boarding != null and driving.boarding.paused, "the boarding waits for the struggle")
+		if not tapping:
+			assert_true(await wait_until(func() -> bool: return jack.vehicle == null, 60 * 4), "no taps: the attempt fails")
+			assert_eq(int(jack.stats["undone"]), undone + 1, "the swap is undone")
+			assert_eq(driving.mode(), &"foot", "the player is still on foot")
+			assert_true(toasts.has(Tr.t("toast.carjack_resisted")), "and is told the driver held on")
+			assert_false(is_instance_valid(taken) and not taken.is_queued_for_deletion(), "the drivable stand-in is gone")
+			# Away from the car that drives on, before the next attempt.
+			body.global_position = WorldOrigin.to_scene(car.pos - f * 30.0, 0.1)
+			await wait_physics_frames(60 * 3)
+		else:
+			assert_true(await wait_until(func() -> bool: return driving.mode() == &"driving", 60 * 15), "taps in time: the player ends up at the wheel")
+			assert_true(driving.vehicle == taken, "in the car he held")
+			assert_true(jack.last_pull_side > 0.0, "he was pulled out on the player's side (%.2f)" % jack.last_pull_side)
+	return true
+
+
 func test_walking_away_from_a_stopped_car_lets_it_drive_on() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	await wait_physics_frames(60 * 4)
 	var car := _car_ahead()
@@ -290,6 +340,7 @@ func test_take_over_a_moving_car_from_the_action_button() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var crimes: Array[StringName] = []
 	jack.carjacked.connect(func(look: StringName, _at: Vector2) -> void: crimes.append(look))
@@ -311,6 +362,7 @@ func test_take_over_a_moving_bike_from_the_action_button() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var crimes: Array[StringName] = []
 	jack.carjacked.connect(func(look: StringName, _at: Vector2) -> void: crimes.append(look))
@@ -326,6 +378,7 @@ func test_a_taken_vehicle_left_far_behind_is_freed() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var crimes: Array[StringName] = []
 	jack.carjacked.connect(func(look: StringName, _at: Vector2) -> void: crimes.append(look))
@@ -355,6 +408,7 @@ func test_no_take_over_for_a_bus_or_a_vehicle_in_use() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var found := await wait_until(func() -> bool: return _moving(&"bus", 0.0) != null, 60 * 40)
 	if not check(found, "a bus is on the streets"):
@@ -387,6 +441,7 @@ func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	var wanted := Wanted.new()
 	jack.wanted = wanted
 	var crimes: Array[String] = []
@@ -542,6 +597,7 @@ func test_take_over_is_refused_while_boarding_or_driving() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var taken := await _take_over_moving(&"car", jack)
 	if taken == null:
@@ -602,6 +658,7 @@ func test_pressing_take_over_on_something_out_of_reach_says_so() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	world.add_child(jack)
 	var toasts: Array[String] = []
 	driving.toast.connect(func(text: String) -> void: toasts.append(text))
@@ -656,6 +713,7 @@ func _carjack_watched(seen_by: String) -> Dictionary:
 	world.add_child(police)
 	police.bystanders_see = func(_at: Vector2) -> bool: return seen_by == "bystander"
 	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"gives_up")  # deterministic: the reaction roll has its own tests
 	jack.wanted = police.wanted
 	jack.report_theft = police.report_theft
 	world.add_child(jack)

@@ -162,6 +162,35 @@ func test_reversing_in_the_bonnet_view_looks_back_from_behind_the_rear() -> bool
 	return true
 
 
+## Reversing in R (owner, 28 Nov 2026): the driver turns round to look back, over the shoulder,
+## and faces ahead again when driving forwards (the turn on the skeleton: `test_human_figure`).
+func test_the_driver_looks_back_over_the_shoulder_while_reversing() -> bool:
+	var car := await spawn(&"hatchback", AT + Vector3(0, 0, 12.0))
+	await board(car)
+	var seat := yard.rider.seat_for(car.type)
+	await hold_gas(0.8)
+	await wait_physics_frames(10)
+	assert_near(yard.driving.look_back_amount, 0.0, 0.01, "driving forwards: eyes ahead")
+	assert_near(seat.look_back, 0.0, 0.01, "the seated pose too")
+	yard.driving.select_gear("R")
+	await wait_physics_frames(2)
+	yard.driving.gas = true
+	await wait_until(func() -> bool: return car.forward_speed() < -1.0, 60 * 3)
+	await wait_game_seconds(1.0)
+	assert_true(car.forward_speed() < -0.3, "rolling back (%.2f m/s)" % car.forward_speed())
+	assert_true(yard.driving.look_back_amount > 0.95, "looking back (%.2f)" % yard.driving.look_back_amount)
+	assert_true(seat.look_back > 0.95, "the seated pose turns (%.2f)" % seat.look_back)
+	assert_eq(seat.look_side, 1.0 if car.type.driver.x >= -0.05 else -1.0, "a car's driver turns back through the cabin")
+	yard.driving.gas = false
+	yard.driving.select_gear("D")
+	await wait_until(func() -> bool: return yard.driving.gearbox.gear == "D", 60 * 2)
+	await hold_gas(1.0)
+	await wait_physics_frames(10)
+	assert_true(yard.driving.look_back_amount < 0.05, "forwards again: eyes ahead (%.2f)" % yard.driving.look_back_amount)
+	assert_true(seat.look_back < 0.05, "the seated pose too")
+	return true
+
+
 func test_bouncing_back_in_a_forward_gear_keeps_the_view_ahead() -> bool:
 	var target := Node3D.new()
 	root.add_child(target)

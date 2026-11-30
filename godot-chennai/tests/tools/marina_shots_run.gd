@@ -2,6 +2,9 @@ extends Node
 ## The work of `marina_shots.gd` (see there), run once the autoloads exist.
 
 const ALL := ["drive", "bonnet", "top", "arrows", "wheel", "pause", "game", "graphics", "controls", "map"]
+## Only when asked (`--shots=reverse,reverse_bus`): reversing in the chase view with the mirror, in
+## the car and then in a bus (its two side mirrors).
+const EXTRA := ["reverse", "reverse_bus"]
 
 
 func _ready() -> void:
@@ -26,7 +29,8 @@ func _run() -> void:
 	await get_tree().physics_frame
 	yard.rig.controls.settings = s
 	yard.controls.settings = s
-	var car := yard.spawn(&"hatchback", Vector3(0, 0, 4), 0.0, &"ride")
+	# `--shots=reverse_bus` alone starts in a bus (its side mirrors); everything else in the car.
+	var car := yard.spawn(&"bus" if shots == ["reverse_bus"] else &"hatchback", Vector3(0, 0, 4), 0.0, &"ride")
 	var hud := MissionHud.new()
 	get_tree().root.add_child(hud)
 	var pause := PauseMenu.new()
@@ -70,6 +74,11 @@ func _run() -> void:
 					pause.open()
 				pause.show_settings()
 				pause.show_tab(StringName(shot))
+			"reverse":
+				await _reverse(yard, hud, car)
+			"reverse_bus":
+				# Only on its own (see the spawn above): the vehicle is then a bus.
+				await _reverse(yard, hud, car)
 			"map":
 				pause.close()
 				yard.controls.visible = false
@@ -90,6 +99,20 @@ func _run() -> void:
 		var err := image.save_png(path)
 		print("screenshot %s (%dx%d): %s" % [path, image.get_width(), image.get_height(), error_string(err)])
 	get_tree().quit(0)
+
+
+## Into R and backing up at walking pace, the chase view and the mirror (redrawn every 2 frames).
+func _reverse(yard: VehicleYard, hud: MissionHud, v: Vehicle) -> void:
+	yard.camera().set_view(FollowCamera.VIEW_CHASE)
+	hud.rear_mirror.follow(v, 2)
+	yard.driving.select_gear("R")
+	await _frames(10)
+	yard.driving.gas = true
+	await _until(func() -> bool: return v.forward_speed() < -2.0, 900)
+	for i in 90:
+		hud.rear_mirror.follow(v, 2)
+		await get_tree().physics_frame
+	yard.driving.gas = false
 
 
 func _add_rows(menu: PauseMenu, s: ControlSettings) -> void:

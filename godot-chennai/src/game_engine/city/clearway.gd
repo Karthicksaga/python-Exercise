@@ -81,6 +81,8 @@ class Strip:
 	## Road or track id and name, for the audit's lists.
 	var id: int = 0
 	var name: String = ""
+	## Under a standing rail car (`add_stands`): the cut opens the building right across, not a hole.
+	var stand: bool = false
 
 
 ## What `clear_buildings` did.
@@ -201,6 +203,11 @@ func add_stands(stands: Array[Array]) -> void:
 		var yaw := deg_to_rad(float(st[1]))
 		var ahead := Vector2(-sin(yaw), -cos(yaw)) * (STAND_LENGTH / 2.0)
 		_add_line(PackedVector2Array([at - ahead, at + ahead]), PackedFloat32Array(), RAIL, 0, "stand")
+		for cell: Vector2i in _rail:
+			for item: Variant in _rail[cell] as Array:
+				var st_strip := item as Strip
+				if st_strip.name == "stand":
+					st_strip.stand = true
 
 
 func cell_at(p: Vector2) -> Vector2i:
@@ -483,6 +490,16 @@ static func _quad(s: Strip) -> PackedVector2Array:
 	return PackedVector2Array([s.a + n, s.b + n, s.b - n, s.a - n])
 
 
+## A strip's length (plus its clearance at both ends) across the whole of `box`: cut out of a
+## building, it leaves nothing of it beside or over the strip.
+static func _band(s: Strip, box: Rect2) -> PackedVector2Array:
+	var d := (s.b - s.a).normalized()
+	var n := Vector2(d.y, -d.x) * (box.size.length() + s.clear)
+	var a := s.a - d * s.clear
+	var b := s.b + d * s.clear
+	return PackedVector2Array([a + n, b + n, b - n, a - n])
+
+
 static func _disc(c: Vector2, r: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for k in 12:
@@ -603,7 +620,10 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 		# Courtyards still open: one a cut runs into becomes part of the cut.
 		var yards: Array[PackedVector2Array] = b.holes.duplicate()
 		for s in cutters:
-			polys = _cut(polys, _with_yards(_quad(s), yards), yards)
+			# Under a standing car the building is opened right across (a shed over a siding, D1: a
+			# hole of the car's size left the scenery train in a roofless pit inside the building).
+			var cutter := _band(s, box) if s.stand else _quad(s)
+			polys = _cut(polys, _with_yards(cutter, yards), yards)
 			if s.joint:
 				polys = _cut(polys, _with_yards(_disc(s.b, s.clear), yards), yards)
 			if s.joint_a:
