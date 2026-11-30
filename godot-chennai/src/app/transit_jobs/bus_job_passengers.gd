@@ -99,7 +99,9 @@ func _new_view() -> PersonView:
 	if pool == null or cast == null or bus == null:
 		return null
 	_count += 1
-	var who := cast.walker(FIRST_ID + _count * 7)
+	# One step at a time through the walkers: a stride of 7 over the 14-walker cast (Low) gave only
+	# two people, every other passenger the same one (seen in the bus shots, 29 Nov 2026).
+	var who := cast.walker(FIRST_ID + _count)
 	if who == "":
 		return null
 	var view := pool.make_view(who)
