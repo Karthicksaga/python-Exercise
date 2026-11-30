@@ -196,10 +196,10 @@ uploads, so a failing APK can still be downloaded):
 - prints the phone APK size and the smoke APK size in MB and the 25 biggest items
   (`tools/apk_size_report.sh`) in the job summary;
 - **fails when the arm64 phone APK is over `APK_BUDGET_MB`** (workflow-level `env`, currently
-  **260**, the one place to change);
+  **500**, the one place to change);
 - warns (`::warning::`) over `PLAY_BASE_LIMIT_MB` (200, Play's base-module limit).
 
-260 MB is the agreed starting value: 2.3 times today's size, headroom for the forecast's middle case.
+**Raised to 500 MB on 30 Nov 2026 at the owner's request**: the phone APK had grown to 263.93 MB (new places, people, bus models, the Chennai NPC build) and failed the old 260 MB budget; more models are coming (bus terminuses, the zoo and its animals, new NPC builds). 260 MB was the agreed starting value: 2.3 times today's size, headroom for the forecast's middle case.
 Lower it to 200 when the app bundle pipeline exists, or to today's size plus a margin to catch
 accidental growth; the tests of section 3 catch the accidental ones earlier (a texture, a WAV,
 an unreviewed legacy file) because they run on every push.

@@ -28,7 +28,7 @@ env:
   # The size budget of the phone APK (arm64), in MB of 1,000,000 bytes (docs/app-size.md). The
   # "APK size against the budget" step fails the build above it. Raise it only on purpose, with a
   # line in docs/app-size.md saying what grew and why.
-  APK_BUDGET_MB: 260
+  APK_BUDGET_MB: 500
   # Google Play's limit for the base module of an app bundle (compressed download). Over it only
   # warns: the plan is install-time asset packs (docs/app-size.md, "Play Store limits").
   PLAY_BASE_LIMIT_MB: 200
