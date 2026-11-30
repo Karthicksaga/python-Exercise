@@ -100,17 +100,17 @@
       "original": "jasinski-wave-prev.ogg",
       "kind": "",
       "path": "res://assets/audio/rec/bed_sea.ogg",
-      "edits": "Imported CC0 OGG Vorbis recording",
+      "edits": "Imported CC0 OGG Vorbis recording; downmixed to mono 22.05 kHz at the same RMS (29 Nov 2026), OGG Vorbis q3",
       "rms": 0.14,
       "seconds": 12.26,
       "metrics": {
         "channels": 1,
-        "sha256": "7f2069b19449a8eabbd9d738c2d5cb07e718db5481f41bdf1347d4d713141c81",
-        "bytes": 163241,
-        "rms_db": -17.0,
-        "peak_db": -2.0,
-        "lufs": -16.0,
-        "loop_jump": 1.0
+        "sha256": "608b033d4697a99d536d8b11ef662110dcdfb1aba3ec56bb660e6d22dd3601a9",
+        "bytes": 61836,
+        "rms_db": -28.54,
+        "peak_db": -10.34,
+        "lufs": -27.1,
+        "loop_jump": 0.0
       }
     },
     "bed.tea": {
@@ -463,17 +463,17 @@
       "original": "2.ogg (hits.zip)",
       "kind": "",
       "path": "res://assets/audio/rec/cue_hurt.ogg",
-      "edits": "Imported CC0 OGG Vorbis recording",
+      "edits": "Imported CC0 OGG Vorbis recording; peak lowered to -2.2 dBFS before the encode (it clipped), 29 Nov 2026",
       "rms": 0.14,
       "seconds": 0.38,
       "metrics": {
         "channels": 1,
-        "sha256": "1eb0b778247d3be2005fc3e06947abb81e568784fab29d95215359190993f615",
-        "bytes": 6179,
-        "rms_db": -17.0,
-        "peak_db": -2.0,
-        "lufs": -16.0,
-        "loop_jump": 1.0
+        "sha256": "9e13e8a5e48be2e0b58f6ab0e032b354fd26dc1cb15b3aae90a3304e31ead2b7",
+        "bytes": 5657,
+        "rms_db": -16.6,
+        "peak_db": -1.61,
+        "lufs": -70.0,
+        "loop_jump": 0.08
       }
     },
     "cue.punch": {
@@ -487,17 +487,17 @@
       "original": "1.ogg (hits.zip)",
       "kind": "",
       "path": "res://assets/audio/rec/cue_punch.ogg",
-      "edits": "Imported CC0 OGG Vorbis recording",
+      "edits": "Imported CC0 OGG Vorbis recording; peak lowered to -2.2 dBFS before the encode (over -1 dBFS), 29 Nov 2026",
       "rms": 0.14,
       "seconds": 0.45,
       "metrics": {
         "channels": 1,
-        "sha256": "13d593ea53ccfaac9d8c7d9eee2eb15aec27564907a027b1123334d290e43c55",
-        "bytes": 6376,
-        "rms_db": -17.0,
-        "peak_db": -2.0,
-        "lufs": -16.0,
-        "loop_jump": 1.0
+        "sha256": "bd0f38b8a2f01134ea4b85a6f2a9ea5972e2d0167eea25589188ff3e67f52083",
+        "bytes": 6011,
+        "rms_db": -21.47,
+        "peak_db": -1.57,
+        "lufs": -20.6,
+        "loop_jump": 0.02
       }
     },
     "cue.shot": {
@@ -2696,17 +2696,17 @@
       "original": "wind_preview_0.ogg",
       "kind": "",
       "path": "res://assets/audio/rec/vehicle_wind.ogg",
-      "edits": "Imported CC0 OGG Vorbis recording",
+      "edits": "Imported CC0 OGG Vorbis recording; mono 22.05 kHz, crossfaded wrap (the loop clicked), same RMS, peak under -1 dBFS, 29 Nov 2026",
       "rms": 0.14,
       "seconds": 5.75,
       "metrics": {
         "channels": 1,
-        "sha256": "4bfa558457aeb0def52dade79362c2f8015481c7082c271fc285dbe72fe94cd5",
-        "bytes": 70084,
-        "rms_db": -17.0,
-        "peak_db": -2.0,
-        "lufs": -16.0,
-        "loop_jump": 1.0
+        "sha256": "53aaa044109ce7722a4dc35a5112452dbc4112c640b6b1dfc0e4e8e729cfef96",
+        "bytes": 30203,
+        "rms_db": -15.13,
+        "peak_db": -2.27,
+        "lufs": -15.7,
+        "loop_jump": 0.1
       }
     }
   }
