@@ -1,5 +1,5 @@
 # Build backend on a trusted CI runner first; see docs/DEPLOYMENT.md.
-FROM golang:1.27.3-alpine AS certificates
+FROM golang:1.27.4-alpine AS certificates
 FROM scratch
 WORKDIR /app
 COPY --from=certificates /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
