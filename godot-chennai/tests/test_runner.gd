@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test runner (decision G-8): `./run_tests.sh`, or
-##     godot --headless --audio-driver Dummy --path . --script res://tests/test_runner.gd [-- --filter=<text>]
+##     godot --headless --audio-driver Dummy --path . --script res://tests/test_runner.gd [-- --filter=<text>] [--shard=k/n]
 ##
 ## 1. Loads every script under res://src and res://tests (a parse error anywhere fails the run).
 ## 2. Runs every `test_*` method of every `tests/**/test_*.gd` (a TestCase), in file order.
@@ -22,9 +22,18 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame  # root joins the tree on the first frame
 	var filter := ""
+	# --shard=k/n: only every n-th test file (sorted by path), the k-th of them (1-based), so CI can
+	# split the suite over n runners (it outgrew one runner's time limit, Nov 2026).
+	var shard := 1
+	var shards := 1
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
 			filter = arg.trim_prefix("--filter=")
+		elif arg.begins_with("--shard="):
+			var parts := arg.trim_prefix("--shard=").split("/")
+			if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+				shards = maxi(1, parts[1].to_int())
+				shard = clampi(parts[0].to_int(), 1, shards)
 	var broken := 0
 	var scripts := 0
 	for dir in SCRIPT_DIRS:
@@ -36,11 +45,17 @@ func _run() -> void:
 				printerr("BROKEN %s" % path)
 	print("scripts compiled: %d, broken: %d" % [scripts, broken])
 	var started := Time.get_ticks_msec()
+	var index := 0
 	for dir in TEST_DIRS:
 		for path in _files(dir, "gd"):
 			if not path.get_file().begins_with("test_"):
 				continue
+			index += 1
+			if (index - 1) % shards != shard - 1:
+				continue
 			await _run_file(path, filter)
+	if shards > 1:
+		print("shard %d of %d" % [shard, shards])
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print("Results: %d tests, %d assertions, %d failed, %d broken scripts (%.1f s)" % [_tests, _assertions, _failed, broken, seconds])
 	var ok := _failed == 0 and broken == 0 and _tests > 0

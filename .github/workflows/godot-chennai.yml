@@ -40,8 +40,14 @@ defaults:
 jobs:
   test:
     # Synced copies match chennai-open-world, the project imports, and the headless tests pass.
+    # The suite outgrew one runner's 25 minutes (Nov 2026): it runs in 4 shards on 4 runners
+    # (`--shard=k/4`, every 4th test file), and the quick data checks run once, in shard 1.
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - name: Cache Godot
@@ -52,14 +58,18 @@ jobs:
       - name: Install Godot
         run: tools/ci_install_godot.sh
       - name: Synced assets match chennai-open-world
+        if: matrix.shard == 1
         run: python3 tools/sync_from_threejs.py --check
       - name: Translations match the mission content and the review table (G-442, G-443)
+        if: matrix.shard == 1
         run: |
           python3 tools/i18n/content_keys.py --check
           python3 tools/i18n/review_table.py --check
       - name: Railway file rebuilt from the Three.js extract (G-320)
+        if: matrix.shard == 1
         run: python3 tools/rail/test_build_rail.py
       - name: Sound files measured again against the manifest (G-371)
+        if: matrix.shard == 1
         run: |
           sudo apt-get install -y --no-install-recommends ffmpeg > /dev/null
           python3 -m pip install --quiet numpy
@@ -75,12 +85,12 @@ jobs:
         # The suite (600+ tests) outgrew run_tests.sh's 600 s default; the job limit is 30 min.
         env:
           TEST_TIMEOUT: "1500"
-        run: ./run_tests.sh
+        run: ./run_tests.sh --shard=${{ matrix.shard }}/4
       - name: Upload the test log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: godot-chennai-test-log
+          name: godot-chennai-test-log-${{ matrix.shard }}
           path: godot-chennai/tests/out/
           if-no-files-found: ignore
           retention-days: 14
