@@ -220,12 +220,45 @@
    "from": "none",
    "en": "Fishing boats",
    "ta": "மீன்பிடி படகுகள்"
+  },
+  "zoo": {
+   "from": "none",
+   "en": "Zoological Park",
+   "ta": "விலங்கியல் பூங்கா"
   }
  },
  "texts": {
   "enquiry": {
    "en": "Enquiry",
    "ta": "விசாரணை"
+  },
+  "tickets": {
+   "en": "Tickets",
+   "ta": "நுழைவுச்சீட்டு"
+  },
+  "elephants": {
+   "en": "Elephants",
+   "ta": "யானைகள்"
+  },
+  "tigers": {
+   "en": "Tigers",
+   "ta": "புலிகள்"
+  },
+  "hippos": {
+   "en": "Hippos",
+   "ta": "நீர்யானைகள்"
+  },
+  "deer": {
+   "en": "Deer",
+   "ta": "மான்கள்"
+  },
+  "monkeys": {
+   "en": "Monkeys",
+   "ta": "குரங்குகள்"
+  },
+  "crocodiles": {
+   "en": "Crocodiles",
+   "ta": "முதலைகள்"
   }
  },
  "stall": [

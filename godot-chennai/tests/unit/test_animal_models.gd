@@ -1,11 +1,11 @@
 extends TestCase
-## The 22 realistic animals in the game (G-675, G-676): they load, ship in every preset, each has a
+## The 28 realistic animals in the game (G-675, G-676; the zoo's six of 30 Nov 2026): they load, ship in every preset, each has a
 ## place in the city, unmoving ones stand on the ground, and a place's animals stay within the draw
 ## and triangle budgets.
 
 const Filters := preload("res://tests/support/export_filters.gd")
-## All the animal models and their manifest in the project, bytes (26.0 MB on 28 Nov 2026).
-const MAX_BYTES: int = 28 * 1000 * 1000
+## All the animal models and their manifest in the project, bytes (26.0 MB on 28 Nov 2026, 29.3 MB with the zoo's six on 30 Nov).
+const MAX_BYTES: int = 30 * 1000 * 1000
 ## One place's animals: mesh surfaces drawn (one draw call each, before shadows).
 const MAX_SURFACES := 24
 ## One place's animals at full detail cost at most this many people at the agreed person budget
@@ -15,9 +15,9 @@ const BUDGETS := "res://tools/blender/real/budgets.json"
 const PEOPLE_PER_PLACE := 10
 
 
-func test_all_22_load_and_ship() -> bool:
+func test_all_28_load_and_ship() -> bool:
 	var ids := AnimalModels.ids()
-	var ok := assert_eq(ids.size(), 22, "22 animals")
+	var ok := assert_eq(ids.size(), 28, "28 animals")
 	var total := FileAccess.get_file_as_bytes(AnimalModels.MANIFEST).size()
 	ok = assert_true(Filters.ships_everywhere(AnimalModels.MANIFEST.trim_prefix("res://")), "the manifest ships") and ok
 	for id in ids:

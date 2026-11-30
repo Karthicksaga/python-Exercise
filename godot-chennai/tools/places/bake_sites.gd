@@ -247,7 +247,8 @@ func _named(kinds: Array[String], named: Array, slide: float, step: float) -> vo
 		for p: Vector2 in outlines.get(str(n[0]), []):
 			anchors.append(p)
 		anchors.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(centre) < b.distance_to(centre))
-		_give_way("bus_stand", centre, REPLACE)
+		if kinds[0] == "bus_terminus":
+			_give_way("bus_stand", centre, REPLACE)
 		for kk in kinds:
 			_give_way(kk, centre, 400.0)
 		var site: PlaceCatalog.Site = null
@@ -301,10 +302,10 @@ func _give_way(kind: String, centre: Vector2, radius: float) -> void:
 	rows = keep_rows
 
 
-## The big termini's grounds, for `Clearway` (buildings on them are cut away): each footprint grown by 4 m.
+## The big places' grounds (the termini and the zoo), for `Clearway` (buildings on them are cut away): each footprint grown by 4 m.
 func _write_pads() -> void:
 	var pads: Array = []
-	for kind: String in ["bus_terminus"]:
+	for kind: String in ["bus_terminus", "zoo"]:
 		for s: PlaceCatalog.Site in by_kind.get(kind, []):
 			var flat: Array = []
 			var c := s.centre()
@@ -318,9 +319,16 @@ func _write_pads() -> void:
 	f.close()
 
 
-## The zoo is added with its own kind, `_zoo` (not built yet).
+## The Arignar Anna Zoological Park, Vandalur (12.8798 N, 80.0815 E, its entrance side): the compound's
+## front goes on the nearest free road frontage within `ZOO_SLIDE` of that point, over any mapped
+## buildings (cleared via `terminus_pads.json`).
+const ZOO: Array = ["Arignar Anna Zoological Park", "அறிஞர் அண்ணா விலங்கியல் பூங்கா"]
+const ZOO_LAT_LNG := Vector2(12.8798, 80.0815)
+const ZOO_SLIDE := 400.0
+
+
 func _zoo() -> void:
-	print("bake_sites: zoo: not built yet")
+	_named(["zoo"], [[ZOO[0], ZOO[1], _world(ZOO_LAT_LNG)]], ZOO_SLIDE, 8.0)
 
 
 ## Places fronting a road near each anchor.

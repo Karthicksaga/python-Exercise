@@ -133,3 +133,30 @@ func test_a_bus_terminus_is_shown_with_its_waiting_people() -> bool:
 		ok = assert_true(v.figure_count() > 8, "people wait on its platform (%d)" % v.figure_count()) and ok
 	_cleanup(parts)
 	return ok
+
+
+func test_a_zoo_is_shown_with_its_visitors_and_its_animals_in_their_pens() -> bool:
+	var parts := await _layer([["zoo", Vector2(0, 0), 0.0, "Vandalur"]])
+	var layer := parts[0] as PlacesLayer
+	var focus := parts[1] as Node3D
+	var ok := assert_eq(str(parts[3]), "", "loaded")
+	focus.global_position = WorldOrigin.to_scene(Vector2(54.0, -20.0), 0.0)
+	ok = await wait_until(func() -> bool: return layer.views.size() == 1, 60 * 20) and ok
+	ok = assert_eq(layer.views.size(), 1, "the zoo is shown") and ok
+	if layer.views.size() == 1:
+		var v: PlaceView = layer.views.values()[0]
+		ok = await wait_until(func() -> bool: return v.figure_count() > 8, 60 * 20) and ok
+		ok = assert_true(v.figure_count() > 8, "visitors stand, sit and walk in it (%d)" % v.figure_count()) and ok
+		var holder := v.find_child("Animals", true, false)
+		ok = assert_true(holder != null, "it has its animals") and ok
+		if holder != null:
+			# the elephants (a clip each) are nodes; the rest are MultiMeshes by species
+			var elephants := 0
+			for n in holder.get_children():
+				if n.has_meta(&"animal") and n.get_meta(&"animal") == "elephant":
+					elephants += 1
+			ok = assert_eq(elephants, 3, "three elephants") and ok
+			for species: String in ["tiger", "hippo", "deer", "monkey", "crocodile"]:
+				ok = assert_true(holder.find_child(species + "_0", true, false) != null, "%s stand in their pens" % species) and ok
+	_cleanup(parts)
+	return ok

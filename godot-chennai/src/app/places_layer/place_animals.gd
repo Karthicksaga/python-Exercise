@@ -67,6 +67,25 @@ const SPOTS: Dictionary[String, Array] = {
 		["crab", 13.6, 0.6, 0.0, 190.0, "", 1],
 		["street_dog", 14.8, 5.0, 0.0, 45.0, "lie", 1],
 	],
+	# The zoo's pens; the elephants play their idle clip, the others stand in the pose they were sculpted in.
+	# yaw 270 faces east and 90 west (the visitors' sides): the elephants' wall is on the east, the tigers' and hippos' on the west.
+	"zoo": [
+		["elephant", 14.0, 36.0, 0.03, 270.0, "idle", 1],
+		["elephant", 11.0, 44.0, 0.03, 250.0, "idle", 1],
+		["elephant", 8.0, 47.5, 0.03, 300.0, "idle", 1],
+		["tiger", 96.0, 44.5, 0.03, 100.0, "", 1],
+		["tiger", 91.0, 55.0, 0.03, 70.0, "", 1],
+		["hippo", 93.0, 25.3, 0.03, 90.0, "", 1],
+		["hippo", 96.0, 19.0, 0.03, 120.0, "", 1],
+		["deer", 36.0, 73.0, 0.03, 160.0, "", 1],
+		["deer", 48.0, 75.0, 0.03, 200.0, "", 1],
+		["deer", 40.0, 78.0, 0.03, 120.0, "", 1],
+		["monkey", 64.5, 74.8, 0.5, 200.0, "", 1],
+		["monkey", 70.2, 75.0, 0.5, 40.0, "", 1],
+		["monkey", 66.0, 77.4, 0.5, 300.0, "", 1],
+		["crocodile", 93.0, 71.0, 0.12, 90.0, "", 1],
+		["crocodile", 96.0, 74.5, 0.12, 250.0, "", 1],
+	],
 	"marina_fish_stalls": [
 		["cat_ginger", 10.5, 0.9, 0.0, 330.0, "", 1],
 		["crow_perched", 0.2, 1.0, 0.0, 100.0, "", 1],

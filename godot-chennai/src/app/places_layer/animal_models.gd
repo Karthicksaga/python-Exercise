@@ -1,6 +1,6 @@
 class_name AnimalModels
 extends RefCounted
-## The 22 realistic animals of `assets/animals/real` (G-576, wired in by G-675): loaded once and
+## The 28 realistic animals of `assets/animals/real` (G-576, wired in by G-675; the zoo's six of 30 Nov 2026): loaded once and
 ## shared. Each faces glTF +Z with its feet on y = 0 (the skinned ones, checked by the green
 ## batch); unmoving ones are put on the ground from their own vertices. A model drops out of the
 ## picture at its hide distance and uses the mesh LODs the import generates. A missing file is no
@@ -17,6 +17,8 @@ const HIDE: Dictionary[String, float] = {
 	"crow": 40.0, "crow_perched": 40.0, "myna": 35.0, "hen": 55.0, "hen_brown": 55.0,
 	"fish_mackerel": 25.0, "fish_snapper": 30.0, "fish_tuna": 40.0, "prawn": 12.0, "crab": 25.0,
 	"fish_swim": 40.0,
+	# the zoo's: an elephant is seen from far across the compound, the macaques only close
+	"elephant": 220.0, "tiger": 150.0, "hippo": 160.0, "crocodile": 140.0, "deer": 120.0, "monkey": 80.0,
 }
 ## How the unmoving ones are laid down: the mackerel and the prawn were built standing upright and lie
 ## on a side (a quarter turn about their own length); the crab is drawn at a market crab's size.

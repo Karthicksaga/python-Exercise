@@ -246,6 +246,49 @@ def bus_terminus() -> dict:
     return terminus("bus_terminus", 10, 60.0, 11.0, 10.0, 150.0)
 
 
+def zoo() -> dict:
+    """The zoo (`place_zoo.py`): a 108 x 84 m compound, a gate and ticket booths on a plaza at the street, a
+    walking loop (the loop's centre line is repeated here) round lawns and shelters, six pens round it. Visitors
+    are adults: they sit on the benches and in the shelters, stand at the pen walls looking in, queue
+    at the booths and walk the loop. The animals themselves stand in `PlaceAnimals.SPOTS["zoo"]`."""
+    x0, x1, y0, y1, r = 30.0, 78.0, 26.0, 58.0, 5.0
+    loop = []
+    for (cx, cy, a0) in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
+        for k in range(5):
+            a = math.radians(a0 + k * 22.5)
+            loop.append([round(cx + r * math.cos(a), 2), round(cy + r * math.sin(a), 2)])
+    lawn = 0.01
+    people = [
+        # benches on the loop's edge looking at the pens: the elephants (west), the tigers (east), deer and monkeys (north)
+        seat("any", "sit", 26.65, 34.0, 0.45, WEST, floor=lawn),
+        seat("any", "sit", 26.65, 45.6, 0.45, WEST, floor=lawn), seat("any", "talk_sit", 26.65, 46.4, 0.45, WEST, floor=lawn),
+        seat("any", "sit", 81.35, 48.0, 0.45, EAST, floor=lawn),
+        seat("any", "sit", 42.0, 61.35, 0.45, AWAY, floor=lawn),
+        # in the shade shelters inside the loop
+        seat("any", "sit", 38.0, 32.0, 0.45, STREET, floor=lawn), seat("any", "talk_sit", 66.0, 50.0, 0.45, STREET, floor=lawn),
+        # at the pen walls, looking in
+        person("customer", "any", "stand", 26.0, 40.0, WEST, up=lawn), person("customer", "any", "talk", 26.0, 42.6, WEST, up=lawn),
+        person("customer", "any", "stand", 82.6, 44.0, EAST, up=lawn),
+        person("customer", "any", "talk", 82.6, 17.0, EAST, up=lawn), person("customer", "any", "talk", 82.6, 18.6, EAST, up=lawn),
+        person("customer", "any", "bag", 36.0, 64.6, AWAY, up=lawn), person("customer", "any", "stand", 66.0, 64.6, AWAY, up=lawn),
+        person("customer", "any", "stand", 92.0, 64.6, AWAY, up=lawn),
+        # walking the loop
+        person("customer", "any", "walk", 0, 0, AWAY, path="loop", phase=0.05, speed=1.1),
+        person("customer", "any", "walk", 0, 0, AWAY, path="loop", phase=0.35, speed=1.25),
+        person("customer", "any", "walk", 0, 0, AWAY, path="loop", phase=0.6, speed=-1.05),
+        person("customer", "any", "walk", 0, 0, AWAY, path="loop", phase=0.85, speed=-1.2),
+    ]
+    pen = lambda text, x, deep, face: board(text, x, deep, 1.4, 2.7, 0.78, face)
+    return {
+        "model": "zoo", "rect": [0.0, 0.0, 108.0, 84.0], "name": "zoo", "near": 190.0,
+        "boards": [board("name", 54.0, 1.3, 8.45, 15.8, 1.5, STREET, both=True),
+                   board("tickets", 38.5, 5.9, 3.65, 8.4, 0.7, STREET), board("tickets", 69.5, 5.9, 3.65, 8.4, 0.7, STREET),
+                   pen("elephants", 25.6, 41.0, EAST), pen("tigers", 82.9, 50.0, WEST), pen("hippos", 82.9, 21.0, WEST),
+                   pen("deer", 41.0, 64.4, STREET), pen("monkeys", 67.0, 64.4, STREET), pen("crocodiles", 93.0, 64.4, STREET)],
+        "goods": [], "people": people, "paths": {"loop": loop},
+    }
+
+
 def park() -> dict:
     cx0, cx1, cy0, cy1, r = 6.0, 30.0, 5.0, 25.0, 4.0
     # the walking loop's centre line, as the park script sweeps it
@@ -423,7 +466,7 @@ def marina_corn() -> dict:
 
 
 def main() -> None:
-    kinds = {f.__name__: f() for f in (tea_kadai, coffee_mess, market_shed, beach_stalls, bus_stand, bus_terminus, park, shore_shrine,
+    kinds = {f.__name__: f() for f in (tea_kadai, coffee_mess, market_shed, beach_stalls, bus_stand, bus_terminus, zoo, park, shore_shrine,
                                        marina_wheel, marina_carousel, marina_games, marina_fish_stalls, marina_boats, marina_corn)}
     items = {k: {"price": v[0], "unit": v[1], "type": v[2], "health": v[3]} for k, v in ITEMS.items()}
     used = {g["item"] for k in kinds.values() for g in k["goods"]}

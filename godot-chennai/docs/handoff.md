@@ -2124,3 +2124,17 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+## The zoo (Arignar Anna Zoological Park, Vandalur), 30 Nov 2026 (cloud session)
+**Done.** A `zoo` place kind like the bus terminus: `proto_zoo` (`place_zoo.py`, 7,112 triangles, 108 x 84 m, 1024 px
+atlas: gateway with the name board, ticket booths, plaza, walking loop, shelters, kiosk, six pens) shipped as
+`assets/places/zoo.glb`; kind in `build_kinds.py` (19 adult visitors: 7 seated, 8 at the pen walls, 4 walking the loop;
+boards for the gate, tickets and each pen, texts in `names.json`); site baked with `bake_sites.gd --only=zoo` at
+(-13919.0, 22794.8), 45 m from lat 12.8798 lon 80.0815 (the mapped park is there, so no fallback was needed), with the
+mapped buildings on its grounds cut away (`terminus_pads.json` now lists the zoo too). Six CC0 animals from OpenGameArt
+(elephant with its idle clip, tiger, hippo, crocodile, deer, macaque) in `assets/animals/real` via
+`tools/blender/animals/build_zoo_animals.py`, drawn by `PlaceAnimals.SPOTS["zoo"]`; licence rows in `LICENSES.md`.
+**Weak.** Only the elephant has a clip; the other five are the sculpts' rest poses (their sources have no animation).
+The sources came without their photographs, so the coats are painted here (the tiger's stripes are coarse). Pen signs
+carry the game's black board with white text. Visitors are placed by hand against the benches; the kind's walking loop
+is repeated in `build_kinds.py` from `place_zoo.py`. Screenshots: `tests/tools/places_shot.gd --kinds=zoo`.
