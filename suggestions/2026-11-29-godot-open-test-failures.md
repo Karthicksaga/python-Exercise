@@ -1,6 +1,6 @@
 # Godot Chennai: the test failures left after the 29 Nov work list
 
-Date: 29 Nov 2026. Status: Proposed. Scope: `godot-chennai/` tests that still fail after work list items 1-7
+Date: 29 Nov 2026. Status: In progress (30 Nov: three of the four fixed, see Progress). Scope: `godot-chennai/` tests that still fail after work list items 1-7
 (the cloud session's full run, `TEST_TIMEOUT=3600 ./run_tests.sh`, plus the files it did not reach, run one by one).
 
 ## Summary
@@ -21,3 +21,17 @@ code fix, so they are listed here instead of patched around.
 ## Open questions
 - Mixamo: replace the clips now, or hide `chennai_male` from the cast until replaced?
 - Pause menu: plates (current) or a scrolling list?
+
+## Progress (30 Nov 2026)
+- Parked car: fixed. `car-start`'s spot lay in a junction and slid 35 m along its road; it now
+  stands on a clear kerb 8 m from the spawn (`src/missions/content/content.json`).
+- Pause menu: not a rule conflict after all. The settings rows moved onto their own page when
+  the menu became plates; the test dragged the list on the hidden page (it failed before this
+  branch too). The test now opens SETTINGS with a tap first (409 assertions).
+- bed.sea: fixed, with three more files the same commit dropped in unprocessed (cue.hurt clipped,
+  cue.punch over -1 dBFS, vehicle.wind stereo with a clicking loop); all measured again.
+- Also found and fixed: bus job passengers were only two people (a stride of 7 over 14 walkers);
+  CI timed out (the suite outgrew one runner) and now runs in 4 shards.
+- Still open: the Mixamo clips. `ChennaiNpc` is no longer spawned in the game, so the choice is
+  to retire the prototype (model, `ChennaiNpc`, `test_chennai_npc`) or to retarget CC0 clips onto
+  it (needs Blender, not in the cloud container). Owner's call.
