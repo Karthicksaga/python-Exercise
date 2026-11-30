@@ -14,10 +14,22 @@ extends SceneTree
 ## - coffee mess: by mapped restaurants and fast-food places, at least 450 m apart;
 ## - tea kadai: by mapped tea shops, cafes and bus stops, at least 280 m apart.
 ## The same map gives the same file. Prints what was placed and why plots were refused.
+##
+## `-- --only=bus_terminus,zoo` adds just those kinds to the file as it stands (the existing sites keep
+## their places and count as taken): the big named places below stand at their real spots, found by the
+## same free-plot search, and carry the map's names.
 
 const OUT := "res://data/places/sites.json"
 ## Latitude and longitude of the wholesale market's district (Koyambedu), a fixed anchor.
 const KOYAMBEDU := Vector2(13.0694, 80.1948)
+## Named places at their real spots (world metres, the centres of the mapped areas in
+## `data/landmarks/candidates.json`, with the map's names, 30 Nov 2026): [name, Tamil name, centre].
+## Chennai Mofussil Bus Terminus is CMBT at Koyambedu; Kilambakkam is the new southern terminus.
+const TERMINI: Array = [
+	["Chennai Mofussil Bus Terminus", "சென்னை புறநகர் பேருந்து நிலையம்", Vector2(-489.6, 2035.8)],
+	["Broadway Bus Terminus", "பிராட்வே பேருந்து முனையம்", Vector2(7984.0, -241.3)],
+	["Kilambakkam Bus Terminus", "கிளாம்பாக்கம் பேருந்து முனையம்", Vector2(-13957.5, 23652.3)],
+]
 
 var source: RegionalWorldSource
 var catalog: PlaceCatalog
@@ -42,6 +54,10 @@ func _initialize() -> void:
 		return
 	var layouts := CityLayouts.create(source)
 	plots = PlacePlots.create(source, layouts, RailNetwork.load_file())
+	var only: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=").split(",")
 	var pois: Dictionary[StringName, Array] = {}
 	var stops: Array[Vector2] = []
 	var tile_keys: Array = source.tiles.keys()
@@ -58,24 +74,31 @@ func _initialize() -> void:
 			if d.name != "":
 				districts.append(d)
 	print("bake_sites: %d tiles, %d bus stops, %d districts" % [tile_keys.size(), stops.size(), districts.size()])
-	var beaches: Array[Vector2] = []
-	var parks: Array[Vector2] = []
-	_area_points(beaches, parks)
-	print("bake_sites: %d beach points, %d park points (%d s)" % [beaches.size(), parks.size(), (Time.get_ticks_msec() - started) / 1000])
+	if not only.is_empty():
+		_load_existing()
+		if only.has("bus_terminus"):
+			_named(["bus_terminus"], TERMINI, 150.0, 8.0)
+		if only.has("zoo"):
+			_zoo()
+	else:
+		var beaches: Array[Vector2] = []
+		var parks: Array[Vector2] = []
+		_area_points(beaches, parks)
+		print("bake_sites: %d beach points, %d park points (%d s)" % [beaches.size(), parks.size(), (Time.get_ticks_msec() - started) / 1000])
 
-	# Rare and big first, so the small ones do not take their plots.
-	_shrine(beaches)
-	_marina(beaches)
-	var market: Array[Vector2] = [_world(KOYAMBEDU)]
-	market.append_array(_points(pois, [&"marketplace", &"greengrocer"]))
-	_beside("market_shed", market, 1500.0, 260.0, 8.0)
-	_beside("bus_stand", _points(pois, [&"bus_station"]), 600.0, 160.0, 6.0)
-	_inside("park", parks, 500.0, 400.0)
-	_inside("beach_stalls", beaches, 110.0, 90.0)
-	_beside("coffee_mess", _points(pois, [&"restaurant", &"fast_food"]), 450.0, 60.0, 4.0)
-	var tea: Array[Vector2] = _points(pois, [&"tea", &"cafe"])
-	tea.append_array(stops)
-	_beside("tea_kadai", tea, 280.0, 40.0, 4.0)
+		# Rare and big first, so the small ones do not take their plots.
+		_shrine(beaches)
+		_marina(beaches)
+		var market: Array[Vector2] = [_world(KOYAMBEDU)]
+		market.append_array(_points(pois, [&"marketplace", &"greengrocer"]))
+		_beside("market_shed", market, 1500.0, 260.0, 8.0)
+		_beside("bus_stand", _points(pois, [&"bus_station"]), 600.0, 160.0, 6.0)
+		_inside("park", parks, 500.0, 400.0)
+		_inside("beach_stalls", beaches, 110.0, 90.0)
+		_beside("coffee_mess", _points(pois, [&"restaurant", &"fast_food"]), 450.0, 60.0, 4.0)
+		var tea: Array[Vector2] = _points(pois, [&"tea", &"cafe"])
+		tea.append_array(stops)
+		_beside("tea_kadai", tea, 280.0, 40.0, 4.0)
 
 	rows.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[0] != b[0]:
@@ -84,6 +107,7 @@ func _initialize() -> void:
 			return float(a[1]) < float(b[1])
 		return float(a[2]) < float(b[2]))
 	var doc := {"version": 1, "dataDate": source.get_data_date(), "note": "Written by tools/places/bake_sites.gd: [kind, x, z, yaw degrees, neighbourhood, mapped name, mapped Tamil name]. World metres (TD-2).", "sites": rows}
+	_write_pads()
 	var text := JSON.stringify(doc, "", false).replace("],[", "],\n[").replace("\"sites\":[", "\"sites\":[\n") + "\n"
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	f.store_string(text)
@@ -179,13 +203,124 @@ func _apart(kind: String, p: Vector2, spacing: float) -> bool:
 	return true
 
 
-func _keep(kind: String, site: PlaceCatalog.Site) -> void:
-	var s := catalog.add_site(site.kind, site.origin, site.yaw, _area_name(site.origin))
+func _keep(kind: String, site: PlaceCatalog.Site, mapped_en: String = "", mapped_ta: String = "") -> void:
+	var s := catalog.add_site(site.kind, site.origin, site.yaw, _area_name(site.origin), mapped_en, mapped_ta)
 	plots.taken.append(s)
 	if not by_kind.has(kind):
 		by_kind[kind] = []
 	by_kind[kind].append(s)
-	rows.append([kind, snappedf(s.origin.x, 0.1), snappedf(s.origin.y, 0.1), snappedf(rad_to_deg(s.yaw), 0.1), s.area, "", ""])
+	rows.append([kind, snappedf(s.origin.x, 0.1), snappedf(s.origin.y, 0.1), snappedf(rad_to_deg(s.yaw), 0.1), s.area, mapped_en, mapped_ta])
+
+
+## `--only`: the sites already in the file stay exactly as they are and count as taken.
+func _load_existing() -> void:
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUT))
+	if not doc is Dictionary:
+		return
+	for r: Variant in (doc as Dictionary).get("sites", []):
+		var row := r as Array
+		var kind := str(row[0])
+		if not catalog.kinds.has(kind):
+			continue
+		var s := catalog.add_site(catalog.kinds[kind], Vector2(float(row[1]), float(row[2])), deg_to_rad(float(row[3])), str(row[4]), str(row[5]), str(row[6]))
+		plots.taken.append(s)
+		if not by_kind.has(kind):
+			by_kind[kind] = []
+		by_kind[kind].append(s)
+		rows.append(row)
+	print("bake_sites: kept %d existing sites" % rows.size())
+
+
+## A named place at each [name, Tamil name, centre]: the nearest free plot fronting a road within `slide`
+## metres of the place's mapped outline (its vertices and its centre, nearest the centre first). A generic
+## bus stand within `REPLACE` of the centre is the same terminus in the first bake and gives way to it.
+const REPLACE := 300.0
+
+
+## `kinds` are tried in order (the full-size terminus first, the compact one where the full footprint
+## does not fit between roads and buildings).
+func _named(kinds: Array[String], named: Array, slide: float, step: float) -> void:
+	var outlines := _outlines()
+	for n: Array in named:
+		var centre: Vector2 = n[2]
+		var anchors: Array[Vector2] = [centre]
+		for p: Vector2 in outlines.get(str(n[0]), []):
+			anchors.append(p)
+		anchors.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(centre) < b.distance_to(centre))
+		_give_way("bus_stand", centre, REPLACE)
+		for kk in kinds:
+			_give_way(kk, centre, 400.0)
+		var site: PlaceCatalog.Site = null
+		var kind := kinds[0]
+		plots.clear_buildings = true
+		for kk in kinds:
+			for a in anchors:
+				site = plots.beside_road(catalog.kinds[kk], a, slide, step)
+				if site != null:
+					break
+			if site != null:
+				kind = kk
+				break
+		if site == null:
+			plots.clear_buildings = false
+			print("bake_sites: %s: no free plot within %d m of %d anchors (refused %s)" % [n[0], int(slide), anchors.size(), plots.refused])
+			continue
+		plots.clear_buildings = false
+		_keep(kind, site, str(n[0]), str(n[1]))
+		print("bake_sites: %s %s at (%.0f, %.0f), %d m from its centre" % [kind, n[0], site.centre().x, site.centre().y, int(site.centre().distance_to(centre))])
+
+
+## The mapped outlines of the named places (`data/landmarks/candidates.json`): name -> world points.
+func _outlines() -> Dictionary:
+	var out := {}
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks/candidates.json"))
+	var list: Array = doc if doc is Array else (doc as Dictionary).get("candidates", (doc as Dictionary).get("landmarks", []))
+	for e: Variant in list:
+		if not e is Dictionary or not (e as Dictionary).get("footprint") is Array:
+			continue
+		var pts: Array[Vector2] = []
+		for q: Variant in (e as Dictionary)["footprint"]:
+			pts.append(Vector2(float(q[0]), float(q[1])))
+		out[str((e as Dictionary).get("name", ""))] = pts
+	return out
+
+
+## Takes the existing sites of `kind` within `radius` of `centre` out of the bake (they are replaced).
+func _give_way(kind: String, centre: Vector2, radius: float) -> void:
+	var keep_rows: Array[Array] = []
+	for r: Array in rows:
+		if str(r[0]) == kind and Vector2(float(r[1]), float(r[2])).distance_to(centre) < radius:
+			var same: Array = by_kind.get(kind, [])
+			for s: PlaceCatalog.Site in same.duplicate():
+				if s.origin.distance_to(Vector2(float(r[1]), float(r[2]))) < 0.3:
+					same.erase(s)
+					plots.taken.erase(s)
+			print("bake_sites: the %s at (%.0f, %.0f) gives way" % [kind, float(r[1]), float(r[2])])
+			continue
+		keep_rows.append(r)
+	rows = keep_rows
+
+
+## The big termini's grounds, for `Clearway` (buildings on them are cut away): each footprint grown by 4 m.
+func _write_pads() -> void:
+	var pads: Array = []
+	for kind: String in ["bus_terminus"]:
+		for s: PlaceCatalog.Site in by_kind.get(kind, []):
+			var flat: Array = []
+			var c := s.centre()
+			for q in s.corners():
+				var q2 := q + (q - c).normalized() * 4.0
+				flat.append(snappedf(q2.x, 0.1))
+				flat.append(snappedf(q2.y, 0.1))
+			pads.append(flat)
+	var f := FileAccess.open("res://data/places/terminus_pads.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(pads) + "\n")
+	f.close()
+
+
+## The zoo is added with its own kind, `_zoo` (not built yet).
+func _zoo() -> void:
+	print("bake_sites: zoo: not built yet")
 
 
 ## Places fronting a road near each anchor.

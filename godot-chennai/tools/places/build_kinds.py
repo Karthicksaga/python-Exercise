@@ -207,6 +207,45 @@ def bus_stand() -> dict:
     }
 
 
+def terminus(model: str, bays: int, depth: float, admin_depth: float, gate_half: float, near: float) -> dict:
+    """A terminus (`place_bus_terminus.py`, `Plan`): `bays` 8 m bays along a raised platform under one canopy
+    (the platform's south edge at deep `py0`, its benches at py0 + 2.6..3.1 (row A, facing the bays) and
+    py0 + 4.2..4.7 (row B, facing away), tops 0.6, the pavement 0.16), the booking block behind it."""
+    width = bays * 8.0 + 16.0
+    bay_x0, bay_w = 8.0, 8.0
+    py1 = depth - admin_depth - 4.0
+    py0 = py1 - 7.0
+    admin_y0 = py1 + 2.0
+    people = []
+    # who sits where, per bay: (x from the bay's west line, bench row, pose); the benches run 1.4..6.6 in a bay
+    cycle = (((2.2, "A", "sit"),), ((3.4, "A", "talk_sit"), (4.6, "A", "sit")), ((5.2, "B", "sit"),), ((2.6, "A", "sit"),),
+             ((3.6, "B", "sit"), (5.2, "A", "talk_sit")), ((2.8, "A", "sit"), (4.4, "B", "sit")))
+    for bay in range(bays):
+        for (dx, row, pose) in cycle[bay % len(cycle)]:
+            y = py0 + (2.85 if row == "A" else 4.45)
+            people.append(seat("any", pose, bay_x0 + bay * bay_w + dx, y, 0.6, STREET if row == "A" else AWAY, floor=0.16))
+    # standing at the platform's edge, looking for the bus (the railings stand on the bay lines, x = 8 + 8k)
+    for bay in range(bays):
+        x0 = bay_x0 + bay * bay_w
+        if bay % 4 == 2:
+            people.append(person("customer", "any", "talk", x0 + 2.2, py0 + 0.6, EAST, up=0.16))
+            people.append(person("customer", "any", "talk", x0 + 3.1, py0 + 0.6, WEST, up=0.16))
+        else:
+            people.append(person("customer", "any", "bag" if bay % 2 else "stand", x0 + (3.4 if bay % 2 == 0 else 5.2), py0 + 0.6, STREET, up=0.16))
+    return {
+        "model": model, "rect": [0.0, 0.0, width, depth], "name": "bus_terminus", "near": near,
+        "boards": [board("name", width / 2, 1.0, 10.5, gate_half * 2 - 2.0, 1.4, both=True),
+                   board("enquiry", width / 2, admin_y0 - 3.05, 4.725, 14.0, 1.35)],
+        "goods": [], "people": people,
+        # the platform's pavement (the kerb in front of it has its own box in the model)
+        "solids": [[6.0, py0, 0.0, width - 6.0, py1, 0.16]],
+    }
+
+
+def bus_terminus() -> dict:
+    return terminus("bus_terminus", 10, 60.0, 11.0, 10.0, 150.0)
+
+
 def park() -> dict:
     cx0, cx1, cy0, cy1, r = 6.0, 30.0, 5.0, 25.0, 4.0
     # the walking loop's centre line, as the park script sweeps it
@@ -384,7 +423,7 @@ def marina_corn() -> dict:
 
 
 def main() -> None:
-    kinds = {f.__name__: f() for f in (tea_kadai, coffee_mess, market_shed, beach_stalls, bus_stand, park, shore_shrine,
+    kinds = {f.__name__: f() for f in (tea_kadai, coffee_mess, market_shed, beach_stalls, bus_stand, bus_terminus, park, shore_shrine,
                                        marina_wheel, marina_carousel, marina_games, marina_fish_stalls, marina_boats, marina_corn)}
     items = {k: {"price": v[0], "unit": v[1], "type": v[2], "health": v[3]} for k, v in ITEMS.items()}
     used = {g["item"] for k in kinds.values() for g in k["goods"]}

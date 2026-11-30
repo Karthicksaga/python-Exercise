@@ -767,6 +767,439 @@
     ]
    ]
   },
+  "bus_terminus": {
+   "boards": [
+    {
+     "at": [
+      48.0,
+      1.0,
+      10.5
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.4,
+     "text": "name",
+     "w": 18.0
+    },
+    {
+     "at": [
+      48.0,
+      43.95,
+      4.72
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.35,
+     "text": "enquiry",
+     "w": 14.0
+    }
+   ],
+   "goods": [],
+   "model": "bus_terminus",
+   "name": "bus_terminus",
+   "near": 150.0,
+   "people": [
+    {
+     "at": [
+      10.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      19.4,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      20.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      29.2,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      34.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      43.6,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      45.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      50.8,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      52.4,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      58.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      67.4,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      68.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      77.2,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      82.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      21.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      27.1,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      37.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      43.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      53.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      58.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      59.1,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      69.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      75.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      85.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    96.0,
+    60.0
+   ],
+   "solids": [
+    [
+     6.0,
+     38.0,
+     0.0,
+     90.0,
+     45.0,
+     0.16
+    ]
+   ]
+  },
   "coffee_mess": {
    "boards": [
     {

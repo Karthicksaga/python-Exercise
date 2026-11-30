@@ -117,3 +117,19 @@ func test_standing_at_the_tea_urn_offers_tea_and_buys_it() -> bool:
 	ok = await wait_until(func() -> bool: return layer.good == null and not layer.label.visible, 60 * 3) and ok
 	_cleanup(parts)
 	return ok
+
+
+func test_a_bus_terminus_is_shown_with_its_waiting_people() -> bool:
+	var parts := await _layer([["bus_terminus", Vector2(0, 0), 0.0, "Koyambedu"]])
+	var layer := parts[0] as PlacesLayer
+	var focus := parts[1] as Node3D
+	var ok := assert_eq(str(parts[3]), "", "loaded")
+	focus.global_position = WorldOrigin.to_scene(Vector2(40.0, -30.0), 0.0)
+	ok = await wait_until(func() -> bool: return layer.views.size() == 1, 60 * 20) and ok
+	ok = assert_eq(layer.views.size(), 1, "the terminus is shown") and ok
+	if layer.views.size() == 1:
+		var v: PlaceView = layer.views.values()[0]
+		ok = await wait_until(func() -> bool: return v.figure_count() > 8, 60 * 20) and ok
+		ok = assert_true(v.figure_count() > 8, "people wait on its platform (%d)" % v.figure_count()) and ok
+	_cleanup(parts)
+	return ok

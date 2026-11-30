@@ -16,7 +16,7 @@ func test_the_catalog_reads_every_kind_and_prices_every_good() -> bool:
 	var c := _catalog()
 	var ok := assert_eq(c.error, "", "no error reading the places")
 	# Seven street places (G-550) and six of the Marina (G-558).
-	ok = assert_eq(c.kinds.size(), 13, "thirteen kinds of place") and ok
+	ok = assert_eq(c.kinds.size(), 14, "fourteen kinds of place") and ok
 	for id: String in c.kinds:
 		var k := c.kinds[id]
 		ok = assert_true(ResourceLoader.exists(k.glb_path()), "%s has its model" % id) and ok
