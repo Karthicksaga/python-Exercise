@@ -114,7 +114,9 @@ func test_the_detail_line_fits_with_the_buttons() -> bool:
 		hud.set_info("Train to Tambaram", "கோடம்பாக்கம்", "Next: Kodambakkam")
 		hud.set_details("%s\n%s" % ["கோடம்பாக்கம்: 2 நிமிடம் · தாம்பரம் 17:42 (31 நிமி)", riding])
 		hud.set_offers(true, false, false)
-		await wait_frames(2)
+		# Wrapped text settles over a few frames (the label's minimum height follows its width), more
+		# on a slow runner: the layout is what is checked, not how fast it gets there.
+		await wait_frames(6)
 		_check(vp, hud, "ride details")
 		hud.set_details("")
 		await wait_frames(1)

@@ -40,14 +40,14 @@ defaults:
 jobs:
   test:
     # Synced copies match chennai-open-world, the project imports, and the headless tests pass.
-    # The suite outgrew one runner's 25 minutes (Nov 2026): it runs in 6 shards on 6 runners
-    # (`--shard=k/6`, every 6th test file; 4 left one over 25 min), the quick data checks in shard 1.
+    # The suite outgrew one runner's 25 minutes (Nov 2026): it runs in 8 shards on 8 runners
+    # (`--shard=k/8`, every 8th test file; 6 left shard 5 over its 20 min test timeout), the quick data checks in shard 1.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - name: Cache Godot
@@ -85,7 +85,7 @@ jobs:
         # The suite (600+ tests) outgrew run_tests.sh's 600 s default; the job limit is 30 min.
         env:
           TEST_TIMEOUT: "1500"
-        run: ./run_tests.sh --shard=${{ matrix.shard }}/6
+        run: ./run_tests.sh --shard=${{ matrix.shard }}/8
       - name: Upload the test log
         if: always()
         uses: actions/upload-artifact@v4

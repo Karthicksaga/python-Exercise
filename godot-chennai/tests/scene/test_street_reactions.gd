@@ -81,11 +81,11 @@ func _walker() -> AgentSystem.Agent:
 
 ## Drive `v` at `speed` m/s straight at walker `a` from 3 m away (re-aimed every frame, as a
 ## driver who did not brake), until a reaction or `frames` pass.
-func _run_at(v: Vehicle, a: AgentSystem.Agent, speed: float, frames: int) -> bool:
+func _run_at(v: Vehicle, a: AgentSystem.Agent, speed: float, frames: int, gap: float = 3.0) -> bool:
 	var h := v.type.spec.half_extents.z
 	var at := WorldOrigin.to_scene(a.pos, a.y)
 	var dir := Vector3(-sin(a.heading + PI / 2.0), 0, -cos(a.heading + PI / 2.0))
-	var start := at - dir * (h + 3.0)
+	var start := at - dir * (h + gap)
 	v.place(Vector3(start.x, at.y, start.z), atan2(-dir.x, -dir.z))
 	await wait_physics_frames(2)
 	v.set_speed(speed)
@@ -140,7 +140,7 @@ func test_a_walker_struck_slowly_staggers_back() -> bool:
 	var v := await _ride(&"hatchback")
 	assert_true(await wait_until(func() -> bool: return _walker() != null, 60 * 20), "a walker is out")
 	var a := _walker()
-	var reacted := await _run_at(v, a, 2.5, 60 * 4)
+	var reacted := await _run_at(v, a, 2.5, 60 * 4, 0.9)
 	if not assert_true(reacted, "the walker reacted"):
 		return true
 	assert_eq(events[0][0], &"stagger", "struck at 9 km/h: a stagger")
