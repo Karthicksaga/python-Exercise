@@ -90,6 +90,20 @@ def wave_clip(src, tgt, body):
     return frames
 
 
+## The game's texture budget per GLB (`test_asset_budget.gd`, MAX_GLB_TEXTURE): MPFB's skin and
+## clothes come at 2048 px.
+MAX_TEXTURE = 1024
+
+
+def fit_textures():
+    for img in bpy.data.images:
+        w, h = img.size
+        if max(w, h) > MAX_TEXTURE:
+            k = MAX_TEXTURE / max(w, h)
+            img.scale(max(1, int(w * k)), max(1, int(h * k)))
+            print("texture %s %dx%d -> %dx%d" % (img.name, w, h, img.size[0], img.size[1]))
+
+
 def export(rig, meshes, path):
     """As the cast's export (`characters.export`): skeleton, skinned meshes, one glTF animation per
     NLA track, no vertex colours (MPFB's black colour channel), no blend shapes."""
@@ -151,6 +165,7 @@ def main():
     ca.bake_to_rig(rig, tgt, named, order)
     if PREVIEW:
         preview(rig, order, PREVIEW)
+    fit_textures()
     export(rig, meshes, OUT)
 
 
