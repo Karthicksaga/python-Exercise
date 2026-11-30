@@ -78,6 +78,7 @@ func _run_file(path: String, filter: String) -> void:
 		var full := "%s::%s" % [path.trim_prefix("res://tests/"), n]
 		if filter != "" and not full.contains(filter):
 			continue
+		_reset_globals()
 		var case: TestCase = script.new()
 		var holder := Node.new()
 		holder.name = "Test"
@@ -99,6 +100,17 @@ func _run_file(path: String, filter: String) -> void:
 				printerr("        %s: %s" % [full, f])
 		holder.queue_free()
 		await process_frame
+
+
+## Every test starts as it would alone: the floating origin back at the world's zero. A test that
+## walks or drives far recentres it (`WorldOrigin.recentre`), and the next test, which builds its
+## scene from scratch, otherwise inherited the shift: one that placed a vehicle in world metres
+## stood it 55 m off its mark in CI's shard 4 (30 Nov 2026). Its own nodes are gone by then.
+func _reset_globals() -> void:
+	var origin := root.get_node_or_null(^"WorldOrigin")
+	if origin != null:
+		origin.set(&"origin_x", 0.0)
+		origin.set(&"origin_z", 0.0)
 
 
 func _files(dir: String, ext: String) -> PackedStringArray:
