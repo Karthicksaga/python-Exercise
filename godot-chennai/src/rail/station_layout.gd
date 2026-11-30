@@ -17,6 +17,8 @@ const FOB_STAIR_RUN := 12.5
 const FOB_HALF_WIDTH := 1.5
 ## How far from the stop's centre the FOB crosses, metres (towards the front of the train).
 const FOB_AT := -30.0
+## Platforms of one name this close (centres) are one station's, sharing its FOB (G-880), metres.
+const SAME_STATION := 250.0
 ## Tracks this far from a platform still count as the station's (the FOB spans them), metres.
 const STATION_REACH := 32.0
 ## FOB stairs: rise per metre of run (about 27°, the platform stair's 6.3 m over 12.5 m), and width.
@@ -82,6 +84,18 @@ class Platform:
 	var office_u: float = FOB_AT
 	var office_w: float = 0.0
 	var office_facing: int = 1
+	## One footbridge per station (G-880): true when this platform's stair climbs to the FOB another
+	## platform of the station builds (that one's `fob_openings` leave the way onto its deck open);
+	## this one then builds no FOB or booking office of its own. `fob_u` is then where that FOB's deck
+	## crosses this platform, in this platform's frame.
+	var shares_fob: bool = false
+	## Which way the platform stair runs along from the FOB's edge down to its foot (+1/-1).
+	var stair_dir: float = 1.0
+	## On the platform that builds the FOB: where other platforms' stairs join its deck, (w0, w1)
+	## across in this frame and the deck's edge they join (z: +1 the edge at fob_u + half, -1 the other).
+	var fob_openings: Array[Vector3] = []
+	## Up on a viaduct: which place the MRTS stair takes (`mrts_stair_option`, G-881).
+	var mrts_option: int = 0
 	## Where people leave the platform (along it): its two end ramps and the FOB stair foot.
 	var exits: PackedFloat64Array = PackedFloat64Array()
 	## Busier stations get bigger crowds (Egmore, the islands); 0.5 to 1.
@@ -125,9 +139,19 @@ class Platform:
 			return Vector2(hi - 0.1 - STAIR_WIDTH, hi - 0.1)
 		return Vector2(lo + 0.1, lo + 0.1 + STAIR_WIDTH)
 
-	## Along range of the platform stair: from the FOB's edge to its foot on the deck.
+	## Along the platform, the platform stair: x where it leaves the FOB's edge (its top), y its foot
+	## on the deck (`stair_dir` says which way it runs).
 	func stair_along() -> Vector2:
-		return Vector2(fob_u + FOB_HALF_WIDTH, fob_u + FOB_HALF_WIDTH + FOB_STAIR_RUN)
+		return Vector2(fob_u + stair_dir * FOB_HALF_WIDTH, fob_u + stair_dir * (FOB_HALF_WIDTH + FOB_STAIR_RUN))
+
+	## The stair's along range, low end first.
+	func stair_band() -> Vector2:
+		var s := stair_along()
+		return Vector2(minf(s.x, s.y), maxf(s.x, s.y))
+
+	## The platform stair's foot (along), where people step off it onto the deck.
+	func stair_foot() -> float:
+		return stair_along().y
 
 
 ## A bench under the shelter: along the platform at `u`, its back at `back` across and the sitter
@@ -144,6 +168,284 @@ class Bench:
 	## Where seat `k`'s sitter has their hip joints, in the platform frame (x along, y across).
 	func seat(k: int) -> Vector2:
 		return Vector2(u + BENCH_SEATS[k], front() - facing * HIP_BEHIND_FRONT)
+
+
+## The MRTS stair from a viaduct platform down to the street (G-560), in the platform's frame: a
+## landing level with the deck, then straight flights of MRTS_STEP_RISE x MRTS_STEP_GOING steps
+## along the platform (`dir` +1/-1: the way down) across `w0`..`w1`.
+class MrtsStair:
+	extends RefCounted
+	## The landing: along `landing_from`..`landing_to`, across `landing_w0`..`landing_w1`.
+	var landing_from: float = 0.0
+	var landing_to: float = 0.0
+	var landing_w0: float = 0.0
+	var landing_w1: float = 0.0
+	## Where the first step down starts (the landing's edge) and where the last one ends.
+	var top_u: float = 0.0
+	var foot_u: float = 0.0
+	var dir: float = -1.0
+	var w0: float = 0.0
+	var w1: float = 0.0
+	var steps: int = 0
+	var rise: float = 0.0
+	## Height of the deck's top (the landing) and of the street, metres.
+	var top: float = 0.0
+
+	## The middle of the flight across, and of the landing along.
+	func w() -> float:
+		return (w0 + w1) / 2.0
+
+	func landing_u() -> float:
+		return (landing_from + landing_to) / 2.0
+
+	## Height of the tread under `u` along the flight (the landing's above it, the street below).
+	func tread_at(u: float) -> float:
+		var d := (u - top_u) * dir
+		if d <= 0.0:
+			return top
+		var k := ceili(d / MRTS_STEP_GOING)
+		return maxf(0.0, top - rise * k)
+
+
+const MRTS_STEP_RISE := 0.3
+const MRTS_STEP_GOING := 0.42
+## Along the platform, where the MRTS stair's landing is (from the stop's centre).
+const MRTS_STAIR_AT := -20.0
+const MRTS_STAIR_WIDTH := 2.4
+## An island's end stair: the landing reaches this far past the deck's end before the first step.
+const MRTS_END_LANDING := 2.0
+
+
+## The MRTS stair of an elevated platform (G-560), where `_place_mrts_stairs` chose it.
+static func mrts_stair(p: Platform) -> MrtsStair:
+	return mrts_stair_option(p, p.mrts_option)
+
+
+## The MRTS stair's candidate places (G-881), in order of preference: 0 beside the back edge (the
+## one no train stands at) at MRTS_STAIR_AT going down towards -u, as before; 1 the same at
+## -MRTS_STAIR_AT going towards +u; 2 off the deck's -u end; 3 off its +u end. An end stair keeps to
+## the back half of a side platform (clear of the viaduct under the track) or to an island's middle.
+## Options 0 and 1 need a back edge; on an island (trains at both edges) they give option 2.
+static func mrts_stair_option(p: Platform, option: int) -> MrtsStair:
+	var lo := minf(p.near, p.far)
+	var hi := maxf(p.near, p.far)
+	var half := RailRules.PLATFORM_LENGTH / 2.0
+	var s := MrtsStair.new()
+	s.top = p.base() + RailRules.PLATFORM_HEIGHT
+	s.steps = ceili(s.top / MRTS_STEP_RISE)
+	s.rise = s.top / float(s.steps)
+	var back := INF
+	var order := PackedFloat64Array([hi, lo]) if absf(hi) > absf(lo) else PackedFloat64Array([lo, hi])
+	for w in order:
+		if not p.track_edge(w):
+			back = w
+			break
+	if is_inf(back) and option < 2:
+		option = 2
+	s.dir = -1.0 if option == 0 or option == 2 else 1.0
+	if option < 2:
+		var side := signf(back - p.middle())
+		s.w0 = minf(back + side * 0.4, back + side * (0.4 + MRTS_STAIR_WIDTH))
+		s.w1 = maxf(back + side * 0.4, back + side * (0.4 + MRTS_STAIR_WIDTH))
+		var at := MRTS_STAIR_AT * (1.0 if option == 0 else -1.0)
+		s.landing_from = minf(at - s.dir * 1.0, at + s.dir * 2.0)
+		s.landing_to = maxf(at - s.dir * 1.0, at + s.dir * 2.0)
+		s.landing_w0 = minf(back - side * 0.3, back + side * (0.4 + MRTS_STAIR_WIDTH))
+		s.landing_w1 = maxf(back - side * 0.3, back + side * (0.4 + MRTS_STAIR_WIDTH))
+	else:
+		if is_inf(back):
+			s.w0 = p.middle() - MRTS_STAIR_WIDTH / 2.0
+			s.w1 = p.middle() + MRTS_STAIR_WIDTH / 2.0
+		else:
+			var inward := signf(p.middle() - back)
+			s.w0 = minf(back + inward * 0.2, back + inward * (0.2 + MRTS_STAIR_WIDTH))
+			s.w1 = maxf(back + inward * 0.2, back + inward * (0.2 + MRTS_STAIR_WIDTH))
+		s.landing_from = minf(s.dir * (half - 0.3), s.dir * (half + MRTS_END_LANDING))
+		s.landing_to = maxf(s.dir * (half - 0.3), s.dir * (half + MRTS_END_LANDING))
+		s.landing_w0 = s.w0
+		s.landing_w1 = s.w1
+	s.top_u = s.landing_from if s.dir < 0.0 else s.landing_to
+	s.foot_u = s.top_u + s.dir * MRTS_STEP_GOING * s.steps
+	return s
+
+
+## Picks each elevated platform's MRTS stair place (G-881): the first option of `mrts_stair_option`
+## whose landing and flight keep clear of every other platform's deck, of every track's viaduct and
+## of the stairs already placed, else the one with the fewest points in the way. The walk test found
+## the side stair standing on the other line's platform where the Metro's two side platforms are
+## drawn back to back, and in the other platforms at Alandur (30 Nov 2026).
+static func _place_mrts_stairs(list: Array[Platform], network: RailNetwork) -> void:
+	var lines: Array[PackedVector2Array] = []
+	for t in network.tracks:
+		if t.points.size() >= 2:
+			lines.append(t.points)
+	for l in network.lines:
+		lines.append(l.path.points)
+	var boxes: Array[Rect2] = []
+	for pts in lines:
+		var box := Rect2(pts[0], Vector2.ZERO)
+		for q in pts:
+			box = box.expand(q)
+		boxes.append(box.grow(120.0))
+	# Each track's path once, built when a platform first needs it (G-881: building them per
+	# platform took a second of the load's worker time).
+	var built: Dictionary[int, RailPath] = {}
+	var placed: Array[PackedVector2Array] = []
+	for p in list:
+		if not p.elevated():
+			continue
+		var centre := p.world(0.0, p.middle())
+		var near: Array[Platform] = []
+		for o in list:
+			if o != p and o.world(0.0, o.middle()).distance_to(centre) < 300.0:
+				near.append(o)
+		var paths: Array[RailPath] = []
+		for k in lines.size():
+			if boxes[k].has_point(centre):
+				if not built.has(k):
+					built[k] = RailPath.new(lines[k])
+				if built[k].project_near(centre, 120.0).distance < 120.0:
+					paths.append(built[k])
+		var decks: Array[PackedVector2Array] = []
+		for o in near:
+			decks.append(_deck_outline(o, 0.5))
+		var best := 0
+		var fewest := 1 << 30
+		var best_pts := PackedVector2Array()
+		for option in 4:
+			var pts := _stair_points(p, mrts_stair_option(p, option))
+			var n := _stair_conflicts(pts, decks, paths, placed)
+			if n < fewest:
+				fewest = n
+				best = option
+				best_pts = pts
+			if n == 0:
+				break
+		p.mrts_option = best
+		placed.append(best_pts)
+
+
+## A platform's deck outline in world metres (along its curve every 5 m), grown by `margin`.
+static func _deck_outline(p: Platform, margin: float) -> PackedVector2Array:
+	var half := RailRules.PLATFORM_LENGTH / 2.0 + margin
+	var lo := minf(p.near, p.far) - margin
+	var hi := maxf(p.near, p.far) + margin
+	var out := PackedVector2Array()
+	var k := 0
+	while k <= 22:
+		out.append(p.world(lerpf(-half, half, k / 22.0), lo))
+		k += 1
+	k = 22
+	while k >= 0:
+		out.append(p.world(lerpf(-half, half, k / 22.0), hi))
+		k -= 1
+	return out
+
+
+## World points over a stair's landing and flight, 2 m apart along, three across (the part over the
+## platform's own deck left out).
+static func _stair_points(p: Platform, s: MrtsStair) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var half := RailRules.PLATFORM_LENGTH / 2.0
+	var lo := minf(p.near, p.far)
+	var hi := maxf(p.near, p.far)
+	var u0 := minf(s.landing_from, minf(s.top_u, s.foot_u))
+	var u1 := maxf(s.landing_to, maxf(s.top_u, s.foot_u))
+	var u := u0
+	while u <= u1 + 0.01:
+		var on_flight := u >= minf(s.top_u, s.foot_u) - 0.01 and u <= maxf(s.top_u, s.foot_u) + 0.01
+		var on_landing := u >= s.landing_from - 0.01 and u <= s.landing_to + 0.01
+		var w0 := s.landing_w0 if on_landing else s.w0
+		var w1 := s.landing_w1 if on_landing else s.w1
+		if on_flight and not on_landing:
+			w0 = s.w0
+			w1 = s.w1
+		for k in 3:
+			var w := lerpf(w0 + 0.1, w1 - 0.1, k / 2.0)
+			if absf(u) <= half and w >= lo and w <= hi:
+				continue
+			out.append(p.world(u, w))
+		u += 2.0
+	return out
+
+
+## How many of a stair's points stand where they must not: within TRACK_CLEAR of a track (its
+## viaduct, a train), on another platform's deck, or on a stair already placed.
+static func _stair_conflicts(pts: PackedVector2Array, decks: Array[PackedVector2Array], paths: Array[RailPath], placed: Array[PackedVector2Array]) -> int:
+	# The MRTS viaduct is 5.2 m wide (RailGeometry.DECK_WIDTH).
+	const TRACK_CLEAR := 2.8
+	var n := 0
+	for q in pts:
+		var bad := false
+		for path in paths:
+			if path.project_near(q, TRACK_CLEAR + 1.0).distance < TRACK_CLEAR:
+				bad = true
+				break
+		if not bad:
+			for deck in decks:
+				if Geometry2D.is_point_in_polygon(q, deck):
+					bad = true
+					break
+		if not bad:
+			for other in placed:
+				for r in other:
+					if r.distance_to(q) < 1.0:
+						bad = true
+						break
+				if bad:
+					break
+		if bad:
+			n += 1
+	return n
+
+
+## The stair a platform's crowd comes and goes by (G-882), and which of `p.exits` is its foot: the
+## FOB stair up to the deck (its foot is exit 2), or the MRTS stair down to the street (exit 0).
+static func crowd_stair(p: Platform) -> StationCrowd.Stair:
+	var st := StationCrowd.Stair.new()
+	if p.elevated():
+		var s := mrts_stair(p)
+		st.from_u = s.top_u
+		st.to_u = s.foot_u
+		st.w0 = s.w0
+		st.w1 = s.w1
+		st.rise = -s.top
+		st.steps = s.steps
+		st.on = Vector2(s.landing_u(), s.w())
+		st.beyond = Vector2(s.foot_u + s.dir * 1.5, s.w())
+		return st
+	var run := p.stair_along()
+	var across_stair := p.stair_across()
+	st.from_u = run.y
+	st.to_u = run.x
+	st.w0 = across_stair.x
+	st.w1 = across_stair.y
+	st.rise = FOB_HEIGHT - RailRules.PLATFORM_HEIGHT
+	st.on = Vector2(p.exits[2], st.w())
+	st.beyond = Vector2(p.fob_u, st.w())
+	return st
+
+
+## Where the crowd's lane (the deck's middle) steps aside past the FOB stair (G-882), or NAN when it
+## runs clear of it: on a side platform the stair stands across the middle, on an island it is a
+## quarter of a metre off it (the walkers brushed its railing); they pass on the side away from it.
+static func crowd_detour(p: Platform) -> float:
+	if p.elevated():
+		return NAN
+	var stair := p.stair_across()
+	var mid := p.middle()
+	if mid < stair.x - 0.7 or mid > stair.y + 0.7:
+		return NAN
+	var lo := minf(p.near, p.far)
+	var hi := maxf(p.near, p.far)
+	if stair.x - lo > hi - stair.y:
+		return maxf(lo + 1.2, stair.x - 0.6)
+	return minf(hi - 1.2, stair.y + 0.6)
+
+
+## Which of `p.exits` is the foot of `crowd_stair(p)`.
+static func crowd_stair_exit(p: Platform) -> int:
+	return 0 if p.elevated() else 2
 
 
 ## One row of a departure board.
@@ -272,8 +574,110 @@ static func platforms(network: RailNetwork) -> Array[Platform]:
 			p.exits = PackedFloat64Array([-half + 1.0, half - 1.0, FOB_AT + FOB_HALF_WIDTH + FOB_STAIR_RUN + 0.8])
 			p.busy = minf(1.0, (0.8 if island else 0.55) + (0.2 if station.name.contains("Egmore") else 0.0))
 			out.append(p)
+	_share_footbridges(out)
+	_place_mrts_stairs(out, network)
+	for p in out:
+		if p.elevated():
+			# Up on the viaduct people come and go by the MRTS stair (G-880), not by ramps or a FOB.
+			var s := mrts_stair(p)
+			var half := RailRules.PLATFORM_LENGTH / 2.0
+			p.exits = PackedFloat64Array([clampf(s.landing_u(), -half + 1.0, half - 1.0)])
 	_number_station_wide(out)
 	return out
+
+
+## One footbridge per station (G-880). Every drawn platform used to build its own FOB at FOB_AT in
+## its own frame: two platforms of a station (the two directions' side platforms, 96 of the 125
+## stations) built two, and one's deck stood over the other's stair a man's height up (the walk test
+## stuck under it at Tambaram, 30 Nov 2026), or its ground stair came down onto the other platform.
+## Now the station's first ground platform builds the FOB, its span widened to reach over every
+## other platform of the station it serves; each of those gets only a stair up to that deck, where
+## it crosses them, running towards the platform's middle, and the deck's side is left open there.
+## A platform the FOB cannot serve (not parallel, or the deck crosses beyond its stair room) keeps
+## its own FOB as before.
+static func _share_footbridges(list: Array[Platform]) -> void:
+	# A station: the same station id, or the same name within SAME_STATION metres (OSM often maps each
+	# direction's platform as its own station node: Annanur's two came 30 m apart, each with a FOB).
+	var groups: Array[Array] = []
+	for p in list:
+		if p.elevated():
+			continue
+		var centre := p.world(0.0, p.middle())
+		var home: Array = []
+		for g in groups:
+			var first := g[0] as Platform
+			if first.station.id == p.station.id or (first.station.name == p.station.name and first.world(0.0, first.middle()).distance_to(centre) < SAME_STATION):
+				home = g
+				break
+		if home.is_empty():
+			groups.append([p])
+		else:
+			home.append(p)
+	for group in groups:
+		var owner := group[0] as Platform
+		for k in range(1, group.size()):
+			_join_footbridge(owner, group[k] as Platform)
+
+
+## Widens `a`'s FOB span (and moves its office out) to reach 4 m beyond `b`'s deck wherever the FOB
+## or its ground stairs (and the room at their feet) pass over it or its ramps.
+static func _widen_over(a: Platform, b: Platform) -> void:
+	const REACH := 80.0
+	var half := RailRules.PLATFORM_LENGTH / 2.0
+	var ground_run := FOB_HEIGHT / STAIR_SLOPE
+	var u := a.fob_u - FOB_HALF_WIDTH
+	var widened := false
+	while u <= a.fob_u + FOB_HALF_WIDTH + ground_run + 3.0:
+		var hit := b.line.path.project_near(a.world(u, 0.0), REACH)
+		u += 2.0
+		if hit.distance > REACH or absf(hit.s - b.stop.s) > half + 7.0:
+			continue
+		var bu := clampf(hit.s - b.stop.s, -half, half)
+		for w: float in [b.near, b.far]:
+			var lat := a.line.path.project_near(b.world(bu, w), REACH).lateral
+			a.fob_from = minf(a.fob_from, lat - 4.0)
+			a.fob_to = maxf(a.fob_to, lat + 4.0)
+		widened = true
+	if widened:
+		a.office_w = a.fob_to + 5.0 if a.office_facing < 0 else a.fob_from - 5.0
+
+
+## Makes `q` climb to `owner`'s FOB when it can (see `_share_footbridges`).
+static func _join_footbridge(owner: Platform, q: Platform) -> void:
+	const REACH := 80.0
+	var half := RailRules.PLATFORM_LENGTH / 2.0
+	var centre := owner.world(owner.fob_u, 0.0)
+	var first := q.line.path.project_near(centre, REACH)
+	if first.distance > REACH:
+		return
+	# Where the deck's centre line crosses q's stair (refined once at the stair's lateral).
+	var sw := q.stair_across()
+	var q_mid := (sw.x + sw.y) / 2.0
+	var at_stair := owner.line.path.project_near(q.world(first.s - q.stop.s, q_mid), REACH)
+	var w_owner := at_stair.lateral
+	var cross := q.line.path.project_near(owner.world(owner.fob_u, w_owner), REACH)
+	var qu := cross.s - q.stop.s
+	# Whether q climbs to it or not, the deck reaches beyond q's deck (or its ramp) where it crosses
+	# it, so its ground stairs land clear of it (Annanur's came down onto the other platform).
+	_widen_over(owner, q)
+	var dir := 1.0 if qu < 0.0 else -1.0
+	# The two tracks nearly parallel there, so the deck's edge lies square across q's stair.
+	var d_owner := owner.line.path.at(owner.stop.s + owner.fob_u).yaw
+	var d_q := q.line.path.at(cross.s).yaw
+	if absf(qu) + FOB_HALF_WIDTH > half - 1.0 or absf(qu) - FOB_HALF_WIDTH - FOB_STAIR_RUN < -half + 1.0 or absf(cos(d_owner - d_q)) < 0.985:
+		# q keeps its own FOB: that one reaches over the owner's deck in the same way.
+		_widen_over(q, owner)
+		return
+	q.shares_fob = true
+	q.fob_u = qu
+	q.stair_dir = dir
+	q.office_u = qu
+	var half_rise := FOB_HALF_WIDTH + FOB_STAIR_RUN
+	q.exits[2] = qu + dir * (half_rise + 0.8)
+	# The way onto the deck from q's stair: which edge of the deck, and where across.
+	var top := owner.line.path.project_near(q.world(qu + dir * FOB_HALF_WIDTH, q_mid), REACH)
+	var side := 1.0 if top.s - owner.stop.s > owner.fob_u else -1.0
+	owner.fob_openings.append(Vector3(top.lateral - STAIR_WIDTH / 2.0 - 0.05, top.lateral + STAIR_WIDTH / 2.0 + 0.05, side))
 
 
 ## Platform numbers are the station's, not the platform's (G-561): where a station has more than one
@@ -333,7 +737,7 @@ static func benches(p: Platform) -> Array[Bench]:
 			rows.append(Vector2(hi - 0.35, -1.0))
 		else:
 			rows.append(Vector2(lo + 0.35, 1.0))
-	var stair_u := p.stair_along()
+	var stair_u := p.stair_band()
 	var stair_w := p.stair_across()
 	for row in rows:
 		for u in BENCH_AT:
@@ -343,7 +747,10 @@ static func benches(p: Platform) -> Array[Bench]:
 			b.facing = int(row.y)
 			var w0 := minf(b.back, b.front())
 			var w1 := maxf(b.back, b.front())
-			var in_stair_u := u + BENCH_LENGTH / 2.0 > stair_u.x - 0.5 and u - BENCH_LENGTH / 2.0 < stair_u.y + 1.0
+			# Clear of the stair, and a metre more at its foot (people step off it there).
+			var past_foot := 1.0 if p.stair_dir > 0.0 else 0.5
+			var past_top := 0.5 if p.stair_dir > 0.0 else 1.0
+			var in_stair_u := u + BENCH_LENGTH / 2.0 > stair_u.x - past_top and u - BENCH_LENGTH / 2.0 < stair_u.y + past_foot
 			var in_stair_w := w1 > stair_w.x - 0.3 and w0 < stair_w.y + 0.3
 			if not p.elevated() and in_stair_u and in_stair_w:
 				continue

@@ -13,6 +13,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-11-30 | [Godot Chennai: walking the stations and footbridges, what is still wrong (72 platforms over another line's track, three deck faults)](2026-11-30-godot-walkable-stations.md) | Proposed (found, not fixed) |
 | 2026-11-29 | [Godot Chennai: the test failures left after the 29 Nov work list](2026-11-29-godot-open-test-failures.md) | Done (30 Nov): parked car, pause menu test, sound files, and the Chennai NPC rebuilt with CC0 clips |
 | 2026-11-29 | [Godot traffic signals: real artist-made heads](2026-11-29-godot-traffic-signals-prototype.md) | Built and shipped (G-770): why the box-and-sphere heads were replaced, the six candidates looked at, the one chosen (kerb pole with a 300 mm LED head), cost, and how to switch back | done |
 | 2026-11-28 | [Godot Chennai: people with free arms, Sketchfab shortlist](2026-11-28-godot-people-free-arm-shortlist.md) | Accepted (owner); download order M8, M1, M2/M3, W3, W4/W5, P2, K2; no waivers |

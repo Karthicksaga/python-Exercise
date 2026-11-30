@@ -1,5 +1,12 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 30 Nov 2026 (cloud session): walking the stations, footbridges and stairs (G-880…G-882)
+Done: `tests/scene/test_walk_bridges_and_stairs.gd` drives the player's body over every station (197 walks: FOB both landings,
+shared FOBs, MRTS stairs, end ramps), the mapped footbridges at Egmore and Park, and runs platform crowds and city walkers.
+Fixed: one FOB per station (two clashed at 96 stations), lips at stair/ramp feet, the step-up on mesh lips, MRTS stair (slope
+collider, railings, placement, no ramps off the viaduct), footbridge railings across junctions, crowds climb the stairs, walkers stay
+on raised ways. Left (suggestions/2026-11-30-godot-walkable-stations.md): 72 platforms over another line's track, three deck faults.
+
 ## Update 30 Nov 2026 (cloud session): open failures fixed, CI split, the NPC rebuilt with CC0 clips
 Done: bed.sea/cue.hurt/cue.punch/vehicle.wind put through the audio pipeline (stereo, clipping, a clicking loop, invented
 metrics); car-start on a clear kerb 8 m from the spawn; bus job passengers step through every walker (was 2 people);

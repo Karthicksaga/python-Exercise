@@ -19,6 +19,9 @@ extends SceneTree
 ## island towards the foot-over-bridge, the departure board up close, the benches with seated and
 ## talking people, the FOB's deck; Kodambakkam's booking office and FOB from the street; the riding
 ## panel's next stop and arrival), with each picture's draw calls and primitives in the log.
+## Walkable stations (G-880…G-882): walkable (Tambaram's one shared FOB with both platforms' stairs,
+## Guindy's second stair through its shelter, an island stair's closed base, the MRTS stairs at Light
+## House and Indira Nagar with their railings, and people on Egmore's stair at the rush).
 ## Pictures go to `--out` (a scratch folder, never the repository).
 
 const MAIN := "res://src/app/main.tscn"
@@ -84,6 +87,8 @@ func _run() -> void:
 			await _minimap()
 		"station":
 			await _station()
+		"walkable":
+			await _walkable()
 	quit(0)
 
 
@@ -457,6 +462,50 @@ func _station() -> void:
 	rail.call("toggle_view")
 	await _save("station_ride_details")
 	print("[rail_shots] ride HUD: %s | toast %s" % [_hud_text(), str(rail.get("last_message"))])
+
+
+func _walkable() -> void:
+	((root.get_node("/root/GameLoop") as Object).get("clock") as Object).set("hour", 8.4)
+	var top := RailRules.PLATFORM_HEIGHT
+	# Tambaram: one FOB for both side platforms; the second platform's stair up to it.
+	var tam := _layout("Tambaram", "beach-tambaram")
+	if tam != null:
+		await _stand(tam, 0.0, tam.middle(), top + 0.05, Vector2(-1, 0), 6.0, 0.15)
+		var l := tam.base()
+		await _eye(tam, Vector3(tam.fob_u + 30.0, tam.fob_to + 16.0, l + 16.0), Vector3(tam.fob_u, (tam.fob_from + tam.fob_to) / 2.0, l + 4.0), "walk_tambaram_shared_fob")
+		await _eye(tam, Vector3(tam.fob_u - 26.0, (tam.fob_from + tam.fob_to) / 2.0, l + 9.0), Vector3(tam.fob_u, (tam.fob_from + tam.fob_to) / 2.0, l + 6.0), "walk_tambaram_fob_side")
+	# Guindy: the platform that shares the FOB, its stair through its shelter.
+	var list: Array[StationLayout.Platform] = []
+	list.assign(_railway().get("platforms") as Array)
+	for q in list:
+		if q.station.name == "Guindy" and q.shares_fob:
+			await _stand(q, q.stair_foot() + q.stair_dir * 8.0, q.middle(), top + 0.05, Vector2(-q.stair_dir, 0), 6.0, 0.15)
+			var gl := q.base()
+			var sw := q.stair_across()
+			await _eye(q, Vector3(q.stair_foot() + q.stair_dir * 10.0, q.middle() + 6.0 * signf(q.middle() - sw.x), gl + 5.0), Vector3(q.stair_foot() - q.stair_dir * 4.0, (sw.x + sw.y) / 2.0, gl + 3.0), "walk_guindy_shared_stair")
+			await _save("walk_guindy_platform")
+			break
+	# Egmore: the island stair's closed base and people on the stair at the rush.
+	var egm := _layout("Chennai Egmore", "beach-tambaram")
+	if egm != null:
+		await _stand(egm, egm.stair_foot() + 10.0, egm.middle() - 1.0, top + 0.05, Vector2(-1, 0), 5.0, 0.12)
+		for k in 60 * 40:
+			await physics_frame
+		var el := egm.base()
+		var sw := egm.stair_across()
+		await _eye(egm, Vector3(egm.stair_foot() + 6.0, egm.middle() - 4.0, el + 2.2), Vector3(egm.stair_foot() - 4.0, (sw.x + sw.y) / 2.0, el + 2.0), "walk_egmore_stair_base")
+		await _eye(egm, Vector3(egm.stair_foot() + 3.0, egm.middle() - 5.0, el + 6.0), Vector3(egm.stair_band().x, (sw.x + sw.y) / 2.0, el + 5.0), "walk_egmore_stair_people")
+		await _save("walk_egmore_player")
+	# The MRTS: Light House's stair from the street, Indira Nagar's island end stair.
+	for name: String in ["Light House", "Indira Nagar"]:
+		var m := _layout(name, "mrts-beach-mount")
+		if m == null:
+			continue
+		var s := StationLayout.mrts_stair(m)
+		await _stand(m, 0.0, m.middle(), top + 0.05, Vector2(-1, 0), 6.0, 0.15)
+		var out := 8.0 * signf(s.w() - m.middle()) if absf(s.w() - m.middle()) > 0.5 else 9.0
+		await _eye(m, Vector3((s.top_u + s.foot_u) / 2.0 + s.dir * 6.0, s.w() + out, 3.0), Vector3((s.top_u + s.foot_u) / 2.0, s.w(), m.base() * 0.5), "walk_%s_mrts_stair" % name.to_lower().replace(" ", "_"))
+		await _eye(m, Vector3(s.landing_u() - s.dir * 9.0, m.middle() + 1.0, m.base() + top + 1.7), Vector3(s.landing_u() + s.dir * 2.0, s.w(), m.base() + top + 0.5), "walk_%s_mrts_landing" % name.to_lower().replace(" ", "_"))
 
 
 ## A picture from a free camera at platform-frame (u, w, height) `from` looking at `to`, the HUD

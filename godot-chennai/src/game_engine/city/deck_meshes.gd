@@ -33,6 +33,8 @@ const SNAP := 0.6
 const STRIP := 2.5
 ## How far round a point other carriageways are looked for: more than the widest road's half.
 const SEARCH := 16.0
+## A raised footway's profile is sampled this often (its railings open per segment), metres.
+const FOOT_STEP := 1.0
 const COVER_HEIGHT := 5.0
 const COVER_ROOF := 0.6
 const COVER_WALL := 0.4
@@ -88,9 +90,13 @@ static func profile(span: CityLayout.RoadSpan) -> Profile:
 		if i == span.end or not road.is_raised():
 			continue
 		var d1 := road.along[i + 1]
-		var k := floori(d / road.height_step) + 1
-		while k * road.height_step < d1 - 0.05:
-			var s := k * road.height_step
+		# A footway every FOOT_STEP metres: its railings are opened per profile segment where
+		# another walkway joins, and a 5 m segment left the ramp's railing standing across the deck
+		# at the corner of Egmore's footbridge (G-881, the walk test, 30 Nov 2026).
+		var step := minf(road.height_step, FOOT_STEP) if road.kind == &"footway" else road.height_step
+		var k := floori(d / step) + 1
+		while k * step < d1 - 0.05:
+			var s := k * step
 			var t := (s - d) / maxf(d1 - d, 1e-6)
 			out.points.append(pts[i].lerp(pts[i + 1], t))
 			out.heights.append(road.height_along(s))

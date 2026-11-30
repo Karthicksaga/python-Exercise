@@ -3921,3 +3921,45 @@ blips are darker, centroid 230-400 Hz), so the bus pulling away is the idle sped
 under load; a phone recording of an MTC bus pulling away is still the thing to get. The Jawa 250 and
 350 recordings are two-strokes with no steady stretch and stay out (the bike and thumper keep their
 stand-ins); the auto still has no source.
+
+## G-880: One foot-over-bridge per station, shared by its platforms
+Every drawn platform built its own FOB at `FOB_AT` in its own frame, so a station with two drawn
+platforms (96 of the 125 on the map) had two, and one's deck stood a head's height over the other's
+stair (the walk test stuck under it at Tambaram) or its ground stair came down onto the other
+platform (Annanur). Now `StationLayout._share_footbridges` groups a station's ground platforms (same
+id, or same name within `SAME_STATION` 250 m: OSM often maps each direction's platform as its own
+station) and the first builds the FOB, its span widened (`_widen_over`) so its ground stairs land
+4 m beyond every platform it crosses. The others (`Platform.shares_fob`) build only a stair up to
+that deck where it crosses them, running towards their middle (`stair_dir`); the deck's mesh side
+is left open there (`fob_openings`). A platform the deck cannot serve (not parallel, or no room for
+its stair) keeps its own FOB, widened the same way. A shelter column, roof piece or hung board in a
+shared stair's way is left out (`StationKit._in_stair`). Tested by walking every station
+(`tests/scene/test_walk_bridges_and_stairs.gd`).
+
+## G-881: Stairs, ramps and steps the walker can actually use
+Found by driving the player's own body over the stations' colliders (30 Nov 2026):
+- A tread's or ramp's collider ran out a centimetre above the floor at its foot; Jolt read that lip
+  as a 59-degree wall and the walker stood stuck at every island's end ramp. Colliders now run on
+  `FOOT_SINK` (0.3 m) under the floor. Under a flight lower than `HEADROOM` (2.2 m) a concrete base
+  closes the space (the island's middle lane runs beside the stair; heads wedged under the tread).
+- `PlayerController._step_up` probed the landing only one physics step deep (2 cm at a walk): the
+  cast met a mesh step's edge, read its normal as too steep, and a 2 cm lip of mesh faces stopped
+  the player. The landing is probed at least `STEP_REACH` (0.1 m) deep.
+- MRTS: the stair's step boxes were the collider (stuck at the foot coming up, flying off the landing
+  running down): one slope along the nosings now, the boxes only drawn; railings on the flight and
+  round the landing. On the viaduct the end ramps (which led into the air) are replaced by solid end
+  railings and the back fence is solid. Its place (`StationLayout.mrts_stair_option`, chosen by
+  `_place_mrts_stairs`) is the first of: beside the back edge (towards -u or +u), off either end,
+  that keeps clear of tracks, other decks and other stairs (on an island it stood over the other
+  line's track at Indira Nagar).
+- Raised footways (`DeckMeshes`) are profiled every `FOOT_STEP` (1 m): a railing segment was 5 m, so
+  the railing stayed across the way where steps or a ramp join a footbridge (Egmore's, both corners).
+
+## G-882: Platform crowds use the stairs; walkers keep to raised ways
+`StationCrowd` people leaving by the FOB stair (or the MRTS stair) walk to its foot, climb (or go
+down) it to its end and only then leave; newcomers come the other way (`StationCrowd.Stair`,
+`Passenger.y`, drawn at `base + y` by `Railway.crowd_people`). Before, they vanished at the foot.
+Lane walks step round the stair (`Spec.detour_w`: on a side platform the lane ran through it) and
+crossings avoid its stretch. In the city, `AgentSystem` walkers on a raised way (footbridge, steps,
+flyover verge) keep within its walking surface (`RAISED_MARGIN`) when stepping aside and never step
+past a raised dead end: on Egmore's 2 m footbridge passers-by stepped 1.1 m out, into the air.

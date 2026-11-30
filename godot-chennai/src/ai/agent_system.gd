@@ -49,6 +49,12 @@ const TURN_RIGHT := 1
 const DODGE_AHEAD := 3.5
 ## Furthest a walker steps out of its line, metres, and how fast, m/s.
 const DODGE_MAX := 1.3
+## On a raised way a walker's line stays this far inside its edge (half a body and the railing).
+const RAISED_MARGIN := 0.35
+## ... also this far past a raised stretch's ends (round a junction's corner), metres.
+const CORNER := 1.5
+## ... where it is at least this high: lower (a ramp's foot, an embankment) a step off is harmless.
+const HIGH := 0.5
 const DODGE_RATE := 1.1
 ## Room kept between two people passing, metres.
 const PASSING_ROOM := 0.3
@@ -370,6 +376,49 @@ func _verge_shut(e: int, s: float, verge: float) -> bool:
 
 
 func lane_offset(a: Agent, e: int, along: float = NAN) -> float:
+	var off := _lane_offset(a, e, along)
+	# Up on a deck or a footbridge a walker keeps to its walking surface whatever it steps aside
+	# for: on Egmore's 2 m footbridge people passing each other stepped 1.1 m out, past the
+	# railing into the air (G-882, the walk test, 30 Nov 2026).
+	if not settings.vehicles and _up_high(e, along if not is_nan(along) else (a.pos - graph.node_pos[graph.edge_from[e]]).dot(graph.edge_dir[e])):
+		var room := maxf(0.0, graph.edge_width[e] / 2.0 - RAISED_MARGIN)
+		off = clampf(off, -room, room)
+	return off
+
+
+## A walker on a raised way (a deck, a footbridge, its steps) stays on its walking surface: its
+## sideways place from the way's line is held within the room `lane_offset` allows (a step aside
+## when stuck moved it there directly, G-882).
+func _keep_on_deck(a: Agent) -> void:
+	var e := a.edge
+	var from := graph.node_pos[graph.edge_from[e]]
+	var d := graph.edge_dir[e]
+	var left := Vector2(d.y, -d.x)
+	var along := (a.pos - from).dot(d)
+	if not _up_high(e, along):
+		return
+	# Along the stretch and just past its ends (turning a corner onto it or off it).
+	if along < -CORNER or along > graph.edge_length[e] + CORNER:
+		return
+	var lateral := (a.pos - from).dot(left)
+	var room := maxf(0.0, graph.edge_width[e] / 2.0 - RAISED_MARGIN)
+	if absf(lateral) > room:
+		a.pos -= left * (lateral - clampf(lateral, -room, room))
+	# Not past the end of a raised dead end (turning back there, the step went over its edge).
+	if along < 0.0 and graph.node_out[graph.edge_from[e]].size() <= 1:
+		a.pos -= d * along
+	elif along > graph.edge_length[e] and graph.node_out[graph.edge_to[e]].size() <= 1:
+		a.pos -= d * (along - graph.edge_length[e])
+
+
+## True where stretch `e` is high enough off the ground (at `along`, clamped to it) to fall from.
+func _up_high(e: int, along: float) -> bool:
+	if not graph.road(e).is_raised():
+		return false
+	return graph.height_on(e, clampf(along, 0.0, graph.edge_length[e])) >= HIGH
+
+
+func _lane_offset(a: Agent, e: int, along: float = NAN) -> float:
 	var from := graph.node_pos[graph.edge_from[e]]
 	var s := (a.pos - from).dot(graph.edge_dir[e]) if is_nan(along) else along
 	if closures == null or closures.is_empty():
@@ -1138,6 +1187,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		if absf(diff) > 0.5:
 			a.speed = minf(a.speed, maxf(1.2, target * 0.45))
 		a.pos += Vector2(-sin(a.heading), -cos(a.heading)) * a.speed * dt
+		if walker:
+			_keep_on_deck(a)
 		a.y = graph.height_on(a.edge, (a.pos - graph.node_pos[graph.edge_from[a.edge]]).dot(graph.edge_dir[a.edge]))
 		# Reached the end of this stretch (by the front axle, which steers): carry on.
 		var moved := (a.pos - from).dot(graph.edge_dir[e]) + axle

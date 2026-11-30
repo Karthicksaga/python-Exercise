@@ -1016,7 +1016,7 @@ func _step_crowds(dt: float, focus: Vector2) -> void:
 		var p := near[k]
 		keep[p.key] = true
 		if not crowds.has(p.key):
-			crowds[p.key] = StationCrowd.new(_crowd_spec(p))
+			crowds[p.key] = StationCrowd.new(crowd_spec(p))
 			_crowd_platforms[p.key] = p
 		var trains: Array[StationCrowd.CrowdTrain] = []
 		for si in p.services.size():
@@ -1046,7 +1046,8 @@ func _step_crowds(dt: float, focus: Vector2) -> void:
 			_crowd_platforms.erase(key)
 
 
-func _crowd_spec(p: StationLayout.Platform) -> StationCrowd.Spec:
+## A platform's crowd as the game sets it up (static: the walk tests build the same).
+static func crowd_spec(p: StationLayout.Platform) -> StationCrowd.Spec:
 	var spec := StationCrowd.Spec.new()
 	spec.half = RailRules.PLATFORM_LENGTH / 2.0
 	for sv in p.services:
@@ -1057,13 +1058,17 @@ func _crowd_spec(p: StationLayout.Platform) -> StationCrowd.Spec:
 	spec.exits = p.exits
 	spec.middle = p.middle()
 	spec.key = p.key
+	# They come and go by the FOB stair or the MRTS stair, up and down it (G-882).
+	spec.stair = StationLayout.crowd_stair(p)
+	spec.stair_exit = StationLayout.crowd_stair_exit(p)
+	spec.detour_w = StationLayout.crowd_detour(p)
 	# People stand in front of the benches, clear of seated people's feet (G-564).
 	spec.depth = StationLayout.waiting_depth(p)
 	# Nobody waits under the shed's name boards' posts at the ends, nor on the MRTS stair landing.
 	spec.blocked = PackedVector2Array([Vector2(-RailRules.PLATFORM_LENGTH / 2.0, -RailRules.PLATFORM_LENGTH / 2.0 + 6.0), Vector2(RailRules.PLATFORM_LENGTH / 2.0 - 6.0, RailRules.PLATFORM_LENGTH / 2.0)])
 	if not p.island and not p.elevated():
 		# A side platform's FOB stair comes down near the edge: nobody waits under it.
-		var stair := p.stair_along()
+		var stair := p.stair_band()
 		spec.blocked.append(Vector2(stair.x - 0.5, stair.y + 0.5))
 	for b in StationLayout.benches(p):
 		spec.benches.append(Vector2(b.u - StationLayout.BENCH_LENGTH / 2.0 - 0.3, b.u + StationLayout.BENCH_LENGTH / 2.0 + 0.3))
@@ -1140,7 +1145,7 @@ func crowd_people(camera: Vector3) -> Array[Array]:
 			if seated and crowd_person_of.is_valid():
 				fit = sitters.get_fit(str(crowd_person_of.call(person.look)))
 			var hip_above := fit.hip_above_seat if fit != null else StationLayout.HIP_ABOVE_SEAT
-			var at := bench_figure_origin(p, person.u, person.w, hip_above) if seated else WorldOrigin.to_scene(p.world(person.u, person.w), base)
+			var at := bench_figure_origin(p, person.u, person.w, hip_above) if seated else WorldOrigin.to_scene(p.world(person.u, person.w), base + person.y)
 			if at.distance_to(camera) > PEOPLE_DRAWN:
 				continue
 			# Heading in the platform frame (from +u towards +w) to a world yaw.

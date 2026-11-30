@@ -41,6 +41,8 @@ const MAX_FALL := 40.0
 const TURN_RATE := 12.0
 ## Steps and kerbs up to this height are climbed without jumping, metres.
 const STEP_HEIGHT := 0.35
+## A step is climbed at least this far onto it (one physics step's move at a walk is 2 cm), metres.
+const STEP_REACH := 0.1
 ## Less steering in the air.
 const AIR_CONTROL := 0.35
 ## Swimming: how far the figure sits below the water surface (the water hides the legs), how far it
@@ -248,8 +250,13 @@ func _step_up(before: Vector3, wanted: Vector3) -> void:
 	if test_move(from, up):
 		return
 	var raised := from.translated(up)
-	# A step at least a little deep: the whole move has to fit up there.
+	# A step at least a little deep: the whole move has to fit up there. At a walk one step's move
+	# is 2 cm: the flat base then reached barely past a mesh step's edge, the cast down met the
+	# edge, not the top, and its normal (about 60 degrees) refused the step, so a 2 cm lip of
+	# mesh faces stopped a walker dead (G-881). The step is taken at least STEP_REACH deep.
 	var across := Vector3(wanted.x, 0.0, wanted.z)
+	if across.length() < STEP_REACH:
+		across = across.normalized() * STEP_REACH
 	if test_move(raised, across):
 		return
 	var over := raised.translated(across)

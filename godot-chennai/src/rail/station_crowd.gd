@@ -75,6 +75,10 @@ class Passenger:
 	var partner: int = -1
 	## Turns on the way (platform frame), walked before (tu, tw): round the benches, along the lane.
 	var via: PackedVector2Array = PackedVector2Array()
+	## Height above the deck, metres: on the stair (`Spec.stair`, G-882), else 0.
+	var y: float = 0.0
+	## Coming or going by the stair (only they ever stand on it).
+	var by_stair: bool = false
 
 
 ## A platform edge a service's trains stand at.
@@ -115,6 +119,48 @@ class Spec:
 	var seat_fronts: PackedFloat32Array = PackedFloat32Array()
 	## Stretches along the platform where a bench stands (u0, u1): nobody walks across there.
 	var benches: PackedVector2Array = PackedVector2Array()
+	## The stair off the platform (G-882) and which of `exits` is its foot (-1: none): people leaving
+	## by it climb (or go down) it to its end, people arriving by it come the other way.
+	var stair: Stair = null
+	var stair_exit: int = -1
+	## Where the lane (`middle`) would run through or brush the stair: walkers along the lane go round
+	## it at this w over the stair's length (NAN: the lane is clear of it).
+	var detour_w: float = NAN
+
+
+## A stair off the platform people use to come and go (G-882): the FOB stair up from the deck, or
+## the MRTS stair down to the street. In the platform frame: it leaves the deck at `from_u` (height
+## 0, the deck's) and ends at `to_u` (height `rise`: up on the FOB's deck, or down at the street)
+## across `w0`..`w1`; `steps` > 0 for one drawn as separate steps (heights then follow the treads).
+## People step on at `on` (from the lane) and vanish (or appear) at `beyond`, past its end.
+class Stair:
+	extends RefCounted
+	var from_u: float = 0.0
+	var to_u: float = 0.0
+	var w0: float = 0.0
+	var w1: float = 0.0
+	var rise: float = 0.0
+	var steps: int = 0
+	var on: Vector2 = Vector2.ZERO
+	var beyond: Vector2 = Vector2.ZERO
+
+	## The middle across.
+	func w() -> float:
+		return (w0 + w1) / 2.0
+
+	## Height above the deck of someone at (u, w): along the stair as it rises or falls, the end's
+	## height past its end (on the FOB's deck, in the street), the deck's elsewhere.
+	func height(u: float, w_at: float) -> float:
+		if w_at < w0 or w_at > w1:
+			return 0.0
+		var t := (u - from_u) / (to_u - from_u)
+		# Past the end only as far as where people leave it (onto the FOB's deck, into the street).
+		if t > 1.0 and absf(u - to_u) > absf(beyond.x - to_u) + 0.3:
+			return 0.0
+		t = clampf(t, 0.0, 1.0)
+		if steps > 0:
+			t = ceilf(t * steps - 1e-4) / float(steps)
+		return rise * t
 
 
 ## What happened at one stop of one train: people on and off.
@@ -276,6 +322,8 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			var p := _add(ARRIVING, exit, spec.middle, _service_facing(int(s.z), service), Vector2(s.x, s.y))
 			p.seat = seat
 			p.via = _route_to_seat(exit, seat)
+			_down_the_stair(p, exit)
+			_detour(p)
 		elif r < SIT_SHARE + TALK_SHARE and waiting() + arriving + 1 < want and people.size() + 1 < MAX_ON_PLATFORM:
 			var at := _spot(service)
 			var exit := _nearest_exit(at.x)
@@ -283,12 +331,20 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			var b := _add(ARRIVING, exit, spec.middle, service, Vector2(at.x + TALK_GAP, at.y))
 			a.via = _route_across(at.x, at.y)
 			b.via = _route_across(at.x + TALK_GAP, at.y)
+			_down_the_stair(a, exit)
+			_down_the_stair(b, exit)
+			_detour(a)
+			_detour(b)
+			# One behind the other on the stair.
+			b.delay = 0.8 if b.y != 0.0 else 0.0
 			_pair(a, b)
 		else:
 			var at := _spot(service)
 			var exit := _nearest_exit(at.x)
 			var p := _add(ARRIVING, exit, spec.middle, service, at)
 			p.via = _route_across(at.x, at.y)
+			_down_the_stair(p, exit)
+			_detour(p)
 
 	# Trains at the platform: decide each stop's flow once, when the doors first open.
 	var here: Dictionary[String, bool] = {}
@@ -332,6 +388,8 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			p.delay = floorf(float(i) / train.doors.size()) * ALIGHT_GAP
 			var cross := _crossing(door.x)
 			p.via = PackedVector2Array([Vector2(cross, door.y + edge.inward * 1.2), Vector2(cross, spec.middle)])
+			_up_the_stair(p, exit)
+			_detour(p)
 	# A train that left takes no one else: anyone still walking to it waits for the next.
 	for p in people:
 		if p.state == BOARDING and p.train != "" and not here.has(p.train):
@@ -365,9 +423,19 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			p.w += dw / d * step_length
 			p.walked += step_length
 			p.heading = atan2(dw, du)
+			if spec.stair != null and p.by_stair:
+				p.y = spec.stair.height(p.u, p.w)
 		if d - step_length > 0.15:
 			continue
 		if not p.via.is_empty():
+			# Off the stair's foot: on the deck from here (under the FOB is the platform, not its deck).
+			if spec.stair != null and p.via[0] == spec.stair.on:
+				if p.by_stair and p.state == ARRIVING:
+					p.by_stair = false
+					p.y = 0.0
+				elif p.state == ALIGHTING:
+					# At the stair's foot: on it from here (before, crossing near it, they are on the deck).
+					p.by_stair = true
 			p.via.remove_at(0)
 			continue
 		if p.state == ARRIVING:
@@ -394,6 +462,70 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			if flows.has(p.train):
 				flows[p.train].alighted += 1
 			p.train = ""
+
+
+## True when the exit at `u` is the stair's foot (`Spec.stair_exit`).
+func _by_stair(u: float) -> bool:
+	return spec.stair != null and spec.stair_exit >= 0 and spec.stair_exit < spec.exits.size() and absf(spec.exits[spec.stair_exit] - u) < 1e-3
+
+
+## Someone leaving by the exit at `u`: when it is the stair, on along the lane to its foot, up (or
+## down) it and on to past its end, where they leave the platform (G-882).
+func _up_the_stair(p: Passenger, u: float) -> void:
+	if not _by_stair(u):
+		return
+	var s := spec.stair
+	p.via.append(Vector2(u, spec.middle))
+	p.via.append(s.on)
+	p.via.append(Vector2(s.from_u, s.w()))
+	p.via.append(Vector2(s.to_u, s.w()))
+	p.tu = s.beyond.x
+	p.tw = s.beyond.y
+
+
+## Someone arriving by the exit at `u`: when it is the stair, they come from past its end, down (or
+## up) it and off its foot onto the lane, then on their way (`via` already holds the rest).
+func _down_the_stair(p: Passenger, u: float) -> void:
+	if not _by_stair(u):
+		return
+	var s := spec.stair
+	p.u = s.beyond.x
+	p.w = s.beyond.y
+	p.y = s.height(p.u, p.w)
+	var lead := PackedVector2Array([Vector2(s.to_u, s.w()), Vector2(s.from_u, s.w()), s.on, Vector2(u, spec.middle)])
+	lead.append_array(p.via)
+	p.via = lead
+	p.by_stair = true
+
+
+## Round the stair: every stretch of `p`'s way that runs along the lane past the stair (both ends on
+## the lane, its length overlapping the stair's) steps aside to `Spec.detour_w` for the stair's
+## length and back, instead of walking through the stair or brushing its railing.
+func _detour(p: Passenger) -> void:
+	if spec.stair == null or is_nan(spec.detour_w):
+		return
+	var lo := minf(spec.stair.from_u, spec.stair.to_u) - 1.0
+	var hi := maxf(spec.stair.from_u, spec.stair.to_u) + 1.0
+	var pts := PackedVector2Array([Vector2(p.u, p.w)])
+	pts.append_array(p.via)
+	pts.append(Vector2(p.tu, p.tw))
+	var out := PackedVector2Array()
+	for k in range(1, pts.size()):
+		var a := pts[k - 1]
+		var b := pts[k]
+		var along_lane := absf(a.y - spec.middle) < 0.3 and absf(b.y - spec.middle) < 0.3
+		if along_lane and maxf(a.x, b.x) > lo and minf(a.x, b.x) < hi:
+			var first := lo if b.x > a.x else hi
+			var second := hi if b.x > a.x else lo
+			if (first - a.x) * (b.x - a.x) > 0.0:
+				out.append(Vector2(first, spec.middle))
+			out.append(Vector2(clampf(first, minf(a.x, b.x), maxf(a.x, b.x)), spec.detour_w))
+			out.append(Vector2(clampf(second, minf(a.x, b.x), maxf(a.x, b.x)), spec.detour_w))
+			if (b.x - second) * (b.x - a.x) > 0.0:
+				out.append(Vector2(second, spec.middle))
+		if k < pts.size() - 1:
+			out.append(b)
+	p.via = out
 
 
 ## A seat nobody sits on or walks to (picked by the hash), or -1.
@@ -472,11 +604,22 @@ func _face(p: Passenger, dt: float) -> void:
 	p.heading += wrapf(face - p.heading, -PI, PI) * minf(1.0, dt * 2.0)
 
 
-## Where someone crosses between the lane and an edge near `u`: never through a bench.
+## Where someone crosses between the lane and an edge near `u`: never through a bench, nor across
+## the FOB stair's stretch (G-882: they walked across its foot, under its tread).
 func _crossing(u: float) -> float:
 	for b in spec.benches:
 		if u > b.x and u < b.y:
 			return b.x - 0.3 if u - b.x < b.y - u else b.y + 0.3
+	if spec.stair != null and spec.stair.rise > 0.0:
+		var lo := minf(spec.stair.from_u, spec.stair.to_u) - 0.6
+		var hi := maxf(spec.stair.from_u, spec.stair.to_u) + 0.6
+		if u > lo and u < hi:
+			var out := lo if u - lo < hi - u else hi
+			# Not onto a bench at the stair's end either.
+			for b in spec.benches:
+				if out > b.x and out < b.y:
+					out = b.x - 0.3 if out < lo + 0.01 else b.y + 0.3
+			return out
 	return u
 
 
