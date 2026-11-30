@@ -169,7 +169,9 @@ func test_the_flood_is_on_the_minimap_and_stalls_the_ambulance() -> bool:
 	var amb := Vehicle.create(&"ambulance", &"amb-test")
 	amb.add_to_group(WorldOrigin.GROUP)
 	g.add_child(amb)
-	amb.place(Vector3(flood.x, 0.0, flood.z), 0.0)
+	# World metres to scene: an earlier test can leave the floating origin shifted (CI shard 4 put
+	# the ambulance 55 m off the water when this passed world metres as a scene position).
+	amb.place(WorldOrigin.to_scene_xz(flood.x, flood.z), 0.0)
 	await wait_physics_frames(30)
 	g.driving.rider.place(amb.ground_point(amb.type.entry.point + Vector2(float(amb.type.entry.side) * 0.4, 0.0)), 0.0)
 	await wait_physics_frames(1)
