@@ -112,7 +112,9 @@ func test_the_detail_line_fits_with_the_buttons() -> bool:
 		_check(vp, hud, "station details")
 		hud.set_mode(RailHud.RIDE)
 		hud.set_info("Train to Tambaram", "கோடம்பாக்கம்", "Next: Kodambakkam")
-		hud.set_details("%s\n%s" % ["கோடம்பாக்கம்: 2 நிமிடம் · தாம்பரம் 17:42 (31 நிமி)", riding])
+		# A fallback font's glyphs are wider than the shipped one's (CI's runner has other system fonts):
+		# the details must wrap inside their room however long the line comes out.
+		hud.set_details("%s\n%s" % ["கோடம்பாக்கம்: 2 நிமிடம் · தாம்பரம் 17:42 (31 நிமி) · " + "கோடம்பாக்கம் ".repeat(4), riding + " " + riding])
 		hud.set_offers(true, false, false)
 		# Wrapped text settles over a few frames (the label's minimum height follows its width), more
 		# on a slow runner: the layout is what is checked, not how fast it gets there.

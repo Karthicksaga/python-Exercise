@@ -106,6 +106,7 @@ func _ready() -> void:
 	info_more = RailHudStyle.label("", 13, RailHudStyle.AMBER)
 	info_more.name = "Details"
 	info_more.visible = false
+	info_more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(info_title)
 	box.add_child(info_ta)
 	box.add_child(info_line)
@@ -327,6 +328,19 @@ func set_details(text: String) -> void:
 	if info_more.text != text:
 		info_more.text = text
 	info_more.visible = text != ""
+	_fit_details()
+
+
+## The detail line wraps inside the middle third of the screen, between the buttons on either side
+## (a font with wider glyphs, as a runner's fallback has, otherwise stretched the box over them).
+func _fit_details() -> void:
+	var room := clampf(margin.size.x * 0.34, 160.0, 420.0) if margin != null else 240.0
+	var font := info_more.get_theme_font(&"font")
+	var size := info_more.get_theme_font_size(&"font_size")
+	var widest := 0.0
+	for line in info_more.text.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	info_more.custom_minimum_size.x = minf(room, widest + 2.0)
 
 
 ## The toast keeps to the room between the mission HUD's left column and the right-hand block
@@ -418,6 +432,8 @@ func timetable_open() -> bool:
 
 
 func _process(dt: float) -> void:
+	if info_more.visible:
+		_fit_details()
 	if _toast_left > 0.0:
 		_toast_left -= dt
 		if _toast_left <= 0.0:
