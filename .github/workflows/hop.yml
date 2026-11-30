@@ -1,4 +1,6 @@
 name: Hop platform checks
+# Paused on master by the owner (30 Nov 2026): runs only when started by hand (Actions >
+# Run workflow). To turn it back on, restore the push and pull_request triggers from git history.
 on:
   workflow_dispatch:
     inputs:
@@ -11,11 +13,6 @@ on:
         description: Rebuild the road router image (OSRM, South India map data, about 30 min) instead of deploying
         type: boolean
         default: false
-  push:
-    # Strictly mobile & backend: hop-platform/web is deprecated and not built.
-    paths: ['hop-platform/**', 'hop-mobile-platform/**', '.github/workflows/hop.yml']
-  pull_request:
-    paths: ['hop-platform/**', 'hop-mobile-platform/**', '.github/workflows/hop.yml']
 permissions:
   contents: read
 jobs:

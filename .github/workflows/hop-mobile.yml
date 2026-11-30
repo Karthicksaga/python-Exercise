@@ -1,5 +1,7 @@
 name: Hop Mobile Android
 
+# Paused on master by the owner (30 Nov 2026): runs only when started by hand (Actions >
+# Run workflow). To turn it back on, restore the push and pull_request triggers from git history.
 on:
   workflow_dispatch:
     inputs:
@@ -13,18 +15,6 @@ on:
         type: choice
         options: [all, rider, captain]
         default: all
-  push:
-    branches: [main, master, 'codex/**']
-    paths:
-      - 'hop-mobile-platform/**'
-      - 'hop-platform/prototypes/mobile-first/**'
-      - '.github/workflows/hop-mobile.yml'
-  pull_request:
-    paths:
-      - 'hop-mobile-platform/**'
-      - 'hop-platform/prototypes/mobile-first/**'
-      - '.github/workflows/hop-mobile.yml'
-
 permissions:
   contents: read
 
