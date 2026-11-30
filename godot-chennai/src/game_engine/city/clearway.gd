@@ -25,8 +25,8 @@ const FOOTWAY_TOLERANCE := 0.4
 const FOOTWAY_SETBACK := 0.1
 ## A footprint closer than this to a running track's centre line is cut (a 3.66 m wide coach and
 ## its sway), and the cut is made at RAIL_CLEAR (the ballast shoulder and the mast line), metres.
-const RAIL_HARD := 2.4
-const RAIL_CLEAR := 3.3
+const RAIL_HARD := 3.8
+const RAIL_CLEAR := 5.0
 ## The viaduct's deck: half its width, and how far below the rail top its underside is, metres.
 const DECK_HALF := 2.6
 const DECK_CLEAR := 3.2
@@ -41,12 +41,15 @@ const HEADROOM := 4.5
 const MIN_PIECE := 12.0
 const MIN_THICK := 1.2
 ## Point objects: kept this far outside a carriageway's edge and a track's centre, metres.
-const OBJECT_RAIL := 3.0
+const OBJECT_RAIL := 3.9
 ## Poles and trees keep this far outside a carriageway's edge, metres; plants this far from a track.
 const OBJECT_ROAD := 0.2
-const PLANT_RAIL := 3.4
+const PLANT_RAIL := 3.9
 ## A footprint may share this much of a platform's deck before it is cut, m².
 const PAD_TOLERANCE := 0.5
+## A platform's deck is kept clear this far round its edges too (a wall flush with a platform's far edge
+## read as a building on the platform from the cab, 30 Nov 2026), metres.
+const PAD_MARGIN := 5.0
 ## A wall this close to a road's very end stands at the end, not beside the road, metres.
 const END_SLACK := 0.05
 ## Roads this far round a chunk's square are gathered for its buildings, metres.
@@ -57,6 +60,7 @@ const RAIL := 1
 const VIADUCT := 2
 const SIDING := 3
 ## Spots of the standing transport scenery (the stabled train's cars among them, G-686).
+const SITE_PADS_PATH := "res://data/places/terminus_pads.json"
 const STANDS_PATH := "res://src/game_engine/transport_scenery/transport_spots.json"
 ## Length cleared under one standing rail car, metres (an LHB coach is 24 m over buffers).
 const STAND_LENGTH := 26.0
@@ -126,6 +130,8 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 	var c := Clearway.new()
 	c.grid_origin = origin
 	c.chunk_size = size
+	for pad in read_site_pads(SITE_PADS_PATH):
+		c._add_pad(pad, false)
 	if network == null:
 		return c
 	for t in network.tracks:
@@ -155,20 +161,48 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 			pad.append(p.world(lerpf(-half, half, float(k) / steps), p.near))
 		for k in steps + 1:
 			pad.append(p.world(lerpf(half, -half, float(k) / steps), p.far))
-		var box := Rect2(pad[0], Vector2.ZERO)
-		for q in pad:
-			box = box.expand(q)
-		var c0 := c.cell_at(box.position)
-		var c1 := c.cell_at(box.end)
-		for cx in range(c0.x, c1.x + 1):
-			for cz in range(c0.y, c1.y + 1):
-				var cell := Vector2i(cx, cz)
-				var into := c._high_pads if p.elevated() else c._pads
-				if not into.has(cell):
-					into[cell] = []
-				into[cell].append(pad)
+		c._add_pad(pad, p.elevated())
 	c.add_stands(read_stands(STANDS_PATH))
 	return c
+
+
+## Registers a ground (or viaduct) pad in every chunk cell its box touches.
+func _add_pad(deck: PackedVector2Array, high: bool) -> void:
+	var pad := deck
+	var grown := Geometry2D.offset_polygon(deck, PAD_MARGIN, Geometry2D.JOIN_MITER)
+	if grown.size() == 1 and grown[0].size() >= 3:
+		pad = grown[0]
+	var box := Rect2(pad[0], Vector2.ZERO)
+	for q in pad:
+		box = box.expand(q)
+	var c0 := cell_at(box.position)
+	var c1 := cell_at(box.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			var cell := Vector2i(cx, cz)
+			var into := _high_pads if high else _pads
+			if not into.has(cell):
+				into[cell] = []
+			into[cell].append(pad)
+
+
+## The big termini's grounds (`tools/places/bake_sites.gd` writes them): buildings on them are cut
+## away like those on a platform. [[x, z, x, z, ...], ...] in world metres.
+static func read_site_pads(path: String) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if not FileAccess.file_exists(path):
+		return out
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not doc is Array:
+		return out
+	for e: Variant in doc as Array:
+		var flat := e as Array
+		var pad := PackedVector2Array()
+		for i in range(0, flat.size() - 1, 2):
+			pad.append(Vector2(float(flat[i]), float(flat[i + 1])))
+		if pad.size() >= 3:
+			out.append(pad)
+	return out
 
 
 ## Where rail cars stand on a siding (the stabled scenery train, G-686): [centre, yaw degrees] pairs

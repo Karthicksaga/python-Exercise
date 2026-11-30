@@ -73,6 +73,8 @@ func chunk(cell: Vector2i) -> ChunkData:
 
 
 func _in_building(q: Vector2) -> bool:
+	if clear_buildings:
+		return false
 	var cell := source.cell_at(q)
 	# A building's outline may reach over from the neighbouring square: its own and the eight round it
 	# only when the point is near an edge would be exact; buildings are stored whole in one square, so
@@ -114,6 +116,26 @@ func in_area(q: Vector2, kind: StringName) -> bool:
 		if a.kind == kind and StreetFurniture.point_in_polygon(q, a.outline):
 			return true
 	return false
+
+
+## Set by the bake for the big termini: mapped buildings in the footprint do not refuse the plot (the
+## game cuts them away, `Clearway` pads), nor do service lanes and footways inside it.
+var clear_buildings := false
+
+
+## Whether the only ways at `q` are service lanes, tracks and footways (the terminus replaces them).
+func _only_minor_roads(layout: CityLayout, q: Vector2, extra: float) -> bool:
+	var major := [false]
+	layout.segments_near(q, 40.0, func(ri: int, i: int) -> bool:
+		var road := layout.roads[ri]
+		if road.kind in [&"footway", &"service", &"track", &"path", &"pedestrian", &"cycleway", &"steps"]:
+			return false
+		var reach := road.width / 2.0 + extra + RoadStyle.of(road).verge
+		var p := Geometry2D.get_closest_point_to_segment(q, road.points[i], road.points[i + 1])
+		if p.distance_squared_to(q) < reach * reach:
+			major[0] = true
+		return major[0])
+	return not major[0]
 
 
 ## Whether a point is on a road, a footway or the footpath strip beside a road (`extra` more metres).
@@ -215,7 +237,7 @@ func reason(site: PlaceCatalog.Site, own_road_extra: float = 0.2) -> String:
 			return _count("not_" + String(want))
 		if _in_building(q):
 			return _count("building")
-		if on_road(layout, q, own_road_extra):
+		if on_road(layout, q, own_road_extra) and not (clear_buildings and _only_minor_roads(layout, q, own_road_extra)):
 			return _count("road")
 		if _near_rail(q):
 			return _count("rail")
@@ -223,6 +245,8 @@ func reason(site: PlaceCatalog.Site, own_road_extra: float = 0.2) -> String:
 			return _count("water")
 		if want == &"" and in_area(q, &"beach"):
 			return _count("sand")
+	if clear_buildings:
+		return ""
 	return _detail_reason(site)
 
 
