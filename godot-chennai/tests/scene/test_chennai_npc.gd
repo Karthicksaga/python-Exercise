@@ -1,9 +1,10 @@
 extends TestCase
-## Validates the realistic Chennai Male GLB, 52-bone Mixamo skeleton, AnimationTree
+## Validates the realistic Chennai Male GLB (52-bone MPFB `mixamo`-named skeleton, its eight CC0 clips:
+## `tools/blender/chennai_v2/build_cc0.py`), AnimationTree
 ## state machine, NavigationAgent3D + CharacterBody3D walking, stopping, and ground contact.
 
 
-func test_chennai_male_glb_has_skeleton_and_mixamo_animations() -> bool:
+func test_chennai_male_glb_has_skeleton_and_its_eight_clips() -> bool:
 	var path := "res://assets/people/chennai_v2/chennai_male.glb"
 	assert_true(ResourceLoader.exists(path), "chennai_male.glb exists")
 	var packed := ResourceLoader.load(path) as PackedScene
@@ -14,7 +15,7 @@ func test_chennai_male_glb_has_skeleton_and_mixamo_animations() -> bool:
 	var skels := inst.find_children("*", "Skeleton3D", true, false)
 	assert_eq(skels.size(), 1, "exactly one Skeleton3D")
 	var sk := skels[0] as Skeleton3D
-	assert_eq(sk.get_bone_count(), 52, "52-bone Mixamo skeleton")
+	assert_eq(sk.get_bone_count(), 52, "52-bone mixamo-named skeleton")
 
 	var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	assert_true(ap != null, "AnimationPlayer present")

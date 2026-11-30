@@ -1,6 +1,6 @@
 # Godot Chennai: the test failures left after the 29 Nov work list
 
-Date: 29 Nov 2026. Status: In progress (30 Nov: three of the four fixed, see Progress). Scope: `godot-chennai/` tests that still fail after work list items 1-7
+Date: 29 Nov 2026. Status: Done (30 Nov 2026: all four fixed, see Progress). Scope: `godot-chennai/` tests that still fail after work list items 1-7
 (the cloud session's full run, `TEST_TIMEOUT=3600 ./run_tests.sh`, plus the files it did not reach, run one by one).
 
 ## Summary
@@ -32,6 +32,7 @@ code fix, so they are listed here instead of patched around.
   cue.punch over -1 dBFS, vehicle.wind stereo with a clicking loop); all measured again.
 - Also found and fixed: bus job passengers were only two people (a stride of 7 over 14 walkers);
   CI timed out (the suite outgrew one runner) and now runs in 4 shards.
-- Still open: the Mixamo clips. `ChennaiNpc` is no longer spawned in the game, so the choice is
-  to retire the prototype (model, `ChennaiNpc`, `test_chennai_npc`) or to retarget CC0 clips onto
-  it (needs Blender, not in the cloud container). Owner's call.
+- Mixamo clips: fixed (owner: rebuild it in Blender). `chennai_male.glb` rebuilt in Blender 5.3 by
+  `tools/blender/chennai_v2/build_cc0.py` with CC0 clips only (Quaternius libraries 1 and 2; talk,
+  sitting and wave scripted); the downloaded Mixamo FBX files and the Mixamo-baked `.blend` removed;
+  licence row rewritten. test_asset_licences, test_chennai_npc, test_export_size pass.

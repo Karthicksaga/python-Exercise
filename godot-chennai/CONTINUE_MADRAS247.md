@@ -1,5 +1,14 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 30 Nov 2026 (cloud session): open failures fixed, CI split, the NPC rebuilt with CC0 clips
+Done: bed.sea/cue.hurt/cue.punch/vehicle.wind put through the audio pipeline (stereo, clipping, a clicking loop, invented
+metrics); car-start on a clear kerb 8 m from the spawn; bus job passengers step through every walker (was 2 people);
+test_menu_touch opens SETTINGS first (the list it dragged was on the hidden page); CI runs the Godot tests in 4 shards
+(`test_runner.gd --shard=k/n`); `chennai_male.glb` rebuilt in Blender 5.3 (`tools/blender/chennai_v2/build_cc0.py`, CC0
+Quaternius clips + scripted talk/sitting/wave), Mixamo files removed. Tests: asset_licences, chennai_npc, export_size,
+game_vehicles, get_out, menu_touch, transit_jobs_game, sound_* pass. Left: 12 flyover runs (Koyambedu: a 0.7 m wall face
+inside the ramp's lanes, pre-existing), Windows export, unlit check of the bus passengers' heads.
+
 ## Update 29 Nov 2026 (cloud session): work list items 5, 6 and 7 done
 Done: 5) re-checked in the full run, all pass: gamepad 7, gamepad_controls 8, gamepad_game 1, police_wiring 8 (+2 light
 bar), wanted 37, movement 17, railway 6, rail_platform_people 2, transport_models 13 (D2: painted doors cut onto the
