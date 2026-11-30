@@ -750,16 +750,16 @@ func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: 
 	var r := report if report != null else StreetReport.new()
 	var poles: Array[StreetFurniture.Pole] = []
 	for pole in furniture.poles:
-		if layout.on_carriageway(pole.position, OBJECT_ROAD) or on_rail(pole.position):
+		if layout.on_carriageway(pole.position, OBJECT_ROAD) or on_rail(pole.position) or on_deck(pole.position):
 			r.poles += 1
 		else:
 			poles.append(pole)
 	furniture.poles = poles
 	var shelters: Array[StreetFurniture.Shelter] = []
 	for s in furniture.shelters:
-		var bad := on_rail(s.position)
+		var bad := on_rail(s.position) or on_deck(s.position)
 		for c in StreetFurniture.shelter_corners(s):
-			bad = bad or layout.on_carriageway(c, 0.0)
+			bad = bad or layout.on_carriageway(c, 0.0) or on_rail(c) or on_deck(c)
 		if bad:
 			r.shelters += 1
 		else:
@@ -767,9 +767,9 @@ func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: 
 	furniture.shelters = shelters
 	var kept: Array[StreetProps.Prop] = []
 	for p in props:
-		var bad := on_rail(p.position)
+		var bad := on_rail(p.position) or on_deck(p.position)
 		for c in StreetProps.corners(p):
-			bad = bad or layout.on_carriageway(c, 0.0)
+			bad = bad or layout.on_carriageway(c, 0.0) or on_rail(c) or on_deck(c)
 		if bad:
 			r.props += 1
 		else:
@@ -778,7 +778,7 @@ func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: 
 		var road_poles: Array[StreetFurniture.Pole] = []
 		for pole in roads.poles:
 			var own := pole.road_id if pole.kind == &"mast" or pole.kind == &"twin" else -1
-			if layout.on_carriageway(pole.position, OBJECT_ROAD, own) or on_rail(pole.position):
+			if layout.on_carriageway(pole.position, OBJECT_ROAD, own) or on_rail(pole.position) or on_deck(pole.position):
 				r.poles += 1
 			else:
 				road_poles.append(pole)
@@ -787,7 +787,7 @@ func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: 
 		roads.stones = _clear_posts(layout, roads.stones, r)
 		var trees: Array[WorldTree] = []
 		for t in roads.trees:
-			if layout.on_carriageway(t.position, OBJECT_ROAD) or on_rail(t.position, PLANT_RAIL):
+			if layout.on_carriageway(t.position, OBJECT_ROAD) or on_rail(t.position, PLANT_RAIL) or on_deck(t.position):
 				r.trees += 1
 			else:
 				trees.append(t)
@@ -798,7 +798,7 @@ func clear_street(layout: CityLayout, furniture: StreetFurniture.Result, props: 
 func _clear_posts(layout: CityLayout, posts: Array[RoadDetail.Post], r: StreetReport) -> Array[RoadDetail.Post]:
 	var out: Array[RoadDetail.Post] = []
 	for post in posts:
-		if layout.on_carriageway(post.position, 0.0) or on_rail(post.position):
+		if layout.on_carriageway(post.position, 0.0) or on_rail(post.position) or on_deck(post.position):
 			r.posts += 1
 		else:
 			out.append(post)
@@ -810,9 +810,18 @@ func _clear_posts(layout: CityLayout, posts: Array[RoadDetail.Post], r: StreetRe
 func clear_plants(spots: Array[TreeSpot]) -> Array[TreeSpot]:
 	var out: Array[TreeSpot] = []
 	for s in spots:
-		if not on_rail(s.position, PLANT_RAIL):
+		if not on_rail(s.position, PLANT_RAIL) and not on_deck(s.position):
 			out.append(s)
 	return out
+
+
+## Whether a point is on a platform deck (with its margin, `PAD_MARGIN`): no pole, tree, post or prop
+## stands there that the station's own kit did not put there.
+func on_deck(p: Vector2) -> bool:
+	for pad in pads_in(Rect2(p, Vector2.ZERO).grow(0.1)):
+		if Geometry2D.is_point_in_polygon(p, pad):
+			return true
+	return false
 
 
 ## Within `reach` of the centre line of a drawn track (sidings too; the viaduct counts where it

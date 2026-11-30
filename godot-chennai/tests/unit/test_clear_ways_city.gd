@@ -192,6 +192,8 @@ func test_nothing_built_stands_in_a_carriageway_or_on_the_railway() -> bool:
 					bad.append("%s in a carriageway at %s" % [kind, p])
 				elif k.clearway.on_rail(p, Clearway.RAIL_HARD):
 					bad.append("%s on the railway at %s" % [kind, p])
+				elif k.clearway.on_deck(p):
+					bad.append("%s on a platform deck at %s" % [kind, p])
 		# A mapped platform is not drawn again where the station view draws its deck (G-703).
 		for bld in b.chunk.buildings:
 			if bld.outline.size() >= 3 and float(Clearway.worst(bld, k.clearway.rail_in(Clearway.box_of(bld.outline)))[0]) > 0.0:
