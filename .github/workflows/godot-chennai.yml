@@ -258,7 +258,7 @@ jobs:
             > bench-out/benchmark.log 2>&1
           status=$?
           set -e
-          dir="$XDG_DATA_HOME/godot/app_userdata/Chennai Open World"
+          dir="$XDG_DATA_HOME/madras247"  # project.godot: config/custom_user_dir_name
           cp "$dir"/benchmark.json "$dir"/benchmark.txt bench-out/ 2>/dev/null || true
           grep -E "^\[bench\]" bench-out/benchmark.log || true
           {
