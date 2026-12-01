@@ -3963,3 +3963,19 @@ Lane walks step round the stair (`Spec.detour_w`: on a side platform the lane ra
 crossings avoid its stretch. In the city, `AgentSystem` walkers on a raised way (footbridge, steps,
 flyover verge) keep within its walking surface (`RAISED_MARGIN`) when stepping aside and never step
 past a raised dead end: on Egmore's 2 m footbridge passers-by stepped 1.1 m out, into the air.
+
+## G-883: Real CC0 recordings for the vehicles, rail and street sounds
+(1 Dec 2026) The owner heard "the same old sound": 110 of the 145 sounds were synthesised stand-ins. 99 of them are
+recordings now: every horn, door, siren, crash, the gear clunk, the skid, the rail sounds, the city traffic bed, the fanfare, the
+shot, the landing, the muddy steps and the engines of the auto-rickshaw, bike, thumper, lorry, ambulance and sports car
+(loops at four rpm points, off and on load, start, stop). Sources: the CC0 sound libraries on the Internet Archive (SSE, Red,
+GOLD TAPE, The Designer's Choice) and one CC-BY 3.0 OpenGameArt loop; `tools/audio/fetch_sources.py` fetches them with their
+licence metadata and the importer writes the manifest and LICENSES rows. Engines: a steady idle cut on whole firings, the other
+rpm points made with `audio_dsp.retime` (the firings re-spaced, the resonances kept); the on-load loop is the same loop driven
+through a soft clip (`on_load` in `recordings.json`), because the libraries have no loaded-and-unloaded pairs. Recorded
+engines whose waveform correlates best at a resonance are measured in the loudness contour by the tests (manifest
+`note_measure: "envelope"`): the tolerances stay, the estimator changes (autocorrelation read 67 Hz in an 11 Hz idle). The test
+`test_synthetic_sounds_are_flagged_and_original` no longer demands five files in `assets/audio/synthetic` (there are none);
+it checks that nothing unlisted is there. Left synthesised: the premium engine's loops (V8 idle re-timed to 360 Hz measured 5
+to 12 % off its labels), the koel, the reverse beeper (see `docs/sound-recordings.md`).
+

@@ -1,5 +1,13 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 1 Dec 2026 (cloud session): "fix the sounds" - 99 stand-ins replaced by real CC0 recordings (G-883)
+Done: horns (9), doors (4), sirens (2), crashes, gear clunk, skid loop, rail sounds (8), city traffic bed, fanfare, shot, landing,
+four mud footsteps, and the engines auto, bike, thumper, goods, ambulance, race (4 rpm points off/on load, start, stop), plus the
+premium and bus start/stop. Source: the CC0 libraries on the Internet Archive (`tools/audio/fetch_sources.py`), one CC-BY 3.0
+OpenGameArt loop. Tests: sound_library, sound_system, sound_profiles, sound_recordings, sound_mix, rail_sounds, engine_sound,
+asset_budget, asset_licences, export_data, export_size, `tools/audio/test_audio_files.py` pass. Left synthesised: the premium engine
+loops, the koel, the reverse beeper (`docs/sound-recordings.md`). Nobody has listened: levels, loop seams and engine notes are measured.
+
 ## Update 30 Nov 2026 (cloud session): walking the stations, footbridges and stairs (G-880…G-882)
 Done: `tests/scene/test_walk_bridges_and_stairs.gd` drives the player's body over every station (197 walks: FOB both landings,
 shared FOBs, MRTS stairs, end ramps), the mapped footbridges at Egmore and Park, and runs platform crowds and city walkers.

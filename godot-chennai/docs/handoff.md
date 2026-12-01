@@ -291,22 +291,12 @@ Decisions G-80…G-89.
 - UI (pause menu): `Sound.label()/toggle()`, `Weather.label()/toggle()`,
   `GameLoop.clock.text()/next()`; `main.gd` sets `Sound.active` in play and suspends at the title.
 
-**Recordings still missing (synthesised fallback in use).** Engines: **premium, race, auto
-(no licensed auto-rickshaw recording found on Commons or OpenGameArt), bike, thumper, bus,
-ambulance**; all horns, doors, gear clunk, crashes, skid, wind, both sirens, wet footsteps,
-landing, city hum, sea, koel, interface cues. Candidates found and licence-checked but not yet
-downloaded because `upload.wikimedia.org` answers HTTP 429 with `Retry-After: 600` from this
-environment: Jawa 350 exhaust (public domain → thumper), Pulsar 2 (Bajaj Pulsar, CC BY 3.0 →
-bike), MAN SG 220 city bus engine, horn and door (CC BY 4.0, Work With Sounds → bus), FSR Tarpan
-239D diesel van (CC BY 4.0 → ambulance), Ferrari Portofino and McLaren 765LT (CC BY 3.0 →
-premium, race), "Car Horn.wav" (CC0), WWS police car siren and small waves (CC BY 4.0). Koel and
-house-crow recordings on Commons are all CC-BY-SA (not used). To add one: download it with its
-Commons metadata into a cache folder (`meta*.json`: title → url, file_url, licence, artist,
-local), add its cuts to `tools/audio/recordings.json`, run
-`python3 tools/audio/import_recordings.py --cache <folder>`, then
-`godot --headless --path . --script res://tools/audio/render_standins.gd` (drops stand-ins a
-recording replaced) and `--import`; the tests check rows, licences and the engine notes. The owner
-could also record an auto-rickshaw on a phone (idle, held revs, start, stop, horn) for the auto.
+**Recordings (1 Dec 2026, G-883).** 134 of the 145 manifest rows are recordings (CC0 Internet Archive libraries, a few OpenGameArt,
+Kenney, Commons files): all horns, doors, sirens, crashes, rail sounds, the city bed, and the engines of every kind except the
+premium car's loops. Still synthesised: `engine.premium.loop.*`, `bird.koel.*`, `vehicle.reverse_beep`. What came from where, how the
+engines were built (idle re-timed with `audio_dsp.retime`, on-load = soft-clipped copy) and what is weak: `docs/sound-recordings.md`.
+To add one: `tools/audio/fetch_sources.py --cache <dir> "IA:<item>/<path>"`, add the cut to `tools/audio/recordings.json`, run
+`tools/audio/import_recordings.py --cache <dir>`, `--import`, the sound tests.
 
 **Measured.** Synthesis in GDScript: ~2 µs/sample/voice; full stand-in render 7.5-11 s (why no
 run-time synthesis). Audio size: `assets/audio` 2.9 MB on disk (engine loops WAV, imported as QOA; the rest OGG). Draw calls in the test world:
