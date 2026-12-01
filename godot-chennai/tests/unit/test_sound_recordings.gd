@@ -191,5 +191,12 @@ func test_synthetic_sounds_are_flagged_and_original() -> bool:
 		assert_eq(str(e["source"]), "synth", "%s is marked synthetic" % id)
 		assert_eq(str(e["licence"]), "CC0-1.0", "%s is original work" % id)
 		n += 1
-	assert_true(n >= 5, "synthetic sounds found (%d)" % n)
+	# G-884: every extra (rail, ambience, interface) is a recording now, so none may be left; whatever
+	# does sit in the folder must be listed (and flagged) above.
+	var on_disk := 0
+	if DirAccess.dir_exists_absolute("res://assets/audio/synthetic"):
+		for file in DirAccess.get_files_at("res://assets/audio/synthetic"):
+			if file.ends_with(".ogg") or file.ends_with(".wav"):
+				on_disk += 1
+	assert_eq(on_disk, n, "every file in assets/audio/synthetic is in the manifest as synthetic (%d on disk)" % on_disk)
 	return true

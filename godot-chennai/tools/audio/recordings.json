@@ -1093,6 +1093,311 @@
           "what": "Ambulance engine starting"
         }
       ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G49-06-Interior Moving Train.mp3",
+      "note": "The inside of a moving train: a steady rumble.",
+      "pieces": [
+        {
+          "id": "rail.rumble",
+          "start": 4.0,
+          "length": 4.0,
+          "loop": true,
+          "what": "Train rumble inside a moving train (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G47-13-Train Wheels on Track.mp3",
+      "note": "Train wheels on the track, steady.",
+      "pieces": [
+        {
+          "id": "rail.clatter",
+          "start": 5.0,
+          "length": 3.0,
+          "loop": true,
+          "what": "Wheel clatter over rail joints (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-12-Diesel Train In  Brakes.mp3",
+      "note": "A diesel train coming in and braking; the brakes squeal towards the end (centroid above 3 kHz at 46 to 49 s).",
+      "pieces": [
+        {
+          "id": "rail.squeal",
+          "start": 46.0,
+          "length": 2.0,
+          "loop": true,
+          "what": "Train brake squeal (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G49-05-Metal Train Compartment Doors.mp3",
+      "note": "Metal train compartment doors: slides and bangs.",
+      "pieces": [
+        {
+          "id": "rail.door.open",
+          "start": 0.3,
+          "length": 1.6,
+          "fade_out": 0.15,
+          "what": "Train door opening"
+        },
+        {
+          "id": "rail.door.close",
+          "start": 2.3,
+          "length": 1.6,
+          "fade_out": 0.15,
+          "what": "Train door closing"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_BELLS/DOORBELL/BELLDoor_Door bell; door chime (Columbia Pictures)_CHS_USC.mp3",
+      "note": "A ding-dong door chime.",
+      "pieces": [
+        {
+          "id": "rail.door.chime",
+          "start": 0.25,
+          "length": 1.3,
+          "fade_out": 0.2,
+          "what": "Doors-closing chime"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Bells_Horns_Whistles/R04-40-Department Store Chimes.mp3",
+      "note": "Department store chimes: a rising run of notes, as before an announcement.",
+      "pieces": [
+        {
+          "id": "rail.announce",
+          "start": 0.0,
+          "length": 2.0,
+          "fade_out": 0.3,
+          "what": "Station announcement chime"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-11-Diesel Train Passes with Horn.mp3",
+      "note": "A diesel train sounding its horn (about 452, 358 and 229 Hz) as it comes in.",
+      "pieces": [
+        {
+          "id": "rail.horn.emu",
+          "start": 0.0,
+          "length": 0.8,
+          "speed": 1.15,
+          "fade_out": 0.12,
+          "what": "EMU horn: a locomotive horn blast at 1.15x"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Ambiences/AMBIENCES/TRAFFIC/AMBTraf-Samsung Galaxy Smartphone, CU_Traffic, Cars, Trucks, Buses, Motorcycle, Passing, Stop and Go_Nicholas Judy_TDC.mp3",
+      "note": "Traffic of cars, trucks, buses and a motorcycle passing, stop and go, recorded on a phone (5.5 minutes).",
+      "pieces": [
+        {
+          "id": "bed.city",
+          "start": 36.0,
+          "length": 4.0,
+          "loop": true,
+          "what": "City traffic bed (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Musical/MUSICAL/BRASS/MUSCBrass-Blue Snowball Microphone, CU_'Ta Da!', Duo Trumpet_Nicholas Judy_TDC.mp3",
+      "note": "Two trumpets playing a 'ta da' fanfare.",
+      "pieces": [
+        {
+          "id": "cue.fanfare",
+          "start": 0.0,
+          "length": 0.9,
+          "fade_out": 0.2,
+          "what": "Fanfare: two trumpets"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_GUNS/PISTOL/GUNPis_Exterior pistol shots with no reverb_CS_USC.mp3",
+      "note": "A pistol fired outdoors, dry: shots at 0.04, 0.23, 0.39 and 0.56 s.",
+      "pieces": [
+        {
+          "id": "cue.shot",
+          "start": 0.02,
+          "length": 0.17,
+          "fade_out": 0.05,
+          "what": "Pistol shot"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Fight/FIGHT/BODYFALL/FGHTBf-Samsung Galaxy Smartphone, CU_Bodyfall, On Grass_Nicholas Judy_TDC.mp3",
+      "note": "A body falling on grass.",
+      "pieces": [
+        {
+          "id": "step.land",
+          "start": 0.1,
+          "length": 0.2,
+          "fade_out": 0.06,
+          "what": "Landing thud"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Footsteps_4/R25-21-Muddy Footsteps with Bridle Rattles.mp3",
+      "note": "Footsteps in mud, a harness rattling.",
+      "pieces": [
+        {
+          "id": "step.wet.0",
+          "start": 0.3,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.1",
+          "start": 0.98,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.2",
+          "start": 1.58,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.3",
+          "start": 2.11,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-16-Low Engine Idling.mp3",
+      "note": "A four-cylinder engine idling steadily (firing note about 28.9 Hz), switched off at 29 s.",
+      "pieces": [
+        {
+          "id": "engine.race.loop.0.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 1.27x)",
+          "retime": 1.27,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.1.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 3.60x)",
+          "retime": 3.6,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.2.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 6.05x)",
+          "retime": 6.05,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.3.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 9.40x)",
+          "retime": 9.4,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.stop",
+          "start": 28.4,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Sports car engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-04-Car Start, Idle, Speed.mp3",
+      "note": "A car cranking and catching at 3.0 s, then idling.",
+      "pieces": [
+        {
+          "id": "engine.premium.start",
+          "start": 2.0,
+          "length": 1.1,
+          "fade_out": 0.1,
+          "what": "Premium car starting: cranks and catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-15-V8 Engine Idle Out.mp3",
+      "note": "A V8 idling and cut out (fades from 22 s).",
+      "pieces": [
+        {
+          "id": "engine.premium.stop",
+          "start": 22.2,
+          "length": 0.6,
+          "fade_out": 0.2,
+          "what": "Premium car engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13.2_Sports_Cars_Race_Cars/G13.2-04-Hot Rod Revs.mp3",
+      "note": "A hot rod: starts and revs; the engine catches at 4.0 s.",
+      "pieces": [
+        {
+          "id": "engine.race.start",
+          "start": 3.85,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Sports car starting: a loud catch and rev"
+        }
+      ]
     }
   ]
 }
