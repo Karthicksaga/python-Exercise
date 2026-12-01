@@ -43,7 +43,15 @@ func _firings_per_repeat(kind: String) -> int:
 
 ## The firing note of a render (see `AudioMeasure.fundamental`).
 func _note(kind: String, samples: PackedFloat32Array, lo: float, hi: float) -> float:
-	return AudioMeasure.fundamental(samples, lo, hi, RATE, _firings_per_repeat(kind))
+	return AudioMeasure.fundamental(samples, lo, hi, RATE, _firings_per_repeat(kind), _by_envelope(kind))
+
+
+## Whether the kind's manifest rows say its note is found in the loudness contour (`note_measure`).
+func _by_envelope(kind: String) -> bool:
+	for point in lib.engine_points(kind):
+		if str(lib.entry(str(point["id"])).get("note_measure", "")) == "envelope":
+			return true
+	return false
 
 
 func test_every_kind_has_loops_from_idle_to_the_change_point() -> bool:

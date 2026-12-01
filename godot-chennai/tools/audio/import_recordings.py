@@ -29,6 +29,8 @@ import os
 import re
 import sys
 
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audio_dsp as dsp  # noqa: E402
 
@@ -139,6 +141,9 @@ def main():
                 row.update({"path": "res://%s.wav" % base, "loop": True, "rpm": round(rpm, 3), "load": piece.get("load", "off"),
                             "firings_per_repeat": firings,
                             "edits": "Cut %.2f-%.2f s, %d whole %s (firing note %.2f Hz, measured by its comb of lines), crossfaded wrap, mono 22.05 kHz, RMS matched to the stand-in" % (piece["start"], piece["start"] + cut / dsp.RATE, round(cut * repeat_hz / retimed / dsp.RATE), what_repeats, hz / retimed)})
+                if piece.get("note_measure"):
+                    # How the tests find this engine's note: the loudness contour (`AudioMeasure.fundamental(by_envelope)`).
+                    row["note_measure"] = piece["note_measure"]
                 if retimed != 1.0:
                     row["edits"] += "; then re-timed to %.2fx the firing rate (%.2f Hz): each firing laid down again at the new spacing, in cylinder order, by pitch-synchronous overlap-add, so the engine's resonances keep their pitch; %d whole repeats" % (retimed, hz, round(len(y) * repeat_hz / dsp.RATE))
             elif piece.get("loop"):
@@ -172,6 +177,28 @@ def main():
             files[pid] = row
             rows.setdefault(rec["title"], []).append((row["path"].replace("res://", ""), pid, lic, author, m["url"], row["original"]))
             print("%-28s %s %s" % (pid, row.get("rpm", ""), row["path"]))
+            if "on_load" in piece and pid.endswith(".off"):
+                # The pulling (on-load) loop of the same rpm point, made from the recorded loop itself: driven
+                # through a soft clip (the harmonics a loaded engine adds) and raised by `gain_db`, as loud
+                # as the stand-ins' on-load loops were. Memoryless, so the wrap stays exact.
+                cfg = piece["on_load"]
+                yo = np.tanh(y.astype(np.float64) * float(cfg.get("drive", 3.0)) / max(1e-6, float(np.max(np.abs(y)))))
+                yo = dsp.match_rms(yo.astype(np.float32), dsp.rms(y) * 10 ** (float(cfg.get("gain_db", 6.0)) / 20), peak=0.78)
+                oid = pid[:-4] + ".on"
+                obase = OUT_DIR + "/" + oid.replace(".", "_")
+                dsp.write_wav(os.path.join(ROOT, obase + ".wav"), yo)
+                orow = dict(row)
+                orow.update({"path": "res://%s.wav" % obase, "load": "on", "rms": round(dsp.rms(yo), 5), "seconds": round(len(yo) / dsp.RATE, 3),
+                             "what": row["what"].replace("engine", "engine pulling", 1) if row["what"] else oid,
+                             "edits": row["edits"] + "; on-load variant: the loop driven through tanh (x%.1f) and raised %.1f dB, wrap unchanged" % (float(cfg.get("drive", 3.0)), float(cfg.get("gain_db", 6.0)))})
+                orow["metrics"] = dsp.measure(os.path.join(ROOT, orow["path"].replace("res://", "")))
+                old_on = files.get(oid, {})
+                if old_on.get("source") == "synth" and old_on.get("path") != orow["path"]:
+                    for p in (os.path.join(ROOT, old_on["path"].replace("res://", "")), os.path.join(ROOT, old_on["path"].replace("res://", "")) + ".import"):
+                        if os.path.exists(p):
+                            os.remove(p)
+                files[oid] = orow
+                print("%-28s %s %s" % (oid, orow.get("rpm", ""), orow["path"]))
     # A kind with recorded engine loops plays only recordings: drop its synthesised loops.
     for pid in list(files):
         parts = pid.split(".")

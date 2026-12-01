@@ -72,11 +72,15 @@ static func peak(samples: PackedFloat32Array, lo: float, hi: float, step: float,
 ## spacing of its comb of lines (`line_spacing`, the frequency it repeats at) times that count.
 ## Autocorrelation cannot find the note there: the strongest periodicity of a recorded bus idle
 ## is two firings, and its strongest line is 2.5-3 x the note.
-static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate: int = Synth.RATE, firings_per_repeat: int = 1) -> float:
+## `by_envelope` (manifest `note_measure: "envelope"`: a recorded single-cylinder engine such as a
+## rickshaw or a thumper, whose waveform correlates best at its 60-120 Hz resonances, not at its
+## 8-13 Hz firing): the same autocorrelation rule on the sound's loudness contour (`envelope`),
+## where the exhaust pulses show.
+static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate: int = Synth.RATE, firings_per_repeat: int = 1, by_envelope: bool = false) -> float:
 	if firings_per_repeat > 1:
 		return line_spacing(samples, lo / firings_per_repeat, hi / firings_per_repeat, rate) * firings_per_repeat
 	var factor := maxi(1, floori(rate / (hi * 8.0)))
-	var x := decimate(samples, factor, rate)
+	var x := decimate(envelope(samples, rate) if by_envelope else samples, factor, rate)
 	var r := float(rate) / factor
 	var n := x.size()
 	var min_lag := maxi(2, floori(r / hi))
@@ -104,6 +108,26 @@ static func fundamental(samples: PackedFloat32Array, lo: float, hi: float, rate:
 			var d := 0.5 * (a - c) / den if den != 0.0 else 0.0
 			return r / (lag + d)
 	return 0.0
+
+
+## The loudness contour of a sound: rectified, smoothed over 4 ms, its mean removed.
+static func envelope(samples: PackedFloat32Array, rate: int = Synth.RATE) -> PackedFloat32Array:
+	var win := maxi(1, roundi(rate * 0.004))
+	var out := PackedFloat32Array()
+	out.resize(samples.size())
+	var sum := 0.0
+	for i in samples.size():
+		sum += absf(samples[i])
+		if i >= win:
+			sum -= absf(samples[i - win])
+		out[i] = sum / win
+	var mean := 0.0
+	for v: float in out:
+		mean += v
+	mean /= maxi(1, out.size())
+	for i in out.size():
+		out[i] -= mean
+	return out
 
 
 ## The spacing (Hz, between lo and hi) of the comb of spectral lines that best explains the sound:

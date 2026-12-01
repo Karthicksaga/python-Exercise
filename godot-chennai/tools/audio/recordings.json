@@ -611,6 +611,298 @@
           "what": "Tyre skid (loop)"
         }
       ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-20-Small Motorcycle.mp3",
+      "note": "A small four-stroke motorcycle idling steadily (about 11.4 to 13.2 Hz firing note, one cylinder) for two minutes; cut as an idle loop and re-timed to the higher rpm points.",
+      "pieces": [
+        {
+          "id": "engine.auto.loop.0.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.1.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 1.85x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 1.85,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.2.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 2.60x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 2.6,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.3.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 3.70x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 3.7,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.0.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.1.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 2.15x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 2.15,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.2.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 3.35x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 3.35,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.3.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 5.00x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 5.0,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.stop",
+          "start": 161.2,
+          "length": 0.7,
+          "fade_out": 0.12,
+          "what": "Auto-rickshaw switched off: the engine dies away"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-02-Older Motorcycle Sputtering.mp3",
+      "note": "An older motorcycle idling roughly and running at a steady 11.9 Hz firing note (one cylinder).",
+      "pieces": [
+        {
+          "id": "engine.auto.start",
+          "start": 0.1,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Auto-rickshaw starting: a pull-start pop and a rough idle"
+        },
+        {
+          "id": "engine.thumper.stop",
+          "start": 23.1,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Thumper switched off: the single dies"
+        },
+        {
+          "id": "engine.thumper.loop.0.off",
+          "start": 18.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            7.0,
+            10.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.1.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 1.65x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.65,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.2.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 2.60x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 2.6,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.3.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 3.90x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 3.9,
+          "seconds": 1.0
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/MOTORCYCLE/VEHMoto_Harley Davidson motorcycle start and away_CS_USC.mp3",
+      "note": "A Harley-Davidson starting: the starter turns the engine over from 1.0 s and it catches at 2.1 s.",
+      "pieces": [
+        {
+          "id": "engine.thumper.start",
+          "start": 1.45,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Thumper starting: starter turns, the big single catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-06-Motorcycle with Deep Motor Idling.mp3",
+      "note": "A motorcycle's starter and the engine catching at 0.9 s, then idling.",
+      "pieces": [
+        {
+          "id": "engine.bike.start",
+          "start": 0.0,
+          "length": 1.0,
+          "fade_out": 0.08,
+          "what": "Motorbike starting: starter, then the engine catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-04-Motorcycle Circling and Stopping.mp3",
+      "note": "A motorcycle circling and stopping; the engine is cut at 39.4 s.",
+      "pieces": [
+        {
+          "id": "engine.bike.stop",
+          "start": 38.85,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Motorbike switched off"
+        }
+      ]
     }
   ]
 }
