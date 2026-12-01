@@ -903,6 +903,196 @@
           "what": "Motorbike switched off"
         }
       ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-25-Truck Idling and Stop.mp3",
+      "note": "A truck idling steadily for 16 s (firing note about 13.2 Hz) and then switched off at 42 s.",
+      "pieces": [
+        {
+          "id": "engine.goods.loop.0.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 1.02x)",
+          "retime": 1.02,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.1.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 2.00x)",
+          "retime": 2.0,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.2.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 2.93x)",
+          "retime": 2.93,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.3.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 4.20x)",
+          "retime": 4.2,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.stop",
+          "start": 41.6,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Lorry engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-16-Old Truck with Sputtering Idle.mp3",
+      "note": "An old truck starting at 4.8 s and idling roughly (about 31.4 Hz firing note), fading out at the end.",
+      "pieces": [
+        {
+          "id": "engine.ambulance.loop.0.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 0.75x)",
+          "retime": 0.75,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.1.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 1.33x)",
+          "retime": 1.33,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.2.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 1.98x)",
+          "retime": 1.98,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.3.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 2.86x)",
+          "retime": 2.86,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.start",
+          "start": 4.2,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Lorry engine starting: cranks and catches"
+        },
+        {
+          "id": "engine.ambulance.stop",
+          "start": 42.9,
+          "length": 0.6,
+          "fade_out": 0.15,
+          "what": "Ambulance engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-18-Old Fashioned Ambulance.mp3",
+      "note": "An old ambulance: the engine starts at 2.1 s.",
+      "pieces": [
+        {
+          "id": "engine.ambulance.start",
+          "start": 2.1,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Ambulance engine starting"
+        }
+      ]
     }
   ]
 }
