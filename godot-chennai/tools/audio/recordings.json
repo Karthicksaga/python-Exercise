@@ -389,6 +389,228 @@
           "what": "Bus air-brake hiss (substitute: steam hiss, not an air-brake-specific recording)"
         }
       ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/HORN/VEHHorn-Samsung Galaxy Smartphone, CU_Toyota Highlander, Honking, Various, Outdoors_Nicholas Judy_TDC.mp3",
+      "note": "A modern car's two-tone horn (about 487 and 803 Hz), recorded outdoors: honks of 0.5 to 1.4 s. The car horn is one honk as recorded; the premium, race and bike horns are other honks of the same horn played slower or faster.",
+      "pieces": [
+        {
+          "id": "horn.car",
+          "start": 1.98,
+          "length": 0.7,
+          "fade_out": 0.08,
+          "what": "Car horn: a modern two-tone horn, one honk"
+        },
+        {
+          "id": "horn.premium",
+          "start": 3.4,
+          "length": 0.6,
+          "speed": 0.82,
+          "fade_out": 0.08,
+          "what": "Premium car horn: the two-tone horn played at 0.82x (a lower, heavier pair)"
+        },
+        {
+          "id": "horn.race",
+          "start": 8.7,
+          "length": 0.3,
+          "speed": 1.25,
+          "fade_out": 0.04,
+          "what": "Sports car horn: a short honk of the two-tone horn at 1.25x"
+        },
+        {
+          "id": "horn.bike",
+          "start": 5.0,
+          "length": 0.3,
+          "speed": 1.6,
+          "fade_out": 0.04,
+          "what": "Motorbike horn: a short honk of the two-tone horn at 1.6x (thin and high)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_37_Horns/G37-10-French Auto Horn.mp3",
+      "note": "An old French car horn (about 456 and 1530 Hz).",
+      "pieces": [
+        {
+          "id": "horn.ambulance",
+          "start": 1.6,
+          "length": 0.5,
+          "fade_out": 0.06,
+          "what": "Ambulance horn: one blast of an old two-tone car horn"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Cartoon/CARTOON/HORN/TOONHorn-Blue Snowball Microphone, CU_Bicycle, Bulb, Honking_Nicholas Judy_TDC.mp3",
+      "note": "A rubber-bulb horn honked in a series of short squeezes (reed at about 395 Hz with strong upper partials): the auto-rickshaw's bulb horn.",
+      "pieces": [
+        {
+          "id": "horn.auto",
+          "start": 79.2,
+          "length": 0.55,
+          "fade_out": 0.06,
+          "what": "Auto-rickshaw horn: two squeezes of a rubber-bulb reed horn"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Bells_Horns_Whistles/R12-41-Old Car Horn.mp3",
+      "note": "An old car's horn (about 766 and 942 Hz).",
+      "pieces": [
+        {
+          "id": "horn.thumper",
+          "start": 2.5,
+          "length": 0.45,
+          "fade_out": 0.06,
+          "what": "Thumper's horn: an old-style car horn, one honk"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-04-Diesel Train Whistle.mp3",
+      "note": "A diesel locomotive's three-tone air horn (about 292, 436 and 490 Hz): the nearest recording to a bus's or lorry's air horn.",
+      "pieces": [
+        {
+          "id": "horn.bus",
+          "start": 1.1,
+          "length": 0.9,
+          "speed": 1.25,
+          "fade_out": 0.1,
+          "what": "Bus air horn: the diesel air horn's three-tone blast at 1.25x"
+        },
+        {
+          "id": "horn.goods",
+          "start": 1.1,
+          "length": 0.75,
+          "fade_out": 0.1,
+          "what": "Lorry air horn: the diesel air horn's three-tone blast"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/DOOR/VEHDoor-Samsung Galaxy Smartphone_Car Door, Close_Nicholas Judy_TDC.mp3",
+      "note": "A car door shut.",
+      "pieces": [
+        {
+          "id": "door.car",
+          "start": 0.0,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Car door shutting"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/DOOR/VEHDoor-Samsung Galaxy Smartphone, CU_Truck, Open, Close_Nicholas Judy_TDC.mp3",
+      "note": "A truck door opened and shut; the shut at 1.9 s.",
+      "pieces": [
+        {
+          "id": "door.ambulance",
+          "start": 1.88,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Ambulance door: a heavy van door shutting"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_31_Doors/G31-20-Sliding Metal Door.mp3",
+      "note": "A heavy sliding metal door.",
+      "pieces": [
+        {
+          "id": "door.bus",
+          "start": 0.15,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Bus door: a sliding metal door running and stopping"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_31_Doors/G31-09-Light Metal Door.mp3",
+      "note": "A light metal door.",
+      "pieces": [
+        {
+          "id": "door.auto",
+          "start": 0.5,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Auto-rickshaw door: a light metal door"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_44_Sirens/G44-07-Emergency Siren.mp3",
+      "note": "An emergency siren yelping: two sweeps of its pitch every 0.6 s (a cycle of 0.2996 s). Cut at whole cycles; the ambulance plays it at 0.55x, a slower wail.",
+      "pieces": [
+        {
+          "id": "siren.police",
+          "start": 5.26,
+          "length": 0.5991,
+          "loop": true,
+          "what": "Police siren: a yelping emergency siren (2 cycles)"
+        },
+        {
+          "id": "siren.ambulance",
+          "start": 5.26,
+          "length": 1.634,
+          "speed": 0.55,
+          "loop": true,
+          "what": "Ambulance siren: the same siren at 0.55x, a slower, lower wail (3 cycles)"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/CAR/VEHCar-CRASH_Heavy short car crash_CS_USC.mp3",
+      "note": "A heavy short car crash.",
+      "pieces": [
+        {
+          "id": "vehicle.crash.heavy",
+          "start": 0.3,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Heavy car crash"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/CAR/VEHCar-CRASH_Car crashes into metal sign_CS_USC.mp3",
+      "note": "A car crashing into a metal sign.",
+      "pieces": [
+        {
+          "id": "vehicle.crash.light",
+          "start": 1.2,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Light crash: a car hitting a metal sign"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/MISC/VEHMisc_Car gear shift lever_CS_USC.mp3",
+      "note": "A car's gear lever being moved.",
+      "pieces": [
+        {
+          "id": "vehicle.gear",
+          "start": 0.27,
+          "length": 0.14,
+          "fade_out": 0.03,
+          "what": "Gear change clunk"
+        }
+      ]
+    },
+    {
+      "title": "OGA:car-tire-squeal-skid-loop#tires_squal_loop.wav",
+      "note": "Tyre squeal made into a loop by the author (4 to 7 s of a recording, copied and shifted by 1.5 s).",
+      "pieces": [
+        {
+          "id": "vehicle.skid",
+          "start": 0.3,
+          "length": 1.5,
+          "loop": true,
+          "what": "Tyre skid (loop)"
+        }
+      ]
     }
   ]
 }

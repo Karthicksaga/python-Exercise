@@ -204,6 +204,8 @@ def write_licences(files):
             site = "Kenney"
         elif "pixabay.com" in row["url"]:
             site = "Pixabay"
+        elif "archive.org" in row["url"]:
+            site = "Internet Archive"
         else:
             site = "Wikimedia Commons"
         if row.get("licence", "").startswith("CC-BY"):
