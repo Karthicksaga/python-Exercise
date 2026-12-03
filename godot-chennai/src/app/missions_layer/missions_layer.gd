@@ -14,6 +14,8 @@ const VARIANTS := {"car": &"hatchback", "auto": &"auto", "bike": &"motorbike", "
 ## Parked vehicles appear within this distance of the player and are put away beyond the next.
 const PARK_NEAR := 320.0
 const PARK_FAR := 520.0
+## Parking content is static; poll it at 10 Hz instead of scanning every physics step.
+const PARK_SCAN_STEP := 0.1
 ## Places you can enter show their label and ring within this many metres.
 const PLACE_SHOW := 90.0
 
@@ -61,6 +63,7 @@ var active := true:
 var held := false
 ## Parked vehicles this layer spawned, by parking id.
 var parked: Dictionary[String, Vehicle] = {}
+var _park_elapsed := PARK_SCAN_STEP
 ## The marker this frame in world metres {x, z, radius}, or {} (tests read it).
 var target: Dictionary = {}
 
@@ -202,7 +205,10 @@ func _physics_process(dt: float) -> void:
 	if driving == null and _since_lookup > 1.0:
 		_since_lookup = 0.0
 		_find_driving()
-	_park_near()
+	_park_elapsed += dt
+	if _park_elapsed >= PARK_SCAN_STEP:
+		_park_elapsed = fposmod(_park_elapsed, PARK_SCAN_STEP)
+		_park_near()
 	var st := status()
 	_measure_feel(dt, st)
 	session.step(dt, st, _impact)
@@ -354,12 +360,14 @@ func _park_near() -> void:
 	if not spawn_parking:
 		return
 	var at := WorldOrigin.to_world(rig.body.global_position)
+	var near_sq := PARK_NEAR * PARK_NEAR
+	var far_sq := PARK_FAR * PARK_FAR
 	for spot in session.content.parking:
 		var id := str(spot["id"])
 		var where := Vector2(float(spot["x"]), float(spot["z"]))
 		var v: Vehicle = parked.get(id)
 		if v == null:
-			if where.distance_to(at) > PARK_NEAR or not _ground_ready(where):
+			if where.distance_squared_to(at) > near_sq or not _ground_ready(where):
 				continue
 			if not VARIANTS.has(str(spot["kind"])):
 				continue
@@ -368,7 +376,7 @@ func _park_near() -> void:
 			_holder().add_child(v)
 			v.place(WorldOrigin.to_scene(where, _ground_y()), float(spot["yaw"]))
 			parked[id] = v
-		elif not v.is_driven() and WorldOrigin.to_world(v.global_position).distance_to(at) > PARK_FAR:
+		elif not v.is_driven() and WorldOrigin.to_world(v.global_position).distance_squared_to(at) > far_sq:
 			# Put away out of reach; it comes back where it was left.
 			var left := WorldOrigin.to_world(v.global_position)
 			spot["x"] = left.x

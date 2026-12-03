@@ -621,6 +621,8 @@ func _camera_point() -> Vector3:
 func _sync(dt: float, focus: Vector2) -> void:
 	_sync_start = Time.get_ticks_usec()
 	var cam := _camera_point()
+	var cam_world := WorldOrigin.to_world(cam)
+	var reach_sq := _people_reach * _people_reach
 	var camera := get_viewport().get_camera_3d()
 	var ahead := _since
 	pool.begin_frame()
@@ -666,6 +668,10 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if st.w < 0.0 or downed.has(i):
 			continue
 		var pos := Vector2(st.x, st.y) + Vector2(-sin(st.z), -cos(st.z)) * st.w * ahead
+		# Cull in world XZ before sampling terrain; vertical distance can only make a figure
+		# farther from the camera, so the exact 3D test below still decides visibility.
+		if _people_reach < 0.0 or pos.distance_squared_to(cam_world) > reach_sq:
+			continue
 		var at := WorldOrigin.to_scene(pos, _ground_y(-100000 - i, pos, wy[i]))
 		var d := at.distance_to(cam)
 		if d > _people_reach:
@@ -698,12 +704,16 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if (p.child or p.play) and not fight_points.is_empty() and not FightSafety.child_allowed(p.pos, fight_points):
 			children_kept_out += 1
 			continue
-		var who := cast.crowd_person(p.look, p.child, p.play)
-		if who == "":
-			continue
 		var pos := p.pos
 		if p.pose == CrowdField.WALK:
 			pos += Vector2(-sin(p.yaw), -cos(p.yaw)) * p.speed * ahead
+		# Most crowd entries are outside the figure budget. Avoid cast lookups, ground queries and
+		# scene transforms for them on every physics frame.
+		if _people_reach < 0.0 or pos.distance_squared_to(cam_world) > reach_sq:
+			continue
+		var who := cast.crowd_person(p.look, p.child, p.play)
+		if who == "":
+			continue
 		var yaw := p.yaw
 		if watching and pos.distance_squared_to(_watch_at) < StreetHits.BYSTANDER_REACH * StreetHits.BYSTANDER_REACH:
 			var to := _watch_at - pos
