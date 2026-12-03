@@ -162,6 +162,21 @@ func track_distance(p: Vector2, skip_id_line: PackedVector2Array = PackedVector2
 	return best
 
 
+## Distance from a point to the nearest ground-level railway track segment around it.
+func ground_track_distance(p: Vector2) -> float:
+	var best := INF
+	var c := cell_at(p)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for item: Variant in pieces.get(c + Vector2i(dx, dz), []) as Array:
+				var pc := item as Piece
+				if pc.kind == "elevated":
+					continue
+				for i in pc.points.size() - 1:
+					best = minf(best, _to_segment(p, pc.points[i], pc.points[i + 1]))
+	return best
+
+
 static func _to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var ab := b - a
 	var l2 := ab.length_squared()

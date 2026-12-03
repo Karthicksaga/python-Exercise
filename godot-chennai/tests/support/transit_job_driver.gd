@@ -312,7 +312,7 @@ func drive_cab_to_next(max_frames: int = 60 * 400) -> bool:
 	var cab := rail.cab
 	if cab == null:
 		return false
-	rail.hud.handle.press(true)
+	rail.hud.handle.set_held(true)
 	var made := cab.stops_made
 	for frame in max_frames:
 		cab = rail.cab

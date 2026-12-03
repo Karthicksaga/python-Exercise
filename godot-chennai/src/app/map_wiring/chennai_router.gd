@@ -54,21 +54,44 @@ class _Graph:
 		edge_kind.append(rkind)
 
 	func nearest_node(p: Vector2, max_dist: float = 900.0) -> int:
-		var best := -1
-		var best_d2 := max_dist * max_dist
+		var list := nearest_candidates(p, 1, max_dist)
+		return list[0] if not list.is_empty() else -1
+
+	## Top-K closest drivable nodes so one-way stubs or disconnected park lanes never break routing.
+	func nearest_candidates(p: Vector2, k: int = 8, max_dist: float = 900.0) -> PackedInt32Array:
+		var cands: Array[Dictionary] = []
+		var max_d2 := max_dist * max_dist
 		for i in node_pos.size():
 			if node_out[i].is_empty():
 				continue
 			var d2 := node_pos[i].distance_squared_to(p)
-			if d2 < best_d2:
-				best_d2 = d2
-				best = i
-		return best
+			if d2 < max_d2:
+				cands.append({"id": i, "d2": d2})
+		cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["d2"]) < float(b["d2"]))
+		var out := PackedInt32Array()
+		var n := mini(k, cands.size())
+		for j in n:
+			out.append(int(cands[j]["id"]))
+		return out
 
 
 static func compute_route(geo: ChennaiGeoIndex, stops: Array[Dictionary], route_mode: String = "fastest") -> Dictionary:
 	if geo == null or geo.source == null or stops.size() < 2:
 		return {"ok": false, "reason": "Select at least a Start and Destination."}
+	var roads := _roads_for_route(geo, stops, true)
+	return compute_route_from_roads(roads, stops, route_mode)
+
+
+## Worker-thread variant used for automatic reroutes while driving. RegionalWorldSource.tile_roads
+## is thread-safe; this path avoids mutating ChennaiGeoIndex's main-thread road-name cache.
+static func compute_route_background(geo: ChennaiGeoIndex, stops: Array[Dictionary], route_mode: String = "fastest") -> Dictionary:
+	if geo == null or geo.source == null or stops.size() < 2:
+		return {"ok": false, "reason": "Select at least a Start and Destination."}
+	var roads := _roads_for_route(geo, stops, false)
+	return compute_route_from_roads(roads, stops, route_mode)
+
+
+static func _roads_for_route(geo: ChennaiGeoIndex, stops: Array[Dictionary], index_centroids: bool) -> Array[Road]:
 
 	var lo: Vector2 = stops[0]["pos"]
 	var hi: Vector2 = stops[0]["pos"]
@@ -81,9 +104,12 @@ static func compute_route(geo: ChennaiGeoIndex, stops: Array[Dictionary], route_
 	var t1 := geo.source.tile_at(span.end)
 	for tx in range(t0.x, t1.x + 1):
 		for tz in range(t0.y, t1.y + 1):
-			geo.ensure_tile(Vector2i(tx, tz), false)
+			if index_centroids:
+				geo.ensure_tile(Vector2i(tx, tz), false)
+	return geo.get_roads_in_rect(span)
 
-	var roads := geo.get_roads_in_rect(span)
+
+static func compute_route_from_roads(roads: Array[Road], stops: Array[Dictionary], route_mode: String = "fastest") -> Dictionary:
 	if roads.is_empty():
 		return {"ok": false, "reason": "No OSM road data loaded in this region."}
 
@@ -102,13 +128,31 @@ static func compute_route(geo: ChennaiGeoIndex, stops: Array[Dictionary], route_
 	for leg_i in range(stops.size() - 1):
 		var p_a: Vector2 = stops[leg_i]["pos"]
 		var p_b: Vector2 = stops[leg_i + 1]["pos"]
-		var n_a := g.nearest_node(p_a)
-		var n_b := g.nearest_node(p_b)
-		if n_a < 0 or n_b < 0:
-			return {"ok": false, "reason": "Stop '%s' is too far from mapped OSM roads." % str(stops[leg_i + 1]["name"] if n_b < 0 else stops[leg_i]["name"])}
+		var cands_a := g.nearest_candidates(p_a, 8)
+		var cands_b := g.nearest_candidates(p_b, 8)
+		if cands_a.is_empty() or cands_b.is_empty():
+			return {"ok": false, "reason": "Stop '%s' is too far from mapped OSM roads." % str(stops[leg_i + 1]["name"] if cands_b.is_empty() else stops[leg_i]["name"])}
 
-		var edge_path := _astar(g, n_a, n_b, h_scale)
-		if edge_path.is_empty() and n_a != n_b:
+		var n_a := cands_a[0]
+		var edge_path := PackedInt32Array()
+		var connected := false
+		for ia in mini(cands_a.size(), 5):
+			for ib in mini(cands_b.size(), 5):
+				var try_a := cands_a[ia]
+				var try_b := cands_b[ib]
+				if try_a == try_b:
+					n_a = try_a
+					connected = true
+					break
+				var cand_path := _astar(g, try_a, try_b, h_scale)
+				if not cand_path.is_empty():
+					n_a = try_a
+					edge_path = cand_path
+					connected = true
+					break
+			if connected:
+				break
+		if not connected:
 			return {"ok": false, "reason": "No connected road path found to '%s'." % str(stops[leg_i + 1]["name"])}
 
 		if full_polyline.is_empty():
@@ -284,6 +328,9 @@ static func _build_turn_steps(segments: Array[Dictionary], stops: Array[Dictiona
 	var cur_dist := 0.0
 	var cur_maneuver := "HEAD"
 	var prev_dir := ((segments[0]["to"] as Vector2) - (segments[0]["from"] as Vector2)).normalized()
+	# Windowed turn tracking catches gradual 2-3 segment curved junctions (> 34 deg total within 24 m)
+	var curve_angle := 0.0
+	var curve_dist := 0.0
 
 	for i in segments.size():
 		var seg := segments[i]
@@ -292,8 +339,16 @@ static func _build_turn_steps(segments: Array[Dictionary], stops: Array[Dictiona
 		var seg_len := float(seg["len"])
 		var angle := prev_dir.angle_to(dir)
 
-		var significant_turn := absf(angle) > deg_to_rad(36.0) and cur_dist > 18.0
-		var name_changed := seg_name != cur_name and cur_dist > 20.0
+		if absf(angle) > deg_to_rad(8.0) and curve_dist < 26.0:
+			curve_angle += angle
+			curve_dist += seg_len
+		else:
+			curve_angle = angle
+			curve_dist = seg_len
+
+		var eff_angle := curve_angle if absf(curve_angle) > absf(angle) else angle
+		var significant_turn := absf(eff_angle) > deg_to_rad(32.0) and cur_dist >= 8.0
+		var name_changed := seg_name != cur_name and cur_dist >= 16.0
 		if i > 0 and (significant_turn or name_changed):
 			steps.append({
 				"maneuver": cur_maneuver,
@@ -302,9 +357,11 @@ static func _build_turn_steps(segments: Array[Dictionary], stops: Array[Dictiona
 				"cum_distance": cum_dist,
 				"pos": seg["from"],
 			})
-			cur_maneuver = _turn_word(angle) if significant_turn else "CONTINUE"
+			cur_maneuver = _turn_word(eff_angle) if significant_turn else "CONTINUE"
 			cur_name = seg_name
 			cur_dist = 0.0
+			curve_angle = 0.0
+			curve_dist = 0.0
 
 		cur_dist += seg_len
 		cum_dist += seg_len

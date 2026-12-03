@@ -53,6 +53,9 @@ var handbrake_button: bool = true
 var reverse_mode: StringName = REVERSE_BOTH
 var steer_sensitivity: float = 1.0
 var camera_views: Dictionary = {}
+## The driving mirror (owner, 30 Nov 2026): on by default, independent of the graphics quality
+## preset (which otherwise turns it off on Low) so a player on a weaker phone can still choose it.
+var mirror_on: bool = true
 ## Where it is saved; tests give their own.
 var path: String = SaveStore.DEFAULT_PATH
 
@@ -91,6 +94,7 @@ func to_dict() -> Dictionary:
 		"reverseMode": String(reverse_mode),
 		"steerSensitivity": steer_sensitivity,
 		"cameraViews": camera_views.duplicate(),
+		"mirrorOn": mirror_on,
 	}
 
 
@@ -117,6 +121,7 @@ func from_dict(d: Dictionary) -> void:
 			var view: Variant = (cv as Dictionary)[k]
 			if view is String:
 				camera_views[str(k)] = String(view)
+	mirror_on = _bool(d, "mirrorOn", true)
 	changed.emit()
 
 
@@ -195,6 +200,11 @@ func set_reverse_mode(m: StringName) -> void:
 
 func set_steer_sensitivity(v: float) -> void:
 	steer_sensitivity = clampf(v, 0.5, 2.0)
+	_commit()
+
+
+func set_mirror_on(on: bool) -> void:
+	mirror_on = on
 	_commit()
 
 

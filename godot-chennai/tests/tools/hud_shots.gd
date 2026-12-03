@@ -77,7 +77,7 @@ func _run() -> void:
 					break
 				await physics_frame
 			yard.driving.gas = true
-			yard.controls.gas.press(true)
+			yard.controls.gas.set_held(true)
 			await _frames(60)
 		"pause":
 			yard.rig.controls.visible = false

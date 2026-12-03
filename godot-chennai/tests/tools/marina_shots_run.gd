@@ -43,10 +43,10 @@ func _run() -> void:
 	hud.set_driving(true)
 	hud.minimap.set_turn(&"right", "120 m", "இரண்டாவது அவென்யூ · Second Avenue", "5.9 km left · 14 min")
 	yard.driving.gas = true
-	yard.controls.gas.press(true)
+	yard.controls.gas.set_held(true)
 	await _until(func() -> bool: return car.forward_speed() > 6.0, 900)
 	yard.driving.gas = false
-	yard.controls.gas.press(false)
+	yard.controls.gas.set_held(false)
 	for shot: String in shots:
 		match shot:
 			"drive":
@@ -58,9 +58,9 @@ func _run() -> void:
 			"arrows":
 				yard.camera().set_view(FollowCamera.VIEW_CHASE)
 				s.set_scheme(ControlSettings.SCHEME_ARROWS)
-				yard.controls.steer_right.press(true)
+				yard.controls.steer_right.set_held(true)
 			"wheel":
-				yard.controls.steer_right.press(false)
+				yard.controls.steer_right.set_held(false)
 				s.set_scheme(ControlSettings.SCHEME_STEERING_WHEEL)
 			"pause":
 				s.set_scheme(ControlSettings.SCHEME_RING)

@@ -59,6 +59,9 @@ var mesh := MeshBuilder.new()
 ## World metres of the chunk centre (mesh and collider vertices are local to it).
 var origin := Vector2.ZERO
 var layout: CityLayout
+## Railway and platform clearways (set by `ChunkBuilder`): piers, embankment walls and tunnel
+## covers stay clear of ground railway tracks so trains and vehicles along the track are not hit.
+var clearway: Clearway = null
 ## Collider triangles (chunk-local), split into pieces of at most PIECE_FACES triangles.
 var faces: Array[PackedVector3Array] = []
 ## For tests and the report.
@@ -172,7 +175,9 @@ func solid_faces(tris: PackedVector3Array) -> void:
 ## Collider faces of the road surface itself (flush with the ground where the ramp starts), from
 ## the heights across it at both ends (`cross_of`, G-741): one quad, or strips where the road meets
 ## another carriageway.
-func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFloat32Array, c1: PackedFloat32Array, half: float) -> void:
+func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFloat32Array, c1: PackedFloat32Array, half: float, solid: bool = true) -> void:
+	if not solid:
+		return
 	var k := maxi(c0.size(), c1.size()) - 1
 	c0 = widen(c0, k)
 	c1 = widen(c1, k)
@@ -500,6 +505,35 @@ func _on_carriageway(p: Vector2, road: Road) -> bool:
 	return hit[0]
 
 
+## True when a raised footway segment intersects a drivable carriageway's vehicle headroom.
+func _footway_in_carriageway(p0: Vector2, p1: Vector2, h0: float, h1: float, road: Road) -> bool:
+	if layout == null:
+		return false
+	var samples: Array[Array] = [[p0, h0], [(p0 + p1) * 0.5, (h0 + h1) * 0.5], [p1, h1]]
+	for sample: Array in samples:
+		var sp: Vector2 = sample[0]
+		var sh: float = float(sample[1])
+		var hit := [false]
+		layout.segments_near(sp, SEARCH, func(ri: int, i: int) -> bool:
+			var other := layout.roads[ri]
+			if other.id == road.id or other.kind == &"footway" or other.tunnel:
+				return false
+			var a := other.points[i]
+			var b := other.points[i + 1]
+			var ab := b - a
+			var len2 := ab.length_squared()
+			var t := 0.0 if len2 < 1e-9 else clampf((sp - a).dot(ab) / len2, 0.0, 1.0)
+			if (a + ab * t).distance_squared_to(sp) > pow(other.width / 2.0, 2.0):
+				return false
+			var oh := other.height_at(i, t)
+			if sh >= oh - 0.5 and sh <= oh + 2.8:
+				hit[0] = true
+			return hit[0])
+		if hit[0]:
+			return true
+	return false
+
+
 ## Everything for one span of a raised or covered road.
 func add_span(span: CityLayout.RoadSpan) -> void:
 	var road := span.road
@@ -535,7 +569,11 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 		var y1 := h1 + GroundMeshes.Y_ROAD
 		var x0: Array = cross[i]
 		var x1: Array = cross[i + 1]
-		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half)
+		var foot_solid := not foot or not _footway_in_carriageway(p0, p1, h0, h1, road)
+		if foot_solid and foot and clearway != null and minf(y0, y1) < Clearway.HEADROOM and clearway.segment_on_ground_rail(p0, p1, half + PARAPET_WIDTH + 3.2):
+			foot_solid = false
+		var span_bridge := bridge or (clearway != null and minf(y0, y1) >= 4.0 and clearway.segment_on_ground_rail(p0, p1, half + 3.5))
+		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half, foot_solid)
 		var seg_id := int(prof.along[i] / 7.0)
 		for side: float in [1.0, -1.0]:
 			var si := 0 if side > 0.0 else 1
@@ -565,28 +603,28 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			var g0 := rise * (noses[si] as PackedFloat32Array)[i] if guard else 0.0
 			var g1 := rise * (noses[si] as PackedFloat32Array)[i + 1] if guard else 0.0
 			# Outer face: the slab's fascia on a bridge, the retaining wall to the ground on a ramp.
-			var bottom0 := maxf(0.0, y0 - depth) if bridge else 0.0
-			var bottom1 := maxf(0.0, y1 - depth) if bridge else 0.0
+			var bottom0 := maxf(0.0, y0 - depth) if span_bridge else 0.0
+			var bottom1 := maxf(0.0, y1 - depth) if span_bridge else 0.0
 			var top0 := y0 + g0
 			var top1 := y1 + g1
-			var outer_color := tint(FASCIA if bridge else WALL, road.id, seg_id)
+			var outer_color := tint(FASCIA if span_bridge else WALL, road.id, seg_id)
 			# A ramp's retaining wall blocks only where it is a real wall (a parapet stands on it, so it is
 			# at least MIN_PARAPET high and not on another deck). Lower, it is a kerb-height strip, and at
 			# ramp feet where streets lifted a few cm to meet the ramp overlap the approach, those strips
 			# stood inside the carriageway and stopped cars dead (owner, 28 Nov 2026, Anna Arch flyover).
-			_face(_v3(o0, bottom0), _v3(o1, bottom1), _v3(o1, top1), _v3(o0, top0), outer_color, not bridge and guard)
+			_face(_v3(o0, bottom0), _v3(o1, bottom1), _v3(o1, top1), _v3(o0, top0), outer_color, not span_bridge and guard and foot_solid)
 			if not guard:
 				# The deck edge between the carriageway and the outer face.
 				_face(_v3(o0, y0), _v3(o1, y1), _v3(e1, y1), _v3(e0, y0), tint(CONCRETE, road.id, seg_id), false)
 				continue
 			if foot:
 				# A railing: posts and a rail as one thin solid strip.
-				_face(_v3(e0, y0), _v3(e1, y1), _v3(e1, top1), _v3(e0, top0), RAIL, true)
+				_face(_v3(e0, y0), _v3(e1, y1), _v3(e1, top1), _v3(e0, top0), RAIL, foot_solid)
 				_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), RAIL, false)
 				continue
 			_face(_v3(e1, y1), _v3(e0, y0), _v3(e0, top0), _v3(e1, top1), tint(CONCRETE, road.id, seg_id + 1), true)
 			_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), PARAPET_TOP, true)
-		if bridge and minf(y0, y1) > depth + 0.15:
+		if span_bridge and minf(y0, y1) > depth + 0.15:
 			var u0 := p0 + l0 * (half + PARAPET_WIDTH)
 			var u1 := p1 + l1 * (half + PARAPET_WIDTH)
 			var v0 := p0 - l0 * (half + PARAPET_WIDTH)
@@ -627,6 +665,8 @@ func _piers(span: CityLayout.RoadSpan, prof: Profile, foot: bool, depth: float) 
 			var col_half := Vector2(0.25, 0.25) if foot else Vector2(0.7, minf(1.1, road.width * 0.12))
 			if _on_lower_road(c, road, h, col_half.y + 0.3):
 				continue
+			if clearway != null and (clearway.on_ground_rail(c, maxf(col_half.x, col_half.y) + 3.2) or clearway.on_deck(c)):
+				continue
 			_box(c, u, n, col_half, 0.0, top - (0.0 if foot else 0.7), PIER)
 			placed = true
 			piers += 1
@@ -655,25 +695,38 @@ func _cover(span: CityLayout.RoadSpan) -> void:
 	var half := road.width / 2.0 + 0.3
 	covers += 1
 	for i in pts.size() - 1:
-		var p0 := pts[i]
-		var p1 := pts[i + 1]
-		if _crossed_at_ground((p0 + p1) / 2.0, road):
+		var a := pts[i]
+		var b := pts[i + 1]
+		if _crossed_at_ground((a + b) / 2.0, road):
 			continue
 		var l0 := ns[i]
 		var l1 := ns[i + 1]
-		for side: float in [1.0, -1.0]:
-			var a0 := p0 + l0 * side * half
-			var a1 := p1 + l1 * side * half
-			var b0 := p0 + l0 * side * (half + COVER_WALL)
-			var b1 := p1 + l1 * side * (half + COVER_WALL)
-			_face(_v3(a1, 0.0), _v3(a0, 0.0), _v3(a0, COVER_HEIGHT), _v3(a1, COVER_HEIGHT), tint(WALL, road.id, i), true)
-			_face(_v3(b0, 0.0), _v3(b1, 0.0), _v3(b1, COVER_HEIGHT + COVER_ROOF), _v3(b0, COVER_HEIGHT + COVER_ROOF), tint(FASCIA, road.id, i), true)
-		var w0 := p0 + l0 * (half + COVER_WALL)
-		var w1 := p1 + l1 * (half + COVER_WALL)
-		var v0 := p0 - l0 * (half + COVER_WALL)
-		var v1 := p1 - l1 * (half + COVER_WALL)
-		_face(_v3(w0, COVER_HEIGHT + COVER_ROOF), _v3(w1, COVER_HEIGHT + COVER_ROOF), _v3(v1, COVER_HEIGHT + COVER_ROOF), _v3(v0, COVER_HEIGHT + COVER_ROOF), CONCRETE, false)
-		_face(_v3(w1, COVER_HEIGHT), _v3(w0, COVER_HEIGHT), _v3(v0, COVER_HEIGHT), _v3(v1, COVER_HEIGHT), UNDERSIDE, false)
+		var rail_reach := half + COVER_WALL + 3.5
+		var steps := 1
+		if clearway != null and clearway.segment_on_ground_rail(a, b, rail_reach):
+			steps = maxi(1, ceili(a.distance_to(b) / 4.0))
+		for step_i in steps:
+			var t0 := float(step_i) / steps
+			var t1 := float(step_i + 1) / steps
+			var p0 := a.lerp(b, t0)
+			var p1 := a.lerp(b, t1)
+			if clearway != null and clearway.segment_on_ground_rail(p0, p1, rail_reach):
+				continue
+			var nl0 := l0.lerp(l1, t0).normalized()
+			var nl1 := l0.lerp(l1, t1).normalized()
+			for side: float in [1.0, -1.0]:
+				var a0 := p0 + nl0 * side * half
+				var a1 := p1 + nl1 * side * half
+				var b0 := p0 + nl0 * side * (half + COVER_WALL)
+				var b1 := p1 + nl1 * side * (half + COVER_WALL)
+				_face(_v3(a1, 0.0), _v3(a0, 0.0), _v3(a0, COVER_HEIGHT), _v3(a1, COVER_HEIGHT), tint(WALL, road.id, i), true)
+				_face(_v3(b0, 0.0), _v3(b1, 0.0), _v3(b1, COVER_HEIGHT + COVER_ROOF), _v3(b0, COVER_HEIGHT + COVER_ROOF), tint(FASCIA, road.id, i), true)
+			var w0 := p0 + nl0 * (half + COVER_WALL)
+			var w1 := p1 + nl1 * (half + COVER_WALL)
+			var v0 := p0 - nl0 * (half + COVER_WALL)
+			var v1 := p1 - nl1 * (half + COVER_WALL)
+			_face(_v3(w0, COVER_HEIGHT + COVER_ROOF), _v3(w1, COVER_HEIGHT + COVER_ROOF), _v3(v1, COVER_HEIGHT + COVER_ROOF), _v3(v0, COVER_HEIGHT + COVER_ROOF), CONCRETE, false)
+			_face(_v3(w1, COVER_HEIGHT), _v3(w0, COVER_HEIGHT), _v3(v0, COVER_HEIGHT), _v3(v1, COVER_HEIGHT), UNDERSIDE, false)
 
 
 func _crossed_at_ground(p: Vector2, road: Road) -> bool:

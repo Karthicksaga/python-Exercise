@@ -242,6 +242,22 @@ func consume_hit() -> bool:
 	return out
 
 
+## The carjack fight (decision J1/4A, "Madras 24/7 Hijack & Reverse"): the player is "boarding",
+## not on foot, so the normal mode-driven visibility (`PlayWiring`/`DrivingWiring`) would hide
+## every button; this forces the controls on and shows FIRE/WEAPON (reused as BLOCK/KICK) for the
+## duel's length, restoring the ordinary fire/weapon visibility when it ends. HIT (PUNCH) and JUMP
+## (DODGE) already show whenever the controls do. Relabelling them is future work (G-55x's own
+## note on new animations applies equally to new button art).
+func set_carjack_fight(on: bool) -> void:
+	if on:
+		visible = true
+		_fire_button.visible = true
+		_weapon_button.visible = true
+	else:
+		_fire_button.visible = _show_fire
+		_weapon_button.visible = _show_weapon
+
+
 func consume_weapon() -> bool:
 	var out := _weapon
 	_weapon = false

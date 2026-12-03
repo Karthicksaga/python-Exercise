@@ -68,3 +68,16 @@ static func gesture(r: PoseRig, t: float) -> void:
 	var h := hips(r)
 	var sway := sin(t * 2.3) * 0.04 + sin(t * 3.7 + 1.0) * 0.025
 	HandReach.place_palm(r, 1, h + Vector3(0.2 + sway, 0.2 + absf(sway) * 1.5, -0.32), Vector3(0.7, -0.5, 0.1), Vector3(-0.2, 0.3, -0.9))
+
+
+## Hands raised briefly (a carjacked driver who gives up, not fought for: Carjack's own design,
+## "hands up, climbs out, backs away"): both palms up near the shoulders, rising over `t`'s first
+## 0.3 s and held.
+static func hands_up(r: PoseRig, t: float) -> void:
+	var h := hips(r)
+	var lift := clampf(t / 0.3, 0.0, 1.0)
+	for side in 2:
+		var out := 1.0 if side == 1 else -1.0
+		var target := h + Vector3(out * 0.22, 0.08 + 0.55 * lift, -0.05)
+		HandReach.place_palm(r, side, target, Vector3(out * 0.7, -0.3, 0.2), Vector3(-out * 0.3, 0.6, -0.4))
+		r.curl_fingers(side, 0.15)

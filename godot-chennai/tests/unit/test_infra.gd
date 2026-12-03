@@ -232,3 +232,48 @@ func test_river_is_sunk_and_blocked_at_its_banks() -> bool:
 	for t in trees:
 		assert_false(WaterMeshes.inside_any(t.position, water.polygons, -1), "no tree in the river")
 	return true
+
+
+func test_bridges_ramps_and_subways_keep_clear_of_railway_tracks() -> bool:
+	var kit := CityTestKit.regional_kit()
+	var net := RailNetwork.load_file()
+	assert_eq(net.error, "", "rail network loads")
+	var cw := Clearway.create(net, kit.source.get_grid_origin(), kit.source.get_chunk_size())
+	var spots := [
+		Vector2(6798.0, -958.0),  # Elephant Gate Bridge (piers over tracks)
+		Vector2(8554.0, -11.0),   # RBI Subway (tunnel cover crossing tracks)
+		Vector2(5073.0, 886.0),   # Taravath Madhavan Nair Bridge Road (overpass over tracks)
+	]
+	var tested := 0
+	for spot: Vector2 in spots:
+		var cell := kit.source.cell_at(spot)
+		var layout := kit.layouts.layout_for(cell)
+		var decks := DeckMeshes.new()
+		decks.origin = ChunkBuilder.centre_of(kit.source, cell)
+		decks.layout = layout
+		decks.clearway = cw
+		for span: CityLayout.RoadSpan in layout.spans_in(cell):
+			decks.add_span(span)
+		var rail_strips := cw.rail_in(Rect2(spot, Vector2.ZERO).grow(60.0))
+		assert_true(rail_strips.size() > 0, "tracks near %s" % spot)
+		var blockers := 0
+		for face_arr in decks.faces:
+			for k in range(0, face_arr.size(), 3):
+				var v0: Vector3 = face_arr[k]
+				var v1: Vector3 = face_arr[k + 1]
+				var v2: Vector3 = face_arr[k + 2]
+				var min_y := minf(v0.y, minf(v1.y, v2.y))
+				var max_y := maxf(v0.y, maxf(v1.y, v2.y))
+				if max_y < 0.25 or min_y > 2.4:
+					continue
+				var wmid := Vector2((v0.x + v1.x + v2.x) / 3.0, (v0.z + v1.z + v2.z) / 3.0) + decks.origin
+				for s in rail_strips:
+					if s.lift > 0.0:
+						continue
+					if Geometry2D.get_closest_point_to_segment(wmid, s.a, s.b).distance_to(wmid) < 2.6:
+						blockers += 1
+						break
+		assert_eq(blockers, 0, "zero deck/pier/tunnel blockers on railway at %s" % spot)
+		tested += 1
+	assert_eq(tested, 3, "all three railway crossing types verified")
+	return true

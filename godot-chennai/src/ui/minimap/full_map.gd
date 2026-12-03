@@ -120,6 +120,7 @@ var _selected_place: Dictionary = {}
 var _waypoints: Array[Dictionary] = []
 var _dest_stop: Dictionary = {}
 var _active_route: Dictionary = {}
+var _remaining_polyline := PackedVector2Array()
 var _route_mode := "fastest"
 
 
@@ -572,7 +573,7 @@ func _paint(v: Control) -> void:
 					mcol = Color("#22c55e")
 				v.draw_polyline(mtr["points"] as PackedVector2Array, Color(mcol, 0.85), 2.4 / ppm)
 	if bool(layers.get(&"route", true)) and not _active_route.is_empty() and bool(_active_route.get("ok", false)):
-		var poly: PackedVector2Array = _active_route.get("polyline", PackedVector2Array())
+		var poly: PackedVector2Array = _remaining_polyline if _remaining_polyline.size() >= 2 else (_active_route.get("polyline", PackedVector2Array()) as PackedVector2Array)
 		if poly.size() >= 2:
 			v.draw_polyline(poly, Color(0.08, 0.28, 0.48, 0.9), 7.5 / ppm)
 			v.draw_polyline(poly, Color("#38bdf8"), 4.0 / ppm)
@@ -615,9 +616,11 @@ func _paint(v: Control) -> void:
 			v.draw_string(_font, tp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, colour)
 	if not _selected_place.is_empty():
 		var sp: Vector2 = _selected_place["pos"]
-		var sat := c + projection.offset_of(sp)
-		v.draw_arc(sat, 11.0, 0.0, TAU, 24, Color("#ff6b5a"), 2.4)
-		v.draw_circle(sat, 4.5, Color("#ff6b5a"))
+		var same_dest := not _dest_stop.is_empty() and (_dest_stop["pos"] as Vector2).distance_to(sp) < 5.0
+		if not same_dest:
+			var sat := c + projection.offset_of(sp)
+			v.draw_arc(sat, 11.0, 0.0, TAU, 24, Color("#ff6b5a"), 2.4)
+			v.draw_circle(sat, 4.5, Color("#ff6b5a"))
 	if not _dest_stop.is_empty():
 		var dp: Vector2 = _dest_stop["pos"]
 		var dat := c + projection.offset_of(dp)
@@ -1104,7 +1107,27 @@ func set_route_to_selected() -> void:
 	if _selected_place.is_empty():
 		return
 	_dest_stop = {"role": "dest", "name": str(_selected_place["name"]), "pos": _selected_place["pos"]}
+	_selected_place = {}
 	_recompute_route()
+
+
+## Syncs active route and progressive remaining polyline from MissionsLayer (arrival or reroute).
+func sync_nav_state(route: Dictionary, remaining: PackedVector2Array) -> void:
+	_active_route = route
+	_remaining_polyline = remaining
+	if route.is_empty() or not bool(route.get("ok", false)):
+		_waypoints.clear()
+		_dest_stop = {}
+		_remaining_polyline = PackedVector2Array()
+		if _route_summary != null:
+			_route_summary.text = "Tap map or Search to set Destination."
+		_rebuild_stops_ui()
+	else:
+		var stops: Array = route.get("stops", [])
+		if not stops.is_empty():
+			_dest_stop = stops[stops.size() - 1] as Dictionary
+	if _view != null:
+		_view.queue_redraw()
 
 
 ## The place on the card now ({} when none), for tests.
@@ -1122,6 +1145,7 @@ func _recompute_route() -> void:
 	_active_route = ChennaiRouter.compute_route(geo_index, stops, _route_mode)
 	_rebuild_stops_ui()
 	if bool(_active_route.get("ok", false)):
+		_remaining_polyline = _active_route.get("polyline", PackedVector2Array()) as PackedVector2Array
 		var d_str := MapProjection.distance_text(float(_active_route["total_distance"]))
 		var mins := maxi(1, roundi(float(_active_route["estimated_seconds"]) / 60.0))
 		_route_summary.text = "%s · EST. %d min (%s)" % [d_str, mins, _route_mode.capitalize()]
@@ -1130,6 +1154,7 @@ func _recompute_route() -> void:
 			street_service.set_route(_active_route)
 		route_requested.emit(_active_route)
 	else:
+		_remaining_polyline = PackedVector2Array()
 		_route_summary.text = str(_active_route.get("reason", "No route found."))
 	_view.queue_redraw()
 
@@ -1138,6 +1163,7 @@ func _clear_route() -> void:
 	_waypoints.clear()
 	_dest_stop = {}
 	_active_route = {}
+	_remaining_polyline = PackedVector2Array()
 	_route_summary.text = "Tap map or Search to set Destination."
 	if street_service != null:
 		street_service.clear_route()

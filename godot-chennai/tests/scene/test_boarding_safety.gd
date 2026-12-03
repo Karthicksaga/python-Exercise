@@ -263,7 +263,7 @@ func test_taking_over_traffic_in_a_crowded_street_never_throws() -> bool:
 		d.last_hit = null
 		# The pulled driver's reaction is rolled; this test is about crowd safety while boarding, not
 		# the reaction (its own tests: test_carjack, test_city_life), so it is pinned to giving up.
-		main.carjacking.set_forced_reaction(&"gives_up")
+		main.carjacking.set_forced_reaction(&"run")
 		var v := await _take_over(main, group)
 		if v == null:
 			continue

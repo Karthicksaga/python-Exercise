@@ -22,6 +22,9 @@ const STEER_SIDE := 0.2
 const START_LIFT := 0.35
 ## How far the body's start is kept from any wall (the capsule's radius plus a margin).
 const CLEARANCE := 0.42
+## A carjack (`pull` true) always shows at least this much of a walk-up to the door, metres, even
+## pressed from right beside the car (the owner: "he just opens the door", no walk-up seen).
+const MIN_PULL_APPROACH := 1.2
 
 signal mode_changed(mode: StringName)
 ## A short message for the player.
@@ -158,7 +161,14 @@ func enter(v: Vehicle, pull: bool = false) -> bool:
 	pull = pull or bool(v.get_meta(&"driver_aboard", false))
 	var local := v.global_transform.affine_inverse() * rider.position()
 	var h := v.type.spec.half_extents
-	_path = Boarding.approach_path(Vector2(local.x, local.z), v.type.entry, Vector2(h.x, h.z))
+	var from := Vector2(local.x, local.z)
+	if pull:
+		var to_entry := from - v.type.entry.point
+		var gap := to_entry.length()
+		if gap < MIN_PULL_APPROACH:
+			var away := to_entry / gap if gap > 0.001 else Vector2(0.0, 1.0)
+			from = v.type.entry.point + away * MIN_PULL_APPROACH
+	_path = Boarding.approach_path(from, v.type.entry, Vector2(h.x, h.z))
 	boarding = Boarding.new("in", v.type.entry, Boarding.path_length(_path), _aisle_length(v.type), pull)
 	boarding_vehicle = v
 	v.upright()
@@ -195,6 +205,8 @@ func cancel_boarding() -> void:
 	var dir := boarding.direction
 	boarding = null
 	boarding_vehicle = null
+	rider.pose_pull(false)
+	rider.set_walk_pace(0.0)
 	v.set_door(0.0)
 	if dir == "in":
 		_stand_beside(v)
@@ -390,6 +402,11 @@ func _boarding_step(dt: float) -> void:
 func _pose_boarding(v: Vehicle, b: Boarding) -> void:
 	var heading := v.yaw()
 	var phase := b.phase()
+	rider.pose_pull(b.direction == "in" and phase == &"pull")
+	# A visible walk, not a glide, while the rider's feet actually move: the walk to the door
+	# (in) and the aisle (both ways); standing still (the door, the pull, sitting down) shows
+	# no steps.
+	rider.set_walk_pace(Boarding.BOARD_WALK_SPEED if phase in [&"approach", &"climb", &"out"] else 0.0)
 	if b.direction == "in" and phase == &"approach":
 		var p := Boarding.along_path(_path, b.walk())
 		rider.place(v.ground_point(Vector2(p.x, p.y)), heading + p.z)

@@ -49,6 +49,8 @@ var handbrake: HoldButton
 var gear_pill: GearPill
 ## G-605: CAMERA under GET OUT. G-607: the arrow steering scheme's two buttons.
 var camera_button: HoldButton
+## Held to glance back (the owner's bug report, 1 Dec 2026: no touch LOOK BACK), under CAMERA.
+var look_button: HoldButton
 var steer_left: HoldButton
 var steer_right: HoldButton
 var readout: Label
@@ -145,13 +147,17 @@ func _init() -> void:
 	Tr.bind(camera_button, "ctl.camera_tip", null, false, &"tooltip_text")
 	camera_button.pressed_down.connect(func() -> void: camera_pressed.emit())
 	_area.add_child(camera_button)
+	look_button = _button("ctl.look", "Look", 12)
+	look_button.dress(HoldButton.Look.ROUND, PlateStyle.Tone.NEUTRAL, UiIcons.LOOK, true, 2.0)
+	Tr.bind(look_button, "ctl.look_tip", null, false, &"tooltip_text")
+	_area.add_child(look_button)
 	steer_left = _button("ctl.steer_left", "SteerLeft", 12)
 	steer_left.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.NEUTRAL, UiIcons.LEFT, true)
 	_area.add_child(steer_left)
 	steer_right = _button("ctl.steer_right", "SteerRight", 12)
 	steer_right.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.NEUTRAL, UiIcons.RIGHT, true)
 	_area.add_child(steer_right)
-	for b: HoldButton in [gas, brake, handbrake, horn, exit_button, camera_button, steer_left, steer_right]:
+	for b: HoldButton in [gas, brake, handbrake, horn, exit_button, camera_button, look_button, steer_left, steer_right]:
 		b.pressed_down.connect(_tick)
 	gear_pill.gear_requested.connect(func(_g: String) -> void: _tick())
 	exit_button.pressed_down.connect(func() -> void: exit_pressed.emit())
@@ -202,6 +208,10 @@ func _place() -> void:
 	camera_button.size = cam.size
 	# Its least size can be a pixel wider than the rect: keep its right edge on the rect's.
 	camera_button.position.x = cam.end.x - camera_button.size.x
+	var lk := ControlsLayout.look(_area.size, settings)
+	look_button.position = lk.position
+	look_button.size = lk.size
+	look_button.position.x = lk.end.x - look_button.size.x
 	# G-607: the steering scheme, its sensitivity, and the optional handbrake and D/R pill.
 	steer_pad.scheme = settings.scheme
 	steer_pad.state.sensitivity = settings.steer_sensitivity
@@ -216,7 +226,7 @@ func _place() -> void:
 		steer_right.position = right_r.position
 		steer_right.size = right_r.size
 	_apply_visibility()
-	for b: HoldButton in [gas, brake, handbrake, horn, exit_button, camera_button, steer_left, steer_right]:
+	for b: HoldButton in [gas, brake, handbrake, horn, exit_button, camera_button, look_button, steer_left, steer_right]:
 		b.fit_text()
 	_apply_opacity()
 
@@ -225,7 +235,7 @@ func _place() -> void:
 ## also follow the Controls tab (G-607).
 func _apply_visibility() -> void:
 	var drive := _mode == &"driving"
-	for c: Control in [steer_pad, gas, brake, horn, exit_button, readout, camera_button]:
+	for c: Control in [steer_pad, gas, brake, horn, exit_button, readout, camera_button, look_button]:
 		c.visible = drive
 	handbrake.visible = drive and settings.handbrake_button
 	gear_pill.visible = drive and settings.reverse_mode != ControlSettings.REVERSE_HOLD
@@ -236,7 +246,7 @@ func _apply_visibility() -> void:
 
 
 func _apply_opacity() -> void:
-	for c: Control in [gas, brake, handbrake, horn, exit_button, gear_pill, camera_button, steer_left, steer_right]:
+	for c: Control in [gas, brake, handbrake, horn, exit_button, gear_pill, camera_button, look_button, steer_left, steer_right]:
 		c.modulate.a = settings.opacity
 
 
@@ -251,6 +261,7 @@ func _on_device(device: DeviceTracker.Device) -> void:
 	horn.hint = DeviceTracker.glyph(&"horn", device)
 	exit_button.hint = DeviceTracker.glyph(&"exit", device)
 	camera_button.hint = DeviceTracker.glyph(&"camera", device)
+	look_button.hint = DeviceTracker.glyph(&"look_back", device)
 
 
 func _button(key: String, node_name: String, font: int) -> HoldButton:
@@ -277,6 +288,11 @@ func gas_held() -> bool:
 
 func brake_held() -> bool:
 	return brake.held()
+
+
+## Held to glance back while driving (the owner's bug report, 1 Dec 2026).
+func look_held() -> bool:
+	return look_button.held()
 
 
 func handbrake_held() -> bool:

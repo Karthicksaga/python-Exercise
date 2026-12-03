@@ -61,6 +61,7 @@ var _resume: Button
 ## The plates page and the settings page (one shows at a time).
 var _plates: VBoxContainer
 var _settings_page: VBoxContainer
+var _guide_dialog: AcceptDialog
 var _tab_buttons: Dictionary[StringName, Button] = {}
 var _tab_grids: Dictionary[StringName, GridContainer] = {}
 var tab: StringName = TAB_GAME
@@ -356,6 +357,24 @@ func show_settings() -> void:
 	_settings_page.visible = true
 	show_tab(tab)
 	_fit.call_deferred()
+
+
+## Show the device-specific controls guide from pause settings.
+func show_guide() -> void:
+	if _guide_dialog == null:
+		_guide_dialog = AcceptDialog.new()
+		_guide_dialog.name = "ControlsGuideDialog"
+		_guide_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+		_guide_dialog.title = Tr.t("menu.settings.guide")
+		add_child(_guide_dialog)
+	var lines := PackedStringArray()
+	for group: Dictionary in ControlsGuide.groups(DeviceTracker.shared().current):
+		lines.append(str(group["title"]))
+		for entry: Array in group["rows"]:
+			lines.append("  %s — %s" % [str(entry[0]), str(entry[1])])
+		lines.append("")
+	_guide_dialog.dialog_text = "\n".join(lines)
+	_guide_dialog.popup_centered_ratio(0.9)
 
 
 func settings_open() -> bool:

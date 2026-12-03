@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1182 Tamil strings, 1182 still need native review, 0 reviewed.**
+**1185 Tamil strings, 1185 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -393,7 +393,6 @@ English only.
 | `loading.fail` | Could not load | ஏற்ற முடியவில்லை | needs native review |
 | `loading.fail_step` | Could not finish: {0} | முடிக்க முடியவில்லை: {0} | needs native review |
 | `loading.film.0` | The Marina at golden hour | பொன்மாலைப் பொழுதில் மெரினா | needs native review |
-| `loading.film.1` | An auto in the afternoon traffic | மதியப் போக்குவரத்தில் ஒரு ஆட்டோ | needs native review |
 | `loading.film.2` | When the monsoon comes | பருவமழை வரும்போது | needs native review |
 | `loading.film.3` | A temple tower at dusk | அந்தி வேளையில் ஒரு கோபுரம் | needs native review |
 | `loading.film.4` | Chennai Central, the night trains | சென்னை சென்ட்ரல், இரவு ரயில்கள் | needs native review |
@@ -1068,6 +1067,8 @@ English only.
 | `unit.string` | string | முழம் | needs native review |
 | `ctl.camera` | CAMERA | கேமரா | needs native review |
 | `ctl.camera_tip` | Change the camera view (C) | கேமரா பார்வையை மாற்று (C) | needs native review |
+| `ctl.look` | LOOK | பார் | needs native review |
+| `ctl.look_tip` | Hold to glance back (V) | பின்னால் பார்க்க அழுத்திப் பிடிக்கவும் (V) | needs native review |
 | `ctl.steer_left` | LEFT | இடது | needs native review |
 | `ctl.steer_right` | RIGHT | வலது | needs native review |
 | `ctl.view.chase` | Chase camera | பின்தொடர் கேமரா | needs native review |
@@ -1082,6 +1083,7 @@ English only.
 | `menu.settings.tab_graphics` | GRAPHICS | கிராஃபிக்ஸ் | needs native review |
 | `menu.settings.tab_controls` | CONTROLS | கட்டுப்பாடுகள் | needs native review |
 | `menu.settings.back` | BACK | பின்செல் | needs native review |
+| `menu.settings.guide` | HOW TO PLAY | எப்படி விளையாடுவது | needs native review |
 | `set.steering` | Steering: {0} | திசைமாற்றி: {0} | needs native review |
 | `set.steering.ring` | Ring | வளையம் | needs native review |
 | `set.steering.wheel` | Wheel | சக்கரம் | needs native review |
@@ -1095,6 +1097,7 @@ English only.
 | `set.sens.low` | Low | குறைவு | needs native review |
 | `set.sens.medium` | Medium | நடுத்தரம் | needs native review |
 | `set.sens.high` | High | அதிகம் | needs native review |
+| `set.mirror` | Mirror: {0} | கண்ணாடி: {0} | needs native review |
 | `map.search` | Search a street, a station, a place | தெரு, நிலையம், இடம் தேடு | needs native review |
 | `map.layer.roads` | Roads | சாலைகள் | needs native review |
 | `map.layer.rail` | Rail & Metro | ரயில், மெட்ரோ | needs native review |

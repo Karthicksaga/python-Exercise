@@ -373,7 +373,6 @@ loading.dots,{0}…,needs native review
 loading.fail,ஏற்ற முடியவில்லை,needs native review
 loading.fail_step,முடிக்க முடியவில்லை: {0},needs native review
 loading.film.0,பொன்மாலைப் பொழுதில் மெரினா,needs native review
-loading.film.1,மதியப் போக்குவரத்தில் ஒரு ஆட்டோ,needs native review
 loading.film.2,பருவமழை வரும்போது,needs native review
 loading.film.3,அந்தி வேளையில் ஒரு கோபுரம்,needs native review
 loading.film.4,"சென்னை சென்ட்ரல், இரவு ரயில்கள்",needs native review
@@ -1048,6 +1047,8 @@ unit.round,சுற்று,needs native review
 unit.string,முழம்,needs native review
 ctl.camera,கேமரா,needs native review
 ctl.camera_tip,கேமரா பார்வையை மாற்று (C),needs native review
+ctl.look,பார்,needs native review
+ctl.look_tip,பின்னால் பார்க்க அழுத்திப் பிடிக்கவும் (V),needs native review
 ctl.steer_left,இடது,needs native review
 ctl.steer_right,வலது,needs native review
 ctl.view.chase,பின்தொடர் கேமரா,needs native review
@@ -1062,6 +1063,7 @@ menu.settings.tab_game,விளையாட்டு,needs native review
 menu.settings.tab_graphics,கிராஃபிக்ஸ்,needs native review
 menu.settings.tab_controls,கட்டுப்பாடுகள்,needs native review
 menu.settings.back,பின்செல்,needs native review
+menu.settings.guide,எப்படி விளையாடுவது,needs native review
 set.steering,திசைமாற்றி: {0},needs native review
 set.steering.ring,வளையம்,needs native review
 set.steering.wheel,சக்கரம்,needs native review
@@ -1075,6 +1077,7 @@ set.steer_sensitivity,திசைமாற்ற உணர்திறன்: {
 set.sens.low,குறைவு,needs native review
 set.sens.medium,நடுத்தரம்,needs native review
 set.sens.high,அதிகம்,needs native review
+set.mirror,கண்ணாடி: {0},needs native review
 map.search,"தெரு, நிலையம், இடம் தேடு",needs native review
 map.layer.roads,சாலைகள்,needs native review
 map.layer.rail,"ரயில், மெட்ரோ",needs native review

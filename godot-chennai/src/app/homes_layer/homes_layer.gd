@@ -423,6 +423,14 @@ func _near_prop(prop_id: String) -> bool:
 
 
 func _process(_dt: float) -> void:
+	# Belt and braces (owner, 30 Nov 2026: footage showing the street through the room): whatever
+	# else might show or re-enable the world while the player is inside, put it back every frame,
+	# not only once when going in.
+	if phase == &"inside" and world != null:
+		if world.visible:
+			world.visible = false
+		if world.process_mode != Node.PROCESS_MODE_DISABLED:
+			world.process_mode = Node.PROCESS_MODE_DISABLED
 	if interior == null or hud == null:
 		return
 	hud.set_clock(GameLoop.clock.text())

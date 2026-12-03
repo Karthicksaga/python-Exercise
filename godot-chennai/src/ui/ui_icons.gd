@@ -35,7 +35,10 @@ const PHONE := &"phone"
 const LEFT := &"left"
 const RIGHT := &"right"
 const SEARCH := &"search"
-const MENU_KINDS: Array[StringName] = [CAMERA, PLAY, MAP, SETTINGS, HOME, PHONE, LEFT, RIGHT, SEARCH]
+## LOOK (G-chennai, the owner's bug report, 1 Dec 2026): a touch equivalent of the keyboard/pad
+## LOOK BACK hold, which had no touch button. A backward-curving arrow, like a rewind glyph.
+const LOOK := &"look"
+const MENU_KINDS: Array[StringName] = [CAMERA, PLAY, MAP, SETTINGS, HOME, PHONE, LEFT, RIGHT, SEARCH, LOOK]
 
 ## Every grid icon; the order is the order of the prototype's list.
 const GRID_KINDS: Array[StringName] = [GET_IN, TALK, PICK_UP, HORN, SIREN, GAS, BRAKE, RUN, SWIM, HIT, DOOR]
@@ -205,6 +208,10 @@ static func _build() -> void:
 	_shapes[LEFT] = [_closed([15, 5, 15, 19, 6, 12])]
 	_shapes[RIGHT] = [_closed([9, 5, 9, 19, 18, 12])]
 	_shapes[SEARCH] = [_arc(11, 11, 7.0, 0.0, 360.0, 16), _p([20, 20, 16.5, 16.5])]
+	_shapes[LOOK] = [
+		_arc(12, 13, 7.0, -210.0, 100.0, 14),
+		_closed([4, 8, 4, 15, 10.5, 11.5]),
+	]
 	_shapes[DOOR] = [
 		_p([14, 4, 19, 4, 19, 20, 14, 20]),
 		_p([10, 8, 6, 12, 10, 16]),

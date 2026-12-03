@@ -62,12 +62,12 @@ func _run() -> void:
 			if shot == "reverse":
 				yard.driving.reverse_on_hold = true
 				yard.driving.brake = true
-				yard.controls.brake.press(true)
+				yard.controls.brake.set_held(true)
 				await _until(func() -> bool: return yard.driving.reverse_hold.reversing, 200)
 				await _frames(30)
 			else:
 				yard.driving.gas = true
-				yard.controls.gas.press(true)
+				yard.controls.gas.set_held(true)
 				await _until(func() -> bool: return car.forward_speed() > 8.0, 900)
 				var at := Vector2(260, 280) if not s.left_handed else Vector2(655, 280)
 				_zone_touch(yard.controls.steer_pad, at, true)

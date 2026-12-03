@@ -183,8 +183,8 @@ func test_the_camera_button_sits_under_get_out_and_asks_for_the_next_view() -> b
 				check(not cam.grow(4.0).intersects(b.get_global_rect().grow(4.0)), "%s: 8 clear of %s" % [what, b.name])
 			var asked := [0]
 			c.camera_pressed.connect(func() -> void: asked[0] += 1)
-			c.camera_button.press(true)
-			c.camera_button.press(false)
+			c.camera_button.set_held(true)
+			c.camera_button.set_held(false)
 			check(asked[0] == 1, "%s: a press asks once (%d)" % [what, asked[0]])
 			c.set_mode(&"foot")
 			check(not c.camera_button.is_visible_in_tree(), "%s: hidden on foot" % what)
@@ -209,14 +209,14 @@ func test_wheel_and_arrow_steering_and_the_controls_tab_options() -> bool:
 	assert_true(l.size.x >= 48.0 and l.size.y >= 48.0, "big targets")
 	for b: Control in [c.gas, c.brake, c.handbrake, c.horn, c.gear_pill]:
 		assert_false(r.grow(4.0).intersects(b.get_global_rect().grow(4.0)), "RIGHT clear of %s" % b.name)
-	c.steer_right.press(true)
+	c.steer_right.set_held(true)
 	await wait_physics_frames(20)
 	assert_true(c.steer_value() > 0.9, "holding RIGHT steers right (%.2f)" % c.steer_value())
-	c.steer_right.press(false)
-	c.steer_left.press(true)
+	c.steer_right.set_held(false)
+	c.steer_left.set_held(true)
 	await wait_physics_frames(30)
 	assert_true(c.steer_value() < -0.9, "holding LEFT steers left (%.2f)" % c.steer_value())
-	c.steer_left.press(false)
+	c.steer_left.set_held(false)
 	await wait_physics_frames(60)
 	assert_true(absf(c.steer_value()) < 0.05, "let go: back to centre")
 	# The steering wheel: turning round the hub steers; a quarter turn clockwise is right.
@@ -245,9 +245,9 @@ func test_wheel_and_arrow_steering_and_the_controls_tab_options() -> bool:
 	s.set_reverse_mode(ControlSettings.REVERSE_HOLD)
 	await wait_frames(1)
 	assert_false(c.handbrake.is_visible_in_tree(), "no handbrake button")
-	c.handbrake.press(true)
+	c.handbrake.set_held(true)
 	assert_false(c.handbrake_held(), "and no handbrake")
-	c.handbrake.press(false)
+	c.handbrake.set_held(false)
 	assert_false(c.gear_pill.is_visible_in_tree(), "no D/R pill with hold-brake-only")
 	s.set_reverse_mode(ControlSettings.REVERSE_PILL)
 	await wait_frames(1)
@@ -711,6 +711,40 @@ func test_the_reverse_hint_only_where_holding_brake_reverses() -> bool:
 	return true
 
 
+## LOOK (the owner's bug report, 1 Dec 2026: no touch way to hold LOOK BACK): a round button
+## directly under CAMERA, clear of every other control, that reports held while pressed.
+func test_the_look_button_sits_under_camera_and_holds_look_back() -> bool:
+	for size in UI_SIZES:
+		for left: bool in [false, true]:
+			var s := _settings()
+			s.left_handed = left
+			var c := _driving(size, s)
+			await wait_frames(3)
+			var screen := Rect2(Vector2.ZERO, Vector2(size))
+			var look := c.look_button.get_global_rect()
+			var cam := c.camera_button.get_global_rect()
+			var what := "%s left=%s" % [size, left]
+			check(c.look_button.is_visible_in_tree(), "%s: LOOK shows while driving" % what)
+			check(screen.encloses(look), "%s: on screen %s" % [what, look])
+			check(look.size.x >= 48.0 and look.size.y >= 48.0, "%s: a 48 target" % what)
+			# Below CAMERA; may shift further left to clear HORN (the same rule CAMERA itself
+			# uses to clear HORN on a short screen), so its right edge need not match CAMERA's.
+			check(look.position.y >= cam.end.y + 4.0, "%s: under CAMERA (%s, %s)" % [what, look, cam])
+			for b: Control in [c.gas, c.brake, c.horn, c.handbrake, c.gear_pill, c.exit_button, c.camera_button]:
+				check(not look.grow(4.0).intersects(b.get_global_rect().grow(4.0)), "%s: LOOK clear of %s" % [what, b.name])
+			check(not c.look_held(), "%s: not held at first" % what)
+			c.look_button.set_held(true)
+			check(c.look_held(), "%s: held while pressed" % what)
+			c.look_button.set_held(false)
+			check(not c.look_held(), "%s: released" % what)
+			c.set_mode(&"foot")
+			check(not c.look_button.is_visible_in_tree(), "%s: hidden on foot" % what)
+			c.get_parent().queue_free()
+			await wait_frames(1)
+	_clean()
+	return true
+
+
 func test_camera_stays_clear_of_the_buttons_at_every_button_size() -> bool:
 	var sizes: Array[Vector2i] = [Vector2i(915, 412), Vector2i(915, 457), Vector2i(1098, 412), Vector2i(915, 686)]
 	for size in sizes:
@@ -738,19 +772,19 @@ func test_every_driving_press_ticks_unless_vibration_is_off() -> bool:
 	await wait_frames(2)
 	var ticks := [0]
 	c.pressed_tick.connect(func() -> void: ticks[0] += 1)
-	var all: Array[HoldButton] = [c.gas, c.brake, c.handbrake, c.horn, c.exit_button, c.camera_button, c.steer_left, c.steer_right]
+	var all: Array[HoldButton] = [c.gas, c.brake, c.handbrake, c.horn, c.exit_button, c.camera_button, c.look_button, c.steer_left, c.steer_right]
 	for b in all:
 		var before: int = ticks[0]
-		b.press(true)
-		b.press(false)
+		b.set_held(true)
+		b.set_held(false)
 		check(ticks[0] == before + 1, "%s ticks once a press" % b.name)
 	var n: int = ticks[0]
 	c.gear_pill.gear_requested.emit("R")
 	assert_eq(ticks[0], n + 1, "the D/R pill ticks")
 	s.set_haptics(false)
 	for b in all:
-		b.press(true)
-		b.press(false)
+		b.set_held(true)
+		b.set_held(false)
 	assert_eq(ticks[0], n + 1, "no tick with vibration off")
 	c.get_parent().queue_free()
 	await wait_frames(1)

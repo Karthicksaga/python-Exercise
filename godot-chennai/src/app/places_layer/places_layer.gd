@@ -83,6 +83,13 @@ var _ride_left: float = 0.0
 var _ride_pose: SeatPose = null
 ## The player buys a ride within this distance of its ticket spot, metres.
 const RIDE_REACH := 2.4
+## The player's own EAT/DRINK action in progress (empty: none; G-55x, the owner's "real action"
+## request): a short pose with a prop (the approved chai glass, or a served-dish mesh, the same
+## ones `PlaceView` already gives NPC customers) held to the mouth before the health lands, so
+## buying food is not an instant toast. Movement is held off meanwhile (`controls_enabled`).
+var _eating: Dictionary = {}
+const DRINK_DURATION := 2.2
+const EAT_DURATION := 2.6
 var _check: float = 0.0
 var _goods: float = 0.0
 var _good_distance: float = 0.0
@@ -168,6 +175,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_clock += dt
 	_step_ride(dt)
+	_step_eating(dt)
 	var here := _here()
 	_check += dt
 	if _check >= CHECK_EVERY:
@@ -345,7 +353,7 @@ static func label_text(item: PlaceCatalog.Item) -> String:
 
 ## The ACTION button's source (`ActionContext.add_source`): BUY, EAT or DRINK the thing at hand.
 func offer() -> Variant:
-	if not active or shop == null or riding != null or not _on_foot():
+	if not active or shop == null or riding != null or not _on_foot() or not _eating.is_empty():
 		return null
 	var ride := _ride_offer()
 	if ride != null:
@@ -450,8 +458,12 @@ func buy_here() -> void:
 	buy(good.item)
 
 
-## Buys one unit of an item with the player's money: true when bought.
+## Buys one unit of an item with the player's money: true when bought. Food and drink start a
+## short EAT/DRINK action (`_begin_consume`) instead of healing at once; a game (`&"play"`) and
+## stock bought for the basket stay instant.
 func buy(item_id: String) -> bool:
+	if not _eating.is_empty():
+		return false
 	var item := catalog.item(item_id)
 	var out := shop.buy(item, int(money_of.call()))
 	if not bool(out["ok"]):
@@ -467,16 +479,81 @@ func buy(item_id: String) -> bool:
 	stats["bought"] = int(stats["bought"]) + 1
 	var name := Tr.ref(item.name_key())
 	if item.consumed():
-		heal.call(float(out["health"]))
 		if item.type == &"play":
+			heal.call(float(out["health"]))
 			_toast(Tr.t("place.toast.played", [name]), "", 3.0)
 		else:
-			_toast(Tr.t("place.toast.drank" if item.type == &"drink" else "place.toast.ate", [name]), Tr.t("place.toast.health", [int(out["health"])]), 3.0)
+			_begin_consume(item, name, float(out["health"]))
 	else:
 		_toast(Tr.t("place.toast.bought", [name]), Tr.t("place.toast.basket", [shop.count(item.id), Tr.ref(item.unit_key()), name]), 3.0)
 	shop.save(save_path)
 	bought.emit(item_id, int(out["cost"]))
 	return true
+
+
+## Starts the EAT/DRINK action (G-55x): faces the stall, holds a prop (the approved chai glass for
+## a drink, a served-dish mesh for food, exactly as `PlaceView` already gives NPC customers) to the
+## mouth with `PlacePoses`, and holds the player's own movement off (`controls_enabled`) until it
+## finishes, when `_finish_consume` applies the health and the toast.
+func _begin_consume(item: PlaceCatalog.Item, name: Variant, health: float) -> void:
+	var body := focus as PlayerController
+	var figure: HumanFigure = body.figure if body != null else null
+	var drink := item.type == &"drink"
+	var prop: MeshInstance3D = null
+	if figure != null and figure.poser != null:
+		prop = MeshInstance3D.new()
+		prop.name = "ConsumedProp"
+		prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var chai := RealHomeProps.find(RealHomeProps.CHAI) if drink else null
+		if chai != null:
+			prop.mesh = chai.meshes[chai.meshes.size() - 1]
+		else:
+			prop.mesh = PlaceView.dish_mesh("glass" if drink else item.id)
+			prop.material_override = PlaceView.prop_material()
+		figure.add_child(prop)
+	if body != null:
+		if good_view != null:
+			var to := WorldOrigin.to_world(good_view.global_position) - _here()
+			if to.length_squared() > 0.0001:
+				body.yaw = atan2(-to.x, -to.y)
+		body.controls_enabled = false
+	_eating = {"name": name, "health": health, "drink": drink, "prop": prop, "figure": figure, "body": body, "t": 0.0, "duration": DRINK_DURATION if drink else EAT_DURATION}
+
+
+## Each physics step while an EAT/DRINK action plays: the hand-to-mouth pose, the prop following
+## the palm, then the health and toast once its duration is up.
+func _step_eating(dt: float) -> void:
+	if _eating.is_empty():
+		return
+	var t := float(_eating["t"]) + dt
+	_eating["t"] = t
+	var figure: HumanFigure = _eating["figure"]
+	if figure != null and figure.poser != null:
+		if bool(_eating["drink"]):
+			PlacePoses.drink(figure.poser, t)
+			var prop: MeshInstance3D = _eating["prop"]
+			if prop != null:
+				prop.position = figure.poser.palm(1) + Vector3(0.0, -0.045, -0.02)
+		else:
+			PlacePoses.eat_standing(figure.poser, t)
+	if t >= float(_eating["duration"]):
+		_finish_consume()
+
+
+## The action is over: the prop is gone, the player can move again, then the health lands and
+## the toast shows (as `buy` used to do at once).
+func _finish_consume() -> void:
+	var e := _eating
+	_eating = {}
+	var prop: MeshInstance3D = e["prop"]
+	if prop != null:
+		prop.queue_free()
+	var body: PlayerController = e["body"]
+	if body != null:
+		body.controls_enabled = true
+	var health: float = e["health"]
+	heal.call(health)
+	_toast(Tr.t("place.toast.drank" if bool(e["drink"]) else "place.toast.ate", [e["name"]]), Tr.t("place.toast.health", [int(health)]), 3.0)
 
 
 # --- the place's name when the player walks in ------------------------------------------------

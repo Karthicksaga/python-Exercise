@@ -43,6 +43,7 @@ var player := Vector2.ZERO
 var heading := 0.0
 var quarry := Vector2.INF
 var route_polyline := PackedVector2Array()
+var route_destination := Vector2.INF
 var settings: MapSettings = null
 ## How many times `set_view` was called (tests count refreshes).
 var updates := 0
@@ -150,6 +151,16 @@ func set_view(at: Vector2, yaw: float, hazards: Array[Dictionary], nearby: MapRo
 ## The mission marker's world point, or Vector2.INF.
 func marker_point() -> Vector2:
 	return Vector2(float(markers[0]["x"]), float(markers[0]["z"])) if not markers.is_empty() else Vector2.INF
+
+
+## Sets the active remaining route polyline (and optional destination pin) and redraws content layers.
+func set_route(poly: PackedVector2Array, dest: Vector2 = Vector2.INF) -> void:
+	route_polyline = poly
+	route_destination = dest
+	if poly.size() < 2:
+		route_destination = Vector2.INF
+		clear_turn()
+	_redraw()
 
 
 func _redraw() -> void:
@@ -333,6 +344,9 @@ func _paint_content(l: Control) -> void:
 	if route_polyline.size() >= 2:
 		l.draw_polyline(route_polyline, Color(0.06, 0.25, 0.45, 0.9), 5.0 / ppm)
 		l.draw_polyline(route_polyline, Color("#38bdf8"), 2.8 / ppm)
+		var end_pt: Vector2 = route_destination if route_destination != Vector2.INF else route_polyline[route_polyline.size() - 1]
+		l.draw_circle(end_pt, 5.2 / ppm, UiTheme.AMBER)
+		l.draw_circle(end_pt, 2.2 / ppm, Color(0.05, 0.06, 0.09, 1.0))
 	if quarry != Vector2.INF:
 		l.draw_circle(quarry, 4.0 / ppm, Color.WHITE)
 	# Areas of the markers that are on the plate: a thin ring of the real size.

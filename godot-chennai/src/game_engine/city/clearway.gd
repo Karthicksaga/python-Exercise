@@ -836,3 +836,27 @@ func on_rail(p: Vector2, reach: float = OBJECT_RAIL, tall: float = 0.0) -> bool:
 		if Geometry2D.get_closest_point_to_segment(p, s.a, s.b).distance_squared_to(p) < reach * reach:
 			return true
 	return false
+
+
+## True when `p` lies within `reach` of any ground railway track (main or siding).
+func on_ground_rail(p: Vector2, reach: float = OBJECT_RAIL) -> bool:
+	var box := Rect2(p, Vector2.ZERO).grow(reach)
+	for s in rail_in(box):
+		if s.lift > 0.0:
+			continue
+		if Geometry2D.get_closest_point_to_segment(p, s.a, s.b).distance_squared_to(p) < reach * reach:
+			return true
+	return false
+
+
+## True when segment `a..b` comes within `reach` of any ground railway track (main or siding).
+func segment_on_ground_rail(a: Vector2, b: Vector2, reach: float = OBJECT_RAIL) -> bool:
+	var box := Rect2(a.min(b), a.max(b) - a.min(b)).grow(reach)
+	var r2 := reach * reach
+	for s in rail_in(box):
+		if s.lift > 0.0:
+			continue
+		var closest := Geometry2D.get_closest_points_between_segments(a, b, s.a, s.b)
+		if closest[0].distance_squared_to(closest[1]) < r2:
+			return true
+	return false

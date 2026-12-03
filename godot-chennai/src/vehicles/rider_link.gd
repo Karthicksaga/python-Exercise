@@ -59,6 +59,22 @@ func set_figure_visible(_on: bool) -> void:
 	pass
 
 
+## The carjack's pull beat (`Boarding`'s own `pull` phase, TD-30): true while the rider's hands
+## should be reaching in to grab the driver, false the rest of the time. The default does nothing
+## (no figure to pose); `PlayerRiderLink` plays it.
+func pose_pull(_on: bool) -> void:
+	pass
+
+
+## The walk cycle's pace while held by a vehicle's anchor (`place`/`hold` move the body, not its
+## own steps): 0 standing, else a scripted walk speed (m/s), as the railway's door walk already
+## does for trains (G-331). `Boarding`'s approach, aisle and exit walks set this so the figure
+## visibly walks instead of sliding in its idle pose. The default does nothing; `PlayerRiderLink`
+## forwards it to the player's `vehicle_gait`.
+func set_walk_pace(_speed: float) -> void:
+	pass
+
+
 ## The player's own movement and input on or off (off during a throw).
 func _own_control(_on: bool) -> void:
 	pass

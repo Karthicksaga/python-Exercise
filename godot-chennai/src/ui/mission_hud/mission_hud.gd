@@ -851,7 +851,7 @@ func _place_mirror(area: Vector2, settings: ControlSettings) -> void:
 		rear_mirror.visible = false
 		return
 	var drive := ControlsLayout.driving(area, settings)
-	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0)]
+	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0), ControlsLayout.look(area, settings).grow(4.0)]
 	for key: Variant in ControlsLayout.buttons_of(drive):
 		blocked.append((drive[key] as Rect2).grow(4.0))
 	blocked.append((drive[&"readout"] as Rect2).grow(4.0))
@@ -881,7 +881,7 @@ var mirror_rect: Rect2 = Rect2()
 ## CAMERA, the readout and the mission column. False when no spot there fits (the usual place).
 func _place_minimap_driving(area: Vector2, settings: ControlSettings, strip: float) -> bool:
 	var drive := ControlsLayout.driving(area, settings)
-	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0)]
+	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0), ControlsLayout.look(area, settings).grow(4.0)]
 	for key: Variant in ControlsLayout.buttons_of(drive):
 		blocked.append((drive[key] as Rect2).grow(4.0))
 	blocked.append((drive[&"readout"] as Rect2).grow(4.0))

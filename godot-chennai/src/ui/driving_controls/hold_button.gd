@@ -121,8 +121,8 @@ func _gui_input(event: InputEvent) -> void:
 	_changed(before)
 
 
-## Tests and the composition root can press it as a finger would.
-func press(on: bool) -> void:
+## Tests and the composition root can hold it as a finger would.
+func set_held(on: bool) -> void:
 	var before := held()
 	_mouse = on
 	_changed(before)

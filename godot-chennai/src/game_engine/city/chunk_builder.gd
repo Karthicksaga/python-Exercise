@@ -241,6 +241,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	decks.cross_cache = ground.deck_cross
 	decks.origin = out.centre
 	decks.layout = layout
+	decks.clearway = kit.clearway
 	for span: CityLayout.RoadSpan in spans:
 		decks.add_span(span)
 	water.build(square, decks, layout)

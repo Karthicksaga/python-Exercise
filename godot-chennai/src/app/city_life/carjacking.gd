@@ -9,16 +9,15 @@ extends Node
 ##   is held (it stays in everyone's way) and its view hidden. The swapped vehicle is marked
 ##   `driver_aboard`, so `Driving.enter` plays the pull phase of the boarding (G-77): the
 ##   game's usual Get-in button and boarding do the rest.
-## - When the driver is pulled out (`boarding_event` "pulled", the yank) he reacts
-##   (`Carjack.reaction_roll`, the "Night Pass" decision 4/C1/J1/R1, restored from the uncommitted
-##   night-nav-carjack worktree on 29 Nov 2026): gives up, holds the wheel (a HIT tap contest),
-##   fights back (a punch contest) or drives off (only a vehicle that was really stopped). Boarding
-##   is paused meanwhile (`_step_reaction`). Won, he is pulled out towards the player, falls and
-##   gets up, and Boarding resumes to the climb-in; lost, the boarding is cancelled and the swap
-##   undone (`_abandon`). The crime is reported at the yank (`Wanted` "carjacking", when the game has
-##   one) and `carjacked` is emitted, walkers near by are scared; once out, the driver runs off. Once
-##   the player is seated, the agent is let go to a new place out of sight and the vehicle is the
-##   player's.
+## - When the driver is pulled out (`boarding_event` "pulled", the yank) he is thrown clear, steps
+##   up (hands up for a moment, `Carjack.OUT_CIVIL_TIME`, the owner's "real style", G-55x) and then
+##   reacts (`Carjack.reaction_roll`, "Madras 24/7 Hijack & Reverse", decision J1 -- supersedes the
+##   Night Pass tap-contest model): runs away (about 55 %), fights back (about 30 %: a real 1-on-1
+##   duel, `CarjackFight`, win takes the car, lose and he gets back in and drives off) or chases the
+##   car on foot for a few seconds (about 15 %). Boarding is paused meanwhile (`_step_reaction`).
+##   The crime is reported at the yank (`Wanted` "carjacking", when the game has one) and `carjacked`
+##   is emitted, walkers near by are scared. Once the player is seated, the agent is let go to a new
+##   place out of sight and the vehicle is the player's.
 ## - If the player walks away instead, the swap is undone and the traffic drives on.
 ## - Moving ones too (G-300): within reach of a car, auto or bike going up to
 ##   `Carjack.MAX_TAKE_SPEED`, the ACTION button offers TAKE OVER (`offer`). Pressed, the next
@@ -46,6 +45,11 @@ const FLEE_SECONDS := 9.0
 const FLEE_SPEED := 3.2
 ## A pulled driver staggers (leans, slower) for this long before running (fallback for the fall clip).
 const STAGGER_SECONDS := 0.6
+## A bus's alighting passengers (owner, 30 Nov 2026): most just get off and walk away at an
+## ordinary pace; only a couple scatter in a panic run. This many of them (at most) panic;
+## the rest use `CALM_WALK_SPEED` and never stagger/lean.
+const PANIC_COUNT := 2
+const CALM_WALK_SPEED := 1.5
 
 var life: CityLife
 var driving: Driving
@@ -83,25 +87,37 @@ var report_theft: Callable = Callable()
 var hour_of: Callable = Callable()
 ## The swapped vehicle is a bus.
 var _is_bus := false
-## () -> bool: a HIT press since the last call, consumed (the struggle's taps); invalid: never taps.
+## () -> bool: a HIT press since the last call, consumed (PUNCH in the fight); invalid: never punches.
 var consume_hit: Callable = Callable()
 ## Forces every pulled driver's reaction until cleared (tests; sticky: a busy street can pull more
 ## than one driver before the one a test watches); &"" rolls normally.
 var _forced_reaction: StringName = &""
-## Whether the swapped vehicle was really stopped (a light, a jam): only then can "drives off" be
-## rolled (it was moving when a TAKE OVER swapped it in otherwise).
-var _can_drive_off := true
 var _rng := RandomNumberGenerator.new()
-## &"" (not reacting), &"struggle" (the tap contest or the gives-up beat) or &"out" (pulled out
-## towards the player, falling and getting up).
+## &"" (not reacting), &"out" (thrown clear, hands up for a moment), &"fight" (the live 1-on-1
+## duel, `CarjackFight`) or &"chase" (chasing the car on foot).
 var _reaction_phase: StringName = &""
 var _reaction: StringName = &""
 var _reaction_time := 0.0
-var _struggle: Carjack.Struggle = null
-var _fight_cooldown := 0.0
-## &"falling", &"lying" or &"rising" while `_reaction_phase` is &"out".
-var _out_stage: StringName = &""
 var _font: Font
+## The live duel for a REACTION_FIGHT (null otherwise).
+var _fight: CarjackFight = null
+## The player's own figure during the fight (null until `_begin_fight` finds it).
+var _fight_player: CombatFigure = null
+## () -> bool: a KICK press since the last call, consumed; invalid: never kicks.
+var consume_kick: Callable = Callable()
+## () -> bool: a DODGE press since the last call, consumed; invalid: never dodges.
+var consume_dodge: Callable = Callable()
+## () -> bool: BLOCK held now; invalid: never blocks.
+var is_blocking: Callable = Callable()
+## The on-foot touch controls, so the fight can force PUNCH/BLOCK/KICK/DODGE on while the player
+## is "boarding" (hidden otherwise, G-158); null: no touch controls (a test, or none wired yet).
+var controls: TouchControls = null
+## REACTION_CHASE: seconds spent chasing, and whether he has given up (walks off instead).
+var _chase_t := 0.0
+var _chase_given_up := false
+## Longest a chase goes on before giving up, seconds, and how close counts as "caught up".
+const CHASE_GIVE_UP := 7.0
+const CHASE_CATCH_UP := 1.1
 
 
 static func make(city_life: CityLife, session: Driving) -> Carjacking:
@@ -192,7 +208,7 @@ func _step(dt: float) -> void:
 	var id := int(pick["id"])
 	var stopped := absf(float(pick["speed"])) < Carjack.MAX_SPEED
 	if stopped or id == asked:
-		_swap(id, stopped)
+		_swap(id)
 		if id == asked:
 			driving.enter(vehicle)
 	else:
@@ -239,8 +255,7 @@ func request(id: int) -> void:
 	_request = id
 
 
-func _swap(id: int, can_drive_off: bool = true) -> void:
-	_can_drive_off = can_drive_off
+func _swap(id: int) -> void:
 	var traffic := life.population.traffic
 	var a := traffic.agents[id]
 	var view := life.views[id]
@@ -334,76 +349,50 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 		bus_taken.emit(agent_id, ran)
 	if _is_bus:
 		# A bus's driver is pulled down the steps: its own fixed beat, never the weighted roll.
-		_reaction = Carjack.REACTION_GIVES_UP
+		_reaction = Carjack.REACTION_RUN
 	elif _forced_reaction != &"":
 		_reaction = _forced_reaction
 	else:
-		_reaction = Carjack.reaction_roll(_rng.randf(), _can_drive_off)
+		_reaction = Carjack.reaction_roll(_rng.randf())
 	if driving.boarding != null:
 		driving.boarding.paused = true
-	_reaction_phase = &"struggle"
-	_reaction_time = 0.0
-	_fight_cooldown = 0.0
-	_struggle = null
-	match _reaction:
-		Carjack.REACTION_HOLDS_WHEEL:
-			_struggle = Carjack.Struggle.new(Carjack.WHEEL_TAPS, Carjack.WHEEL_TIME)
-		Carjack.REACTION_FIGHTS_BACK:
-			_struggle = Carjack.Struggle.new(Carjack.FIGHT_TAPS, Carjack.FIGHT_TIME)
-		Carjack.REACTION_DRIVES_OFF:
-			_struggle = Carjack.Struggle.new(Carjack.CLING_TAPS, Carjack.CLING_TIME)
-		_:
-			pass  # Gives up: a fixed beat, no taps.
+	_begin_out()
 
 
-## The struggle beat (a `Carjack.Struggle` tap contest, or the gives-up pause), then the out beat.
+## The out beat (hands up for a moment), then the fight, the chase or the flee.
 func _step_reaction(dt: float) -> void:
-	if _reaction_phase == &"struggle":
-		_step_struggle(dt)
-	elif _reaction_phase == &"out":
+	if _reaction_phase == &"out":
 		_step_out(dt)
+	elif _reaction_phase == &"fight":
+		_step_fight(dt)
+	elif _reaction_phase == &"chase":
+		_step_chase(dt)
 
 
-func _step_struggle(dt: float) -> void:
-	if _reaction == Carjack.REACTION_FIGHTS_BACK and _driver != null and not _driver.is_striking():
-		_fight_cooldown -= dt
-		if _fight_cooldown <= 0.0:
-			_driver.play_strike(&"jab", 1 if _rng.randi() % 2 == 0 else -1)
-			_fight_cooldown = 0.55
-	if _struggle != null:
-		if consume_hit.is_valid() and bool(consume_hit.call()):
-			_struggle.tap()
-		var r := _struggle.step(dt)
-		if r == &"succeed":
-			_begin_out()
-		elif r == &"fail":
-			_abandon()
-		return
-	_reaction_time += dt
-	if _reaction_time >= Carjack.GIVES_UP_TIME:
-		_begin_out()
-
-
-## The struggle went against the player (the wheel held, the fight lost, let go while clinging on):
-## the attempt is cancelled, as if the player had walked away; the driver keeps his vehicle.
+## The fight went the player's way but he lost his nerve (not used today: kept for symmetry with
+## the old struggle model and tests that still call it directly); undoes the swap as if the player
+## had walked away.
 func _abandon() -> void:
 	_reaction_phase = &""
-	_struggle = null
+	if _fight != null:
+		_fight = null
 	if _driver != null and _driver.get_parent() != vehicle:
 		_driver.queue_free()
 	_driver = null
+	if _fight_player != null:
+		_fight_player.combat_interrupt()
+		_fight_player = null
 	driving.cancel_boarding()
 	driving.toast.emit(Tr.t("toast.carjack_resisted"))
 	_undo()
 
 
-## The struggle went the player's way (gave up, the wheel or the fight won): pulled out of the door
-## the player opened, on the player's side, set down a little behind the player, and falls.
+## Pulled out of the door the player opened, towards the player, set down a little behind them:
+## he steps out on his own feet, hands up for a moment (G-55x, the owner's "real style": no fall),
+## then runs, fights or chases depending on `_reaction`.
 func _begin_out() -> void:
-	_struggle = null
 	_reaction_phase = &"out"
 	_reaction_time = 0.0
-	_out_stage = &"falling"
 	if _driver == null:
 		return
 	var v := vehicle
@@ -420,29 +409,27 @@ func _begin_out() -> void:
 	_driver.cancel_strike()
 	_driver.reparent(life.pool)
 	_driver.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), feet)
-	_driver.play_fall(dir * 1.2)
+	_driver.play(&"idle")
+	_driver.advance(0.0, 0.0, true)
 
 
-## Falling, lying (the player climbs in while he is down), then getting up, as a struck walker
-## does, without the flight: he is pulled out, not launched.
+## Hands up for a moment, then branches on the reaction: runs off (`_finish_reaction`), starts the
+## fight (`_begin_fight`) or starts the chase (`_begin_chase`).
 func _step_out(dt: float) -> void:
 	_reaction_time += dt
-	match _out_stage:
-		&"falling":
-			if _reaction_time >= Knockdown.FALL_TIME + Knockdown.CRUMPLE_TIME:
-				if _driver != null:
-					_driver.play_landed()
-				_out_stage = &"lying"
-				_reaction_time = 0.0
-		&"lying":
-			if _reaction_time >= Carjack.OUT_LIE_TIME:
-				if _driver != null:
-					_driver.play_getup()
-				_out_stage = &"rising"
-				_reaction_time = 0.0
-		&"rising":
-			if _driver == null or _driver.knockdown_state() == &"" or _reaction_time > Knockdown.GETUP_TIME + 0.5:
-				_finish_reaction()
+	if _driver != null:
+		_driver.advance(dt, 0.0, true)
+		if _driver.poser != null:
+			PlacePoses.hands_up(_driver.poser, _reaction_time)
+	if _reaction_time < Carjack.OUT_CIVIL_TIME:
+		return
+	match _reaction:
+		Carjack.REACTION_FIGHT:
+			_begin_fight()
+		Carjack.REACTION_CHASE:
+			_begin_chase()
+		_:
+			_finish_reaction()
 
 
 ## He is out and up: the crime is reported, `carjacked` fires, walkers scare, a bus's passengers run,
@@ -458,14 +445,156 @@ func _finish_reaction() -> void:
 		var back := Vector3(v.global_basis.z.x, 0.0, v.global_basis.z.z).normalized()
 		_driver.play(&"idle")
 		_driver.advance(0.0, 0.0, true)
-		_fleeing.append([_driver, FLEE_SECONDS, (away.normalized() * 0.6 + back * 0.8).normalized()])
+		_fleeing.append([_driver, FLEE_SECONDS, (away.normalized() * 0.6 + back * 0.8).normalized(), false])
 		_driver = null
 	if driving.boarding != null:
 		driving.boarding.paused = false
 
 
-## The bus's passengers get off by the front door (kerb side) and run away from it: adults of the
-## cast, as many as `Carjack.bus_passengers` says for the hour. Returns how many.
+## --- REACTION_FIGHT: a real 1-on-1 duel (`CarjackFight`) beside the car -----------------------
+
+func _begin_fight() -> void:
+	_reaction_phase = &"fight"
+	_reaction_time = 0.0
+	_fight = CarjackFight.new(agent_id * 101 + int(stats["swapped"]))
+	_fight.event.connect(_on_fight_event)
+	_fight.move_started.connect(_on_fight_move_started)
+	if controls != null:
+		controls.set_carjack_fight(true)
+	var link := driving.rider as PlayerRiderLink
+	_fight_player = link.player.figure if link != null else null
+	if _fight_player != null and _driver != null and link != null:
+		# Face each other (both stand still through the duel, a scripted brawl beside the car).
+		var to_driver := _driver.global_position - link.player.global_position
+		if to_driver.length() > 0.01:
+			var yaw := atan2(to_driver.x, to_driver.z)
+			link.player.yaw = yaw
+			link.player.figure.rotation.y = yaw - link.player.rotation.y
+
+
+func _step_fight(dt: float) -> void:
+	if _fight == null:
+		return
+	if consume_hit.is_valid() and bool(consume_hit.call()):
+		_fight.player_punch()
+	if consume_kick.is_valid() and bool(consume_kick.call()):
+		_fight.player_kick()
+	if consume_dodge.is_valid() and bool(consume_dodge.call()) and _fight.player_dodge() and _fight_player != null:
+		_fight_player.play_dodge(1.0 if _rng.randi() % 2 == 0 else -1.0)
+	_fight.player_block(is_blocking.is_valid() and bool(is_blocking.call()))
+	if _fight_player != null:
+		_fight_player.set_blocking(_fight.player.blocking)
+	if _driver != null:
+		_driver.set_blocking(_fight.driver.blocking)
+	_fight.step(dt)
+	if _driver != null:
+		_driver.advance(dt, 0.0, true)
+	if _fight.winner != "":
+		_end_fight(_fight.winner)
+
+
+## A blow landed (or was blocked): the one hit flinches; `CarjackFight` already applied the damage.
+func _on_fight_event(kind: StringName, data: Dictionary) -> void:
+	if kind != &"hit" and kind != &"blocked":
+		return
+	var who := String(data.get("by", ""))
+	var victim: CombatFigure = _driver if who == "player" else _fight_player
+	var attacker: Node3D = _fight_player if who == "player" else _driver
+	if victim == null or attacker == null:
+		return
+	victim.play_flinch(attacker.global_position, 1.4 if bool(data.get("heavy", false)) else 1.0)
+
+
+## A move started its wind-up: play the matching pose on whoever threw it.
+func _on_fight_move_started(who: String, move: StringName) -> void:
+	var fig: CombatFigure = _fight_player if who == "player" else _driver
+	if fig == null:
+		return
+	var key := String(move)
+	var windup: float = CarjackFight.WINDUP[key]
+	var recover: float = CarjackFight.TOTAL[key] - windup
+	if key == "front_kick" or key == "low_kick":
+		fig.play_kick(move, 1, windup, recover)
+	elif key == "haymaker":
+		# A slower, bigger swing drawn with the existing hook pose, just telegraphed longer.
+		fig.play_strike(&"hook", 1, windup, recover)
+	else:
+		fig.play_strike(move, 0 if key == "jab" or key == "hook" else 1, windup, recover)
+
+
+## The fight is decided: the player's win is the same beat as a civil run reaction (he is knocked
+## down, gets up and flees; Boarding resumes to the climb-in) -- a dedicated "lying beside the car"
+## beat is future work (the prototype's animation shortlist). Losing is the same as a struggle lost:
+## the attempt is cancelled and the driver keeps his car.
+func _end_fight(winner: String) -> void:
+	_fight = null
+	if controls != null:
+		controls.set_carjack_fight(false)
+	if _fight_player != null:
+		_fight_player.combat_interrupt()
+		_fight_player = null
+	if winner == "player":
+		_finish_reaction()
+	else:
+		_abandon()
+
+
+## --- REACTION_CHASE: runs after the car on foot for a few seconds ------------------------------
+
+func _begin_chase() -> void:
+	_reaction_phase = &"chase"
+	_reaction_time = 0.0
+	_chase_t = 0.0
+	_chase_given_up = false
+	# Unlike the fight, chasing does not hold up the climb-in: the player may drive off at once.
+	if driving.boarding != null:
+		driving.boarding.paused = false
+
+
+func _step_chase(dt: float) -> void:
+	if _driver == null or vehicle == null or not is_instance_valid(vehicle):
+		_reaction_phase = &""
+		return
+	_chase_t += dt
+	var dp := _driver.global_position
+	var cp := vehicle.global_position
+	if _chase_given_up:
+		_reaction_time += dt
+		_driver.advance(dt, 0.0, true)
+		if _reaction_time >= 2.0:
+			var away := dp - cp
+			away.y = 0.0
+			if away.length() < 0.01:
+				away = Vector3(1.0, 0.0, 0.0)
+			_fleeing.append([_driver, FLEE_SECONDS, away.normalized(), false])
+			_driver = null
+			_reaction_phase = &""
+		return
+	var to_car := cp - dp
+	to_car.y = 0.0
+	var dist := to_car.length()
+	if _chase_t > CHASE_GIVE_UP:
+		_chase_given_up = true
+		_reaction_time = 0.0
+		_driver.play(&"idle")
+		_driver.advance(0.0, 0.0, true)
+		return
+	if dist < CHASE_CATCH_UP and absf(vehicle.forward_speed()) < 2.5:
+		# Caught up to a slow or stopped car: bangs at it rather than pushing inside it.
+		_driver.global_rotation.y = atan2(-to_car.x, -to_car.z)
+		_driver.advance(dt, 0.0, true)
+		return
+	var dir := to_car / maxf(dist, 0.01)
+	_driver.global_position += dir * minf(dist, 5.2 * dt)
+	_driver.global_rotation.y = atan2(dir.x, dir.z)
+	_driver.advance(dt, 5.2, true)
+
+
+## The bus's passengers get off by the front door (kerb side): adults of the cast, as many as
+## `Carjack.bus_passengers` says for the hour. Most just walk away at an ordinary pace; at most
+## `PANIC_COUNT` of them (picked by a stable spread, not always the same seats) scatter in a
+## panic run, so a hijack reads as alarming without every single passenger fleeing (owner, 30 Nov
+## 2026). Returns how many got off.
 func _passengers_run(v: Vehicle) -> int:
 	if life.cast == null or life.pool == null:
 		return 0
@@ -475,6 +604,7 @@ func _passengers_run(v: Vehicle) -> int:
 	var out_dir := v.global_basis.x * (-1.0 if door.x < 0.0 else 1.0)
 	out_dir.y = 0.0
 	out_dir = out_dir.normalized()
+	var panic := mini(PANIC_COUNT, n)
 	var made := 0
 	for i in n:
 		var who := life.cast.walker(57 + agent_id * 3 + i * 7)
@@ -484,7 +614,7 @@ func _passengers_run(v: Vehicle) -> int:
 		if fig == null:
 			continue
 		life.pool.add_child(fig)
-		# One after another out of the door, spreading out as they run.
+		# One after another out of the door, spreading out as they go.
 		var spread := (float(i) / maxf(1.0, float(n - 1)) - 0.5) * 1.6
 		var dir := (out_dir + v.global_basis.z * spread).normalized()
 		var feet := v.global_transform * (door + Vector3(-0.6 if door.x < 0.0 else 0.6, 0.0, 0.5 * float(i)))
@@ -492,8 +622,12 @@ func _passengers_run(v: Vehicle) -> int:
 		fig.global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)), feet)
 		fig.play(&"idle")
 		fig.advance(0.0, 0.0, true)
-		# Staggered starts: the first out runs first.
-		_fleeing.append([fig, FLEE_SECONDS + 0.25 * float(i), dir])
+		# Every other seat first, so the ones who panic are not always the first out: the first
+		# `panic` passengers in that order scatter, the rest just walk off.
+		var order := i / 2 if i % 2 == 0 else n - 1 - i / 2
+		var calm := order >= panic
+		# Staggered starts: the first out moves first.
+		_fleeing.append([fig, FLEE_SECONDS + 0.25 * float(i), dir, calm])
 		made += 1
 	return made
 
@@ -520,12 +654,17 @@ func _run_away(dt: float) -> void:
 		var left: float = f[1] - dt
 		f[1] = left
 		var dir: Vector3 = f[2]
-		var staggering := FLEE_SECONDS - left < STAGGER_SECONDS
+		# A calm passenger (most of them) just walks off, never staggers or leans; a panicked one
+		# (the pulled driver, or the few scattering passengers) runs, leaning through the stumble.
+		var calm: bool = f[3] if f.size() > 3 else false
+		var speed := CALM_WALK_SPEED if calm else FLEE_SPEED
+		var clip: StringName = &"walk" if calm else &"run"
+		var staggering := not calm and FLEE_SECONDS - left < STAGGER_SECONDS
 		view.rotation.x = -0.4 if staggering else 0.0
-		if not staggering and view.clip != &"run":
-			# Turns from the car to the way he runs (he lands facing the door he came out of).
+		if not staggering and view.clip != clip:
+			# Turns from the bus to the way he goes (he lands facing the door he came out of).
 			view.global_rotation.y = atan2(-dir.x, -dir.z)
-			view.play(&"run", FLEE_SPEED)
+			view.play(clip, speed)
 		# Nobody runs through a wall (G-702): with a building, a pole or a vehicle just ahead he
 		# turns along it, to the side with room, and stands where every way is shut.
 		var way := _way_round(view.global_position, dir)
@@ -536,7 +675,7 @@ func _run_away(dt: float) -> void:
 				view.global_rotation.y = atan2(-way.x, -way.z)
 		if way == Vector3.ZERO and view.clip != &"idle":
 			view.play(&"idle")
-		view.global_position += dir * FLEE_SPEED * (0.4 if staggering else 1.0) * dt
+		view.global_position += dir * speed * (0.4 if staggering else 1.0) * dt
 		view.advance(dt, view.global_position.distance_to(cam.global_position) if cam != null else 0.0)
 		if left <= 0.0:
 			view.queue_free()

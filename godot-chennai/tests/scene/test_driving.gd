@@ -169,6 +169,33 @@ func test_bike_and_auto_ridden_no_door() -> bool:
 	return true
 
 
+## G-55x (the owner: "I want the real style"): a vehicle marked `driver_aboard` (as `Carjacking`
+## marks a swapped-in traffic vehicle, TD-30) makes the player's hands visibly reach in
+## (`CarryPose &pull&`) during `Boarding`'s own `pull` phase, letting go once it is past.
+func test_carjack_pull_pose_reaches_in_during_the_pull_phase() -> bool:
+	await yard.load_player()
+	var car := await spawn(&"hatchback", Vector3(0, 0, 0))
+	car.set_meta(&"driver_aboard", true)
+	yard.rider.place(car.ground_point(Vector2(2.0, 0.0)), 0.0)
+	await wait_physics_frames(1)
+	assert_true(yard.driving.enter(car), "getting in starts (carjack pull)")
+	var phases: Array[StringName] = []
+	var saw_pull := false
+	for i in 60 * 6:
+		if yard.driving.boarding != null and not phases.has(yard.driving.boarding.phase()):
+			phases.append(yard.driving.boarding.phase())
+		if yard.rig.body.figure.carrying() == &"pull":
+			saw_pull = true
+		if yard.driving.mode() == &"driving":
+			break
+		await wait_physics_frames(1)
+	assert_eq(yard.driving.mode(), &"driving", "seated and driving at the end")
+	assert_true(phases.has(&"pull"), "the pull phase happens: %s" % [phases])
+	assert_true(saw_pull, "the player's hands reach in during the pull (CarryPose &pull&)")
+	assert_eq(yard.rig.body.figure.carrying(), &"", "the pull pose lets go once boarding finishes")
+	return true
+
+
 func test_bus_front_door_and_aisle() -> bool:
 	var bus := await spawn(&"bus", Vector3(0, 0, 0))
 	yard.rider.place(bus.ground_point(Vector2(-3.0, -3.6)), 0.0)

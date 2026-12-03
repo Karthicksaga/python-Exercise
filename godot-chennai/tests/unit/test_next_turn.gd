@@ -19,3 +19,22 @@ func test_remaining_is_zero_at_and_past_the_end() -> bool:
 	assert_true(NextTurn.remaining(poly, Vector2(100, 300)) < 0.01, "nothing left at the end")
 	assert_true(NextTurn.remaining(poly, Vector2(100, 340)) < 0.01, "never negative past the end")
 	return true
+
+
+func test_remaining_polyline_trims_traveled_path_like_google_maps() -> bool:
+	var poly := PackedVector2Array(L_ROUTE)
+	var before := NextTurn.remaining_polyline(poly, Vector2(50, 0), 0.0)
+	assert_eq(before.size(), 3, "starts at snapped mid-point and keeps remaining corners + end")
+	assert_vec_near(before[0], Vector2(50, 0), 0.01, "traveled start (0,0) behind player is removed")
+	assert_vec_near(before[before.size() - 1], Vector2(100, 300), 0.01, "destination preserved")
+
+	# After rounding the right-angle corner: corner (0,0) and first leg are gone cleanly
+	var after_turn := NextTurn.remaining_polyline(poly, Vector2(100, 120), 50.0)
+	assert_eq(after_turn.size(), 2, "only final straight leg remains after turning")
+	assert_vec_near(after_turn[0], Vector2(100, 120), 0.01, "starts at player progress along second leg")
+
+	# Monotonic min_along prevents loop/parallel-road snap-back within 50 m
+	var loop_poly := PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 20), Vector2(20, 20), Vector2(20, 100)])
+	var prog := NextTurn.progress_along(loop_poly, Vector2(40, 20), 190.0)
+	assert_true(prog >= 190.0, "monotonic progress stays on return leg (%.1f m >= 190 m)" % prog)
+	return true

@@ -236,7 +236,21 @@ func _build_shell() -> void:
 	_glass.mesh = g.commit(_glass_mat)
 	var gb := MeshBuilder.new()
 	_box(gb, Vector3(60.0, 0.1, 60.0), Vector3(w * 0.5, -0.25, d * 0.5), "#6d7459")
+	# A tall skirt well beyond the room, all the way round (owner, 30 Nov 2026, the captured
+	# footage showing the live street through the room's open sides): whatever is behind those
+	# open sides and the missing ceiling must never be anything but this, not the real city, in
+	# case the world is ever still drawn while the player is inside. Double-sided so it reads
+	# from the camera sitting inside it.
+	var sx := w * 0.5
+	var sz := d * 0.5
+	var skirt_h := 20.0
+	var skirt_y := skirt_h * 0.5 - 0.3
+	_box(gb, Vector3(0.4, skirt_h, 60.0), Vector3(sx - 30.0, skirt_y, sz), "#6d7459")
+	_box(gb, Vector3(0.4, skirt_h, 60.0), Vector3(sx + 30.0, skirt_y, sz), "#6d7459")
+	_box(gb, Vector3(60.0, skirt_h, 0.4), Vector3(sx, skirt_y, sz - 30.0), "#6d7459")
+	_box(gb, Vector3(60.0, skirt_h, 0.4), Vector3(sx, skirt_y, sz + 30.0), "#6d7459")
 	var gm := _vertex_material()
+	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_ground.mesh = gb.commit(gm)
 
 

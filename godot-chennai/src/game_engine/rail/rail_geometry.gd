@@ -74,7 +74,7 @@ static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe
 		var elevated := piece.kind == "elevated"
 		var left := _lefts(piece.points)
 		if elevated:
-			_viaduct(mb, piece, left, out.centre, out.faces)
+			_viaduct(mb, piece, left, out.centre, out.faces, index)
 			_rails(mb, piece, left, out.centre)
 		elif real_track:
 			var near := crossings_around(index, cell)
@@ -332,7 +332,7 @@ static func _rails(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2A
 
 ## The MRTS viaduct: a deck (top textured as ballast, sides and underside concrete) wherever the
 ## line is up, piers down to the ground; on the ground it is ballast as any track.
-static func _viaduct(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, faces: PackedVector3Array) -> void:
+static func _viaduct(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, faces: PackedVector3Array, index: RailIndex = null) -> void:
 	var hw := DECK_WIDTH / 2.0
 	var white := Vector2(RailMaterials.WHITE_U, 0.5)
 	for i in piece.points.size() - 1:
@@ -390,6 +390,8 @@ static func _viaduct(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector
 			var at := a.lerp(b, t)
 			var y := lerpf(ya, yb, t) - DECK_DEPTH
 			if y < 1.5:
+				continue
+			if index != null and index.ground_track_distance(at) < 3.0:
 				continue
 			_box(mb, _v3(at, y / 2.0, c), Vector3(0.8, y / 2.0, 0.7), atan2(-(b - a).x, -(b - a).y), CONCRETE.darkened(0.05))
 

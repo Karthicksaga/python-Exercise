@@ -197,6 +197,7 @@ func set_active(on: bool) -> void:
 func _physics_process(dt: float) -> void:
 	if not active or held or rig == null:
 		return
+	_collect_auto_reroute()
 	_since_lookup += dt
 	if driving == null and _since_lookup > 1.0:
 		_since_lookup = 0.0
@@ -205,12 +206,22 @@ func _physics_process(dt: float) -> void:
 	var st := status()
 	_measure_feel(dt, st)
 	session.step(dt, st, _impact)
-	_step_street_and_nav(dt, Vector2(st.x, st.z))
-	_step_turn_strip(Vector2(st.x, st.z))
+	var at := Vector2(st.x, st.z)
+	if _step_street_and_nav(dt, at):
+		_step_turn_strip(at)
 	if hud != null:
 		hud.set_driving(driven() != null)
 		if hud.rear_mirror != null:
-			hud.rear_mirror.follow(driven(), int(QualitySettings.shared().current().get("mirror", 0)))
+			# The mirror is its own setting (owner, 30 Nov 2026), not tied to the graphics quality
+			# preset: off there is a deliberate player choice, not Low quality turning it off; on,
+			# the quality preset still sets how often it redraws (a floor of every 3 frames so it is
+			# never free on a weak phone).
+			var mirror_every := int(QualitySettings.shared().current().get("mirror", 0))
+			if ControlSettings.shared().mirror_on and mirror_every <= 0:
+				mirror_every = 3
+			elif not ControlSettings.shared().mirror_on:
+				mirror_every = 0
+			hud.rear_mirror.follow(driven(), mirror_every)
 	_apply_hazards(st)
 	_follow_rain()
 	_impact = 0.0
@@ -1033,13 +1044,25 @@ func _init_navigation_services() -> void:
 
 
 func _on_full_map_route(route: Dictionary) -> void:
+	# Never wipe a valid active route on a transient failed auto-reroute; empty dict explicitly clears.
+	if not route.is_empty() and not bool(route.get("ok", false)):
+		return
+	_route_generation += 1
 	_player_route = route
+	_turn_index = -1
+	_turn_street = ""
+	_route_progress_m = 0.0
+	_reroute_cooldown = 0.0
 	var poly: PackedVector2Array = route.get("polyline", PackedVector2Array()) if bool(route.get("ok", false)) else PackedVector2Array()
-	if hud != null:
-		hud.minimap.route_polyline = poly
-		hud.minimap.queue_redraw()
+	_route_total_m = NextTurn.total_length(poly)
+	_nav_elapsed = NAV_STEP
+	var dest := poly[poly.size() - 1] if poly.size() >= 2 else Vector2.INF
+	if hud != null and hud.minimap != null:
+		hud.minimap.set_route(poly, dest)
 		if poly.size() < 2:
 			_nav_left = ""
+	if full_map != null:
+		full_map.sync_nav_state(_player_route, poly)
 
 
 ## G-608: the minimap's turn strip (next turn's arrow, distance along the route, the street Tamil
@@ -1048,13 +1071,24 @@ var _turn_index := -1
 var _turn_street := ""
 ## The route's distance left and minutes for the strip's third line ("" with no route).
 var _nav_left := ""
+## Monotonic distance driven along the active route (m) and reroute throttle (s).
+var _route_progress_m := 0.0
+var _reroute_cooldown := 0.0
+var _route_generation := 0
+var _reroute_generation := -1
+var _reroute_task: BackgroundTask = null
+## Route projection and map redraws are visual navigation work: 10 Hz is responsive and avoids
+## rescanning and rebuilding a long route polyline at the 60 Hz physics rate.
+const NAV_STEP := 0.1
+var _nav_elapsed := NAV_STEP
+var _route_total_m := 0.0
 
 
 func _step_turn_strip(at: Vector2) -> void:
 	if hud == null or hud.minimap == null:
 		return
 	var poly: PackedVector2Array = _player_route.get("polyline", PackedVector2Array()) if bool(_player_route.get("ok", false)) else PackedVector2Array()
-	var turn := NextTurn.find(_player_route.get("steps", []) as Array, poly, at) if poly.size() >= 2 else {}
+	var turn := NextTurn.find_at_progress(_player_route.get("steps", []) as Array, poly, at, _route_progress_m) if poly.size() >= 2 else {}
 	if turn.is_empty():
 		if hud.minimap.turn_arrow != &"":
 			hud.minimap.clear_turn()
@@ -1066,7 +1100,7 @@ func _step_turn_strip(at: Vector2) -> void:
 		_turn_index = index
 		var tamil := ""
 		if geo_index != null and geo_index.loaded and str(turn["maneuver"]) != "ARRIVE":
-			var after := NextTurn.point_along(poly, NextTurn.progress_along(poly, at) + float(turn["distance"]) + 15.0)
+			var after := NextTurn.point_along(poly, NextTurn.progress_along(poly, at, _route_progress_m) + float(turn["distance"]) + 15.0)
 			var found := geo_index.identify_street(after, road)
 			if str(found.get("name", "")) == road:
 				tamil = str(found.get("name_ta", ""))
@@ -1090,35 +1124,62 @@ func _route_speed() -> float:
 	return 7.0
 
 
-func _step_street_and_nav(dt: float, at: Vector2) -> void:
+func _step_street_and_nav(dt: float, at: Vector2) -> bool:
 	if street_service != null:
 		street_service.update_player(dt, at, false)
+	_nav_elapsed += dt
+	if _nav_elapsed < NAV_STEP:
+		return false
+	var nav_dt := _nav_elapsed
+	_nav_elapsed = 0.0
+	_reroute_cooldown = maxf(0.0, _reroute_cooldown - nav_dt)
 	if _player_route.is_empty() or not bool(_player_route.get("ok", false)) or hud == null:
-		return
+		return true
 	var poly: PackedVector2Array = _player_route.get("polyline", PackedVector2Array())
 	if poly.size() < 2:
-		return
+		return true
 	var dest: Vector2 = poly[poly.size() - 1]
 	if at.distance_to(dest) <= 22.0:
 		hud.show_street_banner(Tr.t("nav.arrived_tag"), Tr.t("nav.arrived_title"), Tr.t("nav.arrived_detail"), 3.0)
 		_on_full_map_route({})
-		return
-	# Off-route check (> 65m from route polyline)
-	var min_d := INF
-	for i in range(poly.size() - 1):
-		var c := Geometry2D.get_closest_point_to_segment(at, poly[i], poly[i + 1])
-		min_d = minf(min_d, at.distance_to(c))
-	if min_d > 65.0 and geo_index != null:
+		return true
+	var proj := NextTurn.project(poly, at, _route_progress_m)
+	_route_progress_m = float(proj["along"])
+	# Off-route check (> 65 m from route polyline, throttled to avoid per-frame A* spikes)
+	if float(proj["dist"]) > 65.0 and _reroute_cooldown <= 0.0 and geo_index != null and _reroute_task == null:
 		var stops: Array = _player_route.get("stops", [])
 		if stops.size() >= 2:
 			var new_stops: Array[Dictionary] = [{"role": "start", "name": "Current Position", "pos": at}]
 			for i in range(1, stops.size()):
 				new_stops.append(stops[i] as Dictionary)
 			var mode := str(_player_route.get("mode", "fastest"))
-			_on_full_map_route(ChennaiRouter.compute_route(geo_index, new_stops, mode))
-			return
-	# The distance left along the route (not in a straight line) and the minutes at the speed of how
-	# the player travels; shown as the turn strip's third line.
-	var left := NextTurn.remaining(poly, at)
+			_reroute_cooldown = 2.0
+			_reroute_generation = _route_generation
+			_reroute_task = BackgroundTask.start(ChennaiRouter.compute_route_background.bind(geo_index, new_stops, mode))
+	# Google Maps-style trail trimming: draw only remaining ahead path on both Minimap & FullMap
+	var rem := NextTurn.remaining_polyline_from(poly, proj)
+	if hud.minimap != null:
+		hud.minimap.set_route(rem, dest)
+	if full_map != null:
+		full_map.sync_nav_state(_player_route, rem)
+	var left := maxf(0.0, _route_total_m - _route_progress_m)
 	var minutes := maxi(1, roundi(left / _route_speed() / 60.0))
 	_nav_left = Tr.line("nav.left", [MapProjection.distance_text(left), minutes])
+	return true
+
+
+func _collect_auto_reroute() -> void:
+	if _reroute_task == null or not _reroute_task.is_done():
+		return
+	var generation := _reroute_generation
+	var rerouted := _reroute_task.result() as Dictionary
+	_reroute_task = null
+	_reroute_generation = -1
+	if generation != _route_generation:
+		return
+	if bool(rerouted.get("ok", false)):
+		_on_full_map_route(rerouted)
+	else:
+		# Keep the current route and avoid retrying a failed search on the very next frame.
+		_reroute_cooldown = maxf(_reroute_cooldown, 2.0)
+		print("[nav] automatic reroute failed: %s" % str(rerouted.get("reason", "unknown")))

@@ -23,11 +23,16 @@ var _carry: CarryPose = null
 var _flinch_t: float = StrikePose.FLINCH_TIME
 var _flinch_axis: Vector3 = Vector3.RIGHT
 var _flinch_strength: float = 1.0
+var _kick: KickPose = null
+var _dodge_t: float = DODGE_TIME
+var _dodge_side: float = 1.0
+var _blocking: bool = false
 ## The blow under way is drawn by an action clip (G-628), not by `StrikePose`; its clock still
 ## runs there, so the damage lands on the rules' wind-up either way.
 var _strike_by_clip: bool = false
 ## Closing of the hand round a held weapon, radians per joint.
 const GRIP := 0.9
+const DODGE_TIME := 0.38
 
 
 ## Throw a blow: kind &"jab", &"cross", &"hook" or &"bat"; side 0 left hand, 1 right (the bat is
@@ -37,10 +42,34 @@ const GRIP := 0.9
 func play_strike(kind: StringName, side: int, windup: float = -1.0, recover: float = -1.0) -> void:
 	if poser == null or not StrikePose.is_kind(kind):
 		return
+	if _kick != null:
+		_kick.cancel()
 	if _strike == null:
 		_strike = StrikePose.new()
 	_strike.start(kind, side, windup, recover)
 	_strike_by_clip = _start_strike_clip(kind, side, _strike.windup, _strike.recover)
+
+
+## Throw a front or low kick with `side`'s leg (0 left, 1 right).
+func play_kick(kind: StringName, side: int, windup: float = 0.22, recover: float = 0.38) -> void:
+	if poser == null or not KickPose.is_kind(kind):
+		return
+	if is_striking():
+		cancel_strike()
+	if _kick == null:
+		_kick = KickPose.new()
+	_kick.start(kind, side, windup, recover)
+
+
+## Begin a brief side slip. Positive leans right; negative leans left.
+func play_dodge(side: float = 1.0) -> void:
+	_dodge_side = signf(side) if not is_zero_approx(side) else 1.0
+	_dodge_t = 0.0
+
+
+## Hold a compact forearm guard while a fight's block is active.
+func set_blocking(on: bool) -> void:
+	_blocking = on
 
 
 func is_striking() -> bool:
@@ -144,6 +173,16 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 		if _strike_by_clip and not _strike.active:
 			_strike_by_clip = false
 			_end_strike_clip()
+	if _kick != null and _kick.active:
+		_kick.step(poser, dt, show and not is_striking())
+	if _dodge_t < DODGE_TIME:
+		if show:
+			var amount := sin(PI * clampf(_dodge_t / DODGE_TIME, 0.0, 1.0)) * _dodge_side
+			poser.bend(PoseRig.SPINE1, Vector3.FORWARD, 0.14 * amount)
+			poser.bend(PoseRig.SPINE2, Vector3.FORWARD, 0.10 * amount)
+		_dodge_t += dt
+	if show and _blocking and not is_striking() and (_kick == null or not _kick.active):
+		_apply_block_pose()
 	if show and _flinch_t < StrikePose.FLINCH_TIME:
 		_flinch_t += dt
 		var bend := StrikePose.flinch_amount(_flinch_t) * _flinch_strength
@@ -157,6 +196,10 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 ## Seated or knocked down: nothing is thrown or carried in hand poses any more.
 func combat_interrupt() -> void:
 	cancel_strike()
+	if _kick != null:
+		_kick.cancel()
+	_dodge_t = DODGE_TIME
+	_blocking = false
 	_flinch_t = StrikePose.FLINCH_TIME
 	if _carry != null and _carry.prop != null:
 		_carry.prop.visible = false
@@ -166,7 +209,16 @@ func combat_interrupt() -> void:
 
 ## True while the combat poses have anything to do (a quick test for the caller).
 func combat_busy() -> bool:
-	return (_strike != null and _strike.active) or (_carry != null and _carry.active()) or held_node != null or _flinch_t < StrikePose.FLINCH_TIME
+	return (_strike != null and _strike.active) or (_kick != null and _kick.active) or _dodge_t < DODGE_TIME or _blocking or (_carry != null and _carry.active()) or held_node != null or _flinch_t < StrikePose.FLINCH_TIME
+
+
+func _apply_block_pose() -> void:
+	var centre := poser.at(PoseRig.SPINE2) + Vector3(0.0, 0.02, -0.16)
+	for side in 2:
+		var sign := -1.0 if side == 0 else 1.0
+		var target := centre + Vector3(sign * 0.14, 0.02, -0.04)
+		var pole := poser.at(PoseRig.SPINE1) + Vector3(sign * 0.38, -0.08, -0.04)
+		poser.reach(PoseRig.ARM[side], PoseRig.FOREARM[side], PoseRig.HAND[side], target, pole)
 
 
 # ---- Hooks for a subclass with action clips (G-628; `HumanFigure`, `PersonView`) ----

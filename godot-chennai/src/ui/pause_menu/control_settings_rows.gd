@@ -7,6 +7,10 @@ extends RefCounted
 ## `ControlsGuide` instead.
 
 static func add_to(menu: PauseMenu, s: ControlSettings) -> void:
+	# A plain action row (no value to cycle): opens the read-only guide (`ControlsGuide`) for
+	# whatever device was used last, so a player with a controller can check its layout in-game
+	# without quitting to the title screen.
+	menu.add_setting(&"ViewGuide", func() -> String: return Tr.t("menu.settings.guide"), func() -> void: menu.show_guide(), PauseMenu.TAB_CONTROLS)
 	menu.add_setting(&"LeftHanded", func() -> String: return Tr.t("set.left_handed", [_onoff(s.left_handed)]), func() -> void: s.set_left_handed(not s.left_handed))
 	menu.add_setting(&"LookSpeed", func() -> String: return Tr.t("set.look_speed", [String.num(s.look_sensitivity, 2)]), func() -> void: s.set_look_sensitivity(ControlSettings.next_in(ControlSettings.SENSITIVITIES, s.look_sensitivity)))
 	menu.add_setting(&"InvertY", func() -> String: return Tr.t("set.invert_y", [_onoff(s.invert_y)]), func() -> void: s.set_invert_y(not s.invert_y))
@@ -20,6 +24,8 @@ static func add_to(menu: PauseMenu, s: ControlSettings) -> void:
 	menu.add_setting(&"HandbrakeButton", func() -> String: return Tr.t("set.handbrake_button", [_onoff(s.handbrake_button)]), func() -> void: s.set_handbrake_button(not s.handbrake_button))
 	menu.add_setting(&"ReverseMode", func() -> String: return Tr.t("set.reverse", [REVERSE_KEYS[maxi(0, ControlSettings.REVERSE_MODES.find(s.reverse_mode))]]), func() -> void: s.set_reverse_mode(ControlSettings.next_name(ControlSettings.REVERSE_MODES, s.reverse_mode)))
 	menu.add_setting(&"SteerSensitivity", func() -> String: return Tr.t("set.steer_sensitivity", [SENS_KEYS[_sens_index(s.steer_sensitivity)]]), func() -> void: s.set_steer_sensitivity(ControlSettings.STEER_SENSITIVITIES[(_sens_index(s.steer_sensitivity) + 1) % ControlSettings.STEER_SENSITIVITIES.size()]))
+	# The driving mirror (owner, 30 Nov 2026): its own on/off, independent of graphics quality.
+	menu.add_setting(&"Mirror", func() -> String: return Tr.t("set.mirror", [_onoff(s.mirror_on)]), func() -> void: s.set_mirror_on(not s.mirror_on))
 
 
 ## The names of `ControlSettings.SCHEMES`, `REVERSE_MODES` and `STEER_SENSITIVITIES`, in order.

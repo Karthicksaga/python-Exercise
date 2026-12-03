@@ -105,67 +105,35 @@ func test_moving_vehicles_can_be_taken_over_up_to_a_speed() -> bool:
 	return true
 
 
-## --- Part A: the pulled driver's reaction (4/C1/J1/R1) ----------------------------------------
+## --- The pulled driver's reaction ("Madras 24/7 Hijack & Reverse", decision J1) ----------------
 
 func test_reaction_roll_is_weighted_over_many_trials() -> bool:
-	var counts := {"gives_up": 0, "holds_wheel": 0, "fights_back": 0, "drives_off": 0}
+	var counts := {"run": 0, "fight": 0, "chase": 0}
 	var n := 20000
 	for i in n:
 		var roll := float(i) / float(n)
 		counts[String(Carjack.reaction_roll(roll))] += 1
-	near(float(counts["gives_up"]) / n, 0.45, 2)
-	near(float(counts["holds_wheel"]) / n, 0.30, 2)
-	near(float(counts["fights_back"]) / n, 0.15, 2)
-	near(float(counts["drives_off"]) / n, 0.10, 2)
+	near(float(counts["run"]) / n, 0.55, 2)
+	near(float(counts["fight"]) / n, 0.30, 2)
+	near(float(counts["chase"]) / n, 0.15, 2)
 	return true
 
 
 func test_reaction_roll_edges_and_boundaries() -> bool:
-	eq(Carjack.reaction_roll(0.0), &"gives_up")
-	eq(Carjack.reaction_roll(0.44), &"gives_up")
-	eq(Carjack.reaction_roll(0.46), &"holds_wheel")
-	eq(Carjack.reaction_roll(0.74), &"holds_wheel")
-	eq(Carjack.reaction_roll(0.76), &"fights_back")
-	eq(Carjack.reaction_roll(0.89), &"fights_back")
-	eq(Carjack.reaction_roll(0.91), &"drives_off")
-	eq(Carjack.reaction_roll(0.999), &"drives_off")
+	eq(Carjack.reaction_roll(0.0), &"run")
+	eq(Carjack.reaction_roll(0.54), &"run")
+	eq(Carjack.reaction_roll(0.56), &"fight")
+	eq(Carjack.reaction_roll(0.84), &"fight")
+	eq(Carjack.reaction_roll(0.86), &"chase")
+	eq(Carjack.reaction_roll(0.999), &"chase")
 	return true
 
 
-func test_reaction_roll_folds_drives_off_into_gives_up_when_it_cannot() -> bool:
-	# The drives-off slice now rolls gives_up instead, pushing the other two boundaries up by it.
-	eq(Carjack.reaction_roll(0.50, false), &"gives_up")
-	eq(Carjack.reaction_roll(0.70, false), &"holds_wheel")
-	eq(Carjack.reaction_roll(0.95, false), &"fights_back")
-	var counts := {"gives_up": 0, "holds_wheel": 0, "fights_back": 0, "drives_off": 0}
-	var n := 10000
-	for i in n:
-		counts[String(Carjack.reaction_roll(float(i) / float(n), false))] += 1
-	eq(counts["drives_off"], 0)
-	near(float(counts["gives_up"]) / n, 0.55, 2)
-	return true
-
-
-func test_struggle_succeeds_on_enough_taps_in_time() -> bool:
-	var s := Carjack.Struggle.new(3, 1.5)
-	eq(s.step(0.5), &"")
-	s.tap()
-	s.tap()
-	eq(s.step(0.5), &"")
-	s.tap()
-	eq(s.step(0.1), &"succeed")
-	# Resolved stays resolved, further taps or time don't change it.
-	eq(s.step(99.0), &"succeed")
-	return true
-
-
-func test_struggle_fails_when_time_runs_out_first() -> bool:
-	var s := Carjack.Struggle.new(3, 1.5)
-	s.tap()
-	s.tap()
-	eq(s.step(1.4), &"")
-	eq(s.step(0.2), &"fail")
-	eq(s.step(1.0), &"fail")
+func test_reaction_roll_has_no_holds_the_wheel_or_drives_off_any_more() -> bool:
+	# The Hijack & Reverse prototype removed both (the owner: a real robbery's pull always works).
+	no(Carjack.REACTION_SHARE.has("holds_wheel"))
+	no(Carjack.REACTION_SHARE.has("drives_off"))
+	no(Carjack.REACTION_SHARE.has("gives_up"))
 	return true
 
 

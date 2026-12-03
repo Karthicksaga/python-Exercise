@@ -17,7 +17,10 @@ const BOX := &"box"
 const SHOULDER := &"shoulder"
 const BAG := &"bag"
 const PUSH := &"push"
-const KINDS: Array[StringName] = [&"box", &"shoulder", &"bag", &"push"]
+## Reaching in through an open door to grab a driver by the collar (TD-30's carjack pull beat,
+## G-1xx): no prop, both hands, like `PUSH`.
+const PULL := &"pull"
+const KINDS: Array[StringName] = [&"box", &"shoulder", &"bag", &"push", &"pull"]
 ## Prop sizes (width, height, depth), metres: a parcel carton and a small box on the shoulder.
 const BOX_SIZE := Vector3(0.36, 0.26, 0.28)
 const SHOULDER_SIZE := Vector3(0.26, 0.2, 0.24)
@@ -156,6 +159,17 @@ func apply(r: PoseRig, dt: float) -> void:
 				miss = maxf(miss, HandReach.place_palm(r, s, anchors[s], r.at(PoseRig.ARM[s]) + Vector3(out * 0.5, -0.8, 0.3), Vector3(0.0, -0.1, -1.0)))
 				HandReach.roll_palm(r, s, _axes[s], Vector3(0.0, -1.0, 0.0))
 				r.curl_fingers(s, 0.8)
+		PULL:
+			# Both hands in through the doorway, about chest height, grabbing and yanking.
+			var y := mid.y + 0.05
+			anchors[0] = Vector3(-0.1, y, -0.52)
+			anchors[1] = Vector3(0.12, y, -0.62)
+			both_hands = true
+			for s in 2:
+				var out := 1.0 if s == 1 else -1.0
+				miss = maxf(miss, HandReach.place_palm(r, s, anchors[s], r.at(PoseRig.ARM[s]) + Vector3(out * 0.4, -0.5, 0.4), Vector3(0.0, -0.2, -0.95)))
+				HandReach.roll_palm(r, s, _axes[s], Vector3(0.0, -1.0, 0.0))
+				r.curl_fingers(s, 0.65)
 	last_miss = miss
 	if prop != null:
 		prop.visible = true

@@ -114,6 +114,14 @@ func set_figure_visible(on: bool) -> void:
 	player.figure.visible = on
 
 
+func pose_pull(on: bool) -> void:
+	player.figure.carry(on, &"pull")
+
+
+func set_walk_pace(speed: float) -> void:
+	player.vehicle_gait = speed
+
+
 func _own_control(on: bool) -> void:
 	player.controls_enabled = on
 	player.set_physics_process(on)

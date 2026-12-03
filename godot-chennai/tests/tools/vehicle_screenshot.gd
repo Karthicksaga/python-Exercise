@@ -51,7 +51,7 @@ func _run() -> void:
 			yard.driving.enter(v)
 			await _until(func() -> bool: return yard.driving.mode() == &"driving", 600)
 			yard.driving.gas = true
-			yard.controls.gas.press(true)
+			yard.controls.gas.set_held(true)
 			var cruise := minf(v.type.spec.max_speed * 0.6, 16.0)
 			await _until(func() -> bool: return v.forward_speed() > cruise, 900)
 			yard.driving.steer = 0.35

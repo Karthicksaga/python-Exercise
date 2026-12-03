@@ -242,7 +242,14 @@ func _physics_process(_dt: float) -> void:
 	if game == null or game.rig == null:
 		return
 	var driving := game.play_wiring.driving if game.play_wiring != null else null
-	game.rig.camera.look_back = _playing() and driving != null and driving.mode() == &"driving" and Input.is_action_pressed(&"look_back")
+	if not (_playing() and driving != null and driving.mode() == &"driving"):
+		game.rig.camera.look_back = false
+		return
+	# The keyboard (V) and pad (LB/R3) held `look_back`, or the touch controls' LOOK button held
+	# (the owner's bug report, 1 Dec 2026: there was no touch way to glance back at all).
+	var touch_controls := game.play_wiring.controls if game.play_wiring != null else null
+	var touch_look := touch_controls != null and touch_controls.look_held()
+	game.rig.camera.look_back = Input.is_action_pressed(&"look_back") or touch_look
 
 
 ## The cab's held and trigger controls, read every frame (G-726).
@@ -256,9 +263,9 @@ static func cab_step(rail: RailHud) -> void:
 	if Input.is_action_just_released(&"cab_horn"):
 		rail.horn_changed.emit(false)
 	if Input.is_action_just_pressed(&"cab_handle"):
-		rail.handle.press(true)
+		rail.handle.set_held(true)
 	if Input.is_action_just_released(&"cab_handle"):
-		rail.handle.press(false)
+		rail.handle.set_held(false)
 
 
 ## With the pad used last: a screen with nothing focused gets its first control; in play nothing

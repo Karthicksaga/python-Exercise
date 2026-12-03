@@ -61,6 +61,9 @@ const ARROW_GAP := 12.0
 ## CAMERA (G-605): a round button under GET OUT, in the top-right row that never mirrors; 56
 ## across so its word fits in Tamil too.
 const CAMERA_SIZE := 56.0
+## LOOK (the owner's bug report, 1 Dec 2026: no touch way to hold LOOK BACK): a round button the
+## same size as CAMERA, stacked under it in the same never-mirrored column.
+const LOOK_SIZE := 56.0
 
 
 static func _px(v: float, k: float) -> float:
@@ -160,6 +163,17 @@ static func camera(area: Vector2, s: ControlSettings) -> Rect2:
 	var horn: Rect2 = driving(area, s)[&"horn"]
 	if r.grow(4.0).intersects(horn.grow(4.0)):
 		r.position.x = horn.position.x - 8.0 - CAMERA_SIZE
+	return r
+
+
+## LOOK while driving: held to glance back, directly under CAMERA at the same right edge (never
+## mirrored, same column). Steps left of HORN too on a short screen, same rule as CAMERA.
+static func look(area: Vector2, s: ControlSettings) -> Rect2:
+	var cam := camera(area, s)
+	var r := Rect2(area.x - LOOK_SIZE, cam.end.y + 8.0, LOOK_SIZE, LOOK_SIZE)
+	var horn: Rect2 = driving(area, s)[&"horn"]
+	if r.grow(4.0).intersects(horn.grow(4.0)):
+		r.position.x = horn.position.x - 8.0 - LOOK_SIZE
 	return r
 
 

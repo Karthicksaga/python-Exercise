@@ -123,3 +123,59 @@ func test_turn_strip_pulses_once_under_60m_and_text_is_translated() -> bool:
 	hud.queue_free()
 	await wait_frames(1)
 	return true
+
+
+func test_curved_turns_minimap_trimming_and_car_pickup_reroute() -> bool:
+	var geo := ChennaiGeoIndex.new()
+	assert_eq(geo.open(), "", "geo index ready")
+	# Curved multi-segment junction must still emit a crisp TURN RIGHT / TURN LEFT rather than only CONTINUE
+	var segs: Array[Dictionary] = [
+		{"from": Vector2(0, 0), "to": Vector2(0, -40), "len": 40.0, "name": "Anna Nagar 2nd Ave", "kind": &"primary"},
+		{"from": Vector2(0, -40), "to": Vector2(6, -50), "len": 11.6, "name": "Anna Nagar 2nd Ave", "kind": &"primary"},
+		{"from": Vector2(6, -50), "to": Vector2(16, -55), "len": 11.2, "name": "Egmore High Rd", "kind": &"primary"},
+		{"from": Vector2(16, -55), "to": Vector2(60, -55), "len": 44.0, "name": "Egmore High Rd", "kind": &"primary"},
+	]
+	var stops: Array[Dictionary] = [
+		{"role": "start", "name": "Anna Nagar", "pos": Vector2(0, 0)},
+		{"role": "dest", "name": "Egmore", "pos": Vector2(60, -55)},
+	]
+	var steps := ChennaiRouter._build_turn_steps(segs, stops)
+	var has_right := false
+	for st: Dictionary in steps:
+		if str(st.get("maneuver", "")) in ["TURN RIGHT", "SLIGHT RIGHT"]:
+			has_right = true
+	assert_true(has_right, "gradual curved intersection generates right turn step (%s)" % str(steps))
+
+	# Full route Anna Nagar -> Egmore (~7 km): verify valid route, destination pin, and Minimap trail trimming
+	var anna := Vector2(40.0, 60.0)
+	var egmore := Vector2(5279.0, 782.0)
+	var route := ChennaiRouter.compute_route(geo, [
+		{"role": "start", "name": "Anna Nagar", "pos": anna},
+		{"role": "dest", "name": "Egmore", "pos": egmore},
+	], "fastest")
+	assert_true(bool(route.get("ok", false)), "Anna Nagar to Egmore route succeeds")
+	var poly: PackedVector2Array = route["polyline"]
+	var half_pt := NextTurn.point_along(poly, float(route["total_distance"]) * 0.5)
+	var half_prog := NextTurn.progress_along(poly, half_pt, 0.0)
+	var trimmed := NextTurn.remaining_polyline(poly, half_pt, half_prog)
+	assert_true(trimmed.size() >= 2 and trimmed.size() < poly.size(), "traveled portion removed from polyline (%d -> %d pts)" % [poly.size(), trimmed.size()])
+	assert_true(trimmed[0].distance_to(half_pt) < 5.0, "trimmed line begins at current position")
+	assert_true(trimmed[trimmed.size() - 1].distance_to(poly[poly.size() - 1]) < 0.5, "trimmed line ends at destination")
+
+	# Failed route update must NEVER erase an existing active route on Minimap or MissionsLayer
+	var layer := MissionsLayer.new()
+	var hud := MissionHud.new()
+	root.add_child(hud)
+	layer.hud = hud
+	await wait_frames(2)
+	layer._on_full_map_route(route)
+	assert_true(hud.minimap.route_polyline.size() == poly.size(), "initial route loaded onto minimap")
+	layer._on_full_map_route({"ok": false, "reason": "transient gap"})
+	assert_true(bool(layer._player_route.get("ok", false)) and hud.minimap.route_polyline.size() == poly.size(), "transient failed reroute never erases direction")
+	layer._on_full_map_route({})
+	assert_true(hud.minimap.route_polyline.is_empty(), "explicit clear removes route on arrival")
+
+	hud.queue_free()
+	layer.queue_free()
+	await wait_frames(1)
+	return true
