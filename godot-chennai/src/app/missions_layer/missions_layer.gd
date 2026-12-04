@@ -205,9 +205,6 @@ func _physics_process(dt: float) -> void:
 	var st := status()
 	_measure_feel(dt, st)
 	session.step(dt, st, _impact)
-	if bool(target.get("no_gps", false)) and not _player_route.is_empty():
-		# G-910: the blackout also takes away a route the player had set.
-		_on_full_map_route({})
 	_step_street_and_nav(dt, Vector2(st.x, st.z))
 	_step_turn_strip(Vector2(st.x, st.z))
 	if hud != null:
@@ -419,6 +416,9 @@ func _process(dt: float) -> void:
 		var spot := WorldOrigin.to_scene(t, _ground_y())
 		# G-910: in a blackout the marker shows only close by; no distance, no arrow.
 		var blackout := bool(target.get("no_gps", false))
+		if blackout and not _player_route.is_empty():
+			# The blackout also takes away a route the player had set.
+			_on_full_map_route({})
 		if blackout and distance > MissionSession.NO_GPS_SHOW:
 			beacon.clear()
 		elif distance > float(target["radius"]):
