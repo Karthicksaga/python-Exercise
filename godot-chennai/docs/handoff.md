@@ -2164,7 +2164,10 @@ its station and outside buildings, vehicles parked where they are needed, fights
 zones, no brands, every route on the roads it was baked from, every text in both languages.
 Changed on purpose (Act I now opens with the prologue): 5 expectations in `test_mission_graph.gd`
 and 4 in `test_mission_session.gd`. The v2 baker's output was re-baked and is byte-identical.
-RESULTS_PLACEHOLDER
+Before and after (`./run_tests.sh --filter=unit/`, Linux, Godot 4.7.2 headless): feat 972 tests,
+6 failed; this branch 989 tests, the same 6 failed (`test_asset_licences` Mixamo, `test_clearway`
+siding, `test_export_size` signal heads, `test_fusion` draw calls, `test_i18n` transit.json and
+works.sign.*), none of them touched here. Scene: `test_missions*` 18/18 and `test_railway` 6/6 pass.
 
 **What is weak.**
 - Nothing was played in the real game or looked at on screen: the tests are rules and data. The
@@ -2177,7 +2180,8 @@ RESULTS_PLACEHOLDER
 - The epilogue's ending flags are saved but nothing reacts to them yet; the proposal's South Tamil
   Nadu side strands (section 3) were not built.
 - Branch base: `feat/godot-chennai` is 37 commits behind `master`. Merging this branch into master
-  conflicts only in `docs/tamil-review.md` (generated: rerun `python3 tools/i18n/review_table.py`).
+  conflicts only in docs: the appended sections of `handoff.md` and `technical-decisions.md` (keep
+both) and `docs/tamil-review.md` (generated: rerun `python3 tools/i18n/review_table.py`).
   Nothing here needs the door or carjack work that is only on master. The feat branch did not
   compile one script (`deck_meshes.gd:219`, untyped loop variable); fixed here with `side: int`,
   the same one-line fix a sibling branch may also make.
