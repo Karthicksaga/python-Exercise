@@ -1182,3 +1182,7 @@ hill.hairpin,Hairpin {0}/{1}
 hill.board,Ghat road: {0} hairpin bends
 hill.viewpoint,View point
 hill.greeting,{0} hairpin bends ahead. Use a low gear and sound the horn at the bends.
+hill.falls,Thendral Falls
+hill.falls.relax,Stand still by the water a while and listen.
+hill.falls.rested,Calm and rested.
+hill.falls.trickle,Only a thin flow now: the falls run full from November to January.

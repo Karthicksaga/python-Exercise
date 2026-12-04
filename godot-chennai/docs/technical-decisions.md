@@ -3945,3 +3945,27 @@ hill instead of new ones. So the hill's model keeps only its shape and its ghat-
   asphalt and laterite layers' UVs. Terrain under the road sits 0.6 m below it (was 0.12) so the two do
   not flicker far off.
 
+
+## G-894: Thendral Falls, a roadside waterfall to rest at
+Owner, 4 Dec 2026, after the hill: "implement water as well" (the approved prototype's falls, a place
+to chill out). Built into the same model and data file as the hill:
+- **Where:** beside hairpin 6 (153 m up), on the open face east of the bends, like the roadside falls
+  of the Kolli Hills' ghat road (Agaya Gangai). A paved bay (city asphalt, a black-and-white kerb)
+  leaves the hairpin's outer edge, where its guard rail opens; past it a pool (22 by 16 m) under a
+  15 m rock cliff, the water dropping from the cliff's lip; a stream comes down the gully above the
+  lip and the overflow runs on down the slope. `hill_layout.falls_layout` / `carve_falls` shape the
+  ground (the shelf above the cliff, the ground kept low under its leaning face so no terrain shows
+  through the rock, the pool's basin, the stream beds), always under the roads' cut lines.
+- **Water:** the pool wears the city's water material (`CityMaterials.water`, the rivers' and ponds'
+  shader); the falling sheet and the streams `falls_water.gdshader` (scrolling strands and foam, no
+  textures); mist from a `CPUParticles3D` (the Compatibility renderer and phones).
+- **Season (default chosen, the owner did not answer):** full from November to January (the
+  north-east monsoon, the flooded roads' months), lighter in October and February, a thin flow the
+  rest of the year, never dry (`FallsRules.flow_for_month`). The game has no calendar yet, so
+  `HillWiring` follows the device's month; `HillWiring.month` overrides it.
+- **Resting (default chosen: no reward):** on foot within 9 m of the stone bench, standing still,
+  calm builds over 25 s; a toast on arriving (or one saying the falls are thin out of season) and
+  one when calm is full (`FallsRules.step`). Nothing else changes; a reward can hang off "rested".
+- **Sound:** the rain bed (the nearest recording the game has) at the pool on the Ambience bus, as
+  loud as the flow. A real waterfall recording would be better (see `docs/sound-recordings.md`).
+

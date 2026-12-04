@@ -18,7 +18,7 @@ const PIECE_TRIANGLES := 1200
 ## Collision pieces are cut on this grid first (metres), so one piece is one patch of hill.
 const PIECE_CELL := 120.0
 ## Meshes that collide; the rest (chevrons, plates, rocks, shelter, trees) are only drawn.
-const SOLID: PackedStringArray = ["terrain", "road", "pad", "parapet", "guardrail", "railing"]
+const SOLID: PackedStringArray = ["terrain", "road", "pad", "parapet", "guardrail", "railing", "falls_bay", "falls_cliff", "falls_kerb", "falls_bench"]
 ## Trees are planted in blocks of this size (metres), one `TreeBatch` each, as the city's chunks are.
 const TREE_BLOCK := 100.0
 ## Beyond the kit's own reach (`TreeQuality.far`, 340 m) each block's trees are drawn again at their
@@ -28,6 +28,10 @@ const TREE_FAR_FROM := 260.0
 const TREE_RANGE := 2400.0
 const TERRAIN_SHADER := preload("res://src/game_engine/hill/hill_terrain.gdshader")
 const GROUND_SHADER := preload("res://src/game_engine/city/shaders/ground.gdshader")
+const WATER_SHADER := preload("res://src/game_engine/city/shaders/water.gdshader")
+const FALLS_SHADER := preload("res://src/game_engine/hill/falls_water.gdshader")
+## Metres of water a texture repeat in the model (`build_hill.py` WATER_REPEAT).
+const WATER_REPEAT := 4.0
 const PLATE_SIZE := Vector2(1.15, 0.75)
 
 var data: HillData
@@ -36,6 +40,13 @@ var model: Node3D = null
 ## (`HillWiring` passes `CityWorld`'s). Left null (tests, screenshots) the view makes its own.
 var tree_kit: TreeKit = null
 var ground: ShaderMaterial = null
+## The city's water material (rivers and ponds) for the falls' pool; null makes its own.
+var water: ShaderMaterial = null
+## The falls' flow, 0..1 (`FallsRules.flow_for_month`); `set_flow` changes it.
+var flow: float = 1.0
+var _fall_material: ShaderMaterial = null
+var _stream_material: ShaderMaterial = null
+var _mist: CPUParticles3D = null
 ## The plants on the slopes (built once the kit is in).
 var tree_spots: Array[TreeSpot] = []
 var _kit_task: BackgroundTask = null
@@ -49,12 +60,13 @@ var _labels: Array[Label3D] = []
 var _plate_keys: Array[Array] = []
 
 
-static func make(hill: HillData, kit: TreeKit = null, ground_material: ShaderMaterial = null) -> HillView:
+static func make(hill: HillData, kit: TreeKit = null, ground_material: ShaderMaterial = null, water_material: ShaderMaterial = null) -> HillView:
 	var v := HillView.new()
 	v.name = "KurinjiHill"
 	v.data = hill
 	v.tree_kit = kit
 	v.ground = ground_material
+	v.water = water_material
 	return v
 
 
@@ -143,6 +155,8 @@ func _build(scene: PackedScene) -> void:
 	else:
 		_kit_task = BackgroundTask.start(TreeKit.build_models)
 	_add_plates()
+	if data.has_falls:
+		_add_falls()
 	_loaded = true
 
 
@@ -206,6 +220,30 @@ func surface_material(name_hint: String) -> Material:
 			if ground == null:
 				ground = own_ground()
 			return ground
+		"hill_cliff":
+			var cliff := (surface_material("hill_terrain") as ShaderMaterial).duplicate() as ShaderMaterial
+			cliff.set_shader_parameter(&"wall", true)
+			return cliff
+		"falls_pool":
+			if water == null:
+				water = ShaderMaterial.new()
+				water.shader = WATER_SHADER
+			return water
+		"falls_water":
+			if _fall_material == null:
+				_fall_material = ShaderMaterial.new()
+				_fall_material.shader = FALLS_SHADER
+				_fall_material.set_shader_parameter(&"speed", 1.6)
+				_fall_material.set_shader_parameter(&"foot", data.falls_drop / WATER_REPEAT)
+				_fall_material.set_shader_parameter(&"flow", flow)
+			return _fall_material
+		"falls_stream":
+			if _stream_material == null:
+				_stream_material = ShaderMaterial.new()
+				_stream_material.shader = FALLS_SHADER
+				_stream_material.set_shader_parameter(&"speed", 0.45)
+				_stream_material.set_shader_parameter(&"flow", flow)
+			return _stream_material
 		"hill_terrain":
 			if _terrain_material == null:
 				_terrain_material = ShaderMaterial.new()
@@ -396,6 +434,83 @@ func is_planted() -> bool:
 	return not tree_spots.is_empty()
 
 
+# --- Thendral Falls -------------------------------------------------------------------------------
+
+## The mist where the water meets the pool.
+func _add_falls() -> void:
+	var lip := data.falls_lip
+	_mist = CPUParticles3D.new()
+	_mist.name = "FallsMist"
+	_mist.position = Vector3(lip.x, data.falls_water_y + 0.4, lip.z + 2.4)
+	_mist.amount = 48
+	_mist.lifetime = 3.2
+	_mist.preprocess = 3.2
+	_mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_mist.emission_box_extents = Vector3(2.8, 0.3, 1.2)
+	_mist.direction = Vector3(0, 1, 0.4)
+	_mist.spread = 35.0
+	_mist.initial_velocity_min = 0.8
+	_mist.initial_velocity_max = 2.2
+	_mist.gravity = Vector3(0, 0.15, 0)
+	_mist.scale_amount_min = 1.2
+	_mist.scale_amount_max = 2.6
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 1.4))
+	_mist.scale_amount_curve = curve
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.45))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	_mist.color_ramp = fade
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.6, 1.6)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _soft_dot()
+	m.no_depth_test = false
+	quad.material = m
+	_mist.mesh = quad
+	_mist.visibility_aabb = AABB(Vector3(-8, -2, -6), Vector3(16, 10, 12))
+	add_child(_mist)
+	set_flow(flow)
+
+
+## The falls' flow, 0..1: the water's strands and the mist thin out with it.
+func set_flow(f: float) -> void:
+	flow = clampf(f, 0.0, 1.0)
+	if _fall_material != null:
+		_fall_material.set_shader_parameter(&"flow", flow)
+	if _stream_material != null:
+		_stream_material.set_shader_parameter(&"flow", flow)
+	if _mist != null:
+		# CPU particles keep their count: a thin flow makes fainter, smaller mist.
+		_mist.color = Color(1, 1, 1, 0.3 + 0.7 * flow)
+		_mist.scale_amount_max = 1.4 + 1.2 * flow
+
+
+## The bench by the pool, in the scene (where a visitor rests).
+func relax_point() -> Vector3:
+	return global_transform * data.falls_relax
+
+
+static var _dot: ImageTexture = null
+
+
+static func _soft_dot() -> ImageTexture:
+	if _dot != null:
+		return _dot
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) ** 2))
+	_dot = ImageTexture.create_from_image(img)
+	return _dot
+
+
 # --- words ----------------------------------------------------------------------------------------
 
 func _add_plates() -> void:
@@ -411,6 +526,9 @@ func _add_plates() -> void:
 	var h := data.heading_at(s0)
 	var foot_yaw := atan2(-h.x, -h.y)
 	_add_board(["hill.board", [total]], foot, foot_yaw, Vector2(3.2, 1.6), font)
+	if data.has_falls:
+		# Facing a visitor driving into the bay (east).
+		_add_board(["hill.falls", null], data.falls_board, -PI / 2.0, Vector2(2.8, 1.0), font)
 	var top_s := data.length() - 25.0
 	var top := data.lane_point(top_s, 1, 2.8)
 	var ht := data.heading_at(top_s)

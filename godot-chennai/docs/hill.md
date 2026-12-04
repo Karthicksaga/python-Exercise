@@ -1,4 +1,4 @@
-# Kurinji Hill and its ghat road (G-890…G-893)
+# Kurinji Hill, its ghat road and Thendral Falls (G-890…G-894)
 
 The owner approved the hill-road prototype on 4 Dec 2026 and asked for it steeper, with more
 hairpin bends, modelled realistically in Blender after a real example and wired into the game.
@@ -23,6 +23,14 @@ hairpin bends, modelled realistically in Blender after a real example and wired 
   neem, palmyra, mango, rain tree, gulmohar, peepal and the approved peepal model, banyan, casuarina,
   scrub, grass, croton, oleander); the road is drawn with the city's ground material (asphalt, paint,
   laterite sides, paving on the view point); the slopes with the same atlas's grass, laterite and earth.
+
+## Thendral Falls (G-894)
+A paved bay leaves hairpin 6's outer edge (153 m up) to a pool under a 15 m rock cliff, with a stream
+above the lip and the overflow running down the slope; boulders, a rope of floats and a stone bench by
+the water, a name board in the bay. The pool is the city's water; the falling water and streams scroll
+(`falls_water.gdshader`) with mist at the foot. The flow follows the season (full November to January,
+a thin flow otherwise, `FallsRules`); on foot by the bench, standing still, calm builds over 25 s, with
+a word on arriving and when rested. The water's sound is the rain bed at the pool.
 
 ## How it is built
 `tools/hill/hill_layout.py` (numpy/scipy) lays out the centre line (circles of the hairpins joined by
@@ -65,19 +73,23 @@ python3 tools/hill/build_hill.py
 ## Tests
 `tests/unit/test_hill_data.gd` (grades, bends, levels, smoothness, lanes, placement),
 `tests/unit/test_hill_traffic.gd` (ten minutes of traffic, heavy vehicles, queueing behind the player),
+`tests/unit/test_falls_rules.gd` (the season, resting),
 `tests/scene/test_hill_driving.gd` (colliders at the data's height; a car and a bus climb all 14
 hairpins, a two-wheeler and an auto the steepest kilometre, a car and a bus come down under control;
+the falls' bay, pool, water and mist; a visitor resting by the pool;
 game time runs 8 times the clock there, with 480 physics ticks a second so each step is still 1/60 s,
 G-892), `tools/hill/test_hill_layout.py` (pytest). `HILL_DEBUG=1` prints the drive and what the
 vehicle touches (the hill's bodies are named after their model mesh, e.g. `terrain_142`).
-Screenshots: `tests/tools/hill_shot.gd --view=aerial|bends|road|foot|top|upper`.
+Screenshots: `tests/tools/hill_shot.gd --view=aerial|bends|road|foot|top|upper|falls|falls_bay`.
 
 ## Not done yet
 - The map and minimap do not draw the ghat road and navigation cannot route to it (they read the
   OSM roads only).
 - City traffic on the primary road does not turn into the foot road; the hill's own traffic appears
   and leaves at the junction when the player is not looking.
-- The waterfall from the approved prototype (Thendral Falls) is not built: next step.
+- The falls' sound is the rain bed: a real waterfall recording would be better. Resting gives no
+  reward (the owner has not asked for one). The game has no calendar, so the flow follows the
+  device's month.
 - About 2,500 trees and 5,000 undergrowth plants: from the bends about 480 draw calls and 310k
   primitives in the Compatibility renderer; not yet measured on a phone (the far tree copies and the
   undergrowth are the first things to thin if it is slow).

@@ -53,6 +53,16 @@ func _run() -> void:
 			var c12: Vector2 = hill.hairpins[11]["centre"]
 			eye = hill.summit + Vector3(0, 3.0, 0)
 			look = Vector3(c12.x, float(hill.hairpins[11]["y"]) - 20.0, c12.y + 60.0)
+		"falls":
+			# From the bench by the pool, looking at the falls.
+			var lip := hill.falls_lip
+			eye = Vector3(hill.falls_relax.x - 6.0, hill.falls_relax.y + 1.7, hill.falls_relax.z + 9.0)
+			look = Vector3(lip.x, hill.falls_water_y + hill.falls_drop * 0.45, lip.z)
+		"falls_bay":
+			# Driving in: from the hairpin over the bay to the pool and the falls.
+			var lp := hill.falls_lip
+			eye = Vector3(hill.falls_board.x - 26.0, hill.falls_floor_y + 3.5, hill.falls_board.z + 2.0)
+			look = Vector3(lp.x, hill.falls_water_y + 6.0, lp.z + 6.0)
 		"upper":
 			# Close over an upper hairpin (the far legs' road and paint up close).
 			var c11: Vector2 = hill.hairpins[10]["centre"]

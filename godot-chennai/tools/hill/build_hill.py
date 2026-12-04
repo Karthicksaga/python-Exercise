@@ -62,7 +62,8 @@ def mesh_object(name: str, verts, faces, mats=(), face_mats=None, colours=None, 
     if colours is not None:
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         flat = np.ones((len(verts), 4), np.float32)
-        flat[:, :3] = colours
+        colours = np.asarray(colours, np.float32)
+        flat[:, :colours.shape[1]] = colours
         ca.data.foreach_set("color", flat.ravel())
     if uvs is not None:
         uv = me.uv_layers.new(name="UVMap")
@@ -263,7 +264,7 @@ def side_drop(ter: dict, p: np.ndarray, r: np.ndarray, hw: float, y: float, side
     return y - H.height_at(ter, q[0], q[1])
 
 
-def build_edges(road: H.Road, ter: dict, mats: dict) -> list[dict]:
+def build_edges(road: H.Road, ter: dict, mats: dict, falls: H.Falls | None = None) -> list[dict]:
     """Parapets on the drop side of straights (black and white, 2 m blocks), W-beam guard rails and
     chevron boards on the outside of every hairpin. Returns where the chevrons stand."""
     right = np.stack([-road.heading[:, 1], road.heading[:, 0]], 1)
@@ -306,6 +307,8 @@ def build_edges(road: H.Road, ter: dict, mats: dict) -> list[dict]:
             outer = -int(road.turn[i])  # the bend's centre is on the turn's side
             off = hw + 0.45
             c = np.array([mid2[0], y2, mid2[1]]) + r3 * outer * off
+            if falls is not None and falls.mouth[0] < c[0] < falls.mouth[2] and falls.mouth[1] < c[2] < falls.mouth[3]:
+                continue  # the falls' bay opens here
             # W-beam: a rail at 0.55..0.9 m and a post.
             box(gv, gf, c + up * 0.72, a3, r3, up, (seg / 2 + 0.02, 0.06, 0.17))
             box(gv, gf, c + up * 0.45, a3, r3, up, (0.06, 0.06, 0.45))
@@ -448,7 +451,7 @@ def build_rocks(ter: dict, mats: dict) -> None:
     Y = ter["Y"]
     gz, gx = np.gradient(Y, H.GRID)
     slope = np.degrees(np.arctan(np.hypot(gx, gz)))
-    cand = np.argwhere((slope > 32) & (ter["road_dist"] > ter["road_hw"] + 6) & (Y > 3))
+    cand = np.argwhere((slope > 32) & (ter["road_dist"] > ter["road_hw"] + 6) & (Y > 3) & ~ter["falls_mask"])
     pick = cand[RNG.choice(len(cand), size=min(160, len(cand)), replace=False)]
     bm = bmesh.new()
     cols = []
@@ -471,6 +474,223 @@ def build_rocks(ter: dict, mats: dict) -> None:
         p.use_smooth = False
 
 
+# --------------------------------------------------------------------------- Thendral Falls (G-894)
+WATER_REPEAT = 4.0  # metres of falling or running water a texture repeat (the shader scrolls v)
+
+
+def build_falls(road: H.Road, ter: dict, f: H.Falls, mats: dict) -> dict:
+    """The bay off hairpin 6, the cliff, the falling water, the pool, the streams, a rope of floats
+    and a stone bench. Returns the falls' block of the data file."""
+    from scipy.spatial import cKDTree
+
+    px, pz, rx, rz = f.pool
+    h = road.hairpins[H.FALLS_HAIRPIN - 1]
+    hx, hz = h["centre"]
+    edge_r = H.HAIRPIN_R + H.HALF_WIDTH + H.HAIRPIN_WIDEN - 0.05
+    kd = cKDTree(road.xz)
+    # Bay: from the hairpin's outer edge to FALLS_BAY_END, paved like the road (city asphalt).
+    v, fc, uv = [], [], []
+    zs = np.linspace(H.FALLS_BAY_Z[0], H.FALLS_BAY_Z[1], 10)
+    cols = 12
+    rows = []
+    for z in zs:
+        dz = z - hz
+        x0 = hx + math.sqrt(max(0.0, edge_r ** 2 - dz ** 2))
+        row = []
+        for k in range(cols):
+            t = k / (cols - 1)
+            x = x0 + (H.FALLS_BAY_END - x0) * t
+            _, i = kd.query([x, z])
+            w = min(1.0, max(0.0, (x - x0) / 5.0))
+            y = float(road.y[i]) * (1 - w) + f.floor_y * w if k else float(road.y[i]) - 0.01
+            row.append(len(v))
+            v.append(to_b(x, y, z))
+            uv.append(ground_uv(ASPHALT, (x + UV_SHIFT) / ASPHALT_REPEAT, (z + UV_SHIFT) / ASPHALT_REPEAT))
+        rows.append(row)
+    for a, b in zip(rows[:-1], rows[1:]):
+        for k in range(cols - 1):
+            fc.append((a[k], b[k], b[k + 1], a[k + 1]))
+    ob = mesh_object("falls_bay", v, fc, [mats["road"]], uvs=uv)
+    _faces_up(ob)
+    # A kerb round the bay's far sides (the city's black-and-white kerb blocks, as the parapets).
+    kv, kf, kc = [], [], []
+    for (x0, z0, x1, z1) in ((H.FALLS_BAY_END - 0.2, H.FALLS_BAY_Z[0], H.FALLS_BAY_END - 0.2, H.FALLS_BAY_Z[1] - 4.0),):
+        n = int(abs(z1 - z0) / 1.0)
+        for j in range(n):
+            za, zb = z0 + (z1 - z0) * j / n, z0 + (z1 - z0) * (j + 1) / n
+            col = (0.92, 0.92, 0.9) if j % 2 == 0 else (0.06, 0.06, 0.06)
+            o = len(kv)
+            for (x, z) in ((x0 - 0.15, za), (x0 + 0.15, za), (x0 + 0.15, zb), (x0 - 0.15, zb)):
+                kv.append(to_b(x, f.floor_y, z))
+                kc.append(col)
+            for (x, z) in ((x0 - 0.15, za), (x0 + 0.15, za), (x0 + 0.15, zb), (x0 - 0.15, zb)):
+                kv.append(to_b(x, f.floor_y + 0.22, z))
+                kc.append(col)
+            for q in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+                kf.append(tuple(o + k for k in q))
+    mesh_object("falls_kerb", kv, kf, [mats["parapet"]], colours=np.array(kc))
+    # Cliff: a rough rock wall on the foot line, leaning back a little, from under the water to the
+    # lip's shelf. Vertex colours are the terrain shader's weights (all rock); UVs its repeats.
+    cl = f.cliff
+    heights = np.linspace(f.water_y - 1.2, f.lip[1] + 0.4, 9)
+    cv, cf, cuv, cc = [], [], [], []
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(cl, axis=0), axis=1))])
+    grid = []
+    for j, (x, z) in enumerate(cl):
+        out = np.array([x - px, z - pz])
+        out /= np.linalg.norm(out)
+        col = []
+        for k, y in enumerate(heights):
+            lean = (y - heights[0]) * H.FALLS_LEAN
+            jit = RNG.normal(0, 0.45) if 0 < k < len(heights) - 1 else 0.0
+            q = (x + out[0] * (lean + jit), y + (RNG.normal(0, 0.25) if 0 < k < len(heights) - 1 else 0.0), z + out[1] * (lean + jit))
+            col.append(len(cv))
+            cv.append(to_b(*q))
+            cuv.append((along[j] / 6.0, (y - heights[0]) / 6.0))
+            cc.append((0.0, 1.0, 0.0))
+        grid.append(col)
+    for a, b in zip(grid[:-1], grid[1:]):
+        for k in range(len(heights) - 1):
+            cf.append((a[k], a[k + 1], b[k + 1], b[k]))
+    ob = mesh_object("falls_cliff", cv, cf, [mats["cliff"]], colours=np.array(cc), uvs=cuv)
+    # Faces towards the pool.
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for fa in bm.faces:
+        c = fa.calc_center_median()
+        to_pool = __import__("mathutils").Vector((px - c.x, -pz - c.y, 0))
+        if fa.normal.dot(to_pool) < 0:
+            fa.normal_flip()
+    bm.to_mesh(ob.data)
+    bm.free()
+    # The falling water: a sheet from the lip curving out and down to the pool, 4 m wide at the top.
+    lx, ly, lz = f.lip
+    sv, sf, suv = [], [], []
+    drop = ly - f.water_y
+    n = 14
+    for k in range(n + 1):
+        t = k / n
+        y = ly - drop * t
+        out = 0.4 + (H.FALLS_LEAN * drop + 2.2) * t ** 1.6  # the water leaves the lip and arcs out
+        width = 4.0 + 1.2 * t
+        for side in (-1, 1):
+            sv.append(to_b(lx + side * width / 2, y, lz + out))
+            suv.append(((side + 1) / 2, drop * t / WATER_REPEAT))
+    for k in range(n):
+        a = 2 * k
+        sf.append((a, a + 1, a + 3, a + 2))
+    mesh_object("falls_sheet", sv, sf, [mats["water_fall"]], uvs=suv)
+    # The pool: a disc at the water's level; vertex alpha 1 at the bank (the city water shader's shore).
+    pv, pf, pc, puv = [(px, f.water_y, pz)], [], [(1.0, 1.0, 1.0, 0.0)], [((px + UV_SHIFT) / 8.0, (pz + UV_SHIFT) / 8.0)]
+    k = 40
+    for ring, a_shore in ((0.6, 0.35), (1.04, 1.0)):
+        for j in range(k):
+            a = 2 * math.pi * j / k
+            x, z = px + math.cos(a) * rx * ring, pz + math.sin(a) * rz * ring
+            pv.append(to_b(x, f.water_y, z) if False else (x, f.water_y, z))
+            pc.append((1.0, 1.0, 1.0, a_shore))
+            puv.append(((x + UV_SHIFT) / 8.0, (z + UV_SHIFT) / 8.0))
+    pv = [to_b(*q) for q in pv]
+    for j in range(k):
+        pf.append((0, 1 + (j + 1) % k, 1 + j))
+        pf.append((1 + j, 1 + (j + 1) % k, 1 + k + (j + 1) % k, 1 + k + j))
+    ob = mesh_object("falls_pool", pv, pf, [mats["pool"]], colours=np.array(pc), uvs=puv)
+    _faces_up(ob)
+    # Streams: the one above the lip and the overflow below the pool, 2.2 m ribbons, v downstream.
+    stv, stf, stuv = [], [], []
+    for line, downstream in ((f.stream_up[::-1], True), (f.stream_down, True)):
+        dist = 0.0
+        prev = None
+        base = len(stv)
+        for j, (x, y, z) in enumerate(line):
+            if prev is not None:
+                dist += math.dist(prev, (x, y, z))
+            prev = (x, y, z)
+            nxt = line[min(j + 1, len(line) - 1)]
+            prv = line[max(j - 1, 0)]
+            d = np.array([nxt[0] - prv[0], nxt[2] - prv[2]])
+            d /= max(1e-6, np.linalg.norm(d))
+            r = np.array([-d[1], d[0]])
+            gy = H.height_at(ter, x, z)
+            for side in (-1, 1):
+                stv.append(to_b(x + r[0] * side * 1.1, gy + 0.12, z + r[1] * side * 1.1))
+                stuv.append(((side + 1) / 2, dist / WATER_REPEAT))
+        for j in range(len(line) - 1):
+            a = base + 2 * j
+            stf.append((a, a + 1, a + 3, a + 2))
+    ob = mesh_object("falls_streams", stv, stf, [mats["water_run"]], uvs=stuv)
+    _faces_up(ob)
+    # A rope of floats across the pool, short of the falls (yellow and red, vertex coloured).
+    fv, ff, fcol = [], [], []
+    rope_z = pz + 1.5
+    for j in range(13):
+        x = px - rx * 0.8 + j * (rx * 1.6 / 12)
+        res_o = len(fv)
+        for (dx, dy, dz) in ((0.3, 0, 0), (-0.3, 0, 0), (0, 0.3, 0), (0, -0.3, 0), (0, 0, 0.3), (0, 0, -0.3)):
+            fv.append(to_b(x + dx, f.water_y + 0.1 + dy, rope_z + dz))
+            fcol.append((0.95, 0.72, 0.1) if j % 2 else (0.85, 0.2, 0.15))
+        for q in ((0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)):
+            ff.append(tuple(res_o + k for k in q))
+    mesh_object("falls_floats", fv, ff, [mats["parapet"]], colours=np.array(fcol))
+    # Boulders round the pool's rim and at the cliff's foot (as the hill's other boulders).
+    bm = bmesh.new()
+    Vec = __import__("mathutils").Vector
+    spots = []
+    for k in range(16):
+        a = math.radians(-20 + 220 * k / 15)  # the open side, east through south to west
+        spots.append((px + math.cos(a) * (rx + RNG.uniform(0.6, 2.0)), pz + math.sin(a) * (rz + RNG.uniform(0.5, 1.8)), RNG.uniform(0.6, 1.4)))
+    for k in range(9):
+        x, z = cl[int(RNG.integers(0, len(cl)))]
+        spots.append((x + (px - x) * 0.12, z + (pz - z) * 0.12, RNG.uniform(0.9, 1.8)))
+    for (x, z, r) in spots:
+        if math.hypot(x - f.relax[0], z - f.relax[2]) < 2.5:
+            continue
+        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r)
+        sq = RNG.uniform(0.5, 0.8)
+        for vtx in res["verts"]:
+            vtx.co.x *= RNG.uniform(0.8, 1.25)
+            vtx.co.z *= sq
+            vtx.co += Vec(to_b(x, f.water_y + 0.35 + r * 0.15, z))
+    me = bpy.data.meshes.new("falls_rocks")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("falls_rocks", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mats["rock"])
+    # A stone bench by the water, facing the falls.
+    bx, by_, bz = f.relax
+    bv, bf = [], []
+    for (cx, cz, hx_, hz_, hy) in ((bx, bz, 1.1, 0.35, 0.45),):
+        o = len(bv)
+        for sx in (-1, 1):
+            for sy in (0, 1):
+                for sz in (-1, 1):
+                    bv.append(to_b(cx + sx * hx_, by_ - 0.6 + sy * (0.6 + hy), cz + sz * hz_))
+        for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4)):
+            bf.append(tuple(o + k for k in q))
+    mesh_object("falls_bench", bv, bf, [mats["shelter"]])
+    board = (H.FALLS_BAY_END - 3.0, f.floor_y + 2.2, H.FALLS_BAY_Z[1] + 1.0)
+    return {
+        "water_y": round(f.water_y, 2), "floor_y": round(f.floor_y, 2), "drop": round(drop, 2),
+        "pool": [round(px, 2), round(pz, 2), round(rx, 2), round(rz, 2)],
+        "lip": [round(lx, 2), round(ly, 2), round(lz, 2)],
+        "relax": [round(bx, 2), round(by_ + 0.05, 2), round(bz, 2)],
+        "board": [round(board[0], 2), round(board[1], 2), round(board[2], 2)],
+        "mouth": [round(float(m), 2) for m in f.mouth],
+    }
+
+
+def _faces_up(ob) -> None:
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for fa in bm.faces:
+        if fa.normal.z < 0:
+            fa.normal_flip()
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+
+
 def tree_spots(ter: dict) -> list[list[float]]:
     Y = ter["Y"]
     gz, gx = np.gradient(Y, H.GRID)
@@ -487,7 +707,7 @@ def tree_spots(ter: dict) -> list[list[float]]:
             y = H.height_at(ter, jx, jz)
             if y < 2.0 or slope[iz, ix] > 56:
                 continue
-            if ter["road_dist"][iz, ix] < ter["road_hw"][iz, ix] + 5.0:
+            if ter["road_dist"][iz, ix] < ter["road_hw"][iz, ix] + 5.0 or ter["falls_mask"][iz, ix]:
                 continue
             if math.hypot(jx - H.SUMMIT[0], jz - H.SUMMIT[1]) < H.SUMMIT_PAD_R + 8:
                 continue
@@ -511,7 +731,7 @@ def undergrowth_spots(ter: dict, trees: list[list[float]]) -> list[list[float]]:
             iz = int((z - ter["zs"][0]) / H.GRID)
             if not (0 <= ix < len(ter["xs"]) and 0 <= iz < len(ter["zs"])):
                 continue
-            if ter["road_dist"][iz, ix] < ter["road_hw"][iz, ix] + 3.0:
+            if ter["road_dist"][iz, ix] < ter["road_hw"][iz, ix] + 3.0 or ter["falls_mask"][iz, ix]:
                 continue
             out.append([round(x, 2), round(H.height_at(ter, x, z) - 0.05, 2), round(z, 2), round(float(RNG.uniform(0.8, 1.3)), 2)])
     return out
@@ -522,6 +742,9 @@ def main() -> None:
     write_textures()
     road = H.build_road()
     ter = H.build_terrain(road)
+    falls = H.falls_layout(road)
+    FX, FZ = np.meshgrid(ter["xs"], ter["zs"])
+    ter["falls_mask"] = H.falls_mask(FX, FZ, falls)
     mats = {
         "terrain": material("hill_terrain", (0.4, 0.45, 0.25, 1), True),
         "road": material("hill_road", (0.3, 0.3, 0.3, 1)),
@@ -535,11 +758,16 @@ def main() -> None:
         "shelter": material("hill_stone", (0.62, 0.56, 0.48, 1)),
         "rock": material("hill_rock", (0.40, 0.37, 0.34, 1)),
         "paint": material("hill_paint", (0.93, 0.93, 0.9, 1)),
+        "cliff": material("hill_cliff", (0.4, 0.38, 0.35, 1), True),
+        "water_fall": material("falls_water", (0.8, 0.9, 0.95, 1)),
+        "water_run": material("falls_stream", (0.6, 0.75, 0.8, 1)),
+        "pool": material("falls_pool", (0.2, 0.4, 0.4, 1), True),
     }
     build_terrain(ter, mats)
     build_road(road, mats)
     build_markings(road, mats)
-    chevrons = build_edges(road, ter, mats)
+    chevrons = build_edges(road, ter, mats, falls)
+    falls_data = build_falls(road, ter, falls, mats)
     plates = plate_spots(road)
     build_plates(plates, mats)
     summit = build_summit(road, ter, mats)
@@ -576,6 +804,7 @@ def main() -> None:
         "summit": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in summit.items()},
         "trees": trees,
         "undergrowth": under,
+        "falls": falls_data,
     }
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w") as f:

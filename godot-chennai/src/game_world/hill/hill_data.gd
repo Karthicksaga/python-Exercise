@@ -41,6 +41,16 @@ var shelter: Vector3 = Vector3.ZERO
 ## Trees: local position and scale (w), and kind (0 broad, 1 tall).
 var trees: PackedVector4Array = PackedVector4Array()
 var tree_kinds: PackedByteArray = PackedByteArray()
+## Thendral Falls (G-894), local metres: the pool's water level and its centre and radii (x, z, rx,
+## rz), the lip the water leaves, the bench by the pool, the name board, the bay's paving.
+var has_falls: bool = false
+var falls_water_y: float = 0.0
+var falls_floor_y: float = 0.0
+var falls_drop: float = 0.0
+var falls_pool: Vector4 = Vector4.ZERO
+var falls_lip: Vector3 = Vector3.ZERO
+var falls_relax: Vector3 = Vector3.ZERO
+var falls_board: Vector3 = Vector3.ZERO
 ## Places for undergrowth round the trees: x, ground y, z (local metres), size.
 var undergrowth: PackedVector4Array = PackedVector4Array()
 
@@ -100,6 +110,17 @@ static func from_dict(d: Dictionary) -> HillData:
 		var a := t as Array
 		h.trees.append(Vector4(float(a[0]), float(a[1]), float(a[2]), float(a[3])))
 		h.tree_kinds.append(int(a[4]))
+	if d.has("falls"):
+		var f := d["falls"] as Dictionary
+		h.has_falls = true
+		h.falls_water_y = float(f["water_y"])
+		h.falls_floor_y = float(f["floor_y"])
+		h.falls_drop = float(f["drop"])
+		var pool := f["pool"] as Array
+		h.falls_pool = Vector4(float(pool[0]), float(pool[1]), float(pool[2]), float(pool[3]))
+		h.falls_lip = _vec3(f["lip"] as Array)
+		h.falls_relax = _vec3(f["relax"] as Array)
+		h.falls_board = _vec3(f["board"] as Array)
 	for u: Variant in d.get("undergrowth", []):
 		var b := u as Array
 		h.undergrowth.append(Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
@@ -214,3 +235,7 @@ func to_local(world: Vector2) -> Vector2:
 func covers(world: Vector2) -> bool:
 	var l := to_local(world)
 	return absf(l.x) <= half.x and absf(l.y) <= half.y
+
+
+static func _vec3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))

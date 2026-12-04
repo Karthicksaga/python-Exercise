@@ -11,6 +11,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float tiles = 21.0;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
+// The falls' cliff (a wall): tiles follow the mesh's UVs (along, up) instead of the ground plan.
+uniform bool wall = false;
 
 const float REPEAT = 6.0;
 const float TILE_GRASS = 2.0;
@@ -43,7 +45,7 @@ vec3 tile(float t, vec2 uv) {
 }
 
 void vertex() {
-	plan = VERTEX.xz / REPEAT;
+	plan = wall ? UV : VERTEX.xz / REPEAT;
 }
 
 void fragment() {
@@ -51,7 +53,11 @@ void fragment() {
 	float n = vnoise(plan / 4.0) * 0.65 + vnoise(plan) * 0.35;
 	vec3 cover = grass * mix(SCRUB, FOREST, COLOR.b) * (1.0 + (n - 0.5) * 0.4);
 	vec3 rgb = mix(cover, tile(TILE_LATERITE, plan), clamp(COLOR.r, 0.0, 1.0));
-	rgb = mix(rgb, tile(TILE_EARTH, plan) * vec3(0.62, 0.6, 0.58), clamp(COLOR.g, 0.0, 1.0));
+	// Rock: the earth tile's grain, greyed (the hill's granite, not its soil).
+	vec3 earth = tile(TILE_EARTH, plan);
+	float grain = dot(earth, vec3(0.3, 0.55, 0.15));
+	vec3 rock = mix(vec3(grain), earth, 0.25) * vec3(0.72, 0.71, 0.7);
+	rgb = mix(rgb, rock, clamp(COLOR.g, 0.0, 1.0));
 	ALBEDO = rgb * (1.0 - 0.25 * wet);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

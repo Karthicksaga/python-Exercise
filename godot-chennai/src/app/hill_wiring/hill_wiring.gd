@@ -26,6 +26,14 @@ var player: Node3D = null
 var toast: Callable = Callable()
 ## Where the player is on the ghat road: distance along, metres off the centre line (INF when far).
 var player_s: float = -1.0
+## The player's driving (null: always on foot), for resting at the falls.
+var driving: Driving = null
+## The month the falls' flow follows (1..12); the device's calendar by default (the game has no
+## calendar of its own yet).
+var month: int = 0
+var falls_rules: FallsRules = FallsRules.new()
+var _falls_sound: AudioStreamPlayer3D = null
+var _last_body: Vector3 = Vector3.INF
 var player_off: float = INF
 var _parent: Node = null
 var _greeted: bool = false
@@ -60,6 +68,7 @@ func _physics_process(dt: float) -> void:
 	traffic.step(dt, player_s, dir, local)
 	_draw(dt)
 	_greet()
+	_rest_at_falls(dt)
 
 
 func _show() -> void:
@@ -67,7 +76,9 @@ func _show() -> void:
 	var city := _parent as CityWorld
 	var kit: TreeKit = city.tree_kit if city != null else null
 	var ground: ShaderMaterial = city.materials.ground if city != null and city.materials != null else null
-	view = HillView.make(data, kit, ground)
+	var water: ShaderMaterial = city.materials.water if city != null and city.materials != null else null
+	view = HillView.make(data, kit, ground, water)
+	view.flow = FallsRules.flow_for_month(falls_month())
 	(_parent if _parent != null else get_parent()).add_child(view)
 	traffic = HillTraffic.new(data, TRAFFIC)
 	for a in traffic.agents:
@@ -75,9 +86,12 @@ func _show() -> void:
 		v.set_shown(false)
 		view.add_child(v)
 		views.append(v)
+	if data.has_falls:
+		_add_falls_sound()
 
 
 func _hide() -> void:
+	_falls_sound = null
 	view.queue_free()
 	view = null
 	views.clear()
@@ -143,3 +157,46 @@ func _greet() -> void:
 	_greeted = true
 	if toast.is_valid():
 		toast.call(Tr.t(data.name_key), Tr.t("hill.greeting", [data.hairpin_count()]), 4.0)
+
+
+# --- Thendral Falls (G-894) -----------------------------------------------------------------------
+
+func falls_month() -> int:
+	return month if month >= 1 else int(Time.get_date_dict_from_system()["month"])
+
+
+## The water's roar at the pool: the rain bed (the nearest recording the game has), on the
+## Ambience bus, as loud as the flow.
+func _add_falls_sound() -> void:
+	var sound := get_node_or_null("/root/Sound") as SoundSystem
+	if sound == null or sound.library == null or not sound.library.has("bed.rain"):
+		return
+	_falls_sound = AudioStreamPlayer3D.new()
+	_falls_sound.name = "FallsSound"
+	_falls_sound.stream = sound.library.stream("bed.rain")
+	_falls_sound.bus = &"Ambience"
+	_falls_sound.unit_size = 9.0
+	_falls_sound.max_distance = 140.0
+	_falls_sound.volume_db = linear_to_db(0.35 + 0.65 * view.flow)
+	_falls_sound.position = Vector3(data.falls_lip.x, data.falls_water_y + 2.0, data.falls_lip.z + 2.0)
+	_falls_sound.autoplay = true
+	view.add_child(_falls_sound)
+
+
+## Resting on foot by the pool: a word on arriving, another when calm is full.
+func _rest_at_falls(dt: float) -> void:
+	if not data.has_falls or view == null:
+		return
+	var at := player.global_position
+	var speed := 0.0 if _last_body == Vector3.INF else Vector2(at.x - _last_body.x, at.z - _last_body.z).length() / maxf(dt, 1e-4)
+	_last_body = at
+	var on_foot := driving == null or driving.vehicle == null
+	var event := falls_rules.step(dt, on_foot, at.distance_to(view.relax_point()), speed)
+	if not toast.is_valid():
+		return
+	match event:
+		&"start":
+			var detail := Tr.t("hill.falls.trickle") if FallsRules.is_trickle(view.flow) else Tr.t("hill.falls.relax")
+			toast.call(Tr.t("hill.falls"), detail, 5.0)
+		&"rested":
+			toast.call(Tr.t("hill.falls"), Tr.t("hill.falls.rested"), 4.0)

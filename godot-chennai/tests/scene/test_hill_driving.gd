@@ -54,7 +54,7 @@ func _ready_hill() -> bool:
 func test_the_hill_loads_with_its_colliders_trees_and_plates() -> bool:
 	assert_true(await _ready_hill(), "the model loads and every collider is added")
 	assert_true(view.collider_count() > 20, "in pieces (%d)" % view.collider_count())
-	assert_eq(view.plate_texts().size(), 16, "14 hairpin plates, the foot board and the view point's")
+	assert_eq(view.plate_texts().size(), 17, "14 hairpin plates, the foot board, the falls' and the view point's")
 	assert_true(view.plate_texts()[0].contains("1/14"), "the first plate says 1/14 (%s)" % view.plate_texts()[0])
 	# The slopes are planted from the city's tree kit: many species, undergrowth, trees on the ground.
 	assert_true(await wait_until(func() -> bool: return view.is_planted(), 60 * 60 * SPEED_UP), "the trees are planted")
@@ -82,6 +82,52 @@ func test_the_hill_loads_with_its_colliders_trees_and_plates() -> bool:
 			worst = maxf(worst, absf((hit["position"] as Vector3).y - p.y))
 		s += 25.0
 	assert_true(worst < 0.25, "the solid road is at the data's height (worst %.2f m)" % worst)
+	return _finish()
+
+
+func test_thendral_falls_has_its_bay_pool_water_and_mist() -> bool:
+	assert_true(await _ready_hill(), "the hill loads")
+	assert_true(hill.has_falls, "the data file has the falls")
+	var space := view.get_world_3d().direct_space_state
+	# The bay is paved and solid at its height; the pool's floor is under the water.
+	var bay := view.global_transform * Vector3(hill.falls_board.x - 4.0, hill.falls_floor_y, hill.falls_board.z - 6.0)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(bay + Vector3(0, 5, 0), bay - Vector3(0, 5, 0), PhysicsLayers.WORLD))
+	if check(not hit.is_empty(), "solid bay"):
+		assert_true(absf((hit["position"] as Vector3).y - bay.y) < 0.3, "the bay at its paving (%.2f vs %.2f)" % [(hit["position"] as Vector3).y, bay.y])
+	var pool := view.global_transform * Vector3(hill.falls_pool.x, hill.falls_water_y, hill.falls_pool.y)
+	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(pool + Vector3(0, 5, 0), pool - Vector3(0, 5, 0), PhysicsLayers.WORLD))
+	if check(not hit.is_empty(), "a pool floor"):
+		assert_true((hit["position"] as Vector3).y < pool.y - 0.5, "the water is wadeable but deep enough to look like a pool")
+	# The water: the pool wears the city's water shader, the falls their own moving water.
+	var pool_mesh := view.find_child("falls_pool", true, false) as MeshInstance3D
+	var sheet := view.find_child("falls_sheet", true, false) as MeshInstance3D
+	assert_true(pool_mesh != null and (pool_mesh.get_surface_override_material(0) as ShaderMaterial).shader == HillView.WATER_SHADER, "the pool is the city's water")
+	assert_true(sheet != null and (sheet.get_surface_override_material(0) as ShaderMaterial).shader == HillView.FALLS_SHADER, "the falls' water moves")
+	assert_true(hill.falls_drop > 12.0, "a drop of %.1f m" % hill.falls_drop)
+	# The flow follows the season.
+	var mist := view.find_child("FallsMist", true, false) as CPUParticles3D
+	view.set_flow(FallsRules.flow_for_month(6))
+	assert_true(mist != null and mist.color.a < 0.6, "fainter mist in June")
+	view.set_flow(FallsRules.flow_for_month(12))
+	assert_eq(mist.color.a, 1.0, "full in December")
+	return _finish()
+
+
+func test_a_visitor_rests_at_the_falls() -> bool:
+	view.queue_free()
+	var body := Node3D.new()
+	holder.add_child(body)
+	var wiring := HillWiring.make(holder, body, hill)
+	wiring.month = 12
+	var said: Array[String] = []
+	wiring.toast = func(_title: String, detail: String, _s: float) -> void: said.append(detail)
+	holder.add_child(wiring)
+	body.global_position = WorldOrigin.to_scene(hill.to_world(Vector2(hill.falls_relax.x, hill.falls_relax.z)), hill.falls_relax.y)
+	assert_true(await wait_until(func() -> bool: return wiring.view != null and wiring.view.is_solid(), 60 * 120 * SPEED_UP), "the hill shows")
+	await wait_game_seconds(FallsRules.REST_SECONDS + 3.0)
+	assert_true(said.has(Tr.t("hill.falls.relax")), "greeted at the pool (%s)" % [said])
+	assert_true(said.has(Tr.t("hill.falls.rested")), "calm after standing a while (%s)" % [said])
+	assert_eq(wiring.view.flow, 1.0, "December: full")
 	return _finish()
 
 

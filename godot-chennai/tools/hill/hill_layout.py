@@ -57,6 +57,109 @@ SHOULDER = 4.8
 ROAD_SINK = 0.6
 
 
+# Thendral Falls (G-894): beside hairpin 6, on the open face east of the bends. A paved bay leaves the
+# hairpin's outer edge; beyond it a pool under a rock cliff, the water dropping from the cliff's lip,
+# a stream above it coming down the gully and the overflow running on down the slope. Like the
+# roadside falls of the Kolli Hills' ghat road (Agaya Gangai is the famous one there).
+FALLS_HAIRPIN = 6
+FALLS_POOL = (184.0, 244.0)  # pool centre, local x z
+FALLS_POOL_R = (11.0, 8.0)  # pool radii in x and z
+FALLS_DROP = 15.0  # cliff lip above the pool's water
+FALLS_BAY_END = 166.0  # the paved bay runs from the hairpin's edge to this x
+FALLS_BAY_Z = (235.0, 253.0)
+FALLS_CLIFF_ARC = (200.0, 340.0)  # degrees round the pool (0 east, 90 south): the north side
+FALLS_LEAN = 0.18  # the cliff leans back this far per metre of height
+
+
+@dataclass
+class Falls:
+    water_y: float  # the pool's surface
+    floor_y: float  # the bay's paving
+    pool: tuple  # (x, z, rx, rz)
+    lip: tuple  # (x, y, z): where the water leaves the cliff
+    cliff: np.ndarray  # (k, 2): the cliff's foot line, west to east round the pool's north side
+    stream_up: np.ndarray  # (k, 3): the stream above the lip, lip first
+    stream_down: np.ndarray  # (k, 3): the overflow below the pool, pool first
+    relax: tuple  # (x, y, z): the flat rock by the pool where a visitor sits
+    mouth: tuple  # (x0, z0, x1, z1): the bay's mouth on the hairpin (no rail there)
+
+
+def falls_layout(road: "Road") -> Falls:
+    h = road.hairpins[FALLS_HAIRPIN - 1]
+    floor = float(h["y"]) - 0.02
+    water = floor - 0.5
+    px, pz = FALLS_POOL
+    rx, rz = FALLS_POOL_R
+    # The cliff: round the pool's north side, a little out from the water, leaning back as it rises;
+    # the lip is at its top, so the water falls clear in front of the rock into the pool's north end.
+    ang = np.linspace(math.radians(FALLS_CLIFF_ARC[0]), math.radians(FALLS_CLIFF_ARC[1]), 15)
+    cliff = np.stack([px + np.cos(ang) * (rx + 1.5), pz + np.sin(ang) * (rz + 1.5)], 1)
+    lip = (px + 1.0, water + FALLS_DROP, pz - rz - 1.5 - FALLS_LEAN * (FALLS_DROP + 1.2))
+    up = [(lip[0], lip[1], lip[2])]
+    for k in range(1, 9):
+        up.append((lip[0] + 1.5 * math.sin(k * 0.9), lip[1] + 2.2 * k, lip[2] - 3.5 * k))
+    down = [(px - 2.0, water, pz + rz)]
+    for k in range(1, 13):
+        down.append((px - 2.0 + 3.0 * math.sin(k * 0.7), water - 1.9 * k, pz + rz + 3.5 * k))
+    relax = (px - rx + 1.0, water + 0.6, pz + 3.0)
+    hx, hz = h["centre"]
+    edge = hx + HAIRPIN_R + HALF_WIDTH + HAIRPIN_WIDEN
+    return Falls(water, floor, (px, pz, rx, rz), lip, cliff, np.array(up), np.array(down), relax,
+                 (edge - 6.0, FALLS_BAY_Z[0], FALLS_BAY_END + 2.0, FALLS_BAY_Z[1]))
+
+
+def falls_mask(X: np.ndarray, Z: np.ndarray, f: Falls) -> np.ndarray:
+    """Where the falls' bay, pool and cliff stand (no trees, no rocks)."""
+    px, pz, rx, rz = f.pool
+    pool = ((X - px) / (rx + 6)) ** 2 + ((Z - pz) / (rz + 6)) ** 2 < 1
+    bay = (X > f.mouth[0]) & (X < FALLS_BAY_END + 4) & (Z > FALLS_BAY_Z[0] - 3) & (Z < FALLS_BAY_Z[1] + 3)
+    behind = (np.abs(X - px) < rx + 6) & (Z < pz) & (Z > pz - rz - 14)
+    return pool | bay | behind
+
+
+def carve_falls(X: np.ndarray, Z: np.ndarray, Y: np.ndarray, f: Falls) -> np.ndarray:
+    """The bay flat at its paving, the pool's basin, the cliff's top behind it and the stream's bed."""
+    px, pz, rx, rz = f.pool
+    Y = Y.copy()
+    # Behind the cliff (only within its arc): a shelf at the lip's height 6 m deep, then back to the
+    # slope over 18 m. Inside the foot line, between the rock and the water, a strip at the shore.
+    e = np.hypot((X - px) / (rx + 1.5), (Z - pz) / (rz + 1.5))
+    ang = np.degrees(np.arctan2(Z - pz, X - px)) % 360.0
+    arc = (ang > FALLS_CLIFF_ARC[0] - 6) & (ang < FALLS_CLIFF_ARC[1] + 6)
+    out = (e - 1.0) * (rz + 1.5) - FALLS_LEAN * (f.lip[1] - f.water_y)  # metres beyond the cliff's top edge
+    over = np.clip((out - 6.0) / 18.0, 0, 1)
+    top = f.lip[1] - 0.3
+    Y = np.where(arc & (e > 1.0) & (out >= 0.0) & (out < 24.0), np.maximum(Y, top * (1 - over) + Y * over), Y)
+    # Under the leaning face the ground stays low, so every terrain triangle there is behind the rock.
+    Y = np.where(arc & (e > 1.0) & (out < 0.0), f.water_y - 0.6, Y)
+    # The pool's floor and the ground round it (the cliff mesh covers the step behind).
+    basin = ((X - px) / rx) ** 2 + ((Z - pz) / rz) ** 2
+    ring = np.clip((np.sqrt(basin) - 1.0) / 0.35, 0, 1)
+    shore = f.water_y + 0.35
+    inner = basin < 1.0
+    Y = np.where(inner, f.water_y - 1.1 * (1 - basin) - 0.2, Y)
+    near = (~inner) & (np.sqrt(basin) < 1.35)
+    Y = np.where(near & ~(arc & (e <= 1.0)), shore * (1 - ring) + np.minimum(Y, shore + 1.5) * ring, Y)
+    Y = np.where((~inner) & arc & (e <= 1.0), shore, Y)
+    # The bay: flat at the paving, sunk under it (its own mesh is the surface).
+    bay = (X > f.mouth[0]) & (X < FALLS_BAY_END + 2) & (Z > FALLS_BAY_Z[0]) & (Z < FALLS_BAY_Z[1])
+    Y = np.where(bay, f.floor_y - ROAD_SINK, Y)
+    # Between the bay and the pool: ground falling gently to the water's edge.
+    gap = (X >= FALLS_BAY_END + 2) & (X < px - rx) & (Z > FALLS_BAY_Z[0] - 2) & (Z < FALLS_BAY_Z[1] + 2)
+    t = np.clip((X - FALLS_BAY_END - 2) / max(1.0, px - rx - FALLS_BAY_END - 2), 0, 1)
+    Y = np.where(gap & ~inner, (f.floor_y - 0.1) * (1 - t) + shore * t, Y)
+    # The stream beds: a shallow channel under each ribbon of water.
+    for line in (f.stream_up, f.stream_down):
+        for a, b in zip(line[:-1], line[1:]):
+            ab = np.array([b[0] - a[0], b[2] - a[2]])
+            L2 = float(ab @ ab)
+            u = np.clip(((X - a[0]) * ab[0] + (Z - a[2]) * ab[1]) / L2, 0, 1)
+            d = np.hypot(X - (a[0] + ab[0] * u), Z - (a[2] + ab[1] * u))
+            bed = a[1] + (b[1] - a[1]) * u - 0.35
+            Y = np.where(d < 2.2, np.minimum(Y, bed + d * 0.25), Y)
+    return Y
+
+
 @dataclass
 class Road:
     xz: np.ndarray  # (n, 2)
@@ -256,6 +359,9 @@ def build_terrain(road: Road) -> dict:
     Y = np.where(clash, U, np.clip(Y, lo, hi))
     on_road = d0 < (rhw[np.where(valid[:, 0], near[:, 0], 0)] + 0.4)
     Y = np.where(on_road, ry[near[:, 0]] - ROAD_SINK, Y)
+    falls = falls_layout(road)
+    # The falls never raise ground over a road's cut line (the bench rule above still holds).
+    Y = np.where(on_road, Y, np.minimum(carve_falls(X.ravel(), Z.ravel(), Y, falls), np.maximum(U, Y)))
     # The plain round the hill is at 0: keep the edge just under it so the seam hides.
     Y = np.where(edge < 3, -0.8, Y)
     return {"xs": xs, "zs": zs, "Y": Y.reshape(nz, nx), "road_dist": d0.reshape(nz, nx),

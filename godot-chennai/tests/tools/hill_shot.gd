@@ -8,7 +8,8 @@ extends SceneTree
 ##
 ## Views: aerial (the whole south face), bends (the stacked hairpins from above), road (on a
 ## straight behind a climbing bus), foot (from the mapped road at the junction), top (from the view
-## point down over the upper bends), upper (close over an upper hairpin).
+## point down over the upper bends), upper (close over an upper hairpin), falls (from the bench by
+## Thendral Falls' pool), falls_bay (driving into the falls' bay).
 
 const RUN := "res://tests/tools/hill_shot_run.gd"
 
