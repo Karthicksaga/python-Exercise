@@ -311,3 +311,78 @@ func test_flood_layer_opens_calls_and_phone_messages() -> bool:
 	assert_eq(layer.rescue.sites.size(), 0, "calls end when the water drops below the rivers' stage")
 	assert_eq(layer.phone_unread(), 0, "no message for a falling stage")
 	return true
+
+
+# Feature 4 (G-933): the roads after the flood.
+
+func test_the_calendar_starts_in_the_monsoon_and_counts_days() -> bool:
+	var c := MonsoonCalendar.new()
+	assert_eq([c.month(), c.day_of_month()], [11, 1], "a new game starts on 1 November")
+	assert_true(c.in_season(), "November is the monsoon")
+	c.follow(23.5)
+	assert_false(c.follow(23.9), "no day passes before midnight")
+	assert_true(c.follow(0.2), "midnight: a day passes")
+	assert_eq(c.day_of_month(), 2, "2 November")
+	c.days = 61
+	assert_eq([c.month(), c.day_of_month()], [1, 1], "1 January")
+	assert_false(c.in_season(), "the monsoon is over in January")
+	return true
+
+
+func test_damage_follows_the_deepest_water_and_mends_over_days() -> bool:
+	var g := FloodGround.new({"default_lift": 1.4, "lifts": {}})
+	g.add_point(Vector2.ZERO, 0.0)
+	g.add_point(Vector2(5000, 0), 2.6)
+	var d := RoadDamage.new()
+	assert_false(d.follow(0.2, true, 0.0, true), "still flooding")
+	assert_false(d.follow(1.1, true, 0.1, true), "the water peaks")
+	assert_near(d.damage_at(Vector2.ZERO, g, 0.2), 0.0, 0.0001, "no damage while the water stands")
+	assert_true(d.follow(-0.3, false, 0.5, true), "drained: the damage starts")
+	assert_false(d.follow(-0.3, false, 0.6, true), "it starts once")
+	assert_near(d.damage_at(Vector2.ZERO, g, 0.5), 1.0, 0.0001, "worst where it was deepest")
+	assert_near(d.damage_at(Vector2(5000, 0), g, 0.5), 0.0, 0.0001, "none on high ground")
+	assert_near(d.damage_at(Vector2.ZERO, g, 0.5 + RoadDamage.REPAIR_DAYS / 2.0), 0.5, 0.0001, "half mended halfway")
+	assert_near(d.damage_at(Vector2.ZERO, g, 0.5 + RoadDamage.REPAIR_DAYS), 0.0, 0.0001, "mended in the monsoon's days")
+	var off := RoadDamage.new()
+	off.follow(1.1, true, 0.0, false)
+	off.follow(-0.3, false, 0.0, false)
+	assert_near(off.strength(RoadDamage.OFF_SEASON_DAYS), 0.0, 0.0001, "mended sooner out of the monsoon")
+	var shallow := RoadDamage.new()
+	shallow.follow(0.1, true, 0.0, true)
+	shallow.follow(-0.3, false, 0.0, true)
+	assert_near(shallow.damage_at(Vector2.ZERO, g, 0.0), 0.0, 0.0001, "ankle water does no damage")
+	return true
+
+
+func test_damaged_roads_slow_and_shake_vehicles_on_the_carriageway() -> bool:
+	var base := {"top_speed": 1.0, "grip": 1.0, "bump": 0.0, "on_road": true}
+	var f := RoadDamage.feel(base, 1.0)
+	assert_true(float(f["top_speed"]) < 0.7 and float(f["grip"]) < 0.9 and float(f["bump"]) > 0.05, "full damage: slower, less grip, bumpy")
+	assert_eq(RoadDamage.feel(base, 0.0), base, "no damage: the road as it is")
+	var off := {"top_speed": 0.8, "on_road": false}
+	assert_eq(RoadDamage.feel(off, 1.0), off, "off the carriageway: not touched")
+	return true
+
+
+func test_holes_follow_the_damage_and_stay_put() -> bool:
+	var road := Road.new()
+	road.id = 42
+	road.kind = &"primary"
+	road.width = 10.0
+	road.points = PackedVector2Array([Vector2(0, 0), Vector2(0, 400)])
+	var bridge := Road.new()
+	bridge.kind = &"primary"
+	bridge.bridge = true
+	bridge.points = PackedVector2Array([Vector2(20, 0), Vector2(20, 400)])
+	var full := func(_p: Vector2) -> float: return 1.0
+	var half := func(_p: Vector2) -> float: return 0.4
+	var none := func(_p: Vector2) -> float: return 0.0
+	var a := RoadDamage.spots([road, bridge], full, Vector2(0, 200), 300.0)
+	var b := RoadDamage.spots([road, bridge], full, Vector2(0, 200), 300.0)
+	assert_true(a.size() > 20, "a badly damaged road gets many holes (%d)" % a.size())
+	assert_eq(a, b, "the same holes every time")
+	assert_true(RoadDamage.spots([road], half, Vector2(0, 200), 300.0).size() < a.size(), "fewer where the damage is lighter")
+	assert_eq(RoadDamage.spots([road], none, Vector2(0, 200), 300.0).size(), 0, "none on a mended road")
+	for s in a:
+		assert_true(absf(s.x) <= 5.0, "on the carriageway, not the bridge")
+	return true

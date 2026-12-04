@@ -178,6 +178,8 @@ flood.rescue.picked,{0} aboard (now {1}). Take them to the relief camp.
 flood.rescue.saved,{0} people are safe at the camp. You earned ₹{1}.
 flood.rescue.sos_marker,SOS
 flood.rescue.title,Flood rescue
+flood.roads.detail,Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days.
+flood.roads.title,Roads damaged by the flood
 flood.sos.detail,"{0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp."
 flood.sos.title,SOS: {0}
 flood.stage.0,Water going down

@@ -13,6 +13,9 @@ extends Node
 ## with people aboard a high vehicle, to the nearest relief camp on high ground (`earn` pays). The
 ## flood's phone messages (`phone_rows`, `phone_unread`, `mark_phone_read`) go to the phone's
 ## MESSAGES tab: one for each rising stage and each call for help.
+## Feature 4 (G-933): after the water has gone the roads where it stood are damaged (`RoadDamage`,
+## mended over game days, longer in the November-December monsoon of `MonsoonCalendar`): potholes
+## and mud drawn by `RoadDamageView`, and a rougher, slower road feel for the driving.
 
 ## Save file section.
 const SAVE_KEY := "cow-flood-v1"
@@ -62,6 +65,9 @@ const INBOX_MAX := 20
 const HINT_REACH := 40.0
 var _hinted: Dictionary[String, bool] = {}
 var _message_count: int = 0
+var calendar := MonsoonCalendar.new()
+var damage := RoadDamage.new()
+var damage_view: RoadDamageView = null
 
 
 static func make(city: CityWorld) -> FloodLayer:
@@ -86,6 +92,14 @@ func _ready() -> void:
 	var loop: Node = get_node_or_null(^"/root/GameLoop")
 	if loop != null:
 		loop.connect(&"ticked", advance)
+	damage_view = RoadDamageView.new()
+	if world != null:
+		if world.source != null:
+			damage_view.roads_near = world.source.roads_near
+		damage_view.ground_y = world.drawn_ground_y
+		world.add_child(damage_view)
+	else:
+		add_child(damage_view)
 	beacon = MissionBeacon.new()
 	beacon.name = "FloodBeacon"
 	if world != null:
@@ -97,6 +111,9 @@ func _ready() -> void:
 ## One game step (GameLoop's fixed step).
 func advance(step: float) -> void:
 	cycle.advance(step, Weather.raining)
+	calendar.follow(GameLoop.clock.hour)
+	if damage.follow(cycle.level, cycle.wet(), now_days(), calendar.in_season()):
+		_on_damage_started()
 	# A held stage needs its rain.
 	if cycle.mode == FloodCycle.Mode.PINNED and cycle.pinned >= FloodCycle.Stage.HEAVY_RAIN and not Weather.raining:
 		Weather.set_raining(true, false, false)
@@ -107,6 +124,8 @@ func _process(_dt: float) -> void:
 	if body != null:
 		wade(depth_at_scene(body.global_position) if body.is_on_foot() and not body.swimming else 0.0)
 	_rescue_step()
+	if world != null and world.streamer != null:
+		damage_view.follow(world.streamer.focus, damage_at, damage.strength(now_days()))
 	if not cycle.wet() or world == null or world.streamer == null:
 		return
 	var focus: Vector2 = world.streamer.focus
@@ -131,12 +150,40 @@ func depth_at_scene(at: Vector3) -> float:
 	return depth_at(WorldOrigin.to_world(at))
 
 
-## Gives the driving its water and lets the water slow the player on foot.
+## Gives the driving its water and lets the water slow the player on foot; the road feel gets the
+## flood's damage on top.
 func attach(drive: Driving, player: PlayerController) -> void:
 	body = player
 	driving = drive
 	if driving != null:
 		driving.water_source = depth_at_scene
+		var base := driving.ground_source
+		driving.ground_source = func(at: Vector3) -> Dictionary:
+			var f: Dictionary = {}
+			if base.is_valid():
+				var got: Variant = base.call(at)
+				if got is Dictionary:
+					f = got
+			return RoadDamage.feel(f, damage_at(WorldOrigin.to_world(at)))
+
+
+# --- Roads after the flood (G-933) ---------------------------------------------------------------
+
+## Game days since the start, with the time of day.
+func now_days() -> float:
+	return float(calendar.days) + GameLoop.clock.hour / 24.0
+
+
+## Damage to the road at a world point now, 0…1 (thread-safe while the ground is not changed).
+func damage_at(at: Vector2) -> float:
+	return damage.damage_at(at, ground, now_days())
+
+
+func _on_damage_started() -> void:
+	var days := roundi(damage.repair_days)
+	add_message(Tr.t("flood.roads.title"), Tr.t("flood.roads.detail", [days]))
+	if active and toast.is_valid():
+		toast.call(Tr.t("flood.roads.title"), Tr.t("flood.roads.detail", [days]), ALERT_SECONDS)
 
 
 ## The player's wading: their speed share and, entering a deeper band, a line (band 0…3).

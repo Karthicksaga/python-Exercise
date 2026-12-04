@@ -2173,3 +2173,17 @@ is the flood's).
 - `test_menu_touch::test_every_menu_row_takes_a_finger_tap_at_phone_scale` fails on the pause list
   drag (0 px); it fails the same with the Flood row taken out, so it is not from this branch.
 - Next decision number: G-933. Next feature: damaged roads after the flood (November, December).
+
+### Feature 4: damaged roads after the flood (G-933), same branch and PR 21
+- After a flood drains, the roads in the places that stood in water are full of potholes and mud
+  for about 6 game days in November and December (2 outside the season). Cars and bikes on them
+  are slower, slip more and shake. A phone message says how long repairs take.
+- Code: `src/game_world/flood/monsoon_calendar.gd`, `road_damage.gd` (new),
+  `src/game_engine/environment/road_damage_view.gd` + `road_damage.gdshader` (new), `FloodLayer`
+  (calendar, damage, view, ground feel). Text: `flood.roads.title`, `flood.roads.detail`.
+- Tests: `test_flood` 21/21 (4 new); `test_driving` 16/16 and `test_road_feel` 4/4 still pass. In
+  the running game (xvfb, cloud): a stage 4 flood drained near Arumbakkam gave damage 0.3 at the
+  player, 245 marks drawn, top speed 0.87, grip 0.94, and a phone message.
+- This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
+  rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
+- Next decision number: G-934.

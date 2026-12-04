@@ -3953,3 +3953,21 @@ request; this is the first: the stages and the water.
   (`MissionsLayer.extra_rows_source`, `extra_unread_source`, `extra_read`). Not saved.
 - Not yet: no boats (none in the game), no rescue marker on the minimap, no people drawn at the
   calls; the alerts do not open the phone by themselves.
+
+## G-933: The monsoon flood, feature 4: damaged roads after the flood (November, December)
+- **Calendar** (`MonsoonCalendar`, `src/game_world/flood/monsoon_calendar.gd`, pure): the game's
+  day count starts on 1 November (day 304) and adds a day each time the clock passes midnight;
+  November and December are the monsoon season. Not saved yet, so a new session starts on 1 November.
+- **Damage** (`RoadDamage`, `src/game_world/flood/road_damage.gd`, pure): it remembers the deepest
+  stage water reached; when the water has drained, the roads in each place are damaged in step with
+  how deep that place stood (from 0.25 m, full at 0.8 m). Damage mends over 6 game days in the
+  season, 2 outside it. On a carriageway it cuts top speed by up to 35 %, grip by up to 15 % and
+  adds a bump (`RoadDamage.feel`, merged into `Driving.ground_source` by `FloodLayer.attach`).
+  Footways, bridges, subways and raised roads are left alone.
+- **Look** (`RoadDamageView`, one MultiMesh, `road_damage.gdshader`): potholes (dark with a rim)
+  and mud patches (brown, wet) on the roads within 260 m, placed every 5 m by a hash so they stay
+  put, more and bigger where the damage is worse, fading as the roads mend; built on a worker when
+  the player moves 60 m. When the damage starts the phone gets a "Flood control" message saying
+  how many days repairs take, with a toast.
+- Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
+  damage, and calendar and damage are not saved.
