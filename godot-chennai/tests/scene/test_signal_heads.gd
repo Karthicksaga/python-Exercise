@@ -143,3 +143,44 @@ func test_a_pole_with_no_free_kerb_is_not_drawn() -> bool:
 	for i in n:
 		assert_true(heads.placed[i].basis.get_scale().length() < 0.001, "pole %d has no kerb, so no pole" % i)
 	return true
+
+
+func test_each_head_gets_a_countdown_a_lamp_glow_and_pole_bands() -> bool:
+	# G-941: three more instances per head (countdown box, glow, bands); the countdown shows the
+	# seconds the light has left (blank on amber), the glow sits on the lit lens.
+	var signals := _crossing()
+	var heads := _with_model("kerb_sinowatcher")
+	heads.use(signals)
+	heads.refresh(Vector2.ZERO)
+	var n := _mm(heads, 0).instance_count
+	assert_true(n >= 4, "the crossing has heads (%d)" % n)
+	assert_eq(heads.get_child_count(), 6, "poles, lenses, stop lines, countdowns, glows, bands")
+	for i in range(3, 6):
+		assert_eq(_mm(heads, i).instance_count, n, "one instance per head in layer %d" % i)
+	var seen_blank := false
+	var seen_numbers: Dictionary[int, bool] = {}
+	for s in int(ceil(signals.cycle * 10.0)):
+		signals.update(0.1, PackedVector2Array())
+		heads.refresh(Vector2.ZERO)
+		var shown := signals.approaches_near(Vector2.ZERO, SignalHeads.REACH)
+		for i in shown.size():
+			var light := signals.light_for(shown[i])
+			var want := SignalHeads.count_for(light, signals.remaining(shown[i].junction, shown[i].group))
+			if heads.counted[i] != want:
+				return assert_true(false, "countdown %d shows %d, expected %d" % [i, heads.counted[i], want])
+			if want < 0:
+				seen_blank = true
+			else:
+				assert_true(want >= 1 and want <= SignalHeads.COUNT_MAX, "two digits at most (%d)" % want)
+				seen_numbers[want] = true
+	assert_true(seen_blank, "the countdown goes blank on amber")
+	assert_true(seen_numbers.has(1) and seen_numbers.size() > 10, "it counts down to 1 through many numbers (%d)" % seen_numbers.size())
+	assert_eq(SignalHeads.count_for(TrafficSignals.GREEN, 7.2), 8, "7.2 s left shows 8")
+	assert_eq(SignalHeads.count_for(TrafficSignals.RED, 250.0), SignalHeads.COUNT_MAX, "capped at two digits")
+	# The glow sits on the lit lens, in front of the pole's head.
+	for i in n:
+		var head := heads.placed[i]
+		var glow_at := heads.glows[i]
+		var lens := head * heads._lens_at[heads.lit[i]]
+		assert_true(glow_at.distance_to(lens) < 0.2, "glow %d on the lit lens (%.2f m off)" % [i, glow_at.distance_to(lens)])
+	return true

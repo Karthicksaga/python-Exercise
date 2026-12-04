@@ -2124,3 +2124,22 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+
+## Realistic traffic signals (G-940, G-941), 4 Dec 2026
+Branch `agent/godot-signals` (from `feat/godot-chennai`). The owner asked for "a realistic signal".
+Signals, their timing and AI traffic stopping at red already worked (G-123, G-770); this adds what a
+Chennai junction looks like:
+- **Countdown box** under every head: red digits counting down the red, green digits the green, blank on
+  amber (`SignalHeads.count_for`, `TrafficSignals.remaining`).
+- **Lamp glow**: a soft disc on the lit lens, faint by day, strong at night (reads `city_night`).
+- **Black-and-yellow pole bands** on the lower pole.
+- **Main road gets the longer green**: 20 s main, 12 s side, 3 s amber, 1 s all-red (G-940). AI traffic
+  follows it unchanged (`must_stop` reads the same lights).
+- Also fixed the compile error at `deck_meshes.gd:219` (untyped `for side`), which stopped `main.gd` loading.
+- Tests: `test_signal_heads` 6/6, `test_ai_traffic` 17/17 (one new test each). `test_asset_licences`
+  still fails only on the known Mixamo row. Full suite not run.
+- Shots: `tests/tools/signals_shot.gd --models=kerb_sinowatcher --hours=12,21.5` (xvfb, gl_compatibility).
+- Not done (next): flashing amber late at night (Chennai switches many signals to blinking amber after
+  about 23:00), pedestrian heads (red/green man), mast arms on wide roads, a phone check of the 3 extra
+  draw calls. Next free decision number: **G-942**.
