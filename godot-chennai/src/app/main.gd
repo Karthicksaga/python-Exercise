@@ -381,6 +381,7 @@ func _add_flood() -> void:
 		if layer != null and layer.hud != null:
 			layer.hud.toast(title, detail, seconds)
 	world.add_child(flood)
+	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
 	flood.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
 	if pause_menu != null:

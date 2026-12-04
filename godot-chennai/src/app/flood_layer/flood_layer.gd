@@ -4,8 +4,10 @@ extends Node
 ## `FloodCycle` on the game clock with the rain (`Weather`), feeds the named areas of the loaded
 ## world into a `FloodGround`, and draws the water with `FloodWater` round the focus. Each new
 ## stage raises a flood alert through `toast`. The pause menu's "Flood" row switches between
-## Off, With the rain (saved) and holding one stage (`setting_label`, `next_setting`). Holds no
-## gameplay: vehicles and walking will read `depth_at` (the next flood feature).
+## Off, With the rain (saved) and holding one stage (`setting_label`, `next_setting`).
+## Feature 2 (G-931): `attach` gives the driving its water (`depth_at_scene`; `VehicleWading` slows,
+## stalls and floods the vehicle) and slows the player wading (`FloodGround.walk_scale`), with a
+## line when the water reaches the knee, the waist and the chest.
 
 ## Save file section.
 const SAVE_KEY := "cow-flood-v1"
@@ -28,6 +30,14 @@ var settings_path: String = SaveStore.DEFAULT_PATH
 ## Alerts only while playing.
 var active: bool = true
 var _places_at: Vector2 = Vector2(INF, INF)
+## The player on foot (`attach`); null: walking is left alone.
+var body: PlayerController = null
+## Depth bands for the wading lines: 0 dry, 1 knee, 2 waist, 3 chest.
+const WADE_BANDS: Array[float] = [0.35, 0.8, 1.2]
+const WADE_KEYS: Array[String] = ["flood.wade.knee", "flood.wade.waist", "flood.wade.chest"]
+## Metres of hysteresis before a lower band counts again.
+const WADE_SLACK := 0.1
+var _wade_band: int = 0
 
 
 static func make(city: CityWorld) -> FloodLayer:
@@ -64,6 +74,8 @@ func advance(step: float) -> void:
 
 func _process(_dt: float) -> void:
 	water.set_level(cycle.level, cycle.subway_depth(), Weather.rain_level())
+	if body != null:
+		wade(depth_at_scene(body.global_position) if body.is_on_foot() and not body.swimming else 0.0)
 	if not cycle.wet() or world == null or world.streamer == null:
 		return
 	var focus: Vector2 = world.streamer.focus
@@ -72,9 +84,44 @@ func _process(_dt: float) -> void:
 	water.follow(focus)
 
 
-## Water depth at a world point now, metres.
+## Water depth at a world point now, metres: the street's, or a full subway's on a covered road.
 func depth_at(at: Vector2) -> float:
-	return ground.depth_at(at, cycle.level) if ground != null else 0.0
+	if ground == null or not cycle.wet():
+		return 0.0
+	var d := ground.depth_at(at, cycle.level)
+	var sub := cycle.subway_depth()
+	if sub > d and water != null and water.in_subway(at):
+		return sub
+	return d
+
+
+## The same at a scene position (for the driving's `water_source`).
+func depth_at_scene(at: Vector3) -> float:
+	return depth_at(WorldOrigin.to_world(at))
+
+
+## Gives the driving its water and lets the water slow the player on foot.
+func attach(driving: Driving, player: PlayerController) -> void:
+	body = player
+	if driving != null:
+		driving.water_source = depth_at_scene
+
+
+## The player's wading: their speed share and, entering a deeper band, a line (band 0…3).
+func wade(depth: float) -> int:
+	if body != null:
+		body.wade_scale = FloodGround.walk_scale(depth)
+	var band := 0
+	for i in WADE_BANDS.size():
+		if depth >= WADE_BANDS[i]:
+			band = i + 1
+	if band > _wade_band:
+		_wade_band = band
+		if active and toast.is_valid():
+			toast.call(Tr.t("flood.water"), Tr.t(WADE_KEYS[band - 1]), ALERT_SECONDS)
+	elif band < _wade_band and (band == 0 or depth < WADE_BANDS[_wade_band - 1] - WADE_SLACK):
+		_wade_band = band
+	return _wade_band
 
 
 func _gather_places(focus: Vector2) -> void:

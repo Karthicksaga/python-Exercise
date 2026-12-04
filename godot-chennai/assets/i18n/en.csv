@@ -159,6 +159,9 @@ fare.out.other,Passengers getting out
 fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
 flood.alert,Flood alert: {0}
+flood.car.flooded,Water too deep: the engine flooded. Get out and wade.
+flood.car.restarted,Out of the water: the engine starts again.
+flood.car.stalled,The engine stalled in the water. Push it to dry ground.
 flood.detail.0,The water is draining away. Low streets stay wet for a while.
 flood.detail.1,Drive slowly and stay off low roads.
 flood.detail.2,The subways are filling up. Use the bridges.
@@ -174,6 +177,10 @@ flood.stage.2,Subways filling
 flood.stage.3,Knee-deep streets
 flood.stage.4,Rivers overflowing
 flood.stage.5,City under water
+flood.wade.chest,Chest-deep water: too deep to walk far. Find high ground.
+flood.wade.knee,Knee-deep water: walking slows down.
+flood.wade.waist,Waist-deep water: very slow. Watch for open drains.
+flood.water,In the water
 gear.in_p,In P: select D to drive or R to reverse
 gear.stopping,Stopping to shift to {0}
 goods.cap.cash-bag.one,The money

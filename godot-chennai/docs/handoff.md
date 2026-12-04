@@ -2142,3 +2142,18 @@ is the flood's).
   key, unused `works.sign.*`), `test_asset_licences::test_no_asset_cites_mixamo`. Pause-menu tests 19/19.
 - Not run: the full suite. Next decision number: G-931. Next feature (owner's order): vehicles and
   walking reacting to water depth (bikes stall, cars slow, walking slows), from `FloodLayer.depth_at`.
+
+### Feature 2: vehicles and walking in the water (G-931), same branch and PR 21
+- Water slows vehicles by depth, floods engines past their depth (car 0.45 m, bus 0.9 m), bikes
+  and autos can stall in knee water and crawl to dry ground; walking slows to 0.6, 0.3 and 0.15 at
+  knee, waist and chest depth. Subways count: a car driven into a full one floods.
+- Code: `src/vehicles/wading.gd` (new), `Driving.water_source` and the throttle share,
+  `Vehicle.apply_road(feel, water_top, water_grip)`, `PlayerController.wade_scale`,
+  `FloodLayer.attach` / `depth_at_scene` / `wade`, `FloodWater.in_subway`. Text: `flood.car.*`,
+  `flood.wade.*`, `flood.water`.
+- Tests: `test_flood` 12/12 (5 new); `test_driving` 16/16, `test_player` 14/14, `test_road_feel`
+  4/4, `test_vehicle` 17/17 still pass. In the running game (xvfb, cloud): at Arumbakkam, stage 4
+  (0.7 m) the player walks at 0.48 of speed and a hatchback floods and will not move; a motorbike
+  in knee water (0.15 m) reached 15.6 m/s against 23.4 dry. The bus probe was blocked by where the
+  script put the bus (it did not move when dry either), so bus wading was only tested in units.
+- Next decision number: G-932. Next feature: rescue and phone flood alerts.

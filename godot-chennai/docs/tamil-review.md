@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1195 Tamil strings, 1195 still need native review, 0 reviewed.**
+**1202 Tamil strings, 1202 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -179,6 +179,9 @@ English only.
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
 | `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
+| `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
+| `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |
+| `flood.car.stalled` | The engine stalled in the water. Push it to dry ground. | நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள். | needs native review |
 | `flood.detail.0` | The water is draining away. Low streets stay wet for a while. | வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும். | needs native review |
 | `flood.detail.1` | Drive slowly and stay off low roads. | மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும். | needs native review |
 | `flood.detail.2` | The subways are filling up. Use the bridges. | சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும். | needs native review |
@@ -194,6 +197,10 @@ English only.
 | `flood.stage.3` | Knee-deep streets | முழங்கால் அளவு நீர் | needs native review |
 | `flood.stage.4` | Rivers overflowing | ஆறுகள் கரைபுரளுகின்றன | needs native review |
 | `flood.stage.5` | City under water | நகரம் வெள்ளத்தில் | needs native review |
+| `flood.wade.chest` | Chest-deep water: too deep to walk far. Find high ground. | நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள். | needs native review |
+| `flood.wade.knee` | Knee-deep water: walking slows down. | முழங்கால் அளவு நீர்: நடை மெதுவாகிறது. | needs native review |
+| `flood.wade.waist` | Waist-deep water: very slow. Watch for open drains. | இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள். | needs native review |
+| `flood.water` | In the water | நீரில் | needs native review |
 | `gear.in_p` | In P: select D to drive or R to reverse | P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள் | needs native review |
 | `gear.stopping` | Stopping to shift to {0} | {0}-க்கு மாற நிற்கிறது | needs native review |
 | `goods.cap.cash-bag.one` | The money | பணம் | needs native review |

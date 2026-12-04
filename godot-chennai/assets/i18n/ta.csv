@@ -159,6 +159,9 @@ fare.out.other,பயணிகள் இறங்குகிறார்கள�
 fare.patient_in,நோயாளியை ஏற்றுகிறார்கள்,needs native review
 fare.patient_out,நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள்,needs native review
 flood.alert,வெள்ள எச்சரிக்கை: {0},needs native review
+flood.car.flooded,நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள்.,needs native review
+flood.car.restarted,நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது.,needs native review
+flood.car.stalled,நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள்.,needs native review
 flood.detail.0,வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும்.,needs native review
 flood.detail.1,"மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும்.",needs native review
 flood.detail.2,சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும்.,needs native review
@@ -174,6 +177,10 @@ flood.stage.2,சுரங்கப்பாதைகள் நிரம்ப�
 flood.stage.3,முழங்கால் அளவு நீர்,needs native review
 flood.stage.4,ஆறுகள் கரைபுரளுகின்றன,needs native review
 flood.stage.5,நகரம் வெள்ளத்தில்,needs native review
+flood.wade.chest,நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள்.,needs native review
+flood.wade.knee,முழங்கால் அளவு நீர்: நடை மெதுவாகிறது.,needs native review
+flood.wade.waist,இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள்.,needs native review
+flood.water,நீரில்,needs native review
 gear.in_p,"P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள்",needs native review
 gear.stopping,{0}-க்கு மாற நிற்கிறது,needs native review
 goods.cap.cash-bag.one,பணம்,needs native review

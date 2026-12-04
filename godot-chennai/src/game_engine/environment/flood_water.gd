@@ -29,6 +29,8 @@ var subway_material: ShaderMaterial
 var centre: Vector2 = Vector2(INF, INF)
 ## Lowest lift in the built square: below it there is no street water to draw.
 var lowest_lift: float = INF
+## The covered roads' water as segments in world metres: ax, az, bx, bz, half width (G-931).
+var tunnel_segments: PackedFloat32Array = PackedFloat32Array()
 var _task: BackgroundTask = null
 var _task_centre: Vector2 = Vector2.ZERO
 var _level: float = -1.0
@@ -136,7 +138,31 @@ static func build_arrays(g: FloodGround, at: Vector2, roads_source: Callable) ->
 	street_arrays[Mesh.ARRAY_TEX_UV2] = lifts
 	street_arrays[Mesh.ARRAY_INDEX] = indices
 	var roads: Array = roads_source.call(at, SUBWAY_REACH) if roads_source.is_valid() else []
-	return {"street": street_arrays, "subways": subway_arrays(roads, at), "lowest": lowest}
+	return {"street": street_arrays, "subways": subway_arrays(roads, at), "lowest": lowest, "tunnels": tunnel_list(roads)}
+
+
+## The covered roads (not footways) as segments: ax, az, bx, bz, half width, in world metres.
+static func tunnel_list(roads: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for r: Variant in roads:
+		var road := r as Road
+		if road == null or not road.tunnel or road.kind == &"footway" or road.points.size() < 2:
+			continue
+		var half := maxf(road.width, SUBWAY_MIN_WIDTH) * 0.5
+		for i in road.points.size() - 1:
+			out.append_array([road.points[i].x, road.points[i].y, road.points[i + 1].x, road.points[i + 1].y, half])
+	return out
+
+
+## True when a world point is on a covered road with water drawn (the built square's).
+func in_subway(at: Vector2) -> bool:
+	for i in range(0, tunnel_segments.size(), 5):
+		var a := Vector2(tunnel_segments[i], tunnel_segments[i + 1])
+		var b := Vector2(tunnel_segments[i + 2], tunnel_segments[i + 3])
+		var half := tunnel_segments[i + 4]
+		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_squared_to(at) <= half * half:
+			return true
+	return false
 
 
 ## Flat ribbons along the covered roads (subways and underpasses; not footways), relative to a
@@ -182,6 +208,7 @@ static func subway_arrays(roads: Array, at: Vector2) -> Array:
 func _apply(built: Dictionary, at: Vector2) -> void:
 	centre = at
 	lowest_lift = float(built.get("lowest", INF))
+	tunnel_segments = built.get("tunnels", PackedFloat32Array())
 	position = WorldOrigin.to_scene(at)
 	street.mesh = _mesh(built.get("street", []))
 	subways.mesh = _mesh(built.get("subways", []))

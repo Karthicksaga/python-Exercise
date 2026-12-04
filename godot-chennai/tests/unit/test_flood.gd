@@ -153,3 +153,89 @@ func test_setting_cycles_and_saves_as_text() -> bool:
 	for key: String in FloodCycle.NAME_KEYS + FloodCycle.DETAIL_KEYS + ["set.flood", "flood.alert", "flood.mode.off", "flood.mode.rain", "flood.mode.stage"]:
 		assert_true(Tr.lang(key, "en") != key and Tr.lang(key, "ta") != key, "%s in both catalogs" % key)
 	return true
+
+
+# Feature 2 (G-931): vehicles and walking in the water.
+
+func test_water_slows_vehicles_more_the_deeper_it_is() -> bool:
+	var w := VehicleWading.new()
+	assert_near(w.top_speed(&"car", 0.0), 1.0, 0.0001, "dry road: full speed")
+	var shallow := w.top_speed(&"car", 0.1)
+	var deeper := w.top_speed(&"car", 0.35)
+	assert_true(shallow < 1.0 and deeper < shallow, "slower the deeper (%.2f, %.2f)" % [shallow, deeper])
+	assert_true(deeper >= VehicleWading.SLOW_AT_LIMIT, "never below the floor while running")
+	assert_true(VehicleWading.grip(0.5) < VehicleWading.grip(0.1), "less grip in deep water")
+	assert_true(VehicleWading.engine_depth(&"bus") > VehicleWading.engine_depth(&"car") and VehicleWading.engine_depth(&"car") > VehicleWading.engine_depth(&"bike"), "a bus wades deepest, a bike least")
+	return true
+
+
+func test_deep_water_floods_the_engine_until_the_water_goes() -> bool:
+	var w := VehicleWading.new()
+	assert_eq(w.step(&"car", 0.3, 0.1, true), VehicleWading.Event.NONE, "knee water: still running")
+	assert_eq(w.step(&"car", 0.5, 0.1, true), VehicleWading.Event.FLOODED, "past the bumper: flooded")
+	assert_near(w.top_speed(&"car", 0.5), 0.0, 0.0001, "a flooded engine does not drive")
+	assert_eq(w.step(&"car", 0.2, 0.1, true), VehicleWading.Event.NONE, "shallower water: still flooded")
+	assert_near(w.top_speed(&"car", 0.2), 0.0, 0.0001, "still no drive")
+	assert_eq(w.step(&"car", 0.0, 0.1, true), VehicleWading.Event.RESTARTED, "dry: starts again")
+	var bus := VehicleWading.new()
+	assert_eq(bus.step(&"bus", 0.7, 0.1, true), VehicleWading.Event.NONE, "a bus drives through waist-deep water")
+	assert_true(bus.top_speed(&"bus", 0.7) > 0.0, "and keeps moving")
+	return true
+
+
+func test_bikes_stall_in_knee_deep_water_and_cars_do_not() -> bool:
+	var bike := VehicleWading.new()
+	bike.rng.seed = 7
+	var stalled_after := -1.0
+	var t := 0.0
+	while t < 120.0 and stalled_after < 0.0:
+		if bike.step(&"bike", 0.2, 0.1, true) == VehicleWading.Event.STALLED:
+			stalled_after = t
+		t += 0.1
+	assert_true(stalled_after >= 0.0, "a bike stalls sooner or later in knee water")
+	assert_near(bike.top_speed(&"bike", 0.2), VehicleWading.PUSH_TOP, 0.0001, "stalled: only pushed")
+	assert_eq(bike.step(&"bike", 0.0, 0.1, true), VehicleWading.Event.RESTARTED, "dry ground: starts again")
+	var parked := VehicleWading.new()
+	for i in 2000:
+		parked.step(&"bike", 0.2, 0.1, false)
+	assert_eq(parked.state, VehicleWading.State.RUNNING, "standing still does not stall it")
+	var car := VehicleWading.new()
+	for i in 2000:
+		car.step(&"car", 0.3, 0.1, true)
+	assert_eq(car.state, VehicleWading.State.RUNNING, "a car does not stall short of flooding")
+	return true
+
+
+func test_wading_slows_walking() -> bool:
+	assert_near(FloodGround.walk_scale(0.0), 1.0, 0.0001, "dry")
+	assert_near(FloodGround.walk_scale(0.5), 0.6, 0.0001, "knee-deep")
+	assert_near(FloodGround.walk_scale(1.0), 0.3, 0.0001, "waist-deep")
+	assert_near(FloodGround.walk_scale(2.0), 0.15, 0.0001, "chest-deep and over")
+	var prev := 2.0
+	for i in 30:
+		var s := FloodGround.walk_scale(i * 0.05)
+		assert_true(s <= prev, "never faster deeper")
+		prev = s
+	var body := PlayerController.new()
+	body.wade_scale = 0.3
+	var input := PlayerInput.new()
+	input.move = Vector2(0, -1)
+	root.add_child(body)
+	for i in 60:
+		body.step(input, 1.0 / 60.0)
+	assert_true(body.speed <= PlayerController.RUN_SPEED * 0.3 + 0.01, "the player runs at most a third as fast waist-deep (%.2f)" % body.speed)
+	return true
+
+
+func test_subway_water_counts_on_covered_roads_only() -> bool:
+	var tunnel := Road.new()
+	tunnel.kind = &"primary"
+	tunnel.tunnel = true
+	tunnel.width = 8.0
+	tunnel.points = PackedVector2Array([Vector2(0, 0), Vector2(0, 100)])
+	var water := FloodWater.new()
+	water.tunnel_segments = FloodWater.tunnel_list([tunnel])
+	assert_true(water.in_subway(Vector2(2, 50)), "inside the subway")
+	assert_false(water.in_subway(Vector2(10, 50)), "beside it")
+	water.free()
+	return true

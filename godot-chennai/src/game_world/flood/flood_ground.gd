@@ -110,3 +110,17 @@ func lift_at(at: Vector2) -> float:
 ## Water depth at a world point for a flood datum, metres (0 where dry).
 func depth_at(at: Vector2, level: float) -> float:
 	return maxf(level - lift_at(at), 0.0)
+
+
+## Share of walking and running speed left wading this deep (G-931): knee-deep slows to 0.6,
+## waist-deep to 0.3, chest-deep and over to 0.15.
+static func walk_scale(depth: float) -> float:
+	if depth < 0.1:
+		return 1.0
+	if depth < 0.5:
+		return lerpf(1.0, 0.6, (depth - 0.1) / 0.4)
+	if depth < 1.0:
+		return lerpf(0.6, 0.3, (depth - 0.5) / 0.5)
+	if depth < 1.3:
+		return lerpf(0.3, 0.15, (depth - 1.0) / 0.3)
+	return 0.15

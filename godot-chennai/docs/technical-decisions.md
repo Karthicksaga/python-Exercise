@@ -3918,3 +3918,22 @@ request; this is the first: the stages and the water.
 - Not yet (next features): vehicles and walking reacting to depth (feature 2, read
   `FloodLayer.depth_at`), rescue and phone alerts (3), damaged roads after the flood in November and
   December (4). AI traffic and walkers ignore the water for now.
+
+## G-931: The monsoon flood, feature 2: vehicles and walking in the water
+- **Vehicles** (`VehicleWading`, `src/vehicles/wading.gd`, one per `Vehicle` so a flooded car stays
+  flooded): water slows a vehicle more the deeper it is, down to a quarter of its top speed just
+  below the depth that floods its engine (estimated: bike 0.3 m, auto 0.35, car 0.45, SUV and
+  ambulance 0.6, bus 0.9); the throttle is scaled by the same share, so water drags. Deeper than
+  that the engine floods and the vehicle will not drive until the water has gone. Bikes and autos
+  moving through water past half that depth can stall (12% a game second): then they only crawl
+  (pushed, 8%) until they reach dry ground, where the engine starts again. Grip drops up to 30%.
+  `Driving` reads the depth with the road feel (`water_source`, 10 times a second) and passes it
+  to `Vehicle.apply_road(feel, water_top, water_grip)` in full, not scaled by the road sensitivity.
+  A line for each: stalled, engine flooded, started again.
+- **Walking** (`FloodGround.walk_scale`, `PlayerController.wade_scale`, apart from `run_scale`,
+  which the peace zones use): knee-deep 0.6, waist-deep 0.3, chest-deep 0.15 of the speed, with a
+  line entering each band.
+- **Subways count**: on a covered road the depth is the subway's water (1.6 m when full), so a car
+  driven into a flooded subway floods its engine (`FloodWater.in_subway`).
+- Not yet: AI traffic and walkers ignore the water; no swimming in flood water (chest-deep is a
+  crawl); pushing a stalled bike is the vehicle crawling, not an animation.
