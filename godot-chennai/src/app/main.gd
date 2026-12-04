@@ -367,6 +367,7 @@ func _add_combat() -> String:
 	title.new_game_requested.connect(combat.new_game)
 	# G-952: the phone's cheats that belong to the fight: no stars, full health, no damage.
 	layer.cheat_used.connect(_on_cheat_used)
+	layer.journal_wanted.connect(_open_journal)
 	layer.shield = func(on: bool) -> void:
 		if combat.combat != null:
 			combat.combat.shielded = on

@@ -5,8 +5,14 @@ extends Control
 ## shows as dots; a good code turns green and the phone slides away, a wrong one says so. It never
 ## holds the game. Digits, Enter, Backspace and Esc work on a keyboard too. No rules here: the app
 ## listens to `code_entered` and answers with `show_result`.
+##
+## G-953 (part 4): HOME turns the phone to its home screen, a grid of apps for the game's own
+## screens (messages, missions, progress, the map, jobs, the heritage journal) and two that only
+## read (money, weather); CHEATS goes back to the pad. The app listens to `app_chosen`.
 
 signal code_entered(code: String)
+## A home-screen app was tapped: "messages", "missions", "checklist", "map", "jobs", "journal".
+signal app_chosen(id: String)
 signal closed()
 
 const CARD_SIZE := Vector2(300, 0)
@@ -15,12 +21,26 @@ const EDGE := 18.0
 const MAX_DIGITS := 6
 ## Seconds a good code stays on screen before the phone slides away.
 const HIDE_AFTER := 1.2
+## The home screen's apps: {id, key}; "cheats" goes back to the pad.
+const APPS: Array[Dictionary] = [
+	{"id": "messages", "key": "phone.messages"}, {"id": "missions", "key": "phone.missions"},
+	{"id": "checklist", "key": "phone.checklist"}, {"id": "map", "key": "phone.app.map"},
+	{"id": "jobs", "key": "phone.app.jobs"}, {"id": "journal", "key": "phone.app.journal"},
+	{"id": "cheats", "key": "phone.app.cheats"},
+]
 
 var card: PanelContainer
 var code_label: Label
 var hint_label: Label
 var keys: Dictionary[String, Button] = {}
 var close_button: Button
+var home_button: Button
+var app_label: Label
+var pad: VBoxContainer
+var home: VBoxContainer
+var apps: Dictionary[String, Button] = {}
+var money_label: Label
+var weather_label: Label
 var code := ""
 var _margin: SafeAreaMargin
 var _hide_in := -1.0
@@ -49,28 +69,36 @@ func _ready() -> void:
 	(built["body"] as MarginContainer).add_child(v)
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var app := UiTheme.label(Tr.line("phone.cheats"), 12, UiTheme.AMBER)
-	app.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	app.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(app)
+	app_label = UiTheme.label(Tr.line("phone.cheats"), 12, UiTheme.AMBER)
+	app_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	app_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(app_label)
+	home_button = PlateBack.button(Tr.line("phone.home"), PlateStyle.Tone.NEUTRAL, 13, Vector2(76, 44))
+	home_button.name = "Home"
+	home_button.pressed.connect(show_home)
+	top.add_child(home_button)
 	close_button = PlateBack.button(Tr.line("dlg.close"), PlateStyle.Tone.NEUTRAL, 13, Vector2(84, 44))
 	close_button.name = "Close"
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
+	pad = VBoxContainer.new()
+	pad.name = "Pad"
+	pad.add_theme_constant_override("separation", 6)
+	v.add_child(pad)
 	code_label = UiTheme.label("", 26)
 	code_label.name = "Code"
 	code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(code_label)
+	pad.add_child(code_label)
 	hint_label = UiTheme.label("", 12, UiTheme.TEXT_DIM)
 	hint_label.name = "Hint"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(hint_label)
+	pad.add_child(hint_label)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	v.add_child(grid)
+	pad.add_child(grid)
 	for k: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "#"]:
 		var tone := PlateStyle.Tone.GO if k == "#" else (PlateStyle.Tone.STOP if k == "C" else PlateStyle.Tone.NEUTRAL)
 		var b := PlateBack.button(k, tone, 20, KEY_SIZE)
@@ -79,16 +107,84 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: press_key(key))
 		grid.add_child(b)
 		keys[k] = b
+	_build_home(v)
 	resized.connect(_place)
 	visible = false
 
 
+func _build_home(v: VBoxContainer) -> void:
+	home = VBoxContainer.new()
+	home.name = "HomeScreen"
+	home.add_theme_constant_override("separation", 6)
+	home.visible = false
+	v.add_child(home)
+	money_label = UiTheme.label("", 14)
+	money_label.name = "Money"
+	home.add_child(money_label)
+	weather_label = UiTheme.label("", 12, UiTheme.TEXT_DIM)
+	weather_label.name = "Weather"
+	weather_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	home.add_child(weather_label)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	home.add_child(grid)
+	for a in APPS:
+		var id := str(a["id"])
+		var b := PlateBack.button(Tr.line(str(a["key"])), PlateStyle.Tone.GO if id == "cheats" else PlateStyle.Tone.NEUTRAL, 13, Vector2(132, 48))
+		b.name = "App_%s" % id
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: choose_app(id))
+		grid.add_child(b)
+		apps[id] = b
+
+
+## Open on the dial pad (P).
 func open() -> void:
 	code = ""
 	_hide_in = -1.0
 	_show_code()
 	hint_label.text = Tr.line("phone.cheat_hint")
+	_show_pad()
 	visible = true
+	_place()
+
+
+## The home screen: `money` and `weather` are the read-only lines (set before with `set_info`).
+func show_home() -> void:
+	pad.visible = false
+	home.visible = true
+	home_button.visible = false
+	app_label.text = Tr.line("phone.app_name")
+	_place()
+
+
+func is_home() -> bool:
+	return visible and home.visible
+
+
+## The read-only lines of the home screen: money and the weather, already worded by the app.
+func set_info(money: String, weather: String) -> void:
+	money_label.text = money
+	weather_label.text = weather
+
+
+## Tap a home-screen app (tests call it too). CHEATS goes back to the pad; the rest close the phone
+## and ask the app for their screen.
+func choose_app(id: String) -> void:
+	if id == "cheats":
+		_show_pad()
+		return
+	close()
+	app_chosen.emit(id)
+
+
+func _show_pad() -> void:
+	pad.visible = true
+	home.visible = false
+	home_button.visible = true
+	app_label.text = Tr.line("phone.cheats")
 	_place()
 
 
@@ -106,7 +202,7 @@ func is_open() -> bool:
 
 ## A pad key: a digit, "C" (clear) or "#" (dial). Tests press keys with it.
 func press_key(k: String) -> void:
-	if not visible or _hide_in >= 0.0:
+	if not visible or _hide_in >= 0.0 or not pad.visible:
 		return
 	if k == "C":
 		code = ""

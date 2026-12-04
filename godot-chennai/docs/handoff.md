@@ -2210,4 +2210,9 @@ is the flood's).
   ₹5,000). Tests: `test_cheats` 2/2, `test_phone_popup` 7/7, `test_combat*` 37/37, `test_player*`
   14/14, `test_pause*` 4/4 still pass. `test_menu_touch` (pause drag, 0 px) and `test_i18n`
   (transit.json key, works.sign.*) fail as before this branch.
-- Next: part 4, the other apps behind Home. Next decision number: G-953.
+- Part 4, home screen (G-953): HOME on the phone shows money, clock and weather, and apps for
+  MESSAGES, MISSIONS, CHECKLIST, MAP, VELAI · JOBS, JOURNAL and CHEATS. `test_phone_popup` 8/8.
+- The phone is done as far as the game's systems reach. Not built (no system behind them yet):
+  camera, radio, news, weather screen, garage delivery, sending money home; also the Rocket Vandi
+  cheat. None of the phone has been seen in the running game or a screenshot yet: do that first.
+- Next decision number: G-954.

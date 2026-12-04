@@ -33,6 +33,8 @@ var briefing: BriefingCard
 var phone: PhoneScreen
 ## G-952: a phone cheat turned on (the app applies the fight's ones: "lielow", "uyir").
 signal cheat_used(id: String)
+## G-953: the phone's home screen asked for the heritage journal (the app opens it).
+signal journal_wanted
 ## G-952: the cheat dial pad (P), the codes and their timed powers, and a line naming them.
 var cheats := Cheats.new()
 var dialer: PhoneDialer
@@ -164,6 +166,8 @@ func _ready() -> void:
 	dialer = PhoneDialer.new()
 	_canvas.add_child(dialer)
 	dialer.code_entered.connect(_on_code)
+	dialer.app_chosen.connect(_on_app)
+	dialer.home_button.pressed.connect(_fill_home)
 	power_label = UiTheme.label("", 14, UiTheme.AMBER)
 	power_label.name = "Powers"
 	power_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -924,6 +928,26 @@ func toggle_dialer() -> void:
 		dialer.close()
 	elif popup == null or not popup.is_showing():
 		dialer.open()
+
+
+## G-953: the home screen's read-only lines, worded when it opens.
+func _fill_home() -> void:
+	var weather := Tr.line("phone.weather_rain") if Weather.raining else Tr.line("phone.weather_clear")
+	var clock := GameLoop.clock.text() if get_node_or_null(^"/root/GameLoop") != null else ""
+	dialer.set_info(Tr.line("phone.money", [session.runner.balance()]), "%s · %s" % [clock, weather] if clock != "" else weather)
+
+
+## G-953: a home-screen app opens the game's own screen for it.
+func _on_app(id: String) -> void:
+	match id:
+		"messages", "missions", "checklist":
+			open_phone(id)
+		"map":
+			open_map()
+		"jobs":
+			open_board()
+		"journal":
+			journal_wanted.emit()
 
 
 func _on_code(code: String) -> void:

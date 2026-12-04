@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1247 Tamil strings, 1247 still need native review, 0 reviewed.**
+**1255 Tamil strings, 1255 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -589,6 +589,10 @@ English only.
 | `ow.trust` | Trust {0} | நம்பிக்கை {0} | needs native review |
 | `ow.wait_note` | {0} only does this from {1} to {2}. WAIT lets the hours pass. | {0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும். | needs native review |
 | `phone.answer` | ANSWER | எடு | needs native review |
+| `phone.app.cheats` | CHEATS | ரகசியக் குறிகள் | needs native review |
+| `phone.app.jobs` | VELAI · JOBS | வேலை | needs native review |
+| `phone.app.journal` | JOURNAL | பதிவேடு | needs native review |
+| `phone.app.map` | MAP | வரைபடம் | needs native review |
 | `phone.app_name` | KAIPESI | கைப்பேசி | needs native review |
 | `phone.cheat_hint` | Dial a code, then # | குறியை அழுத்தி, பிறகு # | needs native review |
 | `phone.cheat_off` | {0} wore off | {0} முடிந்தது | needs native review |
@@ -597,16 +601,20 @@ English only.
 | `phone.cheats` | KAIPESI · CHEATS | கைப்பேசி · ரகசியக் குறிகள் | needs native review |
 | `phone.decline` | DECLINE | நிராகரி | needs native review |
 | `phone.hang_up` | HANG UP | துண்டி | needs native review |
+| `phone.home` | HOME | முகப்பு | needs native review |
 | `phone.incoming_call` | INCOMING CALL | அழைப்பு வருகிறது | needs native review |
 | `phone.later` | LATER | பிறகு | needs native review |
 | `phone.messages_button` | MESSAGES | செய்திகள் | needs native review |
 | `phone.missed` | Missed call from {0} | {0} அழைத்தார், எடுக்கவில்லை | needs native review |
 | `phone.missed_detail` | Their message waits in MESSAGES. | அவர்களின் செய்தி செய்திகளில் காத்திருக்கிறது. | needs native review |
+| `phone.money` | Kaasu: ₹{0} | காசு: ₹{0} | needs native review |
 | `phone.ok` | OK | சரி | needs native review |
 | `phone.on_call` | ON CALL | அழைப்பில் | needs native review |
 | `phone.on_my_way` | ON MY WAY | வருகிறேன் | needs native review |
 | `phone.route_none` | {0} is on your map | {0} உங்கள் வரைபடத்தில் உள்ளது | needs native review |
 | `phone.route_set` | Route set to {0} | {0} வரை வழி அமைக்கப்பட்டது | needs native review |
+| `phone.weather_clear` | No rain | மழை இல்லை | needs native review |
+| `phone.weather_rain` | Raining | மழை பெய்கிறது | needs native review |
 | `quality.explain.high` | full resolution, long shadows, full traffic | முழுத் தெளிவுத்திறன், நீண்ட நிழல்கள், முழுப் போக்குவரத்து | needs native review |
 | `quality.explain.low` | 65% resolution, flat lighting, less traffic | 65% தெளிவுத்திறன், தட்டை ஒளி, குறைந்த போக்குவரத்து | needs native review |
 | `quality.explain.medium` | 80% resolution, short shadows, fewer people | 80% தெளிவுத்திறன், குட்டையான நிழல்கள், குறைவான மக்கள் | needs native review |

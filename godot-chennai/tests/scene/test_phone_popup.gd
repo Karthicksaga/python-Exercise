@@ -168,3 +168,31 @@ func test_the_dial_pad_gives_powers_and_says_when_a_code_is_wrong() -> bool:
 	assert_near(layer.rig.body.power_scale, 1.0, 0.001, "running is normal again")
 	assert_eq(layer.power_label.text, "", "no powers listed")
 	return true
+
+
+## G-953: HOME on the phone shows its apps; each opens the game's own screen.
+func test_home_shows_the_apps_and_each_opens_its_screen() -> bool:
+	var layer := g.layer
+	layer.toggle_dialer()
+	layer.dialer.home_button.pressed.emit()
+	assert_true(layer.dialer.is_home(), "HOME: the home screen")
+	assert_contains(layer.dialer.money_label.text, str(layer.session.runner.balance()), "it shows the money")
+	assert_true(layer.dialer.weather_label.text != "", "and the weather")
+	for id: String in layer.dialer.apps:
+		assert_true(layer.dialer.apps[id].custom_minimum_size.y >= UiTheme.MIN_TARGET, "%s is a 48 dp target" % id)
+	layer.dialer.choose_app("cheats")
+	assert_false(layer.dialer.is_home(), "CHEATS: back to the pad")
+	assert_true(layer.dialer.is_open(), "still open")
+	layer.dialer.home_button.pressed.emit()
+	layer.dialer.choose_app("missions")
+	assert_false(layer.dialer.is_open(), "an app closes the small phone")
+	assert_true(layer.phone.is_open(), "and opens the full phone")
+	assert_eq(layer.phone.tab, "missions", "on MISSIONS")
+	layer.phone.close()
+	var asked: Array[bool] = [false]
+	layer.journal_wanted.connect(func() -> void: asked[0] = true)
+	layer.toggle_dialer()
+	layer.dialer.home_button.pressed.emit()
+	layer.dialer.choose_app("journal")
+	assert_true(asked[0], "JOURNAL asks the app for the heritage journal")
+	return true

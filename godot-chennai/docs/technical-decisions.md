@@ -4029,3 +4029,13 @@ request; this is the first: the stages and the water.
 - **Changed from the prototype**: the prototype's Rocket Vandi (a bike at the kerb) is left out
   (spawning a vehicle by the player needs the parked-vehicles layer; later), and "cheats turn quick
   save off" does not apply because the game has no quick save (it saves at home and at mission ends).
+
+## G-953: The Kaipesi phone, part 4: the home screen behind HOME
+- HOME on the dial pad turns the phone to its home screen (`PhoneDialer.show_home`): the money
+  and the clock with the weather as read-only lines, and a 2-column grid of 48 dp apps for the
+  game's own screens: MESSAGES, MISSIONS, CHECKLIST (the existing full phone on that tab), MAP (the
+  full map), VELAI · JOBS (the job board), JOURNAL (the heritage journal, through
+  `MissionsLayer.journal_wanted` to `main.gd`), and CHEATS back to the pad.
+- **Not built from the prototype** (no game system behind them yet): camera with heritage photos,
+  radio stations, news, a weather screen, the garage with vehicle delivery, sending money home.
+  Each needs its own feature; the phone's home grid (`PhoneDialer.APPS`) is where they go.
