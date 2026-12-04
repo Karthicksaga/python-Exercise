@@ -1177,3 +1177,8 @@ guide.look_back,Look back (hold)
 guide.doors,Bus doors (bus job)
 pad.map_hint,Left stick move · X pick · A press · LB/RB zoom · Y centre · B close
 transit.out_of_service,OUT OF SERVICE
+hill.name,Kurinji Hill
+hill.hairpin,Hairpin {0}/{1}
+hill.board,Ghat road: {0} hairpin bends
+hill.viewpoint,View point
+hill.greeting,{0} hairpin bends ahead. Use a low gear and sound the horn at the bends.

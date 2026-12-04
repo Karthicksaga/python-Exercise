@@ -258,3 +258,9 @@ Downloaded with the owner's Sketchfab account (CC BY only; every description rea
 | `assets/real/signals/sig1_mast_kunkun.glb` | review only (not exported): mast arm with two heads, 3,278 triangles | “Traffic Signal” by kunkun, https://sketchfab.com/3d-models/none-477c336845b94b8a82b486735f748b34; one head pair kept, mirrored to the left-hand-traffic front, reduced, lenses split off (G-770) | **CC BY 4.0** (credit: “Traffic Signal” by kunkun, Sketchfab) |
 
 Also looked at and not used (CC BY, original work): Ronata “Traffic light” (mixed head directions, 10 m pole), Alt “Traffic Lights [Street Assets Vol. 02]” (Korean arm and pedestrian head), ASA21 “Traffic Light” (heads are plain blocks).
+
+## Kurinji Hill (decisions G-890…G-892)
+| Files | What | Source | Licence |
+|---|---|---|---|
+| `assets/hill/kurinji_hill.glb` | Kurinji Hill: terrain (decimated in Blender), the ghat road with 14 hairpin bends, black-and-white parapets, W-beam guard rails, chevron boards, hairpin number plates, the view point's pad, railing and shelter, boulders, two low-poly tree models | Original, made by `tools/hill/build_hill.py` in Blender 5.3 (bpy). The hill and its road are invented; the terrain's ridge-and-gully detail is scaled from SRTM 1-arc-second heights of the Kolli Hills' south face (`tools/hill/reference/kolli_south_face.json`, AWS Terrain Tiles "skadi" N11E078) | Original work for the project, **CC0 1.0**; SRTM heights are public domain (NASA/USGS) |
+| `assets/hill/road_ghat.png`, `assets/hill/road_ghat_bend.png`, `assets/hill/chevron.png` | Ghat road surface (edge lines, dashed centre line; double yellow on bends) and the chevron board, 64 px wide | Original, drawn by `tools/hill/build_hill.py` (Pillow) | **CC0 1.0**, original work for the project |

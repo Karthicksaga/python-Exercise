@@ -3892,3 +3892,31 @@ bus or inside the player's own cabin, and hit people riding on a bonnet. Reprodu
 - Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
   tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
   (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.
+
+## G-890: Kurinji Hill, an invented hill built in Blender after the Kolli Hills ghat road
+The owner approved the hill-road prototype (4 Dec 2026) and asked for it steeper, with more hairpins,
+modelled realistically in Blender after a real example. The hill stands in an empty forest block off
+the Medavakkam–Mambakkam road (world x −6560…−5330, z 28380…29520), found by scanning the world files
+for a 1 km block with no buildings, roads or water next to a main road. Its 4.76 km ghat road climbs
+337 m through 14 hairpins: 8 % straights, 4.5 % bends of 15 m radius widened to 12 m, level at both
+ends. The terrain's ridges and gullies are real SRTM heights of the Kolli Hills' south face, scaled;
+the hill and its road are invented (`docs/hill.md`). Built by script (`tools/hill/build_hill.py`, bpy
+5.3): one GLB (4.9 MB) plus a data file `data/hill/kurinji_hill.json` (shipped: added to the export
+filters). Why a separate body and not the city's ground: the ground is one flat
+`WorldBoundaryShape3D` (G-55) and OSM has no heights, so the hill's terrain and road are concave
+pieces laid over it, 1,200 triangles a piece on a 120 m grid, one added per physics step.
+
+## G-891: Ghat-road traffic is its own small system
+`HillTraffic` (pure, `src/ai/`) drives 12 vehicles on the hill road with the approved prototype's
+rules (climb loss by weight class, engine braking, bend speed from the radius, braking ahead, no
+overtaking, queueing behind the player) instead of joining the city's `RoadGraph`: the hill road is
+not OSM data, its agents never leave it, and a separate system keeps the city's traffic untouched.
+They reappear at the foot and the view point only out of the player's sight (70 m).
+
+## G-892: Long driving tests run physics faster, not shorter
+`test_hill_driving` climbs 4.7 km (about 8 game minutes for a car): while it runs it sets
+`Engine.time_scale` 8 *and* `physics_ticks_per_second` 480 (and 8 times the steps a frame), so game time
+runs 8 times faster than the clock while every step is still 1/60 s, the same simulation as the game.
+`time_scale` alone does not do that: Godot multiplies the step by it, so each step would be 8/60 s and
+the vehicles would be simulated at 7.5 Hz (the first version did this; a bus wedged itself in a
+hairpin). The test checks the step is 1/60 s. Restored after each test.

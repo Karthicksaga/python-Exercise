@@ -61,6 +61,7 @@ var transit: TransitLayer = null
 var transit_jobs: TransitJobsLayer = null
 ## Tea kadais, messes, markets, beach stalls, bus stands and parks with their people and goods (G-550…G-555).
 var places: PlacesLayer = null
+var hill: HillWiring = null
 ## Road works sites, their people and closed lanes (G-635…G-639).
 var works: RoadWorksLayer = null
 ## Dogs and ponies on the beaches (G-556).
@@ -276,6 +277,7 @@ func _add_play() -> String:
 	if error == "":
 		_add_carjacking()
 		_add_culture()
+		_add_hill()
 		error = await _add_combat()
 	if error == "":
 		error = await _add_transit()
@@ -382,6 +384,20 @@ func _add_culture() -> void:
 	culture.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: culture.active = s == &"play")
 	title.new_game_requested.connect(culture.new_game)
+
+
+## Kurinji Hill and its ghat road (`HillWiring`, G-890…G-892): shown when the player comes near.
+func _add_hill() -> void:
+	if hill != null:
+		return
+	hill = HillWiring.make(world, rig.body)
+	hill.toast = func(title: String, detail: String, seconds: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.hud != null:
+			layer.hud.toast(title, detail, seconds)
+	world.add_child(hill)
+	hill.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: hill.active = s == &"play")
 
 
 ## The railway (G-320…G-334): tracks, stations, trains, riding and driving, its HUD.

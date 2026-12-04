@@ -1,5 +1,10 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+## Update 4 Dec 2026: Kurinji Hill and its ghat road (G-890…G-892), branch `agent/godot-hill`
+Done: an invented hill with a 14-hairpin ghat road, built in Blender from Kolli Hills SRTM detail, wired into the
+game with its own traffic and colliders; see `docs/hill.md` and the handoff section. Left: the waterfall
+(Thendral Falls), map/navigation for the ghat road, a phone performance check. Next decision: G-893.
+
 ## Update 29 Nov 2026, 20:41: work list item 1 (bridges), in progress
 Done: reran `test_bridges_driving` alone; found FORK_ANNA_ARCH's climber/other ids were swapped by
 the BAND 0.1 tightening (fixed, commit 442aa491) -- the fork is now found in the data (was: assert

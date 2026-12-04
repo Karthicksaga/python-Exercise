@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1178 Tamil strings, 1178 still need native review, 0 reviewed.**
+**1183 Tamil strings, 1183 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -1197,3 +1197,8 @@ English only.
 | `guide.doors` | Bus doors (bus job) | பேருந்துக் கதவுகள் (பேருந்து வேலை) | needs native review |
 | `pad.map_hint` | Left stick move · X pick · A press · LB/RB zoom · Y centre · B close | இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு | needs native review |
 | `transit.out_of_service` | OUT OF SERVICE | சேவையில் இல்லை | needs native review |
+| `hill.name` | Kurinji Hill | குறிஞ்சி மலை | needs native review |
+| `hill.hairpin` | Hairpin {0}/{1} | கொண்டை ஊசி வளைவு {0}/{1} | needs native review |
+| `hill.board` | Ghat road: {0} hairpin bends | மலைச் சாலை: {0} கொண்டை ஊசி வளைவுகள் | needs native review |
+| `hill.viewpoint` | View point | காட்சி முனை | needs native review |
+| `hill.greeting` | {0} hairpin bends ahead. Use a low gear and sound the horn at the bends. | முன்னால் {0} கொண்டை ஊசி வளைவுகள். குறைந்த கியரில் ஓட்டி, வளைவுகளில் ஒலி எழுப்புங்கள். | needs native review |

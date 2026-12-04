@@ -2124,3 +2124,34 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+
+## Kurinji Hill and its ghat road (G-890…G-892), 4 Dec 2026, on `agent/godot-hill`
+The owner approved the hill-and-waterfall prototype (https://claude.ai/artifact/EivVMLbrts9hzf3Lv1WjC7)
+and asked for the hill steeper, with more hairpin bends, built realistically in Blender after a real
+example and wired into the game. Done for the hill; the waterfall is the next step. Full notes:
+`docs/hill.md`.
+- **What:** an invented hill (Kurinji Hill, குறிஞ்சி மலை) in the forest off the Medavakkam–Mambakkam road
+  (world centre −5945, 28950). A 4.76 km ghat road climbs 337 m through 14 numbered hairpins at 8 %
+  (4.5 % on the bends), with black-and-white parapets, W-beam rails, chevrons, hairpin plates and a
+  view point at the top. Its ridges are the real SRTM heights of the Kolli Hills' south face.
+- **Pipeline:** `tools/hill/fetch_reference.py` (once) → `tools/hill/build_hill.py` (bpy 5.3) →
+  `assets/hill/kurinji_hill.glb` + `data/hill/kurinji_hill.json`. Pytest: `tools/hill/test_hill_layout.py`.
+- **Game:** `HillData` (game_world), `HillTraffic` (ai, 12 vehicles), `HillView` (game_engine: threaded
+  load, colliders in pieces one per step, tree MultiMeshes, plates via `Tr`), `HillWiring` (app, shown
+  within 2.5 km, greeting toast). `main.gd` `_add_hill()`.
+- **Fixed on the way:** `deck_meshes.gd:219` had a parse error (untyped loop variable) that broke
+  `main.gd` on this branch's base.
+- **Defaults chosen for the owner's open questions:** the hill is invented (real terrain detail, no
+  real place's name); the falls will be seasonal (Nov–Jan, with the flood thread's season); relaxing
+  at the falls gives no reward yet (decide when the falls are built).
+- **Tests:** `tests/unit/test_hill_data.gd` (6), `tests/unit/test_hill_traffic.gd` (3),
+  `tests/scene/test_hill_driving.gd` (7: a car and a bus up all 14 hairpins, a two-wheeler and an auto
+  up the steepest kilometre, a car and a bus down). G-892: they run game time 8× the clock with 480
+  physics ticks a second; `Engine.time_scale` alone would stretch each step to 8/60 s.
+- **Not done:** the waterfall (Thendral Falls); the map, minimap and navigation do not know the ghat
+  road; city traffic does not turn into it; not measured on a phone (about 2,500 trees).
+- **Next decision number:** G-893.
+- **Pre-existing failures seen on this branch's base (not touched here):** `test_asset_licences::test_no_asset_cites_mixamo`,
+  `test_export_size::test_no_shipped_text_names_an_excluded_file` (signal_heads.gd), `test_i18n` (transit.json key,
+  unused works.sign.* keys).
