@@ -63,7 +63,11 @@ func _physics_process(dt: float) -> void:
 
 
 func _show() -> void:
-	view = HillView.make(data)
+	# The city's own tree kit and ground material: the hill's trees and road are the streets' (G-893).
+	var city := _parent as CityWorld
+	var kit: TreeKit = city.tree_kit if city != null else null
+	var ground: ShaderMaterial = city.materials.ground if city != null and city.materials != null else null
+	view = HillView.make(data, kit, ground)
 	(_parent if _parent != null else get_parent()).add_child(view)
 	traffic = HillTraffic.new(data, TRAFFIC)
 	for a in traffic.agents:

@@ -56,6 +56,20 @@ func test_the_hill_loads_with_its_colliders_trees_and_plates() -> bool:
 	assert_true(view.collider_count() > 20, "in pieces (%d)" % view.collider_count())
 	assert_eq(view.plate_texts().size(), 16, "14 hairpin plates, the foot board and the view point's")
 	assert_true(view.plate_texts()[0].contains("1/14"), "the first plate says 1/14 (%s)" % view.plate_texts()[0])
+	# The slopes are planted from the city's tree kit: many species, undergrowth, trees on the ground.
+	assert_true(await wait_until(func() -> bool: return view.is_planted(), 60 * 60 * SPEED_UP), "the trees are planted")
+	var kinds: Dictionary[StringName, int] = {}
+	var under := 0
+	for t in view.tree_spots:
+		kinds[t.species] = kinds.get(t.species, 0) + 1
+		if TreeSpecies.is_understory(t.species):
+			under += 1
+	assert_true(kinds.size() >= 10, "ten or more of the kit's species (%s)" % [kinds.keys()])
+	assert_true(under > 1000, "undergrowth round the trees (%d)" % under)
+	assert_true(view.find_children("Trees", "TreeBatch", true, false).size() > 20, "in tree batches by block")
+	# The road is drawn with the city's ground material (asphalt, paint).
+	var road := view.find_child("road", true, false) as MeshInstance3D
+	assert_true(road != null and road.get_surface_override_material(0) is ShaderMaterial, "the road wears the city's ground")
 	# The road surface stands where the data says, all the way up.
 	var space := view.get_world_3d().direct_space_state
 	var worst := 0.0

@@ -26,7 +26,7 @@ def test_terrain_meets_the_plain_and_carries_the_road():
     for i in range(0, len(r.s), 97):
         x, z = r.xz[i]
         if abs(x) < H.HALF[0] - 5 and abs(z) < H.HALF[1] - 5:
-            assert abs(H.height_at(t, x, z) - (r.y[i] - 0.12)) < 0.6, f"terrain under the road at {r.s[i]:.0f} m"
+            assert abs(H.height_at(t, x, z) - (r.y[i] - H.ROAD_SINK)) < 0.6, f"terrain under the road at {r.s[i]:.0f} m"
 
 
 def test_no_terrain_triangle_rises_over_the_road():

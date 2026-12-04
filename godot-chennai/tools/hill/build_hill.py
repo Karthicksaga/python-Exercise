@@ -1,7 +1,9 @@
 """Builds Kurinji Hill in Blender by script (G-890): the terrain, the ghat road with its 14 hairpin
 bends, parapets, W-beam guard rails and chevron boards on the bends, hairpin number plates, the view
-point at the top, boulders and two tree models; writes `assets/hill/kurinji_hill.glb`, its two
-textures and the game's data file `data/hill/kurinji_hill.json`.
+point at the top and boulders; writes `assets/hill/kurinji_hill.glb`, the chevron texture and the
+game's data file `data/hill/kurinji_hill.json` (with the tree spots: the game plants its own tree kit
+there). The road surface, its paint and the cut faces carry UVs into the city's ground atlas, so the
+game draws them with the streets' asphalt, paint and laterite.
 
 Run with Blender 5.x (or the `bpy` module, which is Blender as a Python package):
     blender -b -P tools/hill/build_hill.py
@@ -29,14 +31,6 @@ OUT_JSON = os.path.join(ROOT, "data", "hill", "kurinji_hill.json")
 OUT_TEX = os.path.join(ROOT, "assets", "hill")
 RNG = np.random.default_rng(890)
 
-# Colours (linear-ish sRGB values; the game multiplies them by its own light).
-SCRUB = np.array([0.33, 0.42, 0.20])
-GRASS = np.array([0.52, 0.52, 0.28])
-FOREST = np.array([0.20, 0.32, 0.15])
-LATERITE = np.array([0.58, 0.29, 0.16])
-LATERITE_DARK = np.array([0.42, 0.21, 0.12])
-FILL = np.array([0.45, 0.36, 0.24])
-ROCK = np.array([0.40, 0.37, 0.34])
 
 
 def to_b(x: float, y: float, z: float) -> tuple[float, float, float]:
@@ -89,24 +83,6 @@ def write_textures() -> None:
     from PIL import Image, ImageDraw
 
     os.makedirs(OUT_TEX, exist_ok=True)
-    w, h = 64, 512
-    rng = np.random.default_rng(7)
-    base = 72 + rng.normal(0, 7, (h, w))
-    base += rng.normal(0, 3, (h, 1))
-    img = np.stack([base, base * 0.99, base * 0.97], -1)
-    road = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(road)
-    edge = (226, 224, 214)
-    d.rectangle([2, 0, 3, h], fill=edge)
-    d.rectangle([w - 4, 0, w - 3, h], fill=edge)
-    bend = road.copy()
-    for y in range(0, h, 128):  # dashes 3 m of every 6 m when v = s / 12
-        d.rectangle([31, y, 32, y + 63], fill=edge)
-    road.save(os.path.join(OUT_TEX, "road_ghat.png"))
-    db = ImageDraw.Draw(bend)  # a bend: double solid yellow, no overtaking
-    db.rectangle([29, 0, 30, h], fill=(222, 178, 40))
-    db.rectangle([33, 0, 34, h], fill=(222, 178, 40))
-    bend.save(os.path.join(OUT_TEX, "road_ghat_bend.png"))
     c = Image.new("RGB", (64, 64), (236, 186, 24))
     dc = ImageDraw.Draw(c)
     dc.polygon([(16, 6), (40, 32), (16, 58), (28, 58), (52, 32), (28, 6)], fill=(20, 20, 20))
@@ -115,6 +91,9 @@ def write_textures() -> None:
 
 # --------------------------------------------------------------------------- terrain
 def terrain_colours(ter: dict) -> np.ndarray:
+    """Per vertex the weights of the city's ground tiles that `hill_terrain.gdshader` mixes (not a
+    colour): red = laterite (the fresh cuts, fills and verges), green = bare rock, blue = forest floor
+    (else the scrub of the lower slopes)."""
     Y = ter["Y"]
     gz, gx = np.gradient(Y, H.GRID)
     slope = np.degrees(np.arctan(np.hypot(gx, gz)))
@@ -125,23 +104,23 @@ def terrain_colours(ter: dict) -> np.ndarray:
     from scipy.ndimage import gaussian_filter
 
     noise = gaussian_filter(noise, 3) * 6
-    t_h = np.clip(Y / top, 0, 1)[..., None]
-    col = GRASS * (1 - t_h) + FOREST * t_h
-    col = col * 0.6 + SCRUB * 0.4
-    col = col + (noise[..., None] * 0.03)
+    forest = np.clip(Y / top * 1.4 + noise * 0.05, 0, 1)
+    steep = np.clip((slope - 32) / 18, 0, 1)
+    forest = np.clip(forest + steep * 0.35, 0, 1)
     # Bare laterite only on the fresh cut just above the road and the fill just below it; the face
     # between the bends is scrub and forest (Kolli's slopes are wooded), with rock where it is steepest.
-    steep = np.clip((slope - 32) / 18, 0, 1)[..., None]
-    cut = ((above > 0.3) & (above < 6.0 + 3.0 * (noise > 0)) & (dist < ter["road_hw"] + 8))[..., None]
-    fill = ((above < -0.3) & (above > -5.0) & (dist < ter["road_hw"] + 6))[..., None]
-    col = np.where(~cut & ~fill, col * (1 - steep * 0.35) + FOREST * steep * 0.35, col)
-    col = np.where(cut, col * (1 - steep) + (LATERITE * 0.7 + LATERITE_DARK * 0.3) * steep, col)
-    col = np.where(fill, col * (1 - steep * 0.7) + FILL * steep * 0.7, col)
-    rocky = (np.clip((slope - 52) / 12, 0, 1) * (noise > 1.5))[..., None] * (dist > ter["road_hw"] + 8)[..., None]
-    col = col * (1 - rocky) + ROCK * rocky
-    verge = (dist < ter["road_hw"] + 2.2)[..., None]
-    col = np.where(verge, LATERITE_DARK, col)
-    return np.clip(col, 0, 1).reshape(-1, 3)
+    cut = (above > 0.3) & (above < 6.0 + 3.0 * (noise > 0)) & (dist < ter["road_hw"] + 10)
+    fill = (above < -0.3) & (above > -5.0) & (dist < ter["road_hw"] + 6)
+    lat = np.where(cut, 0.35 + 0.65 * steep, 0.0)
+    lat = np.where(fill, np.maximum(lat, 0.5 * steep), lat)
+    lat = np.where(dist < ter["road_hw"] + SHOULDER_DRAWN, 1.0, lat)
+    rocky = np.clip((slope - 52) / 12, 0, 1) * (noise > 1.5) * (dist > ter["road_hw"] + 8)
+    return np.clip(np.stack([lat, rocky, forest], -1), 0, 1).reshape(-1, 3)
+
+
+# The verge drawn in laterite beside the road; the rest of the layout's flat shoulder
+# (`hill_layout.SHOULDER`) is scrub.
+SHOULDER_DRAWN = 1.6
 
 
 def build_terrain(ter: dict, mats: dict):
@@ -174,20 +153,40 @@ def build_terrain(ter: dict, mats: dict):
 
 
 # --------------------------------------------------------------------------- road
+# The city's ground atlas (`ground.gdshader`, `CityAtlas`): the layer rides in u as layer * 1024, the
+# repeats below it, so the ghat road is drawn with the same asphalt, paint and laterite as the streets.
+LAYER_U = 1024.0
+ASPHALT = 0  # CityAtlas.GROUND_ASPHALT
+PAINT = 5  # CityAtlas.GROUND_PAINT
+LATERITE = 23  # CityAtlas.GROUND_LATERITE
+PAVING = 1  # CityAtlas.GROUND_PAVING
+ASPHALT_REPEAT = 9.0  # metres a repeat, as GroundMeshes draws a road
+UV_SHIFT = 1000.0  # keeps the repeats positive inside the hill
+
+
+def ground_uv(layer: int, u: float, v: float) -> tuple[float, float]:
+    """A ground-atlas UV; glTF turns v over (v' = 1 - v), which only shifts the repeat."""
+    return (layer * LAYER_U + u, v)
+
+
 def build_road(road: H.Road, mats: dict):
     verts, faces, fm, uvs = [], [], [], []
     n = len(road.s)
     right = np.stack([-road.heading[:, 1], road.heading[:, 0]], 1)  # n(u) = the right-hand side
     rows = []
-    for i in range(0, n, 1 if False else 1):
+    for i in range(n):
         p, r, hw, y = road.xz[i], right[i], road.hw[i], road.y[i]
-        v = road.s[i] / 12.0
         row = []
-        for off, dy, u in ((-hw - 0.35, -1.4, 0.0), (-hw, 0.0, 0.0), (hw, 0.0, 1.0), (hw + 0.35, -1.4, 1.0)):
+        # Skirts have their own vertices (laterite), the surface its own (asphalt).
+        for off, dy, kind in ((-hw - 0.35, -1.4, "skirt"), (-hw, 0.0, "skirt"), (-hw, 0.0, "road"), (hw, 0.0, "road"),
+                              (hw, 0.0, "skirt"), (hw + 0.35, -1.4, "skirt")):
             q = p + r * off
             row.append(len(verts))
             verts.append(to_b(q[0], y + dy, q[1]))
-            uvs.append((u, v))
+            if kind == "road":
+                uvs.append(ground_uv(ASPHALT, (q[0] + UV_SHIFT) / ASPHALT_REPEAT, (q[1] + UV_SHIFT) / ASPHALT_REPEAT))
+            else:
+                uvs.append(ground_uv(LATERITE, road.s[i] / 6.0, -dy / 6.0))
         rows.append(row)
     for i in range(n - 1):
         a, b = rows[i], rows[i + 1]
@@ -195,9 +194,9 @@ def build_road(road: H.Road, mats: dict):
         # Left skirt, surface, right skirt (counter-clockwise from above: right is +n).
         faces.append((a[0], a[1], b[1], b[0]))
         fm.append(2)
-        faces.append((a[1], a[2], b[2], b[1]))
-        fm.append(1 if bend else 0)
         faces.append((a[2], a[3], b[3], b[2]))
+        fm.append(1 if bend else 0)
+        faces.append((a[4], a[5], b[5], b[4]))
         fm.append(2)
     ob = mesh_object("road", verts, faces, [mats["road"], mats["road_bend"], mats["skirt"]], fm, uvs=uvs)
     # Make sure the surface faces point up.
@@ -209,6 +208,52 @@ def build_road(road: H.Road, mats: dict):
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+    ob.data.update()
+    return ob
+
+
+# Road paint as the city paints it (GroundMeshes: 0.15 m lines, dashes 3.2 m every 9 m).
+PAINT_WIDTH = 0.15
+DASH, DASH_PITCH = 3.2, 9.0
+PAINT_LIFT = 0.03
+
+
+def build_markings(road: H.Road, mats: dict):
+    """White edge lines and a dashed centre line; solid through the hairpins (no overtaking)."""
+    verts, faces, uvs = [], [], []
+    right = np.stack([-road.heading[:, 1], road.heading[:, 0]], 1)
+    uv = ground_uv(PAINT, 0.5, 0.5)
+
+    def quad(i0: int, i1: int, off_of) -> None:
+        base = len(verts)
+        for i in (i0, i1):
+            p, r, y = road.xz[i], right[i], road.y[i] + PAINT_LIFT
+            o = off_of(i)
+            for d in (o - PAINT_WIDTH / 2, o + PAINT_WIDTH / 2):
+                q = p + r * d
+                verts.append(to_b(q[0], y, q[1]))
+                uvs.append(uv)
+        faces.append((base, base + 1, base + 3, base + 2))
+
+    n = len(road.s)
+    sx, sz = H.SUMMIT
+    for i in range(n - 1):
+        if math.hypot(road.xz[i + 1][0] - sx, road.xz[i + 1][1] - sz) < H.SUMMIT_PAD_R + 1.0:
+            break  # the paint ends where the view point's paving begins
+        for side in (-1, 1):
+            quad(i, i + 1, lambda k, side=side: side * (road.hw[k] - 0.35))
+        bend = road.hairpin[i] > 0 or road.hairpin[i + 1] > 0
+        on_dash = (road.s[i] % DASH_PITCH) < DASH
+        if bend or on_dash:
+            quad(i, i + 1, lambda k: 0.0)
+    ob = mesh_object("markings", verts, faces, [mats["paint"]], uvs=uvs)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for f in bm.faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    bm.to_mesh(ob.data)
+    bm.free()
     ob.data.update()
     return ob
 
@@ -344,7 +389,9 @@ def build_summit(road: H.Road, ter: dict, mats: dict) -> dict:
         v.append(to_b(sx + math.cos(a) * (R + 0.4), y - 1.5, sz + math.sin(a) * (R + 0.4)))
     for j in range(k):
         f.append((1 + j, 1 + k + j, 1 + k + (j + 1) % k, 1 + (j + 1) % k))
-    ob = mesh_object("pad", v, f, [mats["pad"]])
+    # The city's paving tile (CityAtlas.GROUND_PAVING), 3 m a repeat, as a footpath's.
+    pad_uv = [ground_uv(PAVING, (b[0] + UV_SHIFT) / 3.0, (-b[1] + UV_SHIFT) / 3.0) for b in v]
+    ob = mesh_object("pad", v, f, [mats["pad"]], uvs=pad_uv)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -424,45 +471,6 @@ def build_rocks(ter: dict, mats: dict) -> None:
         p.use_smooth = False
 
 
-def build_tree_models(mats: dict) -> None:
-    import mathutils
-
-    def tree(name: str, trunk_h: float, crowns: list[tuple[float, float, float]], crown_col, trunk_col=(0.30, 0.20, 0.12)):
-        bm = bmesh.new()
-        cl = bm.loops.layers.color.new("Col")
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=0.22, radius2=0.14, depth=trunk_h)
-        bmesh.ops.translate(bm, verts=res["verts"], vec=(0, 0, trunk_h / 2))
-        trunk_faces = set(f for v in res["verts"] for f in v.link_faces)
-        for f in trunk_faces:
-            for loop in f.loops:
-                loop[cl] = (*trunk_col, 1.0)
-        rng = np.random.default_rng(len(name))
-        for (cz, r, sq) in crowns:
-            res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r)
-            for vtx in res["verts"]:
-                vtx.co.z *= sq
-                vtx.co += mathutils.Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), cz))
-                vtx.co *= 1.0 + rng.uniform(-0.06, 0.06)
-            faces = set(f for v in res["verts"] for f in v.link_faces)
-            for f in faces:
-                shade = rng.uniform(0.85, 1.1)
-                for loop in f.loops:
-                    loop[cl] = (crown_col[0] * shade, crown_col[1] * shade, crown_col[2] * shade, 1.0)
-        me = bpy.data.meshes.new(name)
-        bm.to_mesh(me)
-        bm.free()
-        me.color_attributes.active_color_index = 0
-        me.color_attributes.render_color_index = 0
-        ob = bpy.data.objects.new(name, me)
-        bpy.context.scene.collection.objects.link(ob)
-        me.materials.append(mats["tree"])
-        for p in me.polygons:
-            p.use_smooth = False
-
-    tree("tree_broad", 3.2, [(4.3, 2.4, 0.75), (5.4, 1.7, 0.8)], (0.36, 0.55, 0.24), (0.45, 0.32, 0.2))
-    tree("tree_tall", 6.5, [(6.2, 1.4, 1.3), (8.0, 1.1, 1.2), (9.4, 0.7, 1.1)], (0.42, 0.60, 0.28), (0.5, 0.42, 0.33))
-
-
 def tree_spots(ter: dict) -> list[list[float]]:
     Y = ter["Y"]
     gz, gx = np.gradient(Y, H.GRID)
@@ -491,6 +499,24 @@ def tree_spots(ter: dict) -> list[list[float]]:
     return spots
 
 
+def undergrowth_spots(ter: dict, trees: list[list[float]]) -> list[list[float]]:
+    """Two places for scrub, grass or a bush round each tree, on the ground (the game picks the plant)."""
+    out = []
+    for t in trees:
+        for _ in range(2):
+            a = RNG.uniform(0, math.tau)
+            r = RNG.uniform(1.8, 4.5)
+            x, z = t[0] + math.cos(a) * r, t[2] + math.sin(a) * r
+            ix = int((x - ter["xs"][0]) / H.GRID)
+            iz = int((z - ter["zs"][0]) / H.GRID)
+            if not (0 <= ix < len(ter["xs"]) and 0 <= iz < len(ter["zs"])):
+                continue
+            if ter["road_dist"][iz, ix] < ter["road_hw"][iz, ix] + 3.0:
+                continue
+            out.append([round(x, 2), round(H.height_at(ter, x, z) - 0.05, 2), round(z, 2), round(float(RNG.uniform(0.8, 1.3)), 2)])
+    return out
+
+
 def main() -> None:
     clear_scene()
     write_textures()
@@ -508,17 +534,18 @@ def main() -> None:
         "plate": material("hill_plate", (0.95, 0.78, 0.12, 1)),
         "shelter": material("hill_stone", (0.62, 0.56, 0.48, 1)),
         "rock": material("hill_rock", (0.40, 0.37, 0.34, 1)),
-        "tree": material("hill_tree", (0.2, 0.3, 0.15, 1), True),
+        "paint": material("hill_paint", (0.93, 0.93, 0.9, 1)),
     }
     build_terrain(ter, mats)
     build_road(road, mats)
+    build_markings(road, mats)
     chevrons = build_edges(road, ter, mats)
     plates = plate_spots(road)
     build_plates(plates, mats)
     summit = build_summit(road, ter, mats)
     build_rocks(ter, mats)
-    build_tree_models(mats)
     trees = tree_spots(ter)
+    under = undergrowth_spots(ter, trees)
     os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT",
@@ -548,6 +575,7 @@ def main() -> None:
         "plates": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.items()} for p in plates],
         "summit": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in summit.items()},
         "trees": trees,
+        "undergrowth": under,
     }
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w") as f:

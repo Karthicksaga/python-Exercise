@@ -3920,3 +3920,28 @@ runs 8 times faster than the clock while every step is still 1/60 s, the same si
 `time_scale` alone does not do that: Godot multiplies the step by it, so each step would be 8/60 s and
 the vehicles would be simulated at 7.5 Hz (the first version did this; a bus wedged itself in a
 hairpin). The test checks the step is 1/60 s. Restored after each test.
+
+
+## G-893: Kurinji Hill wears the city's own trees, road and ground
+Owner, 4 Dec 2026: use the trees, road style and other things that already exist in the project on the
+hill instead of new ones. So the hill's model keeps only its shape and its ghat-road furniture
+(parapets, rails, chevrons, plates, the view point's railing and shelter, boulders):
+- **Trees:** the city's `TreeKit` (`CityWorld.tree_kit`, the one every chunk plants from), planted on
+  the data file's tree spots by `HillView.plant` (pure, deterministic): tamarind, neem, palmyra, mango,
+  rain tree and gulmohar low down; peepal (half of them the approved peepal model, G-670), banyan and
+  mango in the middle; casuarina, peepal and banyan near the top; a few bare and dead trees; scrub,
+  grass tufts, croton and oleander on the file's undergrowth places. One `TreeBatch` per 100 m block
+  (LODs, shadows and the quality presets as in the city; `TreeSpot.height` lets a plant stand above 0).
+  The kit draws to 340 m at most, so each block also draws its trees at the kit's farthest LOD from
+  260 m to 2.4 km: the hill stays wooded from the plain.
+- **Road:** drawn with the city's ground material (`CityWorld.materials.ground`, so rain and the night
+  lamps act on it as on the streets): the asphalt tile 9 m a repeat as `GroundMeshes` lays a road, the
+  city's paint (0.15 m lines, dashes 3.2 m every 9 m; solid centre line through the hairpins), laterite
+  on the road's side faces, the city's paving on the view point. The ghat-road textures are gone.
+- **Slopes:** `hill_terrain.gdshader` mixes the ground atlas's grass (tinted as the city's scrub and
+  forest-floor covers), laterite and earth tiles by weights the model's vertex colours carry. No
+  anisotropic filtering there: on steep faces it reached the next atlas tile and drew pale lines.
+- The model's generated LODs are off (`kurinji_hill.glb.import`): a simplified road could blend the
+  asphalt and laterite layers' UVs. Terrain under the road sits 0.6 m below it (was 0.12) so the two do
+  not flicker far off.
+

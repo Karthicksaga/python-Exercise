@@ -2126,7 +2126,7 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
 
 
-## Kurinji Hill and its ghat road (G-890…G-892), 4 Dec 2026, on `agent/godot-hill`
+## Kurinji Hill and its ghat road (G-890…G-893), 4 Dec 2026, on `agent/godot-hill`
 The owner approved the hill-and-waterfall prototype (https://claude.ai/artifact/EivVMLbrts9hzf3Lv1WjC7)
 and asked for the hill steeper, with more hairpin bends, built realistically in Blender after a real
 example and wired into the game. Done for the hill; the waterfall is the next step. Full notes:
@@ -2140,6 +2140,9 @@ example and wired into the game. Done for the hill; the waterfall is the next st
 - **Game:** `HillData` (game_world), `HillTraffic` (ai, 12 vehicles), `HillView` (game_engine: threaded
   load, colliders in pieces one per step, tree MultiMeshes, plates via `Tr`), `HillWiring` (app, shown
   within 2.5 km, greeting toast). `main.gd` `_add_hill()`.
+- **Owner's correction (G-893):** reuse the project's trees and road style. The hill now plants the
+  city's tree kit (`CityWorld.tree_kit`) and draws its road, paint, cut faces and view point with the
+  city's ground material and atlas; the Blender tree models and ghat-road textures are gone.
 - **Fixed on the way:** `deck_meshes.gd:219` had a parse error (untyped loop variable) that broke
   `main.gd` on this branch's base.
 - **Defaults chosen for the owner's open questions:** the hill is invented (real terrain detail, no
@@ -2151,7 +2154,7 @@ example and wired into the game. Done for the hill; the waterfall is the next st
   physics ticks a second; `Engine.time_scale` alone would stretch each step to 8/60 s.
 - **Not done:** the waterfall (Thendral Falls); the map, minimap and navigation do not know the ghat
   road; city traffic does not turn into it; not measured on a phone (about 2,500 trees).
-- **Next decision number:** G-893.
+- **Next decision number:** G-894.
 - **Pre-existing failures seen on this branch's base (not touched here):** `test_asset_licences::test_no_asset_cites_mixamo`,
   `test_export_size::test_no_shipped_text_names_an_excluded_file` (signal_heads.gd), `test_i18n` (transit.json key,
-  unused works.sign.* keys).
+  unused works.sign.* keys), `test_street_reactions::test_a_walker_struck_slowly_staggers_back` (already listed in the G-750 section).

@@ -19,14 +19,26 @@ const PIECE_TRIANGLES := 1200
 const PIECE_CELL := 120.0
 ## Meshes that collide; the rest (chevrons, plates, rocks, shelter, trees) are only drawn.
 const SOLID: PackedStringArray = ["terrain", "road", "pad", "parapet", "guardrail", "railing"]
-const TREE_MODELS: PackedStringArray = ["tree_broad", "tree_tall"]
-## Trees are grouped in blocks of this size (metres) so far blocks are culled.
-const TREE_BLOCK := 200.0
-const TREE_RANGE := 1100.0
+## Trees are planted in blocks of this size (metres), one `TreeBatch` each, as the city's chunks are.
+const TREE_BLOCK := 100.0
+## Beyond the kit's own reach (`TreeQuality.far`, 340 m) each block's trees are drawn again at their
+## farthest LOD from this distance of the block's middle to `TREE_RANGE`, so the slopes stay wooded
+## from the plain. They overlap the near ones a little; the two draw the same mesh in the same place.
+const TREE_FAR_FROM := 260.0
+const TREE_RANGE := 2400.0
+const TERRAIN_SHADER := preload("res://src/game_engine/hill/hill_terrain.gdshader")
+const GROUND_SHADER := preload("res://src/game_engine/city/shaders/ground.gdshader")
 const PLATE_SIZE := Vector2(1.15, 0.75)
 
 var data: HillData
 var model: Node3D = null
+## The city's tree kit and ground material, so the hill's trees, road and paint are the streets' own
+## (`HillWiring` passes `CityWorld`'s). Left null (tests, screenshots) the view makes its own.
+var tree_kit: TreeKit = null
+var ground: ShaderMaterial = null
+## The plants on the slopes (built once the kit is in).
+var tree_spots: Array[TreeSpot] = []
+var _kit_task: BackgroundTask = null
 var _pending: Array[PackedVector3Array] = []
 ## The model mesh each pending piece comes from (names the bodies: "road_3").
 var _pending_names: PackedStringArray = []
@@ -37,10 +49,12 @@ var _labels: Array[Label3D] = []
 var _plate_keys: Array[Array] = []
 
 
-static func make(hill: HillData) -> HillView:
+static func make(hill: HillData, kit: TreeKit = null, ground_material: ShaderMaterial = null) -> HillView:
 	var v := HillView.new()
 	v.name = "KurinjiHill"
 	v.data = hill
+	v.tree_kit = kit
+	v.ground = ground_material
 	return v
 
 
@@ -69,6 +83,11 @@ func collider_count() -> int:
 
 
 func _process(_dt: float) -> void:
+	if _kit_task != null and _kit_task.is_done():
+		var built := _kit_task.result() as TreeModels
+		_kit_task = null
+		tree_kit = TreeKit.commit(built, TreeKit.make_material())
+		_add_trees()
 	if _loaded or not _requested:
 		return
 	var status := ResourceLoader.load_threaded_get_status(data.model_path)
@@ -112,16 +131,17 @@ func _build(scene: PackedScene) -> void:
 	for key: String in meshes:
 		var mi := meshes[key] as MeshInstance3D
 		_style(mi)
-		if TREE_MODELS.has(key):
-			mi.visible = false
-		elif key == "terrain":
+		if key == "terrain":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif key in ["chevrons", "plates", "rocks", "railing", "shelter", "guardrail"]:
 			mi.visibility_range_end = 450.0
 	for key: String in SOLID:
 		if meshes.has(key):
 			_queue_faces(meshes[key] as MeshInstance3D)
-	_add_trees(meshes)
+	if tree_kit != null:
+		_add_trees()
+	else:
+		_kit_task = BackgroundTask.start(TreeKit.build_models)
 	_add_plates()
 	_loaded = true
 
@@ -137,18 +157,9 @@ static func material_for(name_hint: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.roughness = 0.95
 	match name_hint:
-		"hill_terrain", "hill_parapet", "hill_tree":
+		"hill_parapet":
 			m.vertex_color_use_as_albedo = true
 			m.vertex_color_is_srgb = false
-		"hill_road":
-			m.albedo_texture = load("res://assets/hill/road_ghat.png") as Texture2D
-			m.uv1_scale = Vector3(1, 1, 1)
-		"hill_road_bend":
-			m.albedo_texture = load("res://assets/hill/road_ghat_bend.png") as Texture2D
-		"hill_skirt":
-			m.albedo_color = Color(0.36, 0.2, 0.12)
-		"hill_pad":
-			m.albedo_color = Color(0.45, 0.43, 0.40)
 		"hill_metal":
 			m.albedo_color = Color(0.66, 0.68, 0.70)
 			m.metallic = 0.4
@@ -169,6 +180,42 @@ static func material_for(name_hint: String) -> StandardMaterial3D:
 	return m
 
 
+## The city's ground atlas texture (`CityMaterials`), or null before a bake.
+static func ground_atlas() -> Texture2D:
+	var path := CityAtlas.DIR.path_join("ground.png")
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## A ground material like the city's (`CityMaterials.create`), for a view with none passed in.
+static func own_ground() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = GROUND_SHADER
+	m.set_shader_parameter(&"atlas", ground_atlas())
+	m.set_shader_parameter(&"tiles", float(CityAtlas.GROUND_TILES))
+	return m
+
+
+var _terrain_material: ShaderMaterial = null
+
+
+## The material a model surface is drawn with: the city's ground (road, paint, cut faces), the
+## slopes' shader on the same tiles, or the hill's own plain materials.
+func surface_material(name_hint: String) -> Material:
+	match name_hint:
+		"hill_road", "hill_road_bend", "hill_skirt", "hill_paint", "hill_pad":
+			if ground == null:
+				ground = own_ground()
+			return ground
+		"hill_terrain":
+			if _terrain_material == null:
+				_terrain_material = ShaderMaterial.new()
+				_terrain_material.shader = TERRAIN_SHADER
+				_terrain_material.set_shader_parameter(&"atlas", ground_atlas())
+				_terrain_material.set_shader_parameter(&"tiles", float(CityAtlas.GROUND_TILES))
+			return _terrain_material
+	return material_for(name_hint)
+
+
 func _style(mi: MeshInstance3D) -> void:
 	var mesh := mi.mesh
 	if mesh == null:
@@ -176,7 +223,7 @@ func _style(mi: MeshInstance3D) -> void:
 	for i in mesh.get_surface_count():
 		var src := mesh.surface_get_material(i)
 		var hint := src.resource_name if src != null else ""
-		mi.set_surface_override_material(i, material_for(hint))
+		mi.set_surface_override_material(i, surface_material(hint))
 
 
 # --- colliders ------------------------------------------------------------------------------------
@@ -224,41 +271,129 @@ func _relative(n: Node3D) -> Transform3D:
 
 # --- trees ----------------------------------------------------------------------------------------
 
-func _add_trees(meshes: Dictionary) -> void:
-	for kind in TREE_MODELS.size():
-		var proto := meshes.get(TREE_MODELS[kind]) as MeshInstance3D
-		if proto == null:
+func _add_trees() -> void:
+	tree_spots = plant(data)
+	var blocks: Dictionary[Vector2i, Array] = {}
+	for t in tree_spots:
+		var key := Vector2i(floori(t.position.x / TREE_BLOCK), floori(t.position.y / TREE_BLOCK))
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(t)
+	for key: Vector2i in blocks:
+		var spots: Array[TreeSpot] = []
+		spots.assign(blocks[key])
+		var centre := (Vector2(key) + Vector2(0.5, 0.5)) * TREE_BLOCK
+		var holder := Node3D.new()
+		holder.name = "Trees_%d_%d" % [key.x, key.y]
+		holder.position = Vector3(centre.x, 0.0, centre.y)
+		add_child(holder)
+		holder.add_child(TreeBatch.build(tree_kit, spots, centre))
+		_add_far_trees(holder, spots, centre)
+
+
+## The block's trees (not the undergrowth) at their farthest LOD, for the view from the plain.
+func _add_far_trees(holder: Node3D, spots: Array[TreeSpot], centre: Vector2) -> void:
+	var by: Dictionary[StringName, Array] = {}
+	for t in spots:
+		if TreeSpecies.is_understory(t.species) or t.real != &"":
 			continue
-		var blocks: Dictionary = {}
-		for i in data.trees.size():
-			if data.tree_kinds[i] != kind:
-				continue
-			var t := data.trees[i]
-			var key := Vector2i(floori(t.x / TREE_BLOCK), floori(t.z / TREE_BLOCK))
-			if not blocks.has(key):
-				blocks[key] = []
-			(blocks[key] as Array).append(i)
-		for key: Vector2i in blocks:
-			var ids := blocks[key] as Array
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = proto.mesh
-			mm.instance_count = ids.size()
-			for j in ids.size():
-				var t := data.trees[int(ids[j])]
-				var yaw := fposmod(t.x * 0.37 + t.z * 0.11, TAU)
-				var b := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * t.w)
-				mm.set_instance_transform(j, Transform3D(b, Vector3(t.x, t.y, t.z)))
-			var inst := MultiMeshInstance3D.new()
-			inst.name = "Trees_%d_%d_%d" % [kind, key.x, key.y]
-			inst.multimesh = mm
-			inst.material_override = material_for("hill_tree")
-			inst.visibility_range_end = TREE_RANGE
-			add_child(inst)
+		if not by.has(t.species):
+			by[t.species] = []
+		by[t.species].append(t)
+	for species: StringName in by:
+		var list := by[species]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = tree_kit.mesh_of(species, TreeSpecies.LODS - 1)
+		mm.instance_count = list.size()
+		for i in list.size():
+			var t := list[i] as TreeSpot
+			var b := Basis(Vector3.UP, t.yaw).scaled(Vector3.ONE * t.scale)
+			mm.set_instance_transform(i, Transform3D(b, Vector3(t.position.x - centre.x, t.height, t.position.y - centre.y)))
+			mm.set_instance_color(i, t.tint)
+		var inst := MultiMeshInstance3D.new()
+		inst.name = "Far_%s" % species
+		inst.multimesh = mm
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.visibility_range_begin = TREE_FAR_FROM
+		inst.visibility_range_end = TREE_RANGE
+		holder.add_child(inst)
+
+
+## Species of the slopes: the dry deciduous trees of the Eastern Ghats' lower slopes from the city's
+## kit, palmyras near the foot, casuarinas and silver-grey peepals higher up; some peepals are the
+## approved peepal model (G-670). Weights per height band (0 foot, 1 middle, 2 top).
+const SLOPE_TREES: Array[Array] = [
+	[[TreeSpecies.TAMARIND, 3.0], [TreeSpecies.NEEM, 3.0], [TreeSpecies.PALMYRA, 2.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.RAIN, 1.0], [TreeSpecies.GULMOHAR, 0.6]],
+	[[TreeSpecies.TAMARIND, 2.5], [TreeSpecies.NEEM, 2.0], [TreeSpecies.PEEPAL, 1.5], [TreeSpecies.BANYAN, 1.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.GULMOHAR, 0.6], [TreeSpecies.DEAD_BARE, 0.3]],
+	[[TreeSpecies.CASUARINA, 2.5], [TreeSpecies.PEEPAL, 1.5], [TreeSpecies.TAMARIND, 1.5], [TreeSpecies.BANYAN, 1.0], [TreeSpecies.NEEM, 1.0], [TreeSpecies.DEAD_SNAG, 0.3]],
+]
+## Undergrowth on the data file's places round the trees: scrub, grass tufts and bushes.
+const UNDER: Array[StringName] = [TreeSpecies.SCRUB, TreeSpecies.GRASS_TUFT, TreeSpecies.SCRUB, TreeSpecies.CROTON, TreeSpecies.OLEANDER]
+
+
+## The plants of the hill: a tree from the city's kit on every tree spot of the data file, chosen by
+## height and a hash of the place (the same every run), and undergrowth on its places. Pure.
+static func plant(hill: HillData) -> Array[TreeSpot]:
+	var out: Array[TreeSpot] = []
+	var top := maxf(1.0, hill.top)
+	for i in hill.trees.size():
+		var p := hill.trees[i]
+		var h := _hash(p.x, p.z)
+		var band := clampi(int(p.y / top * 3.0), 0, 2)
+		var t := TreeSpot.new()
+		t.position = Vector2(p.x, p.z)
+		t.height = p.y
+		t.species = _pick(SLOPE_TREES[band], h)
+		t.scale = p.w * (0.9 if band == 2 else 1.0)
+		t.yaw = h * TAU * 7.0
+		t.rank = fposmod(h * 13.0, 1.0)
+		var shade := 0.88 + 0.2 * fposmod(h * 5.0, 1.0)
+		t.tint = Color(shade, shade, shade)
+		t.origin = &"hill"
+		if t.species == TreeSpecies.PEEPAL and fposmod(h * 3.0, 1.0) < 0.5 and RealPlants.find(RealPlants.PEEPAL) != null:
+			t.real = RealPlants.PEEPAL
+		out.append(t)
+	for i in hill.undergrowth.size():
+		var q := hill.undergrowth[i]
+		var hk := _hash(q.x, q.z)
+		var u := TreeSpot.new()
+		u.position = Vector2(q.x, q.z)
+		u.height = q.y
+		u.species = UNDER[int(fposmod(hk * 11.0, 1.0) * UNDER.size()) % UNDER.size()]
+		u.scale = q.w
+		u.yaw = hk * TAU * 5.0
+		u.rank = fposmod(hk * 17.0, 1.0)
+		u.from_data = false
+		u.origin = &"scrub"
+		out.append(u)
+	return out
+
+
+static func _hash(x: float, z: float) -> float:
+	return fposmod(sin(x * 12.9898 + z * 78.233) * 43758.5453, 1.0)
+
+
+static func _pick(table: Array, h: float) -> StringName:
+	var total := 0.0
+	for row: Array in table:
+		total += float(row[1])
+	var at := h * total
+	for row: Array in table:
+		at -= float(row[1])
+		if at <= 0.0:
+			return row[0] as StringName
+	return (table[table.size() - 1] as Array)[0] as StringName
 
 
 func tree_count() -> int:
 	return data.trees.size()
+
+
+## The tree kit is in and the slopes are planted.
+func is_planted() -> bool:
+	return not tree_spots.is_empty()
 
 
 # --- words ----------------------------------------------------------------------------------------

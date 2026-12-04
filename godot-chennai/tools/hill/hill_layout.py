@@ -52,6 +52,9 @@ FILL_SLOPE = 1.15  # fall per metre of a fill bank below the road
 # The cut starts this far beyond the road's edge (a drain and shoulder): far enough that no terrain
 # triangle reaching over the road's edge (a 3 m cell's diagonal is 4.24 m) can rise above the road.
 SHOULDER = 4.8
+# Terrain under the road stands this far below it, so the two never fight for the same pixels far
+# off (the road's skirts hide the step at its edges).
+ROAD_SINK = 0.6
 
 
 @dataclass
@@ -252,7 +255,7 @@ def build_terrain(road: Road) -> dict:
     # Where a cut and the fill below the leg above meet, the cut wins: nothing stands over a road.
     Y = np.where(clash, U, np.clip(Y, lo, hi))
     on_road = d0 < (rhw[np.where(valid[:, 0], near[:, 0], 0)] + 0.4)
-    Y = np.where(on_road, ry[near[:, 0]] - 0.12, Y)
+    Y = np.where(on_road, ry[near[:, 0]] - ROAD_SINK, Y)
     # The plain round the hill is at 0: keep the edge just under it so the seam hides.
     Y = np.where(edge < 3, -0.8, Y)
     return {"xs": xs, "zs": zs, "Y": Y.reshape(nz, nx), "road_dist": d0.reshape(nz, nx),

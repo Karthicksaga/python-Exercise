@@ -41,6 +41,8 @@ var shelter: Vector3 = Vector3.ZERO
 ## Trees: local position and scale (w), and kind (0 broad, 1 tall).
 var trees: PackedVector4Array = PackedVector4Array()
 var tree_kinds: PackedByteArray = PackedByteArray()
+## Places for undergrowth round the trees: x, ground y, z (local metres), size.
+var undergrowth: PackedVector4Array = PackedVector4Array()
 
 
 static func load_file(path: String = PATH) -> HillData:
@@ -98,6 +100,9 @@ static func from_dict(d: Dictionary) -> HillData:
 		var a := t as Array
 		h.trees.append(Vector4(float(a[0]), float(a[1]), float(a[2]), float(a[3])))
 		h.tree_kinds.append(int(a[4]))
+	for u: Variant in d.get("undergrowth", []):
+		var b := u as Array
+		h.undergrowth.append(Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
 	return h
 
 

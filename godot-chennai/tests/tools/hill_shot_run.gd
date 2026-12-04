@@ -49,8 +49,15 @@ func _run() -> void:
 			eye = j + Vector3(40, 3.0, 60)
 			look = Vector3(0, 150, 50)
 		"top":
-			eye = hill.summit + Vector3(0, 2.0, 12.0)
-			look = hill.summit + Vector3(150, -120, 600)
+			# From the view point down over the upper bends to the plain.
+			var c12: Vector2 = hill.hairpins[11]["centre"]
+			eye = hill.summit + Vector3(0, 3.0, 0)
+			look = Vector3(c12.x, float(hill.hairpins[11]["y"]) - 20.0, c12.y + 60.0)
+		"upper":
+			# Close over an upper hairpin (the far legs' road and paint up close).
+			var c11: Vector2 = hill.hairpins[10]["centre"]
+			eye = Vector3(c11.x - 45, float(hill.hairpins[10]["y"]) + 30, c11.y + 45)
+			look = Vector3(c11.x, float(hill.hairpins[10]["y"]), c11.y)
 	var world_eye := hill.to_world(Vector2(eye.x, eye.z))
 	city.call("look_at_world", world_eye, 0.0, 9.0, 3.0)
 	var streamer: Node = city.get("streamer")
@@ -67,7 +74,7 @@ func _run() -> void:
 	city.add_child(wiring)
 	for i in 600:
 		await get_tree().physics_frame
-		if wiring.view != null and wiring.view.is_solid() and i > 240:
+		if wiring.view != null and wiring.view.is_solid() and wiring.view.is_planted() and i > 240:
 			break
 	print("hill_shot: hill solid=%s" % (wiring.view != null and wiring.view.is_solid()))
 	# --clear: thin the city's haze for the far views (the game keeps it).

@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ## Views: aerial (the whole south face), bends (the stacked hairpins from above), road (on a
 ## straight behind a climbing bus), foot (from the mapped road at the junction), top (from the view
-## point over the plain).
+## point down over the upper bends), upper (close over an upper hairpin).
 
 const RUN := "res://tests/tools/hill_shot_run.gd"
 
