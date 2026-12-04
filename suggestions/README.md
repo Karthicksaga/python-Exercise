@@ -13,6 +13,8 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-04 | [Godot: ready-to-paste prompts for 9 parallel cloud sessions (credits expire 5 Dec 11:00)](2026-12-04-godot-cloud-session-prompts.md) | Proposed |
+| 2026-12-04 | [Godot: open gaps found on 4 Dec (police station, NPC hit sounds, station hits, lanes, postures, door) and 8 new feature ideas](2026-12-04-godot-open-gaps-and-new-features.md) | Proposed |
 | 2026-11-30 | [Godot Chennai: walking the stations and footbridges, what is still wrong (72 platforms over another line's track, three deck faults)](2026-11-30-godot-walkable-stations.md) | Proposed (found, not fixed) |
 | 2026-11-29 | [Godot Chennai: the test failures left after the 29 Nov work list](2026-11-29-godot-open-test-failures.md) | Done (30 Nov): parked car, pause menu test, sound files, and the Chennai NPC rebuilt with CC0 clips |
 | 2026-11-29 | [Godot traffic signals: real artist-made heads](2026-11-29-godot-traffic-signals-prototype.md) | Built and shipped (G-770): why the box-and-sphere heads were replaced, the six candidates looked at, the one chosen (kerb pole with a 300 mm LED head), cost, and how to switch back | done |
@@ -54,3 +56,5 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 | 2026-11-27 | [Godot: two real-Chennai building prototypes with photo materials](2026-11-27-godot-real-buildings-prototype.md) | Proposed; prototype built and photographed |
 | 2026-11-28 | [Godot: title reveal, four in-engine ideas with playable storyboards (replaces the Gemini opening)](2026-11-28-godot-title-reveal-concepts.html) | Accepted 29 Nov: A with B's freeze (coordinator, owner delegated) |
 | 2026-11-28 | [Godot: YouTube reveal trailer, Short, thumbnail and upload text (built from in-engine footage)](2026-11-28-godot-youtube-reveal-trailer.md) | Built; owner to review music and Tamil before upload |
+| 2026-12-04 | [Godot: start-up time and the main thread's waits on worker threads](2026-12-04-godot-boot-time-and-main-thread-waits.md) | Proposed; measured on desktop only |
+| 2026-12-04 | [Godot: vehicle damage, street knock-downs and traffic overlap, what is still open](2026-12-04-godot-vehicle-damage-open-issues.md) | Proposed; found while building G-990 to G-992 |

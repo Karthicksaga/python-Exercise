@@ -14,6 +14,9 @@ const PICKUP_DRAW := 120.0
 const STAGE_CLEAR := 150.0
 
 signal notice(title: String, detail: String, seconds: float)
+## A pickup that is a crime to take was taken (G-917: a police station's rack); the combat wiring
+## reports it to the police.
+signal crime_committed(crime: String)
 
 var combat: Combat
 var content: GameContent
@@ -51,28 +54,50 @@ func _ready() -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring_mesh.material = mat
 	for spot: Dictionary in content.pickups:
-		var v := Node3D.new()
-		v.name = "Pickup_%s" % str(spot["id"]).replace("-", "_")
-		var ring := MeshInstance3D.new()
-		ring.mesh = _ring_mesh
-		ring.scale = Vector3(1, 0.08, 1)
-		ring.position.y = 0.06
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		v.add_child(ring)
-		var pivot := Node3D.new()
-		pivot.name = "Weapon"
-		pivot.position.y = 0.85
-		v.add_child(pivot)
-		var model := WeaponModels.mesh(StringName(str(spot["weapon"]))) if WeaponModels.is_weapon(StringName(str(spot["weapon"]))) else null
-		if model != null:
-			var mi := MeshInstance3D.new()
-			mi.mesh = model
-			mi.scale = Vector3.ONE * 1.4
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			pivot.add_child(mi)
-		v.visible = false
-		add_child(v)
-		_views[str(spot["id"])] = v
+		_add_view(spot)
+
+
+## A pickup added while playing (G-917: a police station's rack once its station is planned): it
+## joins the rules' spots and gets its view. Ids already known are ignored. Spots may carry `y`
+## (scene height of the ground under them) and `crime` (reported when taken).
+func add_spot(spot: Dictionary) -> bool:
+	var id := str(spot.get("id", ""))
+	if id == "" or _views.has(id):
+		return false
+	for known: Dictionary in content.pickups:
+		if str(known["id"]) == id:
+			return false
+	content.pickups.append(spot)
+	if not is_same(pickups.spots, content.pickups):
+		pickups.spots.append(spot)
+	if _ring_mesh != null:
+		_add_view(spot)
+	return true
+
+
+func _add_view(spot: Dictionary) -> void:
+	var v := Node3D.new()
+	v.name = "Pickup_%s" % str(spot["id"]).replace("-", "_")
+	var ring := MeshInstance3D.new()
+	ring.mesh = _ring_mesh
+	ring.scale = Vector3(1, 0.08, 1)
+	ring.position.y = 0.06
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.add_child(ring)
+	var pivot := Node3D.new()
+	pivot.name = "Weapon"
+	pivot.position.y = 0.85
+	v.add_child(pivot)
+	var model := WeaponModels.mesh(StringName(str(spot["weapon"]))) if WeaponModels.is_weapon(StringName(str(spot["weapon"]))) else null
+	if model != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = model
+		mi.scale = Vector3.ONE * 1.4
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(mi)
+	v.visible = false
+	add_child(v)
+	_views[str(spot["id"])] = v
 
 
 # --- Saving ---------------------------------------------------------------------------------
@@ -161,6 +186,8 @@ func step(dt: float, at: Vector2, on_foot: bool, objective: Dictionary) -> Array
 			combat.arsenal.select(weapon)
 		notice.emit("Picked up: %s" % w["name"], "+%d rounds · %d carried" % [added, combat.arsenal.ammo_of(weapon)] if w["kind"] == "gun" else "HIT swings it", 2.5)
 		save()
+		if str(spot.get("crime", "")) != "":
+			crime_committed.emit(str(spot["crime"]))
 	var ids: Array[String] = []
 	for id: String in out:
 		ids.append(id)
@@ -246,7 +273,7 @@ func draw(dt: float, at: Vector2) -> void:
 		var p := Vector2(float(spot["x"]), float(spot["z"]))
 		v.visible = pickups.available(id) and p.distance_to(at) < PICKUP_DRAW
 		if v.visible:
-			v.position = WorldOrigin.to_scene_xz(p.x, p.y, 0.0)
+			v.position = WorldOrigin.to_scene_xz(p.x, p.y, float(spot.get("y", 0.0)))
 			var w := v.get_child(1) as Node3D
 			w.rotation.y = _spin * 1.6
 			w.position.y = 0.85 + sin(_spin * 2.4) * 0.08

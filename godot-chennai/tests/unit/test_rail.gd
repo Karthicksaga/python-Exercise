@@ -301,6 +301,8 @@ func test_station_crowd_panics_and_scatters_on_disturbance() -> bool:
 	crowd.step(0.1, 8.0, empty_trains)
 	assert_true(crowd.people.size() > 0, "passengers populate platform")
 	var target := crowd.people[0]
-	assert_true(crowd.hit_passenger(target.id, target.u + 1.0, target.w, true), "passenger reacts to hit")
+	# G-884: the band's numbers come from `NpcReactions` (a heavy blow: knocked down).
+	var fall := NpcReactions.FALL
+	assert_true(crowd.hit_passenger(target.id, target.u + 1.0, target.w, 0.5, NpcReactions.lie_seconds(fall), NpcReactions.flee_seconds(fall)), "passenger reacts to hit")
 	assert_true(target.panic_for > 0.0, "struck passenger panics")
 	return true

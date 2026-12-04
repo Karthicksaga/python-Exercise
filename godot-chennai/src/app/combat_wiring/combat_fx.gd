@@ -7,21 +7,33 @@ extends RefCounted
 
 
 ## A blow on a figure: &"jab", &"cross", &"hook" (fists) or &"bat"; `side` 1 the right hand.
-static func strike(figure: CombatFigure, kind: StringName, side: int = 1) -> bool:
+## `windup` (seconds, above zero): when the blow lands, e.g. an enemy's telegraphed swing, so the
+## fist arrives when the rules land it (G-954; it arrived after the player's 0.12 s before).
+static func strike(figure: CombatFigure, kind: StringName, side: int = 1, windup: float = -1.0) -> bool:
 	if figure == null or figure.poser == null:
 		return false
-	figure.play_strike(kind, side)
+	# A hook by name stays posed (its first clip read as a lunge, G-628); the combat file's hook
+	# clip draws it where the figure has it (G-954).
+	var shown := &"mix_hook" if kind == &"hook" and figure.has_action(&"mix_hook") else kind
+	figure.play_strike(shown, side, windup)
 	return true
 
 
-## A kick on a figure: &"front_kick" or &"low_kick".
-static func kick(figure: CombatFigure, kind: StringName, side: int = 1) -> bool:
+## A kick on a figure: &"front_kick" or &"low_kick"; `windup` as `strike` (else the player's).
+static func kick(figure: CombatFigure, kind: StringName, side: int = 1, windup: float = -1.0) -> bool:
 	if figure == null or figure.poser == null:
 		return false
-	var w := Strikes.windup(String(kind))
+	var w := windup if windup > 0.0 else Strikes.windup(String(kind))
 	var r := Strikes.recover(String(kind))
 	figure.play_kick(kind, side, w, r)
 	return true
+
+
+## Break off a blow or kick being wound up (an enemy's feint, G-952).
+static func feint(figure: CombatFigure) -> void:
+	if figure != null:
+		figure.cancel_strike()
+		figure.cancel_kick()
 
 
 ## Hold or release the raised-forearms guard pose.

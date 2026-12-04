@@ -585,6 +585,13 @@ static func _text_height(font: Font, text: String, width: float, fs: int) -> flo
 	return h + roundf(h / maxf(font.get_height(fs), 1.0)) * 3.0
 
 
+## The toast fades out within `seconds` (G-1031: raising a gun clears a long brief off the
+## crosshair at the screen's centre).
+func fade_toast(seconds: float = 0.3) -> void:
+	if _toast_left > seconds:
+		_toast_left = seconds
+
+
 func toast_showing() -> bool:
 	return toast_panel.visible and _toast_left > 0.0
 

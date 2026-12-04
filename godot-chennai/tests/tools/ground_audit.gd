@@ -4,7 +4,8 @@ extends SceneTree
 ## player body, against the triangles actually drawn (`MeshProbe`), not against any height rule.
 ## For each figure: error_now = figure origin y - drawn ground top under it; and error_old, the
 ## error the placement before G-530 would have had (walkers and crowd lifted 12 cm beside any
-## main road, else 0; NPCs and the player on the physics plane).
+## main road, else 0; NPCs and the player on the physics plane). Traffic vehicles too: the road
+## point under each view, old = without its lift onto the drawn carriageway (G-913).
 ##
 ##     godot --headless --audio-driver Dummy --path . --script res://tests/tools/ground_audit.gd \
 ##       -- [--at=x,z] [--hour=18] [--samples=5] [--every=3] [--out=path.png]
@@ -105,6 +106,21 @@ func _run() -> void:
 			if top == -INF:
 				continue
 			rows.append({"kind": "npc", "key": npc.get_instance_id(), "pos": origin.call("to_world", p), "y": p.y, "top": top, "now": p.y - top, "old": npc.global_position.y - top})
+		# Traffic vehicles: the road point under the view (its origin less its ride height), against
+		# the drawn carriageway; old = without the lift onto the drawn surface (G-913).
+		var lifts: Dictionary = life.get("_lift_cache") if life.get("_lift_cache") != null else {}
+		var vi := 0
+		for v: Node3D in life.get("views") as Array:
+			vi += 1
+			if not v.visible or not v.is_inside_tree():
+				continue
+			var contact := v.global_position.y - float(v.call("ride_height"))
+			var p := Vector3(v.global_position.x, contact, v.global_position.z)
+			var top := _top(streamer, source, origin, p)
+			if top == -INF:
+				continue
+			var lift := (lifts.get(vi - 1, Vector3.ZERO) as Vector3).z
+			rows.append({"kind": "vehicle", "key": vi - 1, "pos": origin.call("to_world", p), "y": contact, "top": top, "now": contact - top, "old": contact - lift - top})
 		var figure: Node3D = body.get("figure")
 		if figure != null:
 			var p := figure.global_position
@@ -143,7 +159,7 @@ func _top(streamer: Node, source: WorldSource, origin: Node, p: Vector3) -> floa
 
 
 func _report(rows: Array[Dictionary]) -> void:
-	var kinds: Array[String] = ["walker", "crowd", "npc", "player"]
+	var kinds: Array[String] = ["walker", "crowd", "npc", "player", "vehicle"]
 	for kind in kinds:
 		var n := 0
 		var sum_now := 0.0

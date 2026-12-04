@@ -19,6 +19,8 @@ var row: HBoxContainer
 var bar: HealthBar
 var stars: WantedStars
 var flash: HurtFlash
+## The gun's crosshair while aiming (G-1031).
+var crosshair: Crosshair
 
 
 static func make() -> CombatHud:
@@ -35,14 +37,18 @@ static func make() -> CombatHud:
 	h.row.add_child(h.stars)
 	h.flash = HurtFlash.new()
 	h.flash.name = "HurtFlash"
+	h.crosshair = Crosshair.new()
 	return h
 
 
-## Into the mission HUD: the row under its stats, the flash under everything else.
+## Into the mission HUD: the row under its stats, the flash and the crosshair under everything
+## else (the crosshair never takes a touch).
 func attach(hud: MissionHud) -> void:
 	hud.add_column_row(row)
 	hud.add_child(flash)
 	hud.move_child(flash, 0)
+	hud.add_child(crosshair)
+	hud.move_child(crosshair, 1)
 
 
 ## 0..1 of full health.

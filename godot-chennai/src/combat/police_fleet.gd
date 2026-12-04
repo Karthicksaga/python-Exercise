@@ -13,7 +13,8 @@
 ## - The dead lie where they fell until `Combat` removes the fallen (`Combat.DOWN_TIME`), like
 ##   any casualty; recalling a crew removes only the living (`remove_living`).
 ## The game supplies what needs the world: whether the player can see a car, the car's distance,
-## whether it has pulled up near the player. Numbers are the TS game's estimates.
+## whether it has pulled up near the player. Numbers are the TS game's estimates; the crew per car,
+## the deploy range and the officers' guns by level are `PoliceResponse`'s (G-1012).
 class_name PoliceFleet
 extends RefCounted
 
@@ -88,7 +89,7 @@ func dispatch(stars: int, player_sees: Callable) -> Unit:
 		return null
 	u.active = true
 	u.state = "chase"
-	u.crew = OFFICERS_PER_CAR
+	u.crew = PoliceResponse.crew(stars)
 	u.out = 0
 	u.since_recall = 99.0
 	return u
@@ -96,20 +97,27 @@ func dispatch(stars: int, player_sees: Callable) -> Unit:
 
 ## Whether a chasing car that has pulled up lets its officers out now (the TS conditions).
 static func should_deploy(u: Unit, stars: int, police_see_player: bool, ramming: bool, player_stopped: bool, to_player: float, car_speed: float) -> bool:
-	return u.state == "chase" and stars > 0 and police_see_player and not ramming and player_stopped and to_player < DEPLOY_RANGE and car_speed < 1.5 and u.since_recall > REDEPLOY_AFTER
+	return u.state == "chase" and stars > 0 and police_see_player and not ramming and player_stopped and to_player < PoliceResponse.deploy_range(stars) and car_speed < 1.5 and u.since_recall > REDEPLOY_AFTER
 
 
-## Officers out of a stopped car: returns {group, count, armed} for `Combat.spawn_group`, or {}
-## when nobody can get out. `living_on_foot`: officers of every car standing now.
-func deploy(u: Unit, stars: int, living_on_foot: int) -> Dictionary:
+## Officers out of a stopped car: returns {group, count, armed, weapons} for `Combat.spawn_group`,
+## or {} when nobody can get out. `living_on_foot`: officers of every car standing now. `weapons`:
+## each officer's gun by `PoliceResponse.weapon_for` ("fists" below three stars).
+func deploy(u: Unit, stars: int, living_on_foot: int, foot_cap: int = -1) -> Dictionary:
 	var count := Wanted.officers_to_deploy(u.crew, stars, living_on_foot)
+	# The quality preset's cap on officers on foot (G-1012): a phone draws no more than it allows.
+	if foot_cap >= 0:
+		count = mini(count, foot_cap - living_on_foot)
 	if count <= 0:
 		return {}
 	u.deployments += 1
 	u.out = count
 	u.group = "%s%d-%d" % [Wanted.POLICE_GROUP, u.id, u.deployments]
 	u.state = "parked"
-	return {"group": u.group, "count": count, "armed": Wanted.police_units(stars)["armed"]}
+	var weapons: Array[String] = []
+	for i in count:
+		weapons.append(PoliceResponse.weapon_for(stars, u.id + i))
+	return {"group": u.group, "count": count, "armed": Wanted.police_units(stars)["armed"], "weapons": weapons}
 
 
 ## Strike the officers who died while out off the crew.

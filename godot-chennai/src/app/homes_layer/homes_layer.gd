@@ -384,7 +384,10 @@ func _make_hud() -> void:
 
 
 func _suspend_world() -> void:
-	_world_mode = world.process_mode
+	# `_process` already disables the world once the phase is "inside", during the fade before this
+	# runs: keep the mode it had before, or leaving would restore DISABLED and the street stays off.
+	if world.process_mode != Node.PROCESS_MODE_DISABLED:
+		_world_mode = world.process_mode
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	world.visible = false
 	PhysicsServer3D.set_active(false)

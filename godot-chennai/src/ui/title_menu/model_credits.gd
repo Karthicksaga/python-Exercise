@@ -1,11 +1,12 @@
 class_name ModelCredits
 extends RefCounted
 ## The credits of the 3D models that need them (CC BY), for the ABOUT page: every shipped
-## manifest in `DIRS` (the transport models) and `OTHER_DIRS` (the traffic signal head, G-770) with a
-## "credit" block, one line per model, in the artist's own words.
+## manifest in `DIRS` (the transport models) and `OTHER_DIRS` (the traffic signal head, G-770; the
+## police station building, guard booth and check post, G-919) with a "credit" block, one line per
+## model, in the artist's own words.
 
 const DIRS: PackedStringArray = ["res://assets/transport"]
-const OTHER_DIRS: PackedStringArray = ["res://assets/vehicles/signals"]
+const OTHER_DIRS: PackedStringArray = ["res://assets/vehicles/signals", "res://assets/buildings/police"]
 
 
 static func lines(dirs: PackedStringArray = DIRS) -> PackedStringArray:

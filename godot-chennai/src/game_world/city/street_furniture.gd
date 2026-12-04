@@ -28,6 +28,13 @@ const MEDIAN_MIN_WIDTH := 14.0
 const END_CLEAR := 10.0
 const STOP_REACH := 30.0
 const SHELTER_CLEAR := 4.5
+## Estimated stops (G-931): the side of the squares, aligned to the world grid so a 10 km tile holds
+## whole squares; a square gets a pair (one each side, ESTIMATED_STAGGER apart along the road) on
+## the main road nearest its centre when no stop, mapped or estimated, stands within ESTIMATED_GAP.
+const ESTIMATED_SQUARE := 625.0
+const ESTIMATED_GAP := 420.0
+const ESTIMATED_STAGGER := 30.0
+const ESTIMATED_KINDS: Array[StringName] = [&"primary", &"secondary", &"motorway"]
 
 
 class Shelter:
@@ -36,6 +43,13 @@ class Shelter:
 	var yaw: float
 	var road_id: int
 	var name: String = ""
+	## The stop's Tamil name as OSM maps it (`name:ta`), "" when it has none (G-930).
+	var name_ta: String = ""
+	## Route numbers of the mapped routes calling here (`BusStopTable`), empty when none.
+	var routes: PackedStringArray = PackedStringArray()
+	## True for a stop the map does not have (G-931): placed on a main road where no mapped stop
+	## stands within ESTIMATED_GAP; it carries no name and no route numbers.
+	var estimated: bool = false
 
 
 class Pole:
@@ -140,27 +154,173 @@ static func place_shelter(layout: CityLayout, stop: Place) -> Shelter:
 	return s
 
 
-## Shelters for every mapped stop, by chunk cell (deduplicated, off other carriageways).
-static func place_shelters(layout: CityLayout, stops: Array[Place]) -> Dictionary[Vector2i, Array]:
+## Shelters for every mapped stop, by chunk cell (deduplicated, off other carriageways). With a
+## `table`, each finds its Tamil name and route numbers there (G-930); with `estimate`, main roads
+## with no stop for ESTIMATED_GAP metres get estimated pairs (G-931).
+static func place_shelters(layout: CityLayout, stops: Array[Place], table: BusStopTable = null, estimate: bool = false) -> Dictionary[Vector2i, Array]:
 	var out: Dictionary[Vector2i, Array] = {}
 	var placed: Array[Shelter] = []
 	for stop in stops:
 		var s := place_shelter(layout, stop)
 		if s == null:
 			continue
+		if table != null:
+			var e := table.lookup(stop.position)
+			if e != null and (s.name == "" or e.name == s.name or e.name == ""):
+				s.name_ta = e.name_ta
+				if s.name == "":
+					s.name = e.name
+			s.routes = table.routes_near(stop.position)
 		var twin := false
 		for other in placed:
 			if other.position.distance_to(s.position) < SHELTER_WIDTH:
 				twin = true
 				break
-		if twin or layout.on_other_road(s.position, s.road_id, 0.5):
+		if twin or not _settle(layout, s):
 			continue
 		placed.append(s)
 		var key := layout.cell_at(s.position)
 		if not out.has(key):
 			out[key] = []
 		out[key].append(s)
+	if estimate:
+		for s in estimated_shelters(layout, placed):
+			placed.append(s)
+			var key := layout.cell_at(s.position)
+			if not out.has(key):
+				out[key] = []
+			out[key].append(s)
 	return out
+
+
+## Leaves a shelter where it is when it stands off other carriageways, else slides it along its road
+## (up to 40 m either way, G-930): a stop mapped at a junction's mouth stood on the crossing
+## road and was dropped. False when no spot along the kerb is clear.
+const SLIDE: Array[float] = [8.0, -8.0, 16.0, -16.0, 24.0, -24.0, 32.0, -32.0, 40.0, -40.0]
+
+
+static func _settle(layout: CityLayout, s: Shelter) -> bool:
+	if not layout.on_other_road(s.position, s.road_id, 0.5):
+		return true
+	var along := Vector2(-sin(s.yaw), -cos(s.yaw))
+	along = Vector2(along.y, -along.x)
+	var start := s.position
+	for k in SLIDE:
+		var p := start + along * k
+		if layout.on_other_road(p, s.road_id, 0.5) or layout.on_carriageway(p, 0.2):
+			continue
+		s.position = p
+		var clear := true
+		for c in shelter_corners(s):
+			clear = clear and not layout.on_other_road(c, s.road_id, 0.3)
+		if clear:
+			return true
+	s.position = start
+	return false
+
+
+## Estimated stops (G-931): Chennai's arterials have a stop about every 500-700 m, OSM maps far
+## fewer. For every ESTIMATED_SQUARE of the layout's bounds with no stop (in `placed`) within
+## ESTIMATED_GAP of its centre, a pair on the primary or secondary road nearest that centre (inside
+## the square, on the ground, clear of junctions and other carriageways): one on each side,
+## staggered, or one on the left of a one-way road. Same squares and choice every time.
+static func estimated_shelters(layout: CityLayout, placed: Array[Shelter]) -> Array[Shelter]:
+	var out: Array[Shelter] = []
+	var origin := layout.bounds.position
+	var near_cells: Dictionary[Vector2i, Array] = {}
+	var bin := func(s: Shelter) -> void:
+		var c := Vector2i(floori(s.position.x / ESTIMATED_GAP), floori(s.position.y / ESTIMATED_GAP))
+		if not near_cells.has(c):
+			near_cells[c] = []
+		near_cells[c].append(s)
+	for s in placed:
+		bin.call(s)
+	var covered := func(p: Vector2) -> bool:
+		var c := Vector2i(floori(p.x / ESTIMATED_GAP), floori(p.y / ESTIMATED_GAP))
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				for o: Shelter in near_cells.get(c + Vector2i(dx, dz), []):
+					if o.position.distance_to(p) < ESTIMATED_GAP:
+						return true
+		return false
+	var lo := Vector2i(floori((layout.bounds.position.x - origin.x) / ESTIMATED_SQUARE), floori((layout.bounds.position.y - origin.y) / ESTIMATED_SQUARE))
+	var hi := Vector2i(ceili(layout.bounds.size.x / ESTIMATED_SQUARE), ceili(layout.bounds.size.y / ESTIMATED_SQUARE))
+	# Only the squares the layout has roads in (a regional layout's bounds are the whole world).
+	var squares: Dictionary[Vector2i, bool] = {}
+	for road in layout.roads:
+		if not ESTIMATED_KINDS.has(road.kind) or road.tunnel:
+			continue
+		for p in road.points:
+			var q := Vector2i(floori((p.x - origin.x) / ESTIMATED_SQUARE), floori((p.y - origin.y) / ESTIMATED_SQUARE))
+			if q.x >= lo.x and q.y >= lo.y and q.x < lo.x + hi.x and q.y < lo.y + hi.y:
+				squares[q] = true
+	var keys: Array[Vector2i] = []
+	keys.assign(squares.keys())
+	keys.sort()
+	for q in keys:
+		var square := Rect2(origin + Vector2(q) * ESTIMATED_SQUARE, Vector2.ONE * ESTIMATED_SQUARE)
+		var centre := square.get_center()
+		if covered.call(centre):
+			continue
+		var best: Array = [-1, -1, INF, Vector2.ZERO]
+		layout.segments_near(centre, ESTIMATED_SQUARE * 0.5, func(ri: int, i: int) -> bool:
+			var road := layout.roads[ri]
+			if not ESTIMATED_KINDS.has(road.kind) or road.tunnel or road.is_raised():
+				return false
+			var at := Geometry2D.get_closest_point_to_segment(centre, road.points[i], road.points[i + 1])
+			var d := at.distance_to(centre)
+			if d < float(best[2]) and square.has_point(at):
+				best[0] = ri
+				best[1] = i
+				best[2] = d
+				best[3] = at
+			return false)
+		if int(best[0]) < 0:
+			continue
+		if covered.call(best[3] as Vector2):
+			continue
+		var road := layout.roads[int(best[0])]
+		var a := road.points[int(best[1])]
+		var b := road.points[int(best[1]) + 1]
+		var dir := (b - a).normalized()
+		if dir == Vector2.ZERO:
+			continue
+		var left := Vector2(dir.y, -dir.x)
+		var at: Vector2 = best[3]
+		var sides: Array[float] = [1.0]
+		if not road.oneway:
+			sides.append(-1.0)
+		for side in sides:
+			# The left of the travel direction on each side (India drives on the left): the far side's
+			# stop comes a little further on for its own traffic.
+			var foot := at + dir * (ESTIMATED_STAGGER * 0.5) * (-side)
+			var offset := road.width / 2.0 + SHELTER_GAP + SHELTER_DEPTH / 2.0
+			var s := Shelter.new()
+			s.position = foot + left * side * offset
+			s.yaw = facing(-left * side)
+			s.road_id = road.id
+			s.estimated = true
+			if _near_junction(layout, foot, road) or layout.on_other_road(s.position, road.id, 0.5):
+				continue
+			var twin := false
+			for c in shelter_corners(s):
+				twin = twin or layout.on_other_road(c, road.id, 0.3)
+			if twin:
+				continue
+			out.append(s)
+			bin.call(s)
+	return out
+
+
+## Whether a point on a road is within a junction's clear stretch (as poles keep clear).
+static func _near_junction(layout: CityLayout, p: Vector2, road: Road) -> bool:
+	for q in road.points:
+		if q.distance_to(p) > 40.0:
+			continue
+		var node: CityLayout.RoadNode = layout.nodes.get(CityLayout.node_key(q))
+		if node != null and node.degree >= 3 and q.distance_to(p) < maxf(END_CLEAR, node.width / 2.0 + 8.0):
+			return true
+	return false
 
 
 static func _blocked(d: float, stretches: PackedVector2Array) -> bool:

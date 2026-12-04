@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the loading screen (needs a display, Compatibility renderer under xvfb):
-##   ... --script res://tests/tools/loading_shots.gd -- --state=mid|failed|slow --out=PATH
+##   ... --script res://tests/tools/loading_shots.gd -- --state=mid|failed|slow|safe --out=PATH
 ##       [--film=SECONDS] (the film's moment, G-577) [--reduced=1] (reduced motion) [--lang=ta|both]
 
 func _initialize() -> void:
@@ -37,6 +37,10 @@ func _run() -> void:
 	l.begin_step(2)
 	if state == "slow":
 		l.show_slow(2, 20)
+	elif state == "safe":
+		# A safe start after one that stopped (G-1021): the note, and the slow line naming the last stage (G-1020).
+		l.show_note("loading.safe_start", ["step 3/5 begins: Building the streets around you"])
+		l.show_slow(2, 35, "city set up, streets round the start building")
 	elif state == "failed":
 		l.fail(2, "The streets round the start did not load.")
 	# Wait for the stills (loaded on the loader's threads), then hold the film at its moment.

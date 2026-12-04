@@ -12,6 +12,8 @@ var jump: bool = false
 var run: bool = false
 ## Camera heading in radians (0 looks towards -Z, north); movement is relative to it.
 var camera_yaw: float = 0.0
+## Crouching (held state; the rig toggles it with `player_crouch`, G-964): slow, no running.
+var crouch: bool = false
 
 
 static func make(move_: Vector2, camera_yaw_: float = 0.0, jump_: bool = false, run_: bool = false) -> PlayerInput:

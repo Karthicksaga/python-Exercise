@@ -1,0 +1,19 @@
+{
+ "format": "chennai-weapon-pickups",
+ "version": 1,
+ "comment": "Weapons lying in the world (decision G-917). `spots` are the six hand-placed pickups the Three.js game baked into content.json (ids, weapons, rounds and world metres unchanged: +X east, -Z north); they live here now so a re-bake of content.json cannot fight a Godot edit, and GameContent ignores content.json pickups while this file exists. `police_rack` is the rule for the rack at every police station: one pickup per OpenStreetMap amenity=police point of the world data (PoliceStations.points), placed by the station's plan in front of its rack, never by coordinates here. Taking it is the crime `crime` (Wanted.CRIMES): two stars at once.",
+ "spots": [
+  {"id": "bat-anna-nagar", "weapon": "bat", "ammo": 0, "x": -209.5, "z": 107.4},
+  {"id": "pistol-anna-nagar", "weapon": "pistol", "ammo": 24, "x": -469, "z": -61},
+  {"id": "shotgun-royapettah", "weapon": "shotgun", "ammo": 10, "x": 5678.6, "z": 3503.1},
+  {"id": "pistol-triplicane", "weapon": "pistol", "ammo": 24, "x": 6645.7, "z": 2554},
+  {"id": "smg-egmore", "weapon": "smg", "ammo": 90, "x": 5526.9, "z": 1506.5},
+  {"id": "shotgun-egmore", "weapon": "shotgun", "ammo": 8, "x": 5106.7, "z": 1203.7}
+ ],
+ "police_rack": {
+  "id_prefix": "police-rack-",
+  "weapon": "shotgun",
+  "ammo": 6,
+  "crime": "policeArmouryTheft"
+ }
+}

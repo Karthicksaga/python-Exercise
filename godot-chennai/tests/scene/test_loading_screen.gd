@@ -114,3 +114,25 @@ func test_slow_line_and_failure() -> bool:
 	assert_true(l.get_viewport().gui_get_focus_owner() == l.find_child("Retry", true, false), "TRY AGAIN has the focus")
 	assert_eq(l.lit_segments(), 0, "a failed step is not counted as done")
 	return true
+
+
+## G-1020, G-1021: a slow step names the last stage the boot log reached, and a safe start says why
+## in one amber line that stays inside the screen at the smallest phone size.
+func test_slow_line_names_the_last_stage_and_the_note_fits() -> bool:
+	var l := _make()
+	l.begin_step(2)
+	l.show_slow(2, 25, "city set up, streets round the start building")
+	assert_contains(l.slow_text(), "city set up, streets round the start building", "the slow line names the last stage")
+	assert_contains(l.slow_text(), "25 s", "and how long")
+	assert_eq(l.note_text(), "", "no note on a normal start")
+	l.show_note("loading.safe_start", ["step 3/5 begins: Building the streets around you"])
+	assert_contains(l.note_text(), "Safe start", "the safe start's note")
+	l.begin_step(3)
+	assert_contains(l.note_text(), "Building the streets around you", "the note stays across steps")
+	await wait_frames(3)
+	var note := l.find_child("Note", true, false) as Label
+	var screen := Rect2(Vector2.ZERO, Vector2(915, 412))
+	assert_true(screen.encloses(note.get_global_rect()), "the note is inside the screen: %s" % note.get_global_rect())
+	l.clear_note()
+	assert_eq(l.note_text(), "", "and goes when cleared")
+	return true

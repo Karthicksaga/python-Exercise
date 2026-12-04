@@ -83,6 +83,28 @@ func test_people_stand_on_the_drawn_ground() -> bool:
 			if absf(pe) > TOL:
 				off += 1
 		await wait_physics_frames(60 * 3)
+	# Traffic: the road point under each vehicle (its origin less its ride height) on the drawn
+	# carriageway (G-913; it sat on the physics plane, 6 to 8 cm under it). Paint lies 1.6 to 3.8 cm
+	# over the tarmac, so a vehicle over a lane line reads up to that much "sunk".
+	var cars := 0
+	var sunk := 0
+	var car_sum := 0.0
+	var car_worst := 0.0
+	for v in life.views:
+		if not v.visible or not v.is_inside_tree():
+			continue
+		var e := _error(v.global_position - Vector3(0.0, v.ride_height(), 0.0))
+		if e == INF:
+			continue
+		cars += 1
+		car_sum += absf(e)
+		if e < -TOL:
+			sunk += 1
+		if absf(e) > absf(car_worst):
+			car_worst = e
+	assert_true(cars >= 3, "traffic was measured (%d vehicles)" % cars)
+	assert_true(sunk == 0, "no vehicle sinks into the road by more than %.0f cm (%d of %d; worst %+.1f cm)" % [TOL * 100.0, sunk, cars, car_worst * 100.0])
+	assert_true(car_sum / maxi(1, cars) < 0.02, "tyres are on the road on average (%.1f cm)" % (car_sum / maxi(1, cars) * 100.0))
 	assert_true(measured >= 20, "people were measured (%d)" % measured)
 	assert_true(off == 0, "nobody floats or sinks by more than %.0f cm (%d of %d; worst %+.1f cm: %s)" % [TOL * 100.0, off, measured, worst * 100.0, worst_what])
 	assert_true(sum / maxi(1, measured) < 0.01, "feet are on the surface on average (%.1f cm)" % (sum / maxi(1, measured) * 100.0))

@@ -74,6 +74,9 @@ func _run() -> void:
 	# --no-name-boards: the same world without bridge boards and place plates (G-570…), for before/after.
 	if OS.get_cmdline_user_args().has("--no-name-boards"):
 		((city.get("streamer") as Object).get("kit") as Object).set("name_boards", false)
+	# --no-signage: without the street signage (G-932, G-933), for before/after.
+	if OS.get_cmdline_user_args().has("--no-signage"):
+		((city.get("streamer") as Object).get("kit") as Object).set("signage", false)
 	if quality >= 0:
 		var qv := QualitySettings.values(quality)
 		var kit_obj: Object = (city.get("streamer") as Object).get("kit")
@@ -119,6 +122,17 @@ func _run() -> void:
 	streamer.call("fill_now")
 	var fill_ms := Time.get_ticks_msec() - t0
 	var ok: bool = await city.call("wait_ready_around", point)
+	# --night: a rough night for checking what glows (signage, lamps): the sun and sky light turned
+	# down and the city's night value set; not the game's night look (`look_screenshot.gd` has that).
+	if OS.get_cmdline_user_args().has("--night"):
+		RenderingServer.global_shader_parameter_set(&"city_night", 1.0)
+		for n: Node in root.find_children("*", "DirectionalLight3D", true, false):
+			(n as DirectionalLight3D).light_energy *= 0.04
+		for n: Node in root.find_children("*", "WorldEnvironment", true, false):
+			var env := (n as WorldEnvironment).environment
+			if env != null:
+				env.ambient_light_energy *= 0.08
+				env.background_energy_multiplier *= 0.05
 	for i in 20:
 		await process_frame
 	if OS.has_environment("CITY_DEBUG"):

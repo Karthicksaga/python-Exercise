@@ -58,7 +58,9 @@ var spots: Dictionary[Vector2i, Array] = {}
 var _segments: Dictionary[Vector2i, PackedInt64Array] = {}
 
 
-static func build(network: RoadNetwork, world_bounds: Rect2, size: float, bus_stops: Array[Place] = [], water: Array[WorldWaterway] = [], street_spots: Array[WorldSpot] = []) -> CityLayout:
+## `stop_table` gives the shelters their Tamil names and route numbers (G-930); `estimate_stops`
+## adds the estimated stops of main roads with none mapped (G-931).
+static func build(network: RoadNetwork, world_bounds: Rect2, size: float, bus_stops: Array[Place] = [], water: Array[WorldWaterway] = [], street_spots: Array[WorldSpot] = [], stop_table: BusStopTable = null, estimate_stops: bool = false) -> CityLayout:
 	var layout := CityLayout.new()
 	layout.bounds = world_bounds
 	layout.chunk_size = size
@@ -66,7 +68,7 @@ static func build(network: RoadNetwork, world_bounds: Rect2, size: float, bus_st
 	layout._build_spans()
 	layout._build_grid()
 	layout._build_nodes()
-	layout.shelters = StreetFurniture.place_shelters(layout, bus_stops)
+	layout.shelters = StreetFurniture.place_shelters(layout, bus_stops, stop_table, estimate_stops)
 	layout._add_water(water)
 	for sp in street_spots:
 		var cell := layout.cell_at(sp.position)

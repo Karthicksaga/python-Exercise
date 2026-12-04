@@ -43,6 +43,22 @@ var station_decks: Array[PackedVector2Array] = []
 const SAME_PLATFORM := 4.0
 ## Closed collider boxes (12 triangles each), chunk-local.
 var solids := PackedVector3Array()
+## Mapped objects a vehicle can knock over (bollards, power poles; G-991): not in `solids`, each a
+## box of the chunk's `BreakableBody` (`ChunkBuilder`).
+var knocks: Array[Knock] = []
+## Off: those objects stay in `solids` as before (`ChunkBuilder.Kit.knockables`).
+var knockables: bool = true
+
+
+class Knock:
+	extends RefCounted
+	var kind: StringName
+	var model: MeshBuilder
+	var base: Vector3
+	var half: Vector3
+	var yaw: float
+	var v0: int
+	var v1: int
 ## Platform slab triangles (collider), chunk-local.
 var slab_faces := PackedVector3Array()
 ## Platform slab tops as world polygons with their heights, for `GroundSurface` (G-530).
@@ -102,9 +118,21 @@ func add_objects(list: Array[DetailTile.ObjectSpot], water_polygons: Array[Packe
 		elif o.kind == &"gate":
 			yaw = _along_line(o.position)
 		var half: Vector3 = DetailModels.HALF[o.kind]
+		var v0 := objects.vertex_count()
 		CityModels.place(objects, model, _local3(o.position), yaw)
 		_count("object:" + String(o.kind))
-		if DetailModels.SOLID.has(String(o.kind)):
+		if knockables and Knockables.knockable(o.kind):
+			var k := Knock.new()
+			k.kind = o.kind
+			k.model = model
+			k.base = _local3(o.position)
+			var r := minf(half.x, 0.5)
+			k.half = Vector3(r, half.y, minf(half.z, r))
+			k.yaw = yaw
+			k.v0 = v0
+			k.v1 = objects.vertex_count()
+			knocks.append(k)
+		elif DetailModels.SOLID.has(String(o.kind)):
 			var r := minf(half.x, 0.5) if o.kind != &"toilets" and o.kind != &"power_tower" else half.x
 			ChunkBuilder.solid_box(solids, _local3(o.position, half.y), Vector3(r, half.y, minf(half.z, r) if o.kind != &"toilets" else half.z), yaw)
 

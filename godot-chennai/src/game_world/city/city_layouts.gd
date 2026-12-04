@@ -12,6 +12,9 @@ const PREFETCH := 1500.0
 
 var source: WorldSource
 var single: CityLayout
+## Estimated stops on main roads with none mapped (G-931). Tools comparing before and after turn it
+## off before the first layout is built.
+var estimate_stops: bool = true
 var _tiles: Dictionary[Vector2i, CityLayout] = {}
 var _locks: Dictionary[Vector2i, Mutex] = {}
 var _tasks: Dictionary[Vector2i, int] = {}
@@ -25,7 +28,11 @@ static func create(world: WorldSource) -> CityLayouts:
 	if not (world is RegionalWorldSource):
 		var index := world.index_at(world.get_bounds().get_center())
 		var stops: Array[Place] = index.bus_stops if index != null else ([] as Array[Place])
-		l.single = CityLayout.build(world.loaded_roads(), Rect2(world.get_grid_origin(), world.get_bounds().size), world.get_chunk_size(), stops)
+		var table := world.bus_stop_table()
+		var all_stops: Array[Place] = stops.duplicate()
+		if table != null:
+			all_stops.append_array(table.places_in(Rect2(world.get_grid_origin(), world.get_bounds().size), stops))
+		l.single = CityLayout.build(world.loaded_roads(), Rect2(world.get_grid_origin(), world.get_bounds().size), world.get_chunk_size(), all_stops, [], [], table, l.estimate_stops)
 	return l
 
 
@@ -100,8 +107,12 @@ func _build_tile(tile: Vector2i) -> CityLayout:
 				for s in index.bus_stops:
 					if own or reach.has_point(s.position):
 						stops.append(s)
+	# The stop positions and platforms the index does not hold (G-930), deduplicated against it.
+	var table := regional.bus_stop_table()
+	if table != null:
+		stops.append_array(table.places_in(reach, stops))
 	var size := Vector2(regional.grid_size) * regional.chunk_size
-	return CityLayout.build(network, Rect2(regional.grid_origin, size), regional.chunk_size, stops, water, street_spots)
+	return CityLayout.build(network, Rect2(regional.grid_origin, size), regional.chunk_size, stops, water, street_spots, table, estimate_stops)
 
 
 static func _touches(points: PackedVector2Array, r: Rect2) -> bool:

@@ -25,6 +25,22 @@ extends Node
 ## - Everyone within `StreetHits.BYSTANDER_REACH` turns to look (`CityLife.report_incident`) and
 ##   walkers stop or run off; a traffic vehicle near by honks (`honk`); the crime goes to `wanted`
 ##   when the game has one.
+## - **Blows from the player on foot (G-884)** follow the game's one rule set, `NpcReactions`: a
+##   jab on a fresh adult makes them flinch, a heavy blow makes them stagger back, the blow that
+##   empties their health knocks them down (a gun knocks them out: they lie longer). Every person
+##   struck is heard (`npc_voice`, pitched for who they are), and a bystander shouts at the attacker.
+## - **Death (G-1010, G-1011; the owner's playtest of 4 Dec 2026).** People have their own health
+##   (`NpcRules.health_of`); blows, bullets and vehicles wear it down (`NpcReactions`). Someone
+##   killed lies still where they fell, stays `NpcRules.BODY_STAY` s, fades and is gone: a walker's
+##   agent is then put back far off out of sight (a new person), a crowd spot stays empty for
+##   `NpcRules.CROWD_GONE_FOR` s. Everyone within `NpcReactions.DEATH_PANIC_REACH` runs, and the
+##   killing is reported (`pedestrianKilled`, seen when a bystander was near). Nothing graphic.
+## - **Fighting back (G-1015).** A grown person struck on their feet who has the courage
+##   (`NpcRules.fights_back`: shopkeepers, guards, labourers more often, never a minor) or a brave
+##   bystander near someone knocked down (`NpcRules.intervenes`) is lent to the fight (`lend_to`,
+##   set by `CombatWiring`: they become a `Combat` enemy drawn as themselves); the agent is held and
+##   hidden here meanwhile, and given back where the fight left them (`give_back`) or kept as gone
+##   when they were killed (`lent_died`).
 ## - **Never a child.** Children and crowd spots at play are skipped before any test
 ##   (`StreetHits.can_be_hit`); every figure this node knocks down is checked again against the
 ##   cast's minors. Walkers and drivers are adults by `CastPicker` already.
@@ -54,13 +70,22 @@ const BODY_RADIUS := 0.35
 const CLEAR_REACH := 9.0
 ## Frames a shoved vehicle that stopped against another may be nudged out of it.
 const MAX_NUDGES := 30
+## Speaker ids (`npc_voice`): walkers their agent id, crowd adults -1 - spot key, riders from here.
+const RIDER_SPEAKER := 4_000_000
+## No victim (`_incident`): an id no walker (>= 0) or crowd adult (-1 - a key below 2^50) has.
+const NO_VICTIM := -4_611_686_018_427_387_904
 
-## A person reacted: &"stagger" or &"fall", who: &"walker", &"crowd" or &"rider", at a world point.
+## A person reacted: &"flinch" (a blow they keep their feet through), &"stagger" or &"fall" (also
+## for a knockout: off their feet either way), who: &"walker", &"crowd" or &"rider", at a world point.
 signal reacted(band: StringName, who: StringName, at: Vector2)
 ## A traffic vehicle near an incident honks: its kind (`VehicleType.kind`) and scene position.
 signal honk(kind: StringName, at: Vector3)
-signal npc_voice(kind: String, at: Vector3)
+## A person's voice (`NpcReactions` kinds) at a scene point, pitched for who they are, from a stable
+## `speaker` id (`Sound.npc_react` keeps one speaker from repeating).
+signal npc_voice(kind: String, at: Vector3, pitch: float, speaker: int)
 signal fire_hit(at: Vector3, strength: float)
+## Someone was killed (G-1010): who (&"walker", &"crowd"), their id, the world point.
+signal killed(who: StringName, id: int, at: Vector2)
 
 var life: CityLife
 var driving: Driving
@@ -72,8 +97,19 @@ var peace: PeaceZones = null
 ## The game's crime report (the police: G-418), used instead of `wanted` when set:
 ## report_crime(crime: String). Through it a crime counts as witnessed only when a unit sees.
 var report_crime: Callable = Callable()
+## A crime with whether a bystander saw it (G-1015: witnesses call the police): (crime: String,
+## seen: bool). Used before `report_crime` when set.
+var report_seen: Callable = Callable()
+## A person fights back (G-1015): lend_to(who: StringName, id: int, person: String, at: Vector2,
+## y: float, heading: float, health: float, weapon: String) -> bool, true when they joined the fight.
+## Invalid: nobody fights back.
+var lend_to: Callable = Callable()
+## A gun is in the player's hand (set each step by the wiring): fewer step up to a gun.
+var player_has_gun := false
 ## Counts for tests and the HUD.
-var stats: Dictionary = {"stagger": 0, "fall": 0, "rider": 0, "children_passed": 0, "tests": 0, "test_usec": 0, "test_usec_max": 0, "gave_way": 0, "kept_clear": 0}
+var stats: Dictionary = {"flinch": 0, "stagger": 0, "fall": 0, "ko": 0, "dead": 0, "lent": 0, "shouts": 0, "rider": 0, "children_passed": 0, "tests": 0, "test_usec": 0, "test_usec_max": 0, "gave_way": 0, "kept_clear": 0}
+## The game's one rule set for people hurt (G-884): blows wear a person's health down.
+var rules := NpcReactions.new()
 ## Touch tests that found nobody (their cost is the per-step price of driving near people).
 var _quiet := Vector2i.ZERO
 
@@ -102,6 +138,10 @@ class Down:
 	var agent_moved := false
 	## Frames spent nudging the shoved vehicle out of another one after it stopped (bounded).
 	var nudges := 0
+	## Seconds lying before getting up (a knockout lies longer).
+	var lie := StreetHits.LIE
+	## Killed (G-1010): lies as a body, fades, never gets up.
+	var dead := false
 
 
 var _downs: Array[Down] = []
@@ -109,11 +149,22 @@ var _spare: Dictionary[String, Array] = {}
 var _minors: Dictionary[String, bool] = {}
 ## Rider falls judged by `Driving` (a node signal), applied at the next step: [view, launch].
 var _riders: Array[Array] = []
-## Blows from the player on foot (G-416), applied at the next step: [id, from, heavy].
+## Blows from the player on foot (G-416), applied at the next step: [id, from, heavy, damage,
+## weapon, move].
 var _strikes: Array[Array] = []
 var _honk_in := -1.0
 var _honk_kind: StringName = &""
 var _honk_at := Vector3.ZERO
+## People lent to the fight (G-1015): walker id or -1 - crowd key -> true; and what to do with them
+## at the next step: [id, &"back" or &"dead", at: Vector2, heading].
+var _lent: Dictionary[int, bool] = {}
+var _lent_changes: Array[Array] = []
+## Walkers killed while lent (their body is the fighters'): id -> seconds until they are put back.
+var _lent_gone: Dictionary[int, float] = {}
+## Crowd spots whose person died: key -> seconds the spot stays empty.
+var _gone_crowd: Dictionary[int, float] = {}
+## Gunfire and the like near the street, to scare people at the next step: [at, radius, seconds].
+var _scares: Array[Array] = []
 
 
 static func make(city_life: CityLife, session: Driving) -> StreetReactions:
@@ -187,10 +238,11 @@ func _on_vehicle_hit(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 
 ## Between the AI's steps: hand back people who are up, start rider falls, test the touch.
 ## The player struck someone on foot (`Combat`'s civilianHit): walker agent `id` (>= 0) or crowd
-## spot key `-1 - id`, from world point `from`; heavy blows knock an adult down, light ones make
-## them stagger. Applied between the AI's steps; never a child (checked again there).
-func strike_person(id: int, from: Vector2, heavy: bool) -> void:
-	_strikes.append([id, from, heavy])
+## spot key `-1 - id`, from world point `from`, with `Combat`'s damage, weapon and move: the band
+## is `NpcReactions.strike`'s (without a damage, heavy blows knock an adult down and light ones
+## make them stagger, as before). Applied between the AI's steps; never a child (checked there).
+func strike_person(id: int, from: Vector2, heavy: bool, damage: float = -1.0, weapon: String = "fists", move: String = "") -> void:
+	_strikes.append([id, from, heavy, damage, weapon, move])
 
 
 func _apply_strikes() -> void:
@@ -201,26 +253,139 @@ func _apply_strikes() -> void:
 	for s in _strikes:
 		var id: int = s[0]
 		var from: Vector2 = s[1]
-		var band: StringName = &"fall" if bool(s[2]) else &"stagger"
+		var damage: float = s[3]
 		if id >= 0:
 			if id >= walkers.agents.size():
 				continue
 			var a := walkers.agents[id]
 			if not a.active or walkers.is_held(a) or life.downed.has(a.id):
 				continue
+			var who := life.cast.walker(a.id)
+			var band := _strike_band(id, who, s)
+			if _fights_back(band, &"walker", id, who, a.pos, a.y, a.heading):
+				continue
 			var push := (a.pos - from).normalized() * 3.0
 			_walker_hit(a, band, from, push, null)
 		else:
 			for p in life.population.people:
 				if p.key == -1 - id and StreetHits.can_be_hit(p.child, p.play) and not life.downed_crowd.has(p.key):
+					var who := life.cast.crowd_person(p.look, p.child, p.play)
+					var band := _strike_band(id, who, s)
+					if _fights_back(band, &"crowd", id, who, p.pos, 0.0, p.yaw):
+						break
 					_crowd_hit(p, band, from, (p.pos - from).normalized() * 3.0, null)
 					break
 	_strikes.clear()
 
 
+## The band of a queued blow on person `id` (cast `who`): `NpcReactions` with their own health
+## (G-1010); without a damage, heavy knocks down and light staggers (as before).
+func _strike_band(id: int, who: String, s: Array) -> StringName:
+	var damage: float = s[3]
+	if damage < 0.0:
+		return NpcReactions.FALL if bool(s[2]) else NpcReactions.STAGGER
+	return rules.strike(id, damage, str(s[4]), str(s[5]), NpcRules.health_of(who, life.cast.entry(who) if who != "" else {}))
+
+
+## A person struck who keeps their feet and has the courage fights back (G-1015): lent to the
+## fight. True when they were (the blow's reaction is then the fighter's).
+func _fights_back(band: StringName, kind: StringName, id: int, who: String, at: Vector2, y: float, heading: float) -> bool:
+	if band != NpcReactions.FLINCH and band != NpcReactions.STAGGER:
+		return false
+	if who == "" or is_minor(who) or not lend_to.is_valid():
+		return false
+	if not NpcRules.fights_back(id, who, life.cast.entry(who), player_has_gun):
+		return false
+	return _lend(kind, id, who, at, y, heading)
+
+
+## Lend person `id` to the fight; the agent is held and hidden here while they fight.
+func _lend(kind: StringName, id: int, who: String, at: Vector2, y: float, heading: float) -> bool:
+	if _lent.has(id) or is_minor(who):
+		return false
+	var max_health := NpcRules.health_of(who, life.cast.entry(who))
+	if not bool(lend_to.call(kind, id, who, at, y, heading, rules.health_of(id, max_health), NpcRules.weapon_of(who))):
+		return false
+	_lent[id] = true
+	stats["lent"] = int(stats["lent"]) + 1
+	if kind == &"walker":
+		var a := life.population.walkers.agents[id]
+		life.population.walkers.hold(a)
+		life.downed[id] = true
+	else:
+		life.downed_crowd[-1 - id] = true
+	# Someone squaring up to the attacker: the people round them keep back.
+	life.population.walkers.scare(at, StreetHits.BYSTANDER_REACH, StreetHits.SCARE_SECONDS)
+	_say(NpcReactions.SHOUT, WorldOrigin.to_scene(at, y + 1.5), who, id)
+	return true
+
+
+## A lent person is back from the fight at world point `at` facing `heading` (they gave up or the
+## player left): applied at the next step.
+func give_back(id: int, at: Vector2, heading: float) -> void:
+	_lent_changes.append([id, &"back", at, heading])
+
+
+## A lent person was killed in the fight (their body is the fighters'): applied at the next step.
+func lent_died(id: int, at: Vector2) -> void:
+	_lent_changes.append([id, &"dead", at, 0.0])
+
+
+## Whether person `id` is lent to the fight now (tests).
+func is_lent(id: int) -> bool:
+	return _lent.has(id)
+
+
+## Gunfire or the like at world point `at`: walkers within `radius` run for `seconds` (G-1010).
+func scare_at(at: Vector2, radius: float, seconds: float) -> void:
+	_scares.append([at, radius, seconds])
+
+
+func _apply_lent(dt: float) -> void:
+	var walkers := life.population.walkers
+	for c in _lent_changes:
+		var id: int = c[0]
+		if not _lent.has(id):
+			continue
+		_lent.erase(id)
+		if c[1] == &"back":
+			if id >= 0:
+				var a := walkers.agents[id]
+				walkers.move_agent(a, c[2] as Vector2, float(c[3]))
+				walkers.let_go(a)
+				life.downed.erase(id)
+			else:
+				life.downed_crowd.erase(-1 - id)
+		else:
+			stats["dead"] = int(stats["dead"]) + 1
+			if id >= 0:
+				_lent_gone[id] = NpcRules.BODY_STAY + NpcRules.BODY_FADE
+			else:
+				_gone_crowd[-1 - id] = NpcRules.CROWD_GONE_FOR
+	_lent_changes.clear()
+	for id: int in _lent_gone.keys():
+		_lent_gone[id] -= dt
+		if _lent_gone[id] <= 0.0:
+			_lent_gone.erase(id)
+			# The body has faded: the agent comes back far off, out of sight, as someone new.
+			walkers.let_go(walkers.agents[id], true, life.focus_world())
+			life.downed.erase(id)
+	for key: int in _gone_crowd.keys():
+		_gone_crowd[key] -= dt
+		if _gone_crowd[key] <= 0.0:
+			_gone_crowd.erase(key)
+			life.downed_crowd.erase(key)
+
+
 func _step(dt: float) -> void:
+	rules.advance(dt)
 	if not _strikes.is_empty():
 		_apply_strikes()
+	if life.population != null:
+		_apply_lent(dt)
+		for sc in _scares:
+			life.population.walkers.scare(sc[0] as Vector2, float(sc[1]), float(sc[2]))
+	_scares.clear()
 	for d in _downs:
 		_settle(d)
 	for i in range(_downs.size() - 1, -1, -1):
@@ -254,7 +419,6 @@ func _touch_test(v: Vehicle, vel: Vector2, speed: float, dt: float) -> void:
 	var forward := Vector2(f3.x, f3.z).normalized()
 	var h := v.type.spec.half_extents
 	var half := Vector2(h.x, h.z)
-	var band := StreetHits.band(speed)
 	var walkers := life.population.walkers
 	for a in walkers.agents:
 		if not a.active or walkers.is_held(a) or life.downed.has(a.id) or life.stagger.has(a.id):
@@ -262,7 +426,7 @@ func _touch_test(v: Vehicle, vel: Vector2, speed: float, dt: float) -> void:
 		if a.pos.distance_squared_to(centre) > 64.0:
 			continue
 		if StreetHits.swept(centre, forward, half, vel, dt, a.pos, StreetHits.RADIUS):
-			_walker_hit(a, band, centre, vel, v)
+			_walker_hit(a, _vehicle_band(a.id, life.cast.walker(a.id), speed), centre, vel, v)
 	for p in life.population.people:
 		if p.pos.distance_squared_to(centre) > 64.0:
 			continue
@@ -273,21 +437,28 @@ func _touch_test(v: Vehicle, vel: Vector2, speed: float, dt: float) -> void:
 		if life.downed_crowd.has(p.key):
 			continue
 		if StreetHits.swept(centre, forward, half, vel, dt, p.pos, StreetHits.RADIUS):
-			_crowd_hit(p, band, centre, vel, v)
+			_crowd_hit(p, _vehicle_band(-1 - p.key, life.cast.crowd_person(p.look, p.child, p.play), speed), centre, vel, v)
+
+
+## The band of a vehicle reaching person `id` (cast `who`) at `speed` m/s, with their health (G-1010).
+func _vehicle_band(id: int, who: String, speed: float) -> StringName:
+	return rules.vehicle_hit(id, speed, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM, NpcRules.health_of(who, life.cast.entry(who) if who != "" else {}))
 
 
 func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: Vector2, v: Vehicle) -> void:
 	var walkers := life.population.walkers
 	var who := life.cast.walker(a.id)
-	if band == &"stagger" or is_minor(who):
-		# Rocked back, looking at the vehicle (fear: step back if facing it, else hurry on).
-		walkers.scare(centre, a.pos.distance_to(centre) + 0.3, 2.0)
-		life.stagger[a.id] = StreetHits.STAGGER_TIME
+	if not NpcReactions.knocked_down(band) or is_minor(who):
+		# Rocked back, looking at the attacker (fear: step back if facing it, else hurry on); a
+		# flinch is a shorter lean and a shorter fright.
+		var flinch := band == NpcReactions.FLINCH
+		walkers.scare(centre, a.pos.distance_to(centre) + 0.3, NpcReactions.flee_seconds(band) if v == null else 2.0)
+		life.stagger[a.id] = StreetHits.STAGGER_TIME * (0.5 if flinch else 1.0)
 		if v == null and not is_minor(who):
 			# City life's key for walker agent `id`'s view.
-			_reel(-100000 - a.id, centre)
-		_emit_impact_fx(a.pos, a.y, v != null, false)
-		_incident(&"stagger", &"walker", a.pos, v != null)
+			_reel(-100000 - a.id, centre, 0.7 if flinch else 1.3)
+		_emit_impact_fx(a.pos, a.y, v != null, band, who, a.id)
+		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"walker", a.pos, v != null, a.id)
 		return
 	var fig := _take_fig(who)
 	if fig == null:
@@ -299,23 +470,25 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 	d.id = a.id
 	d.fig = fig
 	d.heading = a.heading
+	d.lie = NpcReactions.lie_seconds(band)
+	d.dead = NpcReactions.is_dead(band)
 	var at := WorldOrigin.to_scene(a.pos, a.y)
 	d.ground = at.y
 	fig.global_transform = Transform3D(Basis(Vector3.UP, a.heading), at)
-	_fall(d, StreetHits.launch(vel, a.pos - centre))
+	_fall(d, StreetHits.launch(vel, a.pos - centre) if v != null else _blow_launch(a.pos - centre))
 	if v != null:
 		v.knock(0.9)
-	_emit_impact_fx(a.pos, a.y, v != null, true)
-	_incident(&"fall", &"walker", a.pos, v != null)
+	_emit_impact_fx(a.pos, a.y, v != null, band, who, a.id)
+	_incident(band, &"walker", a.pos, v != null, a.id)
 
 
 func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Vector2, v: Vehicle) -> void:
 	var who := life.cast.crowd_person(p.look, p.child, p.play)
-	if band == &"stagger" or who == "" or is_minor(who):
+	if not NpcReactions.knocked_down(band) or who == "" or is_minor(who):
 		if v == null and who != "" and not is_minor(who):
-			_reel(p.key, centre)
-		_emit_impact_fx(p.pos, 0.0, v != null, false)
-		_incident(&"stagger", &"crowd", p.pos, v != null)
+			_reel(p.key, centre, 0.7 if band == NpcReactions.FLINCH else 1.3)
+		_emit_impact_fx(p.pos, 0.0, v != null, band if who != "" and not is_minor(who) else NpcReactions.FLINCH, who, -1 - p.key)
+		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"crowd", p.pos, v != null, -1 - p.key)
 		return
 	var fig := _take_fig(who)
 	if fig == null:
@@ -326,24 +499,33 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	d.id = p.key
 	d.fig = fig
 	d.heading = p.yaw
+	d.lie = NpcReactions.lie_seconds(band)
+	d.dead = NpcReactions.is_dead(band)
 	var at := WorldOrigin.to_scene(p.pos, 0.0)
 	d.ground = at.y
 	fig.global_transform = Transform3D(Basis(Vector3.UP, p.yaw), at)
-	_fall(d, StreetHits.launch(vel, p.pos - centre))
+	_fall(d, StreetHits.launch(vel, p.pos - centre) if v != null else _blow_launch(p.pos - centre))
 	if v != null:
 		v.knock(0.9)
-	_emit_impact_fx(p.pos, 0.0, v != null, true)
-	_incident(&"fall", &"crowd", p.pos, v != null)
+	_emit_impact_fx(p.pos, 0.0, v != null, band, who, -1 - p.key)
+	_incident(band, &"crowd", p.pos, v != null, -1 - p.key)
 
 
 ## A person punched by the player who stays on their feet reels (G-632): the hit clips when
 ## standing, the posed bend over a walk (`PersonView`); the first blow asks for the clips.
-func _reel(key: int, centre: Vector2) -> void:
+func _reel(key: int, centre: Vector2, strength: float = 1.0) -> void:
 	var fig := life.pool.view_for(key) if life.pool != null else null
 	if fig == null:
 		return
 	fig.load_actions()
-	fig.play_flinch(WorldOrigin.to_scene(centre, fig.global_position.y + 1.3), 1.0)
+	fig.play_flinch(WorldOrigin.to_scene(centre, fig.global_position.y + 1.3), strength)
+
+
+## A person knocked down by a blow on foot (not a vehicle): back and a little up, away from the
+## attacker, slow enough to fall backwards rather than dive (`Knockdown.DIVE_SPEED`).
+static func _blow_launch(away: Vector2) -> Vector3:
+	var dir := away.normalized() if away.length() > 0.01 else Vector2(0.0, 1.0)
+	return Vector3(dir.x * 2.2, 1.1, dir.y * 2.2)
 
 
 func _knock_rider(view: TrafficVehicleView, launch: Vector3, shove: Vector3 = Vector3.ZERO) -> void:
@@ -383,21 +565,14 @@ func _knock_rider(view: TrafficVehicleView, launch: Vector3, shove: Vector3 = Ve
 	fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * CityLife.SEAT_HIP)
 	_fall(d, launch + Vector3(0, 0.6, 0))
 	var at := WorldOrigin.to_world(view.global_position)
-	_emit_impact_fx(at, d.ground, true, true)
+	_emit_impact_fx(at, d.ground, true, NpcReactions.FALL, who, RIDER_SPEAKER + a.id)
 	_incident(&"fall", &"rider", at)
 
 
-func _emit_impact_fx(pos: Vector2, y: float, by_vehicle: bool, heavy: bool) -> void:
-	var voice_pos := WorldOrigin.to_scene(pos, y + 1.3)
-	npc_voice.emit("panic" if (by_vehicle or heavy) else "pain", voice_pos)
-	if by_vehicle and (peace == null or peace.allows("crash_effects", pos)):
-		var burst_pos := WorldOrigin.to_scene(pos, y + 0.55)
-		var strength := 0.72 if heavy else 0.45
-		if effects != null:
-			effects.fire_burst(burst_pos, Vector3.UP, strength)
-			if heavy:
-				effects.fire_spot(WorldOrigin.to_scene(pos, y + 0.15), 2.5)
-		fire_hit.emit(burst_pos, strength)
+func _emit_impact_fx(pos: Vector2, y: float, by_vehicle: bool, band: StringName, who: String = "", speaker: int = -1) -> void:
+	_say(NpcReactions.voice(band, by_vehicle), WorldOrigin.to_scene(pos, y + 1.3), who, speaker)
+	# No fireball or burning spot where a person is hit (G-990: fire comes only from a vehicle's own
+	# burning body; 09e0d36a lit one under everyone knocked down). `fire_hit` stays for its listeners.
 
 
 func _fall(d: Down, launch: Vector3) -> void:
@@ -408,13 +583,37 @@ func _fall(d: Down, launch: Vector3) -> void:
 	d.fig.play(&"idle")
 	d.fig.play_fall(launch)
 	_downs.append(d)
+	if d.dead:
+		_cap_bodies()
+
+
+## At most `NpcRules.BODIES_MAX` bodies lie at once: past it the oldest fades now.
+func _cap_bodies() -> void:
+	var lying: Array[Down] = []
+	for d in _downs:
+		if d.dead and d.phase in [&"flying", &"sliding", &"lying"]:
+			lying.append(d)
+	if lying.size() > NpcRules.BODIES_MAX:
+		var oldest := lying[0]
+		oldest.phase = &"fading"
+		oldest.t = 0.0
 
 
 ## The reaction around an incident: counted, bystanders, the crowd looks, a honk, the crime.
-func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = true) -> void:
+func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = true, victim: int = NO_VICTIM) -> void:
+	if band == NpcReactions.DEAD:
+		_killing(who, at, victim)
+		return
 	var key: StringName = &"rider" if who == &"rider" else band
 	stats[key] = int(stats[key]) + 1
+	if band == NpcReactions.KO:
+		# Off their feet like a fall for everyone listening; counted as both.
+		band = &"fall"
+		stats["fall"] = int(stats["fall"]) + 1
 	reacted.emit(band, who, at)
+	if NpcReactions.witness_shouts(band, v_crime):
+		# A bystander may step in against an attacker on foot, never against a vehicle (G-1015).
+		_witness_shout(at, victim, not v_crime)
 	life.population.walkers.scare(at, StreetHits.BYSTANDER_REACH, StreetHits.SCARE_SECONDS)
 	life.report_incident(&"rider_down" if who == &"rider" else (&"person_down" if band == &"fall" else &"stagger"), at)
 	if band == &"fall":
@@ -424,6 +623,76 @@ func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = t
 				report_crime.call("pedestrianInjured")
 			elif wanted != null:
 				wanted.report("pedestrianInjured", true)
+
+
+## Someone killed (G-1010): counted, heard, everyone near runs, and a bystander who saw it calls the
+## police (`pedestrianKilled`: a star at once, two when it was seen).
+func _killing(who: StringName, at: Vector2, victim: int) -> void:
+	stats["dead"] = int(stats["dead"]) + 1
+	reacted.emit(NpcReactions.DEAD, who, at)
+	killed.emit(who, victim, at)
+	var seen := _witness_shout(at, victim)
+	life.population.walkers.scare(at, NpcReactions.DEATH_PANIC_REACH, NpcReactions.DEATH_PANIC_SECONDS)
+	life.report_incident(&"person_down", at, NpcReactions.DEATH_PANIC_SECONDS)
+	_honk_from_near(at)
+	# A killing is a crime whether by a blow, a bullet or a vehicle.
+	if peace == null or peace.allows("wanted", at):
+		if report_seen.is_valid():
+			report_seen.call("pedestrianKilled", seen)
+		elif report_crime.is_valid():
+			report_crime.call("pedestrianKilled")
+		elif wanted != null:
+			wanted.report("pedestrianKilled", seen)
+
+
+## The nearest walker or crowd adult to an incident (not the victim, within the bystander reach)
+## shouts at the one who did it; a brave one may step in instead (G-1015). True when someone saw it.
+func _witness_shout(at: Vector2, victim: int, may_step_in: bool = false) -> bool:
+	var best := Vector3.INF
+	var best_id := NO_VICTIM
+	var best_who := ""
+	var best_d := NpcReactions.BYSTANDER_REACH * NpcReactions.BYSTANDER_REACH
+	var walkers := life.population.walkers
+	for a in walkers.agents:
+		if not a.active or a.id == victim or life.downed.has(a.id) or is_minor(life.cast.walker(a.id)):
+			continue
+		var d := a.pos.distance_squared_to(at)
+		if d < best_d and d > 0.25:
+			best_d = d
+			best = Vector3(a.pos.x, a.y, a.pos.y)
+			best_id = a.id
+			best_who = life.cast.walker(a.id)
+	for p in life.population.people:
+		if p.child or p.play or -1 - p.key == victim or life.downed_crowd.has(p.key):
+			continue
+		var d := p.pos.distance_squared_to(at)
+		if d < best_d and d > 0.25:
+			best_d = d
+			best = Vector3(p.pos.x, 0.0, p.pos.y)
+			best_id = -1 - p.key
+			best_who = life.cast.crowd_person(p.look, false, false)
+	if best == Vector3.INF:
+		return false
+	stats["shouts"] = int(stats["shouts"]) + 1
+	_say(NpcReactions.SHOUT, WorldOrigin.to_scene(Vector2(best.x, best.z), best.y + 1.5), best_who, best_id)
+	# A brave bystander steps in for the one struck (never for a victim already dead: they run).
+	if may_step_in and lend_to.is_valid() and best_who != "" and NpcRules.intervenes(best_id, best_who, life.cast.entry(best_who), player_has_gun):
+		if best_id >= 0:
+			var a := life.population.walkers.agents[best_id]
+			if not life.population.walkers.is_held(a):
+				_lend(&"walker", best_id, best_who, Vector2(best.x, best.z), best.y, a.heading)
+		else:
+			_lend(&"crowd", best_id, best_who, Vector2(best.x, best.z), 0.0, 0.0)
+	return true
+
+
+## A voice through `npc_voice`, pitched for cast member `who` ("" unknown).
+func _say(kind: String, at: Vector3, who: String, speaker: int) -> void:
+	var pitch := 1.0
+	if who != "" and life.cast != null:
+		var e := life.cast.entry(who)
+		pitch = NpcReactions.voice_pitch(str(e.get("sex", "")), str(e.get("age", "")), speaker)
+	npc_voice.emit(kind, at, pitch, speaker)
 
 
 func _honk_from_near(at: Vector2) -> void:
@@ -446,9 +715,19 @@ func _honk_from_near(at: Vector2) -> void:
 
 ## A walker lying in the road is where the AI sees them; up again, handed back there.
 func _settle(d: Down) -> void:
+	if d.phase == &"gone":
+		# A body that has faded (G-1011): a walker's agent comes back far off, out of sight, as
+		# someone new; a crowd spot stays empty a while.
+		if d.who == &"walker":
+			life.population.walkers.let_go(life.population.walkers.agents[d.id], true, life.focus_world())
+			life.downed.erase(d.id)
+		elif d.who == &"crowd":
+			_gone_crowd[d.id] = NpcRules.CROWD_GONE_FOR
+		d.phase = &"done"
+		return
 	if d.who == &"walker":
 		var a := life.population.walkers.agents[d.id]
-		if d.phase in [&"lying", &"rising"] and not d.placed:
+		if d.phase in [&"lying", &"rising", &"fading"] and not d.placed:
 			d.placed = true
 			life.population.walkers.move_agent(a, WorldOrigin.to_world(d.fig.global_position), d.heading)
 		elif d.phase == &"walking":
@@ -491,7 +770,8 @@ func _physics_process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	for d in _downs:
 		_animate(d, dt)
-		if d.fig != null:
+		# A body that has settled is held as it lies (no skeleton cost, G-1011).
+		if d.fig != null and not (d.dead and d.phase in [&"lying", &"fading"] and d.t > NpcRules.BODY_SETTLE):
 			d.fig.advance(dt, d.fig.global_position.distance_to(cam.global_position) if cam != null else 0.0, true)
 
 
@@ -524,7 +804,12 @@ func _animate(d: Down, dt: float) -> void:
 				d.phase = &"lying"
 				d.t = 0.0
 		&"lying":
-			if d.t >= (StreetHits.RIDER_LIE if d.who == &"rider" else StreetHits.LIE):
+			if d.dead:
+				# A body (G-1011): lies still, then fades.
+				if d.t >= NpcRules.BODY_STAY:
+					d.phase = &"fading"
+					d.t = 0.0
+			elif d.t >= (StreetHits.RIDER_LIE if d.who == &"rider" else d.lie):
 				d.t = 0.0
 				if fig == null:
 					d.phase = &"walking"
@@ -535,8 +820,15 @@ func _animate(d: Down, dt: float) -> void:
 			if fig.knockdown_state() == &"" or d.t > Knockdown.GETUP_TIME + 0.5:
 				d.t = 0.0
 				d.phase = &"walking"
+				# Up again, hurt: they limp and stoop (G-963).
+				fig.injury = 0.7
 				if d.who == &"rider":
 					fig.play(&"walk", WALK_BACK_SPEED)
+		&"fading":
+			if fig != null:
+				fig.set_fade(1.0 - d.t / NpcRules.BODY_FADE)
+			if d.t >= NpcRules.BODY_FADE:
+				d.phase = &"gone"
 		&"walking":
 			if d.who == &"rider" and fig != null and not _back(d):
 				if is_instance_valid(d.view):
@@ -699,14 +991,17 @@ func _take_fig(who: String) -> PersonView:
 		return null
 	if fig.get_parent() == null:
 		life.pool.add_child(fig)
+	fig.reset_body()
 	fig.visible = true
 	fig.rotation = Vector3.ZERO
+	fig.injury = 0.0
 	return fig
 
 
 func _release(d: Down) -> void:
 	if d.fig == null:
 		return
+	d.fig.reset_body()
 	d.fig.visible = false
 	if not _spare.has(d.fig.person_id):
 		_spare[d.fig.person_id] = []

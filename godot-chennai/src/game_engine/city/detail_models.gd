@@ -117,7 +117,11 @@ func _gate(b: MeshBuilder) -> void:
 		CityModels.box(b, Vector3(x - 0.03, 0.15, -0.03), Vector3(x + 0.03, 1.3, 0.03), 0x5a5f63)
 
 
+## The bus-stop pole (G-930): a steel pole with painted bands and a blue sign, its face towards -Z.
+## The "Bus Stop" plate and the route numbers are signage quads on the sign (`SignageMeshes`).
 func _stop_pole(b: MeshBuilder) -> void:
-	CityModels.box(b, Vector3(-0.05, 0.0, -0.05), Vector3(0.05, 2.8, 0.05), 0x55595c)
-	CityModels.box(b, Vector3(-0.3, 2.35, -0.09), Vector3(0.3, 2.8, -0.05), 0x1f5aa6)
-	CityModels.box(b, Vector3(-0.26, 2.52, -0.095), Vector3(0.26, 2.6, -0.09), 0xf4f4ee)
+	CityModels.box(b, Vector3(-0.045, 0.0, -0.045), Vector3(0.045, 3.0, 0.045), 0x55595c)
+	for k in 3:
+		CityModels.box(b, Vector3(-0.05, 0.2 + k * 0.5, -0.05), Vector3(0.05, 0.45 + k * 0.5, 0.05), 0xf2f2ec if k % 2 == 0 else 0x1d1f22)
+	CityModels.box(b, Vector3(-0.53, 2.32, -0.1), Vector3(0.53, 2.92, -0.05), 0x1f4e9c)
+	CityModels.box(b, Vector3(-0.08, 2.92, -0.08), Vector3(0.08, 3.02, 0.08), 0x3a3f44)

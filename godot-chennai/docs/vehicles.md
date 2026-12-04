@@ -246,6 +246,10 @@ It keeps the Three.js game's vehicle data model (`packages/vehicles/src/specs.ts
   their origin and slide leaves along `slide`. Turn `pivots` about their `axis` within their range.
 - Trains: draw one `MultiMeshInstance3D` per car type per LOD, so a 12-car rake costs a few draw
   calls (research note: at most about 6 for all trains). Animate bogies only at LOD0.
+- Damage has no extra meshes (G-272, G-990). `VehicleModel.set_damage` darkens the shared paint
+  materials and sags the body for stages 1 and 2. Stage 3, the burned-out wreck, paints the whole
+  body one charred brown-black (`CHARRED`). Smoke and fire come from the pooled crash effects,
+  attached to the model's engine bay (the front of its box).
 
 ## Rebuilding
 

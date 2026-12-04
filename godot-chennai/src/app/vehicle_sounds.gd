@@ -116,6 +116,12 @@ func on_fire_burst(at: Vector3, strength: float) -> void:
 		sound.fire_burst(at, strength)
 
 
+## A vehicle blew up (G-990): the heavy crash recording on top of the fire's whoosh.
+func on_explosion(_node: Node3D, _at: Vector3) -> void:
+	if sound != null and sound.active:
+		sound.crash(12.0)
+
+
 func on_fire_loop(on: bool, at: Vector3) -> void:
 	if sound != null and sound.active:
 		sound.set_fire_loop(on, at)

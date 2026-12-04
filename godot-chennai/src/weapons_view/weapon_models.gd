@@ -19,6 +19,9 @@ const GUNS: Array[StringName] = [&"pistol", &"shotgun", &"smg"]
 const LOD_DISTANCE := 25.0
 ## Name of the attachment node under the skeleton.
 const NODE_NAME := "HeldWeapon"
+## The end of each gun's barrel in mesh space (G-1031): where a shot leaves, its flash shows and its
+## tracer starts.
+const MUZZLE: Dictionary[StringName, Vector3] = {&"pistol": Vector3(0.0, 0.045, 0.158), &"shotgun": Vector3(0.0, 0.055, 0.612), &"smg": Vector3(0.0, 0.065, 0.296)}
 
 static var _near: Dictionary[StringName, ArrayMesh] = {}
 static var _far: Dictionary[StringName, ArrayMesh] = {}
@@ -126,6 +129,32 @@ static func attach(figure: CombatFigure, weapon_id: StringName) -> void:
 	grip.add_child(far_view)
 	figure.held_id = weapon_id
 	figure.held_node = att
+
+
+## The held weapon's grip in scene space, read from the hand bone's pose now (not the attachment
+## node, which follows the skeleton only when it next updates). Identity origin at the figure when
+## nothing is held.
+static func grip_global(figure: CombatFigure) -> Transform3D:
+	if figure == null or figure.poser == null or figure.held_node == null:
+		return figure.global_transform if figure != null else Transform3D.IDENTITY
+	var r := figure.poser
+	var grip := figure.held_node.get_node_or_null(^"Grip") as Node3D
+	var local := grip.transform if grip != null else grip_transform(r, figure.held_id)
+	return r.skeleton.global_transform * r.skeleton.get_bone_global_pose(r.index[PoseRig.HAND[1]]) * local
+
+
+## Where a shot from the gun in `figure`'s hand leaves (scene space); INF when no gun is held.
+static func muzzle(figure: CombatFigure) -> Vector3:
+	if figure == null or not MUZZLE.has(figure.held_id) or figure.held_node == null or figure.poser == null:
+		return Vector3.INF
+	return grip_global(figure) * MUZZLE[figure.held_id]
+
+
+## The way the held gun's barrel points (scene, unit); zero when no gun is held.
+static func barrel(figure: CombatFigure) -> Vector3:
+	if figure == null or not MUZZLE.has(figure.held_id) or figure.held_node == null or figure.poser == null:
+		return Vector3.ZERO
+	return grip_global(figure).basis.z.normalized()
 
 
 ## Takes the weapon out of the hand.

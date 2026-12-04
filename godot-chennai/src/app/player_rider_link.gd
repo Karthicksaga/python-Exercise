@@ -122,6 +122,11 @@ func set_walk_pace(speed: float) -> void:
 	player.vehicle_gait = speed
 
 
+## On foot the figure turns on its own (`PlayerController.yaw`), not with the body.
+func facing() -> float:
+	return player.yaw if player.vehicle == null else player.global_rotation.y
+
+
 func _own_control(on: bool) -> void:
 	player.controls_enabled = on
 	player.set_physics_process(on)

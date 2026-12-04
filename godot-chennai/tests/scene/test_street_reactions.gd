@@ -65,13 +65,13 @@ func _ride(variant: StringName) -> Vehicle:
 	return v
 
 
-## The nearest active walker that is not held, or null.
-func _walker() -> AgentSystem.Agent:
+## The nearest active walker that is not held (and passes `keep`, (agent) -> bool, when given), or null.
+func _walker(keep: Callable = Callable()) -> AgentSystem.Agent:
 	var w := life.population.walkers
 	var best: AgentSystem.Agent = null
 	var best_d := INF
 	for a in w.agents:
-		if a.active and not w.is_held(a) and not life.downed.has(a.id):
+		if a.active and not w.is_held(a) and not life.downed.has(a.id) and (not keep.is_valid() or bool(keep.call(a))):
 			var d := a.pos.distance_to(life.focus_world())
 			if d < best_d:
 				best = a
@@ -187,7 +187,11 @@ func test_a_traffic_rider_hit_hard_falls_off_and_the_bike_waits() -> bool:
 		assert_false(reactions.is_minor(person), "%s is an adult" % person)
 	var back := await wait_until(func() -> bool: return not life.taken.has(id), 60 * 14)
 	assert_true(back, "the rider got up, walked back and rides on")
-	assert_near(view.model.rotation.z, 0.0, 0.01, "the bike is upright again")
+	# Upright again, apart from the lean of its bent frame: since G-990 traffic keeps the dents of
+	# the hit (`VehicleModel.DENT_LEAN` per damage stage, G-272), where before it was never damaged.
+	var dent_lean := VehicleModel.DENT_LEAN * float(view.model.damage_stage())
+	assert_true(view.model.damage_stage() >= 1, "the bike keeps a dent from a 45 km/h hit")
+	assert_near(view.model.rotation.z, dent_lean, 0.01, "the bike is upright again (%.3f rad, its dent leans it %.3f)" % [view.model.rotation.z, dent_lean])
 	assert_eq(int(life.stats.get("off_step_changes", 0)), 0, "no agent changed while the AI step may run (G-364)")
 	return true
 
@@ -358,4 +362,123 @@ func test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear() -> bool
 		return not life.downed.has(a.id), 60 * 12)
 	assert_true(up and bool(seen["stood"]), "up again")
 	assert_true(bool(seen["clear"]), "standing up clear of every vehicle")
+	return true
+
+
+## G-884: a blow on foot follows the game's one rule set (`NpcReactions`), as on a platform: a jab
+## on a fresh walker makes them flinch and grunt, the next knocks them down (they lie, get up and
+## walk on), every one struck is heard, pitched for who they are.
+func test_a_walker_punched_flinches_then_is_knocked_down_and_is_heard() -> bool:
+	if not await _start():
+		return false
+	var voices: Array[Array] = []
+	reactions.npc_voice.connect(func(kind: String, _at: Vector3, pitch: float, speaker: int) -> void: voices.append([kind, pitch, speaker]))
+	# Since G-1010 people have their own health (a labourer takes more, an old person less): the
+	# jab-then-cross count below is for an adult of the default health, so the test picks one.
+	var ordinary := func(w: AgentSystem.Agent) -> bool:
+		var who := life.cast.walker(w.id)
+		return NpcRules.health_of(who, life.cast.entry(who)) == NpcReactions.HEALTH
+	assert_true(await wait_until(func() -> bool: return _walker(ordinary) != null, 60 * 20), "a walker is out")
+	var a := _walker(ordinary)
+	var from := a.pos + Vector2(1.0, 0.0)
+	var jab := float(Weapons.spec("fists")["damage"])
+	reactions.strike_person(a.id, from, false, jab, "fists", "jab")
+	assert_true(await wait_until(func() -> bool: return not events.is_empty(), 60), "the walker reacted")
+	assert_eq(events[0][0], NpcReactions.FLINCH, "a jab on a fresh adult: a flinch")
+	assert_false(life.downed.has(a.id), "still on their feet")
+	assert_true(voices.size() >= 1 and str(voices[0][0]) == NpcReactions.PAIN and int(voices[0][2]) == a.id, "a grunt from the walker (%s)" % [voices])
+	var e := life.cast.entry(life.cast.walker(a.id))
+	assert_near(float(voices[0][1]), NpcReactions.voice_pitch(str(e.get("sex", "")), str(e.get("age", "")), a.id), 0.0001, "pitched for who they are")
+	events.clear()
+	reactions.strike_person(a.id, a.pos + Vector2(1.0, 0.0), false, jab, "fists", "cross")
+	assert_true(await wait_until(func() -> bool: return not events.is_empty(), 60), "the walker reacted again")
+	assert_eq(events[0][0], &"fall", "the next blow knocks them down")
+	assert_true(life.downed.has(a.id), "on the ground")
+	var kinds: Array = voices.map(func(v: Array) -> String: return str(v[0]))
+	assert_true(kinds.has(NpcReactions.PANIC), "a yelp going over (%s)" % [kinds])
+	assert_true(await wait_until(func() -> bool: return not life.downed.has(a.id), 60 * 10), "up again and walking on")
+	assert_eq(int(reactions.stats["flinch"]), 1, "counted (%s)" % [reactions.stats])
+	assert_eq(int(reactions.stats["fall"]), 1, "counted")
+	return true
+
+
+## G-1010, G-1011 (the owner's playtest of 4 Dec 2026: "a pedestrian I hit gets up after a couple of
+## minutes"): a walker shot dies, lies still where they fell (never gets up), everyone near runs, a
+## bystander who saw it calls the police; the body fades after its stay and the agent comes back far
+## off as someone new.
+func test_a_walker_shot_dies_lies_still_then_fades_and_is_put_back() -> bool:
+	if not await _start():
+		return false
+	var reports: Array[Array] = []
+	reactions.report_seen = func(crime: String, seen: bool) -> void: reports.append([crime, seen])
+	var killed: Array[int] = []
+	reactions.killed.connect(func(_who: StringName, id: int, _at: Vector2) -> void: killed.append(id))
+	assert_true(await wait_until(func() -> bool: return _walker() != null, 60 * 20), "a walker is out")
+	var a := _walker()
+	var id := a.id
+	reactions.strike_person(id, a.pos + Vector2(2.0, 0.0), true, 500.0, "pistol", "")
+	assert_true(await wait_until(func() -> bool: return not events.is_empty(), 60), "the walker reacted")
+	assert_eq(events[0][0], NpcReactions.DEAD, "a round that empties them kills")
+	assert_eq(killed, [id] as Array[int], "reported as killed")
+	assert_eq(int(reactions.stats["dead"]), 1, "counted (%s)" % [reactions.stats])
+	assert_true(reports.size() == 1 and str(reports[0][0]) == "pedestrianKilled", "the police are called (%s)" % [reports])
+	var fig: PersonView = null
+	for d in reactions._downs:
+		if d.id == id:
+			fig = d.fig
+	if not assert_true(fig != null, "drawn as a body"):
+		return true
+	await wait_game_seconds(NpcRules.BODY_SETTLE + 1.0)
+	var lying_at := fig.global_position
+	assert_true(fig.is_lying(), "lying on the ground (%s)" % fig.knockdown_state())
+	await wait_game_seconds(10.0)
+	assert_true(life.downed.has(id), "still down after ten seconds more: never gets up")
+	assert_true(fig.global_position.distance_to(lying_at) < 0.01, "lying still where they fell")
+	assert_true(fig.is_lying(), "and not getting up")
+	var gone := await wait_until(func() -> bool: return not life.downed.has(id), roundi(60 * (NpcRules.BODY_STAY + NpcRules.BODY_FADE + 5.0)))
+	assert_true(gone, "the body faded and was taken away")
+	await wait_physics_frames(4)
+	var back := life.population.walkers.agents[id]
+	assert_false(life.population.walkers.is_held(back), "the agent is walking again")
+	assert_true(back.pos.distance_to(life.focus_world()) > 20.0, "far off, as someone new (%.0f m)" % back.pos.distance_to(life.focus_world()))
+	return true
+
+
+## G-1015: a grown walker struck who has the courage squares up (lent to the fight); held and hidden
+## by the street meanwhile, given back where the fight left them. No child ever is.
+func test_a_brave_adult_struck_squares_up_and_no_child_ever_does() -> bool:
+	if not await _start():
+		return false
+	var lent: Array[Array] = []
+	reactions.lend_to = func(who: StringName, pid: int, person: String, _at: Vector2, _y: float, _h: float, health: float, weapon: String) -> bool:
+		lent.append([who, pid, person, health, weapon])
+		return true
+	var brave := func(w: AgentSystem.Agent) -> bool:
+		var who := life.cast.walker(w.id)
+		return NpcRules.fights_back(w.id, who, life.cast.entry(who), false)
+	var found := await wait_until(func() -> bool: return _walker(brave) != null, 60 * 30)
+	if not assert_true(found, "someone brave walks the street"):
+		return true
+	var a := _walker(brave)
+	var jab := float(Weapons.spec("fists")["damage"]) * 0.5
+	reactions.strike_person(a.id, a.pos + Vector2(1.0, 0.0), false, jab, "fists", "jab")
+	assert_true(await wait_until(func() -> bool: return not lent.is_empty(), 60), "they square up")
+	assert_eq(int(lent[0][1]), a.id, "the one struck")
+	assert_false(CastPicker.is_minor(life.cast.entry(str(lent[0][2]))), "an adult")
+	assert_true(float(lent[0][3]) > 0.0, "with the health they have left")
+	assert_eq(str(lent[0][4]), NpcRules.weapon_of(str(lent[0][2])), "with their own weapon")
+	assert_true(reactions.is_lent(a.id), "lent to the fight")
+	assert_true(life.population.walkers.is_held(a) and life.downed.has(a.id), "held and hidden by the street meanwhile")
+	var at := a.pos + Vector2(3.0, 0.0)
+	reactions.give_back(a.id, at, 0.0)
+	assert_true(await wait_until(func() -> bool: return not reactions.is_lent(a.id), 30), "given back")
+	await wait_physics_frames(2)
+	assert_false(life.population.walkers.is_held(a), "walking again")
+	assert_false(life.downed.has(a.id), "drawn by the street again")
+	# No child, whoever they are, is ever lent.
+	for w in life.population.walkers.agents:
+		var who := life.cast.walker(w.id)
+		if who != "" and CastPicker.is_minor(life.cast.entry(who)):
+			for key in 50:
+				check(not NpcRules.fights_back(key, who, life.cast.entry(who), false), "%s never fights" % who)
 	return true

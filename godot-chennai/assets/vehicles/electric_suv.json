@@ -1,0 +1,231 @@
+{
+ "name": "electric_suv",
+ "label": "Electric SUV",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.484,
+  "width": 2.204,
+  "height": 1.546
+ },
+ "mass_kg": 2250,
+ "lods": [
+  {
+   "file": "electric_suv.glb",
+   "triangles": 11429,
+   "max_distance_m": 28
+  },
+  {
+   "file": "electric_suv_lod1.glb",
+   "triangles": 2997,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.786,
+    0.275,
+    -1.387
+   ],
+   "radius": 0.275,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.786,
+    0.275,
+    -1.387
+   ],
+   "radius": 0.275,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.786,
+    0.275,
+    1.387
+   ],
+   "radius": 0.275,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.786,
+    0.275,
+    1.387
+   ],
+   "radius": 0.275,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.463,
+   0.959,
+   -0.537
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.441,
+    0.696,
+    -0.139
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.773,
+    -2.246
+   ]
+  }
+ ],
+ "pose": {
+  "lean": -0.1,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.255,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.5,
+   0.0,
+   -0.3
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.831,
+    -0.004
+   ],
+   "half_extents": [
+    1.102,
+    0.715,
+    2.242
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 2250,
+  "gears": 8,
+  "engineForce": 12000,
+  "maxSpeed": 35,
+  "maxSteer": 0.55,
+  "brakeForce": 220,
+  "drift": 0.45,
+  "wheels": [
+   {
+    "x": -0.786,
+    "y": -0.425,
+    "z": -1.387,
+    "radius": 0.275,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.786,
+    "y": -0.425,
+    "z": -1.387,
+    "radius": 0.275,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.786,
+    "y": -0.425,
+    "z": 1.387,
+    "radius": 0.275,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.786,
+    "y": -0.425,
+    "z": 1.387,
+    "radius": 0.275,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 1.0
+ },
+ "notes": "Handling numbers are the donor type's (suv); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated.",
+ "paints": [
+  {
+   "name": "green",
+   "srgb": [
+    0.1,
+    0.4,
+    0.3
+   ]
+  },
+  {
+   "name": "white",
+   "srgb": [
+    0.9,
+    0.9,
+    0.88
+   ]
+  },
+  {
+   "name": "grey",
+   "srgb": [
+    0.4,
+    0.4,
+    0.42
+   ]
+  }
+ ],
+ "paint_surface": "material named `paint`: set albedo_color = Color(srgb)"
+}

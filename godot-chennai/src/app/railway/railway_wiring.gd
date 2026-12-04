@@ -56,6 +56,10 @@ static func fit_sitters(railway: Railway, life: CityLife) -> void:
 		return
 	var cast := life.cast
 	railway.crowd_person_of = func(look: int) -> String: return cast.crowd_person(look, false, false)
+	# Struck passengers (G-884): their voice's pitch from the cast, their drawn figure from the pool.
+	railway.person_entry = cast.entry
+	var pool := life.pool
+	railway.figure_of = func(key: int) -> PersonView: return pool.view_for(key)
 	var ids := PackedStringArray()
 	for look in 8:
 		var id := cast.crowd_person(look, false, false)

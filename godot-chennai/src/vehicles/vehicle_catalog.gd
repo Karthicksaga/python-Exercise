@@ -56,6 +56,15 @@ static func _load() -> void:
 			if m != null and _has_glb(m):
 				m.apply_geometry(own_type)
 			v.type = own_type
+		if d.has("durability"):
+			# A variant tougher or weaker than its kind (a truck, an electric SUV; G-990).
+			if not d.has("model"):
+				var copy := VehicleType.from_dict(kind, kinds[String(kind)])
+				var km := manifest(copy.model)
+				if km != null and _has_glb(km):
+					km.apply_geometry(copy)
+				v.type = copy
+			v.type.durability = VehicleType.Durability.from_dict(d["durability"] as Dictionary, v.type.durability)
 		v.label = String(d.get("label", v.type.label))
 		v.paint = Color(String(d["paint"]))
 		v.siren = bool(d.get("siren", v.type.siren))

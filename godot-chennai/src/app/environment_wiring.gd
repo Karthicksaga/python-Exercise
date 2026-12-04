@@ -31,6 +31,9 @@ var _tints: Dictionary[Vector2i, PackedColorArray] = {}
 ## And their open shop fronts (world x, z, yaw, width; G-763).
 var _shops: Dictionary[Vector2i, PackedVector4Array] = {}
 var _lamps_dirty: bool = true
+## Lamp heads knocked out (G-991), by chunk cell: indices into that chunk's `lamp_points`. Kept
+## for the game (a chunk shown again keeps its dark lamps).
+var _out: Dictionary[Vector2i, PackedInt32Array] = {}
 ## Lamps that are not the chunks' own poles, by owner (road works flood lights, G-644): world x and
 ## z, y the head's scene height; and their tints.
 var _extra_lamps: Dictionary[StringName, PackedVector3Array] = {}
@@ -115,7 +118,10 @@ func _refresh_lamps(focus: Vector2) -> void:
 	for cell: Vector2i in _lamps:
 		var points: PackedVector3Array = _lamps[cell]
 		var colours: PackedColorArray = _tints[cell]
+		var dark: PackedInt32Array = _out.get(cell, PackedInt32Array())
 		for i in points.size():
+			if not dark.is_empty() and dark.has(i):
+				continue
 			var flat := Vector2(points[i].x, points[i].z)
 			if flat.distance_squared_to(focus) <= reach2:
 				# The lamp point is the ground under the head; its y is the head's height.
@@ -150,6 +156,22 @@ func _refresh_lamps(focus: Vector2) -> void:
 				var at := WorldOrigin.to_scene(flat, 0.0)
 				fronts.append(Vector4(at.x, at.z, f.z, f.w))
 	environment.street_lights.set_shops(fronts)
+
+
+## Turns `count` lamp heads of the chunk at `cell` out, from `first` in its `lamp_points` (a
+## knocked-over lamp pole, G-991).
+func lamp_out(cell: Vector2i, first: int, count: int) -> void:
+	var dark: PackedInt32Array = _out.get(cell, PackedInt32Array())
+	for i in range(first, first + count):
+		if not dark.has(i):
+			dark.append(i)
+	_out[cell] = dark
+	_lamps_dirty = true
+
+
+## Lamp heads out in a chunk (tests).
+func lamps_out(cell: Vector2i) -> int:
+	return (_out.get(cell, PackedInt32Array()) as PackedInt32Array).size()
 
 
 ## Other lamps for the street lights (glow at night, the nearest get a real light), replacing what

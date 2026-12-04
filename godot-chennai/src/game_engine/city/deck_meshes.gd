@@ -66,6 +66,11 @@ var clearway: Clearway = null
 var faces: Array[PackedVector3Array] = []
 ## For tests and the report.
 var piers := 0
+## Every drawn road pier column (G-934, for the pillar boards): world centre x, z and the road's unit
+## direction there; `pier_sizes` the column's half extents along and across the road and the height
+## of the cap beam's underside.
+var pier_spots: PackedVector4Array = PackedVector4Array()
+var pier_sizes: PackedVector3Array = PackedVector3Array()
 var parapet_gaps := 0
 var covers := 0
 
@@ -670,6 +675,9 @@ func _piers(span: CityLayout.RoadSpan, prof: Profile, foot: bool, depth: float) 
 			_box(c, u, n, col_half, 0.0, top - (0.0 if foot else 0.7), PIER)
 			placed = true
 			piers += 1
+			if not foot:
+				pier_spots.append(Vector4(c.x, c.y, u.x, u.y))
+				pier_sizes.append(Vector3(col_half.x, col_half.y, top - 0.7))
 		if placed and not foot:
 			_box(p, u, n, Vector2(0.6, road.width / 2.0 + 0.1), top - 0.7, top, tint(PIER, road.id, k))
 

@@ -1,0 +1,231 @@
+{
+ "name": "hatch_a",
+ "label": "Compact sedan A",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.076,
+  "width": 1.849,
+  "height": 1.596
+ },
+ "mass_kg": 1020,
+ "lods": [
+  {
+   "file": "hatch_a.glb",
+   "triangles": 11212,
+   "max_distance_m": 28
+  },
+  {
+   "file": "hatch_a_lod1.glb",
+   "triangles": 2942,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.766,
+    0.317,
+    -1.228
+   ],
+   "radius": 0.317,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.768,
+    0.317,
+    -1.228
+   ],
+   "radius": 0.317,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.766,
+    0.328,
+    1.228
+   ],
+   "radius": 0.317,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.768,
+    0.328,
+    1.228
+   ],
+   "radius": 0.317,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.388,
+   0.99,
+   -0.378
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.37,
+    0.718,
+    -0.123
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.798,
+    -2.045
+   ]
+  }
+ ],
+ "pose": {
+  "lean": -0.1,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.15,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.32,
+   0.0,
+   -0.08
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.879,
+    -0.007
+   ],
+   "half_extents": [
+    0.924,
+    0.718,
+    2.038
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 1020,
+  "gears": 5,
+  "engineForce": 6200,
+  "maxSpeed": 27,
+  "maxSteer": 0.58,
+  "brakeForce": 105,
+  "drift": 0.5,
+  "wheels": [
+   {
+    "x": -0.766,
+    "y": -0.103,
+    "z": -1.228,
+    "radius": 0.317,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.768,
+    "y": -0.103,
+    "z": -1.228,
+    "radius": 0.317,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.766,
+    "y": -0.103,
+    "z": 1.228,
+    "radius": 0.317,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.768,
+    "y": -0.103,
+    "z": 1.228,
+    "radius": 0.317,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 0.72
+ },
+ "notes": "Handling numbers are the donor type's (sedan); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated.",
+ "paints": [
+  {
+   "name": "white",
+   "srgb": [
+    0.9,
+    0.9,
+    0.88
+   ]
+  },
+  {
+   "name": "silver",
+   "srgb": [
+    0.7,
+    0.71,
+    0.72
+   ]
+  },
+  {
+   "name": "red",
+   "srgb": [
+    0.62,
+    0.08,
+    0.08
+   ]
+  }
+ ],
+ "paint_surface": "material named `paint`: set albedo_color = Color(srgb)"
+}

@@ -107,7 +107,11 @@ func test_standing_at_the_tea_urn_offers_tea_and_buys_it() -> bool:
 		offer.activate.call()
 	var price := layer.catalog.item("tea").price
 	ok = assert_eq(money[0], 100 - price, "the tea is paid for") and ok
-	ok = assert_true(health[0] > 50.0, "and gives health back") and ok
+	# The health lands when the DRINK action ends (`PlacesLayer.DRINK_DURATION` of sipping, G-55x),
+	# no longer at the moment of buying; waiting for it also lets the next purchase be judged on the
+	# purse alone, not refused because the player is still drinking.
+	var drunk := await wait_until(func() -> bool: return health[0] > 50.0, roundi(60 * (PlacesLayer.DRINK_DURATION + 1.0)))
+	ok = assert_true(drunk, "and gives health back once drunk (%.1f)" % health[0]) and ok
 	money[0] = 2
 	var dim := layer.offer() as ActionCandidate
 	ok = assert_true(dim != null and not dim.enabled, "too poor: the button is dimmed") and ok

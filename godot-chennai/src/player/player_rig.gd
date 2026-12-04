@@ -28,6 +28,8 @@ var body: PlayerController
 var camera: FollowCamera
 var controls: TouchControls
 var move_state := MoveState.new()
+## Crouching, toggled by `player_crouch` (keyboard only; no touch button yet, G-964).
+var crouch_on: bool = false
 var look_state := LookState.new()
 ## False ignores touch and keys (menus, cutscenes, tests driving `body.input` themselves).
 var reads_devices: bool = true:
@@ -84,7 +86,13 @@ func _physics_process(dt: float) -> void:
 		return
 	if not body.is_on_foot():
 		move_state.update(Vector2.ZERO)
+		crouch_on = false
 		return
+	# Crouch toggles on `player_crouch` (Z; G-964); running stands up again.
+	if Input.is_action_just_pressed(&"player_crouch"):
+		crouch_on = not crouch_on
+	if crouch_on and (Input.is_action_just_pressed(&"player_run") or Input.is_action_just_pressed(&"player_jump")):
+		crouch_on = false
 	var settings := controls.settings
 	look_state.sensitivity = settings.look_sensitivity
 	look_state.invert_y = settings.invert_y
@@ -114,3 +122,4 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed(&"player_action"):
 		controls.press_action()
 	body.input = PlayerInput.make(move, camera.yaw, false, move_state.wants_run(run_held))
+	body.input.crouch = crouch_on

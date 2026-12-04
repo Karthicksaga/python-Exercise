@@ -142,6 +142,31 @@ func fall(velocity: Vector3) -> void:
 		_begin(&"fall", &"crumple", FALL_TIME)
 
 
+## Lying still at once, turned `turn` (radians about +Y in the figure frame), with no fall drawn:
+## a body whose figure was drawn again after being out of sight (G-1011).
+func lie_now(turn: float) -> void:
+	yaw = turn
+	dives = false
+	_t = 0.0
+	_from_hips = _rig.capture(_from)
+	_landed = true
+	_getup_wanted = false
+	_dived_landing = false
+	state = &"down"
+	_segment = &""
+	_begin(&"settle", &"lying", 0.001)
+
+
+## Back to no knockdown at all, at once (a pooled figure given to someone else, G-1011): the clip
+## poses the skeleton again from the next update.
+func reset() -> void:
+	state = &""
+	_segment = &""
+	_getup_wanted = false
+	_landed = false
+	_dived_landing = false
+
+
 ## Touched the ground (a dive lands now; a plain fall is already on its way down).
 func land() -> void:
 	if state != &"falling":

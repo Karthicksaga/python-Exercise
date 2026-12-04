@@ -20,6 +20,8 @@ var held_id: StringName = &""
 var held_node: Node3D = null
 var _strike: StrikePose = null
 var _carry: CarryPose = null
+## The hold and aim of the weapon in hand (G-1031), made on the first hold.
+var _aim: AimPose = null
 var _flinch_t: float = StrikePose.FLINCH_TIME
 var _flinch_axis: Vector3 = Vector3.RIGHT
 var _flinch_strength: float = 1.0
@@ -30,11 +32,22 @@ var _blocking: bool = false
 ## The blow under way is drawn by an action clip (G-628), not by `StrikePose`; its clock still
 ## runs there, so the damage lands on the rules' wind-up either way.
 var _strike_by_clip: bool = false
+var _hold_side := 1
+var _hold_left := 0.0
 var _kick_by_clip: bool = false
 var _block_by_clip: bool = false
 var _dodge_by_clip: bool = false
 ## Closing of the hand round a held weapon, radians per joint.
 const GRIP := 0.9
+## The combat file's punches (G-954) were recorded at a taller opponent's head: retargeted, the fist
+## ends 0.3–0.4 m above a same-height opponent's chin and its hook wide of the body (measured on the
+## street people). While one draws a blow its fist is held no higher than this above the shoulder
+## joint and within `CLIP_FIST_HALF_WIDTH` of the chest's centre line, and closed (the clips' hands
+## are open).
+const CLIP_FIST_ABOVE_SHOULDER := 0.05
+const CLIP_FIST_HALF_WIDTH := 0.3
+## Seconds the hold lets go over once the blow is over, while the clip fades (no pop up).
+const CLIP_FIST_RELEASE := 0.12
 const DODGE_TIME := 0.38
 ## Second-order damped spring physics impulse for upper-body hit whip & rebound.
 var _recoil_pos: Vector3 = Vector3.ZERO
@@ -102,8 +115,20 @@ func cancel_strike() -> void:
 	if _strike != null:
 		_strike.cancel()
 	if _strike_by_clip:
+		if ActionClips.MIXAMO_STRIKES.has(_strike.kind):
+			_hold_side = _strike.side
+			_hold_left = CLIP_FIST_RELEASE
 		_strike_by_clip = false
 		_end_strike_clip()
+
+
+## Drop a kick that has not finished (a feint, a dodge).
+func cancel_kick() -> void:
+	if _kick != null:
+		_kick.cancel()
+	if _kick_by_clip:
+		_kick_by_clip = false
+		_end_kick_clip()
 
 
 ## The blow being thrown: &"jab", &"cross", &"hook", &"bat", or &"".
@@ -160,6 +185,27 @@ func carry_prop() -> Node3D:
 	return _carry.prop if _carry != null else null
 
 
+## Raise the gun in hand along `world_dir` (scene space) and keep it raised `seconds` more; called
+## each step while aiming (G-1031). Without a gun in hand it only takes effect once one is held.
+func aim_gun(world_dir: Vector3, seconds: float) -> void:
+	if poser == null:
+		return
+	if _aim == null:
+		_aim = AimPose.new()
+	_aim.aim(world_dir, seconds)
+
+
+## A shot from the gun in hand: the hands kick back and the muzzle climbs for a moment.
+func gun_kick() -> void:
+	if _aim != null:
+		_aim.shot()
+
+
+## The hold and aim (tests, debugging); null before the first hold.
+func aim_pose() -> AimPose:
+	return _aim
+
+
 ## Hit by something at `from` (scene space): the upper body bends away for a moment.
 ## `strength` 1 a punch, more for a bat.
 func play_flinch(from: Vector3, strength: float = 1.0) -> void:
@@ -190,13 +236,27 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 	if show:
 		if _carry != null and _carry.active():
 			_carry.apply(poser, dt)
+		if (held_node != null and AimPose.poses(held_id)) or (_aim != null and _aim.active()):
+			if _aim == null:
+				_aim = AimPose.new()
+			var busy := is_striking() or _blocking or (_kick != null and _kick.active) or (_carry != null and _carry.active())
+			_aim.apply(poser, dt, self, held_id if held_node != null else &"", busy)
 		if held_node != null and not is_striking():
 			poser.curl_fingers(1, GRIP)
 	if _strike != null and _strike.active:
 		fired = _strike.step(poser, dt, show and not _strike_by_clip)
+		if show and _strike_by_clip and _strike.active and ActionClips.MIXAMO_STRIKES.has(_strike.kind):
+			_hold_clip_fist(_strike.side, 1.0)
 		if _strike_by_clip and not _strike.active:
+			if ActionClips.MIXAMO_STRIKES.has(_strike.kind):
+				_hold_side = _strike.side
+				_hold_left = CLIP_FIST_RELEASE
 			_strike_by_clip = false
 			_end_strike_clip()
+	elif _hold_left > 0.0:
+		_hold_left = maxf(0.0, _hold_left - dt)
+		if show:
+			_hold_clip_fist(_hold_side, _hold_left / CLIP_FIST_RELEASE)
 	if _kick != null and _kick.active:
 		_kick.step(poser, dt, show and not _kick_by_clip and not is_striking())
 		if _kick_by_clip and not _kick.active:
@@ -229,6 +289,11 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 			poser.bend(PoseRig.SPINE1, ax, 0.32 * mag)
 			poser.bend(PoseRig.SPINE2, ax, 0.45 * mag)
 			poser.bend(PoseRig.NECK, ax, 0.25 * mag)
+	# The weapon follows the hand posed this step at once (G-1031): a BoneAttachment3D otherwise
+	# moves only at the skeleton's deferred update, so anything reading the gun's place in the same
+	# step (a shot's muzzle, a test) saw last step's hand while the hold was moving.
+	if show and held_node is BoneAttachment3D:
+		(held_node as BoneAttachment3D).on_skeleton_update()
 	if fired:
 		strike_hit.emit(_strike.kind, _strike.side)
 
@@ -261,6 +326,27 @@ func combat_busy() -> bool:
 	return (_strike != null and _strike.active) or (_kick != null and _kick.active) or _dodge_t < DODGE_TIME or _blocking or (_carry != null and _carry.active()) or held_node != null or _flinch_t < StrikePose.FLINCH_TIME
 
 
+## A combat-file punch's fist kept at a same-height opponent's chin and in front of the body, its
+## hand closed (`CLIP_FIST_ABOVE_SHOULDER`); `amount` below 1 lets go as the clip fades.
+func _hold_clip_fist(side: int, amount: float) -> void:
+	var hand := poser.at(PoseRig.HAND[side])
+	var shoulder := poser.at(PoseRig.ARM[side])
+	var chest := poser.at(PoseRig.SPINE2)
+	var target := hand
+	var top := shoulder.y + CLIP_FIST_ABOVE_SHOULDER
+	if target.y > top:
+		target.y = top + (target.y - top) * 0.15
+	target.x = clampf(target.x, chest.x - CLIP_FIST_HALF_WIDTH, chest.x + CLIP_FIST_HALF_WIDTH)
+	target = hand.lerp(target, clampf(amount, 0.0, 1.0))
+	if target.distance_squared_to(hand) > 1e-6:
+		var sign := -1.0 if side == 0 else 1.0
+		var pole := shoulder + Vector3(sign * 0.4, -0.2, 0.15)
+		poser.reach(PoseRig.ARM[side], PoseRig.FOREARM[side], PoseRig.HAND[side], target, pole)
+	# Closed for the blow and open again after it, as the posed blows do.
+	if amount >= 1.0 and _strike != null:
+		poser.curl_fingers(side, StrikePose.fist_amount(_strike.t, _strike.windup, _strike.recover))
+
+
 func _apply_block_pose() -> void:
 	var centre := poser.at(PoseRig.SPINE2) + Vector3(0.0, 0.02, -0.16)
 	for side in 2:
@@ -271,6 +357,11 @@ func _apply_block_pose() -> void:
 
 
 # ---- Hooks for a subclass with action clips (G-628; `HumanFigure`, `PersonView`) ----
+
+## Whether action clip `name` is ready on this figure (false: everything is posed).
+func has_action(_name: StringName) -> bool:
+	return false
+
 
 ## Start drawing blow `kind` with `side`'s hand from a clip whose contact frame comes `windup`
 ## seconds from now; false (the default) draws it with `StrikePose`.

@@ -124,7 +124,9 @@ func prepare() -> String:
 		push_warning("places: %s" % catalog.error)
 	shop = PlaceShop.load_from(SaveStore.new(save_path).read())
 	# The approved home and food models the places and homes wear (G-680): once, behind the loading screen.
+	BootLog.mark("places: catalog read, home and food models loading")
 	RealHomeProps.load_all()
+	BootLog.mark("places: home and food models loaded")
 	if pool != null:
 		var ids := PackedStringArray()
 		for key: StringName in CAST:
@@ -134,6 +136,7 @@ func prepare() -> String:
 		var error := await pool.prepare(ids)
 		if error != "":
 			return error
+		BootLog.mark("places: stall people loaded")
 	if focus != null:
 		for s in catalog.near(_here(), LOAD):
 			models.request(s.kind)

@@ -107,6 +107,57 @@ or re-placed by the AI, the player's body put on its feet) jump with their colli
 physics step: Jolt would otherwise sweep them there at jump/step m/s and fling whatever they
 overlapped. People hit by the player's vehicle and traffic riders knocked off: G-362.
 
+## Body health, fire and the wreck (G-990)
+Each vehicle's body has 100 health (`VehicleHealth`, pure rules; `Vehicle` and
+`TrafficVehicleView` each own one). A hit of 35 km/h severity (a wall at 35 km/h) costs
+`75 / hits` of it, and harder hits cost more with the energy (`(severity / 35)^2`); below 8 km/h
+nothing. `hits` and `burn_seconds` come from the kind's `durability` in
+`src/vehicles/data/vehicle_types.json`, which a variant may override:
+
+| Kind (variant) | Hits to flames | Burns for | Ends |
+|---|---|---|---|
+| Motorbike / sport bike / cruiser | 5 / 5 / 6 | 7 / 6 / 7 s | burns out |
+| Auto | 5 | 8 s | burns out |
+| Hatchback (taxi, gang) / hatch B / police | 7 / 6 / 8 | 10 s | explodes |
+| Coupé, sports cars / race car | 6 / 5 | 9 / 8 s | explodes |
+| Saloon / goods carrier | 8 / 8 | 10 s | explodes |
+| SUV / electric SUV / ambulance | 9 / 8 / 9 | 11 / 12 / 12 s | explodes |
+| Bus / trucks | 10 / 10 | 16 / 14 s | burns out / explodes |
+
+All of these are estimates tuned for play, not measured. Stages:
+- **Dented:** the first real hit. The model swaps to its dented look.
+- **Smoking:** below 55 health. Engine smoke and a toast.
+- **Burning:** at 25 or below. Flames from the bonnet, the "FIRE! Get out now" toast and the fire
+  sound. Health drains to 0 over `burn_seconds`. A driver still in the seat loses 6 health a
+  second. One hit, however hard, never takes a sound body past the start of the fire, so there is
+  always time to get out.
+- **Wreck:** it explodes (a fireball, debris, camera shake; 70 to a driver still inside, up to 45
+  to anyone on foot within 7 m) or burns out (28 to a driver still inside). Either way the driver is
+  thrown out. The charred wreck smoulders for 14 s, stands for 40 s, then sinks away in 2.5 s.
+
+The HUD bar is a 4 px strip under the speed read-out: green, amber from smoking, coral and pulsing
+while burning (`VehicleHealthBar`). Traffic burns too, police cars included. Its hits are shared by
+mass. A burning traffic vehicle stops (its agent is held), walkers near it run, and it is handed
+back to the AI once its wreck has faded (`TrafficDamage`). A carjacked traffic vehicle keeps its
+body (`Vehicle.adopt_body`). `Vehicle.repair` makes a vehicle new.
+
+## Street furniture that gives way (G-991)
+Lamp poles, power poles, mapped bollards, chevron posts and the crates, barrels, pots and handcarts
+in front of shops are boxes of one `BreakableBody` per chunk, no longer part of the merged
+trimesh. Hit at or above the item's `break_kmh` (`Knockables.KINDS`), the item gives way:
+- its box goes off;
+- the vehicle keeps `m_vehicle / (m_vehicle + m_item)` of its speed (a hatchback into a lamp pole
+  at 43 km/h carries on at 22 km/h; a crate costs almost nothing);
+- the item's mass shares the hit for the damage.
+
+Hit more softly, the item stands like a wall. `StreetKnocks` (app):
+- hides the item's triangles in the chunk mesh;
+- drops a loose copy that topples from its base or tumbles aside;
+- puts the lamp out, throws sparks and plays the light crash recording.
+
+What was knocked over stays down while the game runs. Trees, walls, bus shelters, crash barriers
+and high masts stay solid: they stop the vehicle and damage it.
+
 ## Gaps
 - No seated pose: the Player's figure has none yet; open-seat riders are drawn standing with
   the hips on the seat (`VehicleType.pose` has the hand and foot points for when it exists).

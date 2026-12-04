@@ -271,3 +271,66 @@ func to_settle(cam: FollowCamera, car: Vehicle) -> void:
 	var travel := atan2(-car.linear_velocity.x, -car.linear_velocity.z)
 	_off = absf(wrapf(camera_yaw - travel, -PI, PI))
 	_settled = car.forward_speed() > 8.0 and _off < 0.2
+
+
+## The owner's report (4 Dec 2026): from the passenger side the player walked round the car while
+## people came at him. Now the near (left front) door opens and the walk to it is short and
+## straight (never round the car), the heading never spins, the player is shielded throughout and
+## for `Driving.SHIELD_TIME` after getting out, and stands clear of the body when solid again.
+func test_get_in_by_the_near_door_shielded_and_out_clear() -> bool:
+	var car := await spawn(&"hatchback", Vector3(0, 0, 0))
+	var d := yard.driving
+	var leaf := car.mirror_door_leaf()
+	if not assert_true(leaf > 0, "the hatchback has a left front door (leaf %d)" % leaf):
+		return true
+	var half := car.type.spec.half_extents
+	yard.rider.place(car.ground_point(Vector2(-2.0, 0.2)), 0.0)
+	await wait_physics_frames(1)
+	assert_true(d.enter(car), "getting in from the left")
+	var near_open := 0.0
+	var driver_open := 0.0
+	var crossed := false
+	var shielded_all := true
+	var spot_ok := true
+	var max_turn := 0.0
+	var last_yaw := yard.rider.body.global_rotation.y
+	var frames := 0
+	while d.mode() != &"driving" and frames < 60 * 8:
+		await wait_physics_frames(1)
+		frames += 1
+		if d.mode() != &"boarding":
+			continue
+		near_open = maxf(near_open, car.passenger_door(leaf))
+		driver_open = maxf(driver_open, car.door())
+		shielded_all = shielded_all and d.shielded()
+		var spots := d.keep_clear_spots()
+		var door := WorldOrigin.to_world(car.ground_point(Vector2(-half.x - Boarding.DOOR_ROOM, 0.2)))
+		spot_ok = spot_ok and spots.size() == 1 and Vector2(spots[0].x, spots[0].y).distance_to(door) < 1.0
+		if d.boarding != null and d.boarding.phase() == &"approach":
+			var local := car.global_transform.affine_inverse() * yard.rider.position()
+			crossed = crossed or local.x > -half.x
+			var yaw := yard.rider.body.global_rotation.y
+			max_turn = maxf(max_turn, absf(wrapf(yaw - last_yaw, -PI, PI)))
+			last_yaw = yaw
+	assert_eq(d.mode(), &"driving", "seated and driving")
+	assert_true(near_open > 0.8, "the left front door opened (%.2f)" % near_open)
+	assert_true(driver_open < 0.01, "the driver's door stayed shut (%.2f)" % driver_open)
+	assert_false(crossed, "the walk stayed on the left side, never round the car")
+	assert_true(frames < 60 * 3, "in within 3 s from 1.2 m off the side (%.2f s)" % (frames / 60.0))
+	assert_true(max_turn <= Driving.WALK_TURN_RATE / 60.0 + 0.01, "no spin on the walk (largest turn %.3f rad in a step)" % max_turn)
+	assert_true(shielded_all, "shielded all the way in")
+	assert_true(spot_ok, "people are kept off the door in use")
+	assert_true(car.passenger_door(leaf) == 0.0, "and the door is shut again")
+	# Out by the driver's own door, a body's width off the side, shielded for a moment.
+	var at := car.global_position
+	assert_true(d.exit(), "getting out")
+	assert_true(await wait_until(func() -> bool: return d.mode() == &"foot", 60 * 4), "on foot")
+	var local := car.global_transform.affine_inverse() * yard.rider.position()
+	assert_true(local.x >= half.x + Boarding.DOOR_ROOM - 0.05, "stepped out clear of the body (%.2f m off the side)" % (local.x - half.x))
+	assert_true(d.shielded(), "shielded right after getting out")
+	assert_eq(d.keep_clear_spots().size(), 1, "people keep off the spot stepped out to")
+	await wait_game_seconds(Driving.SHIELD_TIME + 0.2)
+	assert_false(d.shielded(), "the shield is short (%.1f s)" % Driving.SHIELD_TIME)
+	assert_true(d.keep_clear_spots().is_empty(), "and people walk there again")
+	assert_true(car.global_position.distance_to(at) < 0.05, "the car was not shoved when the player turned solid (%.3f m)" % car.global_position.distance_to(at))
+	return true

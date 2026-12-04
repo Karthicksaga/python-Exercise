@@ -26,6 +26,8 @@
   "furniture":      {"lod0": 2500,  "lod1": 600,  "lod2": null, "texture_px": 512,  "lod_distances_m": [15, 60, null], "why": "New. Cot, chair, fan, sewing machine: inside shops and on verandas, mostly seen from the street."},
   "festival_set":   {"lod0": 4000,  "lod1": 1000, "lod2": 200,  "texture_px": 1024, "lod_distances_m": [20, 100, 300], "why": "New. Pongal pot and sugarcane set: a few per street at festival time."},
   "coast":          {"lod0": 10000, "lod1": 2500, "lod2": 500,  "texture_px": 1024, "lod_distances_m": [80, 400, 2000], "why": "New. Breakwater rock scan per segment: big and seen from far, but few."},
+  "police_station": {"lod0": 4000, "lod1": 1000, "lod2": 200, "texture_px": 512,  "lod_distances_m": [120, 300, 800], "why": "New (G-919). One building per police station compound, 77 stations in the city but rarely more than one in view; the two CC BY picks are 2.4k and 0.4k triangles. 512 px, as the coordinator asked for the police kit. LOD0 to 120 m: at about 1k triangles a halved LOD1 saves little and blotched the flat facades at 40 m."},
+  "kiosk":          {"lod0": 2500, "lod1": 600,  "lod2": 180, "texture_px": 512,  "lod_distances_m": [20, 80, 250], "why": "New (G-919). Guard booth and check post at a station gate or road side: a small building a car passes close by; interiors are deleted first. LOD2 180: the booth's collapse stops at 164 without losing its roof."},
   "person":         {"lod0": 9700,  "lod1": 3400, "lod2": null, "texture_px": 512,  "lod_distances_m": [15, 120, null], "why": "Match the current cast per person (assets/people: 9.7k + 3.4k LOD1 in one GLB, two 512 px textures, 0.82 MB in the APK, docs/app-size.md), same skeleton and clips so the crowd systems keep working."}
  },
  "picks_to_kinds": {

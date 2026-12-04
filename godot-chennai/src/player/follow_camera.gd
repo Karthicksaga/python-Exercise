@@ -95,6 +95,45 @@ var _reverse_k: float = 0.0
 const FOV_PUNCH_DECAY := 18.0
 var _fov_punch: float = 0.0
 
+## Aiming a gun (G-1031): 0 the orbit, 1 over the right shoulder, closer, a little narrower and kept
+## near level, so the crosshair at the screen's centre looks past the player at what they aim at.
+## Set each step by the fight; eased at AIM_RATE. On foot only.
+var aim_mode: float = 0.0
+const AIM_SHOULDER := 0.62
+const AIM_REACH := 3.3
+const AIM_FOV := 6.0
+## While aiming the view looks down at most this much (radians): the crosshair stays on the street
+## ahead, not the ground at the player's feet.
+const AIM_PITCH_MAX := 0.05
+const AIM_RATE := 10.0
+## Recoil: the view kicks up (radians) and settles at RECOIL_RATE (1/s); none with shake off.
+const RECOIL_RATE := 12.0
+const RECOIL_MAX := 0.2
+var _aim_k: float = 0.0
+var _recoil: float = 0.0
+## Where the camera orbits this step: the focus, moved over the shoulder while aiming.
+var _pivot: Vector3 = Vector3.ZERO
+
+
+## How far into the aiming view the camera is, 0..1.
+func aim_amount() -> float:
+	return _aim_k
+
+
+## A gun's kick: the view tips up by `radians` and eases back.
+func add_recoil(radians: float) -> void:
+	if shake_strength <= 0.0:
+		return
+	_recoil = minf(RECOIL_MAX, _recoil + maxf(0.0, radians) * clampf(shake_strength, 0.0, 1.0))
+
+
+## Aim assist (G-1031): eases the heading towards `target_yaw` at `rate` (1/s), unless the player has
+## dragged the view in the last moment (their aim wins).
+func assist_yaw(target_yaw: float, rate: float, dt: float) -> void:
+	if _since_look < 0.35:
+		return
+	yaw += wrapf(target_yaw - yaw, -PI, PI) * (1.0 - exp(-rate * dt))
+
 ## Driving views (G-605, the owner's Marina prototype): CAMERA cycles Chase, Bonnet, Helmet
 ## (two-wheelers only) and Top-down. Only while chasing a vehicle; on foot the camera is always
 ## the orbit. Reversing (`rear`) turns the eye views round (a reversing camera); the chase view does
@@ -333,6 +372,8 @@ func _physics_process(dt: float) -> void:
 ## The unit vector from the focus to the camera.
 func direction() -> Vector3:
 	var p := minf(pitch + REVERSE_RISE * _reverse_k, 1.3)
+	if _aim_k > 0.0:
+		p = lerpf(p, minf(p, AIM_PITCH_MAX), _aim_k)
 	return Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p))
 
 
@@ -380,7 +421,13 @@ func update(dt: float) -> void:
 	_lead += (lead - _lead) * ease
 	_pace += (pace - _pace) * ease
 	_fov_punch = move_toward(_fov_punch, 0.0, FOV_PUNCH_DECAY * dt)
-	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0)
+	# Aiming (G-1031) eases in and out; only on foot.
+	var aim_want := clampf(aim_mode, 0.0, 1.0) if chase_now.is_empty() else 0.0
+	_aim_k = aim_want if snapping else _aim_k + (aim_want - _aim_k) * (1.0 - exp(-AIM_RATE * dt))
+	if absf(_aim_k - aim_want) < 0.002:
+		_aim_k = aim_want
+	_recoil = maxf(0.0, _recoil - _recoil * (1.0 - exp(-RECOIL_RATE * dt)) - 0.0005)
+	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0) - AIM_FOV * _aim_k
 	if not chase_now.is_empty() and view != VIEW_CHASE:
 		if view == VIEW_HELMET:
 			_hide_figure(rider_figure)
@@ -395,9 +442,19 @@ func update(dt: float) -> void:
 	if _hidden_figure != null and _hidden_figure != _target_figure():
 		_restore_target_figure()
 	var want := (reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)) * zoom
+	_pivot = _focus
+	if _aim_k > 0.0:
+		want = lerpf(want, AIM_REACH, _aim_k)
+		# Over the right shoulder, but never through a wall on that side.
+		var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var off := AIM_SHOULDER * _aim_k
+		var side_hit := _sweep(_focus, side, off + PROBE_RADIUS)
+		if side_hit >= 0.0:
+			off = clampf(side_hit - PROBE_RADIUS - MARGIN, 0.0, off)
+		_pivot = _focus + side * off
 
 	var dir := direction()
-	var hit := _sweep(_focus, dir, want)
+	var hit := _sweep(_pivot, dir, want)
 	var before_sweep := distance
 	if hit < 0.0:
 		blocked = &"clear"
@@ -417,16 +474,16 @@ func update(dt: float) -> void:
 			distance = allowed if allowed < distance else distance + (allowed - distance) * (1.0 - exp(-EASE_OUT * dt))
 	# Never left inside a collider, whatever the easing. While easing past a thin obstacle, stay
 	# on the clear side rather than popping across its whole diameter in a single step.
-	if _inside(_focus + dir * distance):
-		if blocked == &"thin" and distance < before_sweep and not _inside(_focus + dir * before_sweep):
+	if _inside(_pivot + dir * distance):
+		if blocked == &"thin" and distance < before_sweep and not _inside(_pivot + dir * before_sweep):
 			distance = before_sweep
 		else:
 			distance = maxf(MIN_DISTANCE, (hit if hit >= 0.0 else distance) - MARGIN)
 			var tries := 0
-			while _inside(_focus + dir * distance) and distance > 0.3 and tries < 20:
+			while _inside(_pivot + dir * distance) and distance > 0.3 and tries < 20:
 				distance -= 0.1
 				tries += 1
-	global_position = _focus + dir * distance
+	global_position = _pivot + dir * distance
 	if chase_now.is_empty():
 		if distance < HIDE_TARGET_DISTANCE:
 			_set_target_figure_hidden(true)
@@ -436,8 +493,8 @@ func update(dt: float) -> void:
 		_set_target_figure_hidden(false)
 	# Reversing, the look-ahead would point back past the camera and push the vehicle off the top
 	# of the view (seen in the screenshots): it fades out as the view rises.
-	var lead_k := 1.0 - _reverse_k
-	var look_at_point := _focus + Vector3(_lead.x, 0.0, _lead.z) * lead_k
+	var lead_k := (1.0 - _reverse_k) * (1.0 - _aim_k)
+	var look_at_point := _pivot + Vector3(_lead.x, 0.0, _lead.z) * lead_k
 	if _reverse_k > 0.0 and not chase_now.is_empty():
 		# Reversing: aim at the ground just behind the vehicle (its back is towards the camera).
 		var h := float(chase_now.get("heading", yaw))
@@ -445,6 +502,7 @@ func update(dt: float) -> void:
 		look_at_point += (back * REVERSE_AIM_BACK + Vector3(0.0, -REVERSE_AIM_DOWN, 0.0)) * _reverse_k
 	if global_position.distance_to(look_at_point) > 0.01:
 		look_at(look_at_point, Vector3.UP)
+	camera.rotation.x = _recoil
 	if snapping:
 		reset_physics_interpolation()
 	_shake(dt)
@@ -453,6 +511,7 @@ func update(dt: float) -> void:
 ## Bonnet, Helmet and Top-down: placed from the vehicle's own frame, no orbit and no sweep (the
 ## eye views sit inside or on the vehicle, the top view high above the street).
 func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
+	camera.rotation.x = 0.0
 	var heading := float(chase_now.get("heading", yaw))
 	var k := 1.0 if snapping else 1.0 - exp(-8.0 * dt)
 	var turn := wrapf(heading - _view_heading, -PI, PI)
@@ -543,11 +602,11 @@ func _sweep(from: Vector3, dir: Vector3, length: float) -> float:
 func _thin(dir: Vector3, want: float, hit: float) -> bool:
 	if _is_tree_hit(dir, hit):
 		return true
-	var place := _focus + dir * want
+	var place := _pivot + dir * want
 	if _inside(place):
 		return false
 	var max_sweep := minf(want, hit + THIN + _probe.radius * 2.0 + 0.1)
-	var probe_end := _focus + dir * max_sweep
+	var probe_end := _pivot + dir * max_sweep
 	if max_sweep < want and _inside(probe_end):
 		return false
 	var back := _sweep(probe_end, -dir, max_sweep)
@@ -561,7 +620,7 @@ func _is_tree_hit(dir: Vector3, hit: float) -> bool:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
-	q.transform = Transform3D(Basis.IDENTITY, _focus + dir * (hit + _probe.radius + 0.05))
+	q.transform = Transform3D(Basis.IDENTITY, _pivot + dir * (hit + _probe.radius + 0.05))
 	q.collision_mask = VIEW_MASK
 	q.exclude = exclude
 	var hits := space.intersect_shape(q, 2)

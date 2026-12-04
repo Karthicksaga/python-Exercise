@@ -88,12 +88,13 @@ func test_abandoned_cars_are_taken_away_once_far_and_out_of_sight() -> bool:
 
 func test_at_most_two_abandoned_cars_are_kept_and_the_unseen_one_makes_way() -> bool:
 	var fleet := PoliceFleet.new()
-	# Five stars: three chasing cars, plus two abandoned ones = every slot used.
+	# Five stars: every chasing car the level allows (five since G-1012, three before), plus two
+	# abandoned ones = every slot used.
 	var a := fleet.dispatch(5, _unseen)
 	var b := fleet.dispatch(5, _unseen)
 	fleet.abandon(a)
 	fleet.abandon(b)
-	for i in 3:
+	for i in Wanted.CARS[5]:
 		not_nil(fleet.dispatch(5, _unseen))
 	eq(fleet.units.size(), Wanted.CARS[5] + PoliceFleet.ABANDONED_MAX)
 	fleet.abandon(fleet.units[4])
@@ -102,7 +103,7 @@ func test_at_most_two_abandoned_cars_are_kept_and_the_unseen_one_makes_way() -> 
 	var next := fleet.dispatch(5, sees_a)
 	ok(next == b, "the unseen abandoned car is reused")
 	eq(a.state, "abandoned")
-	eq(fleet.units.size(), 5, "no extra car is ever built past the cap")
+	eq(fleet.units.size(), Wanted.CARS[5] + PoliceFleet.ABANDONED_MAX, "no extra car is ever built past the cap")
 	eq(fleet.dispatch(5, _seen), null, "all seen and the level is full")
 	return true
 

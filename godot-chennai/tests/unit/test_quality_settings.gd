@@ -238,3 +238,27 @@ func test_motion_blur_choice_is_off_by_default_saved_and_needs_high() -> bool:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	return true
+
+
+## The cinematic look (G-966…G-970) climbs with the level and costs Low nothing: no clouds, no
+## lens pass, no extra bloom levels, no sky radiance, one shadow map, no clear coat, no
+## screen-space effects (owner: the Adreno 613 on Low must not lose frames).
+func test_cinematic_look_rises_by_level_and_low_takes_none() -> bool:
+	var low := QualitySettings.values(QualitySettings.LOW)
+	var mid := QualitySettings.values(QualitySettings.MEDIUM)
+	var high := QualitySettings.values(QualitySettings.HIGH)
+	assert_eq(int(low["clouds"]), 0, "Low: no cloud layer in the sky")
+	assert_eq(int(low["lens"]), 0, "no lens pass")
+	assert_eq(int(low["shadow_splits"]), 1, "one orthogonal shadow map")
+	for k: String in ["glow", "wide_glow", "sky_reflections", "clearcoat", "screen_space"]:
+		assert_false(bool(low[k]), "Low: no %s" % k)
+	for k: String in ["clouds", "lens", "shadow_splits"]:
+		assert_true(int(low[k]) <= int(mid[k]) and int(mid[k]) <= int(high[k]), "%s rises Low → Medium → High" % k)
+	assert_eq(int(high["clouds"]), 2, "High: two cloud layers")
+	assert_eq(int(high["lens"]), 2, "the full lens (haze, shafts, grain)")
+	assert_eq(int(mid["lens"]), 1, "Medium: the vignette only, no screen copy")
+	assert_true(bool(high["sky_reflections"]) and not bool(mid["sky_reflections"]), "sky reflections on High only")
+	assert_true(bool(high["wide_glow"]) and not bool(mid["wide_glow"]), "wide bloom on High only")
+	assert_eq(int(high["shadow_splits"]), 2, "High: two shadow cascades")
+	assert_true(float(high["shadow_distance"]) >= 50.0, "reaching further")
+	return true

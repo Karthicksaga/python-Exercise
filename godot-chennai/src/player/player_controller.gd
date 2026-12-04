@@ -50,6 +50,10 @@ const AIR_CONTROL := 0.35
 const SWIM_DROP := 0.95
 const SWIM_LEAN := 0.35
 const SWIM_RESPONSE := 5.0
+## Crouched, the top speed (no running), m/s (G-964).
+const CROUCH_SPEED := 1.1
+## Facing a target (`face_yaw`, a fight's lock, G-961), the top speed: a jog, m/s.
+const STRAFE_SPEED := 2.6
 
 ## Physics layers (decision G-64): what each body is on. The camera's view is blocked by
 ## WORLD, PEOPLE and VEHICLES, never by the player.
@@ -94,6 +98,11 @@ var swim_mover: Callable = Callable()
 var _swim_speed: float = 0.0
 var _turn_bank: float = 0.0
 var _last_fall_speed: float = 0.0
+## The heading to keep facing while moving (radians), or NAN to face the way of travel (G-961):
+## set by the fight to the locked enemy, so the player strafes and backs off facing them.
+var face_yaw: float = NAN
+## Crouched on the last step (G-964).
+var crouched: bool = false
 
 
 ## A jump press from outside `step` (the rig, between steps); same as `PlayerInput.jump`.
@@ -162,6 +171,11 @@ func facing() -> Vector3:
 
 
 func _physics_process(dt: float) -> void:
+	if (swimming or vehicle != null) and figure != null:
+		# No crouching or strafing in the water or a seat.
+		figure.crouch_target = 0.0
+		figure.strafe_target = 0.0
+		crouched = false
 	if swimming:
 		_swim_step(input if controls_enabled else PlayerInput.new(), dt)
 		return
@@ -184,7 +198,19 @@ func _physics_process(dt: float) -> void:
 		figure.rotation.y = yaw - rotation.y
 		figure.position.y = _figure_lift()
 		figure.turn_bank = _turn_bank
+		# Crouch and strafe (G-961, G-964): the figure eases into them.
+		figure.crouch_target = 1.0 if crouched else 0.0
+		figure.strafe_target = 0.0 if is_nan(face_yaw) else 1.0
+		figure.travel_angle = travel_angle(velocity.x, velocity.z, yaw)
 		figure.advance(dt, speed, is_on_floor())
+
+
+## The direction of travel (velocity `vx`, `vz`, scene metres a second) relative to heading `facing`,
+## radians, + to the left (as yaw turns), in (-PI, PI]; 0 when barely moving (G-961).
+static func travel_angle(vx: float, vz: float, facing: float) -> float:
+	if vx * vx + vz * vz < 0.04:
+		return 0.0
+	return wrapf(atan2(-vx, -vz) - facing, -PI, PI)
 
 
 ## How far the figure stands above the body's feet: onto the drawn street surface.
@@ -197,10 +223,16 @@ func _figure_lift() -> float:
 ## One fixed step of movement (also called directly by tests).
 func step(i: PlayerInput, dt: float) -> void:
 	var magnitude := minf(1.0, i.move.length())
-	var running := magnitude > RUN_THRESHOLD or (i.run and magnitude >= 0.08)
+	crouched = i.crouch
+	var facing_target := not is_nan(face_yaw)
+	var running := (magnitude > RUN_THRESHOLD or (i.run and magnitude >= 0.08)) and not crouched
 	var target := 0.0
 	if magnitude >= 0.08:
 		target = top_speed() if running else WALK_SPEED * minf(1.0, magnitude / RUN_THRESHOLD)
+		if crouched:
+			target = CROUCH_SPEED * minf(1.0, magnitude / RUN_THRESHOLD)
+		elif facing_target:
+			target = minf(target, STRAFE_SPEED)
 	var dir := Vector3.ZERO
 	if target > 0.0:
 		var s := sin(i.camera_yaw)
@@ -239,7 +271,11 @@ func step(i: PlayerInput, dt: float) -> void:
 		landed.emit()
 	_last_fall_speed = -velocity.y if not now else 0.0
 	_was_grounded = now
-	if target > 0.0:
+	if facing_target:
+		# Facing the target whatever the stick says: no banking, the figure strafes (G-961).
+		yaw = wrapf(yaw + wrapf(face_yaw - yaw, -PI, PI) * minf(1.0, TURN_RATE * dt), -PI, PI)
+		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
+	elif target > 0.0:
 		var wanted_yaw := atan2(-dir.x, -dir.z)
 		var turn_delta := wrapf(wanted_yaw - yaw, -PI, PI)
 		yaw += turn_delta * minf(1.0, TURN_RATE * dt)

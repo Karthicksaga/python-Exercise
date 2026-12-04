@@ -561,6 +561,13 @@ func skip_part() -> void:
 	_on_stage(runner.skip_part())
 
 
+## The SKIPMISSION cheat (`CheatsWiring`): this part counts as done, at the skip pay, no medal.
+func cheat_skip_part() -> bool:
+	var events := runner.cheat_skip_part()
+	_on_stage(events)
+	return not events.is_empty()
+
+
 # --- The phone (G-596) ------------------------------------------------------------------------------
 
 func _read() -> Array:

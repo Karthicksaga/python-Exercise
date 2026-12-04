@@ -19,6 +19,8 @@ var _doors: Array[Node3D] = []
 var _door_leaf: PackedInt32Array = []
 var _door_open: PackedFloat32Array = []
 var _door_rest: Array[Basis] = []
+## Per door node: its hinge (the manifest's frame), to find the door that mirrors the driver's.
+var _door_hinge: PackedVector3Array = []
 var _leaf_amount: Dictionary = {}
 var _beacons: Array[StandardMaterial3D] = []
 var _beacon_colour: Array[int] = []
@@ -39,6 +41,8 @@ static var _paint_cache: Dictionary = {}
 const DENT_DARKEN := 0.2
 const DENT_SAG := 0.025
 const DENT_LEAN := 0.015
+## A burned-out wreck's paint: soot over scorched metal (not pure black, the art direction).
+const CHARRED := Color(0.11, 0.095, 0.085)
 
 ## The paint slots (mesh, surface, base material) and colour, so damage can darken them.
 var _paint_meshes: Array[MeshInstance3D] = []
@@ -146,6 +150,7 @@ func _build_glb(t: VehicleType, variant: VehicleCatalog.VariantInfo, manifest: V
 		_door_leaf.append(int(d["leaf"]))
 		_door_open.append(float(d["open"]))
 		_door_rest.append(door.basis)
+		_door_hinge.append(d["hinge"] as Vector3)
 
 
 ## Paint, beacons and the visibility range (`begin`/`end` metres, 0: none) on every mesh under `root`.
@@ -190,6 +195,7 @@ static func _painted(base: StandardMaterial3D, paint: Color) -> StandardMaterial
 		var m := base.duplicate() as StandardMaterial3D
 		m.albedo_color = paint
 		m.albedo_texture = null if base.albedo_texture == null else base.albedo_texture
+		CarPaint.finish(m)  # the clear coat by quality level (G-970)
 		_paint_cache[key] = m
 	return _paint_cache[key]
 
@@ -328,11 +334,12 @@ func set_roll(angle: float) -> void:
 	rotation = Vector3(-DENT_SAG * st, 0, angle + DENT_LEAN * st)
 
 
-## Show damage stage 0 (clean), 1 (dented) or 2 (wrecked): darker paint (shared materials per
-## colour, so no per-vehicle copies) and a sagging body. Called on a stage change only.
+## Show damage stage 0 (clean), 1 (dented), 2 (battered: smoking or burning) or 3 (a burned-out
+## wreck, G-990: soot-dark paint): darker paint (shared materials per colour, so no per-vehicle
+## copies) and a sagging body. Called on a stage change only.
 func set_damage(stage: int) -> void:
-	_damage_stage = clampi(stage, 0, 2)
-	var colour := _paint_colour.darkened(DENT_DARKEN * float(_damage_stage))
+	_damage_stage = clampi(stage, 0, 3)
+	var colour := _paint_colour.darkened(DENT_DARKEN * float(_damage_stage)) if _damage_stage < 3 else CHARRED
 	for i in _paint_meshes.size():
 		if is_instance_valid(_paint_meshes[i]):
 			_paint_meshes[i].set_surface_override_material(_paint_surfaces[i], _painted(_paint_bases[i], colour))
@@ -358,6 +365,20 @@ func door_amount(leaf: int) -> float:
 
 func has_doors() -> bool:
 	return not _doors.is_empty()
+
+
+## The leaf of the door on the other side hinged level with the driver's (leaf 0): a car's front
+## passenger door, which the player may get in by and slide across. -1 when there is none.
+func mirror_leaf() -> int:
+	var driver := _door_leaf.find(0)
+	if driver < 0:
+		return -1
+	var h := _door_hinge[driver]
+	for i in _doors.size():
+		var o := _door_hinge[i]
+		if _door_leaf[i] != 0 and signf(o.x) == -signf(h.x) and absf(o.z - h.z) < 0.3:
+			return _door_leaf[i]
+	return -1
 
 
 ## True when `n` is a door node or inside one (it swings with `set_door`).

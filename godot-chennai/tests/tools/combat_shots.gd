@@ -7,7 +7,8 @@ extends SceneTree
 ##       --rendering-driver opengl3 --audio-driver Dummy --resolution 915x412 --fixed-fps 60 \
 ##       --script res://tests/tools/combat_shots.gd -- --out=/tmp/combat
 ##
-## Writes punch_*, bat_*, carry_*, weapon_*, puffs_*. Optional `--only=punch,bat,carry,weapon,puffs`.
+## Writes punch_*, bat_*, carry_*, weapon_*, puffs_*, close_* (the close-combat round, G-950…G-954).
+## Optional `--only=punch,bat,carry,weapon,puffs,close`.
 
 const DT := 1.0 / 60.0
 var out := "user://combat"
@@ -66,6 +67,8 @@ func _run() -> void:
 		await _weapons()
 	if _want("puffs"):
 		await _puffs()
+	if _want("close"):
+		await _close()
 	quit()
 
 
@@ -145,6 +148,73 @@ func _punch() -> void:
 	await _shot("punch_hook_front34")
 	await _tick(30)
 	foe.visible = true
+
+
+## The close-combat round: the chain's uppercut, a street fighter's hook and kick on the combat
+## file's clips at the rules' wind-up, a big hit, the finisher's fall and the get-up.
+func _close() -> void:
+	foe.visible = true
+	foe.load_actions()
+	var n := 0
+	while not foe.has_action(&"mix_hook") and n < 600:
+		await _tick(1)
+		n += 1
+	print("foe fight clips: ", foe.has_action(&"mix_hook"), " after ", n, " frames")
+	cam.current = true
+	_look(Vector3(-2.6, 1.35, -0.8), Vector3(0, 1.2, -0.8))
+	await _tick(3)
+	fig.play_strike(&"uppercut", 0)
+	await _to_time(maxf(0.12, ActionClips.contact(&"uppercut") / 1.55))
+	_look(Vector3(-2.6, 1.35, -0.8), Vector3(0, 1.2, -0.8))
+	await _shot("close_uppercut_side")
+	await _tick(40)
+	fig.play_strike(&"mix_hook", 1)
+	await _to_time(0.12)
+	_look(Vector3(1.4, 1.6, -2.6), Vector3(0, 1.3, -0.2))
+	await _shot("close_player_hook_front34")
+	await _tick(40)
+	# The street fighter's hook as the wiring draws it (`CombatFx.strike`: the combat file's clip
+	# where the figure has it), then the posed hook for comparison.
+	CombatFx.strike(foe, &"hook", 1, 0.48)
+	var t := 0.0
+	while t < 0.48:
+		await _tick(1)
+		t += DT
+	_look(Vector3(2.4, 1.5, -0.2), Vector3(0, 1.2, -0.9))
+	await _shot("close_enemy_hook")
+	fig.visible = false
+	await _shot("close_enemy_hook_alone")
+	fig.visible = true
+	await _tick(40)
+	foe.play_strike(&"hook", 1, 0.48)
+	t = 0.0
+	while t < 0.48:
+		await _tick(1)
+		t += DT
+	_look(Vector3(2.4, 1.5, -0.2), Vector3(0, 1.2, -0.9))
+	await _shot("close_enemy_hook_posed")
+	await _tick(40)
+	foe.play_kick(&"front_kick", 1, 0.52, 0.36)
+	t = 0.0
+	while t < 0.52:
+		await _tick(1)
+		t += DT
+	_look(Vector3(2.6, 1.2, -0.6), Vector3(0, 0.9, -0.9))
+	await _shot("close_enemy_kick")
+	await _tick(50)
+	foe.play_flinch(fig.global_position + Vector3(0, 1.2, 0), 1.6)
+	await _tick(9)
+	_look(Vector3(2.4, 1.5, -0.4), Vector3(0, 1.2, -1.2))
+	await _shot("close_big_hit")
+	await _tick(50)
+	foe.play_fall(Vector3(0.0, 1.5, -3.6))
+	await _tick(90)
+	_look(Vector3(2.8, 1.8, -1.0), Vector3(0, 0.3, -2.0))
+	await _shot("close_floored")
+	foe.play_getup()
+	await _tick(40)
+	await _shot("close_getting_up")
+	await _tick(60)
 
 
 func _bat() -> void:

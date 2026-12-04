@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1186 Tamil strings, 1186 still need native review, 0 reviewed.**
+**1425 Tamil strings, 1425 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -50,11 +50,190 @@ English only.
 | `cab.state.power` | Power {0} | இயக்கம் {0} | needs native review |
 | `cab.state.standing` | Standing. Raise the lever to move off. | நிற்கிறது. நகர லீவரை உயர்த்துங்கள். | needs native review |
 | `cab.stop_error` | {0} ({1}{2} m) | {0} ({1}{2} மீ) | needs native review |
+| `cheat.activated` | Cheat activated | குறியீடு செயல்பட்டது | needs native review |
+| `cheat.call` | CALL | அழை | needs native review |
+| `cheat.calling` | Calling... | அழைக்கிறது... | needs native review |
+| `cheat.cat.missions` | Missions | பணிகள் | needs native review |
+| `cheat.cat.player` | Player | ஆட்டக்காரர் | needs native review |
+| `cheat.cat.spawn` | Spawn | உருவாக்கு | needs native review |
+| `cheat.cat.teleport` | Teleport | இடம் மாற்று | needs native review |
+| `cheat.cat.time` | Time of day | நாளின் நேரம் | needs native review |
+| `cheat.cat.vehicles` | Vehicles | வாகனங்கள் | needs native review |
+| `cheat.cat.wanted` | Police | காவல்துறை | needs native review |
+| `cheat.cat.weapons` | Weapons | ஆயுதங்கள் | needs native review |
+| `cheat.cat.weather` | Weather | வானிலை | needs native review |
+| `cheat.cat.world` | World | உலகம் | needs native review |
+| `cheat.d.ammo` | Refills the ammo of every gun you carry. | உங்கள் துப்பாக்கிகளின் தோட்டாக்களை நிரப்பும். | needs native review |
+| `cheat.d.armor` | Extra protection against hits (needs the armour system). | அடிகளுக்கு எதிரான கூடுதல் பாதுகாப்பு (கவச அமைப்பு தேவை). | needs native review |
+| `cheat.d.backup` | Calls police officers to fight beside you (needs the ally system). | உங்களுடன் சேர்ந்து போராட காவலர்களை அழைக்கும் (உதவி அமைப்பு தேவை). | needs native review |
+| `cheat.d.clear` | Stops the rain. | மழையை நிறுத்தும். | needs native review |
+| `cheat.d.dawn` | Sets the clock to 05:45. | கடிகாரத்தை 05:45 க்கு மாற்றும். | needs native review |
+| `cheat.d.day` | Sets the clock to 09:00. | கடிகாரத்தை 09:00 க்கு மாற்றும். | needs native review |
+| `cheat.d.dusk` | Sets the clock to 18:15. | கடிகாரத்தை 18:15 க்கு மாற்றும். | needs native review |
+| `cheat.d.explode_nearby` | Blows up the parked vehicles round you (not the one you drive). | உங்களைச் சுற்றி நிறுத்திய வாகனங்களை வெடிக்கச் செய்யும் (நீங்கள் ஓட்டுவதைத் தவிர). | needs native review |
+| `cheat.d.explodecar` | Destroys your vehicle at once, with fire and a blast. | வாகனத்தை உடனே அழிக்கும்: தீயும் வெடிப்பும். | needs native review |
+| `cheat.d.fastcar` | Toggles: the vehicle you drive gets a stronger engine and a higher top speed. | மாற்று: ஓட்டும் வாகனத்துக்கு வலுவான இயந்திரமும் அதிக வேகமும். | needs native review |
+| `cheat.d.firepower` | Toggles: your guns never run dry. | மாற்று: உங்கள் துப்பாக்கிகளில் தோட்டா தீராது. | needs native review |
+| `cheat.d.flipcar` | Stands your vehicle back on its wheels. | வாகனத்தை மீண்டும் சக்கரங்களில் நிறுத்தும். | needs native review |
+| `cheat.d.fly` | Toggles: fly where you look through walls. Jump goes up, crouch goes down. | மாற்று: பார்க்கும் திசையில் சுவர்களையும் தாண்டிப் பறக்கலாம். | needs native review |
+| `cheat.d.godmode` | Toggles: nothing can hurt you or knock you out; your vehicle stays clean. | மாற்று: உங்களை எதுவும் காயப்படுத்தாது; வாகனமும் சேதமடையாது. | needs native review |
+| `cheat.d.guns` | Gives the bat, pistol, shotgun and SMG with full ammo. | மட்டை, துப்பாக்கிகள் அனைத்தும் முழு தோட்டாக்களுடன். | needs native review |
+| `cheat.d.health` | Restores your health to 100. | உங்கள் ஆரோக்கியத்தை 100 ஆக்கும். | needs native review |
+| `cheat.d.kill_nearby` | Knocks out every armed fighter near you (not walkers). | அருகிலுள்ள ஆயுதமேந்திய சண்டையிடுவோரை வீழ்த்தும் (நடப்பவர்களை அல்ல). | needs native review |
+| `cheat.d.lowgrav` | Toggles: high jumps and slow falls (needs the gravity setting). | மாற்று: உயரமாகத் தாவலாம் (ஈர்ப்பு அமைப்பு தேவை). | needs native review |
+| `cheat.d.money` | Adds Rs 10,000. | ரூ 10,000 சேர்க்கும். | needs native review |
+| `cheat.d.night` | Sets the clock to 22:00. | கடிகாரத்தை 22:00 க்கு மாற்றும். | needs native review |
+| `cheat.d.nitro` | A 6 second burst of power for the vehicle you drive. | ஓட்டும் வாகனத்துக்கு 6 விநாடி கூடுதல் சக்தி. | needs native review |
+| `cheat.d.noon` | Sets the clock to 12:30. | கடிகாரத்தை 12:30 க்கு மாற்றும். | needs native review |
+| `cheat.d.nopolice` | Toggles: crimes never raise the wanted level. | மாற்று: குற்றங்கள் தேடப்படும் நிலையை உயர்த்தாது. | needs native review |
+| `cheat.d.nowanted` | Clears the wanted level and sends the police away. | தேடப்படும் நிலையை நீக்கி காவல்துறையை அனுப்பும். | needs native review |
+| `cheat.d.peds_none` | No walkers or crowds. | நடப்பவர்களும் கூட்டமும் இல்லை. | needs native review |
+| `cheat.d.peds_normal` | Walkers and crowds as usual. | நடப்பவர்களும் கூட்டமும் வழக்கம்போல். | needs native review |
+| `cheat.d.rain` | Makes it rain. | மழை பெய்யும். | needs native review |
+| `cheat.d.repaircar` | Removes the dents and smoke from your vehicle. | வாகனத்தின் பள்ளங்களையும் புகையையும் நீக்கும். | needs native review |
+| `cheat.d.rich` | Adds Rs 1,000,000. | ரூ 10,00,000 சேர்க்கும். | needs native review |
+| `cheat.d.riot` | Every grown-up nearby starts a brawl (needs the riot system). | அருகிலுள்ள பெரியவர்கள் அனைவரும் சண்டையிடுவர் (கலவர அமைப்பு தேவை). | needs native review |
+| `cheat.d.skipmission` | Counts the current mission part as done (half pay, no medal). | தற்போதைய பணிப் பகுதி முடிந்ததாகக் கணக்கிடும் (பாதி ஊதியம், பதக்கம் இல்லை). | needs native review |
+| `cheat.d.slowmo` | Toggles: the game runs at 30 % speed. | மாற்று: ஆட்டம் 30 % வேகத்தில் ஓடும். | needs native review |
+| `cheat.d.spawn` | Parks one in front of you, ready to get in. | உங்கள் முன் ஒன்றை நிறுத்தும்; ஏறலாம். | needs native review |
+| `cheat.d.storm` | Thunder and heavy rain (needs the storm weather). | இடியும் கனமழையும் (புயல் வானிலை தேவை). | needs native review |
+| `cheat.d.suicide` | Takes all your health: tests the knock-out and hospital flow. | உங்கள் ஆரோக்கியம் முழுவதும் போகும்: மருத்துவமனை வழியைச் சோதிக்க. | needs native review |
+| `cheat.d.superpunch` | Toggles: every punch knocks people flat (needs the melee setting). | மாற்று: ஒவ்வொரு குத்தும் வீழ்த்தும் (குத்து அமைப்பு தேவை). | needs native review |
+| `cheat.d.timefast` | A game hour passes in 12 seconds. | ஒரு விளையாட்டு மணி 12 விநாடியில் கடக்கும். | needs native review |
+| `cheat.d.timenormal` | Back to the normal pace of the day. | நாள் மீண்டும் சாதாரண வேகத்தில். | needs native review |
+| `cheat.d.timestop` | The time of day stays as it is. | நாளின் நேரம் மாறாமல் இருக்கும். | needs native review |
+| `cheat.d.tp` | Teleports you there. | உங்களை அங்கு அனுப்பும். | needs native review |
+| `cheat.d.traffic_high` | As much traffic as the streets allow. | தெருக்கள் அனுமதிக்கும் அளவு போக்குவரத்து. | needs native review |
+| `cheat.d.traffic_low` | At most four vehicles on the road at a time. | ஒரே நேரத்தில் நான்கு வாகனங்கள் மட்டும். | needs native review |
+| `cheat.d.traffic_none` | Empty streets. | வெறுமையான தெருக்கள். | needs native review |
+| `cheat.d.train` | Brings a train to you (needs the train spawner). | உங்களிடம் ஒரு ரயிலை வரவழைக்கும் (ரயில் அமைப்பு தேவை). | needs native review |
+| `cheat.d.unbreakable` | Toggles: the vehicle you drive takes no damage and never burns. | மாற்று: ஓட்டும் வாகனம் சேதமடையாது, எரியாது. | needs native review |
+| `cheat.d.unlockall` | All weapons, full ammo, full health and Rs 100,000 for the shops. | எல்லா ஆயுதங்கள், முழு தோட்டாக்கள், முழு ஆரோக்கியம், கடைகளுக்கு ரூ 1,00,000. | needs native review |
+| `cheat.d.wanted_1` | Sets the wanted level to 1 stars: the police respond. | தேடப்படும் நிலையை 1 நட்சத்திரமாக்கும்: காவல்துறை வரும். | needs native review |
+| `cheat.d.wanted_2` | Sets the wanted level to 2 stars: the police respond. | தேடப்படும் நிலையை 2 நட்சத்திரமாக்கும்: காவல்துறை வரும். | needs native review |
+| `cheat.d.wanted_3` | Sets the wanted level to 3 stars: the police respond. | தேடப்படும் நிலையை 3 நட்சத்திரமாக்கும்: காவல்துறை வரும். | needs native review |
+| `cheat.d.wanted_4` | Sets the wanted level to 4 stars: the police respond. | தேடப்படும் நிலையை 4 நட்சத்திரமாக்கும்: காவல்துறை வரும். | needs native review |
+| `cheat.d.wanted_5` | Sets the wanted level to 5 stars: the police respond. | தேடப்படும் நிலையை 5 நட்சத்திரமாக்கும்: காவல்துறை வரும். | needs native review |
+| `cheat.delete` | DEL | அழி | needs native review |
+| `cheat.disabled` | Cheats are off in Settings | அமைப்புகளில் குறியீடுகள் நிறுத்தப்பட்டுள்ளன | needs native review |
+| `cheat.failed` | Could not do that here | இங்கே செய்ய முடியவில்லை | needs native review |
+| `cheat.field_hint` | Dial a number | எண்ணை அழையுங்கள் | needs native review |
+| `cheat.hangup` | HANG UP | வை | needs native review |
+| `cheat.hints` | Show cheat hints: {0} | குறிப்புகளைக் காட்டு: {0} | needs native review |
+| `cheat.n.ammo` | Full ammo | முழு தோட்டாக்கள் | needs native review |
+| `cheat.n.armor` | Body armour | கவசம் | needs native review |
+| `cheat.n.backup` | Police backup | காவல் உதவி | needs native review |
+| `cheat.n.clear` | Weather: clear | வானிலை: தெளிவு | needs native review |
+| `cheat.n.dawn` | Time: Dawn | நேரம்: விடியல் | needs native review |
+| `cheat.n.day` | Time: Morning | நேரம்: காலை | needs native review |
+| `cheat.n.dusk` | Time: Dusk | நேரம்: அந்தி | needs native review |
+| `cheat.n.explode_nearby` | Explode nearby vehicles | அருகிலுள்ள வாகனங்களை வெடிக்கச் செய் | needs native review |
+| `cheat.n.explodecar` | Explode vehicle | வாகனத்தை வெடிக்கச் செய் | needs native review |
+| `cheat.n.fastcar` | Fast car | வேகமான வாகனம் | needs native review |
+| `cheat.n.firepower` | Endless ammo | தீராத தோட்டாக்கள் | needs native review |
+| `cheat.n.flipcar` | Flip upright | நிமிர்த்து | needs native review |
+| `cheat.n.fly` | Fly (no clip) | பறக்க (தடையின்றி) | needs native review |
+| `cheat.n.godmode` | Leave me alone | என்னை விடுங்கள் | needs native review |
+| `cheat.n.guns` | All weapons | எல்லா ஆயுதங்களும் | needs native review |
+| `cheat.n.health` | Full health | முழு ஆரோக்கியம் | needs native review |
+| `cheat.n.kill_nearby` | Down nearby fighters | அருகிலுள்ள சண்டையிடுவோரை வீழ்த்து | needs native review |
+| `cheat.n.lowgrav` | Low gravity | குறைந்த ஈர்ப்பு | needs native review |
+| `cheat.n.money` | Money: Rs 10,000 | பணம்: ரூ 10,000 | needs native review |
+| `cheat.n.night` | Time: Night | நேரம்: இரவு | needs native review |
+| `cheat.n.nitro` | Nitro | நைட்ரோ | needs native review |
+| `cheat.n.noon` | Time: Noon | நேரம்: நண்பகல் | needs native review |
+| `cheat.n.nopolice` | No police | காவல் இல்லை | needs native review |
+| `cheat.n.nowanted` | Clear wanted level | தேடலை நீக்கு | needs native review |
+| `cheat.n.peds_none` | Pedestrians: none | பாதசாரிகள்: இல்லை | needs native review |
+| `cheat.n.peds_normal` | Pedestrians: normal | பாதசாரிகள்: சாதாரணம் | needs native review |
+| `cheat.n.rain` | Weather: rain | வானிலை: மழை | needs native review |
+| `cheat.n.repaircar` | Repair vehicle | வாகனத்தைச் சரிசெய் | needs native review |
+| `cheat.n.rich` | Money: Rs 1,000,000 | பணம்: ரூ 10,00,000 | needs native review |
+| `cheat.n.riot` | Everyone fights | எல்லோரும் சண்டை | needs native review |
+| `cheat.n.skipmission` | Skip this part | இந்தப் பகுதியைத் தவிர் | needs native review |
+| `cheat.n.slowmo` | Slow motion | மெதுவான இயக்கம் | needs native review |
+| `cheat.n.spawn_ambulance` | Spawn: Ambulance | உருவாக்கு: ஆம்புலன்ஸ் | needs native review |
+| `cheat.n.spawn_auto` | Spawn: Auto-rickshaw | உருவாக்கு: ஆட்டோ | needs native review |
+| `cheat.n.spawn_bus` | Spawn: City bus | உருவாக்கு: நகரப் பேருந்து | needs native review |
+| `cheat.n.spawn_bus_lowfloor` | Spawn: Low-floor bus | உருவாக்கு: தாழ்தளப் பேருந்து | needs native review |
+| `cheat.n.spawn_bus_mofussil` | Spawn: Mofussil bus | உருவாக்கு: வெளியூர்ப் பேருந்து | needs native review |
+| `cheat.n.spawn_coupe` | Spawn: Sports coupe | உருவாக்கு: ஸ்போர்ட்ஸ் கூப் | needs native review |
+| `cheat.n.spawn_cruiser_bike` | Spawn: Cruiser bike | உருவாக்கு: க்ரூசர் பைக் | needs native review |
+| `cheat.n.spawn_electric_suv` | Spawn: Electric SUV | உருவாக்கு: மின்சார எஸ்யூவி | needs native review |
+| `cheat.n.spawn_gang` | Spawn: Gang car | உருவாக்கு: கும்பல் கார் | needs native review |
+| `cheat.n.spawn_goods_carrier` | Spawn: Goods carrier | உருவாக்கு: சரக்கு வண்டி | needs native review |
+| `cheat.n.spawn_hatch_a` | Spawn: Compact sedan A | உருவாக்கு: சிறிய செடான் ஏ | needs native review |
+| `cheat.n.spawn_hatch_b` | Spawn: Hatchback B | உருவாக்கு: ஹேட்ச்பேக் பி | needs native review |
+| `cheat.n.spawn_hatchback` | Spawn: Hatchback | உருவாக்கு: ஹேட்ச்பேக் | needs native review |
+| `cheat.n.spawn_motorbike` | Spawn: Motorbike | உருவாக்கு: மோட்டார் சைக்கிள் | needs native review |
+| `cheat.n.spawn_police` | Spawn: Police car | உருவாக்கு: காவல் கார் | needs native review |
+| `cheat.n.spawn_race_car` | Spawn: Race car | உருவாக்கு: பந்தயக் கார் | needs native review |
+| `cheat.n.spawn_saloon` | Spawn: Luxury saloon | உருவாக்கு: ஆடம்பர சலூன் | needs native review |
+| `cheat.n.spawn_sedan` | Spawn: Sedan | உருவாக்கு: செடான் | needs native review |
+| `cheat.n.spawn_sedan_b` | Spawn: Sedan B | உருவாக்கு: செடான் பி | needs native review |
+| `cheat.n.spawn_share_auto` | Spawn: Share auto | உருவாக்கு: ஷேர் ஆட்டோ | needs native review |
+| `cheat.n.spawn_sport_bike` | Spawn: Sport bike | உருவாக்கு: ஸ்போர்ட் பைக் | needs native review |
+| `cheat.n.spawn_sport_coupe` | Spawn: Sport coupe | உருவாக்கு: ஸ்போர்ட் கூப் | needs native review |
+| `cheat.n.spawn_sport_coupe_b` | Spawn: Sport coupe B | உருவாக்கு: ஸ்போர்ட் கூப் பி | needs native review |
+| `cheat.n.spawn_super_gt` | Spawn: Super GT | உருவாக்கு: சூப்பர் ஜிடி | needs native review |
+| `cheat.n.spawn_suv` | Spawn: Luxury SUV | உருவாக்கு: ஆடம்பர எஸ்யூவி | needs native review |
+| `cheat.n.spawn_taxi` | Spawn: Taxi | உருவாக்கு: டாக்ஸி | needs native review |
+| `cheat.n.spawn_truck_a` | Spawn: Flatbed truck | உருவாக்கு: தட்டு லாரி | needs native review |
+| `cheat.n.spawn_truck_b` | Spawn: Cargo truck | உருவாக்கு: சரக்கு லாரி | needs native review |
+| `cheat.n.storm` | Weather: storm | வானிலை: புயல் | needs native review |
+| `cheat.n.suicide` | Knock yourself out | தன்னை வீழ்த்து | needs native review |
+| `cheat.n.superpunch` | Super punch | சூப்பர் குத்து | needs native review |
+| `cheat.n.timefast` | Fast clock | வேகமான கடிகாரம் | needs native review |
+| `cheat.n.timenormal` | Normal clock | சாதாரண கடிகாரம் | needs native review |
+| `cheat.n.timestop` | Stop the clock | கடிகாரத்தை நிறுத்து | needs native review |
+| `cheat.n.tp_airport` | Go to: Airport station | செல்: விமான நிலைய ரயில் நிலையம் | needs native review |
+| `cheat.n.tp_avadi` | Go to: Avadi | செல்: ஆவடி | needs native review |
+| `cheat.n.tp_beach_station` | Go to: Chennai Beach station | செல்: சென்னை கடற்கரை நிலையம் | needs native review |
+| `cheat.n.tp_central` | Go to: Chennai Central | செல்: சென்னை சென்ட்ரல் | needs native review |
+| `cheat.n.tp_chengalpattu` | Go to: Chengalpattu Junction | செல்: செங்கல்பட்டு சந்திப்பு | needs native review |
+| `cheat.n.tp_egmore` | Go to: Chennai Egmore | செல்: சென்னை எழும்பூர் | needs native review |
+| `cheat.n.tp_fort` | Go to: Chennai Fort station | செல்: சென்னை கோட்டை நிலையம் | needs native review |
+| `cheat.n.tp_guindy` | Go to: Guindy | செல்: கிண்டி | needs native review |
+| `cheat.n.tp_home` | Go to: Starting street | செல்: தொடக்கத் தெரு | needs native review |
+| `cheat.n.tp_lighthouse` | Go to: Light House station | செல்: கலங்கரை விளக்கம் நிலையம் | needs native review |
+| `cheat.n.tp_marina` | Go to: Marina Beach | செல்: மெரினா கடற்கரை | needs native review |
+| `cheat.n.tp_mylapore` | Go to: Thirumayilai (Mylapore) | செல்: திருமயிலை (மயிலாப்பூர்) | needs native review |
+| `cheat.n.tp_perambur` | Go to: Perambur | செல்: பெரம்பூர் | needs native review |
+| `cheat.n.tp_tambaram` | Go to: Tambaram | செல்: தாம்பரம் | needs native review |
+| `cheat.n.tp_tiruvottiyur` | Go to: Tiruvottiyur | செல்: திருவொற்றியூர் | needs native review |
+| `cheat.n.tp_tnagar` | Go to: T. Nagar | செல்: தி. நகர் | needs native review |
+| `cheat.n.tp_velachery` | Go to: Velachery | செல்: வேளச்சேரி | needs native review |
+| `cheat.n.traffic_high` | Traffic: high | போக்குவரத்து: அதிகம் | needs native review |
+| `cheat.n.traffic_low` | Traffic: low | போக்குவரத்து: குறைவு | needs native review |
+| `cheat.n.traffic_none` | Traffic: none | போக்குவரத்து: இல்லை | needs native review |
+| `cheat.n.train` | Train to ride | ஏறுவதற்கு ரயில் | needs native review |
+| `cheat.n.unbreakable` | Unbreakable vehicle | உடையாத வாகனம் | needs native review |
+| `cheat.n.unlockall` | Unlock everything | எல்லாம் திற | needs native review |
+| `cheat.n.wanted_1` | Wanted level 1 | தேடப்படும் நிலை 1 | needs native review |
+| `cheat.n.wanted_2` | Wanted level 2 | தேடப்படும் நிலை 2 | needs native review |
+| `cheat.n.wanted_3` | Wanted level 3 | தேடப்படும் நிலை 3 | needs native review |
+| `cheat.n.wanted_4` | Wanted level 4 | தேடப்படும் நிலை 4 | needs native review |
+| `cheat.n.wanted_5` | Wanted level 5 | தேடப்படும் நிலை 5 | needs native review |
+| `cheat.need_foot` | Get out of the vehicle first | முதலில் வாகனத்திலிருந்து இறங்குங்கள் | needs native review |
+| `cheat.need_vehicle` | Get in a vehicle first | முதலில் வாகனத்தில் ஏறுங்கள் | needs native review |
+| `cheat.no_results` | Nothing matches | எதுவும் பொருந்தவில்லை | needs native review |
+| `cheat.not_available_tag` | not available | கிடைக்கவில்லை | needs native review |
+| `cheat.off` | Off | நிறுத்தம் | needs native review |
+| `cheat.on` | On | இயக்கம் | needs native review |
+| `cheat.row` | Dialer: {0} | எண் பலகை: {0} | needs native review |
+| `cheat.row_open` | Open | திற | needs native review |
+| `cheat.tip` | Tap a hint to dial it | டயல் செய்ய ஒரு குறிப்பைத் தொடுங்கள் | needs native review |
+| `cheat.toggle` | Cheats: {0} | ரகசிய குறியீடுகள்: {0} | needs native review |
+| `cheat.unavailable` | Not available yet | இன்னும் கிடைக்கவில்லை | needs native review |
+| `cheat.unknown` | The number you dialled is not in service. | நீங்கள் அழைத்த எண் சேவையில் இல்லை. | needs native review |
 | `ctl.action` | ACTION | செயல் | needs native review |
 | `ctl.brake` | BRAKE | பிரேக் | needs native review |
 | `ctl.exit` | EXIT | இறங்கு | needs native review |
 | `ctl.exit_tip` | Exit | இறங்கு | needs native review |
 | `ctl.get_out` | GET OUT | இறங்கு | needs native review |
+| `ctl.vehicle_smoking` | Engine smoking | என்ஜினில் புகை | needs native review |
+| `ctl.vehicle_fire` | FIRE! Get out now | தீ! உடனே இறங்கு | needs native review |
+| `ctl.vehicle_burned` | Burned out | எரிந்துவிட்டது | needs native review |
 | `ctl.gas` | GAS | வேகம் | needs native review |
 | `ctl.gear_d` | D | D | needs native review |
 | `ctl.gear_r` | R | R | needs native review |
@@ -266,6 +445,9 @@ English only.
 | `hud.stages` | Stages {0}/{1} | நிலைகள் {0}/{1} | needs native review |
 | `hud.take` | TAKE | ஏற்றுக்கொள் | needs native review |
 | `hud.world_text` | {0} roads · {1} chunks | {0} சாலைகள் · {1} பகுதிகள் | needs native review |
+| `intro.city` | Chennai | சென்னை | needs native review |
+| `intro.skip` | Tap or press a key to skip | தவிர்க்கத் தொடவும் அல்லது ஒரு விசையை அழுத்தவும் | needs native review |
+| `intro.stamp` | {0} · {1} | {0} · {1} | needs native review |
 | `item.bajji` | Bajji | பஜ்ஜி | needs native review |
 | `item.balloon_game` | Balloon shooting | பலூன் சுடுதல் | needs native review |
 | `item.banana` | Banana | வாழைப்பழம் | needs native review |
@@ -398,9 +580,12 @@ English only.
 | `loading.film.3` | A temple tower at dusk | அந்தி வேளையில் ஒரு கோபுரம் | needs native review |
 | `loading.film.4` | Chennai Central, the night trains | சென்னை சென்ட்ரல், இரவு ரயில்கள் | needs native review |
 | `loading.film.5` | The temple tank at night | இரவில் கோயில் குளம் | needs native review |
+| `loading.gl_start` | Started on the OpenGL renderer: the last starts on Vulkan did not finish. SETTINGS can change it back. | OpenGL ரெண்டரருடன் தொடங்கியது: Vulkan உடன் கடந்த தொடக்கங்கள் முடியவில்லை. SETTINGS-இல் மாற்றலாம். | needs native review |
 | `loading.retry` | TRY AGAIN | மீண்டும் முயற்சி | needs native review |
+| `loading.safe_start` | Safe start: the last start did not finish (it stopped at: {0}). Low graphics this time. | பாதுகாப்பான தொடக்கம்: கடந்த முறை ஏற்றுதல் முடியவில்லை (நின்ற இடம்: {0}). இம்முறை குறைந்த கிராபிக்ஸ். | needs native review |
 | `loading.slow` | Still working on: {0} ({1} s). A slow phone can need a minute. | இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம். | needs native review |
 | `loading.slow_default` | loading | ஏற்றுகிறது | needs native review |
+| `loading.slow_last` | Still working on: {0} ({1} s), last: {2}. A slow phone can need a minute. | இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி), கடைசியாக: {2}. மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம். | needs native review |
 | `loading.step.0` | Reading the map of Chennai | சென்னை வரைபடத்தைப் படிக்கிறது | needs native review |
 | `loading.step.1` | Reading the streets | தெருக்களைப் படிக்கிறது | needs native review |
 | `loading.step.2` | Building the streets around you | உங்களைச் சுற்றியுள்ள தெருக்களை உருவாக்குகிறது | needs native review |
@@ -616,6 +801,7 @@ English only.
 | `rail.to_mark` | {0} m to the stop mark | நிறுத்தக் குறிக்கு {0} மீ | needs native review |
 | `rail.train_to` | Train to {0} | {0} செல்லும் ரயில் | needs native review |
 | `rail.wait_next` | Wait for the next station: you can step off when the train stops. | அடுத்த நிலையம் வரை காத்திருங்கள்: ரயில் நின்றதும் இறங்கலாம். | needs native review |
+| `set.boot_log` | Start log: {0} s to the title (tap to copy) | தொடக்கப் பதிவு: தலைப்புக்கு {0} வினாடி (நகலெடுக்கத் தட்டவும்) | needs native review |
 | `set.button_opacity` | Button opacity: {0}% | பொத்தான் தெளிவுத்தன்மை: {0}% | needs native review |
 | `set.button_size` | Buttons: {0} | பொத்தான்கள்: {0} | needs native review |
 | `set.graphics` | Graphics: {0} | கிராஃபிக்ஸ்: {0} | needs native review |
@@ -634,6 +820,9 @@ English only.
 | `set.off` | Off | ஆஃப் | needs native review |
 | `set.on` | On | ஆன் | needs native review |
 | `set.perf_overlay` | Performance overlay: {0} | செயல்திறன் திரை: {0} | needs native review |
+| `set.renderer` | Renderer: {0} (from the next start) | ரெண்டரர்: {0} (அடுத்த தொடக்கத்திலிருந்து) | needs native review |
+| `set.renderer.gl` | OpenGL | OpenGL | needs native review |
+| `set.renderer.vulkan` | Vulkan | Vulkan | needs native review |
 | `set.run` | Run: {0} | ஓட்டம்: {0} | needs native review |
 | `set.run.edge` | push stick to edge | ஸ்டிக்கை ஓரம் வரை தள்ளவும் | needs native review |
 | `set.run.tap` | tap RUN | 'ஓடு' பொத்தானைத் தட்டவும் | needs native review |
@@ -1146,6 +1335,9 @@ English only.
 | `bjob.note.skipped` | skipped {0} | {0} தவறவிடப்பட்டது | needs native review |
 | `bjob.note.too_soon` | doors shut {0} s too soon | கதவு {0} வி முன்பே மூடியது | needs native review |
 | `bjob.note.wrong_side` | pole on the wrong side | கம்பம் தவறான பக்கம் | needs native review |
+| `set.opening` | Opening film: {0} | தொடக்கப் படம்: {0} | needs native review |
+| `set.opening.full` | Full | முழுமையாக | needs native review |
+| `set.opening.short` | Short | சுருக்கமாக | needs native review |
 | `tjob.act.bus` | BUS JOB | பேருந்து வேலை | needs native review |
 | `tjob.act.train` | TRAIN JOB | ரயில் வேலை | needs native review |
 | `tjob.done_body` | {0} of {1} points · {2} · ₹{3} paid | {1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது | needs native review |
@@ -1191,6 +1383,11 @@ English only.
 | `about.models` | 3D models, changed for this game: | 3D மாதிரிகள், இந்த விளையாட்டுக்காக மாற்றப்பட்டவை: | needs native review |
 | `toast.witness` | Someone saw that | யாரோ அதைப் பார்த்துவிட்டார்கள் | needs native review |
 | `toast.witness_detail` | They will call the police in {0} s. Get {1} m away. | {0} வினாடியில் காவல்துறையை அழைப்பார்கள். {1} மீ தூரம் செல்லுங்கள். | needs native review |
+| `toast.armoury_theft` | Gun taken from the police station | காவல் நிலையத்திலிருந்து துப்பாக்கி எடுக்கப்பட்டது | needs native review |
+| `toast.armoury_theft_detail` | The station saw you. Two stars: get away. | நிலையம் உங்களைப் பார்த்தது. இரண்டு நட்சத்திரங்கள்: தப்பி ஓடுங்கள். | needs native review |
+| `toast.picked_up` | Picked up: {0} | எடுத்தது: {0} | needs native review |
+| `toast.picked_rounds` | +{0} rounds · {1} carried | +{0} குண்டுகள் · {1} கையில் | needs native review |
+| `toast.picked_melee` | HIT swings it | HIT அழுத்தி வீசுங்கள் | needs native review |
 | `guide.hit` | Hit (fight) | அடி (சண்டை) | needs native review |
 | `guide.fire` | Fire (with a gun) | சுடு (துப்பாக்கியுடன்) | needs native review |
 | `guide.weapon` | Change weapon | ஆயுதம் மாற்று | needs native review |
@@ -1205,3 +1402,45 @@ English only.
 | `guide.doors` | Bus doors (bus job) | பேருந்துக் கதவுகள் (பேருந்து வேலை) | needs native review |
 | `pad.map_hint` | Left stick move · X pick · A press · LB/RB zoom · Y centre · B close | இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு | needs native review |
 | `transit.out_of_service` | OUT OF SERVICE | சேவையில் இல்லை | needs native review |
+| `signage.stop.header` | Bus Stop | பேருந்து நிறுத்தம் | needs native review |
+| `signage.brand.kadalalai_silks.name` | Kadalalai Silks | கடலலை சில்க்ஸ் | needs native review |
+| `signage.brand.kadalalai_silks.slogan` | Wedding silks, woven by hand | கல்யாணப் பட்டு, கைத்தறி அழகு | needs native review |
+| `signage.brand.mazhaithuli_tea.name` | Mazhaithuli Tea | மழைத்துளி டீ | needs native review |
+| `signage.brand.mazhaithuli_tea.slogan` | Every sip as fresh as rain | ஒவ்வொரு மிடறும் மழை போல் புதுசு | needs native review |
+| `signage.brand.uruthi_cement.name` | Uruthi Cement | உறுதி சிமெண்ட் | needs native review |
+| `signage.brand.uruthi_cement.slogan` | Strong for generations | தலைமுறைகளுக்கும் உறுதி | needs native review |
+| `signage.brand.pachaikili_paints.name` | Pachaikili Paints | பச்சைக்கிளி பெயிண்ட்ஸ் | needs native review |
+| `signage.brand.pachaikili_paints.slogan` | A new colour for every wall | ஒவ்வொரு சுவருக்கும் புது வண்ணம் | needs native review |
+| `signage.brand.nilavoli_jewellers.name` | Nilavoli Jewellers | நிலவொளி ஜுவல்லர்ஸ் | needs native review |
+| `signage.brand.nilavoli_jewellers.slogan` | Gold for every festival | ஒவ்வொரு விழாவுக்கும் தங்கம் | needs native review |
+| `signage.brand.kaalai_coffee.name` | Kaalai Filter Coffee | காலை ஃபில்டர் காபி | needs native review |
+| `signage.brand.kaalai_coffee.slogan` | A fragrant start to the day | மணக்கும் காலைப் பொழுது | needs native review |
+| `signage.brand.vayal_rice.name` | Vayal Rice | வயல் அரிசி | needs native review |
+| `signage.brand.vayal_rice.slogan` | Straight from the delta fields | டெல்டா வயலிலிருந்து நேரடியாக | needs native review |
+| `signage.brand.poonsolai_mattress.name` | Poonsolai Mattress | பூஞ்சோலை மெத்தை | needs native review |
+| `signage.brand.poonsolai_mattress.slogan` | Sleep in peace | நிம்மதியான தூக்கம் | needs native review |
+| `signage.brand.minveli_mobiles.name` | Minveli Mobiles | மின்வெளி மொபைல்ஸ் | needs native review |
+| `signage.brand.minveli_mobiles.slogan` | New phones, easy instalments | புதிய போன், எளிய தவணை | needs native review |
+| `signage.brand.ezhuthaani_academy.name` | Ezhuthaani Academy | எழுத்தாணி அகாடமி | needs native review |
+| `signage.brand.ezhuthaani_academy.slogan` | Coaching for entrance exams | நுழைவுத் தேர்வுப் பயிற்சி | needs native review |
+| `signage.brand.thinai_homes.name` | Thinai Homes | திணை ஹோம்ஸ் | needs native review |
+| `signage.brand.thinai_homes.slogan` | Your home in the heart of the city | நகரின் நடுவில் உங்கள் வீடு | needs native review |
+| `signage.brand.inippagam_sweets.name` | Inippagam Sweets | இனிப்பகம் ஸ்வீட்ஸ் | needs native review |
+| `signage.brand.inippagam_sweets.slogan` | Deepavali specials are ready | தீபாவளி ஸ்பெஷல் தயார் | needs native review |
+| `signage.brand.nalavazhvu_hospital.name` | Nalavazhvu Hospital | நலவாழ்வு மருத்துவமனை | needs native review |
+| `signage.brand.nalavazhvu_hospital.slogan` | 24-hour emergency care | 24 மணி நேர அவசர சிகிச்சை | needs native review |
+| `signage.psa.helmet` | Wear a helmet, save a life | தலைக்கவசம் அணிவீர், உயிர் காப்பீர் | needs native review |
+| `signage.psa.water` | Save every drop of water | ஒவ்வொரு துளி நீரையும் சேமிப்போம் | needs native review |
+| `signage.psa.clean` | Keep Chennai clean | சென்னையைச் சுத்தமாக வைப்போம் | needs native review |
+| `signage.psa.slow` | Slow down, your family is waiting | மெதுவாகச் செல்லுங்கள், குடும்பம் காத்திருக்கிறது | needs native review |
+| `signage.psa.trees` | Plant a tree, welcome the rain | மரம் நடுவோம், மழை பெறுவோம் | needs native review |
+| `signage.shop.murugan_stores` | Sri Murugan Stores | ஸ்ரீ முருகன் ஸ்டோர்ஸ் | needs native review |
+| `signage.shop.lakshmi_textiles` | Lakshmi Textiles | லட்சுமி டெக்ஸ்டைல்ஸ் | needs native review |
+| `signage.shop.amman_medicals` | Amman Medicals | அம்மன் மெடிக்கல்ஸ் | needs native review |
+| `signage.shop.selvam_hardwares` | Selvam Hardwares | செல்வம் ஹார்டுவேர்ஸ் | needs native review |
+| `signage.shop.ganesh_electricals` | Ganesh Electricals | கணேஷ் எலக்ட்ரிகல்ஸ் | needs native review |
+| `signage.shop.new_bakery` | New Bakery | நியூ பேக்கரி | needs native review |
+| `signage.shop.raja_tailors` | Raja Tailors | ராஜா டெய்லர்ஸ் | needs native review |
+| `signage.shop.vetri_mobiles` | Vetri Mobiles | வெற்றி மொபைல்ஸ் | needs native review |
+| `signage.shop.annai_fancy` | Annai Fancy Stores | அன்னை ஃபேன்சி ஸ்டோர்ஸ் | needs native review |
+| `signage.shop.gomathi_tiffin` | Gomathi Tiffin Centre | கோமதி டிபன் சென்டர் | needs native review |

@@ -1,0 +1,1157 @@
+{
+ "format": "madras-cheats",
+ "version": 1,
+ "about": "Cheat codes (data-driven). code: the word code (letters and digits); number: the fictional phone number. The in-game phone dials either: the digits of the number, or the keypad digits of the word (A-C is 2, D-F is 3 ... W-Z is 9). Neither is listed in the phone's own screens. name/desc/category are Tr keys. needs: the game system the cheat drives; a handler registered by CheatsWiring makes it work, otherwise it shows 'not available'. args: numbers the handler reads.",
+ "categories": [
+  {
+   "id": "player",
+   "name": "cheat.cat.player"
+  },
+  {
+   "id": "wanted",
+   "name": "cheat.cat.wanted"
+  },
+  {
+   "id": "weapons",
+   "name": "cheat.cat.weapons"
+  },
+  {
+   "id": "vehicles",
+   "name": "cheat.cat.vehicles"
+  },
+  {
+   "id": "spawn",
+   "name": "cheat.cat.spawn"
+  },
+  {
+   "id": "time",
+   "name": "cheat.cat.time"
+  },
+  {
+   "id": "weather",
+   "name": "cheat.cat.weather"
+  },
+  {
+   "id": "world",
+   "name": "cheat.cat.world"
+  },
+  {
+   "id": "missions",
+   "name": "cheat.cat.missions"
+  },
+  {
+   "id": "teleport",
+   "name": "cheat.cat.teleport"
+  }
+ ],
+ "cheats": [
+  {
+   "id": "health",
+   "code": "HEALTH",
+   "number": "1-555-0100",
+   "name": "cheat.n.health",
+   "desc": "cheat.d.health",
+   "category": "player",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "armor",
+   "code": "ARMOR",
+   "number": "1-555-0101",
+   "name": "cheat.n.armor",
+   "desc": "cheat.d.armor",
+   "category": "player",
+   "needs": "armor",
+   "args": {}
+  },
+  {
+   "id": "godmode",
+   "code": "GODMODE",
+   "number": "1-555-0102",
+   "name": "cheat.n.godmode",
+   "desc": "cheat.d.godmode",
+   "category": "player",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "suicide",
+   "code": "SUICIDE",
+   "number": "1-555-0103",
+   "name": "cheat.n.suicide",
+   "desc": "cheat.d.suicide",
+   "category": "player",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "money",
+   "code": "MONEY",
+   "number": "1-555-0104",
+   "name": "cheat.n.money",
+   "desc": "cheat.d.money",
+   "category": "player",
+   "needs": "missions",
+   "args": {
+    "amount": 10000
+   }
+  },
+  {
+   "id": "rich",
+   "code": "RICH",
+   "number": "1-555-0105",
+   "name": "cheat.n.rich",
+   "desc": "cheat.d.rich",
+   "category": "player",
+   "needs": "missions",
+   "args": {
+    "amount": 1000000
+   }
+  },
+  {
+   "id": "wanted_1",
+   "code": "WANTED1",
+   "number": "1-555-0106",
+   "name": "cheat.n.wanted_1",
+   "desc": "cheat.d.wanted_1",
+   "category": "wanted",
+   "needs": "police",
+   "args": {
+    "stars": 1
+   }
+  },
+  {
+   "id": "wanted_2",
+   "code": "WANTED2",
+   "number": "1-555-0107",
+   "name": "cheat.n.wanted_2",
+   "desc": "cheat.d.wanted_2",
+   "category": "wanted",
+   "needs": "police",
+   "args": {
+    "stars": 2
+   }
+  },
+  {
+   "id": "wanted_3",
+   "code": "WANTED3",
+   "number": "1-555-0108",
+   "name": "cheat.n.wanted_3",
+   "desc": "cheat.d.wanted_3",
+   "category": "wanted",
+   "needs": "police",
+   "args": {
+    "stars": 3
+   }
+  },
+  {
+   "id": "wanted_4",
+   "code": "WANTED4",
+   "number": "1-555-0109",
+   "name": "cheat.n.wanted_4",
+   "desc": "cheat.d.wanted_4",
+   "category": "wanted",
+   "needs": "police",
+   "args": {
+    "stars": 4
+   }
+  },
+  {
+   "id": "wanted_5",
+   "code": "WANTED5",
+   "number": "1-555-0110",
+   "name": "cheat.n.wanted_5",
+   "desc": "cheat.d.wanted_5",
+   "category": "wanted",
+   "needs": "police",
+   "args": {
+    "stars": 5
+   }
+  },
+  {
+   "id": "nowanted",
+   "code": "NOWANTED",
+   "number": "1-555-0111",
+   "name": "cheat.n.nowanted",
+   "desc": "cheat.d.nowanted",
+   "category": "wanted",
+   "needs": "police",
+   "args": {}
+  },
+  {
+   "id": "nopolice",
+   "code": "NOPOLICE",
+   "number": "1-555-0112",
+   "name": "cheat.n.nopolice",
+   "desc": "cheat.d.nopolice",
+   "category": "wanted",
+   "needs": "police",
+   "args": {}
+  },
+  {
+   "id": "guns",
+   "code": "GUNS",
+   "number": "1-555-0113",
+   "name": "cheat.n.guns",
+   "desc": "cheat.d.guns",
+   "category": "weapons",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "ammo",
+   "code": "AMMO",
+   "number": "1-555-0114",
+   "name": "cheat.n.ammo",
+   "desc": "cheat.d.ammo",
+   "category": "weapons",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "firepower",
+   "code": "FIREPOWER",
+   "number": "1-555-0115",
+   "name": "cheat.n.firepower",
+   "desc": "cheat.d.firepower",
+   "category": "weapons",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "unlockall",
+   "code": "UNLOCKALL",
+   "number": "1-555-0116",
+   "name": "cheat.n.unlockall",
+   "desc": "cheat.d.unlockall",
+   "category": "weapons",
+   "needs": "combat",
+   "args": {}
+  },
+  {
+   "id": "fastcar",
+   "code": "FASTCAR",
+   "number": "1-555-0117",
+   "name": "cheat.n.fastcar",
+   "desc": "cheat.d.fastcar",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "nitro",
+   "code": "NITRO",
+   "number": "1-555-0118",
+   "name": "cheat.n.nitro",
+   "desc": "cheat.d.nitro",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "repaircar",
+   "code": "REPAIRCAR",
+   "number": "1-555-0119",
+   "name": "cheat.n.repaircar",
+   "desc": "cheat.d.repaircar",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "explodecar",
+   "code": "EXPLODECAR",
+   "number": "1-555-0120",
+   "name": "cheat.n.explodecar",
+   "desc": "cheat.d.explodecar",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "flipcar",
+   "code": "FLIPCAR",
+   "number": "1-555-0121",
+   "name": "cheat.n.flipcar",
+   "desc": "cheat.d.flipcar",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "unbreakable",
+   "code": "UNBREAKABLE",
+   "number": "1-555-0122",
+   "name": "cheat.n.unbreakable",
+   "desc": "cheat.d.unbreakable",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {}
+  },
+  {
+   "id": "explode_nearby",
+   "code": "BOOMALL",
+   "number": "1-555-0123",
+   "name": "cheat.n.explode_nearby",
+   "desc": "cheat.d.explode_nearby",
+   "category": "vehicles",
+   "needs": "driving",
+   "args": {
+    "reach": 40.0
+   }
+  },
+  {
+   "id": "kill_nearby",
+   "code": "KILLALL",
+   "number": "1-555-0124",
+   "name": "cheat.n.kill_nearby",
+   "desc": "cheat.d.kill_nearby",
+   "category": "weapons",
+   "needs": "fighters",
+   "args": {}
+  },
+  {
+   "id": "backup",
+   "code": "BACKUP",
+   "number": "1-555-0125",
+   "name": "cheat.n.backup",
+   "desc": "cheat.d.backup",
+   "category": "wanted",
+   "needs": "ally",
+   "args": {}
+  },
+  {
+   "id": "riot",
+   "code": "RIOT",
+   "number": "1-555-0126",
+   "name": "cheat.n.riot",
+   "desc": "cheat.d.riot",
+   "category": "world",
+   "needs": "riot",
+   "args": {}
+  },
+  {
+   "id": "lowgrav",
+   "code": "LOWGRAV",
+   "number": "1-555-0127",
+   "name": "cheat.n.lowgrav",
+   "desc": "cheat.d.lowgrav",
+   "category": "player",
+   "needs": "gravity",
+   "args": {}
+  },
+  {
+   "id": "superpunch",
+   "code": "SUPERPUNCH",
+   "number": "1-555-0128",
+   "name": "cheat.n.superpunch",
+   "desc": "cheat.d.superpunch",
+   "category": "weapons",
+   "needs": "melee",
+   "args": {}
+  },
+  {
+   "id": "train",
+   "code": "TRAIN",
+   "number": "1-555-0129",
+   "name": "cheat.n.train",
+   "desc": "cheat.d.train",
+   "category": "teleport",
+   "needs": "train",
+   "args": {}
+  },
+  {
+   "id": "spawn_hatchback",
+   "code": "SPAWNHATCHBACK",
+   "number": "1-555-0130",
+   "name": "cheat.n.spawn_hatchback",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "hatchback"
+   }
+  },
+  {
+   "id": "spawn_taxi",
+   "code": "SPAWNTAXI",
+   "number": "1-555-0131",
+   "name": "cheat.n.spawn_taxi",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "taxi"
+   }
+  },
+  {
+   "id": "spawn_police",
+   "code": "SPAWNPOLICE",
+   "number": "1-555-0132",
+   "name": "cheat.n.spawn_police",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "police"
+   }
+  },
+  {
+   "id": "spawn_gang",
+   "code": "SPAWNGANG",
+   "number": "1-555-0133",
+   "name": "cheat.n.spawn_gang",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "gang"
+   }
+  },
+  {
+   "id": "spawn_auto",
+   "code": "SPAWNAUTO",
+   "number": "1-555-0134",
+   "name": "cheat.n.spawn_auto",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "auto"
+   }
+  },
+  {
+   "id": "spawn_motorbike",
+   "code": "SPAWNMOTORBIKE",
+   "number": "1-555-0135",
+   "name": "cheat.n.spawn_motorbike",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "motorbike"
+   }
+  },
+  {
+   "id": "spawn_ambulance",
+   "code": "SPAWNAMBULANCE",
+   "number": "1-555-0136",
+   "name": "cheat.n.spawn_ambulance",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "ambulance"
+   }
+  },
+  {
+   "id": "spawn_bus",
+   "code": "SPAWNBUS",
+   "number": "1-555-0137",
+   "name": "cheat.n.spawn_bus",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus"
+   }
+  },
+  {
+   "id": "spawn_saloon",
+   "code": "SPAWNSALOON",
+   "number": "1-555-0138",
+   "name": "cheat.n.spawn_saloon",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "saloon"
+   }
+  },
+  {
+   "id": "spawn_suv",
+   "code": "SPAWNSUV",
+   "number": "1-555-0139",
+   "name": "cheat.n.spawn_suv",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "suv"
+   }
+  },
+  {
+   "id": "spawn_coupe",
+   "code": "SPAWNCOUPE",
+   "number": "1-555-0140",
+   "name": "cheat.n.spawn_coupe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "coupe"
+   }
+  },
+  {
+   "id": "spawn_race_car",
+   "code": "SPAWNRACECAR",
+   "number": "1-555-0141",
+   "name": "cheat.n.spawn_race_car",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "race_car"
+   }
+  },
+  {
+   "id": "spawn_sedan",
+   "code": "SPAWNSEDAN",
+   "number": "1-555-0142",
+   "name": "cheat.n.spawn_sedan",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "sedan"
+   }
+  },
+  {
+   "id": "spawn_share_auto",
+   "code": "SPAWNSHAREAUTO",
+   "number": "1-555-0143",
+   "name": "cheat.n.spawn_share_auto",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "share_auto"
+   }
+  },
+  {
+   "id": "spawn_goods_carrier",
+   "code": "SPAWNGOODSCARRIER",
+   "number": "1-555-0144",
+   "name": "cheat.n.spawn_goods_carrier",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "goods_carrier"
+   }
+  },
+  {
+   "id": "spawn_bus_lowfloor",
+   "code": "SPAWNBUSLOWFLOOR",
+   "number": "1-555-0145",
+   "name": "cheat.n.spawn_bus_lowfloor",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_lowfloor"
+   }
+  },
+  {
+   "id": "spawn_bus_mofussil",
+   "code": "SPAWNBUSMOFUSSIL",
+   "number": "1-555-0146",
+   "name": "cheat.n.spawn_bus_mofussil",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_mofussil"
+   }
+  },
+  {
+   "id": "spawn_hatch_a",
+   "code": "SPAWNHATCH1",
+   "number": "1-555-0147",
+   "name": "cheat.n.spawn_hatch_a",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "hatch_a"
+   }
+  },
+  {
+   "id": "spawn_hatch_b",
+   "code": "SPAWNHATCH2",
+   "number": "1-555-0148",
+   "name": "cheat.n.spawn_hatch_b",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "hatch_b"
+   }
+  },
+  {
+   "id": "spawn_sedan_b",
+   "code": "SPAWNSEDAN2",
+   "number": "1-555-0149",
+   "name": "cheat.n.spawn_sedan_b",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "sedan_b"
+   }
+  },
+  {
+   "id": "spawn_electric_suv",
+   "code": "SPAWNELECTRICSUV",
+   "number": "1-555-0150",
+   "name": "cheat.n.spawn_electric_suv",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "electric_suv"
+   }
+  },
+  {
+   "id": "spawn_sport_coupe_b",
+   "code": "SPAWNSPORTCOUPE2",
+   "number": "1-555-0151",
+   "name": "cheat.n.spawn_sport_coupe_b",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "sport_coupe_b"
+   }
+  },
+  {
+   "id": "spawn_super_gt",
+   "code": "SPAWNSUPERGT",
+   "number": "1-555-0152",
+   "name": "cheat.n.spawn_super_gt",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "super_gt"
+   }
+  },
+  {
+   "id": "spawn_truck_a",
+   "code": "SPAWNTRUCK1",
+   "number": "1-555-0153",
+   "name": "cheat.n.spawn_truck_a",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "truck_a"
+   }
+  },
+  {
+   "id": "spawn_truck_b",
+   "code": "SPAWNTRUCK2",
+   "number": "1-555-0154",
+   "name": "cheat.n.spawn_truck_b",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "truck_b"
+   }
+  },
+  {
+   "id": "spawn_sport_coupe",
+   "code": "SPAWNSPORTCOUPE",
+   "number": "1-555-0155",
+   "name": "cheat.n.spawn_sport_coupe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "sport_coupe"
+   }
+  },
+  {
+   "id": "spawn_sport_bike",
+   "code": "SPAWNSPORTBIKE",
+   "number": "1-555-0156",
+   "name": "cheat.n.spawn_sport_bike",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "sport_bike"
+   }
+  },
+  {
+   "id": "spawn_cruiser_bike",
+   "code": "SPAWNCRUISERBIKE",
+   "number": "1-555-0157",
+   "name": "cheat.n.spawn_cruiser_bike",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "cruiser_bike"
+   }
+  },
+  {
+   "id": "night",
+   "code": "NIGHT",
+   "number": "1-555-0158",
+   "name": "cheat.n.night",
+   "desc": "cheat.d.night",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "hour": 22.0
+   }
+  },
+  {
+   "id": "day",
+   "code": "DAY",
+   "number": "1-555-0159",
+   "name": "cheat.n.day",
+   "desc": "cheat.d.day",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "hour": 9.0
+   }
+  },
+  {
+   "id": "noon",
+   "code": "NOON",
+   "number": "1-555-0160",
+   "name": "cheat.n.noon",
+   "desc": "cheat.d.noon",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "hour": 12.5
+   }
+  },
+  {
+   "id": "dusk",
+   "code": "DUSK",
+   "number": "1-555-0161",
+   "name": "cheat.n.dusk",
+   "desc": "cheat.d.dusk",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "hour": 18.25
+   }
+  },
+  {
+   "id": "dawn",
+   "code": "DAWN",
+   "number": "1-555-0162",
+   "name": "cheat.n.dawn",
+   "desc": "cheat.d.dawn",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "hour": 5.75
+   }
+  },
+  {
+   "id": "timefast",
+   "code": "TIMEFAST",
+   "number": "1-555-0163",
+   "name": "cheat.n.timefast",
+   "desc": "cheat.d.timefast",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "rate": 20.0
+   }
+  },
+  {
+   "id": "timestop",
+   "code": "TIMESTOP",
+   "number": "1-555-0164",
+   "name": "cheat.n.timestop",
+   "desc": "cheat.d.timestop",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "rate": 0.0
+   }
+  },
+  {
+   "id": "timenormal",
+   "code": "TIMENORMAL",
+   "number": "1-555-0165",
+   "name": "cheat.n.timenormal",
+   "desc": "cheat.d.timenormal",
+   "category": "time",
+   "needs": "clock",
+   "args": {
+    "rate": 1.0
+   }
+  },
+  {
+   "id": "rain",
+   "code": "RAIN",
+   "number": "1-555-0166",
+   "name": "cheat.n.rain",
+   "desc": "cheat.d.rain",
+   "category": "weather",
+   "needs": "weather",
+   "args": {}
+  },
+  {
+   "id": "clear",
+   "code": "CLEAR",
+   "number": "1-555-0167",
+   "name": "cheat.n.clear",
+   "desc": "cheat.d.clear",
+   "category": "weather",
+   "needs": "weather",
+   "args": {}
+  },
+  {
+   "id": "storm",
+   "code": "STORM",
+   "number": "1-555-0168",
+   "name": "cheat.n.storm",
+   "desc": "cheat.d.storm",
+   "category": "weather",
+   "needs": "storm",
+   "args": {}
+  },
+  {
+   "id": "traffic_high",
+   "code": "TRAFFICHIGH",
+   "number": "1-555-0169",
+   "name": "cheat.n.traffic_high",
+   "desc": "cheat.d.traffic_high",
+   "category": "world",
+   "needs": "traffic",
+   "args": {
+    "cap": -1
+   }
+  },
+  {
+   "id": "traffic_low",
+   "code": "TRAFFICLOW",
+   "number": "1-555-0170",
+   "name": "cheat.n.traffic_low",
+   "desc": "cheat.d.traffic_low",
+   "category": "world",
+   "needs": "traffic",
+   "args": {
+    "cap": 4
+   }
+  },
+  {
+   "id": "traffic_none",
+   "code": "TRAFFICNONE",
+   "number": "1-555-0171",
+   "name": "cheat.n.traffic_none",
+   "desc": "cheat.d.traffic_none",
+   "category": "world",
+   "needs": "traffic",
+   "args": {
+    "cap": 0
+   }
+  },
+  {
+   "id": "peds_none",
+   "code": "PEDSNONE",
+   "number": "1-555-0172",
+   "name": "cheat.n.peds_none",
+   "desc": "cheat.d.peds_none",
+   "category": "world",
+   "needs": "traffic",
+   "args": {
+    "walkers": 0
+   }
+  },
+  {
+   "id": "peds_normal",
+   "code": "PEDSNORMAL",
+   "number": "1-555-0173",
+   "name": "cheat.n.peds_normal",
+   "desc": "cheat.d.peds_normal",
+   "category": "world",
+   "needs": "traffic",
+   "args": {
+    "walkers": -1
+   }
+  },
+  {
+   "id": "slowmo",
+   "code": "SLOWMO",
+   "number": "1-555-0174",
+   "name": "cheat.n.slowmo",
+   "desc": "cheat.d.slowmo",
+   "category": "world",
+   "needs": "engine",
+   "args": {
+    "scale": 0.3
+   }
+  },
+  {
+   "id": "fly",
+   "code": "FLY",
+   "number": "1-555-0175",
+   "name": "cheat.n.fly",
+   "desc": "cheat.d.fly",
+   "category": "world",
+   "needs": "player",
+   "args": {}
+  },
+  {
+   "id": "skipmission",
+   "code": "SKIPMISSION",
+   "number": "1-555-0176",
+   "name": "cheat.n.skipmission",
+   "desc": "cheat.d.skipmission",
+   "category": "missions",
+   "needs": "missions",
+   "args": {}
+  },
+  {
+   "id": "tp_home",
+   "code": "TPHOME",
+   "number": "1-555-0177",
+   "name": "cheat.n.tp_home",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 12.65,
+    "z": 54.5,
+    "yaw": 3.0854
+   }
+  },
+  {
+   "id": "tp_marina",
+   "code": "TPMARINA",
+   "number": "1-555-0178",
+   "name": "cheat.n.tp_marina",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 7540,
+    "z": 3820,
+    "yaw": 1.5708
+   }
+  },
+  {
+   "id": "tp_tnagar",
+   "code": "TPTNAGAR",
+   "number": "1-555-0179",
+   "name": "cheat.n.tp_tnagar",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 2543,
+    "z": 5160,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_central",
+   "code": "TPCENTRAL",
+   "number": "1-555-0180",
+   "name": "cheat.n.tp_central",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 7133,
+    "z": 286,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_egmore",
+   "code": "TPEGMORE",
+   "number": "1-555-0181",
+   "name": "cheat.n.tp_egmore",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 5541,
+    "z": 806,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_beach_station",
+   "code": "TPBEACH",
+   "number": "1-555-0182",
+   "name": "cheat.n.tp_beach_station",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 8864,
+    "z": -714,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_fort",
+   "code": "TPFORT",
+   "number": "1-555-0183",
+   "name": "cheat.n.tp_fort",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 7919,
+    "z": 142,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_lighthouse",
+   "code": "TPLIGHTHOUSE",
+   "number": "1-555-0184",
+   "name": "cheat.n.tp_lighthouse",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 7245,
+    "z": 4388,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_mylapore",
+   "code": "TPMYLAPORE",
+   "number": "1-555-0185",
+   "name": "cheat.n.tp_mylapore",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 6218,
+    "z": 5516,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_guindy",
+   "code": "TPGUINDY",
+   "number": "1-555-0186",
+   "name": "cheat.n.tp_guindy",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 272,
+    "z": 8488,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_velachery",
+   "code": "TPVELACHERY",
+   "number": "1-555-0187",
+   "name": "cheat.n.tp_velachery",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 1019,
+    "z": 13052,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_airport",
+   "code": "TPAIRPORT",
+   "number": "1-555-0188",
+   "name": "cheat.n.tp_airport",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": -4971,
+    "z": 11586,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_tambaram",
+   "code": "TPTAMBARAM",
+   "number": "1-555-0189",
+   "name": "cheat.n.tp_tambaram",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": -9984,
+    "z": 17703,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_perambur",
+   "code": "TPPERAMBUR",
+   "number": "1-555-0190",
+   "name": "cheat.n.tp_perambur",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 3716,
+    "z": -2526,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_avadi",
+   "code": "TPAVADI",
+   "number": "1-555-0191",
+   "name": "cheat.n.tp_avadi",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": -11758,
+    "z": -3700,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_tiruvottiyur",
+   "code": "TPTIRUVOTTIYUR",
+   "number": "1-555-0192",
+   "name": "cheat.n.tp_tiruvottiyur",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": 9371,
+    "z": -8297,
+    "yaw": 0.0
+   }
+  },
+  {
+   "id": "tp_chengalpattu",
+   "code": "TPCHENGALPATTU",
+   "number": "1-555-0193",
+   "name": "cheat.n.tp_chengalpattu",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": -24866,
+    "z": 43537,
+    "yaw": 0.0
+   }
+  }
+ ]
+}

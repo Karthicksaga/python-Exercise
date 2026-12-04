@@ -78,6 +78,13 @@ class Kit:
 	var name_boards: bool = true
 	## Lamp light baked into the ground and walls (G-760): off for a before and after comparison.
 	var lamp_bake: bool = true
+	## Street furniture a vehicle can knock over (G-991): off puts every pole and prop back in the
+	## merged trimesh (a before and after comparison).
+	var knockables: bool = true
+	## Street signage (G-932, G-933): hoardings, rooftop boards, flyover banners, wall paintings, shop
+	## name boards, gantries, street name signs and the bus stops' boards. Off for a before and after
+	## comparison in tests and tools.
+	var signage: bool = true
 	## The lamp heads of chunks already built, so a chunk's edge is lit by its neighbours' lamps.
 	var lamp_cache := LampBake.Cache.new()
 
@@ -108,12 +115,21 @@ class Build:
 	var shop_lights: PackedVector4Array = PackedVector4Array()
 	## The road detail planned for this chunk (null when switched off).
 	var roads: RoadDetail.Plan
+	## The street signage planned for this chunk (G-932; null when switched off).
+	var signage: SignagePlan
 	## The chunk's trees, bushes and grass (G-384); null when there are none.
 	var tree_batch: TreeBatch
 	## The plants as planned (after the clearway), for audits (G-791).
 	var spots: Array[TreeSpot] = []
 	## Static roadside poles and solid tree trunks in world XZ + radius (for pedestrian avoidance).
 	var street_obstacles: PackedVector3Array = PackedVector3Array()
+	## Street furniture a vehicle can knock over (G-991): one body with a box per item (also in
+	## `bodies`), null when the chunk has none; each item's drawing; the objects mesh they are in.
+	var street: BreakableBody = null
+	var knocks: Array[Knockables.Item] = []
+	var objects_mesh: MeshInstance3D = null
+	## Vertex range (x first, y end) in the objects mesh of each placed pole, prop and post (by object).
+	var drawn: Dictionary = {}
 	## Raised top faces of the drawn ground (kerbs, footpath slabs, covers, platforms) as world
 	## polygons with heights, and whether the chunk is open country: `GroundSurface` (G-530).
 	var surface_tops: Array[PackedVector2Array] = []
@@ -253,6 +269,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	dm.layout = layout
 	dm.models = kit.models
 	dm.objects = objects
+	dm.knockables = kit.knockables
 	dm.ground = ground
 	dm.water = water
 	dm.buildings = chunk.buildings
@@ -285,6 +302,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var pack_far := MeshBuilder.new()
 	var pack_rects: Array[Rect2] = []
 	var pack_polys: Array[PackedVector2Array] = []
+	var pack_replaced: Dictionary[int, bool] = {}
 	for bi in chunk.buildings.size():
 		var b := chunk.buildings[bi]
 		var lookup_id := b.source_id if b.source_id > 0 else b.id
@@ -302,6 +320,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 				pack_rects.append(fit["rect"] as Rect2)
 				pack_polys.append(fit["fp"] as PackedVector2Array)
 				out.detail["pack100_replaced"] = out.detail.get("pack100_replaced", 0) + 1
+				pack_replaced[bi] = true
 				continue
 			out.detail["pack100_fallback"] = out.detail.get("pack100_fallback", 0) + 1
 		var plan := BuildingMeshes.plan_facade(b, spans)
@@ -319,18 +338,27 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	_add_pack_buildings(kit, out, near, far, pack_near, pack_far)
 
 	for pole in out.furniture.poles:
+		var pv := objects.vertex_count()
 		CityModels.place(objects, kit.models.pole_of(pole.kind), _local3(pole.position, out.centre), pole.yaw)
+		if kit.knockables:
+			out.drawn[pole] = Vector2i(pv, objects.vertex_count())
 	for s in out.furniture.shelters:
 		CityModels.place(objects, kit.models.shelter, _local3(s.position, out.centre), s.yaw)
 	for p in out.props:
 		var model: MeshBuilder = kit.models.props.get(p.kind)
 		if model != null:
+			var mv := objects.vertex_count()
 			CityModels.place(objects, model, _local3(p.position, out.centre), p.yaw)
+			if kit.knockables:
+				out.drawn[p] = Vector2i(mv, objects.vertex_count())
 	if out.roads != null:
 		var all_poles: Array[StreetFurniture.Pole] = []
 		all_poles.append_array(out.furniture.poles)
 		for pole in out.roads.poles:
+			var rv := objects.vertex_count()
 			CityModels.place(objects, kit.models.pole_of(pole.kind), _local3(pole.position, out.centre), pole.yaw)
+			if kit.knockables:
+				out.drawn[pole] = Vector2i(rv, objects.vertex_count())
 			if pole.kind == &"arm" or pole.kind == &"rural":
 				all_poles.append(pole)
 		if kit.road_extras >= 1:
@@ -340,19 +368,25 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			out.detail["median_railings"] = RoadObjects.railings(objects, out.furniture.medians, out.centre)
 		out.detail["crossings"] = out.roads.crossings.size()
 		for post in out.roads.chevrons:
+			var cv := objects.vertex_count()
 			CityModels.place(objects, kit.models.chevron, _local3(post.position, out.centre), post.yaw)
+			if kit.knockables:
+				out.drawn[post] = Vector2i(cv, objects.vertex_count())
 		for post in out.roads.stones:
 			CityModels.place(objects, kit.models.stone, _local3(post.position, out.centre), post.yaw)
 		out.detail["barrier_segments"] = RoadObjects.barriers(objects, out.roads.barriers, out.centre)
 		out.detail["chevrons"] = out.roads.chevrons.size()
 	if detail != null:
 		dm.add_objects(detail.objects_in(cell), water.polygons)
-		for s in out.furniture.shelters:
-			var across := Vector2(cos(s.yaw), -sin(s.yaw))
-			CityModels.place(objects, kit.models.detail.models[&"stop_pole"], _local3(s.position + across * (StreetFurniture.SHELTER_WIDTH / 2.0 + 0.7), out.centre), s.yaw)
-			dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
+	# Every shelter has its stop pole, whether or not the tile has detail data (G-930).
+	for s in out.furniture.shelters:
+		var across := Vector2(cos(s.yaw), -sin(s.yaw))
+		CityModels.place(objects, kit.models.detail.models[&"stop_pole"], _local3(s.position + across * (StreetFurniture.SHELTER_WIDTH / 2.0 + 0.7), out.centre), s.yaw)
+		dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
 	if kit.name_boards:
 		_add_name_boards(kit, out, near, layout, square, chunk, boxes, water.polygons, meshes.signs, objects, dm.solids)
+	if kit.signage:
+		_add_signage(kit, out, near, layout, square, chunk, boxes, water.polygons, spans, meshes.signs, pack_replaced, objects, dm.solids, decks)
 	for t in chunk.trees:
 		t.origin = t.source
 	for t in line_trees:
@@ -369,6 +403,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		RoadObjects.guards(objects, kit.models, caged, out.centre)
 		out.detail["tree_guards"] = caged.size()
 	_add_mesh(out, near, "objects", objects, kit.materials.objects, kit.shadows)
+	out.objects_mesh = near.get_node_or_null(^"Objects") as MeshInstance3D
+	for k in dm.knocks:
+		out.street = Knockables.add(out.street, out.knocks, k.kind, k.model, k.base, k.half, k.yaw, k.v0, k.v1)
 	for k in meshes.stats:
 		out.detail[k] = meshes.stats[k]
 	for k in dm.stats:
@@ -433,6 +470,55 @@ static func _add_name_boards(kit: Kit, out: Build, near: Node3D, layout: CityLay
 	near.add_child(mi)
 	out.triangles["name_boards"] = mesh.surface_get_array_len(0) / 2
 	out.surfaces += 1
+
+
+## The chunk's street signage (G-932, G-933): plan, frames into the objects mesh, post colliders
+## into `solids`, the art boards and the lettering as one mesh each under `Near`.
+static func _add_signage(kit: Kit, out: Build, near: Node3D, layout: CityLayout, square: Rect2, chunk: ChunkData, boxes: Array[Rect2], water: Array[PackedVector2Array], spans: Array, signs: Array[DetailTile.SignSpot], replaced: Dictionary[int, bool], objects: MeshBuilder, solids: PackedVector3Array, decks: DeckMeshes) -> void:
+	var started := Time.get_ticks_usec()
+	var ctx := SignagePlan.Context.new()
+	ctx.poles = out.furniture.poles
+	ctx.pier_spots = decks.pier_spots
+	ctx.pier_sizes = decks.pier_sizes
+	ctx.layout = layout
+	ctx.square = square
+	ctx.buildings = chunk.buildings
+	ctx.boxes = boxes
+	ctx.water = water
+	ctx.spans = spans
+	ctx.shelters = out.furniture.shelters
+	ctx.catalog = SignageCatalog.shared()
+	ctx.tamil = RoadNamesTa.shared()
+	ctx.skip_buildings = replaced
+	var atlas := SignageAtlas.shared()
+	ctx.header_ta = atlas.header_ta
+	ctx.header_en = atlas.header_en
+	var table := kit.signs if kit.signs != null else SignCategories.shared()
+	for sg in signs:
+		if table.is_public(sg.category):
+			ctx.plates.append(sg.position)
+	if kit.clearway != null:
+		var clear := kit.clearway
+		ctx.blocked = func(p: Vector2) -> bool: return clear.on_rail(p, Clearway.RAIL_HARD, 1.0)
+	var plan := SignagePlan.for_chunk(ctx)
+	out.signage = plan
+	for k in plan.stats:
+		out.detail[k] = plan.stats[k]
+	if plan.boards.is_empty():
+		return
+	var m := SignageMeshes.build(plan, out.centre, atlas, objects, solids, out.street_obstacles)
+	for k in m.stats:
+		out.detail[k] = m.stats[k]
+	if m.mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "Signs"
+		mi.mesh = m.mesh
+		mi.layers = RENDER_LAYER
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		near.add_child(mi)
+		out.triangles["signage"] = m.mesh.surface_get_array_len(0) / 2
+		out.surfaces += 1
+	out.detail["usec_signage"] = Time.get_ticks_usec() - started
 
 
 ## Lamp heads of every pole of the chunk (G-316), for the night glow.
@@ -618,11 +704,21 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 	var all_poles: Array[StreetFurniture.Pole] = out.furniture.poles.duplicate()
 	if out.roads != null:
 		all_poles.append_array(out.roads.poles)
+	# The lamp heads in `lamp_points` follow the same order (`_collect_lamps`).
+	var lamp_at := 0
 	for p in all_poles:
 		var pr := StreetFurniture.POLE_HALF + 0.12
 		out.street_obstacles.append(Vector3(p.position.x, p.position.y, pr))
 		var h := StreetFurniture.POLE_HEIGHT / 2.0
-		solid_box(solids, _local3(p.position, out.centre, h), Vector3(StreetFurniture.POLE_HALF + 0.02, h, StreetFurniture.POLE_HALF + 0.02), p.yaw)
+		var half := Vector3(StreetFurniture.POLE_HALF + 0.02, h, StreetFurniture.POLE_HALF + 0.02)
+		var heads := RoadLamps.heads(p).size()
+		if Knockables.knockable(p.kind) and out.drawn.has(p):
+			# A pole that falls when hit hard (G-991): a box of its own, not the chunk's trimesh.
+			var r: Vector2i = out.drawn[p]
+			out.street = Knockables.add(out.street, out.knocks, p.kind, null, _local3(p.position, out.centre), half, p.yaw, r.x, r.y, lamp_at, heads)
+		else:
+			solid_box(solids, _local3(p.position, out.centre, h), half, p.yaw)
+		lamp_at += heads
 	for s in out.furniture.shelters:
 		var basis := Basis(Vector3.UP, s.yaw)
 		var c := _local3(s.position, out.centre)
@@ -631,11 +727,26 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 			solid_box(solids, c + basis * Vector3(side * (StreetFurniture.SHELTER_WIDTH / 2.0 - 0.1), 1.25, -StreetFurniture.SHELTER_DEPTH / 2.0 + 0.1), Vector3(0.08, 1.25, 0.08), s.yaw)
 	for p in out.props:
 		var size: Vector3 = StreetProps.SIZE[p.kind]
-		solid_box(solids, _local3(p.position, out.centre, size.z / 2.0), Vector3(size.x, size.z / 2.0, size.y), p.yaw)
+		var half := Vector3(size.x, size.z / 2.0, size.y)
+		if Knockables.knockable(p.kind) and out.drawn.has(p):
+			var r: Vector2i = out.drawn[p]
+			out.street = Knockables.add(out.street, out.knocks, p.kind, null, _local3(p.position, out.centre), half, p.yaw, r.x, r.y)
+		else:
+			solid_box(solids, _local3(p.position, out.centre, size.z / 2.0), half, p.yaw)
 	if out.roads != null:
-		barrier_solids(solids, out.roads.barriers, out.roads.chevrons, out.centre)
+		var standing: Array[RoadDetail.Post] = []
+		for post in out.roads.chevrons:
+			if out.drawn.has(post):
+				var r: Vector2i = out.drawn[post]
+				out.street = Knockables.add(out.street, out.knocks, &"chevron", null, _local3(post.position, out.centre), Vector3(0.1, 0.95, 0.1), post.yaw, r.x, r.y)
+			else:
+				standing.append(post)
+		barrier_solids(solids, out.roads.barriers, standing, out.centre)
 	if not solids.is_empty():
 		_body(out, "Solids", solids)
+	if out.street != null:
+		out.street.set_meta(&"cell", out.cell)
+		out.bodies.append(out.street)
 
 
 ## Height of the rural crash barrier's collider (the beam's top, `RoadObjects.barriers`).

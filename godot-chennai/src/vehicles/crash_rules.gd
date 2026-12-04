@@ -76,6 +76,10 @@ class Impact:
 	## Scene point and normal of the contact (the normal points from the other body to this one).
 	var point: Vector3 = Vector3.ZERO
 	var normal: Vector3 = Vector3.ZERO
+	## Street furniture (`BreakableBody`, G-991): the item of the body hit, -1 for none, and
+	## whether the hit was hard enough for it to give way (its mass then shares the hit).
+	var item: int = -1
+	var gives_way: bool = false
 
 
 class Outcome:

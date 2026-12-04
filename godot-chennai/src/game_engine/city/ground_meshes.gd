@@ -36,8 +36,9 @@ const DASH_PITCH := 9.0
 ## No paint this close to a road's ends, where junctions usually are.
 const END_CLEAR := 8.0
 const PAINT_WIDTH := 0.15
-## Height of the kerb round parks and grounds (G-154) and of medians (G-153).
-const PARK_KERB := 0.12
+## Height of the kerb round parks and grounds (G-154) and of medians (G-153). The park kerb stands
+## 1 cm above the footpath slabs (FOOT_H) it meets: at one height their tops shared a plane (G-912).
+const PARK_KERB := 0.13
 const MEDIAN_HEIGHT := 0.22
 ## Zebra crossings (G-153): bars along the road, their length, width and pitch across it.
 const ZEBRA_LENGTH := 3.0
@@ -242,6 +243,216 @@ func _stripe(centre: Vector2, dir: Vector2, along: float, h0: float = 0.0, h1: f
 	stripes += 1
 
 
+## Lane paint stops this far inside the edge of another carriageway it would cross (G-910).
+const PAINT_CLEAR := 0.3
+## Bisection steps that find where a dash or piece meets another carriageway (1/32 of its length).
+const CLEAR_STEPS := 5
+## Longest piece of paint on a deck or ramp, metres (its ends sit on the drawn surface).
+const DECK_PIECE := 1.0
+## Paint on a deck is halved where the surface leaves its straight line by more than this, metres.
+const DECK_BEND := 0.005
+## The raised span being drawn (`_raised`): its profile and heights across, so its paint lies on
+## the surface as drawn (G-911). Null outside `_raised`.
+var _deck_prof: DeckMeshes.Profile = null
+var _deck_cross: Array = []
+## The profile segment the last paint point on the deck lay on (`_deck_h`).
+var _deck_hint := 0
+## Paint pieces dropped or shortened where they met another carriageway (tests, audits).
+var paint_cleared := 0
+
+
+## One dash or solid piece of a road's lane line, centred at `centre` along unit `dir`. Lane paint
+## keeps off the carriageway of every other ground-level main road (or one 6 m or wider) it would
+## cross: the junction box, and the twin carriageway of a dual road whose estimated width overlaps
+## its own (G-910). A piece reaching into one is shortened to the part outside; one whose middle
+## lies in one is dropped. On a raised road the paint takes the drawn deck's height (G-911).
+func _paint(road: Road, centre: Vector2, dir: Vector2, along: float, h0: float, h1: float, layer: int) -> void:
+	var e0 := centre - dir * (along / 2.0)
+	var e1 := centre + dir * (along / 2.0)
+	var t0 := 0.0
+	var t1 := 1.0
+	if layout != null and not road.is_raised():
+		var ok0 := _free(e0)
+		var ok1 := _free(e1)
+		if not (ok0 and ok1):
+			paint_cleared += 1
+			if (not ok0 and not ok1) or not _free(centre):
+				return
+			# One end reaches in: keep the part outside, found by bisection.
+			var inside := 1.0 if ok0 else 0.0
+			var outside := 0.5
+			for _k in CLEAR_STEPS:
+				var mid := (inside + outside) / 2.0
+				if _free(e0.lerp(e1, mid)):
+					outside = mid
+				else:
+					inside = mid
+			if ok0:
+				t1 = outside
+			else:
+				t0 = outside
+			if (t1 - t0) * along < 0.3:
+				return
+	var a := e0.lerp(e1, t0)
+	var b := e0.lerp(e1, t1)
+	var ha := lerpf(h0, h1, t0)
+	var hb := lerpf(h0, h1, t1)
+	if _deck_prof != null:
+		var half := road.width / 2.0
+		_deck_stripe(a, b, dir, _deck_h(a, half), _deck_h(b, half), half, layer, 0)
+		return
+	_stripe((a + b) / 2.0, dir, (t1 - t0) * along, ha, hb, PAINT_WIDTH, layer)
+
+
+## Paint a-b on the drawn deck: halved where the deck bends under it by more than DECK_BEND (a
+## crest, a sag, a strip edge across it), down to pieces of DECK_PIECE.
+func _deck_stripe(a: Vector2, b: Vector2, dir: Vector2, ha: float, hb: float, half: float, layer: int, depth: int) -> void:
+	var length := a.distance_to(b)
+	if length > DECK_PIECE and depth < 4:
+		var m := (a + b) / 2.0
+		var hm := _deck_h(m, half)
+		if absf(hm - (ha + hb) / 2.0) > DECK_BEND:
+			_deck_stripe(a, m, dir, ha, hm, half, layer, depth + 1)
+			_deck_stripe(m, b, dir, hm, hb, half, layer, depth + 1)
+			return
+	_stripe((a + b) / 2.0, dir, length, ha, hb, PAINT_WIDTH, layer)
+
+
+## The span being painted: the segments of the other carriageways its paint keeps off
+## (`other_carriageways`), as (x, z) pairs of their ends and the reach in the third value.
+var _others := PackedVector3Array()
+
+
+## Whether p is free of every carriageway of `_others`.
+func _free(p: Vector2) -> bool:
+	for k in range(0, _others.size(), 2):
+		var a := _others[k]
+		var b := _others[k + 1]
+		var r := a.z
+		if p.x < minf(a.x, b.x) - r or p.x > maxf(a.x, b.x) + r or p.y < minf(a.y, b.y) - r or p.y > maxf(a.y, b.y) + r:
+			continue
+		if Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.y), Vector2(b.x, b.y)).distance_squared_to(p) < r * r:
+			return false
+	return true
+
+
+## The segments of the carriageways a span's lane paint keeps off (another ground-level main road, or one 6 m wide or more; a lane or a narrow street meeting
+## a main road leaves its lines whole, as on Chennai's roads) near the
+## span: pairs of Vector3(x, z, reach) per segment, reach = half the width less PAINT_CLEAR.
+static func other_carriageways(lay: CityLayout, span: CityLayout.RoadSpan) -> PackedVector3Array:
+	var road := span.road
+	var box := Rect2(road.points[span.start], Vector2.ZERO)
+	for i in range(span.start, span.end + 1):
+		box = box.expand(road.points[i])
+	var out := PackedVector3Array()
+	for code in lay.segments_in(box.grow(CityLayout.MAX_HALF_WIDTH + 1.0)):
+		var other := lay.roads[code >> 16]
+		if other.id == road.id or other.kind == &"footway" or other.tunnel or other.is_raised():
+			continue
+		if not other.is_main() and other.width < 6.0:
+			continue
+		var reach := other.width / 2.0 - PAINT_CLEAR
+		if reach <= 0.0:
+			continue
+		var i := code & 0xffff
+		var a := other.points[i]
+		var b := other.points[i + 1]
+		out.append(Vector3(a.x, a.y, reach))
+		out.append(Vector3(b.x, b.y, reach))
+	return out
+
+
+## `deck_height` on the span being painted: the segments round the last one first (paint runs
+## along the deck), the whole profile only when p is not beside them.
+func _deck_h(p: Vector2, half: float) -> float:
+	var n := _deck_prof.points.size()
+	var lo := maxi(_deck_hint - 2, 0)
+	var hi := mini(_deck_hint + 3, n - 1)
+	var box := Rect2(_deck_prof.points[lo], Vector2.ZERO)
+	for i in range(lo, hi + 1):
+		box = box.expand(_deck_prof.points[i])
+	var at := deck_segment(_deck_prof, p, lo, hi) if box.grow(half + 1.0).has_point(p) else deck_segment(_deck_prof, p)
+	if at.x >= 0.0:
+		_deck_hint = int(at.x)
+	return deck_height_on(_deck_prof, _deck_cross, p, half, at)
+
+
+## The profile segment nearest p among segments [from, to): Vector2(index, fraction along it), or
+## index -1 when there is none.
+static func deck_segment(prof: DeckMeshes.Profile, p: Vector2, from: int = 0, to: int = -1) -> Vector2:
+	var best := INF
+	var out := Vector2(-1.0, 0.0)
+	var last := prof.points.size() - 1 if to < 0 else mini(to, prof.points.size() - 1)
+	for i in range(maxi(from, 0), last):
+		var a := prof.points[i]
+		var ab := prof.points[i + 1] - a
+		var len2 := ab.length_squared()
+		if len2 < 1e-6:
+			continue
+		var t := clampf((p - a).dot(ab) / len2, 0.0, 1.0)
+		var d := (a + ab * t).distance_squared_to(p)
+		if d < best:
+			best = d
+			out = Vector2(i, t)
+	return out
+
+
+## Height of a raised carriageway's drawn surface at world point p (G-911): along the nearest
+## segment of its profile, and across it by the strips `ribbon` draws where it meets another
+## carriageway (G-741), else the profile's own heights.
+static func deck_height(prof: DeckMeshes.Profile, cross: Array, p: Vector2, half: float) -> float:
+	return deck_height_on(prof, cross, p, half, deck_segment(prof, p))
+
+
+## `deck_height` on a known segment (`deck_segment`).
+static func deck_height_on(prof: DeckMeshes.Profile, cross: Array, p: Vector2, half: float, at: Vector2) -> float:
+	if at.x < 0.0:
+		return prof.heights[0] if not prof.heights.is_empty() else 0.0
+	var bi := int(at.x)
+	var bt := at.y
+	var flat := lerpf(prof.heights[bi], prof.heights[bi + 1], bt)
+	if cross.size() != prof.points.size():
+		return flat
+	var c0: PackedFloat32Array = (cross[bi] as Array)[0]
+	var c1: PackedFloat32Array = (cross[bi + 1] as Array)[0]
+	var k := maxi(c0.size(), c1.size()) - 1
+	if k <= 1:
+		return flat
+	c0 = DeckMeshes.widen(c0, k)
+	c1 = DeckMeshes.widen(c1, k)
+	var pa := prof.points[bi]
+	var pb := prof.points[bi + 1]
+	# `ribbon`'s strips run from s = 1 (on the right of travel) to s = -1 (on the left).
+	var l := Vector2(pb.y - pa.y, -(pb.x - pa.x)) / pa.distance_to(pb)
+	var s := clampf((p - pa.lerp(pb, bt)).dot(l) / half, -1.0, 1.0)
+	var jf := (1.0 - s) * k / 2.0
+	var j := clampi(floori(jf), 0, k - 1)
+	var f := jf - j
+	# The strip's quad A-B-C-D (A, B on the s1 edge at the segment's start and end; D, C on the s0
+	# edge) as `ribbon` splits it: triangles A-B-C and A-C-D, the diagonal A-C at bt + f = 1.
+	var ha := c0[j + 1]
+	var hb := c1[j + 1]
+	var hc := c1[j]
+	var hd := c0[j]
+	if bt + f >= 1.0:
+		return ha + bt * (hb - ha) + (1.0 - f) * (hc - hb)
+	return hd + bt * (hc - hd) + f * (ha - hd)
+
+
+## A span's lane paint alone, as `build` paints it (on a raised road, on its drawn deck): for the
+## audits and tests that judge paint per road.
+func paint_span(span: CityLayout.RoadSpan) -> void:
+	if span.road.is_raised():
+		_deck_prof = DeckMeshes.profile(span)
+		_deck_hint = 0
+		_deck_cross = []
+		if layout != null:
+			_deck_cross = DeckMeshes.cross_of(deck_cross, layout, span, _deck_prof, DeckMeshes.normals(_deck_prof.points), span.road.width / 2.0)
+	add_stripes(span)
+	_deck_prof = null
+	_deck_cross = []
+
+
 ## Paint layer of one dash or piece: white most of the time, a greyer faded white for about a
 ## third, yellow lines stay yellow (G-311).
 static func paint_layer(road: Road, line: Vector3, key: int) -> int:
@@ -261,6 +472,9 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 	if lines.is_empty():
 		return
 	var pts := span.road.points
+	_others = PackedVector3Array()
+	if layout != null and not span.road.is_raised():
+		_others = other_carriageways(layout, span)
 	var travelled := span.offset
 	for i in range(span.start, span.end):
 		var a := pts[i]
@@ -277,7 +491,7 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 				var next := maxf(DASH_PITCH, ceilf(travelled / DASH_PITCH) * DASH_PITCH)
 				while next < travelled + length:
 					if next >= END_CLEAR and next <= span.total - END_CLEAR:
-						_stripe(a + u * (next - travelled) + side, u, DASH, road.height_along(next - DASH / 2.0 - local), road.height_along(next + DASH / 2.0 - local), PAINT_WIDTH, paint_layer(road, line, floori(next / DASH_PITCH)))
+						_paint(road, a + u * (next - travelled) + side, u, DASH, road.height_along(next - DASH / 2.0 - local), road.height_along(next + DASH / 2.0 - local), paint_layer(road, line, floori(next / DASH_PITCH)))
 					next += DASH_PITCH
 			else:
 				var from := maxf(0.0, END_CLEAR - travelled)
@@ -289,7 +503,7 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 						for k in pieces:
 							var f0 := from + (to - from) * k / pieces
 							var f1 := from + (to - from) * (k + 1) / pieces
-							_stripe(a + u * ((f0 + f1) / 2.0) + side, u, f1 - f0, road.height_along(travelled + f0 - local), road.height_along(travelled + f1 - local), PAINT_WIDTH, paint_layer(road, line, floori((travelled + f0) / PIECE)))
+							_paint(road, a + u * ((f0 + f1) / 2.0) + side, u, f1 - f0, road.height_along(travelled + f0 - local), road.height_along(travelled + f1 - local), paint_layer(road, line, floori((travelled + f0) / PIECE)))
 					else:
 						# Pieces at fixed distances along the road: some faded, a few gone.
 						var k0 := floori((travelled + from) / PIECE)
@@ -301,7 +515,7 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 								continue
 							if CityHash.unit(RoadStyle.way(road) * 11 + k, 106 + int(line.x * 10.0)) < WORN_AWAY and line.z < 0.5:
 								continue
-							_stripe(a + u * ((f0 + f1) / 2.0) + side, u, f1 - f0, 0.0, 0.0, PAINT_WIDTH, paint_layer(road, line, k))
+							_paint(road, a + u * ((f0 + f1) / 2.0) + side, u, f1 - f0, 0.0, 0.0, paint_layer(road, line, k))
 		travelled += length
 
 
@@ -387,29 +601,46 @@ func earth(square: Rect2) -> void:
 
 
 ## A road on a deck, ramp or embankment (G-151): the surface follows the road's heights; the
-## verge of a main road is drawn only on the parts that touch the ground.
-func _raised(span: CityLayout.RoadSpan) -> void:
+## verge of a main road is drawn only on the parts that touch the ground, in the same layer and
+## width as a ground road's verge (laterite with road detail, else paving): drawn in paving at the
+## laterite verge's own height it shared a plane with the streets' verges next to it, 4,661 m2 round
+## Anna Salai alone (`tests/tools/lane_audit.gd`, G-912).
+func _raised(span: CityLayout.RoadSpan, plan: RoadDetail.Plan = null) -> void:
 	var road := span.road
 	var prof := DeckMeshes.profile(span)
 	if road.kind == &"footway":
 		ribbon(prof.points, road.width, Y_FOOTWAY, 3.0, CityAtlas.GROUND_PAVING, prof.heights)
 		return
 	if road.is_main():
+		var verge_width := road.width + 5.0
+		var verge_layer := CityAtlas.GROUND_PAVING
+		var verge_scale := 3.0
+		if plan != null:
+			var style := RoadStyle.of(road)
+			var verge := RoadStyle.rural(road).verge if (plan.rural and style.klass == RoadStyle.ARTERIAL) else style.verge
+			verge_width = road.width + 2.0 * verge
+			verge_layer = CityAtlas.GROUND_LATERITE
+			verge_scale = 4.0
 		var run := PackedVector2Array()
 		for i in prof.points.size():
 			if prof.heights[i] < 0.05:
 				run.append(prof.points[i])
 				continue
 			if run.size() >= 2:
-				ribbon(run, road.width + 5.0, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING)
+				ribbon(run, verge_width, Y_VERGE, verge_scale, verge_layer)
 			run = PackedVector2Array()
 		if run.size() >= 2:
-			ribbon(run, road.width + 5.0, Y_VERGE, 3.0, CityAtlas.GROUND_PAVING)
+			ribbon(run, verge_width, Y_VERGE, verge_scale, verge_layer)
 	var cross: Array = []
 	if layout != null:
 		cross = DeckMeshes.cross_of(deck_cross, layout, span, prof, DeckMeshes.normals(prof.points), road.width / 2.0)
 	ribbon(prof.points, road.width, Y_ROAD, 9.0, CityAtlas.GROUND_ASPHALT, prof.heights, cross)
+	_deck_prof = prof
+	_deck_hint = 0
+	_deck_cross = cross
 	add_stripes(span)
+	_deck_prof = null
+	_deck_cross = []
 
 
 ## Footpath height: a little under the kerb, so the kerb stone shows as a lip (G-311).
@@ -588,7 +819,7 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 		var road := span.road
 		var pts := road.points.slice(span.start, span.end + 1)
 		if road.is_raised():
-			_raised(span)
+			_raised(span, plan)
 			continue
 		if road.kind == &"footway":
 			ribbon(pts, road.width, Y_FOOTWAY, 3.0, CityAtlas.GROUND_PAVING)

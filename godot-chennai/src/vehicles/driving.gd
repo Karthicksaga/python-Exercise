@@ -23,8 +23,22 @@ const START_LIFT := 0.35
 ## How far the body's start is kept from any wall (the capsule's radius plus a margin).
 const CLEARANCE := 0.42
 ## A carjack (`pull` true) always shows at least this much of a walk-up to the door, metres, even
-## pressed from right beside the car (the owner: "he just opens the door", no walk-up seen).
-const MIN_PULL_APPROACH := 1.2
+## pressed from right beside the car (the owner: "he just opens the door", no walk-up seen). The
+## walk starts this far back, so the figure jumps back by up to this much when pressed at the door:
+## 1.2 m read as a hop backwards, 0.5 m is one step.
+const MIN_PULL_APPROACH := 0.5
+## A seat this close to the middle (metres, chassis x) is got onto from either side (a motorbike,
+## an auto, the race car).
+const CENTRED_SEAT := 0.15
+## Getting in or out, and this long after (game seconds), fighters hold their blows and people keep
+## clear of the door (the owner's report, 4 Dec 2026: NPCs came at the player while he got in).
+const SHIELD_TIME := 1.5
+## People keep this far (metres) from the door in use and from the spot the rider stepped out to.
+const DOOR_CLEAR := 1.0
+## The rider's turn towards the way the walk goes, radians per second (no spin at a corner).
+const WALK_TURN_RATE := 9.0
+## Over the last this many metres of the walk the rider turns to stand as at the door.
+const DOOR_TURN_FROM := 0.6
 
 signal mode_changed(mode: StringName)
 ## A short message for the player.
@@ -39,6 +53,9 @@ signal horn(vehicle: Vehicle)
 signal splashed(vehicle: Vehicle, at: Vector3, strength: float)
 ## A boarding event: &"door_opening", &"seated", &"shut", &"free", &"done".
 signal boarding_event(vehicle: Vehicle, event: StringName)
+## The driven vehicle knocked street furniture over (G-991): the body, the item, the vehicle's
+## velocity before the hit (scene, m/s) and the contact point.
+signal knocked(vehicle: Vehicle, street: BreakableBody, item: int, velocity: Vector3, at: Vector3)
 
 var rider: RiderLink
 ## What the road under a scene point does to a vehicle (`RoadSurface.feel_at` of its world
@@ -106,6 +123,14 @@ var last_hit: CrashRules.Outcome = null
 
 var _mode: StringName = &"foot"
 var _path := PackedVector2Array()
+## The way in or out in use: the vehicle's own entry or its mirror (the other front door), with
+## standing room outside the body (`Boarding.with_room`); the leaf of the door that swings for it.
+var _entry: VehicleType.Entry = null
+var _leaf := 0
+## The rider's heading on the walk to the door (turned at `WALK_TURN_RATE`).
+var _walk_yaw := 0.0
+## Seconds of `SHIELD_TIME` left once off the boarding.
+var _shield := 0.0
 var _thrown_from: Vehicle = null
 var _pending_damage := 0.0
 var _input := DriveInput.new()
@@ -138,7 +163,7 @@ func nearest_vehicle() -> Vehicle:
 	var best_gap := ENTER_REACH
 	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
 		var v := node as Vehicle
-		if v == null or v.is_driven():
+		if v == null or v.is_driven() or v.wrecked():
 			continue
 		var local := v.global_transform.affine_inverse() * rider.position()
 		var h := v.type.spec.half_extents
@@ -151,7 +176,7 @@ func nearest_vehicle() -> Vehicle:
 
 ## Start getting into `v` (walk to the door, open, sit, shut). False if not possible now.
 func enter(v: Vehicle, pull: bool = false) -> bool:
-	if v == null or _mode != &"foot" or v.is_driven() or boarding != null:
+	if v == null or _mode != &"foot" or v.is_driven() or boarding != null or v.wrecked():
 		return false
 	# A peace zone (a temple forecourt) keeps vehicles outside: nobody gets in inside it (G-481).
 	if peace != null and not peace.allows("boarding", WorldOrigin.to_world(rider.position())):
@@ -161,20 +186,77 @@ func enter(v: Vehicle, pull: bool = false) -> bool:
 	pull = pull or bool(v.get_meta(&"driver_aboard", false))
 	var local := v.global_transform.affine_inverse() * rider.position()
 	var h := v.type.spec.half_extents
+	var half := Vector2(h.x, h.z)
 	var from := Vector2(local.x, local.z)
+	# The nearer door: the driver's, or the one on the player's side when the vehicle has one
+	# (the front passenger door, then a slide across; either side of a bike or an auto).
+	var entry := Boarding.with_room(v.type.entry, h.x)
+	var leaf := 0
+	var mirror := _mirror_leaf(v, pull)
+	if mirror >= 0:
+		var other := Boarding.with_room(Boarding.mirrored(v.type.entry), h.x)
+		if Boarding.nearer_entry(from, entry, other, half) == other:
+			entry = other
+			leaf = mirror
 	if pull:
-		var to_entry := from - v.type.entry.point
+		var to_entry := from - entry.point
 		var gap := to_entry.length()
 		if gap < MIN_PULL_APPROACH:
-			var away := to_entry / gap if gap > 0.001 else Vector2(0.0, 1.0)
-			from = v.type.entry.point + away * MIN_PULL_APPROACH
-	_path = Boarding.approach_path(from, v.type.entry, Vector2(h.x, h.z))
-	boarding = Boarding.new("in", v.type.entry, Boarding.path_length(_path), _aisle_length(v.type), pull)
+			var away := to_entry / gap if gap > 0.001 else Vector2(float(entry.side), 0.0)
+			from = entry.point + away * MIN_PULL_APPROACH
+	_entry = entry
+	_leaf = leaf
+	_path = Boarding.approach_path(from, entry, half)
+	boarding = Boarding.new("in", entry, Boarding.path_length(_path), _aisle_length(v.type), pull)
 	boarding_vehicle = v
+	_walk_yaw = rider.facing()
+	_shield = SHIELD_TIME
 	v.upright()
 	rider.begin_ride(v)
+	# Held where they stand, facing the way they faced, until the first step poses the walk.
+	rider.place(v.ground_point(from), _walk_yaw)
 	_set_mode(&"boarding")
 	return true
+
+
+## The door leaf that mirrors the driver's way in on the far side, or -1 for none: a car's front
+## passenger door (from its model); 0 (nothing swings) for a seat in the middle, got onto from
+## either side. A bus keeps its own door (the aisle is on that side); a carjack opens the driver's
+## door, where the driver is pulled out.
+func _mirror_leaf(v: Vehicle, pull: bool) -> int:
+	var e := v.type.entry
+	if not e.aisle.is_empty():
+		return -1
+	if e.door == "none":
+		return 0 if absf(v.type.driver.x) < CENTRED_SEAT else -1
+	if pull or e.door != "hinged":
+		return -1
+	return v.mirror_door_leaf()
+
+
+## True while getting in or out (not while a carjack's struggle holds the boarding) and for
+## SHIELD_TIME after: fighters start no blow and land none (`Combat.PlayerState.shielded`).
+func shielded() -> bool:
+	if _mode == &"boarding" and boarding != null and not boarding.paused:
+		return true
+	return _shield > 0.0
+
+
+## Where people should not walk just now, world metres (x, z, radius): the door in use while
+## getting in or out, then the spot the rider stepped out to, for the rest of the shield. For
+## `CityLife.clear_spots` (walkers and crowds keep clear of them).
+func keep_clear_spots() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if rider == null or not shielded():
+		return out
+	var v := boarding_vehicle
+	if _mode == &"boarding" and v != null and is_instance_valid(v) and _entry != null:
+		var door := WorldOrigin.to_world(v.ground_point(_entry.point))
+		out.append(Vector3(door.x, door.y, DOOR_CLEAR))
+	elif _mode == &"foot":
+		var at := WorldOrigin.to_world(rider.position())
+		out.append(Vector3(at.x, at.y, DOOR_CLEAR))
+	return out
 
 
 ## Start getting out. Refused (false, with a toast) while moving faster than `EXIT_SPEED`.
@@ -187,12 +269,23 @@ func exit() -> bool:
 	var v := vehicle
 	v.set_siren(false)
 	v.park()
-	if _door_side_blocked(v):
-		_leave_at_once(v)
-		return true
+	var h := v.type.spec.half_extents
+	var entry := Boarding.with_room(v.type.entry, h.x)
+	var leaf := 0
+	if _door_side_blocked(v, entry):
+		# Out by the other front door (a slide across) when that side has room, else at once.
+		var mirror := _mirror_leaf(v, false)
+		var other := Boarding.with_room(Boarding.mirrored(v.type.entry), h.x)
+		if mirror < 0 or _door_side_blocked(v, other):
+			_leave_at_once(v)
+			return true
+		entry = other
+		leaf = mirror
 	vehicle = null
 	boarding_vehicle = v
-	boarding = Boarding.new("out", v.type.entry, 0.0, _aisle_length(v.type))
+	_entry = entry
+	_leaf = leaf
+	boarding = Boarding.new("out", entry, 0.0, _aisle_length(v.type))
 	_set_mode(&"boarding")
 	return true
 
@@ -207,7 +300,7 @@ func cancel_boarding() -> void:
 	boarding_vehicle = null
 	rider.pose_pull(false)
 	rider.set_walk_pace(0.0)
-	v.set_door(0.0)
+	v.set_passenger_door(_leaf, 0.0)
 	if dir == "in":
 		_stand_beside(v)
 	else:
@@ -244,6 +337,10 @@ func _physics_process(delta: float) -> void:
 	if reads_devices:
 		_input.read(self)
 	rider.physics_step(delta)
+	if _mode == &"boarding" and boarding != null and not boarding.paused:
+		_shield = SHIELD_TIME
+	else:
+		_shield = maxf(0.0, _shield - delta)
 	if boarding != null:
 		_boarding_step(delta)
 	match _mode:
@@ -264,6 +361,12 @@ func camera_target() -> Node3D:
 
 func _drive_step(dt: float) -> void:
 	var v := vehicle
+	if v.wrecked():
+		# The fire finished it (G-990): whoever is still inside is blown or thrown clear.
+		_blast_out(v)
+		return
+	if v.body.stage() == VehicleHealth.Stage.BURNING:
+		rider.hurt(VehicleHealth.DRIVER_BURN * dt)
 	var speed := v.forward_speed()
 	if reverse_on_hold:
 		_reverse_step(dt, speed)
@@ -290,6 +393,8 @@ func _drive_step(dt: float) -> void:
 		return
 	var side := 1 if steer > STEER_SIDE else -1
 	var outcome := CrashRules.judge_hit(v.type.crash, hit, side)
+	if hit.gives_way:
+		_knock_over(v, hit)
 	if outcome.type == &"none":
 		return
 	last_hit = outcome
@@ -336,6 +441,41 @@ func _mark(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 		var theirs := outcome.impact_kmh * v.mass / maxf(1.0, other.mass)
 		other.wobble(clampf(theirs / maxf(1.0, other.type.crash.hurt_from), CrashRules.WOBBLE_MIN, 1.0))
 		other.add_damage(theirs)
+	var view := outcome.hit.other as TrafficVehicleView if outcome.hit != null else null
+	if view != null and is_instance_valid(view):
+		# AI traffic burns too (G-990), police cars included: its share by the mass ratio.
+		view.take_hit(outcome.impact_kmh * v.mass / maxf(1.0, view.variant.type.spec.mass))
+
+
+## Street furniture gave way (G-991): its box goes off at once and the vehicle carries on with the
+## momentum the two share (a lamp pole takes a car's speed down by about half, a cone not at all).
+func _knock_over(v: Vehicle, hit: CrashRules.Impact) -> void:
+	var street := hit.other as BreakableBody
+	if street == null or not is_instance_valid(street):
+		return
+	var m := street.mass_of(hit.item)
+	var keep := v.mass / (v.mass + m) if is_finite(m) else 0.0
+	var before := Vector3(hit.approach.x, 0.0, hit.approach.y)
+	street.knock(hit.item, before, hit.point)
+	v.carry_on(hit.approach * keep)
+	knocked.emit(v, street, hit.item, before, hit.point)
+
+
+## The vehicle burned out or blew up with the driver still in it: out at once, hurt (more if it
+## exploded), thrown clear of the wreck.
+func _blast_out(v: Vehicle) -> void:
+	var exploded := v.body.exploded
+	vehicle = null
+	v.park()
+	v.set_siren(false)
+	var seat := v.global_transform * v.type.driver
+	var start := _keep_clear(Vector3(seat.x, v.global_position.y + v.model.position.y + START_LIFT, seat.z), v)
+	var side := v.global_basis.x * float(v.type.entry.side)
+	var launch := side * (5.0 if exploded else 2.0) + Vector3(0, 4.0 if exploded else 1.5, 0)
+	rider.throw_off(start, launch, 1.6 if exploded else 0.6, v)
+	_pending_damage = VehicleHealth.EXPLOSION_DRIVER if exploded else VehicleHealth.EXPLOSION_DRIVER * 0.4
+	_thrown_from = v
+	_set_mode(&"thrown")
 
 
 ## Reverse-on-hold: engages R when the hold completes and goes back to D when it ends.
@@ -386,30 +526,46 @@ func _boarding_step(dt: float) -> void:
 	if b.done():
 		boarding = null
 		boarding_vehicle = null
-		v.set_door(0.0)
+		v.set_passenger_door(_leaf, 0.0)
 		if b.direction == "in":
 			_seat(v)
 		elif _mode != &"foot":
 			_stand_beside(v)
 		return
-	v.set_door(b.door())
+	v.set_passenger_door(_leaf, b.door())
 	if b.direction == "out" and b.is_free():
 		return
-	_pose_boarding(v, b)
+	_pose_boarding(v, b, dt)
 
 
 ## Where the rider is during a sequence: on the walk, at the door, along the aisle, sitting down.
-func _pose_boarding(v: Vehicle, b: Boarding) -> void:
+func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
 	var heading := v.yaw()
 	var phase := b.phase()
+	var e := _entry_of(v)
 	rider.pose_pull(b.direction == "in" and phase == &"pull")
 	# A visible walk, not a glide, while the rider's feet actually move: the walk to the door
-	# (in) and the aisle (both ways); standing still (the door, the pull, sitting down) shows
-	# no steps.
-	rider.set_walk_pace(Boarding.BOARD_WALK_SPEED if phase in [&"approach", &"climb", &"out"] else 0.0)
+	# (in, at its own pace) and the aisle (both ways); standing still (the door, the pull, sitting
+	# down) shows no steps.
+	var pace := 0.0
+	if phase == &"approach":
+		pace = b.approach_pace
+	elif phase in [&"climb", &"out"]:
+		pace = Boarding.BOARD_WALK_SPEED
+	rider.set_walk_pace(pace)
+	# Getting in, the rider faces the vehicle's side at the door (no about-turn as it opens) and
+	# turns forwards while sitting down; getting out, they stand up turned away from it and step
+	# out. A bus's aisle is walked facing forwards.
+	var side_yaw := float(e.side) * PI / 2.0 if e.aisle.is_empty() else 0.0
+	var at_door := heading + side_yaw if b.direction == "in" else heading - side_yaw
 	if b.direction == "in" and phase == &"approach":
 		var p := Boarding.along_path(_path, b.walk())
-		rider.place(v.ground_point(Vector2(p.x, p.y)), heading + p.z)
+		# Along the walk's leg, turning to stand as at the door over the last DOOR_TURN_FROM metres;
+		# the turn itself is eased (WALK_TURN_RATE), so a corner or the first step never spins.
+		var left := Boarding.path_length(_path) * (1.0 - b.walk())
+		var want := lerp_angle(heading + p.z, at_door, clampf(1.0 - left / DOOR_TURN_FROM, 0.0, 1.0))
+		_walk_yaw = _turn_toward(_walk_yaw, want, WALK_TURN_RATE * dt)
+		rider.place(v.ground_point(Vector2(p.x, p.y)), _walk_yaw)
 		return
 	var standing := _standing_point(v, b.aisle())
 	var hips := v.rider_transform().origin
@@ -417,15 +573,31 @@ func _pose_boarding(v: Vehicle, b: Boarding) -> void:
 	# Seen in every vehicle now that the rider sits (G-265): through an open door, a windscreen.
 	rider.set_figure_visible(true)
 	rider.set_seated(v.type if sit > 0.0 else null, sit)
-	# Turned to face forwards once on the seat; beside the door, facing it.
-	var facing := heading + (-v.type.entry.side * PI / 2.0 if sit <= 0.0 and v.type.entry.aisle.is_empty() else 0.0)
-	rider.place(standing.lerp(hips, Boarding.ease_in_out(sit)), lerp_angle(facing, heading, sit))
+	# Turned to face forwards once on the seat.
+	var facing := at_door if sit <= 0.0 else heading
+	var yaw := lerp_angle(facing, heading, sit)
+	if b.direction == "in":
+		_walk_yaw = _turn_toward(_walk_yaw, yaw, WALK_TURN_RATE * dt)
+		yaw = _walk_yaw
+	rider.place(standing.lerp(hips, Boarding.ease_in_out(sit)), yaw)
+
+
+## `from` turned towards `to` by at most `step` radians, the short way round.
+static func _turn_toward(from: float, to: float, step: float) -> float:
+	var d := wrapf(to - from, -PI, PI)
+	return wrapf(from + clampf(d, -step, step), -PI, PI)
+
+
+## The way in or out in use, else the vehicle's own.
+func _entry_of(v: Vehicle) -> VehicleType.Entry:
+	return _entry if _entry != null else Boarding.with_room(v.type.entry, v.type.spec.half_extents.x)
 
 
 ## The point a share `f` of the way from the door (on the ground) along the aisle, in scene space.
 func _standing_point(v: Vehicle, f: float) -> Vector3:
-	var door := v.ground_point(v.type.entry.point)
-	var aisle := v.type.entry.aisle
+	var e := _entry_of(v)
+	var door := v.ground_point(e.point)
+	var aisle := e.aisle
 	if aisle.is_empty() or f <= 0.0:
 		return door
 	var points: Array[Vector3] = [door]
@@ -482,24 +654,31 @@ func _hold_seat(v: Vehicle) -> void:
 	rider.look_back(look_back_amount, side)
 
 
-## On foot beside the door (or wherever there is room), in control.
+## On foot beside the door (or wherever there is room), in control, facing away from the
+## vehicle as they stood up (no turn on the spot), shielded for SHIELD_TIME.
 func _stand_beside(v: Vehicle) -> void:
+	var e := _entry_of(v)
 	rider.set_seated(null, 0.0)
 	rider.set_figure_visible(true)
-	rider.end_ride(_exit_point(v), v.yaw())
+	var yaw := v.yaw() - float(e.side) * PI / 2.0 if e.aisle.is_empty() else v.yaw()
+	rider.end_ride(_exit_point(v), yaw)
+	_shield = SHIELD_TIME
 	_set_mode(&"foot")
 
 
+## Where the rider is put on their feet: the door's standing point, which is `Boarding.DOOR_ROOM`
+## outside the body (the capsule turns solid one step later, G-361, and must not touch the side),
+## moved off any wall or other vehicle closer than the capsule.
 func _exit_point(v: Vehicle) -> Vector3:
-	var p := v.ground_point(v.type.entry.point)
+	var p := _keep_clear(v.ground_point(_entry_of(v).point), v)
 	p.y += 0.05
 	return p
 
 
-func _door_side_blocked(v: Vehicle) -> bool:
-	var from := v.global_transform * Vector3(0, 0, v.type.entry.point.y)
+func _door_side_blocked(v: Vehicle, e: VehicleType.Entry) -> bool:
+	var from := v.global_transform * Vector3(0, 0, e.point.y)
 	from.y = v.global_position.y + v.model.position.y + 0.9
-	var to := from + v.global_basis.x * float(v.type.entry.side) * (v.type.spec.half_extents.x + 1.4)
+	var to := from + v.global_basis.x * float(e.side) * (v.type.spec.half_extents.x + 1.4)
 	return _ray(from, to, v) >= 0.0
 
 
@@ -521,6 +700,7 @@ func _leave_at_once(v: Vehicle) -> void:
 	rider.set_seated(null, 0.0)
 	rider.set_figure_visible(true)
 	rider.end_ride(out, v.yaw())
+	_shield = SHIELD_TIME
 	_set_mode(&"foot")
 
 

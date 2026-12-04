@@ -59,6 +59,47 @@ func test_loads_then_title_then_play() -> bool:
 	return true
 
 
+## G-1020, G-1021: a start after one that never finished loading is a safe one (Low held, the title at
+## the player, a still film, a note naming where the last start stopped), and its log names every
+## stage with the time and memory, flushed to user://boot.log.
+func test_after_an_unfinished_start_the_next_is_safe_and_logged() -> bool:
+	var cfg := ConfigFile.new()
+	cfg.set_value("boot", "state", "loading")
+	cfg.set_value("boot", "unfinished", 0)
+	cfg.save(BootGuard.STATE_PATH)
+	var f := FileAccess.open(BootLog.PATH, FileAccess.WRITE)
+	f.store_line("+40.000 s | avail 800 MB | game 500 MB | vram 300 MB | step 3/5 begins: Building the streets around you")
+	f.close()
+	var quality := QualitySettings.shared()
+	var main: Main = MAIN.instantiate()
+	main.boot_guard_enabled = true
+	root.add_child(main)
+	assert_true(main.boot.safe_start(), "the guard saw the unfinished start")
+	assert_eq(main.boot.previous_stage, "step 3/5 begins: Building the streets around you", "and where it stopped")
+	assert_contains(main.loading.note_text(), "Building the streets around you", "the loading screen says so")
+	assert_false(main.title_tour, "the title stays at the player")
+	assert_true(main.loading.reduced_motion, "the film holds still")
+	assert_true(quality.preset == QualitySettings.LOW and quality.is_held(), "Low is held for this start")
+	assert_false(main.boot.armed, "no renderer change on a desktop")
+	var reached := await wait_until(func() -> bool: return main.state != &"loading", LOAD_FRAMES)
+	assert_true(reached and main.state == &"title", "the safe start reaches the title")
+	var written := FileAccess.get_file_as_string(BootLog.PATH)
+	for stage: String in ["start: ", "guard: unfinished starts before this one 1", "safe start:", "step 1/5 done", "city scene loaded",
+			"streets round the start built", "player ready", "traffic and people ready", "vehicles parked", "step 3/5 done",
+			"step 5/5 done", "shader warm-up done", "title spot ready", "state title"]:
+		assert_contains(written, stage, "the boot log names: " + stage)
+	assert_contains(written, "avail ", "with the free memory")
+	assert_contains(FileAccess.get_file_as_string(BootLog.PREV_PATH), "Building the streets", "the unfinished start's log is kept")
+	var after := ConfigFile.new()
+	after.load(BootGuard.STATE_PATH)
+	assert_eq(String(after.get_value("boot", "state", "")), "ok", "this start is recorded as finished")
+	assert_true(main.boot_seconds > 0.0, "the time to the title is known for the Settings row")
+	assert_true(main.title.setting_button(&"BootLog") != null, "the title's SETTINGS has the start log row")
+	assert_true(main.title.setting_button(&"Renderer") == null, "the renderer row only where it can change (Android)")
+	quality.release_hold()
+	return true
+
+
 func test_failed_step_offers_try_again() -> bool:
 	var main: Main = MAIN.instantiate()
 	main.source = FileWorldSource.new("res://nowhere")

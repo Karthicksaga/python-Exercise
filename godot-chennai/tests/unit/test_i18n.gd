@@ -11,7 +11,7 @@ const KEY_PATTERN := "\"([a-z][a-z0-9_]*(?:\\.[A-Za-z0-9_-]+)+)\""
 ## Strings that end like these are file names, not catalog keys (`transit_network.gd` reads "transit.json").
 const FILE_EXTENSIONS: Array[String] = ["json", "bin", "csv", "png", "glb", "ogg", "wav", "tres", "tscn", "gd"]
 ## Key prefixes the code completes at run time ("works.sign.%s" in `road_works_layer.gd`).
-const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work.", "works.sign."]
+const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work.", "works.sign.", "signage.brand.", "signage.psa.", "signage.shop.", "cheat.cat.", "cheat.n.", "cheat.d."]
 ## Code whose key-shaped strings are not translation keys (sound ids such as `rail.door.open`).
 const NOT_TEXT_DIRS: Array[String] = ["res://src/audio/"]
 ## The audio files that do use translated text.

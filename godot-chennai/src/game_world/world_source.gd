@@ -89,6 +89,13 @@ func get_sea() -> WorldSea:
 	return index.sea if index != null else null
 
 
+## The bus stops' names, Tamil names and route numbers (`world/transit/transit.json`, G-930), or
+## null when the world has no transit data.
+func bus_stop_table() -> BusStopTable:
+	var table := BusStopTable.shared()
+	return table if table.error == "" else null
+
+
 ## Format 2.2 detail (`detail.bin`, G-190) of the tile holding a cell, or null when the world has none.
 func detail_for(_cell: Vector2i) -> DetailTile:
 	return null

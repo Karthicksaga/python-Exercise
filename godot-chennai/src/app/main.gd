@@ -63,13 +63,30 @@ var transit_jobs: TransitJobsLayer = null
 var places: PlacesLayer = null
 ## Road works sites, their people and closed lanes (G-635…G-639).
 var works: RoadWorksLayer = null
+## Police stations at the map's police points, their racks and checkpoints (G-915…G-917).
+var stations: PoliceStationLayer = null
+## Benches, bins, cones, guard rails and water drums along the streets (G-918).
+var dressing: StreetDressingLayer = null
 ## Dogs and ponies on the beaches (G-556).
 var animals: BeachAnimals = null
+## Cheat codes: the console, the pause menu's CHEAT CODES row and the handlers (G-940).
+var cheats: CheatsWiring = null
 ## The beach animals are drawn only when this is on (G-675: on, with the realistic models).
 const ANIMALS_ON := true
+## The opening film: the dark title, the crane down the street, the settle behind the player (G-985).
+var intro: IntroWiring = null
 ## Watches for a stalled main loop while loading (see `_watch_frames`).
 var _watchdog: Thread = null
 var _watching: bool = false
+## Unfinished starts and the safe start, the renderer fallback (G-1021, G-1022); `BootLog` keeps the timings (G-1020).
+var boot: BootGuard = null
+## The guard changes this start only on phones (or with `--boot-guard`): a desktop run killed while
+## loading must not turn other tools' next run into a safe one. Tests set it before `_ready`.
+var boot_guard_enabled: bool = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--boot-guard")
+## Seconds from the process start to the first title or play (0 until then), for the Settings row.
+var boot_seconds: float = 0.0
+## The heartbeat of the step running now (`_beat`); a new step or the end of loading stops it.
+var _beat_token: int = 0
 
 @onready var loading: LoadingScreen = $LoadingScreen
 @onready var title: TitleMenu = $TitleMenu
@@ -77,6 +94,8 @@ var _watching: bool = false
 
 
 func _ready() -> void:
+	# The start's log and the unfinished-start guard before anything else (G-1020, G-1021).
+	_open_boot()
 	# The menus and Back keep working while the world is paused; the world itself pauses.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The saved language first: every screen below is built in it (G-441).
@@ -92,6 +111,10 @@ func _ready() -> void:
 	BenchmarkWiring.attach(self)
 	if not PerfWiring.title_tour_allowed():
 		title_tour = false
+	# The opening film is the loading screen and ends behind the player (G-985); its Settings row.
+	intro = IntroWiring.attach(self)
+	_apply_safe_start()
+	_add_boot_rows()
 	title.visible = false
 	hud.visible = false
 	loading.retry_requested.connect(_load)
@@ -119,6 +142,11 @@ func _set_state(next: StringName) -> void:
 	# The time of day moves only in a game (loading took ~26 game minutes of golden hour, 27 Nov).
 	GameLoop.clock_running = next != &"loading" and next != &"title" and next != &"failed"
 	print("[boot] %s" % next)
+	BootLog.mark("state %s" % next)
+	if boot != null:
+		boot.reached(next)
+	if boot_seconds == 0.0 and (next == &"title" or next == &"play"):
+		boot_seconds = Time.get_ticks_msec() / 1000.0
 	state_changed.emit(next)
 
 
@@ -131,22 +159,37 @@ func _load() -> void:
 	_start_watchdog()
 	for i in STEPS.size():
 		loading.begin_step(i)
+		_mark("step %d/%d begins: %s" % [i + 1, STEPS.size(), STEPS[i]])
+		if boot != null:
+			boot.note_stage(STEPS[i])
+		_beat(i)
 		await get_tree().process_frame  # let the screen show the step before the work
 		var error := await _run_step(i)
+		_beat_token += 1
 		if error != "":
+			_mark("step %d failed: %s" % [i + 1, error])
 			printerr("[boot] step %d failed: %s" % [i + 1, error])
 			loading.fail(i, error)
 			_stop_watchdog()
 			_set_state(&"failed")
 			return
 		loading.finish_step(i)
+		_mark("step %d/%d done" % [i + 1, STEPS.size()])
 		print("[boot] step %d/%d done: %s (%d ms since start)" % [i + 1, STEPS.size(), STEPS[i], Time.get_ticks_msec() - started])
 		await get_tree().process_frame
+	# The warm-up and the title spot keep the heartbeat too: with every segment lit, a phone that
+	# compiles pipelines for a minute must not look stuck (G-1020).
+	_beat(STEPS.size())
 	# First-use shader compiles happen now, behind the loading screen (G-346).
 	if perf != null:
+		_mark("shader warm-up begins")
 		await perf.warm_up()
+		_mark("shader warm-up done: %s" % str(perf.warmup))
 	if not OS.get_cmdline_user_args().has("--start=play"):
+		_mark("title spot begins (tour %s)" % title_tour)
 		await _prepare_title()
+		_mark("title spot ready")
+	_beat_token += 1
 	_stop_watchdog()
 	loading.visible = false
 	var roads := source.loaded_roads()
@@ -190,18 +233,30 @@ func _run_step(i: int) -> String:
 ## device then shows where it is, the TD-25 lesson). The work returns "" or an error.
 func _background(i: int, work: Callable) -> String:
 	var task := BackgroundTask.start(work)
-	var started := Time.get_ticks_msec()
-	var beat := started
 	while not task.is_done():
 		await get_tree().process_frame
-		if Time.get_ticks_msec() - beat >= 5000:
-			beat = Time.get_ticks_msec()
-			print("[boot] step %d still running after %d s" % [i + 1, roundi((beat - started) / 1000.0)])
-			loading.show_slow(i, roundi((beat - started) / 1000.0))
 	var result: Variant = task.result()
 	if typeof(result) != TYPE_STRING:
 		return Tr.t("err.step_stopped", [i + 1])
 	return result
+
+
+## A heartbeat every 5 s while step `i` runs (the TD-25 lesson): a line in the boot log and the
+## loading screen's slow line, both naming the last stage reached, so a slow phone shows where it
+## is. Stops when `_beat_token` moves on (the step ended).
+func _beat(i: int) -> void:
+	_beat_token += 1
+	var token := _beat_token
+	var started := Time.get_ticks_msec()
+	while true:
+		await get_tree().create_timer(5.0, true, false, true).timeout
+		if token != _beat_token or not is_inside_tree():
+			return
+		var seconds := roundi((Time.get_ticks_msec() - started) / 1000.0)
+		var last := BootLog.last_stage
+		var what := "step %d" % (i + 1) if i < STEPS.size() else "finishing"
+		BootLog.mark("%s still running after %d s (last: %s)" % [what, seconds, last], false)
+		loading.show_slow(i, seconds, last)
 
 
 func _add_city() -> String:
@@ -214,6 +269,7 @@ func _add_city() -> String:
 	var scene := ResourceLoader.load_threaded_get(CITY) as PackedScene
 	if scene == null:
 		return Tr.t("err.load", [CITY])
+	_mark("city scene loaded")
 	world = scene.instantiate() as CityWorld
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
@@ -221,13 +277,16 @@ func _add_city() -> String:
 	var error := await world.setup(source)
 	if error != "":
 		return error
+	_mark("city set up, streets round the start building")
 	# The streets round the spawn are built in the background; wait in game time until they and
 	# their colliders are in (the streamer's gating, G-54).
 	if not await world.wait_ready_around(world.spawn["point"], -1.0, GROUND_WAIT_FRAMES * 60):
 		return Tr.t("err.streets_start")
+	_mark("streets round the start built")
 	for f in GROUND_WAIT_FRAMES:
 		if world.ground_ready():
 			var failed := await _add_player()
+			_mark("player ready")
 			return failed if failed != "" else await _add_life()
 		await GameLoop.wait_physics_frames(1)
 	return Tr.t("err.ground", [GROUND_WAIT_FRAMES])
@@ -274,16 +333,23 @@ func _add_play() -> String:
 	play_wiring = PlayWiring.make(world, rig, content)
 	world.add_child(play_wiring)
 	var error := await play_wiring.prepare(world.spawn["point"])
+	_mark("vehicles parked, driving ready")
 	if error == "":
 		_add_carjacking()
 		_add_culture()
 		error = await _add_combat()
+		_mark("combat ready")
 	if error == "":
 		error = await _add_transit()
+		_mark("transit ready")
 	if error == "":
 		error = await _add_places()
+		_mark("places and animals ready")
 	if error == "":
 		error = await _add_works()
+		_mark("road works ready")
+	if error == "":
+		error = await _add_stations()
 	return error
 
 
@@ -302,6 +368,24 @@ func _add_works() -> String:
 		works.parked = play_wiring.parked
 	world.add_child(works)
 	return await works.prepare()
+
+
+## Police stations (`PoliceStationLayer`, G-915…G-917) and the street dressing (G-918). The racks'
+## pickups go to the arms wiring; taking one is reported to the police there.
+func _add_stations() -> String:
+	if stations != null or life == null:
+		return ""
+	var rule: Dictionary = combat.content.police_rack if combat != null and combat.content != null else {}
+	stations = PoliceStationLayer.make(world, PoliceStations.points(world.source), rule)
+	if combat != null and combat.arms != null:
+		stations.add_pickup = combat.arms.add_spot
+	world.add_child(stations)
+	var error := await stations.prepare()
+	if error != "":
+		return error
+	dressing = StreetDressingLayer.make(world)
+	world.add_child(dressing)
+	return await dressing.prepare()
 
 
 ## The places of the street (`PlacesLayer`): the purse is the mission session's, the health the
@@ -334,6 +418,7 @@ func _add_places() -> String:
 	var error := await places.prepare()
 	if error != "":
 		return error
+	_mark("places ready, animals loading")
 	# Street dogs and led ponies on the sand (G-556), with the realistic models since G-675.
 	if not ANIMALS_ON:
 		return ""
@@ -426,11 +511,18 @@ func _add_carjacking() -> void:
 	world.add_child(carjacking)
 	rig.controls.action_context.add_source(carjacking.offer)
 	street_reactions = StreetReactions.make(life, play_wiring.driving)
+	# People make way at the car door the player is using (Driving.keep_clear_spots).
+	life.clear_spots = play_wiring.driving.keep_clear_spots
 	street_reactions.effects = play_wiring.wiring.effects
 	world.add_child(street_reactions)
 	street_reactions.honk.connect(play_wiring.vehicle_sounds.on_reaction)
-	street_reactions.npc_voice.connect(play_wiring.vehicle_sounds.on_npc_voice)
+	# People's voices (G-884): pitched for who they are, one speaker not repeating (`Sound.npc_react`).
+	street_reactions.npc_voice.connect(func(kind: String, at: Vector3, pitch: float, speaker: int) -> void:
+		if Sound.active:
+			Sound.npc_react(kind, at, pitch, speaker))
 	street_reactions.fire_hit.connect(play_wiring.vehicle_sounds.on_fire_burst)
+	# AI traffic set on fire stops, and its wreck is handed back once it has faded (G-990).
+	world.add_child(TrafficDamage.make(life))
 
 
 ## The pause menu's real settings: time of day, weather, sound (G-115).
@@ -468,6 +560,8 @@ func _add_pause_menu() -> void:
 	var map_settings := MapSettings.shared()
 	for host: Object in [pause_menu, title]:
 		host.call(&"add_setting", &"MinimapMode", map_settings.label, func() -> void: map_settings.set_rotating(not map_settings.rotating))
+	# Cheat codes (G-940): the console row and the master switch join the same menus.
+	cheats = CheatsWiring.attach(self)
 
 
 ## The streets' traffic, walkers and crowds round the start, made during loading.
@@ -476,7 +570,66 @@ func _add_life() -> String:
 		return ""
 	life = CityLife.make(world, rig.body)
 	world.add_child(life)
-	return await life.prepare(world.spawn["point"])
+	var error := await life.prepare(world.spawn["point"])
+	_mark("traffic and people ready")
+	return error
+
+
+## A stage of loading in the boot log (G-1020).
+func _mark(what: String) -> void:
+	BootLog.mark(what)
+
+
+## The boot log of this start, the device line and the guard (G-1020, G-1021).
+func _open_boot() -> void:
+	var previous := BootLog.last_line_of(BootLog.PATH)
+	BootLog.begin()
+	var mem := OS.get_memory_info()
+	var screen := DisplayServer.screen_get_size()
+	BootLog.mark("start: %s | %s %s | %s | %s x%d | memory %s | GPU %s | %s %s API %s | screen %dx%d | args %s" % [
+		Engine.get_version_info().string, OS.get_name(), OS.get_version(), OS.get_model_name(),
+		OS.get_processor_name(), OS.get_processor_count(), BootLog.mb(int(mem.get("physical", -1))),
+		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
+		RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_api_version(),
+		screen.x, screen.y, " ".join(OS.get_cmdline_user_args())])
+	# The renderer file cannot change a renderer given on the command line (the GL APK's extra
+	# arguments, G-255): there the guard neither writes it nor offers the Settings row.
+	var forced := OS.get_cmdline_args().has("--rendering-method") or OS.get_cmdline_args().has("--rendering-driver")
+	boot = BootGuard.open(RenderingServer.get_current_rendering_method(), boot_guard_enabled and OS.has_feature("android") and not forced, previous)
+	BootLog.mark("guard: unfinished starts before this one %d%s%s" % [boot.unfinished,
+		(", last stage: " + boot.previous_stage) if boot.previous_stage != "" else "",
+		", renderer fallback armed for the next start" if boot.armed else ""])
+
+
+## A start after one that did not finish loads the lightest way (G-1021): Low held for this run (a
+## level the player chose comes back on the next start), the title at the player, a still loading film.
+func _apply_safe_start() -> void:
+	if boot == null or not boot_guard_enabled:
+		return
+	if boot.fell_back():
+		loading.show_note("loading.gl_start")
+	if not boot.safe_start():
+		return
+	if perf != null and perf.settings.preset > QualitySettings.LOW:
+		perf.settings.hold_preset(QualitySettings.LOW)
+	title_tour = false
+	loading.reduced_motion = true
+	if not boot.fell_back():
+		loading.show_note("loading.safe_start", [boot.previous_stage if boot.previous_stage != "" else STEPS[0]])
+	BootLog.mark("safe start: graphics %s, title tour off, still loading film" % (perf.settings.preset_name() if perf != null else "?"))
+
+
+## The title's SETTINGS rows of the start (G-1020, G-1022): the start log, copied on a tap (with the
+## previous start's log, what the owner sends back), and on Android the renderer for the next start.
+func _add_boot_rows() -> void:
+	title.add_setting(&"BootLog", func() -> String: return Tr.t("set.boot_log", ["%.1f" % boot_seconds if boot_seconds > 0.0 else "…"]),
+		func() -> void:
+			var prev := FileAccess.get_file_as_string(BootLog.PREV_PATH) if FileAccess.file_exists(BootLog.PREV_PATH) else ""
+			DisplayServer.clipboard_set(BootLog.text() + "\n--- previous start ---\n" + prev))
+	if boot != null and boot.can_switch:
+		title.add_setting(&"Renderer", func() -> String:
+			return Tr.t("set.renderer", [Tr.ref("set.renderer.gl" if boot.gl_chosen() else "set.renderer.vulkan")]),
+			func() -> void: boot.choose_gl(not boot.gl_chosen()))
 
 
 func _start_watchdog() -> void:
@@ -503,7 +656,8 @@ func _watch_frames() -> void:
 			last_frame = frame
 			since = Time.get_ticks_msec()
 		elif Time.get_ticks_msec() - since >= 5000:
-			print("[boot] no frame for %d s (frame %d): the main loop is stalled" % [roundi((Time.get_ticks_msec() - since) / 1000.0), frame])
+			# Written to the boot log too (thread-safe, flushed): a start that never recovers leaves it.
+			BootLog.mark("no frame for %d s (frame %d): the main loop is stalled (last: %s)" % [roundi((Time.get_ticks_msec() - since) / 1000.0), frame, BootLog.last_stage], false)
 			since = Time.get_ticks_msec()
 
 
@@ -554,6 +708,9 @@ func play() -> void:
 	Sound.set_loading_music(false)
 	if title_wiring != null and title_wiring.release():
 		_wait_for_ground()
+	# The opening film eases the camera down behind the player; control comes on its last frame (G-985).
+	if intro != null and intro.wants_handoff():
+		await intro.settle()
 	hud.visible = true
 	Sound.active = true
 	_set_controls(true)
@@ -672,6 +829,12 @@ var pad_back: bool = false
 ## Android Back and Escape: one level up (chennai-game-design §3): play → pause menu → title,
 ## ABOUT → menu, then quit.
 func go_back() -> void:
+	# During the opening film's settle Back ends the settle; it never quits from inside it (G-985).
+	if intro != null and intro.consume_back():
+		return
+	# The cheat console is the top level: Back closes it first (G-940).
+	if cheats != null and cheats.close_console():
+		return
 	# The full map is a level above the pause menu: Back closes it first (G-281).
 	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
 	if layer != null and layer.close_map():

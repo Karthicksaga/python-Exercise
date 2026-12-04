@@ -19,6 +19,7 @@ var player_sounds: PlayerSounds
 var environment: EnvironmentWiring
 var parked: ParkedVehicles
 var ui: CanvasLayer
+var knocks: StreetKnocks
 
 
 static func make(city: CityWorld, player: PlayerRig, content: GameContent) -> PlayWiring:
@@ -50,12 +51,20 @@ static func make(city: CityWorld, player: PlayerRig, content: GameContent) -> Pl
 	p.wiring.reaction.connect(p.vehicle_sounds.on_reaction)
 	p.wiring.fire_started.connect(p.vehicle_sounds.on_fire_burst)
 	p.wiring.fire_loop_state.connect(p.vehicle_sounds.on_fire_loop)
+	p.wiring.exploded.connect(p.vehicle_sounds.on_explosion)
 	p.wiring.impact_voice.connect(p.vehicle_sounds.on_npc_voice)
+	# Poles, bollards and crates a vehicle knocks over (G-991).
+	p.knocks = StreetKnocks.make(p.driving, city, p.wiring.effects)
+	p.knocks.lamp_out = p.environment.lamp_out
+	p.add_child(p.knocks)
 	p.player_sounds = PlayerSounds.new()
 	p.player_sounds.name = "PlayerSounds"
 	p.player_sounds.follow(player.body)
 	p.add_child(p.player_sounds)
-	p.parked = ParkedVehicles.make(city, p.driving, ParkingSpots.load_all(content))
+	var spots := ParkingSpots.load_all(content)
+	# A police car parked at every police station of the map (G-915).
+	spots.append_array(PoliceStationLayer.parking_spots(PoliceStations.points(city.source)))
+	p.parked = ParkedVehicles.make(city, p.driving, spots)
 	p.add_child(p.parked)
 	p.set_active(false)
 	return p

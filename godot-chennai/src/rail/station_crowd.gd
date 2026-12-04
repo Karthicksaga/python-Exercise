@@ -26,6 +26,13 @@ const STROLL := 1.1
 const HURRY := 1.6
 ## A newcomer arrives every this many seconds while the platform is short of its count.
 const ARRIVE_EVERY := 1.4
+## A passenger struck (G-884): the reel lasts this long (seconds), a fall reaches the ground in
+## FALL_TIME and getting up takes GETUP_TIME (as `Knockdown`'s), and nobody is pushed nearer a
+## platform edge than EDGE_CLEAR metres (never onto the track).
+const REEL_TIME := 0.45
+const FALL_TIME := 0.5
+const GETUP_TIME := 1.2
+const EDGE_CLEAR := 0.9
 ## People step off one after another, this many seconds apart per door.
 const ALIGHT_GAP := 0.6
 const SHAPE: Array[float] = [0.08, 0.05, 0.04, 0.04, 0.1, 0.25, 0.45, 0.75, 1, 0.95, 0.7, 0.55, 0.5, 0.5, 0.5, 0.55, 0.7, 0.9, 1, 0.95, 0.7, 0.45, 0.25, 0.15]
@@ -81,6 +88,22 @@ class Passenger:
 	var by_stair: bool = false
 	## Seconds remaining in panic flight after a fight, gunshot, or nearby explosion.
 	var panic_for: float = 0.0
+	## Struck (G-884): seconds left reeling back from a blow, and seconds left on the ground (the
+	## fall, lying and getting up); they move only by `push` meanwhile, then run.
+	var reel_for: float = 0.0
+	var down_for: float = 0.0
+	## The reel's or the fall's slide, platform metres per second (u, w).
+	var push: Vector2 = Vector2.ZERO
+	## Killed (G-1016): seconds since, -1 alive; the body is taken away after `gone_after` s.
+	var dead_for: float = -1.0
+	var gone_after: float = 0.0
+
+	## On the ground or reeling from a blow (or dead): not walking, not boarding, not to be struck again.
+	func struck() -> bool:
+		return reel_for > 0.0 or down_for > 0.0 or dead_for >= 0.0
+
+	func is_dead() -> bool:
+		return dead_for >= 0.0
 
 
 ## A platform edge a service's trains stand at.
@@ -410,6 +433,13 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 		var p := people[i]
 		if p.panic_for > 0.0:
 			p.panic_for = maxf(0.0, p.panic_for - dt)
+		if p.struck():
+			_step_struck(p, dt)
+			if p.is_dead() and p.dead_for >= p.gone_after:
+				# The body is taken away (faded by the railway's figure first).
+				_release(p)
+				people.remove_at(i)
+			continue
 		if p.delay > 0.0:
 			p.delay -= dt
 			continue
@@ -597,7 +627,7 @@ func scare_near(u: float, w: float, radius: float, seconds: float = 5.5) -> int:
 	var n := 0
 	var r2 := radius * radius
 	for p in people:
-		if p.delay > 0.0 or p.by_stair:
+		if p.delay > 0.0 or p.by_stair or p.struck():
 			continue
 		var du := p.u - u
 		var dw := p.w - w
@@ -608,14 +638,85 @@ func scare_near(u: float, w: float, radius: float, seconds: float = 5.5) -> int:
 	return n
 
 
-## Hits a single passenger on the platform, scattering them and nearby bystanders.
-func hit_passenger(id: int, from_u: float, from_w: float, heavy: bool) -> bool:
+## A passenger struck by the player from (`from_u`, `from_w`) (G-884; the band's numbers come from
+## the game's one rule set, `NpcReactions`): they reel `step_back` metres away from the blow, lie
+## `lie` seconds when knocked down (0: they keep their feet), then run for an exit for `flee`
+## seconds; the people round them scatter. False when nobody has that id (gone, or not hittable).
+func hit_passenger(id: int, from_u: float, from_w: float, step_back: float, lie: float, flee: float) -> bool:
 	var p := _by_id(id)
-	if p == null:
+	# A body is never struck again (G-1016).
+	if p == null or p.delay > 0.0 or p.by_stair or p.is_dead():
 		return false
-	_flee(p, from_u, from_w, 7.0 if heavy else 4.5)
+	var away := Vector2(p.u - from_u, p.w - from_w)
+	away = away.normalized() if away.length() > 0.01 else Vector2(1.0, 0.0)
+	_flee(p, from_u, from_w, flee)
+	p.reel_for = REEL_TIME
+	p.push = away * (step_back / REEL_TIME)
+	if lie > 0.0:
+		p.down_for = FALL_TIME + lie + GETUP_TIME
+		p.panic_for = maxf(p.panic_for, p.down_for + flee)
 	scare_near(p.u, p.w, 12.0, 5.0)
 	return true
+
+
+## A passenger killed by the player from (`from_u`, `from_w`) (G-1016, the same rules as the
+## street): they reel `step_back` metres away and go down where they fall, never to get up; the body
+## is taken off the platform `gone_after` s later (the railway fades it before). Everyone within
+## `panic_radius` runs. False when nobody has that id.
+func kill_passenger(id: int, from_u: float, from_w: float, step_back: float, gone_after: float, panic_radius: float = 20.0) -> bool:
+	var p := _by_id(id)
+	if p == null or p.delay > 0.0 or p.by_stair or p.is_dead():
+		return false
+	var away := Vector2(p.u - from_u, p.w - from_w)
+	away = away.normalized() if away.length() > 0.01 else Vector2(1.0, 0.0)
+	_stand(p)
+	p.state = ALIGHTING
+	p.train = ""
+	p.via = PackedVector2Array()
+	p.reel_for = REEL_TIME
+	p.push = away * (step_back / REEL_TIME)
+	p.down_for = 0.0
+	p.panic_for = 0.0
+	p.dead_for = 0.0
+	p.gone_after = gone_after
+	scare_near(p.u, p.w, panic_radius, 8.0)
+	return true
+
+
+## A passenger taken off the platform at once (one who stepped up to fight the player, G-1016: from
+## then on they are the fight's). False when nobody has that id.
+func remove_passenger(id: int) -> bool:
+	for i in people.size():
+		if people[i].id == id:
+			_release(people[i])
+			people.remove_at(i)
+			return true
+	return false
+
+
+## Someone struck: they slide with the blow (never nearer an edge than EDGE_CLEAR), lie, get up.
+func _step_struck(p: Passenger, dt: float) -> void:
+	if p.reel_for > 0.0:
+		var to := _inside(Vector2(p.u, p.w) + p.push * minf(dt, p.reel_for))
+		p.u = to.x
+		p.w = to.y
+		p.reel_for = maxf(0.0, p.reel_for - dt)
+		if p.reel_for <= 0.0:
+			p.push = Vector2.ZERO
+	if p.down_for > 0.0:
+		p.down_for = maxf(0.0, p.down_for - dt)
+	if p.dead_for >= 0.0:
+		p.dead_for += dt
+
+
+## A platform point kept on the platform: inside its length and EDGE_CLEAR in from every edge.
+func _inside(at: Vector2) -> Vector2:
+	var out := Vector2(clampf(at.x, -spec.half + 1.0, spec.half - 1.0), at.y)
+	for e in spec.edges:
+		# Inward of an edge is the platform; never closer to it than EDGE_CLEAR.
+		if (out.y - e.w) * e.inward < EDGE_CLEAR:
+			out.y = e.w + e.inward * EDGE_CLEAR
+	return out
 
 
 func _flee(p: Passenger, away_u: float, away_w: float, seconds: float) -> bool:

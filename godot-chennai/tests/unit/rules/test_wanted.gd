@@ -304,8 +304,14 @@ func test_caps_cars_and_officers_and_arms_them_from_three_stars() -> bool:
 	for s in range(1, 6):
 		ge(Wanted.police_units(s)["cars"], Wanted.police_units(s - 1)["cars"])
 		ge(Wanted.police_units(s)["officers"], Wanted.police_units(s - 1)["officers"])
-	le(Wanted.police_units(5)["cars"], 3)
-	le(Wanted.police_units(5)["officers"], 4)
+	# G-1012 (owner, 4 Dec 2026: "at five stars many police must come"): the caps were 3 cars and 4
+	# officers; now up to five cars and ten officers on foot, still a phone budget (the presets cap
+	# them lower: `police_cars`, `police_foot`).
+	eq(Wanted.police_units(5)["cars"], 5)
+	eq(Wanted.police_units(5)["officers"], 10)
+	gt(Wanted.police_units(5)["officers"], Wanted.police_units(3)["officers"], "five stars bring more than three")
+	le(Wanted.police_units(5)["cars"], 5)
+	le(Wanted.police_units(5)["officers"], 10)
 	eq(Wanted.police_units(99), Wanted.police_units(5))
 	return true
 

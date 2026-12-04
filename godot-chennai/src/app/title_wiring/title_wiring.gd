@@ -51,6 +51,9 @@ var camera: Camera3D
 var active: bool = false
 ## The focus has been moved off the player to the spot.
 var away: bool = false
+## Another system has the camera (the opening film, G-985): the title neither moves its camera nor
+## makes it current, and its rain follows the camera that is drawing.
+var hold_camera: bool = false
 
 var rain_layers: Array[RainView] = []
 ## Main-thread script time of the title's own frame work (µs), for the report.
@@ -148,8 +151,9 @@ func activate() -> void:
 	if not away or spot == null:
 		_centre = WorldOrigin.to_world(rig.body.global_position)
 		_facing = rig.camera.yaw
-	_place_camera()
-	camera.make_current()
+	if not hold_camera:
+		_place_camera()
+		camera.make_current()
 	set_process(true)
 	_update_chip(true)
 
@@ -165,7 +169,8 @@ func release() -> bool:
 	_flash.visible = false
 	for view in rain_layers:
 		view.visible = false
-	rig.camera.camera.make_current()
+	if not hold_camera:
+		rig.camera.camera.make_current()
 	if not away:
 		return false
 	away = false
@@ -219,7 +224,8 @@ func _step(frame_dt: float) -> void:
 	var dt := minf(frame_dt, 0.05)
 	if not reduced_motion:
 		_t += dt
-	_place_camera()
+	if not hold_camera:
+		_place_camera()
 	_rain(dt)
 	_chip_clock -= frame_dt
 	if _chip_clock <= 0.0:
@@ -254,12 +260,15 @@ func _rain(dt: float) -> void:
 	var lift := lerpf(1.0, NIGHT_LIFT, night)
 	if absf(lift - _exposure.exposure_multiplier) > 0.005:
 		_exposure.exposure_multiplier = lift
-	var ahead := -camera.global_basis.z
+	var drawing := camera
+	if hold_camera and get_viewport().get_camera_3d() != null:
+		drawing = get_viewport().get_camera_3d()
+	var ahead := -drawing.global_basis.z
 	var flat := Vector3(ahead.x, 0.0, ahead.z).normalized()
 	for i in rain_layers.size():
 		var layer := RAIN_LAYERS[i]
 		var box: Vector3 = layer["box"]
-		var centre := camera.global_position + flat * float(layer["distance"])
+		var centre := drawing.global_position + flat * float(layer["distance"])
 		centre.y = box.y * 0.35
 		rain_layers[i].step(dt, centre, level * float(layer["share"]), night)
 

@@ -15,6 +15,10 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 // Quality (G-252): false skips the ground covers' noise (eight value-noise lookups a pixel),
 // the lighter ground of the Low preset; covers keep their tint.
 uniform bool detail = true;
+// Road grain (G-971): a tileable normal map from a CC0 asphalt photograph tilts paved pixels so
+// the sun's glint and the wet shine break up; 0 strength (no texture, or Low) skips it.
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float normal_strength = 0.0;
 // Lamp light baked into UV2 at chunk build (LampBake, G-760): x sodium, y white; added as
 // albedo x light x night. On a wet road at night the pools shine more (G-764).
 uniform vec3 lamp_sodium : source_color = vec3(1.0, 0.651, 0.302);
@@ -107,6 +111,21 @@ void fragment() {
 	ALBEDO = rgb * (1.0 - 0.35 * wet * paved * (1.0 - 0.8 * city_night));
 	// Water is smooth, asphalt and stone rough.
 	ROUGHNESS = (l > 3.5 && l < 4.5) ? 0.2 : mix(0.95, 0.35, wet * paved);
+	// Standing water on wet paving (G-971): patches a few metres across go nearly mirror-smooth and
+	// a little darker, so the sky (High's reflections) and the lamps catch in pools, not in one even
+	// gloss. Only while wet and with detail on (not Low): nothing is computed on a dry street.
+	float pool = 0.0;
+	if (detail && wet > 0.01 && paved > 0.5) {
+		pool = smoothstep(0.56, 0.72, vnoise(uv + vec2(7.0, 3.0))) * wet;
+		ROUGHNESS = mix(ROUGHNESS, 0.04, pool);
+		ALBEDO *= 1.0 - 0.22 * pool;
+	}
+	if (detail && normal_strength > 0.0 && paved > 0.5) {
+		// Water fills the grain: pools stay flat.
+		vec2 g2 = texture(detail_normal, uv).xy * 2.0 - 1.0;
+		float s = normal_strength * (0.6 + 0.4 * wet) * (1.0 - pool);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g2.x * s, 0.0, g2.y * s, 0.0)).xyz);
+	}
 	// Muddy puddles (road condition, G-315): shiny, shinier still after rain, no reflection pass.
 	if (l > 29.5 && l < 30.5) {
 		ROUGHNESS = mix(0.3, 0.05, wet);

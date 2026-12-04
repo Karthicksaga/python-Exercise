@@ -10,11 +10,22 @@ extends Node3D
 ## Views are made during loading (`prepare`) and reused: nothing is instantiated in play unless
 ## more fighters are out than were warmed. At most `cap` figures are drawn (the nearest); the rest
 ## of the rules' enemies still fight (quality presets lower it: Low draws fewer).
+##
+## **The dead stay dead (G-1011).** A fighter whose health reaches 0 falls (`play_fall`) and lies;
+## when the rules drop it (`Combat.DOWN_TIME`, a recalled crew, a cleared group) its figure stays
+## as a body where it fell for `NpcRules.BODY_STAY` s, is held still (no skeleton updates once
+## settled), fades over `NpcRules.BODY_FADE` and only then goes back to the free views, reset
+## (`PersonView.reset_body`): before, the lying view went straight back and the next officer was
+## drawn with it, lying and sliding along ("police I kill sleep on the ground and move"). At most
+## `NpcRules.BODIES_MAX` bodies are kept; the oldest fades first. A body never gets up.
+## Civilians who fight back (G-1015) are drawn as themselves (`set_person`), on their platform's
+## floor at a station (`set_floor`).
 
 const ENEMY_CAST: PackedStringArray = ["young-man", "electrician", "delivery-rider", "middle-aged-man"]
 const POLICE_CAST: PackedStringArray = ["police-constable", "police-inspector"]
-## Views made ahead of play per person.
+## Views made ahead of play per person; the police people more (up to ten officers at five stars).
 const WARM := 3
+const POLICE_WARM := 5
 ## Figures drawn at most (High); `cap` may lower it.
 const CAP := 18
 ## Tracers drawn at once and their life, seconds.
@@ -45,6 +56,30 @@ var _band_materials: Dictionary[int, StandardMaterial3D] = {}
 var _since := 0.0
 var _step_dt := 1.0 / 60.0
 var _minors: Dictionary = {}
+## Enemies knocked off their feet by a finisher, and whether their get-up has started (G-950).
+var _floored: Dictionary[int, bool] = {}
+var _lock_id := -1
+var _lock_ring: MeshInstance3D = null
+## Who a fighter is drawn as when not the usual cast (a civilian who fought back), and the floor
+## height (scene y) of one fighting off the street (a platform).
+var _person_of: Dictionary[int, String] = {}
+var _floor_of: Dictionary[int, float] = {}
+## Bodies left by fighters the rules dropped (G-1011).
+var _bodies: Array[Body] = []
+## Bodies made in all (tests).
+var bodies_made := 0
+
+
+class Body:
+	extends RefCounted
+	var view: PersonView
+	## Where it lies: world metres and the ground's scene height, and its heading.
+	var x := 0.0
+	var z := 0.0
+	var y := 0.0
+	var heading := 0.0
+	var t := 0.0
+	var scale := 1.0
 
 
 static func make(rules: Combat, people: PeoplePool) -> Fighters:
@@ -74,7 +109,7 @@ func prepare() -> String:
 		if CastPicker.is_minor(e):
 			_minors[id] = true
 			continue
-		for i in WARM:
+		for i in (POLICE_WARM if POLICE_CAST.has(id) else WARM):
 			var v := pool.make_view(id)
 			if v != null:
 				v.visible = false
@@ -102,8 +137,11 @@ func _build_tracers() -> void:
 		_tracer_life.append(0.0)
 
 
-## Who plays an enemy: officers the police people, everyone else a grown man of the street cast.
+## Who plays an enemy: officers the police people, a civilian who fought back themselves
+## (`set_person`), everyone else a grown man of the street cast.
 func person_for(e: Combat.Enemy) -> String:
+	if _person_of.has(e.id):
+		return _person_of[e.id]
 	var cast := POLICE_CAST if Wanted.is_police_group(e.group) else ENEMY_CAST
 	var id := cast[e.id % cast.size()]
 	# A boss is the older man of the cast.
@@ -112,12 +150,30 @@ func person_for(e: Combat.Enemy) -> String:
 	return id
 
 
+## A civilian who fought back is drawn as cast member `person` (G-1015); never a minor.
+func set_person(enemy_id: int, person: String) -> void:
+	if pool != null and pool.manifest != null and CastPicker.is_minor(pool.manifest.entry(person)):
+		return
+	_person_of[enemy_id] = person
+
+
+## A fighter standing on a floor off the street (a platform: scene height `y`), G-1015.
+func set_floor(enemy_id: int, y: float) -> void:
+	_floor_of[enemy_id] = y
+
+
 func _take(id: String) -> PersonView:
 	if _minors.has(id) or pool == null:
 		return null
+	if not pool.has_person(id) and pool.manifest != null and pool.manifest.model_path(id) != "":
+		# A civilian fighter whose person was not loaded with the fighters' cast: the street pool
+		# has it loaded (it was drawn there); otherwise nobody is drawn.
+		return null
 	var list: Array = _free.get(id, [])
 	if not list.is_empty():
-		return list.pop_back() as PersonView
+		var reused := list.pop_back() as PersonView
+		reused.reset_body()
+		return reused
 	var v := pool.make_view(id)
 	if v != null:
 		add_child(v)
@@ -125,6 +181,7 @@ func _take(id: String) -> PersonView:
 
 
 func _give_back(v: PersonView) -> void:
+	v.reset_body()
 	v.visible = false
 	if not _free.has(v.person_id):
 		_free[v.person_id] = []
@@ -143,15 +200,67 @@ func after_step(dt: float) -> void:
 		_now[e.id] = Vector3(e.x, e.heading, e.z)
 	for id: int in _now.keys():
 		if not alive.has(id):
+			var p_now: Vector3 = _now[id]
+			var died := _down.has(id)
 			_now.erase(id)
 			_prev.erase(id)
 			_down.erase(id)
+			_floored.erase(id)
+			_person_of.erase(id)
+			var floor_y: float = _floor_of.get(id, NAN)
+			_floor_of.erase(id)
 			var v: PersonView = _views.get(id)
 			if v != null:
 				_views.erase(id)
 				_hide_band(id)
 				CombatFx.hold(v, &"")
-				_give_back(v)
+				if died and v.visible:
+					# Dead: the figure stays where it fell as a body (G-1011), never handed on lying.
+					_keep_body(v, p_now.x, p_now.z, p_now.y, floor_y)
+				else:
+					_give_back(v)
+
+
+## A dead fighter's figure kept as a body where it fell (world x, z, heading), on `floor_y` (scene
+## height; NAN: the ground there). The oldest body fades first past `NpcRules.BODIES_MAX`.
+func _keep_body(v: PersonView, x: float, z: float, heading: float, floor_y: float = NAN) -> void:
+	var b := Body.new()
+	b.view = v
+	b.x = x
+	b.z = z
+	b.heading = heading
+	b.scale = v.scale.x
+	b.y = floor_y if not is_nan(floor_y) else (float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0)
+	_bodies.append(b)
+	bodies_made += 1
+	if _bodies.size() > NpcRules.BODIES_MAX:
+		var oldest := _bodies[0]
+		oldest.t = maxf(oldest.t, NpcRules.BODY_STAY)
+
+
+## The bodies lie still where they fell, then fade and go back to the free views.
+func _bodies_step(dt: float, eye: Vector3) -> void:
+	for i in range(_bodies.size() - 1, -1, -1):
+		var b := _bodies[i]
+		b.t += dt
+		var v := b.view
+		v.global_transform = Transform3D(Basis(Vector3.UP, b.heading).scaled(Vector3.ONE * b.scale), WorldOrigin.to_scene_xz(b.x, b.z, b.y))
+		if b.t < NpcRules.BODY_SETTLE:
+			# Still settling from the fall; then held as it lies (no skeleton cost).
+			v.advance(0.0 if frozen else dt, eye.distance_to(v.global_position), true)
+		if b.t >= NpcRules.BODY_STAY:
+			v.set_fade(1.0 - (b.t - NpcRules.BODY_STAY) / NpcRules.BODY_FADE)
+		if b.t >= NpcRules.BODY_STAY + NpcRules.BODY_FADE:
+			_bodies.remove_at(i)
+			_give_back(v)
+
+
+## Bodies lying now (tests): [{x, z, person, lying, fade}].
+func bodies() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b in _bodies:
+		out.append({"x": b.x, "z": b.z, "person": b.view.person_id, "lying": b.view.is_lying(), "t": b.t})
+	return out
 
 
 func _process(dt: float) -> void:
@@ -165,6 +274,7 @@ func _process(dt: float) -> void:
 		return
 	var camera := get_viewport().get_camera_3d()
 	var eye := camera.global_position if camera != null else Vector3.ZERO
+	_bodies_step(dt, eye)
 	var t := clampf(_since / _step_dt, 0.0, 1.0)
 	# The nearest `cap` are drawn.
 	var order: Array[Combat.Enemy] = combat.enemies.duplicate()
@@ -197,7 +307,7 @@ func _process(dt: float) -> void:
 		var b: Vector3 = _now.get(e.id, Vector3(e.x, e.heading, e.z))
 		var x := lerpf(a.x, b.x, t)
 		var z := lerpf(a.z, b.z, t)
-		var y := float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0
+		var y: float = _floor_of[e.id] if _floor_of.has(e.id) else (float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0)
 		v.global_transform = Transform3D(Basis(Vector3.UP, e.heading).scaled(v.scale), WorldOrigin.to_scene_xz(x, z, y))
 		if e.health <= 0.0:
 			if not _down.has(e.id):
@@ -211,32 +321,101 @@ func _process(dt: float) -> void:
 				v.play(&"idle")
 				v.play_fall(away)
 				CombatFx.hold(v, &"")
+		elif e.floored > 0.0 or _floored.has(e.id):
+			_floor_step(e, v)
 		else:
 			var gait: StringName = &"idle" if e.speed < 0.2 else (&"walk" if e.speed < 2.5 else &"run")
 			if not CombatFx.striking(v) and not v.is_kicking():
 				v.play(gait, e.speed)
 			if e.armed and Weapons.is_gun(e.weapon):
-				CombatFx.hold(v, StringName(e.weapon) if e.alerted and e.speed == 0.0 else &"")
+				# Police carry their gun in hand once alerted, moving or not (G-1012: "they must carry
+				# and use guns"); others draw it when they stop to shoot.
+				var out := e.alerted and (e.speed == 0.0 or Wanted.is_police_group(e.group))
+				CombatFx.hold(v, StringName(e.weapon) if out else &"")
 		v.advance(0.0 if frozen else dt, eye.distance_to(v.global_position), true)
+	_draw_lock_ring()
 
 
-## An enemy winds up a punch, kick, or bat swing (the blow lands `Strikes.windup` later).
+## Knocked down by the chain's finisher (G-950): thrown back off the feet, lying, then the get-up
+## (the `get_up` clip where the person has it) timed to end as the rules let them fight again.
+func _floor_step(e: Combat.Enemy, v: PersonView) -> void:
+	if not _floored.has(e.id):
+		_floored[e.id] = false
+		var hdir := Vector3(e.hit_dx, 0.0, e.hit_dz)
+		if hdir.length_squared() < 0.01:
+			hdir = Vector3(sin(e.heading), 0.0, cos(e.heading))
+		CombatFx.cancel(v)
+		v.play(&"idle")
+		v.play_fall(hdir.normalized() * 3.6 + Vector3(0.0, 1.5, 0.0))
+		return
+	if not _floored[e.id] and e.floored <= Knockdown.GETUP_TIME:
+		_floored[e.id] = true
+		v.play_getup()
+	elif _floored[e.id] and e.floored <= 0.0 and v.knockdown_state() == &"":
+		_floored.erase(e.id)
+
+
+func _draw_lock_ring() -> void:
+	var v: PersonView = _views.get(_lock_id) if _lock_id >= 0 else null
+	if v == null or not v.visible or _down.has(_lock_id) or _floored.has(_lock_id):
+		if _lock_ring != null:
+			_lock_ring.visible = false
+		return
+	if _lock_ring == null:
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.42
+		mesh.outer_radius = 0.48
+		mesh.rings = 24
+		mesh.ring_segments = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(1.0, 0.82, 0.38, 0.55)
+		mesh.material = mat
+		_lock_ring = MeshInstance3D.new()
+		_lock_ring.mesh = mesh
+		_lock_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lock_ring.scale = Vector3(1.0, 0.08, 1.0)
+		add_child(_lock_ring)
+	_lock_ring.visible = true
+	_lock_ring.global_position = v.global_position + Vector3(0.0, 0.03, 0.0)
+
+
+## An enemy winds up a punch, kick, or bat swing: drawn so it lands when the rules land it
+## (`e.windup` seconds from now, G-954), with the move its style chose (G-952).
 func windup(e: Combat.Enemy) -> void:
 	var v: PersonView = _views.get(e.id)
 	if v == null:
 		return
+	var w := e.windup if e.windup > 0.0 else -1.0
 	if Strikes.strike_kind(e.weapon) == "bat":
-		CombatFx.strike(v, &"bat", 1)
+		CombatFx.strike(v, &"bat", 1, w)
 		return
 	var m := e.next_move
 	if m == "front_kick" or m == "low_kick":
-		CombatFx.kick(v, StringName(m), 1)
+		CombatFx.kick(v, StringName(m), 1, w)
 	elif m == "cross":
-		CombatFx.strike(v, &"cross", 1)
+		CombatFx.strike(v, &"cross", 1, w)
 	elif m == "hook":
-		CombatFx.strike(v, &"hook", 0)
+		# The combat file's hook is thrown with the right hand.
+		CombatFx.strike(v, &"hook", 1, w)
 	else:
-		CombatFx.strike(v, &"jab", 0 if (e.id % 2 == 0) else 1)
+		CombatFx.strike(v, &"jab", 0 if (e.id % 2 == 0) else 1, w)
+
+
+## An enemy breaks off a blow half way (a feint, G-952).
+func feint(e: Combat.Enemy) -> void:
+	CombatFx.feint(_views.get(e.id))
+
+
+## Which enemy the player's blows are locked on (G-951): a faint ring at its feet; -1 none.
+func mark_lock(id: int) -> void:
+	_lock_id = id
+
+
+## The enemy marked as locked (tests), -1 none.
+func marked_lock() -> int:
+	return _lock_id if _lock_ring != null and _lock_ring.visible else -1
 
 
 ## The figure of an enemy (tests, effects), or null.

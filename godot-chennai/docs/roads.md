@@ -147,3 +147,37 @@ guards, shrubs and wires; the 300k frame budget is touched at T. Nagar (304k, wa
   signs; median railings were not built; tree guards and wires are small and thin at distance.
 - Poles added on residential streets do not light up at night (the night lights read the world
   builder's poles). Seen only on llvmpipe, not on a phone.
+
+## Paint and layers (G-910 to G-913, 4 Dec 2026)
+
+Owner: road lanes looked bad in many places. Measured first with `tests/tools/lane_audit.gd` (the
+meshes the chunk builder makes, 61 chunks at seven places: start, T. Nagar, a divided road, Anna
+Salai, the Marina, Anna Flyover, Kathipara), then fixed and measured again with the same tool:
+
+| Measure | Before | After |
+|---|---|---|
+| Lane paint on another road's carriageway | 3,179 of 42,136 m (7.5 %) | 331 of 39,216 m (282 m at narrow side streets, on purpose) |
+| Paint more than 2 cm off its carriageway or deck | 584 m | 8 m |
+| Building the paint of the 61 chunks (worker thread, noisy desktop) | 279 ms | 752 ms (about 8 ms more a chunk) |
+| Two ground textures within 0.5 mm of each other (shimmer at any distance) | 12,795 m2 | 270 m2 |
+| Traffic vehicles' road point off the drawn road (`ground_audit.gd`, mean / worst) | start: 6.9 / -9.1 cm (105 samples), Anna Flyover: 7.0 / -20.9 cm (145) | start: 0.1 / -2.8 cm (over ruts), Anna Flyover: 1.0 / -10.9 cm (17 of 145 still more than 3 cm off, on decks where the drawn deck is shaped across, G-741) |
+
+- **Junction boxes and dual roads (G-910):** paint keeps off the carriageway of any other main road
+  (or road 6 m wide or more); lanes and narrow streets leave a main road's lines whole. Dual roads
+  mapped as two one-way carriageways overlap because their widths are estimated from the class (the
+  Marina's Kamarajar Salai: two 15 m carriageways about 9.5 m apart); their lines no longer cross
+  each other's lanes, which leaves the overlap band unpainted. The widths are world data: a rebuild
+  (`tools/geo/scripts/road_overlap_audit.py`) is needed to fix them and does not run on Windows.
+- **Decks (G-911):** paint on flyovers and ramps follows the deck as drawn (G-741 strips), in pieces
+  where the deck bends.
+- **Layers (G-912):** a raised road's ground-level verge shares the street verge's layer; the park
+  kerb stands 1 cm above the footpath slab. The 2 mm steps between carriageway classes and the 1.6 to
+  3.8 cm of paint over tarmac were kept: on a 24-bit depth buffer with the follow camera's 0.35 m near
+  plane, a 2 mm step at eye height 3.6 m stays separate to 1.6 km. From an aircraft (eye 150 m) the
+  2 mm steps would shimmer beyond about 40 m; nothing has been measured on a phone.
+
+Still weak: the 270 m2 left are soil lips meeting a raised road whose estimated height equals theirs;
+paint is placed on the carriageway by the road's own estimated width, so where the drawn kerb or
+footpath covers the edge, or a median covers the centre line (kept there on purpose, G-153), 1,900 m of
+paint lies under it (hidden); the player's
+vehicle and parked vehicles still sink 6 to 8 cm (physics bodies on the plane).

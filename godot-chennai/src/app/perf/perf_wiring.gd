@@ -268,6 +268,7 @@ func apply() -> void:
 			world.streamer.chunk_shown.connect(_on_chunk_shown)
 		for cell in world.streamer.shown_cells():
 			_on_chunk_shown(cell)
+	CarPaint.set_enabled(bool(v["clearcoat"]))  # G-970
 	PersonView.animate_reach = float(v["animate_reach"])
 	PersonView.shadow_near = float(v["npc_shadow"])
 	var pw := main.play_wiring
@@ -296,6 +297,7 @@ func apply() -> void:
 		cw.fighters.cap = int(v["fighters"])
 		cw.arms.max_crews = int(v["crews"])
 		cw.police.car_cap = int(v["police_cars"])
+		cw.police.foot_cap = int(v.get("police_foot", Wanted.OFFICERS[Wanted.MAX_STARS]))
 	var tw := main.title_wiring
 	if tw != null:
 		for i in tw.rain_layers.size():

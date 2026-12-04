@@ -8,6 +8,10 @@ extends RefCounted
 const DEFAULT_PATH := "res://src/missions/content/content.json"
 const V2_PATH := "res://src/missions/content/missions_v2.json"
 const ANCHORS_PATH := "res://src/missions/content/anchors.json"
+## G-917: the weapon pickups and the police-station rack rule (Godot-only data, never baked; its
+## spots replace any `pickups` a re-bake of content.json brings back).
+const PICKUPS_PATH := "res://src/missions/content/weapon_pickups.json"
+const PICKUPS_FORMAT := "chennai-weapon-pickups"
 ## G-590: the open-world order over the missions (Godot-only overlay, never baked).
 const WORLD_PATH := MissionGraph.DEFAULT_PATH
 const FORMAT := "chennai-rules-content"
@@ -23,6 +27,9 @@ var jobs: Array[JobData.Job] = []
 var gangs: Array[Dictionary] = []
 var crews: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
+## The rack at every police station (G-917): {id_prefix, weapon, ammo, crime}, or {} when the
+## pickups file has none.
+var police_rack: Dictionary = {}
 ## The life places {id, kind, name, x, z, radius} (home, hospital, gym, mall, cinema) and the
 ## short stories offered at them (`places.ts`, baked with the rest; G-131).
 var places: Array[Dictionary] = []
@@ -50,6 +57,7 @@ static func load_file(path: String = DEFAULT_PATH) -> GameContent:
 		return c
 	c._fill(data)
 	if path == DEFAULT_PATH:
+		c._fill_pickups(PICKUPS_PATH)
 		c._fill_v2(V2_PATH, ANCHORS_PATH)
 		c.graph = MissionGraph.load_file(WORLD_PATH)
 		if not c.graph.ok() and c.error == "":
@@ -84,6 +92,22 @@ func _fill(d: Dictionary) -> void:
 		places.append(p)
 	for s: Dictionary in d.get("stories", []):
 		stories.append(_story(s))
+
+
+## The pickups file (G-917): its spots replace the content file's; the police rack rule.
+func _fill_pickups(pickups_path: String) -> void:
+	if not FileAccess.file_exists(pickups_path):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(pickups_path))
+	if not (data is Dictionary) or (data as Dictionary).get("format") != PICKUPS_FORMAT:
+		error = "%s is not a %s file" % [pickups_path, PICKUPS_FORMAT]
+		return
+	var d: Dictionary = data
+	pickups.clear()
+	for p: Dictionary in d.get("spots", []):
+		pickups.append(p)
+	var rack: Variant = d.get("police_rack", {})
+	police_rack = rack if rack is Dictionary else {}
 
 
 func _fill_v2(missions_path: String, anchors_path: String) -> void:

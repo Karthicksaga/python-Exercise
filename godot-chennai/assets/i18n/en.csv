@@ -30,11 +30,190 @@ cab.state.doors,Doors open. Passengers getting on and off.
 cab.state.power,Power {0}
 cab.state.standing,Standing. Raise the lever to move off.
 cab.stop_error,{0} ({1}{2} m)
+cheat.activated,Cheat activated
+cheat.call,CALL
+cheat.calling,Calling...
+cheat.cat.missions,Missions
+cheat.cat.player,Player
+cheat.cat.spawn,Spawn
+cheat.cat.teleport,Teleport
+cheat.cat.time,Time of day
+cheat.cat.vehicles,Vehicles
+cheat.cat.wanted,Police
+cheat.cat.weapons,Weapons
+cheat.cat.weather,Weather
+cheat.cat.world,World
+cheat.d.ammo,Refills the ammo of every gun you carry.
+cheat.d.armor,Extra protection against hits (needs the armour system).
+cheat.d.backup,Calls police officers to fight beside you (needs the ally system).
+cheat.d.clear,Stops the rain.
+cheat.d.dawn,Sets the clock to 05:45.
+cheat.d.day,Sets the clock to 09:00.
+cheat.d.dusk,Sets the clock to 18:15.
+cheat.d.explode_nearby,Blows up the parked vehicles round you (not the one you drive).
+cheat.d.explodecar,"Destroys your vehicle at once, with fire and a blast."
+cheat.d.fastcar,Toggles: the vehicle you drive gets a stronger engine and a higher top speed.
+cheat.d.firepower,Toggles: your guns never run dry.
+cheat.d.flipcar,Stands your vehicle back on its wheels.
+cheat.d.fly,"Toggles: fly where you look through walls. Jump goes up, crouch goes down."
+cheat.d.godmode,Toggles: nothing can hurt you or knock you out; your vehicle stays clean.
+cheat.d.guns,"Gives the bat, pistol, shotgun and SMG with full ammo."
+cheat.d.health,Restores your health to 100.
+cheat.d.kill_nearby,Knocks out every armed fighter near you (not walkers).
+cheat.d.lowgrav,Toggles: high jumps and slow falls (needs the gravity setting).
+cheat.d.money,"Adds Rs 10,000."
+cheat.d.night,Sets the clock to 22:00.
+cheat.d.nitro,A 6 second burst of power for the vehicle you drive.
+cheat.d.noon,Sets the clock to 12:30.
+cheat.d.nopolice,Toggles: crimes never raise the wanted level.
+cheat.d.nowanted,Clears the wanted level and sends the police away.
+cheat.d.peds_none,No walkers or crowds.
+cheat.d.peds_normal,Walkers and crowds as usual.
+cheat.d.rain,Makes it rain.
+cheat.d.repaircar,Removes the dents and smoke from your vehicle.
+cheat.d.rich,"Adds Rs 1,000,000."
+cheat.d.riot,Every grown-up nearby starts a brawl (needs the riot system).
+cheat.d.skipmission,"Counts the current mission part as done (half pay, no medal)."
+cheat.d.slowmo,Toggles: the game runs at 30 % speed.
+cheat.d.spawn,"Parks one in front of you, ready to get in."
+cheat.d.storm,Thunder and heavy rain (needs the storm weather).
+cheat.d.suicide,Takes all your health: tests the knock-out and hospital flow.
+cheat.d.superpunch,Toggles: every punch knocks people flat (needs the melee setting).
+cheat.d.timefast,A game hour passes in 12 seconds.
+cheat.d.timenormal,Back to the normal pace of the day.
+cheat.d.timestop,The time of day stays as it is.
+cheat.d.tp,Teleports you there.
+cheat.d.traffic_high,As much traffic as the streets allow.
+cheat.d.traffic_low,At most four vehicles on the road at a time.
+cheat.d.traffic_none,Empty streets.
+cheat.d.train,Brings a train to you (needs the train spawner).
+cheat.d.unbreakable,Toggles: the vehicle you drive takes no damage and never burns.
+cheat.d.unlockall,"All weapons, full ammo, full health and Rs 100,000 for the shops."
+cheat.d.wanted_1,Sets the wanted level to 1 stars: the police respond.
+cheat.d.wanted_2,Sets the wanted level to 2 stars: the police respond.
+cheat.d.wanted_3,Sets the wanted level to 3 stars: the police respond.
+cheat.d.wanted_4,Sets the wanted level to 4 stars: the police respond.
+cheat.d.wanted_5,Sets the wanted level to 5 stars: the police respond.
+cheat.delete,DEL
+cheat.disabled,Cheats are off in Settings
+cheat.failed,Could not do that here
+cheat.field_hint,Dial a number
+cheat.hangup,HANG UP
+cheat.hints,Show cheat hints: {0}
+cheat.n.ammo,Full ammo
+cheat.n.armor,Body armour
+cheat.n.backup,Police backup
+cheat.n.clear,Weather: clear
+cheat.n.dawn,Time: Dawn
+cheat.n.day,Time: Morning
+cheat.n.dusk,Time: Dusk
+cheat.n.explode_nearby,Explode nearby vehicles
+cheat.n.explodecar,Explode vehicle
+cheat.n.fastcar,Fast car
+cheat.n.firepower,Endless ammo
+cheat.n.flipcar,Flip upright
+cheat.n.fly,Fly (no clip)
+cheat.n.godmode,Leave me alone
+cheat.n.guns,All weapons
+cheat.n.health,Full health
+cheat.n.kill_nearby,Down nearby fighters
+cheat.n.lowgrav,Low gravity
+cheat.n.money,"Money: Rs 10,000"
+cheat.n.night,Time: Night
+cheat.n.nitro,Nitro
+cheat.n.noon,Time: Noon
+cheat.n.nopolice,No police
+cheat.n.nowanted,Clear wanted level
+cheat.n.peds_none,Pedestrians: none
+cheat.n.peds_normal,Pedestrians: normal
+cheat.n.rain,Weather: rain
+cheat.n.repaircar,Repair vehicle
+cheat.n.rich,"Money: Rs 1,000,000"
+cheat.n.riot,Everyone fights
+cheat.n.skipmission,Skip this part
+cheat.n.slowmo,Slow motion
+cheat.n.spawn_ambulance,Spawn: Ambulance
+cheat.n.spawn_auto,Spawn: Auto-rickshaw
+cheat.n.spawn_bus,Spawn: City bus
+cheat.n.spawn_bus_lowfloor,Spawn: Low-floor bus
+cheat.n.spawn_bus_mofussil,Spawn: Mofussil bus
+cheat.n.spawn_coupe,Spawn: Sports coupe
+cheat.n.spawn_cruiser_bike,Spawn: Cruiser bike
+cheat.n.spawn_electric_suv,Spawn: Electric SUV
+cheat.n.spawn_gang,Spawn: Gang car
+cheat.n.spawn_goods_carrier,Spawn: Goods carrier
+cheat.n.spawn_hatch_a,Spawn: Compact sedan A
+cheat.n.spawn_hatch_b,Spawn: Hatchback B
+cheat.n.spawn_hatchback,Spawn: Hatchback
+cheat.n.spawn_motorbike,Spawn: Motorbike
+cheat.n.spawn_police,Spawn: Police car
+cheat.n.spawn_race_car,Spawn: Race car
+cheat.n.spawn_saloon,Spawn: Luxury saloon
+cheat.n.spawn_sedan,Spawn: Sedan
+cheat.n.spawn_sedan_b,Spawn: Sedan B
+cheat.n.spawn_share_auto,Spawn: Share auto
+cheat.n.spawn_sport_bike,Spawn: Sport bike
+cheat.n.spawn_sport_coupe,Spawn: Sport coupe
+cheat.n.spawn_sport_coupe_b,Spawn: Sport coupe B
+cheat.n.spawn_super_gt,Spawn: Super GT
+cheat.n.spawn_suv,Spawn: Luxury SUV
+cheat.n.spawn_taxi,Spawn: Taxi
+cheat.n.spawn_truck_a,Spawn: Flatbed truck
+cheat.n.spawn_truck_b,Spawn: Cargo truck
+cheat.n.storm,Weather: storm
+cheat.n.suicide,Knock yourself out
+cheat.n.superpunch,Super punch
+cheat.n.timefast,Fast clock
+cheat.n.timenormal,Normal clock
+cheat.n.timestop,Stop the clock
+cheat.n.tp_airport,Go to: Airport station
+cheat.n.tp_avadi,Go to: Avadi
+cheat.n.tp_beach_station,Go to: Chennai Beach station
+cheat.n.tp_central,Go to: Chennai Central
+cheat.n.tp_chengalpattu,Go to: Chengalpattu Junction
+cheat.n.tp_egmore,Go to: Chennai Egmore
+cheat.n.tp_fort,Go to: Chennai Fort station
+cheat.n.tp_guindy,Go to: Guindy
+cheat.n.tp_home,Go to: Starting street
+cheat.n.tp_lighthouse,Go to: Light House station
+cheat.n.tp_marina,Go to: Marina Beach
+cheat.n.tp_mylapore,Go to: Thirumayilai (Mylapore)
+cheat.n.tp_perambur,Go to: Perambur
+cheat.n.tp_tambaram,Go to: Tambaram
+cheat.n.tp_tiruvottiyur,Go to: Tiruvottiyur
+cheat.n.tp_tnagar,Go to: T. Nagar
+cheat.n.tp_velachery,Go to: Velachery
+cheat.n.traffic_high,Traffic: high
+cheat.n.traffic_low,Traffic: low
+cheat.n.traffic_none,Traffic: none
+cheat.n.train,Train to ride
+cheat.n.unbreakable,Unbreakable vehicle
+cheat.n.unlockall,Unlock everything
+cheat.n.wanted_1,Wanted level 1
+cheat.n.wanted_2,Wanted level 2
+cheat.n.wanted_3,Wanted level 3
+cheat.n.wanted_4,Wanted level 4
+cheat.n.wanted_5,Wanted level 5
+cheat.need_foot,Get out of the vehicle first
+cheat.need_vehicle,Get in a vehicle first
+cheat.no_results,Nothing matches
+cheat.not_available_tag,not available
+cheat.off,Off
+cheat.on,On
+cheat.row,Dialer: {0}
+cheat.row_open,Open
+cheat.tip,Tap a hint to dial it
+cheat.toggle,Cheats: {0}
+cheat.unavailable,Not available yet
+cheat.unknown,The number you dialled is not in service.
 ctl.action,ACTION
 ctl.brake,BRAKE
 ctl.exit,EXIT
 ctl.exit_tip,Exit
 ctl.get_out,GET OUT
+ctl.vehicle_smoking,Engine smoking
+ctl.vehicle_fire,FIRE! Get out now
+ctl.vehicle_burned,Burned out
 ctl.gas,GAS
 ctl.gear_d,D
 ctl.gear_r,R
@@ -246,6 +425,9 @@ hud.replay,(replay)
 hud.stages,Stages {0}/{1}
 hud.take,TAKE
 hud.world_text,{0} roads · {1} chunks
+intro.city,Chennai
+intro.skip,Tap or press a key to skip
+intro.stamp,{0} · {1}
 item.bajji,Bajji
 item.balloon_game,Balloon shooting
 item.banana,Banana
@@ -378,9 +560,12 @@ loading.film.2,When the monsoon comes
 loading.film.3,A temple tower at dusk
 loading.film.4,"Chennai Central, the night trains"
 loading.film.5,The temple tank at night
+loading.gl_start,Started on the OpenGL renderer: the last starts on Vulkan did not finish. SETTINGS can change it back.
 loading.retry,TRY AGAIN
+loading.safe_start,Safe start: the last start did not finish (it stopped at: {0}). Low graphics this time.
 loading.slow,Still working on: {0} ({1} s). A slow phone can need a minute.
 loading.slow_default,loading
+loading.slow_last,"Still working on: {0} ({1} s), last: {2}. A slow phone can need a minute."
 loading.step.0,Reading the map of Chennai
 loading.step.1,Reading the streets
 loading.step.2,Building the streets around you
@@ -596,6 +781,7 @@ rail.timetable,Timetable
 rail.to_mark,{0} m to the stop mark
 rail.train_to,Train to {0}
 rail.wait_next,Wait for the next station: you can step off when the train stops.
+set.boot_log,Start log: {0} s to the title (tap to copy)
 set.button_opacity,Button opacity: {0}%
 set.button_size,Buttons: {0}
 set.graphics,Graphics: {0}
@@ -614,6 +800,9 @@ set.night.normal,Normal
 set.off,Off
 set.on,On
 set.perf_overlay,Performance overlay: {0}
+set.renderer,Renderer: {0} (from the next start)
+set.renderer.gl,OpenGL
+set.renderer.vulkan,Vulkan
 set.run,Run: {0}
 set.run.edge,push stick to edge
 set.run.tap,tap RUN
@@ -1126,6 +1315,9 @@ bjob.note.points,{0}{1} {2}
 bjob.note.skipped,skipped {0}
 bjob.note.too_soon,doors shut {0} s too soon
 bjob.note.wrong_side,pole on the wrong side
+set.opening,Opening film: {0}
+set.opening.full,Full
+set.opening.short,Short
 tjob.act.bus,BUS JOB
 tjob.act.train,TRAIN JOB
 tjob.done_body,{0} of {1} points · {2} · ₹{3} paid
@@ -1171,6 +1363,11 @@ works.sign.slow,GO SLOW - KEEP RIGHT
 about.models,"3D models, changed for this game:"
 toast.witness,Someone saw that
 toast.witness_detail,They will call the police in {0} s. Get {1} m away.
+toast.armoury_theft,Gun taken from the police station
+toast.armoury_theft_detail,The station saw you. Two stars: get away.
+toast.picked_up,Picked up: {0}
+toast.picked_rounds,+{0} rounds · {1} carried
+toast.picked_melee,HIT swings it
 guide.hit,Hit (fight)
 guide.fire,Fire (with a gun)
 guide.weapon,Change weapon
@@ -1185,3 +1382,45 @@ guide.look_back,Look back (hold)
 guide.doors,Bus doors (bus job)
 pad.map_hint,Left stick move · X pick · A press · LB/RB zoom · Y centre · B close
 transit.out_of_service,OUT OF SERVICE
+signage.stop.header,Bus Stop
+signage.brand.kadalalai_silks.name,Kadalalai Silks
+signage.brand.kadalalai_silks.slogan,"Wedding silks, woven by hand"
+signage.brand.mazhaithuli_tea.name,Mazhaithuli Tea
+signage.brand.mazhaithuli_tea.slogan,Every sip as fresh as rain
+signage.brand.uruthi_cement.name,Uruthi Cement
+signage.brand.uruthi_cement.slogan,Strong for generations
+signage.brand.pachaikili_paints.name,Pachaikili Paints
+signage.brand.pachaikili_paints.slogan,A new colour for every wall
+signage.brand.nilavoli_jewellers.name,Nilavoli Jewellers
+signage.brand.nilavoli_jewellers.slogan,Gold for every festival
+signage.brand.kaalai_coffee.name,Kaalai Filter Coffee
+signage.brand.kaalai_coffee.slogan,A fragrant start to the day
+signage.brand.vayal_rice.name,Vayal Rice
+signage.brand.vayal_rice.slogan,Straight from the delta fields
+signage.brand.poonsolai_mattress.name,Poonsolai Mattress
+signage.brand.poonsolai_mattress.slogan,Sleep in peace
+signage.brand.minveli_mobiles.name,Minveli Mobiles
+signage.brand.minveli_mobiles.slogan,"New phones, easy instalments"
+signage.brand.ezhuthaani_academy.name,Ezhuthaani Academy
+signage.brand.ezhuthaani_academy.slogan,Coaching for entrance exams
+signage.brand.thinai_homes.name,Thinai Homes
+signage.brand.thinai_homes.slogan,Your home in the heart of the city
+signage.brand.inippagam_sweets.name,Inippagam Sweets
+signage.brand.inippagam_sweets.slogan,Deepavali specials are ready
+signage.brand.nalavazhvu_hospital.name,Nalavazhvu Hospital
+signage.brand.nalavazhvu_hospital.slogan,24-hour emergency care
+signage.psa.helmet,"Wear a helmet, save a life"
+signage.psa.water,Save every drop of water
+signage.psa.clean,Keep Chennai clean
+signage.psa.slow,"Slow down, your family is waiting"
+signage.psa.trees,"Plant a tree, welcome the rain"
+signage.shop.murugan_stores,Sri Murugan Stores
+signage.shop.lakshmi_textiles,Lakshmi Textiles
+signage.shop.amman_medicals,Amman Medicals
+signage.shop.selvam_hardwares,Selvam Hardwares
+signage.shop.ganesh_electricals,Ganesh Electricals
+signage.shop.new_bakery,New Bakery
+signage.shop.raja_tailors,Raja Tailors
+signage.shop.vetri_mobiles,Vetri Mobiles
+signage.shop.annai_fancy,Annai Fancy Stores
+signage.shop.gomathi_tiffin,Gomathi Tiffin Centre

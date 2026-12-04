@@ -4615,50 +4615,6 @@
    }
   }
  ],
- "pickups": [
-  {
-   "id": "bat-anna-nagar",
-   "weapon": "bat",
-   "ammo": 0,
-   "x": -209.5,
-   "z": 107.4
-  },
-  {
-   "id": "pistol-anna-nagar",
-   "weapon": "pistol",
-   "ammo": 24,
-   "x": -469,
-   "z": -61
-  },
-  {
-   "id": "shotgun-royapettah",
-   "weapon": "shotgun",
-   "ammo": 10,
-   "x": 5678.6,
-   "z": 3503.1
-  },
-  {
-   "id": "pistol-triplicane",
-   "weapon": "pistol",
-   "ammo": 24,
-   "x": 6645.7,
-   "z": 2554
-  },
-  {
-   "id": "smg-egmore",
-   "weapon": "smg",
-   "ammo": 90,
-   "x": 5526.9,
-   "z": 1506.5
-  },
-  {
-   "id": "shotgun-egmore",
-   "weapon": "shotgun",
-   "ammo": 8,
-   "x": 5106.7,
-   "z": 1203.7
-  }
- ],
  "places": [
   {
    "id": "home",

@@ -39,6 +39,10 @@ const CRIMES := {
 	# G-615: a bus taken from its driver with its passengers aboard: a carjacking and a little more
 	# (one is a star, a bus and a car in a row make two).
 	"busHijack": {"points": 4.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
+	# G-917: a gun taken from the rack of a police station. It happens in the station's own yard,
+	# so it always counts (no witness rule) and gives two stars at once (police cars and officers
+	# on foot; armed units only from ARMED_FROM, and jobs refused from JOBS_BLOCKED_FROM).
+	"policeArmouryTheft": {"points": 5.0, "points_wanted": -1.0, "min_stars": 2, "witnessed_stars": -1, "every": 0.0},
 }
 ## Stealing a vehicle (owner, 28 Nov 2026, G-720: "when I steal any car or auto, police arrive
 ## immediately"). One table to tune. While not wanted, a theft is counted (its CRIMES row, so the
@@ -62,8 +66,10 @@ const BUST_RANGE := 3.2
 const STILL_BELOW := 0.6
 const BUST_AFTER := 2.0
 const BUST_FINE: Array[int] = [0, 500, 1000, 2000, 3500, 5000]
-const CARS: Array[int] = [0, 1, 2, 2, 3, 3]
-const OFFICERS: Array[int] = [0, 2, 2, 3, 4, 4]
+## Cars and officers on foot by level: `PoliceResponse` (G-1012; were 3 cars and 4 officers at most:
+## the owner, 4 Dec 2026, "at five stars many police must come").
+const CARS: Array[int] = PoliceResponse.CARS
+const OFFICERS: Array[int] = PoliceResponse.OFFICERS
 const ARMED_FROM := 3
 const RAM_FROM := 3
 const JOBS_BLOCKED_FROM := 2

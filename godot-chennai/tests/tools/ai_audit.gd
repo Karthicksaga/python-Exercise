@@ -7,7 +7,9 @@ extends SceneTree
 ## own 30 Hz step, so five minutes run in seconds:
 ##
 ##     godot --headless --audio-driver Dummy --path . --script res://tests/tools/ai_audit.gd \
-##       -- --minutes=5 --hour=18 [--at=x,z] [--pools=34,34] [--seed=17] [--verbose]
+##       -- --minutes=5 --hour=18 [--at=x,z] [--pools=34,34] [--seed=17] [--verbose] [--no-separation]
+##
+## `--no-separation` runs the traffic without the overlap separation (G-992), to measure as before.
 ##
 ## Prints `ai_audit …` lines: the counts, the worst cases with world positions, and the parked
 ## vehicles near the start with their distance to the nearest junction and zebra crossing.
@@ -45,6 +47,7 @@ func _run() -> void:
 	var hour := float(_arg("hour", "18"))
 	var pools := _arg("pools", "34,34").split(",")
 	var verbose := OS.get_cmdline_user_args().has("--verbose")
+	AgentSystem.separation = not OS.get_cmdline_user_args().has("--no-separation")
 	var source: WorldSource = FileWorldSource.new()
 	if RegionalWorldSource.available() and _arg("world", "v2") != "v1":
 		source = RegionalWorldSource.new()
@@ -154,6 +157,7 @@ func _run() -> void:
 	gen_w.resize(walkers.agents.size())
 	var counts := {
 		"steps": 0, "stuck_vehicle_seconds": 0.0, "stuck_vehicles_max": 0, "vehicle_overlap_steps": 0, "vehicle_overlap_max": 0,
+		"vehicle_box_overlap_steps": 0,
 		"junction_block_seconds": 0.0, "crossing_block_seconds": 0.0, "jaywalk_seconds": 0.0, "walker_in_building_seconds": 0.0,
 		"run_over_steps": 0, "walker_overlap_steps": 0, "stuck_walker_seconds": 0.0, "bad_vehicle_spawns": 0, "bad_walker_spawns": 0,
 		"vehicle_respawns": 0, "walker_respawns": 0, "walker_off_graph_seconds": 0.0,
@@ -169,6 +173,7 @@ func _run() -> void:
 		# --- vehicles ---
 		var stuck_now := 0
 		var overlaps := 0
+		var exact := 0
 		var active: Array[AgentSystem.Agent] = []
 		for a in traffic.agents:
 			if not a.active:
@@ -219,14 +224,26 @@ func _run() -> void:
 				on_crossing[a.id] = 0.0
 		for i in active.size():
 			for j in range(i + 1, active.size()):
-				if _boxes_overlap(active[i], active[j], traffic):
+				var a := active[i]
+				var b := active[j]
+				var ka := traffic.kinds[a.kind]
+				var kb := traffic.kinds[b.kind]
+				# The exact test (both boxes' axes, G-992); the older one below looks along the first
+				# box only and is kept so its numbers compare with earlier runs.
+				if AgentSystem.boxes_overlap(a.pos, a.heading, ka.half_length, ka.half_width, b.pos, b.heading, kb.half_length, kb.half_width):
+					exact += 1
+					if int(counts["vehicle_box_overlap_steps"]) % 50 == 0:
+						_note(worst, "vehicle_box_overlap", "vehicles %d (%s) and %d (%s) at %s and %s, %.1f m apart, speeds %.1f and %.1f, %.0f deg apart, held %s %s, headings %.3f %.3f, sizes %.2fx%.2f %.2fx%.2f" % [a.id, ka.name, b.id, kb.name, a.pos, b.pos, a.pos.distance_to(b.pos), a.speed, b.speed, rad_to_deg(absf(angle_difference(a.heading, b.heading))), traffic.is_held(a), traffic.is_held(b), a.heading, b.heading, ka.half_length, ka.half_width, kb.half_length, kb.half_width])
+				if _boxes_overlap(a, b, traffic):
 					overlaps += 1
 					if int(counts["vehicle_overlap_steps"]) % 300 == 0:
-						_note(worst, "vehicle_overlap", "vehicles %d and %d overlap at %s (speeds %.1f, %.1f)" % [active[i].id, active[j].id, active[i].pos, active[i].speed, active[j].speed])
+						_note(worst, "vehicle_overlap", "vehicles %d and %d overlap at %s (speeds %.1f, %.1f, %.0f deg apart, exact %s)" % [a.id, b.id, a.pos, a.speed, b.speed, rad_to_deg(absf(angle_difference(a.heading, b.heading))), AgentSystem.boxes_overlap(a.pos, a.heading, ka.half_length, ka.half_width, b.pos, b.heading, kb.half_length, kb.half_width)])
 		counts["stuck_vehicles_max"] = maxi(int(counts["stuck_vehicles_max"]), stuck_now)
 		counts["vehicle_overlap_max"] = maxi(int(counts["vehicle_overlap_max"]), overlaps)
 		if overlaps > 0:
 			counts["vehicle_overlap_steps"] = int(counts["vehicle_overlap_steps"]) + 1
+		if exact > 0:
+			counts["vehicle_box_overlap_steps"] = int(counts["vehicle_box_overlap_steps"]) + 1
 		# --- walkers ---
 		var walking: Array[AgentSystem.Agent] = []
 		for w in walkers.agents:

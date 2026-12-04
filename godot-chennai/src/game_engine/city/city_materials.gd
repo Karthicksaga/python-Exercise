@@ -27,6 +27,8 @@ var landmark: StandardMaterial3D
 var water: ShaderMaterial
 ## Bridges, flyovers, ramps, covers (G-151): vertex colours, both sides.
 var decks: StandardMaterial3D
+## The road grain normal map was found (G-971).
+var has_road_normal: bool = false
 ## Textures that were found, by file name.
 var loaded: PackedStringArray = PackedStringArray()
 
@@ -89,6 +91,12 @@ static func create() -> CityMaterials:
 	c.ground.set_shader_parameter("tiles", float(CityAtlas.GROUND_TILES))
 	c.ground.set_shader_parameter(&"lamp_sodium", RoadLamps.COOL)
 	c.ground.set_shader_parameter(&"lamp_white", RoadLamps.WARM)
+	# Road grain (G-971): the CC0 asphalt normal map; off (strength 0) until a preset with ground
+	# detail turns it on, and when the texture is missing.
+	var road_normal := _texture("road_normal.png", c.loaded)
+	if road_normal != null:
+		c.ground.set_shader_parameter(&"detail_normal", road_normal)
+		c.has_road_normal = true
 	c.objects = _vertex_coloured(0.85)
 	c.trees = TreeKit.make_material()
 	c.landmark = _vertex_coloured(0.82)
@@ -135,6 +143,15 @@ func set_flat(on: bool) -> void:
 	ground.shader = vertex_lit(GROUND_SHADER) if on else GROUND_SHADER
 	trees.shader = vertex_lit(TreeKit.SHADER) if on else TreeKit.SHADER
 	water.shader = vertex_lit(WATER_SHADER) if on else WATER_SHADER
+
+
+## Road grain on or off (G-971): the ground shader's `detail` already gates it; this sets its
+## strength (0 where the texture is missing).
+const ROAD_NORMAL_STRENGTH := 0.45
+
+
+func set_road_grain(on: bool) -> void:
+	ground.set_shader_parameter(&"normal_strength", ROAD_NORMAL_STRENGTH if on and has_road_normal else 0.0)
 
 
 ## A hero landmark's material joins the set: it takes the lighting mode in force now (main

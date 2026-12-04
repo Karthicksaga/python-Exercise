@@ -26,9 +26,25 @@ const STRIKES: Dictionary[StringName, int] = {&"jab": 0, &"cross": 1}
 const MIXAMO_STRIKES: Dictionary[StringName, int] = {&"mix_cross": 1, &"mix_hook": 1, &"uppercut": 0}
 const MIXAMO_KICKS: Dictionary[StringName, StringName] = {&"front_kick": &"mma_kick", &"low_kick": &"roundhouse_kick"}
 const MIXAMO_KICK_FEET: Dictionary[StringName, int] = {&"mma_kick": 0, &"roundhouse_kick": 1}
+## The rules' blows drawn by the combat file's clips where a figure has them (G-954).
+const CLIP_FOR_MOVE: Dictionary[StringName, StringName] = {&"cross": &"mix_cross", &"hook": &"mix_hook", &"uppercut": &"uppercut"}
 ## The clips a street person needs in a fight (G-629): fewer to retarget than the player's. The
 ## get-up (library 2's `LayToIdle`) is how a knocked-down person stands again (`Knockdown`).
-const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up"]
+## G-954: the street fighter's hook, cross and two kicks come from the combat file too, so enemies
+## throw more than the jab and cross (they fall back to the poses until the clips are ready).
+const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up", "mix_cross", "mix_hook", "mma_kick", "roundhouse_kick"]
+## The hit reactions by band (G-954), best first: clips this game may gain later (dropped in under
+## these names, they are used at once), then the reactions it has. A flinch alternates head and
+## chest; a stagger and a big hit (a counter or a parried blow's riposte) rock the chest, played
+## slower so the body reels for longer. Knocked down and getting up are `Knockdown` and `get_up`.
+const REACTIONS: Dictionary[StringName, Array] = {
+	&"stagger": [&"hit_stagger", &"hit_chest"],
+	&"big": [&"hit_big", &"hit_chest"],
+}
+const REACTION_RATE: Dictionary[StringName, float] = {&"flinch": 1.0, &"stagger": 0.85, &"big": 0.72}
+## The flinch strength (`CombatFigure.play_flinch`) from which a hit is a stagger, and a big hit.
+const STAGGER_FROM := 1.3
+const BIG_FROM := 1.55
 ## The clips drawn over the gait's hips and legs (G-632): the clips' own legs stand in a wide
 ## fighting stance, which slid the feet 0.2-0.3 m out and back on every blow and froze a walk.
 const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "mix_cross", "mix_hook", "uppercut", "guard", "block"]
@@ -139,6 +155,27 @@ static func hit_clip(strength: float, count: int) -> StringName:
 	if strength >= HEAVY_HIT_FROM:
 		return &"hit_chest"
 	return &"hit_head" if count % 2 == 0 else &"hit_chest"
+
+
+## The reaction band for a blow of `strength` (G-954): &"flinch", &"stagger" or &"big".
+static func reaction_band(strength: float) -> StringName:
+	if strength >= BIG_FROM:
+		return &"big"
+	if strength >= STAGGER_FROM:
+		return &"stagger"
+	return &"flinch"
+
+
+## The clip a figure plays for the `count`-th blow of `strength`, given the clips it has
+## (`has`: Callable(StringName) -> bool), and its rate: [clip, rate]; clip &"" when it has none
+## (the procedural flinch draws it).
+static func reaction(strength: float, count: int, has: Callable) -> Array:
+	var band := reaction_band(strength)
+	var options: Array = REACTIONS.get(band, [hit_clip(strength, count)])
+	for c: StringName in options:
+		if has.call(c):
+			return [c, REACTION_RATE[band]]
+	return [&"", 1.0]
 
 
 static func _measure_contact(src_rig: RigData, src_clips: Dictionary[String, Animation], kind: StringName, limb_name: String) -> float:

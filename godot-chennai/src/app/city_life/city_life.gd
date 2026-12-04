@@ -110,6 +110,9 @@ var hour_override: float = -1.0
 ## Other systems' extra stop points for traffic (the railway's closed level crossings):
 ## () -> PackedVector3Array of (x, z, radius), world metres.
 var extra_obstacles: Callable = Callable()
+## Spots walkers and crowds keep clear of for a moment, world metres (x, z, radius): the car door
+## the player is using (`Driving.keep_clear_spots`). Not given to traffic. Invalid: none.
+var clear_spots: Callable = Callable()
 ## Other systems' people drawn with this pool (the railway's platform passengers, adults only):
 ## (camera: Vector3) -> Array of [key: int, scene position: Vector3, yaw: float, walking speed: float, look: int].
 var extra_people: Callable = Callable()
@@ -152,6 +155,12 @@ var _people_reach: float = PEOPLE_REACH
 var _heights: RoadHeights = null
 ## Per figure key: (x, z, drawn ground height) of the last `GroundSurface` answer (G-530).
 var _ground_cache: Dictionary[int, Vector3] = {}
+## Per traffic vehicle: Vector3(x, z, lift) where its lift was last measured (`_vehicle_lift`).
+var _lift_cache: Dictionary[int, Vector3] = {}
+## A traffic vehicle's lift is measured again once it has moved this far, metres.
+const VEHICLE_LIFT_STEP := 2.0
+## Highest lift: a carriageway is drawn 6 to 8.2 cm up; a footpath (12 cm) or a kerb is not driven on.
+const VEHICLE_LIFT_MAX := 0.1
 ## Buildings of the shown chunks by cell, [buildings, boxes], a snapshot taken between steps for
 ## the AI thread's `solid` (crowd spots and walkers' verges keep out of buildings).
 var _solid_cells: Dictionary[Vector2i, Array] = {}
@@ -420,6 +429,23 @@ func _snapshot_solid() -> Dictionary[Vector2i, Array]:
 	return out
 
 
+## How far a traffic vehicle stands above the height the AI gives it (the physics plane, or a deck):
+## onto the carriageway as drawn, 6 to 8.2 cm up by class and surface (`GroundMeshes.road_y`), as the
+## people stand on it (G-530); its tyres sank that far into the road before (G-913). The lift is the
+## same all along a road, on a ramp too (the AI's height follows the deck), so it is measured again
+## only after VEHICLE_LIFT_STEP metres.
+func _vehicle_lift(i: int, pos: Vector2, near_y: float) -> float:
+	var g: GroundSurface = world.drawn_ground if world != null else null
+	if g == null:
+		return 0.0
+	var c: Vector3 = _lift_cache.get(i, Vector3(INF, INF, 0.0))
+	if absf(c.x - pos.x) < VEHICLE_LIFT_STEP and absf(c.y - pos.y) < VEHICLE_LIFT_STEP:
+		return c.z
+	var lift := clampf(g.height_at(pos, near_y) - near_y, 0.0, VEHICLE_LIFT_MAX)
+	_lift_cache[i] = Vector3(pos.x, pos.y, lift)
+	return lift
+
+
 ## Height of the drawn ground under a figure (`GroundSurface`, G-530), cached per figure until it
 ## has moved GROUND_CACHE_STEP; `near_y` is the deck height the AI gives it (0 on the ground).
 func _ground_y(key: int, pos: Vector2, near_y: float) -> float:
@@ -470,10 +496,13 @@ func _physics_process(delta: float) -> void:
 			_ready_cells = _ready_next.duplicate()
 			_solid_cells = _snapshot_solid()
 			_ground_cache.clear()
+			_lift_cache.clear()
 			_cells_changed = false
 		if world.world_ready_around(focus):
 			var obstacles := _obstacles(focus)
 			var walker_obs := _street_obstacles(focus)
+			if clear_spots.is_valid():
+				walker_obs.append_array(clear_spots.call() as PackedVector3Array)
 			var siren: Variant = _siren()
 			var h := hour()
 			_step_dt = _since if _since > 0.0 else delta
@@ -579,6 +608,40 @@ func _obstacles(focus: Vector2) -> PackedVector3Array:
 	return out
 
 
+## Room ahead of a vehicle that is not AI traffic (a police car, G-992) among the AI's vehicles as
+## last drawn, world metres: the distance from its nose to the nearest traffic box in its path
+## within `reach`, INF for none, or a negative number when its box already overlaps one (by about
+## that much). Main thread; reads the snapshot taken between steps.
+func traffic_clear_ahead(pos: Vector2, heading: float, half: Vector2, reach: float) -> float:
+	if population == null or _vehicle_state.is_empty():
+		return INF
+	var vs: PackedVector4Array = _vehicle_state[0]
+	var traffic := population.traffic
+	var f := Vector2(-sin(heading), -cos(heading))
+	var clear := INF
+	for i in mini(vs.size(), traffic.agents.size()):
+		var st := vs[i]
+		if st.w < 0.0:
+			continue
+		var p := Vector2(st.x, st.y)
+		var k := traffic.kinds[traffic.agents[i].kind]
+		var r := p - pos
+		var far := reach + half.y + k.half_length
+		if r.length_squared() > far * far:
+			continue
+		if AgentSystem.boxes_overlap(pos, heading, half.y, half.x, p, st.z, k.half_length, k.half_width):
+			return -minf(1.0, half.y + k.half_length - absf(r.dot(f)))
+		var c := absf(cos(st.z - heading))
+		var sn := absf(sin(st.z - heading))
+		var depth := c * k.half_length + sn * k.half_width
+		var side := sn * k.half_length + c * k.half_width
+		var ahead := r.dot(f)
+		if ahead <= 0.0 or absf(r.x * f.y - r.y * f.x) >= half.x + side:
+			continue
+		clear = minf(clear, ahead - depth - half.y)
+	return clear
+
+
 ## Static poles and solid tree trunks near `focus` so pedestrians steer clear of them.
 func _street_obstacles(focus: Vector2) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -642,7 +705,8 @@ func _sync(dt: float, focus: Vector2) -> void:
 		var at := WorldOrigin.to_scene(pos, vy[i])
 		_show_vehicle(v, true)
 		var d := at.distance_to(cam)
-		v.set_pose(at, st.z, st.w, dt, d)
+		# Drawn on the carriageway (G-913), felt on the physics plane with the driven vehicles.
+		v.set_pose(at, st.z, st.w, dt, d, _vehicle_lift(i, pos, vy[i]))
 		var k := traffic.kinds[traffic.agents[i].kind]
 		if d < (rider_reach if v.open_seat else driver_reach):
 			var who := cast.driver(k.group, i)

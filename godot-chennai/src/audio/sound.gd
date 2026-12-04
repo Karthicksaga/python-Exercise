@@ -27,6 +27,17 @@ const TRAFFIC_VOICES := 3
 const TRAFFIC_HEARD := 45.0
 const HONK_HEARD := 70.0
 const STEP_POOL := 3
+## People's voices heard at once (G-884), and the shortest time before a playing voice may be cut
+## for a new one; one speaker is not heard twice within SPEAKER_GAP (game seconds).
+const VOICE_PLAYERS := 6
+const VOICE_GAP := 0.12
+const SPEAKER_GAP := 0.6
+## A voice kind with no recordings of its own borrows these (kind -> borrowed kind), played at this
+## pitch (x) and level (y): a shout is a lower, full yelp; a knockout a lower, longer grunt.
+const VOICE_BORROWS := {"shout": "panic", "down": "pain", "effort": "pain"}
+const VOICE_FALLBACK := {"shout": Vector2(0.86, 1.0), "down": Vector2(0.84, 0.95), "effort": Vector2(1.08, 0.72)}
+## Level by kind (an attacker's grunt sits under the cries of the people hit).
+const VOICE_GAIN := {"effort": 0.8, "shout": 1.05}
 
 var library: SoundLibrary
 var ambience: Ambience
@@ -66,7 +77,10 @@ var _fire_burst_3d: Array[AudioStreamPlayer3D] = []
 var _fire_loop: AudioStreamPlayer3D = null
 var _fire_target_gain: float = 0.0
 var _fire_gain: float = 0.0
-var _npc_voice_msec: int = 0
+## Game second each voice player last started (`npc_react`), and each speaker last heard.
+var _voice_started: PackedFloat64Array = PackedFloat64Array()
+var _speakers: Dictionary[int, float] = {}
+var _voice_cache: Dictionary[String, PackedStringArray] = {}
 var _coast: float = INF
 var _traffic_level: float = 0.5
 var _enclosed: bool = false
@@ -120,7 +134,7 @@ func _ready() -> void:
 		fb.attenuation_filter_cutoff_hz = 6500.0
 		add_child(fb)
 		_fire_burst_3d.append(fb)
-	for i in 4:
+	for i in VOICE_PLAYERS:
 		var vp := AudioStreamPlayer3D.new()
 		vp.bus = &"World"
 		vp.unit_size = 5.5
@@ -128,6 +142,7 @@ func _ready() -> void:
 		vp.attenuation_filter_cutoff_hz = 6000.0
 		add_child(vp)
 		_voice_3d.append(vp)
+		_voice_started.append(-INF)
 	_fire_loop = AudioStreamPlayer3D.new()
 	_fire_loop.name = "FireLoop3D"
 	_fire_loop.bus = &"Vehicles"
@@ -244,35 +259,77 @@ func crash(strength: float) -> void:
 	_one_shot(_vehicle_pool, "vehicle.crash.heavy" if strength > 4.0 else "vehicle.crash.light", loud, 1.0)
 
 
-## Spatialized GTA-style NPC vocal reaction in 3D ("pain" or "panic") with cooldown so pileups
-## stay punchy without overlapping noise.
-func npc_react(kind: String, at: Vector3, pitch_bias: float = 1.0) -> void:
+## A person's voice in 3D (G-884; kinds in `NpcReactions.VOICES`: "pain", "panic", "shout",
+## "down", "effort"), `pitch_bias` from `NpcReactions.voice_pitch` (who they are). Several people
+## can cry out at once: each of the VOICE_PLAYERS 3D players has its own cooldown (a player that started
+## less than VOICE_GAP s ago is not taken over), and `speaker` (any stable id, -1 none) is not heard
+## again within SPEAKER_GAP s, so one person does not stutter while a crowd still sounds like a
+## crowd. Game time (`GameLoop.game_seconds`), never the wall clock. A kind with no recordings of its
+## own borrows another's (`VOICE_FALLBACK`) at its own pitch and level.
+func npc_react(kind: String, at: Vector3, pitch_bias: float = 1.0, speaker: int = -1) -> void:
 	if not enabled or library == null or _voice_3d.is_empty():
 		return
-	var now := Time.get_ticks_msec()
-	if now - _npc_voice_msec < 240:
+	var now := GameLoop.game_seconds
+	if speaker != -1 and _speakers.has(speaker) and now - _speakers[speaker] < SPEAKER_GAP:
+		_counts["npc.held"] = int(_counts.get("npc.held", 0)) + 1
 		return
-	var ids := library.ids_with("npc.%s." % kind)
+	var player: AudioStreamPlayer3D = null
+	var oldest := INF
+	for i in _voice_3d.size():
+		var p := _voice_3d[i]
+		if not p.playing:
+			player = p
+			break
+		var started := _voice_started[i]
+		if now - started >= VOICE_GAP and started < oldest:
+			oldest = started
+			player = p
+	if player == null:
+		_counts["npc.dropped"] = int(_counts.get("npc.dropped", 0)) + 1
+		return
+	var ids := _voice_ids(kind)
+	var shape := Vector2(1.0, 0.88)
 	if ids.is_empty():
-		ids = library.ids_with("npc.pain.")
+		if VOICE_FALLBACK.has(kind):
+			shape = VOICE_FALLBACK[kind] as Vector2
+		ids = _voice_ids(str(VOICE_BORROWS.get(kind, NpcReactions.PAIN)))
+	if ids.is_empty():
+		ids = _voice_ids(NpcReactions.PAIN)
 	if ids.is_empty():
 		return
-	_npc_voice_msec = now
 	var picked := ids[rng.randi() % ids.size()]
 	var s := library.stream(picked)
 	if s == null:
 		return
-	var player := _voice_3d[0]
-	for p in _voice_3d:
-		if not p.playing:
-			player = p
-			break
 	player.stream = s
 	player.global_position = at
-	player.volume_linear = 0.88
-	player.pitch_scale = clampf((0.91 + rng.randf() * 0.18) * pitch_bias, 0.72, 1.35)
+	player.volume_linear = shape.y * float(VOICE_GAIN.get(kind, 1.0))
+	player.pitch_scale = clampf((0.94 + rng.randf() * 0.12) * pitch_bias * shape.x, 0.72, 1.4)
 	player.play()
+	_voice_started[_voice_3d.find(player)] = now
+	if speaker != -1:
+		_speakers[speaker] = now
+		if _speakers.size() > 64:
+			for k: int in _speakers.keys():
+				if now - _speakers[k] >= SPEAKER_GAP:
+					_speakers.erase(k)
 	_counts["npc.%s" % kind] = int(_counts.get("npc.%s" % kind, 0)) + 1
+
+
+## The manifest's recordings of a voice kind (cached: the manifest does not change in play).
+func _voice_ids(kind: String) -> PackedStringArray:
+	if not _voice_cache.has(kind):
+		_voice_cache[kind] = library.ids_with("npc.%s." % kind)
+	return _voice_cache[kind]
+
+
+## People's voices playing now (tests, the debug panel).
+func voices_playing() -> int:
+	var n := 0
+	for p in _voice_3d:
+		if p.playing:
+			n += 1
+	return n
 
 
 ## Dramatic fire ignition sound in 3D when a crash catches fire.

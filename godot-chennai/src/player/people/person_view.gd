@@ -57,6 +57,14 @@ var _pending: float = 0.0
 var _body_mesh: MeshInstance3D = null
 var _shadow := true
 var swing_enabled: bool = true
+## How this person walks (G-962: relaxed, brisk, slow, elderly, hurried; `PeoplePool.take` sets it
+## from the cast entry) and how hurt they are (0..1, G-963: a stoop, and a limp from 0.35).
+var gait_style: StringName = GaitStyle.RELAXED:
+	set(value):
+		gait_style = value
+		_style = GaitStyle.profile(value)
+var injury: float = 0.0
+var _style: GaitStyle.Profile = GaitStyle.profile(GaitStyle.RELAXED)
 ## The seat pose shown over the `sit` clip (null: the clip as it is).
 var seat: SeatPose = null
 var _knock: Knockdown = null
@@ -75,6 +83,8 @@ var _actions_loading: bool = false
 ## The gait clip's speed scale (`play`), put back when an action clip ends.
 var _gait_scale: float = 1.0
 var _hits: int = 0
+## The figure's transparency now (0 solid; `set_fade`).
+var _fade: float = 0.0
 ## The cast member's model (the scene instance under this view).
 var _model: Node3D = null
 ## Fade between a gait clip and an action clip, seconds.
@@ -126,7 +136,9 @@ func play(next: StringName, speed: float = 0.0, phase: float = 0.0) -> void:
 	if player == null:
 		return
 	if next == &"walk" or next == &"run":
-		var base := walk_clip_speed if next == &"walk" else RUN_CLIP_SPEED
+		# A gait style's shorter stride plays the walk that much faster (its thighs swing that much
+		# less: `GaitSwing.apply_styled`), so the feet still keep up (G-962).
+		var base := walk_clip_speed * _style.stride if next == &"walk" else RUN_CLIP_SPEED
 		_gait_scale = clampf(speed / base, 0.35, 1.8) if speed > 0.05 else 0.0
 		if action != &"" and _gait_scale > 0.0:
 			# Setting off: a blow or a hit stands on the idle's legs (G-632), so the gait
@@ -203,9 +215,21 @@ func _after_clip(dt: float) -> void:
 		else:
 			poser.restore(_seat_rots, _seat_hips)
 		return
+	var styled := gait_style != GaitStyle.RELAXED or injury > 0.05
 	if swing_enabled and action == &"" and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
-		GaitSwing.apply(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0)
+		if styled:
+			GaitSwing.apply_styled(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0, _style, limp_amount())
+		else:
+			GaitSwing.apply(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0)
+	if styled and action == &"" and clip != &"run" and clip != &"sit":
+		# An old person's (or a hurt one's) stoop, walking and standing.
+		GaitSwing.stoop(poser, _style.stoop + 0.1 * injury, _style.head_down + 0.04 * injury)
 	combat_after_clip(dt)
+
+
+## How much this person's walk limps, 0..1, from `injury` (as `HumanFigure.limp_amount`).
+func limp_amount() -> float:
+	return clampf(inverse_lerp(HumanFigure.LIMP_FROM, HumanFigure.LIMP_FULL, injury), 0.0, 1.0)
 
 
 ## Sit with `pose` over the `sit` clip (plays it); null back to the clip alone.
@@ -239,6 +263,48 @@ func play_getup() -> void:
 	if _knock != null:
 		_knock.use_getup_clip(_getup_clip())
 		_knock.get_up()
+
+
+## Lying still at once, as a body (G-1011): for a dead person's figure drawn again after it was
+## out of sight or handed over, so a body never stands up or walks off lying (`reset_body`).
+func lie_now() -> void:
+	if poser == null:
+		return
+	_end_action()
+	if _knock == null:
+		_knock = Knockdown.new(poser)
+	_knock.lie_now(0.0)
+
+
+## A pooled figure given to someone else (G-1011; the owner's report "police I kill sleep on the
+## ground and move": a dead officer's view, still lying, was handed to the next officer, who then
+## slid along lying down): no knockdown, no action clip, no blow, no hurt walk, fully opaque.
+func reset_body() -> void:
+	if _knock != null:
+		_knock.reset()
+	_end_action()
+	cancel_strike()
+	cancel_kick()
+	injury = 0.0
+	set_fade(1.0)
+
+
+## How opaque the figure is, 1 solid .. 0 gone (G-1011: a body fades before it is taken away).
+## Uses the meshes' own transparency, so nothing is drawn in the alpha pass while it is 1.
+func set_fade(alpha: float) -> void:
+	var t := clampf(1.0 - alpha, 0.0, 1.0)
+	if is_equal_approx(t, _fade):
+		return
+	_fade = t
+	if _model == null:
+		return
+	for n in _model.find_children("*", "MeshInstance3D", true, false):
+		(n as GeometryInstance3D).transparency = t
+
+
+## True while the figure lies as a body or is falling (tests).
+func is_lying() -> bool:
+	return _knock != null and (_knock.state == &"down" or _knock.state == &"falling")
 
 
 ## The get-up clip on this skeleton, or null (the knockdown's key poses draw the get-up).
@@ -365,7 +431,7 @@ func _end_action() -> void:
 
 func _start_strike_clip(kind: StringName, side: int, windup: float, _recover: float) -> bool:
 	var name := ActionClips.strike_clip(kind, side)
-	if name == &"" or actions == null:
+	if name == &"" or actions == null or not has_action(name):
 		load_actions()
 		_end_strike_clip()
 		return false
@@ -374,18 +440,35 @@ func _start_strike_clip(kind: StringName, side: int, windup: float, _recover: fl
 
 
 func _end_strike_clip() -> void:
-	if ActionClips.STRIKES.has(action):
+	if ActionClips.STRIKES.has(action) or ActionClips.MIXAMO_STRIKES.has(action):
 		_end_action()
 
 
+## A street fighter's kick on the combat file's clip (G-954), its contact on the rules' wind-up.
+func _start_kick_clip(kind: StringName, windup: float, _recover: float) -> bool:
+	var name := ActionClips.kick_clip(kind)
+	if name == &"" or not has_action(name):
+		load_actions()
+		return false
+	var timing := ActionClips.strike_timing(name, windup)
+	return _play_action(name, timing.x, timing.y)
+
+
+func _end_kick_clip() -> void:
+	if ActionClips.MIXAMO_KICK_FEET.has(action):
+		_end_action()
+
+
+## A hit reaction by band (G-954): a flinch, a stagger or a big hit (`ActionClips.reaction`).
 func _flinch_clip(strength: float) -> bool:
-	if is_striking():
+	if is_striking() or is_kicking():
 		return false
 	if actions == null:
 		load_actions()
 		return false
-	var name := ActionClips.hit_clip(strength, _hits)
-	if not _play_action(name, 0.0, 1.0):
+	var pick := ActionClips.reaction(strength, _hits, has_action)
+	var name: StringName = pick[0]
+	if name == &"" or not _play_action(name, 0.0, float(pick[1])):
 		return false
 	_hits += 1
 	return true

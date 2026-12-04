@@ -1,0 +1,204 @@
+{
+ "name": "police_suv",
+ "label": "Police SUV",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.901,
+  "width": 2.152,
+  "height": 1.668
+ },
+ "mass_kg": 1020,
+ "lods": [
+  {
+   "file": "police_suv.glb",
+   "triangles": 11534,
+   "max_distance_m": 28
+  },
+  {
+   "file": "police_suv_lod1.glb",
+   "triangles": 2985,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.785,
+    0.37,
+    -1.41
+   ],
+   "radius": 0.37,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.789,
+    0.37,
+    -1.41
+   ],
+   "radius": 0.37,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.785,
+    0.37,
+    1.41
+   ],
+   "radius": 0.37,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.789,
+    0.37,
+    1.41
+   ],
+   "radius": 0.37,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.452,
+   1.0,
+   -0.56
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.43,
+    0.75,
+    -0.141
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.834,
+    -2.345
+   ]
+  }
+ ],
+ "pose": {
+  "lean": -0.1,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.15,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.48,
+   0.0,
+   -0.08
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.964,
+    0.106
+   ],
+   "half_extents": [
+    1.076,
+    0.705,
+    2.45
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 1020,
+  "gears": 5,
+  "engineForce": 6200,
+  "maxSpeed": 27,
+  "maxSteer": 0.58,
+  "brakeForce": 105,
+  "drift": 0.5,
+  "wheels": [
+   {
+    "x": -0.785,
+    "y": -0.05,
+    "z": -1.41,
+    "radius": 0.37,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.789,
+    "y": -0.05,
+    "z": -1.41,
+    "radius": 0.37,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.785,
+    "y": -0.05,
+    "z": 1.41,
+    "radius": 0.37,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.789,
+    "y": -0.05,
+    "z": 1.41,
+    "radius": 0.37,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 0.72
+ },
+ "notes": "Handling numbers are the donor type's (sedan); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated."
+}

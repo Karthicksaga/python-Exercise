@@ -74,6 +74,28 @@ class CrashRule:
 	var topples: bool = false
 
 
+## How much the body takes before it burns (`VehicleHealth`, decision G-990).
+class Durability:
+	extends RefCounted
+	## Hits at `VehicleHealth.REFERENCE_KMH` (a wall at 35 km/h) until the bonnet is in flames.
+	var hits: float = 7.0
+	## Seconds the fire burns before the vehicle explodes or burns out.
+	var burn_seconds: float = 10.0
+	## True: the fire ends in an explosion (cars, vans); false: it burns out (bikes, autos, buses).
+	var explodes: bool = true
+
+	static func from_dict(d: Dictionary, base: Durability = null) -> Durability:
+		var out := Durability.new()
+		if base != null:
+			out.hits = base.hits
+			out.burn_seconds = base.burn_seconds
+			out.explodes = base.explodes
+		out.hits = maxf(1.0, float(d.get("hits", out.hits)))
+		out.burn_seconds = maxf(1.0, float(d.get("burn_seconds", out.burn_seconds)))
+		out.explodes = bool(d.get("explodes", out.explodes))
+		return out
+
+
 ## "car", "auto", "bike", "ambulance", "bus", "saloon", "suv", "coupe", "race".
 var kind: StringName = &""
 var label: String = ""
@@ -99,6 +121,7 @@ var passengers: Array[PassengerDoor] = []
 ## Every passenger seat's hip joints (chassis frame), in the model's order: where fares sit.
 var seats: Array[Vector3] = []
 var crash: CrashRule = CrashRule.new()
+var durability: Durability = Durability.new()
 
 
 static func from_dict(id: StringName, d: Dictionary) -> VehicleType:
@@ -144,6 +167,7 @@ static func from_dict(id: StringName, d: Dictionary) -> VehicleType:
 	t.crash.throw_per_kmh = float(c["throw_per_kmh"])
 	t.crash.style = String(c["style"])
 	t.crash.topples = bool(c["topples"])
+	t.durability = Durability.from_dict(d.get("durability", {}) as Dictionary)
 	return t
 
 

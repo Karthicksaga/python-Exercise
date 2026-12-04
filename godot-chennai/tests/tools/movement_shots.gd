@@ -8,7 +8,7 @@ extends SceneTree
 ##       --fixed-fps 60 --script res://tests/tools/movement_shots.gd -- --out=D:/tmp-build/movement
 ##
 ## Writes `<out>/strip_<case>.png` (frames side by side, each labelled in the console output).
-## `--only=walk,jog,sprint,saree,jab,cross,hook,hits,walk_jab,jump,phone,pick_up,carry,street,getup`.
+## `--only=walk,jog,sprint,saree,jab,cross,hook,hits,walk_jab,jump,phone,pick_up,carry,street,getup,postures`.
 ## `getup`: a shove from the front, lying, then getting up on the get-up clip (G-628, fix round 2),
 ## and the same on the key poses (`getup_poses`, a figure without action clips) for comparison.
 
@@ -72,6 +72,8 @@ func _run() -> void:
 		figure.visible = true
 	if _want("getup_street"):
 		await _getup_street()
+	if _want("postures"):
+		await _postures()
 	if _want("saree"):
 		var m := PeopleManifest.open("res://assets/people/people.json")
 		var woman := HumanFigure.new()
@@ -160,6 +162,63 @@ func _gait(f: HumanFigure, name: String, speed: float) -> void:
 		_step(f, maxi(1, roundi(stride / 6.0 / DT)), speed)
 	_save(frames, name)
 	_step(f, 60, 0.0)
+
+
+## The postures (G-960…G-964): idle variants at their height, a crouch standing and walking, a
+## limp, a tired stance, a strafe step and a backwards step (three-quarter view), one strip.
+func _postures() -> void:
+	_view(false)
+	var f := figure
+	f.idle_variants_enabled = true
+	var frames: Array[Image] = []
+	var labels: PackedStringArray = []
+	for v: StringName in [IdleVariants.LOOK, IdleVariants.SHIFT, IdleVariants.STRETCH, IdleVariants.PHONE]:
+		_step(f, 60, 0.0)
+		f.idle_variants.force(v)
+		# Into the variant to where it shows most (a quarter of the look: the head furthest round).
+		_step(f, maxi(1, roundi(f.idle_variants.length * (0.25 if v == IdleVariants.LOOK else 0.5) / DT)), 0.0)
+		await process_frame
+		frames.append(await _grab())
+		labels.append(String(v))
+		_step(f, roundi(f.idle_variants.length / DT), 0.0)
+	f.idle_variants_enabled = false
+	f.crouch_target = 1.0
+	_step(f, 60, 0.0)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("crouch")
+	_step(f, 50, 1.1)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("crouch walk")
+	f.crouch_target = 0.0
+	_step(f, 60, 0.0)
+	f.injury = 1.0
+	_step(f, 77, 1.3)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("limp")
+	_step(f, 120, 0.0)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("tired")
+	f.injury = 0.0
+	f.strafe_target = 1.0
+	f.travel_angle = -PI / 2.0
+	_step(f, 50, 1.8)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("strafe right")
+	f.travel_angle = PI
+	_step(f, 50, 1.4)
+	await process_frame
+	frames.append(await _grab())
+	labels.append("backwards")
+	f.strafe_target = 0.0
+	f.travel_angle = 0.0
+	_step(f, 60, 0.0)
+	print("postures: %s" % ", ".join(labels))
+	_save(frames, "postures")
 
 
 func _strike(kind: StringName, side: int) -> void:

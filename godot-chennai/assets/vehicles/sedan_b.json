@@ -1,0 +1,204 @@
+{
+ "name": "sedan_b",
+ "label": "Sedan B",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.25,
+  "width": 2.071,
+  "height": 1.78
+ },
+ "mass_kg": 1020,
+ "lods": [
+  {
+   "file": "sedan_b.glb",
+   "triangles": 11575,
+   "max_distance_m": 28
+  },
+  {
+   "file": "sedan_b_lod1.glb",
+   "triangles": 2989,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.774,
+    0.328,
+    -1.289
+   ],
+   "radius": 0.328,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.775,
+    0.328,
+    -1.289
+   ],
+   "radius": 0.328,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.774,
+    0.328,
+    1.291
+   ],
+   "radius": 0.328,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.775,
+    0.328,
+    1.289
+   ],
+   "radius": 0.328,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.435,
+   1.0,
+   -0.439
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.414,
+    0.75,
+    -0.129
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.89,
+    -2.224
+   ]
+  }
+ ],
+ "pose": {
+  "lean": -0.1,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.15,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.44,
+   0.0,
+   -0.08
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.982,
+    -0.099
+   ],
+   "half_extents": [
+    1.036,
+    0.798,
+    2.125
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 1020,
+  "gears": 5,
+  "engineForce": 6200,
+  "maxSpeed": 27,
+  "maxSteer": 0.58,
+  "brakeForce": 105,
+  "drift": 0.5,
+  "wheels": [
+   {
+    "x": -0.774,
+    "y": -0.092,
+    "z": -1.289,
+    "radius": 0.328,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.775,
+    "y": -0.092,
+    "z": -1.289,
+    "radius": 0.328,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.774,
+    "y": -0.092,
+    "z": 1.291,
+    "radius": 0.328,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.775,
+    "y": -0.092,
+    "z": 1.289,
+    "radius": 0.328,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 0.72
+ },
+ "notes": "Handling numbers are the donor type's (sedan); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated."
+}

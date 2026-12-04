@@ -13,3 +13,6 @@ __pycache__/
 
 # Downloaded sound sources (re-fetched by tools/audio scripts; not shipped).
 tools/audio/cache/
+
+# Owner-supplied raw models (untouched sources, never committed; built through tools/blender/real).
+Asserts/

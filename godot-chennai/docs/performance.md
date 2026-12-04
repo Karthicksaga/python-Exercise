@@ -369,3 +369,57 @@ What is left: single steps of 2-7 ms in work that is small and the same every ti
 joining the space, an empty `Node3D` being added). The thread made no context switch in them (counted in
 `/proc/thread-self/status`), so on this VM they are the host's time, not ours; a phone can still pay for a
 Jolt mesh shape being built when its body joins the space (G-55), which is not moved off the main thread yet.
+
+## The cinematic look: what it costs by preset (4 Dec 2026, G-966…G-971)
+
+**How it was measured.** A scratch harness, not committed, loaded the streamed city at Anna Salai with
+the real `CityEnvironment` and the preset applied through `QualityApplier`. It ran the Mobile renderer
+on Vulkan on this machine's **Intel UHD integrated GPU** (`--gpu-index 1`), because the desktop RTX
+finishes a frame in about 1 ms and shows nothing. The window was 1280x576 (the phone's aspect) with
+vsync off. The figure is the GPU time of a frame, `viewport_get_measured_render_time_gpu`: the median
+over 90 frames.
+- **"Before"** is a copy of the same working tree with the six environment files as they were.
+- **"A/B"** runs inside the after build: the new features on and off in turn, 5 to 6 rounds of 30
+  frames each, so drift in the machine falls on both sides.
+- **Noise.** Other agents ran Godot on the same machine. The integrated GPU shares power with the
+  CPU, so single runs of the before/after comparison wander by several ms; the A/B lines are the
+  ones to trust.
+- **Not a phone.** Nothing here ran on a phone. The Intel UHD is roughly in the class of a mid-range
+  phone GPU, and the ratios are the point.
+
+**Interleaved A/B, all new features on minus all off** (ms of GPU a frame):
+
+| Look | Low | High |
+|---|---|---|
+| 08:30 clear | +0.63 (noise) | +6.1 |
+| 13:30 clear | −0.30 | +4.3 |
+| 17:45 golden hour | −0.02 | +8.1 |
+| 19:00 dusk | −0.09 | +6.7 |
+| 22:00 night | −0.05 | +6.3 |
+| 13:30 rain | +0.15 | +6.4 |
+| 22:00 rain | −0.24 | +6.3 |
+
+Low's frame is unchanged within the noise (±0.6 ms on a 5–7 ms frame). Low gets only the grade, and
+the grade is three texture reads in the tonemap pass that already runs. High pays about 6 ms on a
+22 ms frame here (+29 %).
+
+**High, one feature off at a time** (ms saved; golden hour / night in the rain):
+
+| Feature | Golden hour | Night, rain |
+|---|---|---|
+| Two shadow cascades to 60 m, against one 40 m map | 2.2 | 4.5 |
+| Lens pass (screen copy; shafts at golden hour, haze, grain, vignette) | 3.4 | 1.2 |
+| Sky reflections | 1.2 | 2.2 |
+| Wide bloom | 0.3 | 0.3 |
+| Clouds (two reads) | 0.1 | 0.5 |
+| Grade | ~0 | ~0 |
+
+**Medium, one feature off at a time:** every item is within ±0.3 ms on an 8–9 ms frame. Medium gets
+the vignette overlay, one cloud layer, the clear coat and the road grain.
+
+**The road grain normal map** costs 0.35 MB in the APK (512 px with mipmaps, ETC2). Nothing else is
+a file: the cloud noise is generated at start.
+
+**What to send from the phone.** Run the benchmark (Settings → Run benchmark) on the new build. If
+High on a flagship drops under 30 fps where it held before, the first things to cut are the cascades
+(back to one map) and the lens pass (shafts off).

@@ -54,6 +54,8 @@ var look_button: HoldButton
 var steer_left: HoldButton
 var steer_right: HoldButton
 var readout: Label
+## The driven vehicle's body health along the bottom of the read-out (G-990).
+var health_bar: VehicleHealthBar
 var toast_label: Label
 var brake_hint: Label
 
@@ -135,6 +137,8 @@ func _init() -> void:
 	panel.content_margin_bottom = 4
 	readout.add_theme_stylebox_override("normal", panel)
 	_area.add_child(readout)
+	health_bar = VehicleHealthBar.new()
+	readout.add_child(health_bar)
 	toast_label = UiTheme.label("", 16)
 	toast_label.name = "Toast"
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -327,6 +331,11 @@ func set_mode(m: StringName, horn_key: String = "ctl.horn") -> void:
 ## Speed and gear, e.g. "42 km/h   D3" (a readout, not a control).
 func set_readout(text: String) -> void:
 	readout.text = text
+
+
+## The driven vehicle's body: `share` 0..1 of its health, `stage` a `VehicleHealth.Stage` (as an int).
+func set_vehicle_health(share: float, stage: int) -> void:
+	health_bar.set_health(share, stage)
 
 
 ## The pill shows `g` ("D" or "R") as engaged: the vehicle's real gear, pushed in by the wiring.

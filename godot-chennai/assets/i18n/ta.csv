@@ -30,11 +30,190 @@ cab.state.doors,கதவுகள் திறந்துள்ளன. பய�
 cab.state.power,இயக்கம் {0},needs native review
 cab.state.standing,நிற்கிறது. நகர லீவரை உயர்த்துங்கள்.,needs native review
 cab.stop_error,{0} ({1}{2} மீ),needs native review
+cheat.activated,குறியீடு செயல்பட்டது,needs native review
+cheat.call,அழை,needs native review
+cheat.calling,அழைக்கிறது...,needs native review
+cheat.cat.missions,பணிகள்,needs native review
+cheat.cat.player,ஆட்டக்காரர்,needs native review
+cheat.cat.spawn,உருவாக்கு,needs native review
+cheat.cat.teleport,இடம் மாற்று,needs native review
+cheat.cat.time,நாளின் நேரம்,needs native review
+cheat.cat.vehicles,வாகனங்கள்,needs native review
+cheat.cat.wanted,காவல்துறை,needs native review
+cheat.cat.weapons,ஆயுதங்கள்,needs native review
+cheat.cat.weather,வானிலை,needs native review
+cheat.cat.world,உலகம்,needs native review
+cheat.d.ammo,உங்கள் துப்பாக்கிகளின் தோட்டாக்களை நிரப்பும்.,needs native review
+cheat.d.armor,அடிகளுக்கு எதிரான கூடுதல் பாதுகாப்பு (கவச அமைப்பு தேவை).,needs native review
+cheat.d.backup,உங்களுடன் சேர்ந்து போராட காவலர்களை அழைக்கும் (உதவி அமைப்பு தேவை).,needs native review
+cheat.d.clear,மழையை நிறுத்தும்.,needs native review
+cheat.d.dawn,கடிகாரத்தை 05:45 க்கு மாற்றும்.,needs native review
+cheat.d.day,கடிகாரத்தை 09:00 க்கு மாற்றும்.,needs native review
+cheat.d.dusk,கடிகாரத்தை 18:15 க்கு மாற்றும்.,needs native review
+cheat.d.explode_nearby,உங்களைச் சுற்றி நிறுத்திய வாகனங்களை வெடிக்கச் செய்யும் (நீங்கள் ஓட்டுவதைத் தவிர).,needs native review
+cheat.d.explodecar,வாகனத்தை உடனே அழிக்கும்: தீயும் வெடிப்பும்.,needs native review
+cheat.d.fastcar,மாற்று: ஓட்டும் வாகனத்துக்கு வலுவான இயந்திரமும் அதிக வேகமும்.,needs native review
+cheat.d.firepower,மாற்று: உங்கள் துப்பாக்கிகளில் தோட்டா தீராது.,needs native review
+cheat.d.flipcar,வாகனத்தை மீண்டும் சக்கரங்களில் நிறுத்தும்.,needs native review
+cheat.d.fly,மாற்று: பார்க்கும் திசையில் சுவர்களையும் தாண்டிப் பறக்கலாம்.,needs native review
+cheat.d.godmode,மாற்று: உங்களை எதுவும் காயப்படுத்தாது; வாகனமும் சேதமடையாது.,needs native review
+cheat.d.guns,"மட்டை, துப்பாக்கிகள் அனைத்தும் முழு தோட்டாக்களுடன்.",needs native review
+cheat.d.health,உங்கள் ஆரோக்கியத்தை 100 ஆக்கும்.,needs native review
+cheat.d.kill_nearby,அருகிலுள்ள ஆயுதமேந்திய சண்டையிடுவோரை வீழ்த்தும் (நடப்பவர்களை அல்ல).,needs native review
+cheat.d.lowgrav,மாற்று: உயரமாகத் தாவலாம் (ஈர்ப்பு அமைப்பு தேவை).,needs native review
+cheat.d.money,"ரூ 10,000 சேர்க்கும்.",needs native review
+cheat.d.night,கடிகாரத்தை 22:00 க்கு மாற்றும்.,needs native review
+cheat.d.nitro,ஓட்டும் வாகனத்துக்கு 6 விநாடி கூடுதல் சக்தி.,needs native review
+cheat.d.noon,கடிகாரத்தை 12:30 க்கு மாற்றும்.,needs native review
+cheat.d.nopolice,மாற்று: குற்றங்கள் தேடப்படும் நிலையை உயர்த்தாது.,needs native review
+cheat.d.nowanted,தேடப்படும் நிலையை நீக்கி காவல்துறையை அனுப்பும்.,needs native review
+cheat.d.peds_none,நடப்பவர்களும் கூட்டமும் இல்லை.,needs native review
+cheat.d.peds_normal,நடப்பவர்களும் கூட்டமும் வழக்கம்போல்.,needs native review
+cheat.d.rain,மழை பெய்யும்.,needs native review
+cheat.d.repaircar,வாகனத்தின் பள்ளங்களையும் புகையையும் நீக்கும்.,needs native review
+cheat.d.rich,"ரூ 10,00,000 சேர்க்கும்.",needs native review
+cheat.d.riot,அருகிலுள்ள பெரியவர்கள் அனைவரும் சண்டையிடுவர் (கலவர அமைப்பு தேவை).,needs native review
+cheat.d.skipmission,"தற்போதைய பணிப் பகுதி முடிந்ததாகக் கணக்கிடும் (பாதி ஊதியம், பதக்கம் இல்லை).",needs native review
+cheat.d.slowmo,மாற்று: ஆட்டம் 30 % வேகத்தில் ஓடும்.,needs native review
+cheat.d.spawn,உங்கள் முன் ஒன்றை நிறுத்தும்; ஏறலாம்.,needs native review
+cheat.d.storm,இடியும் கனமழையும் (புயல் வானிலை தேவை).,needs native review
+cheat.d.suicide,உங்கள் ஆரோக்கியம் முழுவதும் போகும்: மருத்துவமனை வழியைச் சோதிக்க.,needs native review
+cheat.d.superpunch,மாற்று: ஒவ்வொரு குத்தும் வீழ்த்தும் (குத்து அமைப்பு தேவை).,needs native review
+cheat.d.timefast,ஒரு விளையாட்டு மணி 12 விநாடியில் கடக்கும்.,needs native review
+cheat.d.timenormal,நாள் மீண்டும் சாதாரண வேகத்தில்.,needs native review
+cheat.d.timestop,நாளின் நேரம் மாறாமல் இருக்கும்.,needs native review
+cheat.d.tp,உங்களை அங்கு அனுப்பும்.,needs native review
+cheat.d.traffic_high,தெருக்கள் அனுமதிக்கும் அளவு போக்குவரத்து.,needs native review
+cheat.d.traffic_low,ஒரே நேரத்தில் நான்கு வாகனங்கள் மட்டும்.,needs native review
+cheat.d.traffic_none,வெறுமையான தெருக்கள்.,needs native review
+cheat.d.train,உங்களிடம் ஒரு ரயிலை வரவழைக்கும் (ரயில் அமைப்பு தேவை).,needs native review
+cheat.d.unbreakable,"மாற்று: ஓட்டும் வாகனம் சேதமடையாது, எரியாது.",needs native review
+cheat.d.unlockall,"எல்லா ஆயுதங்கள், முழு தோட்டாக்கள், முழு ஆரோக்கியம், கடைகளுக்கு ரூ 1,00,000.",needs native review
+cheat.d.wanted_1,தேடப்படும் நிலையை 1 நட்சத்திரமாக்கும்: காவல்துறை வரும்.,needs native review
+cheat.d.wanted_2,தேடப்படும் நிலையை 2 நட்சத்திரமாக்கும்: காவல்துறை வரும்.,needs native review
+cheat.d.wanted_3,தேடப்படும் நிலையை 3 நட்சத்திரமாக்கும்: காவல்துறை வரும்.,needs native review
+cheat.d.wanted_4,தேடப்படும் நிலையை 4 நட்சத்திரமாக்கும்: காவல்துறை வரும்.,needs native review
+cheat.d.wanted_5,தேடப்படும் நிலையை 5 நட்சத்திரமாக்கும்: காவல்துறை வரும்.,needs native review
+cheat.delete,அழி,needs native review
+cheat.disabled,அமைப்புகளில் குறியீடுகள் நிறுத்தப்பட்டுள்ளன,needs native review
+cheat.failed,இங்கே செய்ய முடியவில்லை,needs native review
+cheat.field_hint,எண்ணை அழையுங்கள்,needs native review
+cheat.hangup,வை,needs native review
+cheat.hints,குறிப்புகளைக் காட்டு: {0},needs native review
+cheat.n.ammo,முழு தோட்டாக்கள்,needs native review
+cheat.n.armor,கவசம்,needs native review
+cheat.n.backup,காவல் உதவி,needs native review
+cheat.n.clear,வானிலை: தெளிவு,needs native review
+cheat.n.dawn,நேரம்: விடியல்,needs native review
+cheat.n.day,நேரம்: காலை,needs native review
+cheat.n.dusk,நேரம்: அந்தி,needs native review
+cheat.n.explode_nearby,அருகிலுள்ள வாகனங்களை வெடிக்கச் செய்,needs native review
+cheat.n.explodecar,வாகனத்தை வெடிக்கச் செய்,needs native review
+cheat.n.fastcar,வேகமான வாகனம்,needs native review
+cheat.n.firepower,தீராத தோட்டாக்கள்,needs native review
+cheat.n.flipcar,நிமிர்த்து,needs native review
+cheat.n.fly,பறக்க (தடையின்றி),needs native review
+cheat.n.godmode,என்னை விடுங்கள்,needs native review
+cheat.n.guns,எல்லா ஆயுதங்களும்,needs native review
+cheat.n.health,முழு ஆரோக்கியம்,needs native review
+cheat.n.kill_nearby,அருகிலுள்ள சண்டையிடுவோரை வீழ்த்து,needs native review
+cheat.n.lowgrav,குறைந்த ஈர்ப்பு,needs native review
+cheat.n.money,"பணம்: ரூ 10,000",needs native review
+cheat.n.night,நேரம்: இரவு,needs native review
+cheat.n.nitro,நைட்ரோ,needs native review
+cheat.n.noon,நேரம்: நண்பகல்,needs native review
+cheat.n.nopolice,காவல் இல்லை,needs native review
+cheat.n.nowanted,தேடலை நீக்கு,needs native review
+cheat.n.peds_none,பாதசாரிகள்: இல்லை,needs native review
+cheat.n.peds_normal,பாதசாரிகள்: சாதாரணம்,needs native review
+cheat.n.rain,வானிலை: மழை,needs native review
+cheat.n.repaircar,வாகனத்தைச் சரிசெய்,needs native review
+cheat.n.rich,"பணம்: ரூ 10,00,000",needs native review
+cheat.n.riot,எல்லோரும் சண்டை,needs native review
+cheat.n.skipmission,இந்தப் பகுதியைத் தவிர்,needs native review
+cheat.n.slowmo,மெதுவான இயக்கம்,needs native review
+cheat.n.spawn_ambulance,உருவாக்கு: ஆம்புலன்ஸ்,needs native review
+cheat.n.spawn_auto,உருவாக்கு: ஆட்டோ,needs native review
+cheat.n.spawn_bus,உருவாக்கு: நகரப் பேருந்து,needs native review
+cheat.n.spawn_bus_lowfloor,உருவாக்கு: தாழ்தளப் பேருந்து,needs native review
+cheat.n.spawn_bus_mofussil,உருவாக்கு: வெளியூர்ப் பேருந்து,needs native review
+cheat.n.spawn_coupe,உருவாக்கு: ஸ்போர்ட்ஸ் கூப்,needs native review
+cheat.n.spawn_cruiser_bike,உருவாக்கு: க்ரூசர் பைக்,needs native review
+cheat.n.spawn_electric_suv,உருவாக்கு: மின்சார எஸ்யூவி,needs native review
+cheat.n.spawn_gang,உருவாக்கு: கும்பல் கார்,needs native review
+cheat.n.spawn_goods_carrier,உருவாக்கு: சரக்கு வண்டி,needs native review
+cheat.n.spawn_hatch_a,உருவாக்கு: சிறிய செடான் ஏ,needs native review
+cheat.n.spawn_hatch_b,உருவாக்கு: ஹேட்ச்பேக் பி,needs native review
+cheat.n.spawn_hatchback,உருவாக்கு: ஹேட்ச்பேக்,needs native review
+cheat.n.spawn_motorbike,உருவாக்கு: மோட்டார் சைக்கிள்,needs native review
+cheat.n.spawn_police,உருவாக்கு: காவல் கார்,needs native review
+cheat.n.spawn_race_car,உருவாக்கு: பந்தயக் கார்,needs native review
+cheat.n.spawn_saloon,உருவாக்கு: ஆடம்பர சலூன்,needs native review
+cheat.n.spawn_sedan,உருவாக்கு: செடான்,needs native review
+cheat.n.spawn_sedan_b,உருவாக்கு: செடான் பி,needs native review
+cheat.n.spawn_share_auto,உருவாக்கு: ஷேர் ஆட்டோ,needs native review
+cheat.n.spawn_sport_bike,உருவாக்கு: ஸ்போர்ட் பைக்,needs native review
+cheat.n.spawn_sport_coupe,உருவாக்கு: ஸ்போர்ட் கூப்,needs native review
+cheat.n.spawn_sport_coupe_b,உருவாக்கு: ஸ்போர்ட் கூப் பி,needs native review
+cheat.n.spawn_super_gt,உருவாக்கு: சூப்பர் ஜிடி,needs native review
+cheat.n.spawn_suv,உருவாக்கு: ஆடம்பர எஸ்யூவி,needs native review
+cheat.n.spawn_taxi,உருவாக்கு: டாக்ஸி,needs native review
+cheat.n.spawn_truck_a,உருவாக்கு: தட்டு லாரி,needs native review
+cheat.n.spawn_truck_b,உருவாக்கு: சரக்கு லாரி,needs native review
+cheat.n.storm,வானிலை: புயல்,needs native review
+cheat.n.suicide,தன்னை வீழ்த்து,needs native review
+cheat.n.superpunch,சூப்பர் குத்து,needs native review
+cheat.n.timefast,வேகமான கடிகாரம்,needs native review
+cheat.n.timenormal,சாதாரண கடிகாரம்,needs native review
+cheat.n.timestop,கடிகாரத்தை நிறுத்து,needs native review
+cheat.n.tp_airport,செல்: விமான நிலைய ரயில் நிலையம்,needs native review
+cheat.n.tp_avadi,செல்: ஆவடி,needs native review
+cheat.n.tp_beach_station,செல்: சென்னை கடற்கரை நிலையம்,needs native review
+cheat.n.tp_central,செல்: சென்னை சென்ட்ரல்,needs native review
+cheat.n.tp_chengalpattu,செல்: செங்கல்பட்டு சந்திப்பு,needs native review
+cheat.n.tp_egmore,செல்: சென்னை எழும்பூர்,needs native review
+cheat.n.tp_fort,செல்: சென்னை கோட்டை நிலையம்,needs native review
+cheat.n.tp_guindy,செல்: கிண்டி,needs native review
+cheat.n.tp_home,செல்: தொடக்கத் தெரு,needs native review
+cheat.n.tp_lighthouse,செல்: கலங்கரை விளக்கம் நிலையம்,needs native review
+cheat.n.tp_marina,செல்: மெரினா கடற்கரை,needs native review
+cheat.n.tp_mylapore,செல்: திருமயிலை (மயிலாப்பூர்),needs native review
+cheat.n.tp_perambur,செல்: பெரம்பூர்,needs native review
+cheat.n.tp_tambaram,செல்: தாம்பரம்,needs native review
+cheat.n.tp_tiruvottiyur,செல்: திருவொற்றியூர்,needs native review
+cheat.n.tp_tnagar,செல்: தி. நகர்,needs native review
+cheat.n.tp_velachery,செல்: வேளச்சேரி,needs native review
+cheat.n.traffic_high,போக்குவரத்து: அதிகம்,needs native review
+cheat.n.traffic_low,போக்குவரத்து: குறைவு,needs native review
+cheat.n.traffic_none,போக்குவரத்து: இல்லை,needs native review
+cheat.n.train,ஏறுவதற்கு ரயில்,needs native review
+cheat.n.unbreakable,உடையாத வாகனம்,needs native review
+cheat.n.unlockall,எல்லாம் திற,needs native review
+cheat.n.wanted_1,தேடப்படும் நிலை 1,needs native review
+cheat.n.wanted_2,தேடப்படும் நிலை 2,needs native review
+cheat.n.wanted_3,தேடப்படும் நிலை 3,needs native review
+cheat.n.wanted_4,தேடப்படும் நிலை 4,needs native review
+cheat.n.wanted_5,தேடப்படும் நிலை 5,needs native review
+cheat.need_foot,முதலில் வாகனத்திலிருந்து இறங்குங்கள்,needs native review
+cheat.need_vehicle,முதலில் வாகனத்தில் ஏறுங்கள்,needs native review
+cheat.no_results,எதுவும் பொருந்தவில்லை,needs native review
+cheat.not_available_tag,கிடைக்கவில்லை,needs native review
+cheat.off,நிறுத்தம்,needs native review
+cheat.on,இயக்கம்,needs native review
+cheat.row,எண் பலகை: {0},needs native review
+cheat.row_open,திற,needs native review
+cheat.tip,டயல் செய்ய ஒரு குறிப்பைத் தொடுங்கள்,needs native review
+cheat.toggle,ரகசிய குறியீடுகள்: {0},needs native review
+cheat.unavailable,இன்னும் கிடைக்கவில்லை,needs native review
+cheat.unknown,நீங்கள் அழைத்த எண் சேவையில் இல்லை.,needs native review
 ctl.action,செயல்,needs native review
 ctl.brake,பிரேக்,needs native review
 ctl.exit,இறங்கு,needs native review
 ctl.exit_tip,இறங்கு,needs native review
 ctl.get_out,இறங்கு,needs native review
+ctl.vehicle_smoking,என்ஜினில் புகை,needs native review
+ctl.vehicle_fire,தீ! உடனே இறங்கு,needs native review
+ctl.vehicle_burned,எரிந்துவிட்டது,needs native review
 ctl.gas,வேகம்,needs native review
 ctl.gear_d,D,needs native review
 ctl.gear_r,R,needs native review
@@ -246,6 +425,9 @@ hud.replay,(மீண்டும் விளையாடியது),needs na
 hud.stages,நிலைகள் {0}/{1},needs native review
 hud.take,ஏற்றுக்கொள்,needs native review
 hud.world_text,{0} சாலைகள் · {1} பகுதிகள்,needs native review
+intro.city,சென்னை,needs native review
+intro.skip,தவிர்க்கத் தொடவும் அல்லது ஒரு விசையை அழுத்தவும்,needs native review
+intro.stamp,{0} · {1},needs native review
 item.bajji,பஜ்ஜி,needs native review
 item.balloon_game,பலூன் சுடுதல்,needs native review
 item.banana,வாழைப்பழம்,needs native review
@@ -378,9 +560,12 @@ loading.film.2,பருவமழை வரும்போது,needs native re
 loading.film.3,அந்தி வேளையில் ஒரு கோபுரம்,needs native review
 loading.film.4,"சென்னை சென்ட்ரல், இரவு ரயில்கள்",needs native review
 loading.film.5,இரவில் கோயில் குளம்,needs native review
+loading.gl_start,OpenGL ரெண்டரருடன் தொடங்கியது: Vulkan உடன் கடந்த தொடக்கங்கள் முடியவில்லை. SETTINGS-இல் மாற்றலாம்.,needs native review
 loading.retry,மீண்டும் முயற்சி,needs native review
+loading.safe_start,பாதுகாப்பான தொடக்கம்: கடந்த முறை ஏற்றுதல் முடியவில்லை (நின்ற இடம்: {0}). இம்முறை குறைந்த கிராபிக்ஸ்.,needs native review
 loading.slow,இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம்.,needs native review
 loading.slow_default,ஏற்றுகிறது,needs native review
+loading.slow_last,"இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி), கடைசியாக: {2}. மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம்.",needs native review
 loading.step.0,சென்னை வரைபடத்தைப் படிக்கிறது,needs native review
 loading.step.1,தெருக்களைப் படிக்கிறது,needs native review
 loading.step.2,உங்களைச் சுற்றியுள்ள தெருக்களை உருவாக்குகிறது,needs native review
@@ -596,6 +781,7 @@ rail.timetable,நேரப்பட்டியல்,needs native review
 rail.to_mark,நிறுத்தக் குறிக்கு {0} மீ,needs native review
 rail.train_to,{0} செல்லும் ரயில்,needs native review
 rail.wait_next,அடுத்த நிலையம் வரை காத்திருங்கள்: ரயில் நின்றதும் இறங்கலாம்.,needs native review
+set.boot_log,தொடக்கப் பதிவு: தலைப்புக்கு {0} வினாடி (நகலெடுக்கத் தட்டவும்),needs native review
 set.button_opacity,பொத்தான் தெளிவுத்தன்மை: {0}%,needs native review
 set.button_size,பொத்தான்கள்: {0},needs native review
 set.graphics,கிராஃபிக்ஸ்: {0},needs native review
@@ -614,6 +800,9 @@ set.night.normal,இயல்பு,needs native review
 set.off,ஆஃப்,needs native review
 set.on,ஆன்,needs native review
 set.perf_overlay,செயல்திறன் திரை: {0},needs native review
+set.renderer,ரெண்டரர்: {0} (அடுத்த தொடக்கத்திலிருந்து),needs native review
+set.renderer.gl,OpenGL,needs native review
+set.renderer.vulkan,Vulkan,needs native review
 set.run,ஓட்டம்: {0},needs native review
 set.run.edge,ஸ்டிக்கை ஓரம் வரை தள்ளவும்,needs native review
 set.run.tap,'ஓடு' பொத்தானைத் தட்டவும்,needs native review
@@ -1126,6 +1315,9 @@ bjob.note.points,{0}{1} {2},needs native review
 bjob.note.skipped,{0} தவறவிடப்பட்டது,needs native review
 bjob.note.too_soon,கதவு {0} வி முன்பே மூடியது,needs native review
 bjob.note.wrong_side,கம்பம் தவறான பக்கம்,needs native review
+set.opening,தொடக்கப் படம்: {0},needs native review
+set.opening.full,முழுமையாக,needs native review
+set.opening.short,சுருக்கமாக,needs native review
 tjob.act.bus,பேருந்து வேலை,needs native review
 tjob.act.train,ரயில் வேலை,needs native review
 tjob.done_body,{1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது,needs native review
@@ -1171,6 +1363,11 @@ works.sign.slow,மெதுவாகச் செல்லவும் - வல
 about.models,"3D மாதிரிகள், இந்த விளையாட்டுக்காக மாற்றப்பட்டவை:",needs native review
 toast.witness,யாரோ அதைப் பார்த்துவிட்டார்கள்,needs native review
 toast.witness_detail,{0} வினாடியில் காவல்துறையை அழைப்பார்கள். {1} மீ தூரம் செல்லுங்கள்.,needs native review
+toast.armoury_theft,காவல் நிலையத்திலிருந்து துப்பாக்கி எடுக்கப்பட்டது,needs native review
+toast.armoury_theft_detail,நிலையம் உங்களைப் பார்த்தது. இரண்டு நட்சத்திரங்கள்: தப்பி ஓடுங்கள்.,needs native review
+toast.picked_up,எடுத்தது: {0},needs native review
+toast.picked_rounds,+{0} குண்டுகள் · {1} கையில்,needs native review
+toast.picked_melee,HIT அழுத்தி வீசுங்கள்,needs native review
 guide.hit,அடி (சண்டை),needs native review
 guide.fire,சுடு (துப்பாக்கியுடன்),needs native review
 guide.weapon,ஆயுதம் மாற்று,needs native review
@@ -1185,3 +1382,45 @@ guide.look_back,பின்னால் பார் (அழுத்திப�
 guide.doors,பேருந்துக் கதவுகள் (பேருந்து வேலை),needs native review
 pad.map_hint,இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு,needs native review
 transit.out_of_service,சேவையில் இல்லை,needs native review
+signage.stop.header,பேருந்து நிறுத்தம்,needs native review
+signage.brand.kadalalai_silks.name,கடலலை சில்க்ஸ்,needs native review
+signage.brand.kadalalai_silks.slogan,"கல்யாணப் பட்டு, கைத்தறி அழகு",needs native review
+signage.brand.mazhaithuli_tea.name,மழைத்துளி டீ,needs native review
+signage.brand.mazhaithuli_tea.slogan,ஒவ்வொரு மிடறும் மழை போல் புதுசு,needs native review
+signage.brand.uruthi_cement.name,உறுதி சிமெண்ட்,needs native review
+signage.brand.uruthi_cement.slogan,தலைமுறைகளுக்கும் உறுதி,needs native review
+signage.brand.pachaikili_paints.name,பச்சைக்கிளி பெயிண்ட்ஸ்,needs native review
+signage.brand.pachaikili_paints.slogan,ஒவ்வொரு சுவருக்கும் புது வண்ணம்,needs native review
+signage.brand.nilavoli_jewellers.name,நிலவொளி ஜுவல்லர்ஸ்,needs native review
+signage.brand.nilavoli_jewellers.slogan,ஒவ்வொரு விழாவுக்கும் தங்கம்,needs native review
+signage.brand.kaalai_coffee.name,காலை ஃபில்டர் காபி,needs native review
+signage.brand.kaalai_coffee.slogan,மணக்கும் காலைப் பொழுது,needs native review
+signage.brand.vayal_rice.name,வயல் அரிசி,needs native review
+signage.brand.vayal_rice.slogan,டெல்டா வயலிலிருந்து நேரடியாக,needs native review
+signage.brand.poonsolai_mattress.name,பூஞ்சோலை மெத்தை,needs native review
+signage.brand.poonsolai_mattress.slogan,நிம்மதியான தூக்கம்,needs native review
+signage.brand.minveli_mobiles.name,மின்வெளி மொபைல்ஸ்,needs native review
+signage.brand.minveli_mobiles.slogan,"புதிய போன், எளிய தவணை",needs native review
+signage.brand.ezhuthaani_academy.name,எழுத்தாணி அகாடமி,needs native review
+signage.brand.ezhuthaani_academy.slogan,நுழைவுத் தேர்வுப் பயிற்சி,needs native review
+signage.brand.thinai_homes.name,திணை ஹோம்ஸ்,needs native review
+signage.brand.thinai_homes.slogan,நகரின் நடுவில் உங்கள் வீடு,needs native review
+signage.brand.inippagam_sweets.name,இனிப்பகம் ஸ்வீட்ஸ்,needs native review
+signage.brand.inippagam_sweets.slogan,தீபாவளி ஸ்பெஷல் தயார்,needs native review
+signage.brand.nalavazhvu_hospital.name,நலவாழ்வு மருத்துவமனை,needs native review
+signage.brand.nalavazhvu_hospital.slogan,24 மணி நேர அவசர சிகிச்சை,needs native review
+signage.psa.helmet,"தலைக்கவசம் அணிவீர், உயிர் காப்பீர்",needs native review
+signage.psa.water,ஒவ்வொரு துளி நீரையும் சேமிப்போம்,needs native review
+signage.psa.clean,சென்னையைச் சுத்தமாக வைப்போம்,needs native review
+signage.psa.slow,"மெதுவாகச் செல்லுங்கள், குடும்பம் காத்திருக்கிறது",needs native review
+signage.psa.trees,"மரம் நடுவோம், மழை பெறுவோம்",needs native review
+signage.shop.murugan_stores,ஸ்ரீ முருகன் ஸ்டோர்ஸ்,needs native review
+signage.shop.lakshmi_textiles,லட்சுமி டெக்ஸ்டைல்ஸ்,needs native review
+signage.shop.amman_medicals,அம்மன் மெடிக்கல்ஸ்,needs native review
+signage.shop.selvam_hardwares,செல்வம் ஹார்டுவேர்ஸ்,needs native review
+signage.shop.ganesh_electricals,கணேஷ் எலக்ட்ரிகல்ஸ்,needs native review
+signage.shop.new_bakery,நியூ பேக்கரி,needs native review
+signage.shop.raja_tailors,ராஜா டெய்லர்ஸ்,needs native review
+signage.shop.vetri_mobiles,வெற்றி மொபைல்ஸ்,needs native review
+signage.shop.annai_fancy,அன்னை ஃபேன்சி ஸ்டோர்ஸ்,needs native review
+signage.shop.gomathi_tiffin,கோமதி டிபன் சென்டர்,needs native review

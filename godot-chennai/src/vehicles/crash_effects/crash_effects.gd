@@ -245,6 +245,14 @@ func ignite(vehicle: Node3D, local: Vector3, seconds: float = 6.0) -> void:
 	smoke(vehicle, local + Vector3(0.0, 0.35, 0.0))
 
 
+## Puts out the fire on `vehicle` (it exploded or burned out, G-990); its smoke is `stop_smoke`'s.
+func extinguish(vehicle: Node3D) -> void:
+	var slot := _burners.find(vehicle)
+	if slot >= 0:
+		_burners[slot] = null
+		_burn_left[slot] = 0.0
+
+
 ## Leaves a brief burning fire spot at `point` (scene space) for `seconds` (e.g. pedestrian/bike impact).
 func fire_spot(point: Vector3, seconds: float = 2.6) -> void:
 	var at := to_local(point)
@@ -319,6 +327,19 @@ func last_shard_is_water_and_landed() -> Array:
 	return [_water[i] == 1, _pos[i].y <= _floor[i] + 0.001]
 
 
+## The vehicles smoking or burning now (each once), for whoever stops what was repaired.
+func attached() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for v in _smokers:
+		if v != null and is_instance_valid(v) and not out.has(v):
+			out.append(v)
+	for k in BURNERS:
+		var b := _burners[k]
+		if b != null and is_instance_valid(b) and _burn_left[k] > 0.0 and not out.has(b):
+			out.append(b)
+	return out
+
+
 ## Vehicles smoking now.
 func smoking() -> int:
 	var n := 0
@@ -377,8 +398,11 @@ func _emit_fire(dt: float) -> void:
 				if _burn_clock[k] <= 0.0:
 					_burn_clock[k] = FIRE_EVERY * _rng.randf_range(0.75, 1.25)
 					var at := to_local(v.global_transform * _burn_at[k])
-					var vel := Vector3(_rng.randf_range(-0.55, 0.55), _rng.randf_range(1.6, 2.7), _rng.randf_range(-0.55, 0.55))
-					_spawn(Pool.FIRE, at + _scatter(0.22), vel, FIRE_LIFE, at.y - 0.1)
+					# Two tongues a tick across the bonnet's width (G-990: the fire must read from
+					# the chase camera behind the car); the pool stays `FIRES` pieces.
+					for t in 2:
+						var vel := Vector3(_rng.randf_range(-0.55, 0.55), _rng.randf_range(1.8, 3.0), _rng.randf_range(-0.55, 0.55))
+						_spawn(Pool.FIRE, at + _scatter(0.38) + Vector3(0, 0.15, 0), vel, FIRE_LIFE * 1.15, at.y - 0.1)
 				if _burn_left[k] <= 0.0:
 					_burners[k] = null
 		if _spot_left[k] > 0.0:

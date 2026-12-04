@@ -19,12 +19,6 @@ const TOPPLE_SCRAPE := 6.0
 const WOBBLE_RATE := 14.0
 const WOBBLE_MAX := 0.16
 const WOBBLE_DECAY := 3.5
-## Damage (0..100) from which the body shows dents (stage 1: darker paint, a slight sag) and
-## from which it smokes (stage 2) (G-272).
-const DENTED_FROM := 15.0
-const WRECKED_FROM := 55.0
-## Damage the body takes per km/h of a hit's severity above `CrashRules.BUMP_FROM`.
-const DAMAGE_PER_KMH := 0.9
 ## Contacts reported while driven (the hit's other body, point and normal).
 const CONTACTS := 4
 const GROUP := &"vehicles"
@@ -38,7 +32,7 @@ const ROAD_SENSITIVITY := {
 const ROAD_BUMP_MIN := 0.5
 
 signal crashed(impact: float)
-## The body's damage stage changed (0 clean, 1 dented, 2 wrecked and smoking).
+## The body's damage stage changed (0 clean, 1 dented, 2 smoking or burning, 3 burned-out wreck).
 signal damage_changed(stage: int)
 
 var id: StringName = &""
@@ -65,8 +59,19 @@ var _topple_amount := 0.0
 var _driven := false
 ## The last hit measured (consumed by `consume_hit`).
 var _hit: CrashRules.Impact = null
-## Body damage, 0..100 (dents and smoke; not the rider's health).
-var damage: float = 0.0
+## The body's health (G-990): dents, smoke, fire, the wreck. Not the rider's health.
+var body: VehicleHealth:
+	get:
+		if _body == null:
+			_body = VehicleHealth.new(type.durability if type != null else null)
+		return _body
+	set(value):
+		_body = value
+var _body: VehicleHealth = null
+## Body damage, 0..100 (100 minus the body's health).
+var damage: float:
+	get:
+		return VehicleHealth.MAX - body.health
 var _wobble := 0.0
 var _wobble_clock := 0.0
 
@@ -176,23 +181,52 @@ func wobbling() -> float:
 	return _wobble
 
 
-## Dents and smoke from a hit of `severity_kmh` (G-272).
-func add_damage(severity_kmh: float) -> void:
-	var before := damage_stage()
-	damage = minf(100.0, damage + maxf(0.0, severity_kmh - CrashRules.BUMP_FROM) * DAMAGE_PER_KMH)
-	var stage := damage_stage()
-	if stage != before:
-		model.set_damage(stage)
-		damage_changed.emit(stage)
+## Dents, smoke and fire from a hit of `severity_kmh` (G-272, G-990). Returns the health lost.
+func add_damage(severity_kmh: float) -> float:
+	var lost := body.hit(severity_kmh)
+	if lost > 0.0:
+		_show_body()
+	return lost
 
 
-## 0 clean, 1 dented, 2 wrecked (smoking).
+## Advance the body's fire and wreck by `dt` (the wiring calls it for vehicles in `VehicleHealth.GROUP`).
+func step_body(dt: float) -> void:
+	body.step(dt)
+	_show_body()
+
+
+## 0 clean, 1 dented, 2 smoking or burning, 3 burned-out wreck.
 func damage_stage() -> int:
-	if damage >= WRECKED_FROM:
-		return 2
-	if damage >= DENTED_FROM:
-		return 1
-	return 0
+	return body.look()
+
+
+## Takes over a body already hurt (a traffic vehicle the player carjacked keeps its dents and fire).
+func adopt_body(h: VehicleHealth) -> void:
+	if h == null:
+		return
+	body = h
+	_show_body()
+
+
+## Repaired to new (a garage; tests).
+func repair() -> void:
+	body.repair()
+	remove_from_group(VehicleHealth.GROUP)
+	_show_body()
+
+
+## True once the fire has finished it: the engine is dead and nobody can drive it.
+func wrecked() -> bool:
+	return body.stage() == VehicleHealth.Stage.WRECK
+
+
+func _show_body() -> void:
+	var look := body.look()
+	if body.stage() != VehicleHealth.Stage.CLEAN and not is_in_group(VehicleHealth.GROUP):
+		add_to_group(VehicleHealth.GROUP)
+	if model != null and look != model.damage_stage():
+		model.set_damage(look)
+		damage_changed.emit(look)
 
 
 ## Where the driver's hip joints go and the way they face, in scene space (follows the lean).
@@ -222,6 +256,11 @@ func passenger_door(leaf: int) -> float:
 
 func set_passenger_door(leaf: int, amount: float) -> void:
 	model.set_door(leaf, amount)
+
+
+## The leaf of the front door on the far side from the driver's (a car's passenger door), or -1.
+func mirror_door_leaf() -> int:
+	return model.mirror_leaf() if model != null else -1
 
 
 ## Shows (or with an empty `ref`, hides) the destination sign: route number, Tamil and English
@@ -354,7 +393,24 @@ func _measure_hit(state: PhysicsDirectBodyState3D, after: Vector2) -> void:
 			break
 		var traffic := h.other as TrafficVehicleView
 		var parked := h.other as Vehicle
-		if traffic != null:
+		var street := h.other as BreakableBody
+		h.item = -1
+		h.gives_way = false
+		if street != null:
+			# Street furniture (G-991): a pole, a bollard, a cone. Hit hard enough it gives way and
+			# its mass shares the hit (like kinematic traffic); softer, it stands like a wall.
+			var shape_index := -1
+			for c in state.get_contact_count():
+				if state.get_contact_collider_object(c) == street:
+					shape_index = state.get_contact_collider_shape(c)
+					break
+			h.item = street.item_of_shape(shape_index)
+			if h.item >= 0:
+				h.other_kind = street.kind_of(h.item)
+				h.gives_way = street.gives_way(h.item, _last_vel.length() * 3.6)
+				if h.gives_way:
+					h.other_mass = street.mass_of(h.item)
+		elif traffic != null:
 			# Kinematic: the solver treats it as a wall, so its real mass is applied by the rules.
 			h.other_mass = traffic.variant.type.spec.mass
 			h.other_kind = traffic.variant.type.kind

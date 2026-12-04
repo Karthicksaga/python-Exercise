@@ -15,6 +15,8 @@ extends RefCounted
 ## | player_run_toggle | | left stick press |
 ## | pad_pause | | Start |
 ## | player_hit / player_fire / player_weapon | F / R / Q | B / RB / Y (G-414) |
+## | player_crouch (toggle, G-964) | Z | |
+## | player_lock_switch (the next enemy, G-951) | T | D-pad left |
 ## | open_map / open_phone (desktop, G-610) | M / J | |
 ## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
 ## | look_back (held, driving, G-725) | V | LB, R3 |
@@ -39,6 +41,10 @@ const KEYS := {
 	&"player_kick": [KEY_K],
 	&"player_block": [KEY_B],
 	&"player_dodge": [KEY_X, KEY_CTRL],
+	# The next enemy round the player from the current lock (G-951).
+	&"player_lock_switch": [KEY_T],
+	# Crouch toggle on foot (G-964).
+	&"player_crouch": [KEY_Z],
 	&"player_fire": [KEY_R],
 	&"player_weapon": [KEY_Q],
 	&"open_map": [KEY_M],
@@ -68,6 +74,7 @@ const BUTTONS := {
 	&"pad_map": [JOY_BUTTON_DPAD_UP],
 	&"pad_jobs": [JOY_BUTTON_DPAD_DOWN],
 	&"pad_phone": [JOY_BUTTON_DPAD_RIGHT],
+	&"player_lock_switch": [JOY_BUTTON_DPAD_LEFT],
 	&"cab_notch_up": [JOY_BUTTON_DPAD_UP],
 	&"cab_notch_down": [JOY_BUTTON_DPAD_DOWN],
 	&"cab_horn": [JOY_BUTTON_Y],

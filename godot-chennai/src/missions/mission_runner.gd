@@ -448,6 +448,12 @@ func fails_here() -> int:
 	return _fails_here
 
 
+## The SKIPMISSION cheat: skips this part now, without the failures it normally takes.
+func cheat_skip_part() -> Array[Dictionary]:
+	_fails_here = maxi(_fails_here, SKIP_AFTER)
+	return skip_part()
+
+
 ## SKIP this part (G-593): from the checkpoint to the next one (or the end) counts as done, at the
 ## fail-forward pay (`SKIP_SCALE`) and with no medal. Returns the events (objective or completed).
 func skip_part() -> Array[Dictionary]:

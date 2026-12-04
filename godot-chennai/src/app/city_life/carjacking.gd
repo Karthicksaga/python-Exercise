@@ -273,6 +273,9 @@ func _swap(id: int) -> void:
 	v.add_to_group(Vehicle.GROUP)
 	v.add_to_group(WorldOrigin.GROUP)
 	v.set_meta(&"driver_aboard", true)
+	# Its dents and smoke come with it (G-990).
+	v.adopt_body(view.body)
+	view.repair()
 	v.park()
 	# Where the view is drawn (it moved on since the AI's last step), standing still from now on.
 	var drawn := WorldOrigin.to_world(view.global_position)

@@ -33,6 +33,10 @@ var moving: float = 0.0
 var _hub_y: PackedFloat32Array = PackedFloat32Array()
 var _spin: float = 0.0
 var _shapes: Array[CollisionShape3D] = []
+## Each box's centre height in the view's frame as built (`_lift_boxes` moves them from there).
+var _shape_y: PackedFloat32Array = PackedFloat32Array()
+## How far the view is drawn above the road point it was posed at (`set_pose`'s `lift`), metres.
+var _lift: float = 0.0
 ## False while something else owns the space (a knocked-over two-wheeler shoved out of the way,
 ## G-750): the boxes stay off until `set_solid(true)` finds the place clear.
 var _solid_wanted: bool = true
@@ -54,6 +58,51 @@ var _beacon_clock: float = 0.0
 var _pitch: float = 0.0
 var _last_road: Vector3 = Vector3.ZERO
 var _has_road: bool = false
+## The body's health once the player has hit it (G-990), else null; the AI agent's generation it
+## belongs to (a respawned agent is a new vehicle).
+var body: VehicleHealth = null
+var body_generation: int = -1
+
+
+## The player's vehicle hit this one with `severity_kmh` (its share): dents, smoke, fire.
+func take_hit(severity_kmh: float, generation: int = -1) -> float:
+	if body == null:
+		body = VehicleHealth.new(variant.type.durability)
+		body_generation = generation
+	var lost := body.hit(severity_kmh)
+	if lost > 0.0:
+		_show_body()
+	return lost
+
+
+## Advance the fire and the wreck (the wiring calls it for views in `VehicleHealth.GROUP`).
+func step_body(dt: float) -> void:
+	if body == null:
+		return
+	body.step(dt)
+	_show_body()
+
+
+## Clean again (a respawned agent, a police car back in the spare pool).
+func repair() -> void:
+	body = null
+	body_generation = -1
+	remove_from_group(VehicleHealth.GROUP)
+	if model != null and model.damage_stage() != 0:
+		model.set_damage(0)
+
+
+## On fire or burned out: the AI stops it and nobody drives it.
+func disabled() -> bool:
+	return body != null and body.stage() >= VehicleHealth.Stage.BURNING
+
+
+func _show_body() -> void:
+	if body.stage() != VehicleHealth.Stage.CLEAN and not is_in_group(VehicleHealth.GROUP):
+		add_to_group(VehicleHealth.GROUP)
+	var look := body.look()
+	if model != null and look != model.damage_stage():
+		model.set_damage(look)
 
 
 ## A view of `variant_id` in a paint picked by `variation` (0..1) from the model's paints;
@@ -107,6 +156,7 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 		cs.position = b["centre"]
 		v.add_child(cs)
 		v._shapes.append(cs)
+		v._shape_y.append(cs.position.y)
 	v.set_physics_process(false)
 	v.model = VehicleModel.build(base.type, own)
 	v.add_child(v.model)
@@ -299,10 +349,15 @@ func _overlapped() -> bool:
 	return false
 
 
-## Put the view at a road point (scene position of the road surface) facing `heading`.
-func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, camera_distance: float) -> void:
+## Put the view at a road point (scene position of the road surface the AI gives: the physics
+## plane, or a deck) facing `heading`. `lift` draws it that much higher, on the carriageway as drawn
+## (G-913), while its boxes stay where the driven vehicles are felt, on the road point: lifted with
+## the view, a low car's nose went under a traffic bike's box and the hit read as a wall.
+func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, camera_distance: float, lift: float = 0.0) -> void:
 	moving = speed
-	var to := road_point + Vector3(0, ride_height(), 0)
+	if absf(lift - _lift) > 0.001:
+		_lift_boxes(lift)
+	var to := road_point + Vector3(0, ride_height() + lift, 0)
 	var jumped := global_position.distance_to(to) > JUMP + absf(speed) * dt
 	if is_solid() and jumped:
 		_set_boxes(false)
@@ -328,6 +383,13 @@ func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, came
 		_spin = fposmod(_spin + speed * dt / maxf(0.2, spec.wheels[0].radius), TAU)
 		for i in _hub_y.size():
 			model.set_wheel(i, _hub_y[i], 0.0, _spin)
+
+
+## The boxes `lift` metres under where they were built, so they stay on the road point.
+func _lift_boxes(lift: float) -> void:
+	_lift = lift
+	for i in _shapes.size():
+		_shapes[i].position.y = _shape_y[i] - lift
 
 
 ## Open (1) or close (0) every door leaf (a route bus at a stop). Cheap when unchanged.

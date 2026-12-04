@@ -9,8 +9,12 @@ extends Node
 ## crashes into haptics (G-178) and tells the controls when the vehicle is reversing on hold.
 ## Crash feedback (G-272…G-274): every felt hit (bump to throw) bursts sparks and glass from the
 ## contact (`CrashEffects`, sized by the band and the kinds), shakes the camera (trauma by band;
-## none with reduced motion), and a wrecked vehicle smokes; a traffic vehicle that was hit
-## honks back a moment later (`reaction`).
+## none with reduced motion); a traffic vehicle that was hit honks back a moment later (`reaction`).
+## Fire comes only from a body's health (G-990, `VehicleHealth`): every vehicle past clean (the
+## player's, parked ones, AI traffic and police cars) is stepped here; it smokes from the bonnet,
+## then flames come out of it (a toast tells the driver to get out), then it explodes (a fireball,
+## a shake, people near by hurt) or burns out, smoulders, and the wreck fades away. The HUD's
+## health bar shows the driven vehicle's body.
 
 var driving: Driving
 var controls: DrivingControls
@@ -34,6 +38,8 @@ signal reaction(kind: StringName, at: Vector3)
 signal fire_started(at: Vector3, strength: float)
 signal fire_loop_state(on: bool, at: Vector3)
 signal impact_voice(kind: String, at: Vector3)
+## A vehicle exploded (G-990): the node and the scene point.
+signal exploded(node: Node3D, at: Vector3)
 var _honk_in := -1.0
 var _honk_kind: StringName = &""
 var _honk_at := Vector3.ZERO
@@ -86,24 +92,9 @@ func feedback(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 	var hit := outcome.hit
 	if effects != null and hit != null:
 		var plan := burst_plan(v.type.kind, hit.other_kind, outcome.type, outcome.impact_kmh)
+		# Sparks and glass only: a hit no longer sets anything alight by itself (G-990, the crash
+		# fire of 09e0d36a lit a fireball on every hit over 16 km/h); fire comes from the body's health.
 		effects.burst(hit.point, hit.normal, plan.z, int(plan.x), int(plan.y))
-		_smoke_if_wrecked(v)
-		var other := hit.other as Vehicle
-		if other != null and is_instance_valid(other):
-			_smoke_if_wrecked(other)
-		var traffic_hit := hit.other is TrafficVehicleView
-		if traffic_hit or outcome.type != &"bump" or outcome.impact_kmh >= 16.0:
-			var fire_s := clampf(maxf(0.45, plan.z), 0.35, 1.0)
-			effects.fire_burst(hit.point, hit.normal, fire_s)
-			fire_started.emit(hit.point, fire_s)
-			if traffic_hit and is_instance_valid(hit.other as Node):
-				effects.ignite(hit.other as Node3D, Vector3(0.0, 0.55, 0.0), 5.5)
-			if v.damage_stage() >= 1 or outcome.impact_kmh >= 24.0:
-				var h := v.type.spec.half_extents
-				effects.ignite(v, Vector3(0.0, h.y * 0.6, -h.z * 0.7 if not v.type.leans else 0.0), 6.0)
-			if other != null and is_instance_valid(other):
-				var oh := other.type.spec.half_extents
-				effects.ignite(other, Vector3(0.0, oh.y * 0.6, -oh.z * 0.7 if not other.type.leans else 0.0), 6.0)
 	if hit != null and hit.other is TrafficVehicleView and outcome.type != &"none":
 		_honk_in = HONK_AFTER
 		_honk_kind = hit.other_kind
@@ -111,11 +102,132 @@ func feedback(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 		impact_voice.emit("panic", hit.point)
 
 
-func _smoke_if_wrecked(v: Vehicle) -> void:
-	if v.damage_stage() >= 2:
-		# From the engine: the front of cars, autos and buses, under the seat of a two-wheeler.
-		var h := v.type.spec.half_extents
-		effects.smoke(v, Vector3(0, h.y * 0.6, -h.z * 0.7 if not v.type.leans else 0.0))
+## Where smoke and flames come from in a vehicle's frame: the engine at the front of cars, autos
+## and buses, under the seat of a two-wheeler.
+static func engine_point(t: VehicleType) -> Vector3:
+	var h := t.spec.half_extents
+	return Vector3(0.0, h.y * 0.6, -h.z * 0.7 if not t.leans else 0.0)
+
+
+## The body and type of a vehicle node (a drivable `Vehicle` or an AI `TrafficVehicleView`).
+static func body_of(n: Node) -> VehicleHealth:
+	var v := n as Vehicle
+	if v != null:
+		return v.body
+	var t := n as TrafficVehicleView
+	return t.body if t != null else null
+
+
+static func type_of(n: Node) -> VehicleType:
+	var v := n as Vehicle
+	if v != null:
+		return v.type
+	var t := n as TrafficVehicleView
+	return t.variant.type if t != null else null
+
+
+## Every damaged vehicle one step on (G-990): the fire burns down, events turn into smoke, flames,
+## the explosion and the fade. Only vehicles past clean are in the group (a handful at most).
+func step_bodies(dt: float) -> void:
+	for n in get_tree().get_nodes_in_group(VehicleHealth.GROUP):
+		var node := n as Node3D
+		if node == null or not node.is_inside_tree():
+			continue
+		var body := body_of(node)
+		var t := type_of(node)
+		if body == null or t == null:
+			continue
+		var v := node as Vehicle
+		if v != null:
+			v.step_body(dt)
+		else:
+			(node as TrafficVehicleView).step_body(dt)
+		for e in body.consume_events():
+			_on_body_event(node, t, body, e)
+		if body.stage() == VehicleHealth.Stage.WRECK:
+			if effects != null and not body.smouldering():
+				effects.stop_smoke(node)
+			_fade_wreck(node, body.fade())
+	if effects != null:
+		# Smoke and fire on a vehicle that was repaired or handed back clean (a respawned traffic
+		# car, a police car back in the pool) stop: at most a few attached at once.
+		for node in effects.attached():
+			var b := body_of(node)
+			if b == null or b.stage() == VehicleHealth.Stage.CLEAN or not node.is_inside_tree():
+				effects.stop_smoke(node)
+				effects.extinguish(node)
+
+
+func _on_body_event(node: Node3D, t: VehicleType, body: VehicleHealth, e: StringName) -> void:
+	var engine := engine_point(t)
+	var at := node.global_transform * engine
+	var driven := driving != null and node == driving.vehicle
+	match e:
+		&"smoking":
+			if effects != null:
+				effects.smoke(node, engine)
+			if driven and controls != null:
+				controls.show_toast(Tr.t("ctl.vehicle_smoking"))
+		&"ignited":
+			if effects != null:
+				effects.smoke(node, engine + Vector3(0, 0.3, 0))
+				effects.ignite(node, engine, t.durability.burn_seconds + 1.0)
+				effects.fire_burst(at, Vector3.UP, 0.4)
+			fire_started.emit(at, 0.4)
+			if driven and controls != null:
+				controls.show_toast(Tr.t("ctl.vehicle_fire"))
+		&"exploded", &"burned_out":
+			var blast := e == &"exploded"
+			if effects != null:
+				effects.extinguish(node)
+				if blast:
+					effects.fire_burst(at + Vector3(0, 0.3, 0), Vector3.UP, 1.0)
+					effects.burst(at, Vector3.UP, 1.0, 30, 24)
+				effects.smoke(node, engine)
+			if blast:
+				fire_started.emit(at, 1.0)
+				exploded.emit(node, at)
+				var v := node as Vehicle
+				if v != null:
+					# The blast lifts the wreck a little (a free body; traffic views are kinematic).
+					v.apply_central_impulse(Vector3.UP * v.mass * 2.5)
+				_blast_near(at)
+			if driven and controls != null:
+				controls.show_toast(Tr.t("ctl.vehicle_burned"))
+
+
+## The explosion hurts the player on foot near it (the driver still inside is `Driving`'s) and
+## shakes the camera by distance.
+func _blast_near(at: Vector3) -> void:
+	if driving == null or driving.rider == null:
+		return
+	var d := driving.rider.position().distance_to(at)
+	if camera != null and d < 30.0:
+		camera.shake_strength = 0.0 if reduced_motion else 1.0
+		camera.add_trauma(clampf(1.0 - d / 30.0, 0.0, 1.0) * 0.9)
+	if driving.mode() == &"foot" and d < VehicleHealth.EXPLOSION_REACH:
+		driving.rider.hurt(VehicleHealth.EXPLOSION_NEAR * (1.0 - d / VehicleHealth.EXPLOSION_REACH))
+
+
+## A wreck sinks out of sight as it fades, then is put away: a `Vehicle` hidden, out of the physics
+## and of the vehicle group (it is not freed: missions and parking may still hold it); a traffic
+## view is handed back by `TrafficDamage` and a police car by `PoliceWiring`.
+func _fade_wreck(node: Node3D, f: float) -> void:
+	if f <= 0.0:
+		return
+	var v := node as Vehicle
+	var model: VehicleModel = v.model if v != null else (node as TrafficVehicleView).model
+	if not model.has_meta(&"rest_y"):
+		model.set_meta(&"rest_y", model.position.y)
+	model.position.y = float(model.get_meta(&"rest_y")) - 1.6 * f
+	if f >= 1.0 and v != null:
+		v.visible = false
+		v.freeze = true
+		v.collision_layer = 0
+		v.remove_from_group(Vehicle.GROUP)
+		v.remove_from_group(VehicleHealth.GROUP)
+		if effects != null:
+			effects.stop_smoke(v)
 
 
 ## How many sparks and shards a hit throws, and how hard (x sparks, y shards, z strength 0..1):
@@ -188,6 +300,7 @@ func _physics_process(dt: float) -> void:
 		_honk_in -= dt
 		if _honk_in < 0.0:
 			reaction.emit(_honk_kind, _honk_at)
+	step_bodies(dt)
 	if effects != null:
 		var is_burning := effects.burning() > 0
 		if is_burning or _fire_was_active:
@@ -287,3 +400,4 @@ func _process(_delta: float) -> void:
 		controls.set_gear("R" if (g == "R" or driving.reverse_hold.reversing) else "D")
 		if v.has_siren():
 			controls.set_siren_lit(v.siren())
+		controls.set_vehicle_health(v.body.share(), int(v.body.stage()))

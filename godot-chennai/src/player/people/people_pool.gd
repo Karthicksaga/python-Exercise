@@ -165,6 +165,13 @@ func take(key: int, id: String) -> PersonView:
 		else:
 			return null
 		_by_key[key] = v
+		# Whoever had this view last may have been lying, mid-blow or fading (G-1011): a new person
+		# starts upright and solid.
+		v.reset_body()
+		# The walk of whoever the key is (G-962): street walkers and station crowds alike, the
+		# same walk every time the same person is drawn.
+		v.gait_style = GaitStyle.pick(manifest.entry(id), key)
+		v.injury = 0.0
 	v.visible = true
 	_frame_used[key] = true
 	return v

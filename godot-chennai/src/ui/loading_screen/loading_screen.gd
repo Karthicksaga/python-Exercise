@@ -71,6 +71,7 @@ var _rows: Array[Dictionary] = []  # {seg: ColorRect, name: String, state: Strin
 var _step_label: Label
 var _tip: Label
 var _slow: Label
+var _note: Label
 var _segments: HBoxContainer
 var _error_box: PanelContainer
 var _error_label: Label
@@ -330,6 +331,12 @@ func _build_bottom(column: VBoxContainer) -> void:
 	_slow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_slow.visible = false
 	left.add_child(_slow)
+	# Why this start is different (a safe start, the OpenGL fallback, G-1021, G-1022): set by `Main`.
+	_note = UiTheme.label("", 12, AMBER)
+	_note.name = "Note"
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.visible = false
+	left.add_child(_note)
 	_tip = UiTheme.label("", 12, MUTED)
 	_tip.name = "Tip"
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -729,10 +736,29 @@ func finish_step(i: int) -> void:
 
 
 ## A step that is taking long: one dim line, set by `Main` from its heartbeat (not by a timer here).
-func show_slow(step: int, seconds: int) -> void:
+## `last`: the last stage the boot log names (G-1020), shown so a stuck start says where it is.
+func show_slow(step: int, seconds: int, last: String = "") -> void:
 	var what: Variant = _step_arg(step) if step >= 0 and step < _names.size() else &"loading.slow_default"
-	Tr.bind(_slow, "loading.slow", [what, seconds])
+	if last != "":
+		Tr.bind(_slow, "loading.slow_last", [what, seconds, last])
+	else:
+		Tr.bind(_slow, "loading.slow", [what, seconds])
 	_slow.visible = true
+
+
+## One amber line under the step that stays until `clear_note` (G-1021): why this start is a safe one
+## or runs on OpenGL. `key` and `args` as for `Tr.bind`.
+func show_note(key: String, args: Array = []) -> void:
+	Tr.bind(_note, key, args)
+	_note.visible = true
+
+
+func clear_note() -> void:
+	_note.visible = false
+
+
+func note_text() -> String:
+	return _note.text if _note.visible else ""
 
 
 ## Shows what failed with TRY AGAIN and CLOSE; TRY AGAIN takes the focus and the film stops.

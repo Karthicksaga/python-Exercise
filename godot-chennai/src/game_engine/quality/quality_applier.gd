@@ -52,6 +52,8 @@ static func apply_engine(v: Dictionary) -> void:
 static func apply_materials(m: CityMaterials, v: Dictionary) -> void:
 	if m != null:
 		m.set_flat(bool(v["vertex_lighting"]))
+		# Road grain (G-971) with the ground detail: Medium and High.
+		m.set_road_grain(bool(v["ground_detail"]))
 
 
 static func apply_sun(sun: DirectionalLight3D, v: Dictionary, switched_on: bool = true) -> void:
@@ -61,6 +63,15 @@ static func apply_sun(sun: DirectionalLight3D, v: Dictionary, switched_on: bool 
 	sun.shadow_enabled = on
 	if on:
 		sun.directional_shadow_max_distance = float(v["shadow_distance"])
+		# High (G-970): two cascades, a sharp one for the first quarter of the reach (the player, the
+		# street at their feet) and a softer one beyond, blended at the seam. Low and Medium: one
+		# orthogonal map, as before.
+		if int(v.get("shadow_splits", 1)) >= 2:
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			sun.directional_shadow_split_1 = 0.25
+			sun.directional_shadow_blend_splits = true
+		else:
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 
 
 static func apply_streamer(s: ChunkStreamer, v: Dictionary) -> void:
@@ -81,6 +92,26 @@ static func apply_environment(env: CityEnvironment, v: Dictionary) -> void:
 	# Bloom costs an extra blur pass a frame (G-871): off on Low, where the owner's own Adreno 613
 	# auto-detects and frame time is already tight (the 24 fps auto-drop window).
 	env.environment.glow_enabled = bool(v.get("glow", false))
+	# The cinematic look (G-966…G-970); Low takes none of it.
+	env.cloud_layers = int(v.get("clouds", 0))
+	env.lens.set_level(int(v.get("lens", 0)))
+	env.wide_glow = bool(v.get("wide_glow", false))
+	env.sky_reflections = bool(v.get("sky_reflections", false))
+	apply_screen_space(env.environment, bool(v.get("screen_space", false)))
+
+
+## SSAO, SSIL and SSR (High): only where the renderer draws them. The phones' Mobile renderer has
+## none of the three (the flags would do nothing there); Compatibility has SSAO only.
+static func apply_screen_space(env: Environment, on: bool) -> void:
+	var m := method()
+	env.ssao_enabled = on and (m == "forward_plus" or m == "gl_compatibility")
+	env.ssao_intensity = 1.6
+	env.ssao_radius = 1.2
+	env.ssil_enabled = on and m == "forward_plus"
+	env.ssr_enabled = on and m == "forward_plus"
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.0
 
 
 static func apply_camera(cam: Camera3D, v: Dictionary) -> void:

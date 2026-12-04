@@ -113,21 +113,37 @@ func pole_of(kind: StringName) -> MeshBuilder:
 	return pole
 
 
-## A simple bus shelter: four posts, roof slab, back panel, bench, blank route board; open
-## front towards -Z (the road).
+## A bus shelter (G-930, an original design in the generic city-bus colours, no operator's mark):
+## four steel posts, a blue roof with a drip edge sloping to the back, a back wall (mesh below, a
+## light panel above where the advertisement hangs), frosted side screens, a slatted steel bench and
+## a litter bin. Open front towards -Z (the road). The stop name board above the front edge, the
+## advertisement and the plates are signage (`SignageMeshes`).
 func _build_shelter() -> void:
 	var w := StreetFurniture.SHELTER_WIDTH / 2.0
 	var d := StreetFurniture.SHELTER_DEPTH / 2.0
 	var h := StreetFurniture.SHELTER_HEIGHT
 	for x: float in [-w + 0.1, w - 0.1]:
 		for z: float in [-d + 0.1, d - 0.1]:
-			box(shelter, Vector3(x - 0.05, 0, z - 0.05), Vector3(x + 0.05, h - 0.1, z + 0.05), 0x8d9399)
-	box(shelter, Vector3(-w - 0.15, h - 0.1, -d - 0.2), Vector3(w + 0.15, h, d + 0.05), 0x2f5f86)
-	box(shelter, Vector3(-w + 0.12, 0.35, d - 0.12), Vector3(w - 0.12, h - 0.25, d - 0.07), 0xc6cbc6)
-	box(shelter, Vector3(-w + 0.4, 0.42, d - 0.55), Vector3(w - 0.4, 0.48, d - 0.15), 0x6f757a)
-	for x: float in [-w + 0.6, w - 0.6]:
-		box(shelter, Vector3(x - 0.04, 0, d - 0.4), Vector3(x + 0.04, 0.42, d - 0.3), 0x55595c)
-	box(shelter, Vector3(-0.8, h, -d - 0.17), Vector3(0.8, h + 0.38, -d - 0.12), 0x1f5aa6)
+			box(shelter, Vector3(x - 0.055, 0, z - 0.055), Vector3(x + 0.055, h - 0.1 + (0.0 if z < 0.0 else -0.12), z + 0.055), 0x9aa1a7)
+	# Roof: front lip, slab sloping a little to the back, drip edge.
+	box(shelter, Vector3(-w - 0.15, h - 0.12, -d - 0.22), Vector3(w + 0.15, h, -d + 0.2), 0x2b5d93)
+	box(shelter, Vector3(-w - 0.15, h - 0.22, -d + 0.2), Vector3(w + 0.15, h - 0.1, d + 0.08), 0x2f6aa3)
+	box(shelter, Vector3(-w - 0.15, h - 0.3, d + 0.02), Vector3(w + 0.15, h - 0.2, d + 0.1), 0x23486f)
+	# Back wall: steel mesh below, a light panel above.
+	box(shelter, Vector3(-w + 0.12, 0.3, d - 0.12), Vector3(w - 0.12, 1.2, d - 0.07), 0x80878d)
+	box(shelter, Vector3(-w + 0.12, 1.2, d - 0.12), Vector3(w - 0.12, h - 0.3, d - 0.07), 0xdfe3e0)
+	box(shelter, Vector3(-w + 0.12, 1.18, d - 0.13), Vector3(w - 0.12, 1.24, d - 0.06), 0x5b6167)
+	# Frosted side screens, half the depth, at both ends.
+	for x: float in [-w + 0.06, w - 0.1]:
+		box(shelter, Vector3(x, 0.45, -0.05), Vector3(x + 0.04, h - 0.45, d - 0.12), 0xa9c2cf)
+	# Slatted steel bench and its legs.
+	for k in 3:
+		var z0 := d - 0.55 + k * 0.13
+		box(shelter, Vector3(-w + 0.45, 0.43, z0), Vector3(w - 0.45, 0.47, z0 + 0.1), 0x6f757a)
+	for x: float in [-w + 0.6, 0.0, w - 0.6]:
+		box(shelter, Vector3(x - 0.04, 0, d - 0.5), Vector3(x + 0.04, 0.43, d - 0.2), 0x4a4e52)
+	# Litter bin outside the end away from the stop pole.
+	box(shelter, Vector3(-w - 0.75, 0.0, -0.2), Vector3(-w - 0.35, 0.75, 0.2), 0x2f7d4a, 0.03)
 
 
 ## Adds a flat-shaded triangle (own vertices, face normal), counter-clockwise from the front.

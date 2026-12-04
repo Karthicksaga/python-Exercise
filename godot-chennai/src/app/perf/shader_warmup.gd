@@ -77,6 +77,28 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		gi.material_override = env.street_lights.glow_material()
 		gi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		things.append(gi)
+	# Gunfire (G-1031): tracers and muzzle flashes, one multimesh shader; the first shot must not hitch.
+	var shots := MultiMesh.new()
+	shots.transform_format = MultiMesh.TRANSFORM_3D
+	shots.use_custom_data = true
+	var shot_quad := QuadMesh.new()
+	shot_quad.size = Vector2(0.05, 0.05)
+	shots.mesh = shot_quad
+	shots.instance_count = 1
+	shots.set_instance_transform(0, Transform3D.IDENTITY)
+	shots.set_instance_custom_data(0, Color(1.0, 0.0, 0.05, 1.0))
+	var shots_view := MultiMeshInstance3D.new()
+	shots_view.multimesh = shots
+	shots_view.material_override = GunFx.material()
+	shots_view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	things.append(shots_view)
+	# Street signage (G-932): one shader for every chunk's hoardings and lettering; the start may show none.
+	var sign := MeshInstance3D.new()
+	var sign_quad := QuadMesh.new()
+	sign_quad.size = Vector2(0.05, 0.05)
+	sign.mesh = sign_quad
+	sign.material_override = SignageAtlas.material_for(null)
+	things.append(sign)
 	if life != null and life.pool != null and life.cast != null:
 		var ids := life.cast.used_ids()
 		if not ids.is_empty():

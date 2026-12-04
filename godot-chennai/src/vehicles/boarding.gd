@@ -10,7 +10,20 @@ extends RefCounted
 ## place and pose and the door's angle. Durations are estimates, tuned by eye in the Three.js game.
 
 const BOARD_WALK_SPEED := 1.4
-const APPROACH_LIMIT := 1.5
+## The walk to the door is walked, not skated: at `BOARD_WALK_SPEED` up to `BRISK_TIME` seconds,
+## a longer way round hurried up to a jog (`BOARD_JOG_SPEED`), never longer than `APPROACH_LIMIT`
+## (a guard; the reach of the Get-in button keeps real walks well under it). The old fixed 1.5 s cap
+## sent a 5 m walk round the bonnet past at 3.5 m/s in the walk cycle (the owner's report, 4 Dec 2026).
+const BOARD_JOG_SPEED := 3.0
+const BRISK_TIME := 2.0
+const APPROACH_LIMIT := 4.0
+## A walk leg keeps this far off the body (metres) when it can; corners are `margin` out.
+const PASS_PAD := 0.3
+## The driver's own door wins unless the other one is this much (metres of walk) nearer.
+const PREFER_OWN := 0.3
+## Standing room outside the body at the door (metres beyond the half width): the capsule clear of
+## the side when it turns solid again (G-361's one-step wait), and of the door when it walks in.
+const DOOR_ROOM := 0.5
 const DOOR_OPEN_TIME := 0.5
 const SIT_TIME := 0.7
 const SWING_TIME := 0.8
@@ -26,6 +39,8 @@ var entry: VehicleType.Entry
 ## Time stands still while true (`Carjacking`'s struggle and out beats run between the yank and the
 ## climb-in, on their own timers).
 var paused: bool = false
+## The pace of the walk to the door, m/s (`approach_speed` of its length; 0 getting out).
+var approach_pace: float = 0.0
 var _phases: Array[StringName] = []
 var _durations: PackedFloat32Array = []
 var _total := 0.0
@@ -44,7 +59,9 @@ func _init(dir: String, vehicle_entry: VehicleType.Entry, approach: float = 0.0,
 	var sit := SWING_TIME if entry.style == "swing" else SIT_TIME
 	var climb := minf(AISLE_LIMIT, aisle / BOARD_WALK_SPEED) if aisle > 0.0 else 0.0
 	if dir == "in":
-		_push(&"approach", minf(APPROACH_LIMIT, maxf(0.0, approach) / BOARD_WALK_SPEED))
+		var length := maxf(0.0, approach)
+		approach_pace = approach_speed(length)
+		_push(&"approach", minf(APPROACH_LIMIT, length / approach_pace))
 		if door:
 			_push(&"open", DOOR_OPEN_TIME)
 		if pull:
@@ -195,28 +212,138 @@ static func ease_in_out(t: float) -> float:
 	return x * x * (3.0 - 2.0 * x)
 
 
-## The walk from `from` to the entry point in the chassis frame (x right, y = chassis z), going
-## round the front or back when the player is on the far side, never through the body.
+## The pace of a walk of `length` metres to the door, m/s: a walk, hurried towards a jog only
+## when the way is long (round the bonnet or the boot).
+static func approach_speed(length: float) -> float:
+	return clampf(length / BRISK_TIME, BOARD_WALK_SPEED, BOARD_JOG_SPEED)
+
+
+## The walk from `from` to the entry point in the chassis frame (x right, y = chassis z): straight
+## there when the straight line keeps clear of the body, otherwise the shortest way round one corner
+## (from in front or behind) or two (from right beside the far side), never through the body. The
+## old rule went round a corner whenever the player was not already level with the door side, so
+## a player at the front wing walked a detour round the car.
 static func approach_path(from: Vector2, vehicle_entry: VehicleType.Entry, half: Vector2, margin: float = 0.55) -> PackedVector2Array:
 	var to := vehicle_entry.point
-	var out := PackedVector2Array([from])
-	var corner_x := half.x + margin
-	var corner_z := half.y + margin
-	var side := float(vehicle_entry.side)
-	var on_door_side := from.x * side >= half.x + 0.1
-	var beside := absf(from.y) <= corner_z
-	if not on_door_side:
-		var end := 1.0 if absf(from.y - corner_z) + absf(to.y - corner_z) <= absf(from.y + corner_z) + absf(to.y + corner_z) else -1.0
-		var z := end * corner_z
-		if beside:
-			out.append(Vector2(side * corner_x if from.x * side > 0.0 else -side * corner_x, z))
-		out.append(Vector2(side * corner_x, z))
-	out.append(to)
-	var clean := PackedVector2Array([out[0]])
-	for i in range(1, out.size()):
-		if out[i].distance_to(out[i - 1]) > 1e-6:
-			clean.append(out[i])
-	return clean
+	var start_out := _outside(from, half)
+	if from.distance_to(to) <= 1e-6:
+		return PackedVector2Array([from])
+	# Started (or ending) inside the body's box: nothing better than the straight line.
+	if start_out <= 0.0 or _outside(to, half) <= 0.0:
+		return PackedVector2Array([from, to])
+	# A leg may pass the body this close: PASS_PAD, less when the walk starts or ends nearer.
+	var pad := minf(PASS_PAD, maxf(0.0, minf(start_out, _outside(to, half)) - 0.02))
+	pad = minf(pad, margin - 0.05)
+	var box := half + Vector2(pad, pad)
+	if not _crosses(from, to, box):
+		return PackedVector2Array([from, to])
+	# The shortest way through the four corners (six points: from, to, the corners).
+	var cx := half.x + margin
+	var cz := half.y + margin
+	var points: Array[Vector2] = [from, to, Vector2(cx, cz), Vector2(-cx, cz), Vector2(-cx, -cz), Vector2(cx, -cz)]
+	var n := points.size()
+	var dist := PackedFloat32Array()
+	var prev := PackedInt32Array()
+	var done := PackedByteArray()
+	dist.resize(n)
+	prev.resize(n)
+	done.resize(n)
+	for i in n:
+		dist[i] = INF
+		prev[i] = -1
+	dist[0] = 0.0
+	for _round in n:
+		var u := -1
+		for i in n:
+			if done[i] == 0 and dist[i] < INF and (u < 0 or dist[i] < dist[u]):
+				u = i
+		if u < 0 or u == 1:
+			break
+		done[u] = 1
+		for w in n:
+			if done[w] == 1 or w == u or _crosses(points[u], points[w], box):
+				continue
+			var d := dist[u] + points[u].distance_to(points[w])
+			if d < dist[w]:
+				dist[w] = d
+				prev[w] = u
+	if prev[1] < 0:
+		return PackedVector2Array([from, to])
+	var order: Array[Vector2] = []
+	var at := 1
+	while at >= 0:
+		order.push_front(points[at])
+		at = prev[at]
+	return PackedVector2Array(order)
+
+
+## How far `p` lies outside the box of half size `half` round the origin (negative inside).
+static func _outside(p: Vector2, half: Vector2) -> float:
+	return maxf(absf(p.x) - half.x, absf(p.y) - half.y)
+
+
+## Whether the segment from `a` to `b` passes through the inside of the box of half size `box`
+## round the origin (touching its edge does not count).
+static func _crosses(a: Vector2, b: Vector2, box: Vector2) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in 2:
+		var p: float = a[axis]
+		var step: float = d[axis]
+		var lo: float = -box[axis]
+		var hi: float = box[axis]
+		if absf(step) < 1e-9:
+			if p <= lo or p >= hi:
+				return false
+			continue
+		var ta := (lo - p) / step
+		var tb := (hi - p) / step
+		if ta > tb:
+			var swap := ta
+			ta = tb
+			tb = swap
+		t0 = maxf(t0, ta)
+		t1 = minf(t1, tb)
+		if t0 >= t1:
+			return false
+	return true
+
+
+## The same way in on the other side of the vehicle: a car's front passenger door, the other side
+## of a motorbike or an auto.
+static func mirrored(e: VehicleType.Entry) -> VehicleType.Entry:
+	var m := VehicleType.Entry.new()
+	m.side = -e.side
+	m.point = Vector2(-e.point.x, e.point.y)
+	m.door = e.door
+	m.style = e.style
+	for a in e.aisle:
+		m.aisle.append(Vector3(-a.x, a.y, a.z))
+	return m
+
+
+## A copy of `e` whose standing point is at least `DOOR_ROOM` outside a body of half width
+## `half_x` (never moved inwards).
+static func with_room(e: VehicleType.Entry, half_x: float) -> VehicleType.Entry:
+	var m := VehicleType.Entry.new()
+	m.side = e.side
+	var x := maxf(absf(e.point.x), half_x + DOOR_ROOM)
+	m.point = Vector2(x * (1.0 if e.side >= 0 else -1.0), e.point.y)
+	m.door = e.door
+	m.style = e.style
+	m.aisle = e.aisle.duplicate()
+	return m
+
+
+## Which way in to walk to from `from`: the vehicle's own, unless `other` (its mirror, null when it
+## has none) is a shorter walk by more than PREFER_OWN metres.
+static func nearer_entry(from: Vector2, own: VehicleType.Entry, other: VehicleType.Entry, half: Vector2) -> VehicleType.Entry:
+	if other == null:
+		return own
+	var mine := path_length(approach_path(from, own, half))
+	var theirs := path_length(approach_path(from, other, half))
+	return other if theirs + PREFER_OWN < mine else own
 
 
 static func path_length(points: PackedVector2Array) -> float:

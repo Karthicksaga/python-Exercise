@@ -95,6 +95,14 @@ const CROSSING_STANDING := 6.0
 const SEG_CELL := 50.0
 ## Side of the broad phase's squares, metres.
 const BUCKET := 16.0
+## Vehicles never stand inside each other (G-992): after every step a pair whose boxes overlap (with
+## this gap, metres) is parted, the one behind moved back along its heading (at most
+## `SEPARATION_BACK` m in a step) or, when they are side by side, the one drifting in moved aside
+## (at most `SEPARATION_ASIDE`); a vehicle reversing into the one behind it is moved forward.
+const SEPARATION_GAP := 0.15
+const SEPARATION_BACK := 0.35
+const SEPARATION_ASIDE := 0.25
+const SEPARATION_PASSES := 3
 
 
 class Agent:
@@ -169,6 +177,9 @@ var solid: Callable = Callable()
 ## Walkers with no free verge walk along the road's edge (G-702). Off only in tools that measure
 ## the walkers as they were (they then keep to the verge of habit, through what stands on it).
 static var edge_walk: bool = true
+## Vehicles are parted after every step (G-992). Off only in tests and tools that measure the
+## overlaps as they were.
+static var separation: bool = true
 ## `_verge_shut`'s answers and the steps since they were last forgotten.
 var _verge_memo: Dictionary[int, bool] = {}
 var _verge_memo_age: int = 0
@@ -184,6 +195,8 @@ var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _seg_cells: Dictionary[Vector2i, PackedInt32Array] = {}
 ## The obstacles of the last step (spawning keeps clear of them).
 var _obstacles_now: PackedVector3Array = PackedVector3Array()
+## The vehicle-sized obstacles of this step's separation (`separate`).
+var _sep_obstacles: PackedVector3Array = PackedVector3Array()
 var _pool_key: Vector2i = Vector2i(-999999, -999999)
 var _pool_edges: PackedInt32Array = PackedInt32Array()
 var _pool_cumulative: PackedFloat64Array = PackedFloat64Array()
@@ -1170,6 +1183,9 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			fear.left -= dt
 			if fear.left <= 0.0:
 				_fears.erase(a.id)
+		if a.backing > 0.0 and _blocked_behind(a, k, near_agents):
+			# Someone queued close behind (suggestion 2026-11-27 item 5): no reversing into them.
+			a.backing = 0.0
 		if a.backing > 0.0:
 			target = -PASS_CREEP
 		var rate := settings.acceleration * k.acceleration_factor if target > a.speed else settings.braking
@@ -1206,6 +1222,207 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var distance := a.pos.distance_to(focus)
 		if not kept and (distance > settings.despawn or (a.stuck > 8.0 and distance > 45.0)):
 			_place(a, focus, false)
+	if settings.vehicles and separation:
+		separate(obstacles)
+
+
+## True when another vehicle stands within a metre behind `a`'s tail, across its width.
+func _blocked_behind(a: Agent, k: AgentPresets.Kind, near: Array[Agent]) -> bool:
+	var f := Vector2(-sin(a.heading), -cos(a.heading))
+	for o in near:
+		if o == a or not o.active:
+			continue
+		var ko := kinds[o.kind]
+		var r := o.pos - a.pos
+		var behind := -r.dot(f)
+		if behind <= 0.0:
+			continue
+		var c := absf(cos(o.heading - a.heading))
+		var sn := absf(sin(o.heading - a.heading))
+		var depth := c * ko.half_length + sn * ko.half_width
+		var side := sn * ko.half_length + c * ko.half_width
+		if behind - depth - k.half_length < 1.0 and absf(r.x * f.y - r.y * f.x) < k.half_width + side:
+			return true
+	return false
+
+
+## True when two vehicles' boxes (centre, heading, half length and width) overlap, with `gap`
+## metres added round both: the separating-axis test on the four box axes.
+static func boxes_overlap(pa: Vector2, ha: float, la: float, wa: float, pb: Vector2, hb: float, lb: float, wb: float, gap: float = 0.0) -> bool:
+	var fa := Vector2(-sin(ha), -cos(ha))
+	var ra := Vector2(-fa.y, fa.x)
+	var fb := Vector2(-sin(hb), -cos(hb))
+	var rb := Vector2(-fb.y, fb.x)
+	var d := pb - pa
+	for axis: Vector2 in [fa, ra, fb, rb]:
+		var ea := absf(fa.dot(axis)) * la + absf(ra.dot(axis)) * wa
+		var eb := absf(fb.dot(axis)) * lb + absf(rb.dot(axis)) * wb
+		if absf(d.dot(axis)) >= ea + eb + gap:
+			return false
+	return true
+
+
+## Parts every pair of vehicles whose boxes overlap, and pushes vehicles out of obstacles of a
+## vehicle's size (the player's car, parked cars, police cars: `PASSABLE_MIN` and up; people are
+## left to the path check). Runs at the end of each step; a step with no overlap costs one distance
+## test per nearby pair.
+func separate(obstacles: PackedVector3Array) -> void:
+	var active: Array[Agent] = []
+	for a in agents:
+		if a.active:
+			active.append(a)
+	_sep_obstacles.clear()
+	for o in obstacles:
+		if o.z >= PASSABLE_MIN:
+			_sep_obstacles.append(o)
+	# Out of the vehicle-sized obstacles first; the pairs then never push a vehicle back into one
+	# (`_pinned`: the other of the pair moves instead).
+	for o in _sep_obstacles:
+		var c := Vector2(o.x, o.y)
+		for a in active:
+			if _held.has(a.id):
+				continue
+			var k := kinds[a.kind]
+			var reach := Vector2(k.half_length, k.half_width).length() + o.z * 1.42
+			if a.pos.distance_squared_to(c) > reach * reach:
+				continue
+			var f := Vector2(-sin(a.heading), -cos(a.heading))
+			var dx := _circle_depth(a.pos, f, k.half_length, k.half_width, c, o.z)
+			if dx > 0.0:
+				# Away along its own line: back from what is in front, on from what is behind. Only
+				# a vehicle moving towards it is stopped (one backing away from it, passing, goes on).
+				var ahead := (c - a.pos).dot(f)
+				var way := -signf(ahead if absf(ahead) > 0.01 else 1.0)
+				a.pos += f * way * minf(dx, SEPARATION_BACK)
+				if a.speed * way < 0.0:
+					a.speed = 0.0
+				if way > 0.0:
+					a.backing = 0.0
+	# Broad phase: vehicles by BUCKET-metre square (no vehicle's box reaches further than a square
+	# from its centre); each square is paired with itself and four of its neighbours, so every
+	# pair close enough is looked at once. A pass that parts nobody ends the separation.
+	for _pass in SEPARATION_PASSES:
+		var cells: Dictionary[Vector2i, Array] = {}
+		for a in active:
+			var key := Vector2i(floori(a.pos.x / BUCKET), floori(a.pos.y / BUCKET))
+			if not cells.has(key):
+				cells[key] = []
+			cells[key].append(a)
+		var parted := 0
+		for key: Vector2i in cells:
+			var here: Array = cells[key]
+			for i in here.size():
+				var a: Agent = here[i]
+				for j in range(i + 1, here.size()):
+					parted += _check_pair(a, here[j] as Agent)
+			for step: Vector2i in _HALF_NEIGHBOURS:
+				var there: Variant = cells.get(key + step)
+				if there == null:
+					continue
+				for a: Agent in here:
+					for b: Agent in there as Array:
+						parted += _check_pair(a, b)
+		if parted == 0:
+			break
+
+
+const _HALF_NEIGHBOURS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1)]
+
+
+## Parts `a` and `b` if their boxes overlap (with the gap); 1 when it did.
+func _check_pair(a: Agent, b: Agent) -> int:
+	var ka := kinds[a.kind]
+	var kb := kinds[b.kind]
+	# Corner to corner the boxes reach their diagonals, not their half lengths (two vehicles offset
+	# nose to nose stood inside each other unseen when this was the half lengths).
+	var reach := Vector2(ka.half_length, ka.half_width).length() + Vector2(kb.half_length, kb.half_width).length() + SEPARATION_GAP
+	if a.pos.distance_squared_to(b.pos) > reach * reach:
+		return 0
+	if not boxes_overlap(a.pos, a.heading, ka.half_length, ka.half_width, b.pos, b.heading, kb.half_length, kb.half_width, SEPARATION_GAP):
+		return 0
+	_part(a, ka, b, kb)
+	return 1
+
+
+## How far a box (centre, forward, half length and width) must move along its forward to clear a
+## circle at `c` of radius `r`; 0 when they do not touch (the true circle, not a square round it:
+## a vehicle edging out round a parked car's corner is not pushed back).
+static func _circle_depth(p: Vector2, f: Vector2, hl: float, hw: float, c: Vector2, r: float) -> float:
+	var d := c - p
+	var along := absf(d.dot(f))
+	var across := absf(d.x * f.y - d.y * f.x)
+	if across >= hw + r or along >= hl + r:
+		return 0.0
+	var side := across - hw
+	var reach := hl + r
+	if side > 0.0:
+		reach = hl + sqrt(maxf(0.0, r * r - side * side))
+	return maxf(0.0, reach - along)
+
+
+## True when moving `m` a push along its heading (`way`) would put it into an obstacle.
+func _pinned(m: Agent, km: AgentPresets.Kind, way: float) -> bool:
+	var f := Vector2(-sin(m.heading), -cos(m.heading))
+	var to := m.pos + f * way * SEPARATION_BACK
+	for o in _sep_obstacles:
+		var c := Vector2(o.x, o.y)
+		var reach := Vector2(km.half_length, km.half_width).length() + o.z * 1.42
+		if to.distance_squared_to(c) > reach * reach:
+			continue
+		if _circle_depth(to, f, km.half_length, km.half_width, c, o.z) > 0.0:
+			return true
+	return false
+
+
+func _part(a: Agent, ka: AgentPresets.Kind, b: Agent, kb: AgentPresets.Kind) -> void:
+	var fa := Vector2(-sin(a.heading), -cos(a.heading))
+	var fb := Vector2(-sin(b.heading), -cos(b.heading))
+	var ahead_a := (b.pos - a.pos).dot(fa)
+	var ahead_b := (a.pos - b.pos).dot(fb)
+	var held_a := _held.has(a.id)
+	var held_b := _held.has(b.id)
+	if held_a and held_b:
+		return
+	# A vehicle reversing into the one behind it is the one that moves (forward, and stops backing).
+	if a.speed < -0.05 and ahead_a < 0.0 and not held_a:
+		_push(a, ka, b, kb, 1.0)
+		return
+	if b.speed < -0.05 and ahead_b < 0.0 and not held_b:
+		_push(b, kb, a, ka, 1.0)
+		return
+	# Otherwise the one with the other more in front of it gives way (moves back); a held vehicle
+	# (a wreck, a carjack) never moves: the other one does, whichever way parts them.
+	var way_a := -1.0 if ahead_a >= 0.0 else 1.0
+	var way_b := -1.0 if ahead_b >= 0.0 else 1.0
+	var move_a := (ahead_a >= ahead_b and not held_a) or held_b
+	# One with a parked car (or the player's) right behind it cannot give way: the other does.
+	if move_a and not held_b and _pinned(a, ka, way_a):
+		move_a = false
+	elif not move_a and not held_a and _pinned(b, kb, way_b):
+		move_a = true
+	if move_a:
+		_push(a, ka, b, kb, way_a)
+	else:
+		_push(b, kb, a, ka, way_b)
+
+
+## Moves `m` out of `o`: along its heading (`way` -1 back, 1 forward) or, when they overlap mostly
+## side by side, aside away from `o` (cheaper to undo: the lane steering brings it back).
+func _push(m: Agent, km: AgentPresets.Kind, o: Agent, ko: AgentPresets.Kind, way: float) -> void:
+	var f := Vector2(-sin(m.heading), -cos(m.heading))
+	var r := Vector2(-f.y, f.x)
+	var fo := Vector2(-sin(o.heading), -cos(o.heading))
+	var ro := Vector2(-fo.y, fo.x)
+	var d := o.pos - m.pos
+	var along := km.half_length + absf(fo.dot(f)) * ko.half_length + absf(ro.dot(f)) * ko.half_width + SEPARATION_GAP - absf(d.dot(f))
+	var across := km.half_width + absf(fo.dot(r)) * ko.half_length + absf(ro.dot(r)) * ko.half_width + SEPARATION_GAP - absf(d.dot(r))
+	if across > 0.0 and across < along * 0.5:
+		m.pos -= r * signf(d.dot(r) if absf(d.dot(r)) > 0.01 else 1.0) * minf(across, SEPARATION_ASIDE)
+		m.speed *= 0.5
+	else:
+		m.pos += f * way * clampf(along, 0.0, SEPARATION_BACK)
+		m.speed = 0.0
+		m.backing = 0.0
 
 
 ## A vehicle held up by an obstacle edges out and passes it, holds the offset until it is past,

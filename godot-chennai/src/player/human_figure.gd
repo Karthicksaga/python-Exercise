@@ -161,6 +161,55 @@ var _seat_cache_id: int = 0
 var _seat_cache_version: int = -1
 var _stand: Array[Quaternion] = []
 
+# ---- Postures over the gaits (G-960…G-964) ----
+## Idle variants (look round, weight shift, stretch, the phone) while standing still: on for the
+## player; `idle_variants.variant` says which plays.
+var idle_variants_enabled: bool = true
+var idle_variants: IdleVariants = IdleVariants.new(7)
+## Crouching: wanted (0 or 1, set by the controller) and shown (eased).
+var crouch_target: float = 0.0
+var crouch: float = 0.0
+## How hurt or tired the person is, 0..1 (CombatWiring sets the player's from health): a stoop and
+## hard breathing standing, a limp walking from LIMP_FROM.
+var injury: float = 0.0
+## Strafing (G-961): the direction of travel relative to the way the body faces, radians (+ left),
+## and how much the body is strafing (0 walking where it faces, 1 facing a target): set by the
+## controller each step.
+var travel_angle: float = 0.0
+var strafe_target: float = 0.0
+var strafe: float = 0.0
+## Walking backwards: the gaits play in reverse (AnimationNodeTimeScale takes a negative scale).
+var backwards: bool = false
+## Setting off and stopping: seconds since, and how fast the stop was (m/s).
+var _start_t: float = START_TIME
+var _stop_t: float = STOP_TIME
+var _stop_speed: float = 0.0
+var _last_speed: float = 0.0
+## Turning on the spot: how far the legs trail the body's turn (radians) and the shuffle's phase.
+var turn_lag: float = 0.0
+var _shuffle: float = 0.0
+var _last_yaw: float = NAN
+var _idle_phone: bool = false
+var _shift_side: float = 1.0
+var _posture: BodyPosture = BodyPosture.new()
+var _clock: float = 0.0
+## Time constants of the postures (game-design estimates judged by eye).
+const START_TIME := 0.35
+const STOP_TIME := 0.6
+const CROUCH_RATE := 4.0
+const STRAFE_RATE := 5.0
+## Injury from which the walk limps (full limp at LIMP_FULL).
+const LIMP_FROM := 0.35
+const LIMP_FULL := 0.85
+## The legs trail a turn on the spot by at most this (radians), catching up at this rate (rad/s).
+const TURN_LAG_MAX := 0.7
+const TURN_CATCH_UP := 2.6
+## Strafing: the hips turn towards the travel by this share, at most STRAFE_HIPS_MAX radians.
+const STRAFE_HIPS_SHARE := 0.75
+const STRAFE_HIPS_MAX := 1.15
+## Beyond this angle from the facing (radians) the person walks backwards.
+const BACKWARDS_FROM := 1.95
+
 
 func is_ready() -> bool:
 	return tree != null
@@ -440,6 +489,12 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 		if (next == "idle") != (gait == "idle"):
 			_from = weights.duplicate()
 			_fade = BLEND_TIME
+			# Setting off pushes the trunk forwards; stopping lets it settle (G-960).
+			if next == "idle":
+				_stop_t = 0.0
+				_stop_speed = _last_speed
+			else:
+				_start_t = 0.0
 		gait = next
 	var want_run := smoothstep(RUN_BLEND_FROM, RUN_BLEND_TO, speed)
 	var want_sprint := 0.0 if gentle_run else smoothstep(SPRINT_BLEND_FROM, SPRINT_BLEND_TO, speed)
@@ -468,10 +523,13 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 	var stride_rate := lerpf(f_walk, lerpf(f_run, f_sprint, _sprint_share), _run_share) * air
 	steps_per_minute = stride_rate * 120.0 if moving > 0.0 else 0.0
 	_strides = stride_rate * moving
+	# Walking backwards (strafing away from a target, G-961): the gaits play in reverse, so the feet
+	# step back instead of sliding (AnimationNodeTimeScale takes a negative scale in 4.7).
+	var rate_sign := -1.0 if backwards and moving > 0.0 else 1.0
 	tree.set("parameters/idle_rate/scale", 1.0)
-	tree.set("parameters/walk_rate/scale", stride_rate)
-	tree.set("parameters/run_rate/scale", stride_rate)
-	tree.set("parameters/sprint_rate/scale", stride_rate)
+	tree.set("parameters/walk_rate/scale", stride_rate * rate_sign)
+	tree.set("parameters/run_rate/scale", stride_rate * rate_sign)
+	tree.set("parameters/sprint_rate/scale", stride_rate * rate_sign)
 	tree.set("parameters/walk_run/blend_amount", _run_share)
 	tree.set("parameters/jog_sprint/blend_amount", _sprint_share)
 	tree.set("parameters/gait/blend_amount", moving)
@@ -488,15 +546,26 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 	_settle_arms(free * (1.0 - _upper_weight))
 	var run_w := weights["run"] + weights["sprint"]
 	# The sprint clip leans into the stride by itself: the swing's run lean is the jog's alone.
-	last_split = GaitSwing.apply(poser, weights["walk"] * free, run_w * free, weights["run"] * free, turn_bank * free) if swing_enabled and poser != null and not seated and free > 0.01 else 0.0
+	var limp := limp_amount()
+	if swing_enabled and poser != null and not seated and free > 0.01:
+		if limp > 0.0:
+			# A hurt right leg (G-963): shorter step, trunk over it, stiffer arms.
+			last_split = GaitSwing.apply_styled(poser, weights["walk"] * free, run_w * free, GaitStyle.profile(GaitStyle.RELAXED), limp, weights["run"] * free, turn_bank * free)
+		else:
+			last_split = GaitSwing.apply(poser, weights["walk"] * free, run_w * free, weights["run"] * free, turn_bank * free)
+	else:
+		last_split = 0.0
 	if not seated and (_land_dip > 0.0005 or absf(_land_dip_vel) > 0.0005):
 		var dip_dt := minf(dt, 0.05)
 		_land_dip_vel += (-190.0 * _land_dip - 22.0 * _land_dip_vel) * dip_dt
 		_land_dip = clampf(_land_dip + _land_dip_vel * dip_dt, 0.0, 0.14)
 		if poser != null and _land_dip > 0.001:
-			var crouch := _land_dip * 2.2
-			poser.bend(PoseRig.SPINE, Vector3.RIGHT, -crouch)
-			poser.bend(PoseRig.SPINE2, Vector3.RIGHT, crouch * 0.45)
+			var dip_bend := _land_dip * 2.2
+			poser.bend(PoseRig.SPINE, Vector3.RIGHT, -dip_bend)
+			poser.bend(PoseRig.SPINE2, Vector3.RIGHT, dip_bend * 0.45)
+	if poser != null and not seated:
+		_postures(dt, speed, free)
+	_last_speed = speed
 	if seated:
 		combat_interrupt()
 		_sit()
@@ -504,6 +573,117 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 		combat_after_clip(dt)
 		if plants_feet or _fade > 0.0 or action_cover() > 0.0:
 			_plant()
+
+
+# ---- Postures over the gaits (G-960…G-964) ----
+
+## Strafing towards `travel` radians from the facing (+ left): Vector2(the hips' turn towards the
+## travel at full strafe, 1 when the person walks backwards else 0). Backwards (beyond
+## BACKWARDS_FROM) the hips turn towards the reverse of the travel and the gaits play in reverse.
+static func strafe_hips(travel: float) -> Vector2:
+	var a := wrapf(travel, -PI, PI)
+	var back := absf(a) > BACKWARDS_FROM
+	if back:
+		a = wrapf(a - PI, -PI, PI)
+	return Vector2(clampf(a * STRAFE_HIPS_SHARE, -STRAFE_HIPS_MAX, STRAFE_HIPS_MAX), 1.0 if back else 0.0)
+
+
+## How much the walk limps, 0..1, from `injury` (none below LIMP_FROM).
+func limp_amount() -> float:
+	return clampf(inverse_lerp(LIMP_FROM, LIMP_FULL, injury), 0.0, 1.0)
+
+
+## True while the figure stands free for an idle variant: still, nothing in the hands or the
+## action layers, not crouched, strafing or knocked down.
+func _free_standing(speed: float, free: float) -> bool:
+	return speed < IDLE_BELOW and gait == "idle" and _fade <= 0.0 and free > 0.99 and not combat_busy() \
+		and (upper == &"" or (upper == &"phone" and _idle_phone)) and crouch < 0.02 and strafe < 0.02 \
+		and _stop_t >= STOP_TIME and absf(turn_lag) < 0.05
+
+
+## Lays the postures on after the clip and the swing (not seated, not knocked down): crouch,
+## strafe, the turn on the spot, setting off and stopping, the tired stoop and the idle variants.
+## Anything that moves the hips keeps the feet where the clip put them (`BodyPosture`).
+func _postures(dt: float, speed: float, free: float) -> void:
+	_clock += dt
+	var r := poser
+	crouch = crouch_target if dt <= 0.0 else move_toward(crouch, crouch_target, CROUCH_RATE * dt)
+	strafe = strafe_target if dt <= 0.0 else move_toward(strafe, strafe_target, STRAFE_RATE * dt)
+	_start_t = minf(START_TIME, _start_t + dt)
+	_stop_t = minf(STOP_TIME, _stop_t + dt)
+	# Turning on the spot: the legs trail the body's turn and catch up in small shuffling steps.
+	var gb := global_basis
+	var yaw_now := atan2(gb.z.x, gb.z.z)
+	if is_nan(_last_yaw):
+		_last_yaw = yaw_now
+	var turned := wrapf(yaw_now - _last_yaw, -PI, PI)
+	_last_yaw = yaw_now
+	var standing := gait == "idle" and speed < IDLE_BELOW
+	var lag_before := absf(turn_lag)
+	if standing and crouch < 0.5:
+		turn_lag = clampf(turn_lag + turned, -TURN_LAG_MAX, TURN_LAG_MAX)
+		turn_lag = move_toward(turn_lag, 0.0, TURN_CATCH_UP * dt)
+	else:
+		turn_lag = move_toward(turn_lag, 0.0, maxf(TURN_CATCH_UP, absf(turn_lag) * 12.0) * dt)
+	var shuffling := absf(turn_lag) > 0.03 and absf(turn_lag) <= lag_before + 0.0001
+	if shuffling:
+		_shuffle += TURN_CATCH_UP * dt * 7.0
+	# The idle variants: scheduled in game time, faded in and out.
+	var idle_free := idle_variants_enabled and _free_standing(speed, free)
+	idle_variants.phone_allowed = has_action(&"phone") and (upper == &"" or _idle_phone)
+	var before := idle_variants.started
+	idle_variants.step(dt, idle_free)
+	var variant := idle_variants.variant
+	if idle_variants.started != before:
+		_shift_side = -_shift_side
+	if variant == IdleVariants.PHONE and not _idle_phone and upper == &"" and hold_upper(&"phone"):
+		_idle_phone = true
+	if _idle_phone and variant != IdleVariants.PHONE:
+		_idle_phone = false
+		if upper == &"phone":
+			hold_upper(&"")
+	var amount := idle_variants.amount()
+	var limp := limp_amount()
+	var tired := injury * (1.0 - weights["walk"] - weights["run"] - weights["sprint"]) if injury > 0.05 else 0.0
+	var start_lean := sin(PI * _start_t / START_TIME) * 0.09 if _start_t < START_TIME else 0.0
+	var stop_k := clampf(_stop_speed / 4.0, 0.3, 1.0)
+	var stop_u := _stop_t / STOP_TIME
+	var stop_lean := 0.09 * stop_k * sin(TAU * stop_u) * (1.0 - stop_u) if _stop_t < STOP_TIME else 0.0
+	var stop_dip := 0.022 * stop_k * sin(PI * stop_u) if _stop_t < STOP_TIME else 0.0
+	var hips_yaw := 0.0
+	var reverse := false
+	if strafe > 0.001:
+		var s := strafe_hips(travel_angle)
+		reverse = s.y > 0.5
+		hips_yaw = s.x * strafe * free
+	backwards = reverse and strafe > 0.5
+	var moves_hips := crouch > 0.001 or absf(turn_lag) > 0.001 or absf(hips_yaw) > 0.001 or stop_dip > 0.0005 \
+		or (variant == IdleVariants.SHIFT and amount > 0.001)
+	if moves_hips:
+		_posture.hold_feet(r)
+		BodyPosture.turn_hips(r, hips_yaw - turn_lag, 1.0)
+		if variant == IdleVariants.SHIFT:
+			BodyPosture.weight_shift(r, _shift_side, amount)
+		BodyPosture.crouch(r, crouch)
+		if stop_dip > 0.0005:
+			BodyPosture.shift_hips(r, Vector3(0.0, -stop_dip, 0.0))
+		var lift_l := 0.0
+		var lift_r := 0.0
+		if shuffling:
+			lift_l = 0.035 * maxf(0.0, sin(_shuffle))
+			lift_r = 0.035 * maxf(0.0, -sin(_shuffle))
+		_posture.plant_feet(r, lift_l, lift_r, 0.6 * crouch)
+	BodyPosture.lean(r, (start_lean + stop_lean) * free)
+	if tired > 0.001:
+		BodyPosture.tired(r, tired * free, _clock)
+	elif limp > 0.0:
+		BodyPosture.stoop(r, 0.08 * limp * free, 0.03 * limp * free)
+	if amount > 0.001:
+		match variant:
+			IdleVariants.LOOK:
+				BodyPosture.look_around(r, idle_variants.progress(), amount)
+			IdleVariants.STRETCH:
+				BodyPosture.stretch(r, idle_variants.progress(), amount)
 
 
 # ---- Action clips (G-626) ----
@@ -705,11 +885,12 @@ func _start_dodge_clip(side: float, back: bool) -> bool:
 func _flinch_clip(strength: float) -> bool:
 	if is_striking() or action == &"jump_air" or action == &"jump_start":
 		return false
-	# A heavy blow (a bat) rocks the chest; punches alternate head and chest. Library 2's
-	# knock-back falls to the ground: knockdowns stay `Knockdown`'s (G-628).
-	var name := ActionClips.hit_clip(strength, _hits)
+	# By band (G-954): punches alternate head and chest, a stagger or a big hit rocks the chest
+	# slower. Library 2's knock-back falls to the ground: knockdowns stay `Knockdown`'s (G-628).
+	var pick := ActionClips.reaction(strength, _hits, has_action)
+	var name: StringName = pick[0]
 	_hits += 1
-	return play_action(name)
+	return name != &"" and play_action(name, 0.0, float(pick[1]))
 
 
 ## Model-space bone poses in rig order.

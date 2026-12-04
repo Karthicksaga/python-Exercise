@@ -304,6 +304,7 @@ func _physics_step(dt: float) -> void:
 		_listen(focus)
 	var t1 := Time.get_ticks_usec()
 	_step_crowds(dt, focus)
+	_step_struck_figures(dt)
 	var t2 := Time.get_ticks_usec()
 	if _slow_step % 6 == 3:
 		_step_crossings(dt * 6.0)
@@ -1044,6 +1045,7 @@ func _step_crowds(dt: float, focus: Vector2) -> void:
 		if not keep.has(key):
 			crowds.erase(key)
 			_crowd_platforms.erase(key)
+			_crowd_slots.erase(key)
 
 
 ## A platform's crowd as the game sets it up (static: the walk tests build the same).
@@ -1154,7 +1156,11 @@ func crowd_people(camera: Vector3) -> Array[Array]:
 			var walking := person.state != StationCrowd.WAITING
 			var pose: Variant = &"walk" if walking else &"idle"
 			var speed := StationCrowd.HURRY if person.state == StationCrowd.BOARDING else (StationCrowd.STROLL if walking else 0.0)
-			if person.panic_for > 0.0:
+			if person.struck():
+				# Reeling or on the ground (G-884): the figure's flinch or knockdown is drawn over idle.
+				pose = &"idle"
+				speed = 0.0
+			elif person.panic_for > 0.0:
 				pose = &"run"
 				speed = StationCrowd.HURRY * 1.45
 			elif seated:
@@ -1167,10 +1173,62 @@ func crowd_people(camera: Vector3) -> Array[Array]:
 
 
 const CROWD_TARGET_OFFSET := 2_000_000
+## Target ids (G-884): -CROWD_TARGET_OFFSET - slot * CROWD_SLOT_SPAN - (person id mod the span),
+## a slot per platform crowd while it exists. Before, a crowd's ids were packed in steps of 100 and
+## every passenger past the hundredth of a platform (a few minutes of trains) could not be struck.
+const CROWD_SLOT_SPAN := 100_000
+const CROWD_SLOTS := 1000
+## A struck passenger's figure is looked for this long (seconds) if it is not drawn at once.
+const FIGURE_WAIT := 0.4
+
+## The game's one rule set for people hurt (G-884), for the platform passengers.
+var npc_rules := NpcReactions.new()
+## Cast data of a person id ((id) -> Dictionary: sex, age), for the voices' pitch; set by the
+## wiring. Invalid: every voice at its own pitch.
+var person_entry: Callable = Callable()
+## The drawn figure of a platform passenger ((pool key) -> PersonView or null): `CityLife`'s pool,
+## set by the wiring. Invalid: the rules only (fast tests).
+var figure_of: Callable = Callable()
+## Counts for tests and the debug panel: blows on passengers by band, voices and shouts.
+var crowd_hits: Dictionary = {"flinch": 0, "stagger": 0, "fall": 0, "ko": 0, "dead": 0, "lent": 0, "shouts": 0, "missed": 0}
+## The same rules as the street (G-1016): a crime with whether a bystander saw it (crime, seen),
+## a passenger who fights back lent to the fight (`StreetReactions.lend_to`'s arguments, `who`
+## &"rail"), and whether the player holds a gun. Set by `CombatWiring`; invalid: none of it.
+var report_seen: Callable = Callable()
+var lend_to: Callable = Callable()
+var player_has_gun := false
+var _crowd_slots: Dictionary[String, int] = {}
+var _next_slot: int = 0
+## Struck passengers whose figure is drawn reacting: [platform key, person id, band, from (scene),
+## seconds since, getting up, started, the figure's instance id].
+var _struck: Array[Array] = []
+
+
+func _crowd_slot(key: String) -> int:
+	if not _crowd_slots.has(key):
+		var used: Dictionary[int, bool] = {}
+		for k: String in _crowd_slots:
+			used[_crowd_slots[k]] = true
+		while used.has(_next_slot):
+			_next_slot = (_next_slot + 1) % CROWD_SLOTS
+		_crowd_slots[key] = _next_slot
+		_next_slot = (_next_slot + 1) % CROWD_SLOTS
+	return _crowd_slots[key]
+
+
+## The combat id of passenger `pid` of the crowd on platform `key`.
+func crowd_target_id(key: String, pid: int) -> int:
+	return -CROWD_TARGET_OFFSET - _crowd_slot(key) * CROWD_SLOT_SPAN - posmod(pid, CROWD_SLOT_SPAN)
+
+
+## The pool key `CityLife` draws passenger `pid` of platform `key` with (its `extra_people` rule).
+static func figure_key(key: String, pid: int) -> int:
+	return -200000 - absi(hash(key) * 1000 + pid) % 100000
 
 
 ## Platform adults near world point `at` so combat, witnesses, and street disturbances work in
-## stations too: [{id, key_str, person_id, x, z, y, person}].
+## stations too: [{id, key, person_id, x, z, y, person}]. Not someone already struck (reeling or on
+## the ground), on a stair or not yet off a train.
 func crowd_targets(at: Vector2, radius: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var r2 := radius * radius
@@ -1183,38 +1241,157 @@ func crowd_targets(at: Vector2, radius: float) -> Array[Dictionary]:
 			continue
 		var base := p.base() + RailRules.PLATFORM_HEIGHT
 		var crowd := crowds[key]
-		var h := absf(float(hash(key)))
-		var bucket := int(h) % 100000
 		for person in crowd.people:
-			if person.delay > 0.0 or person.by_stair:
+			if person.delay > 0.0 or person.by_stair or person.struck():
 				continue
 			var wp := p.world(person.u, person.w)
 			if wp.distance_squared_to(at) > r2:
 				continue
-			var cid := -CROWD_TARGET_OFFSET - bucket * 100 - person.id
 			var who := str(crowd_person_of.call(person.look)) if crowd_person_of.is_valid() else ""
-			out.append({"id": cid, "key": key, "person_id": person.id, "x": wp.x, "z": wp.y, "y": base + person.y, "person": who})
+			out.append({"id": crowd_target_id(key, person.id), "key": key, "person_id": person.id, "x": wp.x, "z": wp.y, "y": base + person.y, "person": who})
 	return out
 
 
-## Hit a platform passenger struck by the player: panics the target + nearby commuters with 3D SFX.
-func strike_crowd(target_id: int, from: Vector2, heavy: bool) -> void:
+## A platform passenger struck by the player (`Combat`'s civilianHit: id, the attacker's world
+## point, damage, weapon, move; without a damage, heavy knocks down and light staggers). The band is
+## `NpcReactions`' (as in the street): they flinch, reel back, or go down and lie, then run; the
+## people round them scatter; the one struck cries out (pitched for who they are) and the nearest
+## other passenger shouts at the attacker. Platform crowds are adults only (`StationCrowd`).
+func strike_crowd(target_id: int, from: Vector2, heavy: bool, damage: float = -1.0, weapon: String = "fists", move: String = "") -> bool:
 	for key: String in crowds.keys():
 		var p := _crowd_platforms.get(key, null) as StationLayout.Platform
-		if p == null:
+		if p == null or not _crowd_slots.has(key):
 			continue
-		var bucket := int(absf(float(hash(key)))) % 100000
-		var prefix := -CROWD_TARGET_OFFSET - bucket * 100
-		if target_id > prefix or target_id < prefix - 99:
+		var prefix := -CROWD_TARGET_OFFSET - _crowd_slots[key] * CROWD_SLOT_SPAN
+		if target_id > prefix or target_id <= prefix - CROWD_SLOT_SPAN:
 			continue
-		var pid := prefix - target_id
+		var crowd := crowds[key]
+		var person: StationCrowd.Passenger = null
+		for q in crowd.people:
+			if posmod(q.id, CROWD_SLOT_SPAN) == prefix - target_id:
+				person = q
+				break
+		if person == null:
+			break
 		var hit := p.line.path.project_near(from, 40.0)
-		var u := hit.s - p.stop.s if hit != null else 0.0
+		var u := hit.s - p.stop.s if hit != null else person.u
 		var w := hit.lateral if hit != null else p.middle()
-		if crowds[key].hit_passenger(pid, u, w, heavy):
-			var at_scene := WorldOrigin.to_scene(from, p.base() + RailRules.PLATFORM_HEIGHT + 1.3)
-			Sound.npc_react("panic" if heavy else "pain", at_scene)
-			return
+		var who := str(crowd_person_of.call(person.look)) if crowd_person_of.is_valid() else ""
+		var entry: Dictionary = person_entry.call(who) as Dictionary if who != "" and person_entry.is_valid() else {}
+		var band: StringName = (NpcReactions.FALL if heavy else NpcReactions.STAGGER) if damage < 0.0 else npc_rules.strike(target_id, damage, weapon, move, NpcRules.health_of(who, entry))
+		var base := p.base() + RailRules.PLATFORM_HEIGHT
+		# A passenger with the courage fights back (G-1016, as in the street): from then on the fight's.
+		if (band == NpcReactions.FLINCH or band == NpcReactions.STAGGER) and lend_to.is_valid() and who != "" and NpcRules.fights_back(target_id, who, entry, player_has_gun):
+			var wp := p.world(person.u, person.w)
+			var yaw := p.line.path.at(p.stop.s + person.u).yaw + person.heading
+			if bool(lend_to.call(&"rail", target_id, who, wp, base + person.y, yaw, npc_rules.health_of(target_id, NpcRules.health_of(who, entry)), NpcRules.weapon_of(who))):
+				crowd.remove_passenger(person.id)
+				crowd.scare_near(person.u, person.w, NpcReactions.BYSTANDER_REACH, 5.0)
+				crowd_hits["lent"] = int(crowd_hits["lent"]) + 1
+				Sound.npc_react(NpcReactions.SHOUT, WorldOrigin.to_scene(wp, base + person.y + 1.5), _pitch_of(who, target_id), target_id)
+				return true
+		var step := NpcReactions.STAGGER_STEP if band == NpcReactions.STAGGER else (0.25 if band == NpcReactions.FLINCH else 0.5)
+		if NpcReactions.is_dead(band):
+			# Killed (G-1016): lies where they fall, a body until it fades; the platform runs.
+			if not crowd.kill_passenger(person.id, u, w, step, NpcRules.BODY_STAY + NpcRules.BODY_FADE, NpcReactions.DEATH_PANIC_REACH):
+				break
+			if report_seen.is_valid():
+				report_seen.call("pedestrianKilled", true)
+		elif not crowd.hit_passenger(person.id, u, w, step, NpcReactions.lie_seconds(band), NpcReactions.flee_seconds(band)):
+			break
+		crowd_hits[String(band)] = int(crowd_hits[String(band)]) + 1
+		var at := WorldOrigin.to_scene(p.world(person.u, person.w), base + person.y + 1.4)
+		Sound.npc_react(NpcReactions.voice(band), at, _pitch_of(who, target_id), target_id)
+		if NpcReactions.witness_shouts(band):
+			_platform_shout(key, p, crowd, person)
+		_struck.append([key, person.id, band, WorldOrigin.to_scene(from, base + 1.3), 0.0, false, false, 0])
+		return true
+	crowd_hits["missed"] = int(crowd_hits["missed"]) + 1
+	return false
+
+
+## The nearest other passenger within the bystander reach shouts at the attacker.
+func _platform_shout(key: String, p: StationLayout.Platform, crowd: StationCrowd, victim: StationCrowd.Passenger) -> void:
+	var best: StationCrowd.Passenger = null
+	var best_d := NpcReactions.BYSTANDER_REACH * NpcReactions.BYSTANDER_REACH
+	for q in crowd.people:
+		if q == victim or q.delay > 0.0 or q.struck():
+			continue
+		var d := Vector2(q.u - victim.u, q.w - victim.w).length_squared()
+		if d < best_d:
+			best_d = d
+			best = q
+	if best == null:
+		return
+	crowd_hits["shouts"] = int(crowd_hits["shouts"]) + 1
+	var who := str(crowd_person_of.call(best.look)) if crowd_person_of.is_valid() else ""
+	var id := crowd_target_id(key, best.id)
+	Sound.npc_react(NpcReactions.SHOUT, WorldOrigin.to_scene(p.world(best.u, best.w), p.base() + RailRules.PLATFORM_HEIGHT + best.y + 1.5), _pitch_of(who, id), id)
+
+
+func _pitch_of(who: String, seed: int) -> float:
+	if who == "" or not person_entry.is_valid():
+		return 1.0
+	var e := person_entry.call(who) as Dictionary
+	return NpcReactions.voice_pitch(str(e.get("sex", "")), str(e.get("age", "")), seed)
+
+
+## The struck passengers' figures (drawn by `CityLife` from `crowd_people`): a flinch or reel, or a
+## fall, lying on the platform and getting up when `StationCrowd` says they rise.
+func _step_struck_figures(dt: float) -> void:
+	npc_rules.advance(dt)
+	for i in range(_struck.size() - 1, -1, -1):
+		var s := _struck[i]
+		var key := str(s[0])
+		var pid := int(s[1])
+		var band: StringName = s[2]
+		var crowd: StationCrowd = crowds.get(key, null)
+		var person: StationCrowd.Passenger = null
+		if crowd != null:
+			for q in crowd.people:
+				if q.id == pid:
+					person = q
+					break
+		var since := float(s[4])
+		s[4] = since + dt
+		var fig: PersonView = null
+		if figure_of.is_valid():
+			fig = figure_of.call(figure_key(key, pid)) as PersonView
+		if person == null or not person.struck() or (fig == null and not bool(s[6]) and since > FIGURE_WAIT):
+			_struck.remove_at(i)
+			continue
+		if fig == null:
+			continue
+		if person.is_dead():
+			# A body (G-1016): drawn lying however often its figure is handed out again, then faded.
+			if int(s[7]) != fig.get_instance_id():
+				var first := int(s[7]) == 0
+				s[7] = fig.get_instance_id()
+				s[6] = true
+				if first:
+					var away := fig.global_position - (s[3] as Vector3)
+					away.y = 0.0
+					away = away.normalized() if away.length() > 0.01 else Vector3(0.0, 0.0, 1.0)
+					fig.play_fall(away * 2.0 + Vector3(0.0, 1.0, 0.0))
+				else:
+					fig.lie_now()
+			var left := person.gone_after - person.dead_for
+			fig.set_fade(clampf(left / NpcRules.BODY_FADE, 0.0, 1.0))
+			continue
+		if not bool(s[6]):
+			s[6] = true
+			fig.load_actions()
+			if NpcReactions.knocked_down(band):
+				var away := fig.global_position - (s[3] as Vector3)
+				away.y = 0.0
+				away = away.normalized() if away.length() > 0.01 else Vector3(0.0, 0.0, 1.0)
+				# Slow enough to fall backwards rather than dive (`Knockdown.DIVE_SPEED`).
+				fig.play_fall(away * 2.0 + Vector3(0.0, 1.0, 0.0))
+			else:
+				fig.play_flinch(s[3] as Vector3, 0.7 if band == NpcReactions.FLINCH else 1.3)
+		if NpcReactions.knocked_down(band) and not bool(s[5]) and person.down_for <= StationCrowd.GETUP_TIME:
+			s[5] = true
+			fig.play_getup()
 
 
 ## Gunfire, fights, or explosions near a platform scatter waiting passengers.

@@ -23,6 +23,10 @@ const TAMIL_SHARE := 0.56
 
 static var _font: Font = null
 static var _lock := Mutex.new()
+## Held while glyphs are rendered into the shared font's caches and their pages copied out, by
+## every painter that does it (`NameBoardText`, `SignPainter`): one worker rendering a new glyph
+## can reallocate a cache page another worker is copying (a crash in the test run, G-934).
+static var glyph_lock := Mutex.new()
 
 
 ## The shared board font (created once; safe from worker threads).
@@ -158,6 +162,12 @@ static func _draw_block(img: Image, text: String, box: Rect2i, cache: Dictionary
 
 ## Copies the glyphs of one shaped line out of the font caches, white, alpha-blended.
 static func _draw_line(ts: TextServer, img: Image, rid: RID, origin: Vector2, clip: Rect2i, cache: Dictionary[String, Image]) -> void:
+	glyph_lock.lock()
+	_draw_line_locked(ts, img, rid, origin, clip, cache)
+	glyph_lock.unlock()
+
+
+static func _draw_line_locked(ts: TextServer, img: Image, rid: RID, origin: Vector2, clip: Rect2i, cache: Dictionary[String, Image]) -> void:
 	var glyphs := ts.shaped_text_get_glyphs(rid)
 	for g: Dictionary in glyphs:
 		var font_rid: RID = g["font_rid"]

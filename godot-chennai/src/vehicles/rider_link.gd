@@ -84,6 +84,11 @@ func position() -> Vector3:
 	return body.global_position
 
 
+## The way the person faces now (yaw, 0 faces -Z): the walk to a door turns from here.
+func facing() -> float:
+	return body.global_rotation.y
+
+
 func world() -> World3D:
 	return body.get_world_3d()
 

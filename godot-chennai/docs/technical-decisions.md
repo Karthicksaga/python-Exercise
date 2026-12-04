@@ -3979,3 +3979,653 @@ engines whose waveform correlates best at a resonance are measured in the loudne
 it checks that nothing unlisted is there. Left synthesised: the premium engine's loops (V8 idle re-timed to 360 Hz measured 5
 to 12 % off its labels), the koel, the reverse beeper (see `docs/sound-recordings.md`).
 
+
+
+## G-910: Lane paint stops at other carriageways
+Measured first (`tests/tools/lane_audit.gd`, seven places, 61 chunks of the regional world: start,
+T. Nagar, a divided road, Anna Salai, the Marina, Anna Flyover, Kathipara): 3,179 of 42,136 m of lane
+paint (7.5 %) lay on another road's carriageway. Roads are not split at junctions, and the paint only
+kept clear of a road's two ends, so centre and lane lines ran straight through junction boxes; and on
+dual roads mapped as two one-way carriageways the widths estimated from the class (15 m each, 9 to
+10 m apart) overlap, so each direction's lines were painted across the other's lanes (Kamarajar Salai
+on the Marina: 1,582 of 3,879 m). `GroundMeshes._paint` now keeps every dash and solid piece off the
+carriageway of any other ground-level main road, or road 6 m wide or more, by more than
+`PAINT_CLEAR` (0.3 m): a piece reaching in is shortened (bisection, 1/32 of its length), one whose
+middle is in is dropped. Lanes and narrow streets meeting a main road leave its lines whole, as on
+Chennai's roads. The carriageways each span's paint keeps off are gathered once per span. Cost on the
+worker thread (same audit, desktop under load from other runs, noisy): the paint of 61 chunks took
+752 ms against 279 ms without these rules (G-911 included), about 8 ms more per chunk (17 ms at Anna Flyover).
+After: 331 m on any other road (282 m of it at narrow side streets, on purpose),
+0.5 % or less on a main one (`tests/unit/test_lane_paint.gd`). The widths themselves are world data
+(`tools/geo/scripts/road_overlap_audit.py`); the rebuild that would fix them does not run on Windows.
+
+## G-911: Paint on decks and ramps lies on the deck as drawn
+Paint on a raised road took the road's own height profile, but the deck is drawn with strips across
+it where it meets another carriageway (G-741), so on forks and landings the paint floated 2 to 15 cm
+over the surface (Kathipara, Anna Flyover: 521 m of paint more than 2 cm off). It now takes the drawn
+surface's height (`GroundMeshes.deck_height`, the very triangles `ribbon` makes) and is halved where
+the deck bends under it by more than 5 mm (down to 1 m pieces). Paint more than 2 cm off its
+carriageway or deck, all seven places: 584 m before, 8 m after.
+
+## G-912: No two ground textures share a plane beside raised roads
+The ground-level parts of a raised main road had a paving verge at the laterite verge's own height,
+so wherever a street's verge met it the two textures shared a plane and shimmered at any distance:
+12,795 m2 within 0.5 mm over the seven places (4,661 m2 round Anna Salai alone; the existing
+`test_ground_layers` covers streets with no raised road). The raised road's verge now takes the
+layer and width a ground road's verge has (laterite with road detail, paving without), and the
+park kerb stands 1 cm above the footpath slab it meets (they shared 0.12 m). After: 270 m2, soil
+lips beside damaged streets meeting a raised road whose estimated height puts its surface exactly
+at the lips' height. The remaining steps (2 mm between carriageway classes and surfaces, 1.6 to
+3.8 cm from carriageway to paint) were kept: with the follow camera's near plane (0.35 m) and a
+24-bit depth buffer a 2 mm step at eye height 3.6 m is separable to 1.6 km, beyond every far plane
+(330 to 750 m). No shader depth bias was added: it is only needed from an aircraft (eye 150 m:
+2 mm steps shimmer beyond 39 m, paint beyond 300 to 740 m) or on a 16-bit buffer, which nothing
+here has measured; `LaneProbe.zfight_distance` holds the model.
+
+## G-913: Traffic vehicles stand on the drawn carriageway
+Traffic views were placed at the AI's height (the physics plane, or a deck) while the carriageway is
+drawn 6 to 8.2 cm above it, so their tyres sank into the road (suggestions of 27 Nov, item 9). `CityLife`
+now lifts each view by the drawn ground's height over the AI's (`GroundSurface.height_at`, at most
+10 cm), measured again only after the vehicle has moved 2 m (the lift is the same all along a road,
+on ramps too). `tests/tools/ground_audit.gd` now measures traffic too: at the start the road point
+under each vehicle was 6.9 cm under the drawn road on average (worst 9.1 cm, 105 samples), now 0.1 cm
+(worst 2.8 cm, over a rut); at Anna Flyover 7.0 cm, now 1.0 cm, with 17 of 145 still more than 3 cm
+off on decks, where `GroundSurface` answers the road's own height and not the deck as shaped across
+(G-741). `test_street_grounding` checks them. The player's vehicle and the parked vehicles are physics bodies on the plane and still
+sink; their chassis offset belongs to the vehicle code, which this change did not touch.
+Only the drawn view is lifted: `TrafficVehicleView.set_pose(..., lift)` moves its chassis boxes down by
+the same amount, so they stay on the plane with the driven vehicles. Lifted with the view, the race
+car's low nose met a traffic bike's box from underneath; `Vehicle._measure_hit` skips near-vertical
+contacts as ground, so the hit read as a wall ("shaken"), the bike never gave way and
+`test_a_fast_car_into_a_traffic_bike_carries_on_and_the_bike_gives_way` failed.
+
+## G-915: A police station at every OSM police point, laid out by rule
+The map had police stations only as names (`amenity=police` points: `PlacePlates` boards, the busted
+release point). `PoliceStations.points` reads every police point of the world data (all tiles of the
+regional world: 78 points, 77 after merging points closer than 60 m), never a coordinate list.
+`PoliceStations.plan` (pure, worker thread) lays each one out from the street layout and the loaded
+buildings: on open ground a walled compound (22 x 18 m, else 16 x 14 m) behind the nearest road's
+footpath or verge (30 x 26 m tried first since G-919) with the point two metres inside the front wall, so the place's own name board
+stands in the yard; the gate off-centre so the board is not in it; none if it would touch a mapped
+building, come within 0.3 m of any carriageway, put a tree in the block, or stand more than 40 m back.
+A point inside a mapped building means that building is the station (it keeps its wall plate):
+bollards, a sawhorse, cones and the rack line its wall facing the road. Otherwise the props stand
+round the board. `PoliceStationLayer` streams them per shown chunk like the road works, and adds one
+parking spot per station for the existing `police` variant (resolved to the nearest kerb by
+`ParkedVehicles`). Tests: `tests/unit/test_police_stations.gd`.
+
+## G-916: The station kit is scripted; the checkpoint reuses the RDF1 set
+The coordinator asked for Sketchfab picks first; none of the cached picks is a police station or a
+public building (vehicles, trees, food, one shop, one house already used as a home), so the building
+is procedural (`StationModels`, vertex colours, one draw call, at most 1,324 triangles for a compound): boundary wall
+with coping, open grille gate, two-storey block with floor band, window sunshades, parapet, porch and
+a black roof water tank. No insignia, emblem, lettering or real colour scheme. The cones and the
+sawhorse are the owner-approved RDF1 models (G-640) drawn by `RoadWorksLayer.add_props`; bollards and
+the rack are scripted. Colliders: walls, gate posts, block, outer porch columns.
+
+## G-917: Weapon pickups are data; a police rack gun is a two-star crime
+The six hand-placed pickups moved from `content.json` (baked from the Three.js game) to
+`src/missions/content/weapon_pickups.json`, beside the other Godot-only content overlays, ids and
+places unchanged; `GameContent` ignores any `pickups` a re-bake brings back while the file exists. The
+file also holds the rule for the rack at every station (shotgun, 6 rounds, crime
+`policeArmouryTheft`). `ArmsWiring.add_spot` takes the rack when its station is planned; taking it
+emits `crime_committed`, which `CombatWiring` reports to the police as seen. Decision: taking a gun
+from a police station is always seen (it happens in their yard), 5 heat points and at least two stars
+at once (police cars and officers on foot, jobs refused; armed units still from three stars).
+
+## G-918: Street dressing by road class, drawn near the camera only
+OSM maps 85 benches and 62 bins in the whole world, so `StreetDressing.for_chunk` invents them by
+rule, deterministic per road and slot: on town arterials a slot every 24 m a side (bench at the back
+of footpaths of 2 m and more 15 %, bin by the kerb 22 %, a pair of cones 4 %), guard rails (RDF1 crowd
+rail, two sections a side) just past every junction of primary, trunk and wide secondary roads; on
+residential streets a slot every 30 m a side (blue 200-litre water drum 7 %, bin 10 %); nothing on
+lanes, flyovers, bridges, footways or rural roads; never on a carriageway, in a junction's clearance,
+in a building, within 12 m of a bus shelter, by a crossing or on a tree. `StreetDressingLayer` keeps
+one MultiMesh per kind and level for the whole city, refilled every 0.4 s from the items within each
+kind's range, nearest first, capped per kind: at most two draw calls a kind (one for the scripted
+bench and bin) and about 31,000 triangles in the worst case. No colliders (as the mapped benches).
+The drum model was copied to `assets/props/street/` because `assets/real/` does not ship.
+
+## G-919: Police station buildings, guard booth and check post from four CC BY models
+Four CC BY 4.0 Sketchfab models the coordinator downloaded (POL_A "City Police Station", katszemla;
+POL_B "Police station", kirsel91; BOOTH "Guard Booth with interior", castleonsandYT; CHK "Checkpoint
+Building", tylerlherring) are built by `tools/blender/real/police.py` into `assets/buildings/police/`
+(three LODs and a manifest each, textures at most 512 px, one material each, new budget rows
+`police_station` and `kiosk` in `budgets.json`). Removed: POL_A's toy patrol car, raised "POLICE"
+letters and shield badge (faces deleted by box), lettering on its livery panels; POL_B's sign
+lettering, notice plates and wall emblem (painted out); CHK's painted door mark; BOOTH's interior.
+POL_B is a 55 m Soviet-style block: two slabs of whole 2 m window bays (12 m and 24 m) are cut out of
+the long walls and roof between its hips and cross gable, so it is 19 x 20.5 x 14.3 m at real scale
+(2.9 m storeys) with the facades at their own scale; its three materials and the booth's twelve are
+baked to one texture (`home.bake_to_one`). POL_A is scaled to 18 m frontage (2.4 m storeys).
+Placement (`PoliceStations.plan`): compounds are tried at 30 x 26 m (POL_B), 22 x 18 m (POL_A) and
+16 x 14 m (the scripted block of G-916), the building against the back wall; the gate is now at a
+quarter of the frontage so the guard booth stands inside the wall beside it where it fits (not in
+the smallest compound); a frontage station gets the booth 7 m along its wall where it is clear of
+the carriageway and the buildings; a board site gets the check post behind the board, door to the
+road, where its whole footprint is clear, and the rack candidates inside it are dropped. One box
+collider per model (POL_B's porch stays open). LOD0 of a building holds to 120 m (a halved LOD1 of a
+1k-triangle model blotched the flat facades at 40 m). City numbers (`tests/tools/station_audit.gd`, now
+with the fusion buildings the game merges, which the first audit missed): 77 stations, 29 frontages,
+40 boards, 8 compounds (3 with POL_B, 2 with POL_A, 3 scripted), 19 booths, 16 check posts, 63 racks,
+no model on a carriageway or in a building. Credits: `ModelCredits.OTHER_DIRS` lists the folder (ABOUT
+page), `assets/LICENSES.md` has the four rows. Tests: `tests/unit/test_police_stations.gd`.
+
+## G-930: A shelter, a pole and a bilingual board at every mapped bus stop
+`BusStopTable` reads `world/transit/transit.json` once (shared, behind a lock) and gives each
+shelter OSM's English and Tamil stop name and up to six route numbers that serve a stop within
+40 m. `CityLayouts` adds the transit file's kerbside stops (`position` and `platform`) that no tile
+stop already covers (30 m), so the stops the tiles lost are drawn too. A stop mapped at a junction's
+mouth used to stand on the crossing road and was dropped; it now slides along its own kerb up to
+40 m until it is clear. Every shelter has a stop pole (it was drawn only with the detail kit). The
+shelter is original (steel posts, blue roof with drip edge, back wall with a light panel, frosted
+side screens, slatted bench, bin); the pole carries a blue sign. Colours are generic city-bus blue
+and yellow, no real logo or operator name. On the roof front: a blue board with the stop name
+(Tamil over English; the header "Bus stop" when OSM names none); on the pole: a header plate and a
+yellow plate of route numbers. OSM has a Tamil name for only 240 of 1,463 stops; the rest show the
+English name only (machine transliteration was ruled out: wrong Tamil on a public sign is worse
+than none).
+
+## G-931: Estimated stops on long main roads without one
+OSM maps about 1,460 stops for the whole region, far fewer than the city has. `StreetFurniture.
+estimated_shelters` divides each layout into 625 m squares; a square whose nearest stop is more than
+420 m from its centre gets a pair of shelters on its nearest primary, secondary or motorway road
+(one each side, 30 m staggered; one on a one-way road), never in a junction's clearance, on a
+flyover, in a tunnel or on another carriageway. They are marked `estimated`, carry the header
+board only (no invented stop name, no route numbers) and are not served by route buses. The
+layout flag `CityLayouts.estimate_stops` turns them off.
+
+## G-932: Invented signage content, one atlas, one shader
+`assets/city/signage.json` lists 13 invented brands (silks, tea, cement, paint, jewellery, coffee,
+rice, mattresses, phones, coaching, homes, sweets, a hospital), five public messages (helmet,
+water, clean city, slow down, plant trees) and ten generic shop names; their words are in
+`assets/i18n/en.csv`/`ta.csv` (`signage.*`, Tamil `needs native review`). No real brand, logo,
+film, actor, politician or party; `tests/unit/test_signage.gd` fails on a list of real names in
+both scripts. `SignageAtlas` paints all of them once, on the first chunk that needs one, into one 1024 x 1920
+RGB565 texture (5.0 MB with mipmaps) with the game's Tamil font, shaped by the TextServer: Tamil
+first, English below, painted-board colours and a simple emblem. Lettering for one place (stop
+names, route numbers, street names, gantry destinations) is painted per chunk into one 512-wide
+RGB565 texture (about 190,000 texels a chunk on average, 0.5 MB with mipmaps). One shader
+(`signage.gdshader`) reads both in one draw call (faces with U shifted by +2 read the chunk's
+lettering); vertex alpha marks lit faces, which glow with the global `city_night` (no lights
+added). The shader is warmed at loading (`ShaderWarmup`). `tests/tools/signage_atlas_shot.gd`
+saves the atlas as a PNG for review.
+
+## G-933: Signage placed by rule, one mesh a chunk
+`SignagePlan.for_chunk` places, deterministically per road and building: junction gantries 55 m
+before big junctions of two main roads (green, arrows, cantilever from the left kerb), street-name
+blades at the mouths of named roads (blue, both faces, 150 m apart), hoardings on frames every
+100 m on main roads (two in three slots, 9.6 m wide, set back 4 m, never on a road, rail, water or
+building), boards on flyover sides (every 70 m, raised main roads 4.5 m and up), rooftop boards
+(10 % of flat roofs of three floors and more), painted wall adverts (7 % of side walls) and shop
+name boards over ground-floor shop fronts (30 %). Caps a chunk: hoarding 6, rooftop 3, flyover 6,
+paint 2, shop 6, gantry 4, street 8. Gantries name only main roads; a road name with a digit gets
+no Tamil. `SignageMeshes` merges every frame into the chunk's object mesh and every sign face into
+one mesh under `Near`, so the far layer and distant chunks draw none; posts and legs get
+colliders. Busways are never a gantry's destination. Budget per chunk (test): at most one added
+draw call and 400 sign triangles, lettering texture at most 512 x 1024. Measured on tile 2_5 (60
+chunks): 50 hoardings (20 more slots refused as blocked), 23 flyover boards, 17 gantries, 185
+street-name blades, 11 rooftop boards, 77 wall paintings, 40 shop boards, 87 stop boards with 57
+route plates; signage planning and painting about 40 ms a chunk on a worker.
+
+## G-934: Denser street advertising after the owner's playtest
+The owner found stretches of main road with no boards. Measured with `tests/tools/signage_audit.gd
+--roads=…` (boards within 60 m of the named road, 10 sampled chunks a road): hoardings ran at 1.0
+to 2.1 a km on Anna Salai, GST Road, ECR, Sir Thyagaraya Road, JN Road and Kamarajar Salai, and 27
+of 50 sampled chunks had no hoarding or rooftop board. Changes (rules in `SignagePlan`):
+hoardings every 70 m on primary, secondary and motorway roads, four slots in five used, and a
+blocked slot tries the other side, 15 m either way and 2.5 m further back before giving up; rooftop
+boards on 30 % of flat roofs of two floors and more facing a main road; shop boards on 60 % of shop
+fronts; wall paintings on 15 % of side walls. New kinds: flex banners on bamboo frames at the corners
+of main-road junctions (4.8 m or 3.6 m, facing the road, turned 35 degrees towards the traffic
+coming in); pole kiosks, two small boards back to back on lamp posts of main roads (median posts
+70 %, kerb posts 40 %, bottom 3.6 m to clear a bus, only where the ends stay off the carriageway);
+pillar boards on the faces of flyover piers that look along the road (`DeckMeshes.pier_spots`);
+a lit panel on two posts beside every bus shelter; road-name gantries along named main roads of
+7 m and wider every 300 m, alternating directions, 150 m from any other gantry (the road's own name,
+Tamil over English, an arrow straight on). Small boards use a compact 2:1 cell of the invented
+brands and two messages (`SignageCatalog.compacts`, 15 cells of 192 x 96 below the main cells;
+atlas now 1024 x 2208 RGB565, 5.75 MB with mipmaps). The chunk's lettering image keeps its 1,024
+rows: text boards are counted (`SignagePlan.TEXT_UNITS`) and a stop board with no room left shows
+the painted "Bus stop" header instead. Caps a chunk: hoarding 8, rooftop 4, flyover 6, paint 3, shop
+10, gantry 4, road-name 2, street 8, flex 4, kiosk 8, pillar 6. Still one draw call a chunk.
+Sign lettering and name-board lettering both render glyphs into the one shared board font's caches
+from chunk workers; a full test run crashed (signal 11) while one worker copied a cache page that
+another was growing. Both painters now hold `NameBoardText.glyph_lock` while they render glyphs
+and copy pages (shaping stays outside the lock).
+
+
+## G-950: Close combat chain, buffered presses and the finisher (4 Dec 2026)
+HIT runs a five-blow chain (`ComboChain`, `Melee.CHAIN`): jab, cross, hook, uppercut, front kick,
+kept alive by pressing within `combo_window` (0.7 s) of the last blow; on the run it opens with
+the cross, inside a counter window (after a dodge or a parry) the next HIT is the riposte uppercut
+and keeps the chain's count. KICK alternates the low and front kick and ends the chain. The wiring
+picks the move when the swing starts and the rules land the same move (`Combat.punch(..., move)`,
+`Combat.kick(..., finisher)`); the rules' own jab-cross-hook stays for callers that give no move.
+A HIT or KICK pressed while a blow is under way is kept 0.4 s (`SwingClock.press`/`pending`) and
+starts the next swing as soon as the fists are ready; a dodge or block clears it. The finisher
+(the chain's kick) does 1.25x and floors a standing enemy for `floored_for` 3.4 s (2.2 s lying,
+1.2 s getting up on the `get_up` clip); a floored enemy cannot be struck or shot and does not
+fight. Hit-stop stays small: 3 frames light, 5 heavy or counter, 6 the finisher, 4 a parry;
+camera trauma 0.42 for the finisher. Children are untouched: only `FightSafety.adults_only`
+civilians reach the rules.
+
+## G-951: Directional dodge, timed block, lock switch and strafing (4 Dec 2026)
+The dodge goes where the stick points in the player's frame (`Melee.dodge_direction`): left or
+right when pushed sideways, back when pulled back, a slip to the other side when centred or
+forward. BLOCK raised within `perfect_block` (0.22 s) of an enemy blow landing parries it
+(`parried` event): no damage, the attacker reels (heavy stun and push), and a 1.2 s counter
+window; a guard held longer still blocks four fifths. The lock switch (`player_lock_switch`: T, pad
+D-pad left; no touch button yet) takes the next enemy anticlockwise round the player
+(`Melee.switch_lock`, seen and within `lock_range`) and keeps it 4 s against the automatic choice;
+the locked enemy has a faint ring at its feet (`Fighters.mark_lock`). Within 6 m of a fighting
+enemy the wiring sets `PlayerController.face_yaw` to it (strafing) unless the player runs, and
+sets `HumanFigure.injury` from health below half (full at a tenth; G-961 and G-963 draw them).
+
+## G-952: Street fighters' styles: brawler, feinter, flanker (4 Dec 2026)
+Each enemy has a style by id (`Melee.style_of`, `STYLES`): a brawler throws a jab then a quick
+cross (0.6 s between, each still telegraphed), a feinter breaks off every third blow half way
+(`enemyFeint`, then a 0.55 s pause and the real one), a flanker waiting its turn circles towards
+the player's side or back (2.4 rad from where the player faces). Moves carry their own damage share
+and extra wind-up (`ENEMY_MOVES`: hook 1.25x and +0.08 s, front kick 1.3x and +0.12 s), and any
+blow from outside the player's front 100 degrees winds up 1.4x longer. Still at most two attack at
+once (`attackers`), one random roll per blow as before (seeded tests unchanged). The figures draw
+the blow landing when the rules land it (`CombatFx.strike(..., windup)`: before, an enemy's fist
+arrived after the player's 0.12 s while the damage came at 0.4 s).
+
+Trading (poise): for `poise_for` (0.5 s) after a stun wears off, a light blow (jab, cross; not a
+counter, a heavy blow or the finisher) hurts the enemy but neither stuns them nor breaks their blow
+off (`enemyHit` "trades": no flinch clip is drawn). Found by the stage 7 play test: with HIT
+buffered (G-950) a player pressing every 0.3 s punched every 0.45 s instead of every 0.6 s, and
+each enemy's wind-up was broken off before it landed, so three thugs never hurt the player. Now
+they trade (the run measured the player at 94 after the fight); the chain's hook and kicks, a
+counter or a parry still shut a blow down.
+
+## G-953: A badly hurt enemy calls the group (4 Dec 2026)
+Below half health an enemy shouts once (`enemyCalls`, the SHOUT voice): every standing member of
+its group within 30 m joins the fight even without seeing the player, and a calm crew member is
+provoked. The retreat below 30 % is unchanged.
+
+## G-954: Hit reactions by band and the fighters' clips (4 Dec 2026)
+`ActionClips.reaction` picks the clip for a blow's band: a flinch alternates `hit_head` and
+`hit_chest`, a stagger (heavy) plays `hit_chest` at 0.85x and a big hit (a counter or parry
+riposte) at 0.72x with a stronger spring recoil; clips named `hit_stagger` and `hit_big` are used
+first when a file gains them. A finisher's knockdown is `Knockdown`'s fall backwards then the
+`get_up` clip (`NpcReactions.enemy_band(..., floored)` = FALL); the last blow is still a knockout.
+Street fighters retarget the combat file's cross, hook and both kicks with their fight clips
+(`ActionClips.FIGHT`), so an enemy's hook and kicks are clips, not poses. A blow named `hook` stays
+posed (G-628: its first-file clip read as a lunge); `CombatFx.strike` draws a hook with `mix_hook`
+where the figure has it. The combat file's punches were recorded at a taller opponent: measured on
+a street person, the retargeted cross and hook ended with the fist 1.71–1.74 m up (the top of a
+same-height head; the first file's cross ends at 1.26–1.35 m) and the hook 0.41–0.53 m out to the
+side. While one draws a blow, `CombatFigure` holds the wrist at most 0.05 m above the shoulder joint
+(15% of the excess kept) and within 0.3 m of the chest's centre line by arm IK, closes the hand
+(the clips' hands are open) and lets go over 0.12 s as the clip fades: the fist now lands at about
+1.60 m. Weak: this is a correction over a clip aimed elsewhere; the hook still reads as a high
+swing from some angles, and a better hook clip (when the clip library can be reached again)
+should replace it.
+
+## G-960: Idle variants and start, stop and turn in place (4 Dec 2026)
+A seeded `IdleVariants` scheduler in game time plays a look round, a weight shift, a stretch, and
+the phone (only after 16 s standing, with `upper` free and the `phone` clip present): the first
+3.5–6 s after stopping, then every 3–7 s, never the same twice running, each faded over 0.5 s and
+cut within 0.15 s by moving. Setting off leans the body forward (0.35 s, up to 0.09 rad); stopping
+leans forward then back with a small dip over 0.6 s, scaled by the speed stopped from; turning
+while standing the chest leads and the hips and legs trail (up to 0.7 rad) and catch up at 2.6
+rad/s with small foot lifts. Every posture that moves the hips holds and replants the feet.
+
+## G-961: Strafing faces the lock (4 Dec 2026)
+When `PlayerController.face_yaw` is finite (set by the fight wiring, G-951) the body faces that yaw
+at no more than 2.6 m/s; the hips turn up to 75 % towards the travel (at most 1.15 rad) with the
+chest turned back, and travel more than about 112 degrees from the facing plays the walk clip
+backwards (a negative time scale), so stepping back is real steps, not a moonwalk.
+
+## G-962: Walking styles for street and station people (4 Dec 2026)
+Five `GaitStyle` profiles (relaxed, brisk, slow, elderly, hurried) change arm swing, torso twist,
+head nod, elbow bend, lean, stoop, head angle and stride over the shared walk clip. A person's
+style is picked once from the cast data's age and role, seeded by their key (the same person always
+walks the same way), and applied by `PersonView` with local rotations only, so street walkers and
+station crowds share it. Measured at 1.2 m/s: elderly steps 1.28x as often with a fifth less arm
+swing and the head 7.5 cm lower; hurried swings the arms 39 % more.
+
+## G-963: Injured and tired (4 Dec 2026)
+`injury` (0..1) on `HumanFigure` and `PersonView`: a limp from 0.35, full at 0.85 (a shorter step
+on the hurt leg, a lurch over it, less arm swing); standing, a stoop and hard breathing (shoulders
+at 0.55 Hz). The player's comes from health (G-951); a street walker who gets up from a knockdown
+has 0.7 until the view is reused.
+
+## G-964: Crouch (4 Dec 2026)
+`player_crouch` (Z, a toggle; no touch button or pad binding yet) crouches on foot at about 1.1 m/s
+with no running: the hips drop from 0.98 m to 0.61 m with the knees bent the way the hips face and
+the soles planted. Running or jumping stands up; it is not possible seated, knocked down, swimming
+or in a vehicle.
+
+## G-965: Procedural postures, replaceable by clips (4 Dec 2026)
+All of G-960…G-964 are procedural layers over the existing clips (no new animation files: the clip
+library could not be reached). Each posture is its own function so a recorded clip can replace it
+one at a time. A styled walker costs about 20 microseconds more a step on the desktop (relaxed
+70–89, elderly about 90, hurried about 111; noisy), several times that on a phone.
+
+## G-985: The opening film, one continuous shot into play (4 Dec 2026)
+The owner asked for a GTA-like opening, then corrected it: no montage of landmarks, one continuous
+real-time shot from a dark title into the game. `src/app/cinematic_intro/` (`IntroTimeline` pure
+data, `IntroDirector` camera, `IntroWiring` glue), `src/audio/intro_score.gd` (`IntroScore`
+sound; in `src/audio/` because sound ids look like text keys to the i18n scan) and
+`src/ui/cinematic_intro/` (`IntroOverlay`, `IntroSettings`). Phases DARK (logo sting over black,
+the city waking in the sound) → GLIDE (picture up at dawn, a crane down the start street towards
+the player) → HOLD (slow drift; the title menu arrives over it) → SETTLE (CONTINUE / NEW GAME ease
+the camera into the follow camera) → DONE: `Main.play` gives control on exactly the hand-over
+frame. Rules: the film IS the loading screen: its bottom bar mirrors `LoadingScreen`'s real steps
+(lit when a step finishes), the loading screen stays the owner of failure (TRY AGAIN / CLOSE; the
+film steps aside); the picture comes up only after step 3 (streets, player and traffic exist), so
+nothing is filmed on ground that has not loaded; every camera point stays within Low's 200 m
+streaming radius minus 30 m; roofs under the crane are found with 24 rays once and the path lifted
+2.5 m clear; the shader warm-up after the last step happens under a moment of black. Skip: any
+key, tap or button (dark: no crane; crane: cut to the hold through a 0.45 s dip; settle: hand over
+at once; Back in the settle never quits). Settings → "Opening film: Full / Short" is remembered.
+Low: a 9 s crane instead of 14 s that starts 100 m out, no fade over the first game frames, no
+depth of field; DOF only on High with a renderer that draws it. Reduced motion: no crane, wobble or
+drift, a cut at the end. Sound only from existing library files (bed.city, bird.koel/crow,
+horn.bus, rail.horn.sr, cue.reveal, music.loading): no new licence rows. While the film runs the
+game starts at dawn (06:18 rising to about 06:33 at the hold) instead of 17:45, and the title stays
+at the start instead of touring Marina, T. Nagar or Central (the film must end behind the player).
+The film runs only in the real game on a display (not headless unless forced, not with
+`--start=play`, `--benchmark`, `--no-intro`, nor under a tool script).
+
+## G-1010: People can die; one data table for health and courage (4 Dec 2026)
+The owner's playtest: a pedestrian hit only cried out and got up minutes later. `NpcReactions` has a
+fifth band, `dead`. A gun round that empties a person kills; one that does not puts them down
+wounded (`ko`). A beating that empties them knocks them down the first time; they get up with 40 %
+of their health and stay that hurt for 90 s, and the next beating that empties it kills. A vehicle
+kills at 16 m/s (58 km/h) and over, or when its share of their health (stagger 15 %, fall 45 %,
+knockout 80 %) empties what is left. Health and courage per cast member are in `NpcRules` (a
+GDScript table, not JSON, so exports carry it): 60 by default, 45 for the elderly, 70 to 80 for
+labourers, guards and the like. Children and teens are skipped before any rule runs (unchanged), and
+their courage is 0 whatever the table says. Nothing graphic: a person who dies lies still and is
+gone. The numbers are design estimates.
+
+## G-1011: Bodies stay, then fade; pooled figures are reset when reused (4 Dec 2026)
+The owner: "police come, I kill them, they just sleep on the ground and move". Cause: `Fighters`
+gave a dead officer's `PersonView` back to its free list still in the knockdown's lying state. The
+next officer took that view and was drawn lying, sliding along the ground as it walked. Fix:
+`PersonView.reset_body()` clears the knockdown, actions, injury and fade, and every reuse calls it
+(`Fighters`, `PeoplePool.take`, `StreetReactions`). A fighter who dies keeps its figure as a body
+where it fell. It stays 45 s and fades over 2.5 s, at most 10 at once (the oldest fades first),
+and only the first 3 s of the fall are animated before the pose is held. Street walkers and crowd
+adults who die do the same. A dead walker's agent then comes back far off, out of sight, as a new
+person; a crowd spot stays empty for 10 minutes.
+
+## G-1012: Police response by stars, within phone caps (4 Dec 2026)
+`PoliceResponse` holds the table by star level (0 to 5):
+
+| | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Cars | 0 | 1 | 2 | 3 | 4 | 5 |
+| Officers on foot | 0 | 2 | 3 | 5 | 8 | 10 |
+| Crew per car | 0 | 2 | 2 | 2 | 3 | 3 |
+| Firing at once | 0 | 0 | 0 | 3 | 4 | 5 |
+| Wave every (s) | – | – | – | 12 | 9 | 7 |
+| Wave size | – | – | – | 2 | 3 | 3 |
+
+- From three stars every officer carries a gun: pistols at three; pistols and a shotgun at four;
+  pistols, shotguns and SMGs at five.
+- From three stars, while fewer officers stand than the level wants, waves on foot come from a spot
+  32–55 m off that the player cannot see.
+- A roadblock's crew gets out within 45 m of the player.
+- Officers more than 140 m away and out of sight are recalled.
+- The quality presets cap all of it: cars 2, 4 and 5; officers on foot 6, 8 and 10 (Low, Medium,
+  High).
+- There is no helicopter or army: neither exists in the game.
+- The old caps (3 cars, 4 officers) are gone, and the tests that held them now check five and ten.
+
+## G-1013: Armed officers take cover, flank and fire in turns (4 Dec 2026)
+An armed police officer is handled by its own branch of `Combat` (`PoliceTactics`):
+- It looks for the player every 0.15 s and rethinks every 1.4 to 2.2 s.
+- Hit within 1.2 s, or below half health half of the time, it runs to cover: the nearest point 3 or
+  5.5 m off, in eight directions, that the player cannot see.
+- Otherwise it makes for a flank slot round the player at its gun's range (pistol 10 m, shotgun
+  6 m, SMG 13 m), on a side set by its id, and strafes when it gets there.
+- Out of sight it closes in round walls.
+- Only the nearest `PoliceResponse.shooters(stars)` fire, with the same accuracy formula as before.
+
+## G-1014: The dead drop their weapon (4 Dec 2026)
+A fighter who dies with a gun or a bat leaves it on the ground (`DroppedWeapons`): a pistol holds
+12 rounds, a shotgun 6, an SMG 30. It lies there 90 s, at most 8 at once, and is drawn within
+60 m. Walking over it on foot within 1.6 m picks it up: a toast through the i18n keys
+`toast.picked_*`, and the arsenal is saved. These pickups are separate from the fixed weapon spots,
+which still come back after 240 s.
+
+## G-1015: Some civilians fight back; witnesses call the police (4 Dec 2026)
+A grown person struck who keeps their feet fights back with the chance of their courage:
+- By sex: men 0.18, women 0.03.
+- By work: shopkeepers 0.6–0.65, guards 0.8, labourers 0.55, drivers and vendors 0.3–0.45.
+- Against a gun in the player's hand, a quarter of that.
+- The roll is fixed per person, so the same person always decides the same way.
+
+A bystander with courage 0.55 or more may step in for someone struck nearby, but never against a
+gun or a vehicle. The person is lent to the fight (`CivilianDefenders`):
+- They become an ordinary `Combat` enemy in a group of their own, with the health they had left.
+- Shopkeepers, guards, labourers and vendors grab a bat; everyone else uses their fists.
+- They are drawn as themselves.
+- They give up when the player is 28 m off or nothing has happened for 25 s, and go back to the
+  street where they stand.
+- At most 2 at once.
+
+A killing calls the police: `pedestrianKilled` is seen when a bystander is within reach (and always
+for a defender or a station passenger). Gunfire makes walkers within 22–26 m run, and a killing
+makes everyone within 22 m run for 12 s.
+
+## G-1016: Station passengers follow the same rules (4 Dec 2026)
+Platform passengers use the same health table, the same bands and the same fighting back as the
+street. One killed reels with the blow, lies where they fall, never gets up and is taken off the
+platform after the body's stay and fade. The figure is drawn lying however often the pool hands it
+out again. A passenger who fights back is taken out of the crowd and fights on the platform's
+floor.
+
+## G-966: Colour grading by time of day (`ColorGrade`) (4 Dec 2026)
+The owner asked for a much more cinematic look ("something like GTA level"). The cheapest lever
+with the biggest effect is the grade, because the tonemap pass already runs every frame. ACES by
+day and AgX at night (G-766) stay. On top of them, `ColorGrade` keys a split tone by hour:
+- a shadow tint and a highlight tint;
+- a black lift;
+- contrast and saturation.
+
+The looks by hour:
+- golden hour: cool blue shadows and warm light;
+- noon: slightly lifted warm blacks and less colour than the golden hour, a hazy tropical noon
+  (a first, stronger lift washed the 13:30 screenshots out, so it was lowered);
+- dusk: teal shadows and orange light;
+- night: blue-teal shadows, amber highlights and more saturation, the neon-sodium night.
+
+Rain blends towards a cool grey overcast by day. At night it adds more saturation instead, for wet
+streets.
+
+`CityEnvironment` turns the grade into a 256 x 1 per-channel curve,
+`Environment.adjustment_color_correction`, which costs three reads of a tiny texture per pixel. It
+also sets the adjustment's contrast and saturation. The curve is rebuilt only when the grade moves,
+which is at most every half game minute. The night keeps its lift and stays near the old contrast
+(test), because the owner found the night "too dark to play" on 28 Nov. All three presets have it.
+
+## G-967: A sky with clouds, a sun halo and sun glare in the haze (4 Dec 2026)
+- **Clouds.** `sky.gdshader` gains cumulus on a flat layer. Their tops are lit by the sun's colour,
+  their undersides are blue-grey, and their edges turn silver towards the sun. The cloud layer
+  fades into the horizon haze. Cover builds from 0.34 in the morning to 0.44 at noon and is
+  overcast in rain. The clouds drift; their position is updated twice a second, so no step shows.
+- **Texture.** The clouds read one 256 px seamless noise texture that the engine makes at start on
+  a worker thread. It is not a file, so it costs nothing in the APK.
+- **Cost by preset.** Medium reads the texture once per sky pixel and High twice; Low has no cloud
+  layer.
+- **Halo and glare.** A forward-scatter halo brightens the sky round the sun. `fog_sun_scatter`
+  lights the haze towards a low sun (0.18 x the look's glow strength, none at night or in rain).
+  Both are a few ALU operations in passes that already run.
+
+## G-968: The lens: vignette, film grain, heat haze and sun shafts (`LensPass`) (4 Dec 2026)
+A canvas layer at -1, over the 3D view and under every HUD layer.
+- **Low:** no layer, no shader and no pass.
+- **Medium:** `lens_overlay.gdshader`, a vignette in one blended pass with no screen read.
+- **High:** `lens_screen.gdshader`, one pass over a copy of the screen. It draws:
+  - **heat haze:** a shimmer in a band just under the horizon, 11:00–16:30, dry weather only;
+  - **sun shafts:** the bright pixels round a low sun smeared towards it (GPU Gems 3 ch. 13, 12
+    taps), only while the sun is low, clear and on screen or near it;
+  - the vignette and a fine grain.
+
+`CityEnvironment` projects the sun and the horizon onto the screen from the camera's field of view.
+It does not use `unproject_position`, because that gave wrong coordinates in a SubViewport without
+a size of its own.
+
+## G-969: Night bloom and High's wide bloom (4 Dec 2026)
+Glow blends with Screen instead of Soft light, because soft light barely lifts a dark pixel, so
+lamps had no halo. At night the threshold drops from 1.15 to 0.82 and the intensity rises from 0.25
+to 0.5. The lit windows, the shop glow and the head and tail lights then bloom. High mixes in glow
+levels 2 to 5 for a wide, soft bloom; Medium keeps the engine's default levels; Low has no glow
+(G-871).
+
+## G-970: High's two shadow cascades, sky reflections and the clear coat on car paint (4 Dec 2026)
+- **Shadows.** High's sun shadow uses two blended PSSM cascades to 60 m (first split at 25 %),
+  where it used one 40 m orthogonal map. Low and Medium keep one orthogonal map.
+- **Sky reflections.** High turns on sky reflections (`REFLECTION_SOURCE_SKY`, 32 px radiance), so
+  wet roads, puddles and car paint mirror the sky.
+- **Clear coat.** `CarPaint` gives every shared paint material (`VehicleModel._painted`) a clear
+  coat (0.85, roughness 0.12) on a slightly smoother, slightly metallic base. It is on at Medium
+  and High and off at Low, where the material is exactly as before.
+- **Screen-space effects.** SSAO, SSIL and SSR are switched on at High only where the renderer
+  draws them: Forward+, and Compatibility for SSAO. The game's Mobile renderer has none of the
+  three, so on phones they stay off.
+
+## G-971: Road grain and standing water on wet roads (4 Dec 2026)
+- **Grain.** `assets/city/textures/road_normal.png` is a 512 px tileable normal map derived from
+  Poly Haven's CC0 `asphalt_02` photograph (`tools/textures/road_normal.py`: high-pass, then
+  slope). It is VRAM compressed as a normal map. The ground shader tilts paved pixels with it on
+  Medium and High (the ground detail switch), so the sun's glint and the wet shine break into grain.
+- **Standing water.** In the rain, value-noise patches a few metres across go nearly mirror-smooth
+  (roughness 0.04) and a little darker. Water fills the grain, so the pools stay flat. Nothing
+  extra runs on a dry street or on Low.
+- **What it does not do.** There are no true reflections of buildings or lamps. That needs SSR or
+  reflection probes, which the Mobile renderer does not have or that would cost six scene renders
+  per update.
+
+## G-990: Vehicle body health, fire and the burned-out wreck (4 Dec 2026)
+The owner's playtest asked for a car to take 5 to 10 hits by kind, then smoke, then flames from the
+bonnet, then an explosion or a burn-out, with the driver warned and hurt if they stay. It replaces
+the old damage (two stages from a running total in km/h, and fire on every hard hit).
+- **Rules.** `VehicleHealth` is pure: 100 health. A hit costs `(75 / hits) x (severity / 35)^2`
+  (energy, not speed) and nothing below 8 km/h. The stages are dented below 95, smoking below 55,
+  burning at 25 or below (it then drains over `burn_seconds`), and the wreck at 0. A single hit
+  never takes a sound body past the start of the fire.
+- **Data.** `hits`, `burn_seconds` and `explodes` sit per kind in `vehicle_types.json`
+  (`durability`), and variants may override them (police 8, trucks 10, sport bike 5). They are
+  estimates for play.
+- **Who runs it.** `Vehicle` and `TrafficVehicleView` own a body. `DrivingWiring.step_bodies` steps
+  only the damaged ones (group `damaged_vehicles`) and turns their events into smoke, fire, the
+  explosion, toasts, sounds and the fade. `Driving` hurts a driver who stays in a burning vehicle
+  and throws them out at the end. `TrafficDamage` holds a burning traffic agent and hands it back
+  once faded. `PoliceWiring` puts a burned police car away.
+- **Effects budget.** The effects are the existing pools: 4 smokers, 4 burners and 48-piece fire
+  and puff MultiMeshes. The extra cost is nothing new per frame.
+- **Rejected.** Per-part damage (doors, wheels): no models for it, and it would cost more draw
+  calls on the phone.
+
+## G-991: Street furniture that gives way (4 Dec 2026)
+The owner reported that a car hitting a street light stops dead and cannot get past it. Poles and
+props were boxes in each chunk's merged static trimesh, so nothing could give way.
+- **Collision.** Lamp poles, power poles, mapped bollards, chevron posts and the shop props are
+  boxes of one `BreakableBody` (a `StaticBody3D`) per chunk. Each has a kind, a mass and a
+  `break_kmh` (`Knockables.KINDS`, estimates).
+- **The hit.** The vehicle reads the item from the contact's shape. At or above `break_kmh` the
+  item's box goes off at once and the vehicle carries on with the momentum the two share (it keeps
+  `m_v / (m_v + m_item)` of its speed). The mass also shares the damage.
+- **The look.** Nothing simulates while standing. On a knock, `StreetKnocks` (app):
+  - collapses the item's vertices in the chunk's objects mesh
+    (`RenderingServer.mesh_surface_update_vertex_region`: no rebuild, no extra draw call);
+  - drops one loose `RigidBody3D` copy on no collision layer (at most 8, 25 s each);
+  - puts the lamp out (`EnvironmentWiring.lamp_out`), throws sparks and plays the light crash
+    recording.
+- **Persistence.** Knocked items stay down while the game runs: they are re-applied when a chunk is
+  shown again, but not saved.
+- **Solid things.** Trees, walls, shelters, crash barriers, high masts and sign posts stay solid and
+  damage the vehicle.
+- **Measured** with `tests/tools/knock_cost.gd`: six cells, 9 to 35 items each, rounds 2 and 3.
+  Off, then on: build 3967 ms, then 3738 ms on one thread; adding the bodies on the main thread
+  23.6 ms, then 22.1 ms (worst body 1.24 ms both); 120 physics steps with a box driving through
+  270 ms, then 273 ms. No difference above the noise of a PC with other jobs running.
+
+## G-992: Traffic vehicles never stand inside each other (4 Dec 2026)
+The owner saw an auto drive inside a police car. The causes found with `tests/tools/ai_audit.gd`
+were:
+- the AI's look-ahead ignores vehicles beside it (merges);
+- backing up to pass had no rear check;
+- police cars drive their own lines and were given to traffic as two 1.1 m circles, which left the
+  nose and tail out;
+- kinematic bodies do not collide with each other.
+
+The fix:
+- **Separation.** After every step, `AgentSystem.separate` parts every overlapping pair of
+  vehicles (exact box test, 0.15 m gap, up to 3 passes, pairs found by 16 m squares; the quick
+  distance test uses the boxes' diagonals, since corner-to-corner overlaps further apart than the
+  half lengths were missed at first). The one behind moves back along its
+  heading by at most 0.35 m a step, or aside by at most 0.25 m when they are side by side. A
+  vehicle reversing into another moves forward, and a held vehicle (a wreck, a carjack) is never
+  moved. Vehicles are first pushed out of obstacles of a vehicle's size (the player's car, parked
+  cars, police cars), against the true circle, so a vehicle edging out round a parked car's corner
+  is not pushed back; a vehicle with one right behind it is not the one of a pair pushed back (the
+  pair and the parked car pushed it back and forth for good). People are left to the path check.
+- **Rear check.** A vehicle no longer backs up when another stands within a metre behind it.
+- **Police cars.** A police car is given to traffic as circles along its whole length, brakes for
+  traffic boxes in its path and backs out of any it overlaps (`CityLife.traffic_clear_ahead`,
+  `PoliceWiring._keep_off_traffic`).
+
+**Measured** with `tests/tools/ai_audit.gd`, 5 game minutes at 18:00, steps (of 9000) in which
+two vehicles' boxes overlap, separation off, then on:
+
+| Run | Overlap steps | Stuck vehicle s | Junction blocked s | Zebra blocked s |
+|---|---|---|---|---|
+| Start, pools 34/34 | 310, then 0 | 0, then 4 | 67, then 190 | 2, then 24 |
+| Start, pools 60/34 | 45, then 0 | 220, then 17 | 558, then 214 | 242, then 0 |
+| The merge at (10, -59), pools 60/34 | 8449, then 0 | 1137, then 1397 | 544, then 538 | 666, then 1211 |
+
+**Side effect.** Vehicles that used to drive through each other now wait. At the junction by the
+start (12.9, 22.2), which already blocked for 67 s without the separation, one vehicle stood 190 s
+in the last run. At the merge, vehicles stood longer on its zebra. The flow at these two jams is
+worse, while the denser start run is better. Runs with small code changes moved these numbers
+by tens of seconds.
+The merge's long jam (suggestions, 27 Nov) is still there: vehicles now wait apart instead of
+inside each other. `tests/tools/separation_cost.gd` (60 vehicles, 3 x 3 grid): about 2.9 ms a step
+off, 3.3 ms on, measured on a PC with other jobs running (noisy). The AI steps on a worker thread. `AgentSystem.separation` and the audit's `--no-separation`
+flag turn it off to measure. The audit also prints `vehicle_box_overlap_steps`, from the exact
+test. Its older `vehicle_overlap_steps` looks along one box only and counts corner-to-corner passes
+at junctions that do not touch.
+
+## G-1020: A start-up log on the phone, `user://boot.log` (4 Dec 2026)
+The owner reported that the game does not load on the phone, and nothing on this PC can run the
+Android build (no SDK, no device). So every start now writes `user://boot.log` (`BootLog`), one
+flushed line per stage: the time since the engine started, free memory, the game's memory, video
+memory, and the stage. The first line names the device (model, CPU, memory, GPU, renderer, driver,
+screen). The log of the start before is kept as `boot.prev.log`. Stages: the five steps, the
+sub-stages of step 3 and step 4 (city scene, streets round the start, player, traffic and people,
+parking, combat, transit, places with their home models and stall people, animals, road works),
+the shader warm-up, the title spot and the state changes. The 5 s heartbeat writes "still running
+after N s (last: …)" and shows the same on the loading screen; it now also runs through the shader
+warm-up and the title spot, where every segment is already lit. The watchdog writes "no frame for
+N s" when the main loop stops. The title's SETTINGS has a "Start log" row that copies both logs to
+the clipboard, so the owner can paste them without adb.
+
+## G-1021: A start after an unfinished one is a safe start (4 Dec 2026)
+`BootGuard` writes "loading" to `user://boot_state.cfg` before any work and "ok" at the title or play
+("failed" at the failure screen, which the player saw). A start that finds "loading" knows the one
+before crashed, hung or was killed while loading. On phones (and on desktop with `-- --boot-guard`)
+that start is safe: Low is held for the run, the title stays at the player instead of streaming a
+faraway spot, the loading film holds still (no animation while loading, chennai-game-design §4), and
+an amber note on the loading screen says where the last start stopped. The guard runs everywhere;
+its effects only on phones, so tests and desktop runs are unchanged.
+
+## G-1022: Compatibility renderer after two unfinished Vulkan starts (Android) (4 Dec 2026)
+`project.godot` names `user://renderer.cfg` in `application/config/project_settings_override`. From
+the first unfinished start on Android, `BootGuard` writes that file asking for `gl_compatibility`
+(the base key and the `.mobile` feature key, which wins on phones), and removes it again if the safe
+start reaches the title. So the renderer changes only after two starts in a row did not finish on
+the Mobile renderer; the start on OpenGL says so in a note. Godot's own
+`rendering/rendering_device/fallback_to_opengl3` (on) covers phones without Vulkan; this covers a
+Vulkan driver that starts and then fails, as the lavapipe deadlock in step 3 did on CI. On Android
+the title's SETTINGS also has a "Graphics renderer" row to choose OpenGL or Vulkan by hand. The
+override file switching the renderer was checked on desktop only (`.pc` and base keys); it is not
+yet checked on a phone.

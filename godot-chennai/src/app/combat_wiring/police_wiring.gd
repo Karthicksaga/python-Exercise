@@ -11,6 +11,14 @@ extends Node3D
 ## Cars are `TrafficVehicleView`s of the police variant (their box is on the vehicles layer, so
 ## the player's vehicle hits them; jumps are made with the box off, G-360). They are made during
 ## loading (`prepare`) and reused. `car_cap` (quality presets: Low 2) caps the cars on the street.
+##
+## **Reinforcements (G-1012, the owner's playtest of 4 Dec 2026).** Dead officers stay dead (TD-28,
+## `PoliceFleet`); the level's count of officers on foot (`PoliceResponse.OFFICERS`, capped by the
+## preset's `foot_cap`) is kept up by new cars and, from three stars, by waves on foot from out of
+## sight (`PoliceResponse.WAVE_EVERY`). From three stars every officer has a gun (pistols, a shotgun
+## at four, carbines at five: `PoliceResponse.weapon_for`), officers already out draw theirs, only
+## `PoliceResponse.SHOOTERS` fire at once and the rest flank or take cover (`PoliceTactics`). A
+## roadblock car's crew gets out and holds the road. Officers left far behind are recalled.
 
 signal busted(fine: int, stars: int, at: Vector2, yaw: float)
 
@@ -33,6 +41,13 @@ const CHEST := 1.3
 ## From this many stars a car parks across the road ahead of a driving player (a roadblock).
 const ROADBLOCK_FROM := 4
 const ROADBLOCK_AHEAD := 70.0
+## A roadblock's crew gets out when the player is this near (metres, G-1012).
+const ROADBLOCK_CREW_OUT := 45.0
+## Officers on foot this far from the player and out of sight are taken away (they could never
+## catch a driver; their rules step costs every frame), metres.
+const FOOT_RECALL := 140.0
+## Waves on foot are Combat groups named this way (still "police:" groups).
+const WAVE_GROUP := "police:w"
 ## The player's own vehicles: taking these is never theft (content ids).
 const OWN_VEHICLES: Array[String] = ["car-start", "bike-start", "auto-park"]
 
@@ -43,11 +58,19 @@ var fleet := PoliceFleet.new()
 var graph_source: Callable = Callable()
 ## line_clear(from: Vector2, to: Vector2) -> bool: nothing solid at chest height between.
 var line_clear: Callable = Callable()
+## traffic_ahead(pos: Vector2, heading: float, half: Vector2, reach: float) -> float: room to the AI
+## traffic in a car's path (`CityLife.traffic_clear_ahead`, G-992); invalid: cars drive through it.
+var traffic_ahead: Callable = Callable()
 ## (at: Vector2) -> bool: a bystander close enough to see a theft at `at` (set by `CombatWiring`).
 var bystanders_see: Callable = Callable()
 ## Police stations (world metres): busted players are let go outside the nearest.
 var stations := PackedVector2Array()
 var car_cap: int = Wanted.CARS[Wanted.MAX_STARS]
+## Officers on foot at most (quality presets: `police_foot`, Low 6), G-1012.
+var foot_cap: int = Wanted.OFFICERS[Wanted.MAX_STARS]
+## Waves on foot sent so far (tests) and the seconds to the next one.
+var waves_sent := 0
+var _wave_in := 0.0
 ## Make no car views (headless rules tests).
 var load_models := true
 var last_seen := Vector2.INF
@@ -226,6 +249,7 @@ func _put_away(r: Run) -> void:
 	r.roadblock = false
 	if r.view != null:
 		r.view.set_shown(false)
+		r.view.repair()
 		_spare.append(r.view)
 		r.view = null
 
@@ -302,17 +326,27 @@ func step(dt: float, p: Dictionary) -> void:
 		return
 	var stars := wanted.stars
 	var units := Wanted.police_units(stars)
+	combat.police_shooters = PoliceResponse.shooters(stars)
 	# Below three stars officers walk up to make an arrest; they don't throw punches or shoot.
 	if not bool(units["armed"]):
 		for o in _officers():
 			o.cooldown = maxf(o.cooldown, 0.5)
 			o.windup = -1.0
+	else:
+		# From three stars every officer out draws a gun (G-1012).
+		for o in _officers():
+			if o.health > 0.0 and not o.armed:
+				o.armed = true
+				o.weapon = PoliceResponse.weapon_for(stars, o.id)
+				o.alerted = true
+				o.windup = -1.0
 	fleet.tick(dt)
 	_spawn_in -= dt
 	var graph: RoadGraph = graph_source.call() if graph_source.is_valid() else null
 	if stars > 0:
 		_dispatch(graph, at)
 		_roadblock(graph, at, speed, on_foot, p)
+	_waves(dt, graph, at, stars)
 	for id: int in _runs.keys():
 		var r := _runs[id]
 		if r.unit.active:
@@ -440,6 +474,19 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 	var stars := wanted.stars
 	var car := r.pursuer
 	var to_player := car.position().distance_to(at)
+	if r.view != null and r.view.disabled():
+		# Set on fire by the player (G-990): it stops where it is; once the wreck has faded it is put
+		# away (its crew, if any are out, stay on foot).
+		car.speed = 0.0
+		if r.view.body.fade() >= 1.0:
+			if r.unit.group == "" or PoliceFleet.living(combat, r.unit.group) == 0:
+				_put_away(r)
+			else:
+				r.view.set_shown(false)
+				r.view.repair()
+				_spare.append(r.view)
+				r.view = null
+		return
 	if stars == 0:
 		if r.unit.group != "":
 			PoliceFleet.remove_living(combat, r.unit.group)
@@ -469,6 +516,11 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 		var past := (car.position() - at).dot(Vector2(float(p.get("vx", 0.0)), float(p.get("vz", 0.0)))) < 0.0
 		if since_seen > 10.0 or (past and to_player > 120.0):
 			r.roadblock = false
+		elif r.unit.state == "chase" and seen_now and to_player < ROADBLOCK_CREW_OUT and r.unit.since_recall > PoliceFleet.REDEPLOY_AFTER:
+			# The roadblock's crew gets out and holds the road with their guns (G-1012).
+			var crew_out := fleet.deploy(r.unit, stars, PoliceFleet.living_on_foot(combat), foot_cap)
+			if not crew_out.is_empty():
+				_deploy(r, crew_out)
 	else:
 		var units := Wanted.police_units(stars)
 		var ram := bool(units["ram"]) and not on_foot and speed > 3.0 and since_seen < 1.0
@@ -498,14 +550,40 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 			goal = at
 			stop_short = STOP_SHORT
 		car.update(dt, graph, goal, TOP_SPEED[stars], stop_short, func(a: Vector2, b: Vector2) -> bool: return _clear(a, b))
+		_keep_off_traffic(car)
 		var stopped := on_foot or speed < 2.0
 		var living_on_foot := PoliceFleet.living_on_foot(combat)
 		if PoliceFleet.should_deploy(r.unit, stars, seen_now, ram, stopped, to_player, car.speed):
-			var out := fleet.deploy(r.unit, stars, living_on_foot)
+			var out := fleet.deploy(r.unit, stars, living_on_foot, foot_cap)
 			if not out.is_empty():
 				_deploy(r, out)
 	if r.view != null:
 		r.view.set_pose(WorldOrigin.to_scene_xz(car.x, car.z, 0.0), car.heading, car.speed, dt, 50.0)
+
+
+## A chasing car brakes for AI traffic in its path and is never left inside a traffic vehicle
+## (G-992, the owner's playtest: "the auto crossed inside the police car"): the traffic itself
+## stops for and is pushed out of the police car's `obstacles`.
+func _keep_off_traffic(car: Pursuer) -> void:
+	if not traffic_ahead.is_valid():
+		return
+	var half := car_half()
+	var clear := float(traffic_ahead.call(car.position(), car.heading, half, car.speed * 1.2 + 6.0))
+	if clear == INF:
+		return
+	if clear < 0.0:
+		var f := Vector2(-sin(car.heading), -cos(car.heading))
+		car.x -= f.x * minf(-clear + 0.1, 0.35)
+		car.z -= f.y * minf(-clear + 0.1, 0.35)
+		car.speed = 0.0
+		return
+	car.speed = minf(car.speed, maxf(0.0, (clear - 1.0) * 1.5))
+
+
+## Half width and half length of the police car (world metres).
+static func car_half() -> Vector2:
+	var h := VehicleCatalog.variant(&"police").type.spec.half_extents
+	return Vector2(h.x, h.z)
 
 
 ## Officers out beside the car's doors, straight after the player.
@@ -515,8 +593,15 @@ func _deploy(r: Run, out: Dictionary) -> void:
 	var rx := cos(h)
 	var rz := -sin(h)
 	var spots: Array = []
-	for s: float in [1.0, -1.0].slice(0, int(out["count"])):
-		spots.append(EnemySpot.make(r.pursuer.x - rx * side * s, r.pursuer.z - rz * side * s, bool(out["armed"])))
+	var weapons: Array = out.get("weapons", [])
+	var sides: Array[float] = [1.0, -1.0, 1.0]
+	for i in int(out["count"]):
+		var s: float = sides[i % sides.size()]
+		# A third officer gets out of the back, behind the others.
+		var back := 2.2 if i >= 2 else 0.0
+		var weapon := str(weapons[i]) if i < weapons.size() else ""
+		var armed := bool(out["armed"]) and Weapons.is_gun(weapon)
+		spots.append(EnemySpot.make(r.pursuer.x - rx * side * s + sin(h) * back, r.pursuer.z - rz * side * s + cos(h) * back, armed, PoliceResponse.OFFICER_HEALTH, weapon if armed else ""))
 	var group := str(out["group"])
 	combat.spawn_group(group, spots)
 	for e in combat.enemies:
@@ -524,6 +609,68 @@ func _deploy(r: Run, out: Dictionary) -> void:
 			e.alerted = true
 			e.heading = h
 			_officer_health[e.id] = e.health
+
+
+## Reinforcements on foot (G-1012): from three stars, while fewer officers stand than the level
+## wants (within `foot_cap`), a wave comes every `PoliceResponse.wave_every` s from a spot the
+## player cannot see, 32-55 m off; they come running, guns out. Officers far behind are recalled.
+func _waves(dt: float, graph: RoadGraph, at: Vector2, stars: int) -> void:
+	for o in _officers():
+		if o.health > 0.0 and Vector2(o.x, o.z).distance_to(at) > FOOT_RECALL and not _clear(Vector2(o.x, o.z), at):
+			combat.enemies.erase(o)
+	if stars < Wanted.ARMED_FROM:
+		_wave_in = 0.0
+		if stars == 0:
+			for g in groups():
+				if g.begins_with(WAVE_GROUP):
+					PoliceFleet.remove_living(combat, g)
+		return
+	_wave_in -= dt
+	if _wave_in > 0.0 or since_seen > 20.0:
+		return
+	var short := PoliceResponse.foot_target(stars, foot_cap) - PoliceFleet.living_on_foot(combat)
+	if short <= 0:
+		return
+	var count := mini(short, PoliceResponse.wave_size(stars))
+	var spot := _wave_spot(graph, at)
+	_wave_in = PoliceResponse.wave_every(stars)
+	if spot == Vector2.INF:
+		return
+	waves_sent += 1
+	var group := "%s%d" % [WAVE_GROUP, waves_sent]
+	var spots: Array = []
+	for i in count:
+		var weapon := PoliceResponse.weapon_for(stars, waves_sent * 3 + i)
+		var off := Vector2(float(i % 2) * 1.4 - 0.7, float(i / 2) * 1.4)
+		spots.append(EnemySpot.make(spot.x + off.x, spot.y + off.y, true, PoliceResponse.OFFICER_HEALTH, weapon))
+	combat.spawn_group(group, spots)
+	for e in combat.enemies:
+		if e.group == group:
+			e.alerted = true
+			e.heading = atan2(-(at.x - e.x), -(at.y - e.z))
+			_officer_health[e.id] = e.health
+
+
+## Where a wave on foot starts: a road node (or a point on a ring) 32-55 m from the player that the
+## player cannot see; the last one tried when every one is in view. INF: none.
+func _wave_spot(graph: RoadGraph, at: Vector2) -> Vector2:
+	var candidates: Array[Vector2] = []
+	if graph != null and graph.node_count() > 1:
+		for i in graph.node_count():
+			var d := graph.node_pos[i].distance_to(at)
+			if d >= PoliceResponse.WAVE_NEAR and d <= PoliceResponse.WAVE_FAR:
+				candidates.append(graph.node_pos[i])
+	if candidates.is_empty():
+		for k in 12:
+			var a := TAU * k / 12.0
+			candidates.append(at + Vector2(cos(a), sin(a)) * (PoliceResponse.WAVE_NEAR + PoliceResponse.WAVE_FAR) * 0.5)
+	var fallback := Vector2.INF
+	for attempt in mini(10, candidates.size()):
+		var pick := candidates[_rng.randi_range(0, candidates.size() - 1)]
+		if not _clear(at, pick):
+			return pick
+		fallback = pick
+	return fallback
 
 
 func _arrest(fine: int, stars: int, at: Vector2) -> void:
@@ -594,8 +741,15 @@ func obstacles() -> PackedVector3Array:
 	for id: int in _runs:
 		var r := _runs[id]
 		if r.unit.active:
+			# Circles along the whole car (G-992; two 1.1 m circles left its nose and tail out, and
+			# traffic drove into them), one per piece of its length as `CityLife` does for vehicles.
 			var f := Vector2(-sin(r.pursuer.heading), -cos(r.pursuer.heading))
 			var c := r.pursuer.position()
-			out.append(Vector3(c.x + f.x, c.y + f.y, 1.1))
-			out.append(Vector3(c.x - f.x, c.y - f.y, 1.1))
+			var half := car_half()
+			var rad := maxf(half.x, 0.4) + 0.15
+			var pieces := maxi(1, ceili(half.y / rad))
+			for i in pieces:
+				var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
+				var q := c + f * (half.y - rad) * t
+				out.append(Vector3(q.x, q.y, rad))
 	return out

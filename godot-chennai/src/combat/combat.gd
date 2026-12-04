@@ -54,6 +54,8 @@ class Enemy:
 	## Seconds since death, or -1 while alive.
 	var down_for := -1.0
 	var stun := 0.0
+	## Seconds left fighting through light blows after a stun (`COMBAT_FEEL` "poise_for", G-952).
+	var poise := 0.0
 	var knock_x := 0.0
 	var knock_z := 0.0
 	## Seconds left winding up, or -1 when not.
@@ -67,6 +69,30 @@ class Enemy:
 	var hit_dx := 0.0
 	var hit_dz := 0.0
 	var next_move := "jab"
+	## Seconds left on the ground after the chain's finisher (G-950): lying, then getting up; no
+	## blow or bullet lands meanwhile, and it does not fight.
+	var floored := 0.0
+	## How it fights (`Melee.STYLES`, G-952): "brawler", "feinter" or "flanker".
+	var style := "brawler"
+	## Blows started (feints included), and whether the one winding up is a feint.
+	var attacks := 0
+	var feint := false
+	## The wind-up's full length, seconds (a feint breaks off part way).
+	var windup_total := 0.0
+	## A brawler's jab landed or missed: its next blow is the cross of a one-two.
+	var follow_up := false
+	## Has shouted for the rest of the group (`enemyCalls`, G-953).
+	var called := false
+	## Armed police in a gunfight (G-1013, `PoliceTactics`): seconds to the next decision, seconds
+	## left in cover and where, the slot it makes for, and whether it saw the player at its last look.
+	var tactic_in := 0.0
+	var cover_for := 0.0
+	var cover_x := 0.0
+	var cover_z := 0.0
+	var goal_x := 0.0
+	var goal_z := 0.0
+	var sees := false
+	var look_in := 0.0
 
 
 ## The player as the rules see them this step.
@@ -80,6 +106,12 @@ class PlayerState:
 	var armed := false
 	## Holding BLOCK: melee hits do a fifth of their damage.
 	var blocking := false
+	## Getting into or out of a vehicle, or just done (`Driving.shielded`): no fighter starts a
+	## blow or lands one, and shots miss (the owner: NPCs came at the player at the car door).
+	var shielded := false
+	## Seconds BLOCK has been held (G-951): a blow met within `perfect_block` of raising the guard is
+	## parried (no damage, the attacker reels, a long counter window). Large when not just raised.
+	var block_for := 99.0
 
 	static func make(px: float = 0.0, pz: float = 0.0, facing: float = 0.0) -> PlayerState:
 		var p := PlayerState.new()
@@ -90,6 +122,8 @@ class PlayerState:
 
 
 var health := PLAYER_MAX_HEALTH
+## The GODMODE cheat (`CheatsWiring`): nothing hurts the player while it is on.
+var invulnerable := false
 var arsenal := Arsenal.new()
 var enemies: Array[Enemy] = []
 ## What the last swing was: a combo punch, "bat" or "".
@@ -106,6 +140,13 @@ var _dodging := 0.0
 var _dodge_wait := 0.0
 var _counter_window := 0.0
 var _attackers: Dictionary = {}
+## Armed police may fire this many at a time (G-1013; the police wiring sets it by stars from
+## `PoliceResponse.SHOOTERS`): the nearest do, the others move to flank or to cover.
+var police_shooters := 99
+var _shooters: Dictionary[int, bool] = {}
+## The shooters are chosen again every SHOOTERS_EVERY s (G-1013).
+const SHOOTERS_EVERY := 0.3
+var _shooters_in := 0.0
 
 
 func _init(world: CombatWorld = null, random: Variant = null) -> void:
@@ -149,6 +190,7 @@ func spawn_group(group: String, spots: Array) -> void:
 		e.health = hp
 		e.strafe = 1.0 if e.id % 2 == 0 else -1.0
 		e.strafe_for = 1.0 + (e.id % 3) * 0.6
+		e.style = Melee.style_of(e.id)
 		enemies.append(e)
 
 
@@ -192,7 +234,7 @@ func remaining(group: String) -> int:
 ## Hurt the player by something that is not a fighter (a crash, TD-29): no dodge or block.
 func hurt(amount: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
-	if amount <= 0.0 or health <= 0.0:
+	if amount <= 0.0 or health <= 0.0 or invulnerable:
 		return events
 	health = maxf(0.0, health - amount)
 	_since_hurt = 0.0
@@ -207,16 +249,20 @@ func revive() -> void:
 	_since_hurt = 99.0
 
 
-func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, fz: float, weapon: String, move: String = "") -> void:
-	if e.health <= 0.0:
+func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, fz: float, weapon: String, move: String = "", finisher: bool = false) -> void:
+	if e.health <= 0.0 or e.floored > 0.0:
 		return
 	var counter := (_counter_window > 0.0 or (e.windup >= 0.0 and (move == "front_kick" or move == "low_kick"))) and move != ""
 	if counter:
 		amount *= float(FEEL["counter_mult"])
 		_counter_window = 0.0
 	var reaction := Melee.hit_reaction(amount, move)
-	e.stun = maxf(e.stun, reaction["stun"])
-	e.windup = -1.0
+	# Just over a stun, a light blow is traded, not a stagger (G-952): no stun, the blow under way
+	# goes on.
+	var trades := e.poise > 0.0 and not counter and not finisher and not bool(reaction["heavy"])
+	if not trades:
+		e.stun = maxf(e.stun, reaction["stun"])
+		e.windup = -1.0
 	e.since_hit = 0.0
 	e.heavy_hit = counter or bool(reaction["heavy"])
 	var away := RulesMath.hypot(e.x - fx, e.z - fz)
@@ -228,7 +274,16 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		# Knock-back travels over about a fifth of a second.
 		e.knock_x = nx * float(reaction["knock"]) * 5.0
 		e.knock_z = nz * float(reaction["knock"]) * 5.0
-	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon})
+	# The chain's finisher takes a standing enemy off their feet (G-950): they fall back, lie a
+	# moment and get up, out of the fight meanwhile.
+	var floors := finisher and e.health - amount > 0.0
+	if floors:
+		e.floored = float(FEEL["floored_for"])
+		e.heavy_hit = true
+		e.knock_x *= 1.3
+		e.knock_z *= 1.3
+	var band := NpcReactions.enemy_band(e.heavy_hit, counter, e.health - amount <= 0.0, floors)
+	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon, "finisher": finisher, "band": band, "trades": trades})
 	_damage_enemy(e, amount, events)
 
 
@@ -250,20 +305,23 @@ func _damage_enemy(e: Enemy, amount: float, events: Array[Dictionary]) -> void:
 
 ## Throw the next punch of the combo or swing the bat. Returns the enemy hit; null for a miss
 ## (or a pedestrian hit, reported as `civilianHit`); `false` when still recovering or unable.
-## `civilians`: [{id, x, z}].
-func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = []) -> Variant:
-	return _melee_strike(p, "", events, civilians)
+## `civilians`: [{id, x, z}, optional source: who owns the person, copied into `civilianHit`].
+## `move`: the chain's blow (`ComboChain`: "jab", "cross", "hook", "uppercut"); "" keeps the
+## rules' own jab-cross-hook.
+func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = [], move: String = "") -> Variant:
+	return _melee_strike(p, "", events, civilians, move)
 
 
 ## Throw a kick (`"front_kick"` or `"low_kick"`). Shares cooldown and lock-on target selection
 ## with `punch()` (`false` when unable/recovering, `Enemy` on hit, `null` on miss or civilianHit).
-func kick(p: PlayerState, kind: String, events: Array[Dictionary], civilians: Array = []) -> Variant:
+## `finisher`: the kick ends the chain (`ComboChain.finisher`): harder, and it floors a standing enemy.
+func kick(p: PlayerState, kind: String, events: Array[Dictionary], civilians: Array = [], finisher: bool = false) -> Variant:
 	var kicks: Dictionary = FEEL["kicks"]
 	var chosen := kind if kicks.has(kind) else "front_kick"
-	return _melee_strike(p, chosen, events, civilians)
+	return _melee_strike(p, chosen, events, civilians, "", finisher)
 
 
-func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary], civilians: Array) -> Variant:
+func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary], civilians: Array, chain_move: String = "", finisher: bool = false) -> Variant:
 	if p.in_vehicle or p.blocking:
 		return false
 	var start := events.size()
@@ -277,9 +335,17 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 		var kspec: Dictionary = (FEEL["kicks"] as Dictionary)[move]
 		best_distance = maxf(best_distance, float(kspec["range"]))
 		damage = float(Weapons.spec("fists")["damage"]) * float(kspec["damage"])
+		if finisher:
+			damage *= float(FEEL["finisher_mult"])
 		_combo_last = ""
 	else:
-		move = "bat" if melee["id"] == "bat" else Melee.next_combo_move(_combo_last, _since_swing)
+		var combo: Dictionary = FEEL["combo"]
+		if melee["id"] == "bat":
+			move = "bat"
+		elif chain_move != "" and combo.has(chain_move):
+			move = chain_move
+		else:
+			move = Melee.next_combo_move(_combo_last, _since_swing)
 		_combo_last = "" if move == "bat" else move
 		damage *= (1.0 if move == "bat" else float(FEEL["combo"][move]))
 	_since_swing = 0.0
@@ -288,7 +354,7 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 	var best_civilian: Dictionary = {}
 	var assist: float = melee["aim_assist"]
 	for e in enemies:
-		if e.health <= 0.0:
+		if e.health <= 0.0 or e.floored > 0.0:
 			continue
 		var d := _in_front(p, e.x, e.z, best_distance, assist)
 		if d >= 0.0:
@@ -301,9 +367,9 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 			best_civilian = c
 			best_distance = d
 	if best != null:
-		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move)
+		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move, finisher)
 	elif not best_civilian.is_empty():
-		events.append({"type": "civilianHit", "id": best_civilian["id"], "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "move": move, "fromX": p.x, "fromZ": p.z, "toX": best_civilian["x"], "toZ": best_civilian["z"]})
+		events.append({"type": "civilianHit", "id": best_civilian["id"], "source": str(best_civilian.get("source", "")), "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "move": move, "fromX": p.x, "fromZ": p.z, "toX": best_civilian["x"], "toZ": best_civilian["z"]})
 	_emit_from(events, start)
 	return best
 
@@ -330,7 +396,9 @@ func dodging_now() -> bool:
 
 ## Fire the gun in hand the way the player faces, with a little aim assistance. Returns
 ## {fired, weapon, to_x, to_z, hit: Enemy or null, civilian, pellets: [{to_x, to_z, hit, civilian}]}.
-func shoot(p: PlayerState, events: Array[Dictionary], civilians: Array = []) -> Dictionary:
+## `aimed` (G-1031): the enemy the wiring's aim chose (`GunAim.pick`); with `assist` false the rules
+## do not choose another (a shot with no `aimed` then goes along the heading).
+func shoot(p: PlayerState, events: Array[Dictionary], civilians: Array = [], aimed: Enemy = null, assist: bool = true) -> Dictionary:
 	var none := {"fired": false, "weapon": "", "to_x": p.x, "to_z": p.z, "hit": null, "civilian": -1, "pellets": []}
 	if p.in_vehicle:
 		return none
@@ -342,7 +410,7 @@ func shoot(p: PlayerState, events: Array[Dictionary], civilians: Array = []) -> 
 	for e in enemies:
 		if e.calm and e.health > 0.0 and Gangs.hears_gunshot(e.x, e.z, p.x, p.z):
 			provoke(e.group, events)
-	var target := _assisted(p, gun)
+	var target := aimed if aimed != null and aimed.health > 0.0 else (_assisted(p, gun) if assist else null)
 	var aim := atan2(-(target.x - p.x), -(target.z - p.z)) if target != null else p.heading
 	var pellets: Array[Dictionary] = []
 	for i in int(gun["pellets"]):
@@ -365,7 +433,7 @@ func _assisted(p: PlayerState, gun: Dictionary) -> Enemy:
 	var target: Enemy = null
 	var best_angle: float = gun["aim_assist"]
 	for e in enemies:
-		if e.health <= 0.0:
+		if e.health <= 0.0 or e.floored > 0.0:
 			continue
 		var distance := RulesMath.hypot(e.x - p.x, e.z - p.z)
 		if distance > float(gun["range"]) or distance < 0.3:
@@ -386,7 +454,7 @@ func _pellet(p: PlayerState, gun: Dictionary, angle: float, events: Array[Dictio
 	var hit: Enemy = null
 	var nearest := wall
 	for e in enemies:
-		if e.health <= 0.0:
+		if e.health <= 0.0 or e.floored > 0.0:
 			continue
 		var ex := e.x - p.x
 		var ez := e.z - p.z
@@ -410,7 +478,7 @@ func _pellet(p: PlayerState, gun: Dictionary, angle: float, events: Array[Dictio
 			hit = null
 	if not civilian.is_empty():
 		var damage := Weapons.hit_damage(gun, nearest)
-		events.append({"type": "civilianHit", "id": civilian["id"], "damage": damage, "heavy": Melee.hit_reaction(damage)["heavy"], "weapon": gun["id"], "fromX": p.x, "fromZ": p.z})
+		events.append({"type": "civilianHit", "id": civilian["id"], "source": str(civilian.get("source", "")), "damage": damage, "heavy": Melee.hit_reaction(damage)["heavy"], "weapon": gun["id"], "fromX": p.x, "fromZ": p.z})
 		return {"to_x": civilian["x"], "to_z": civilian["z"], "hit": null, "civilian": civilian["id"]}
 	if hit == null:
 		return {"to_x": p.x + dx * wall, "to_z": p.z + dz * wall, "hit": null, "civilian": -1}
@@ -418,12 +486,24 @@ func _pellet(p: PlayerState, gun: Dictionary, angle: float, events: Array[Dictio
 	return {"to_x": hit.x, "to_z": hit.z, "hit": hit, "civilian": -1}
 
 
-func _hurt_player(amount: float, events: Array[Dictionary], melee: bool = false, blocking: bool = false) -> void:
-	if health <= 0.0:
+func _hurt_player(amount: float, events: Array[Dictionary], melee: bool = false, blocking: bool = false, attacker: Enemy = null, block_for: float = 99.0) -> void:
+	if health <= 0.0 or invulnerable:
 		return
 	if _dodging > 0.0:
 		_counter_window = float(FEEL["counter_window"])
 		events.append({"type": "dodged"})
+		return
+	if melee and blocking and attacker != null and block_for <= float(FEEL["perfect_block"]):
+		# A guard raised just in time (G-951): the blow is turned aside, the attacker reels back
+		# open, and the player has a long counter window (the next HIT is the riposte uppercut).
+		_counter_window = float(FEEL["parry_counter_window"])
+		var heavy: Dictionary = FEEL["heavy"]
+		attacker.stun = maxf(attacker.stun, float(heavy["stun"]))
+		attacker.windup = -1.0
+		attacker.heavy_hit = true
+		attacker.knock_x = sin(attacker.heading) * float(heavy["knock"]) * 3.0
+		attacker.knock_z = cos(attacker.heading) * float(heavy["knock"]) * 3.0
+		events.append({"type": "parried", "enemy": attacker})
 		return
 	if melee and blocking:
 		amount *= float(FEEL["block_share"])
@@ -454,6 +534,10 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		if e.health > 0.0 and not e.calm and e.alerted and not e.armed:
 			brawlers.append({"id": e.id, "distance": RulesMath.hypot(p.x - e.x, p.z - e.z)})
 	_attackers = Melee.choose_attackers(brawlers, _attackers)
+	_shooters_in -= dt
+	if _shooters_in <= 0.0:
+		_shooters_in = SHOOTERS_EVERY
+		_choose_shooters(p)
 
 	for i in range(enemies.size() - 1, -1, -1):
 		var e := enemies[i]
@@ -473,11 +557,21 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 			e.strafe = -e.strafe
 			e.strafe_for = 1.4 + float(_random.call()) * 1.2
 		_knock_back(e, dt)
-		e.stun = maxf(0.0, e.stun - dt)
+		if e.stun > 0.0:
+			e.stun = maxf(0.0, e.stun - dt)
+			if e.stun == 0.0:
+				e.poise = float(FEEL["poise_for"])
+		else:
+			e.poise = maxf(0.0, e.poise - dt)
 
 		# A fast vehicle knocks down anyone it hits.
 		if p.in_vehicle and p.speed > RUN_OVER_SPEED and distance < 1.9:
 			_damage_enemy(e, 70.0, events)
+			continue
+		if e.floored > 0.0:
+			# Down after the finisher: lies, gets up, then fights on.
+			e.floored = maxf(0.0, e.floored - dt)
+			e.windup = -1.0
 			continue
 		if e.calm:
 			var before := e.unease
@@ -503,17 +597,34 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		var uz := dz / distance
 		if e.stun > 0.0:
 			continue
+		# Badly hurt: shout for the rest of the group (G-953), who come even without seeing the player.
+		if not e.called and e.health < e.max_health * float(FEEL["call_below"]):
+			e.called = true
+			_call_friends(e, events)
 
 		# A wound-up punch or swing lands now, if the player is still in reach.
 		if e.windup >= 0.0:
 			e.windup -= dt
+			if e.feint and e.windup <= e.windup_total * (1.0 - float(FEEL["feint_at"])):
+				# A feint (G-952): the blow is broken off half way; the real one follows shortly.
+				e.feint = false
+				e.windup = -1.0
+				e.cooldown = float(FEEL["feint_cooldown"])
+				events.append({"type": "enemyFeint", "enemy": e})
+				continue
 			if e.windup <= 0.0:
 				e.windup = -1.0
 				e.cooldown = 1.3
-				if distance <= ENEMY_PUNCH_RANGE + 0.4 and not p.in_vehicle:
-					events.append({"type": "enemyPunch", "enemy": e})
+				# A brawler follows a jab with a quick cross (G-952): a one-two, each still telegraphed.
+				if e.style == "brawler" and e.next_move == "jab":
+					e.cooldown = float(FEEL["follow_up_cooldown"])
+					e.follow_up = true
+				if distance <= ENEMY_PUNCH_RANGE + 0.4 and not p.in_vehicle and not p.shielded:
+					events.append({"type": "enemyPunch", "enemy": e, "move": e.next_move})
 					var fist: float = ENEMY_MELEE["fists"]
-					_hurt_player(fist * 0.7 if e.armed else float(ENEMY_MELEE.get(e.weapon, fist)), events, true, p.blocking)
+					var share := float((Melee.ENEMY_MOVES.get(e.next_move, Melee.ENEMY_MOVES["jab"]) as Dictionary)["damage"])
+					var amount := fist * 0.7 if e.armed else float(ENEMY_MELEE.get(e.weapon, fist)) * (share if e.weapon == "fists" else 1.0)
+					_hurt_player(amount, events, true, p.blocking, e, p.block_for)
 			continue
 
 		# Badly hurt: back off once (not the boss), only with open ground behind.
@@ -527,6 +638,11 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.retreat = 0.0
 			continue
 
+		# Armed police flank, take cover and fire in turns (G-1013).
+		if e.armed and Wanted.is_police_group(e.group) and ENEMY_GUNS.has(e.weapon):
+			_police_gun(e, p, distance, ux, uz, dt, events)
+			continue
+
 		var gun: Dictionary = ENEMY_GUNS.get(e.weapon, ENEMY_GUNS["pistol"]) if e.armed else {}
 		var sees := not gun.is_empty() and distance < float(gun["range"]) and _world.line_of_sight(e.x, e.z, p.x, p.z)
 		if not gun.is_empty() and sees and distance > 5.0:
@@ -537,7 +653,8 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 					chance *= 0.6
 				if p.in_vehicle:
 					chance *= 0.5
-				var hit: bool = float(_random.call()) < chance
+				# The roll is made either way, so a shield does not change what comes after it.
+				var hit: bool = float(_random.call()) < chance and not p.shielded
 				events.append({"type": "enemyShot", "fromX": e.x, "fromZ": e.z, "toX": p.x, "toZ": p.z, "hit": hit})
 				if hit:
 					_hurt_player(gun["damage"], events)
@@ -547,15 +664,27 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.strafe = -e.strafe
 			continue
 		if distance <= ENEMY_PUNCH_RANGE:
-			if e.cooldown == 0.0 and not p.in_vehicle and (e.armed or _attackers.has(e.id)):
-				e.windup = FEEL["windup"]
+			if e.cooldown == 0.0 and not p.in_vehicle and not p.shielded and (e.armed or _attackers.has(e.id)):
+				e.attacks += 1
 				if e.weapon == "bat":
 					e.next_move = "bat"
 				else:
-					var opts: Array[String] = ["jab", "cross", "hook", "front_kick", "low_kick"]
-					var pick := clampi(int(float(_random.call()) * float(opts.size())), 0, opts.size() - 1)
-					e.next_move = opts[pick]
-				events.append({"type": "enemyWindup", "enemy": e, "move": e.next_move})
+					# One roll a blow, as before: the cross of a brawler's one-two, else its style's move.
+					var roll := float(_random.call())
+					e.next_move = "cross" if e.follow_up else Melee.enemy_move(e.style, roll)
+				e.follow_up = false
+				var windup := float(FEEL["windup"]) + float((Melee.ENEMY_MOVES.get(e.next_move, Melee.ENEMY_MOVES["jab"]) as Dictionary)["windup"])
+				# From outside the player's view the blow is telegraphed longer (fair to a player
+				# who cannot see it coming; the grunt is heard).
+				var bearing := atan2(-(e.x - p.x), -(e.z - p.z))
+				var behind := RulesMath.angle_between(bearing, p.heading) > float(FEEL["behind_arc"])
+				if behind:
+					windup *= float(FEEL["behind_windup"])
+				e.windup = windup
+				e.windup_total = windup
+				var style: Dictionary = Melee.STYLES.get(e.style, Melee.STYLES["brawler"])
+				e.feint = bool(style["feints"]) and e.weapon != "bat" and e.attacks % int(FEEL["feint_every"]) == 0
+				events.append({"type": "enemyWindup", "enemy": e, "move": e.next_move, "windup": windup, "behind": behind, "feint": e.feint})
 			continue
 		if not e.armed and not _attackers.has(e.id) and distance < float(FEEL["circle_at"]) + 3.0:
 			var radial := maxf(-1.0, minf(1.0, distance - float(FEEL["circle_at"])))
@@ -566,6 +695,8 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				length = 1.0
 			if not _walk(e, mx / length, mz / length, FEEL["circle_speed"], dt):
 				e.strafe = -e.strafe
+			elif bool((Melee.STYLES.get(e.style, Melee.STYLES["brawler"]) as Dictionary)["flanks"]):
+				e.strafe = _flank_strafe(e, p)
 			continue
 		# Close in, stepping round walls: straight at the player; else half-left or half-right,
 		# then sideways, the side it last went first.
@@ -602,6 +733,148 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		e.z += move_z * ENEMY_SPEED * dt
 		e.speed = ENEMY_SPEED
 	return _emit(events)
+
+
+## The armed police officers whose turn it is to fire: the `police_shooters` nearest the player
+## (chosen every SHOOTERS_EVERY s, not every step: a sort a step was a third of the tactics' cost).
+func _choose_shooters(p: PlayerState) -> void:
+	_shooters.clear()
+	var armed: Array[Enemy] = []
+	for e in enemies:
+		if e.health > 0.0 and e.armed and e.alerted and not e.calm and Wanted.is_police_group(e.group):
+			armed.append(e)
+	if armed.size() > police_shooters:
+		var far: Array[float] = []
+		for e in armed:
+			far.append((e.x - p.x) * (e.x - p.x) + (e.z - p.z) * (e.z - p.z))
+		for i in mini(armed.size(), police_shooters):
+			var best := i
+			for j in range(i + 1, armed.size()):
+				if far[j] < far[best]:
+					best = j
+			var te := armed[i]
+			armed[i] = armed[best]
+			armed[best] = te
+			var tf := far[i]
+			far[i] = far[best]
+			far[best] = tf
+	for i in mini(armed.size(), police_shooters):
+		_shooters[armed[i].id] = true
+
+
+## One step of an armed officer (G-1013, `PoliceTactics`): into cover when hit, else to its slot
+## round the player at its gun's range, strafing there; it fires when it sees the player and it is
+## its turn. Out of sight it closes in round walls. Never stands still for long.
+func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float, dt: float, events: Array[Dictionary]) -> void:
+	var gun: Dictionary = ENEMY_GUNS[e.weapon]
+	var reach := float(gun["range"])
+	e.look_in -= dt
+	if e.look_in <= 0.0:
+		e.look_in = PoliceTactics.LOOK_EVERY
+		e.sees = distance < reach and _world.line_of_sight(e.x, e.z, p.x, p.z)
+	e.tactic_in -= dt
+	if e.cover_for > 0.0:
+		e.cover_for -= dt
+		var to := Vector2(e.cover_x - e.x, e.cover_z - e.z)
+		if to.length() > 0.35 and not _walk(e, to.x / to.length(), to.y / to.length(), PoliceTactics.RUN_SPEED, dt):
+			e.cover_for = 0.0
+		if e.cover_for > 0.0:
+			return
+		e.tactic_in = 0.0
+	if e.tactic_in <= 0.0:
+		e.tactic_in = PoliceTactics.TACTIC_EVERY + float(_random.call()) * PoliceTactics.TACTIC_JITTER
+		var hurt := e.since_hit < PoliceTactics.COVER_AFTER_HIT or (e.health < e.max_health * PoliceTactics.COVER_BELOW and float(_random.call()) < 0.5)
+		if hurt and e.sees and _take_cover(e, p):
+			return
+		var slot := PoliceTactics.flank_point(p.x, p.z, p.heading, e.id, e.weapon)
+		e.goal_x = slot.x
+		e.goal_z = slot.y
+	# Fire when it is this officer's turn and the player is in sight.
+	if e.sees and _shooters.has(e.id) and e.cooldown == 0.0 and distance > 1.0:
+		e.cooldown = float(gun["interval"]) * (0.8 + float(_random.call()) * 0.4)
+		var chance: float = float(gun["accuracy"]) * (1.0 - distance / (reach * 1.6))
+		if p.speed > 3.0:
+			chance *= 0.6
+		if p.in_vehicle:
+			chance *= 0.5
+		var hit: bool = float(_random.call()) < chance and not p.shielded
+		events.append({"type": "enemyShot", "fromX": e.x, "fromZ": e.z, "toX": p.x, "toZ": p.z, "hit": hit})
+		if hit:
+			_hurt_player(gun["damage"], events)
+	# Out of sight or of range: close in on the player; else make for the slot, strafing there.
+	var goal := Vector2(p.x, p.z) if not e.sees else Vector2(e.goal_x, e.goal_z)
+	var to_goal := goal - Vector2(e.x, e.z)
+	var far := to_goal.length()
+	if not e.sees and distance < 2.5:
+		_walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]), dt)
+	elif far > PoliceTactics.ARRIVED:
+		if not _step_round_walls(e, to_goal / far, PoliceTactics.RUN_SPEED if far > 4.0 else float(FEEL["strafe_speed"]), dt):
+			e.tactic_in = 0.0
+	elif not _walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]) * 0.7, dt):
+		e.strafe = -e.strafe
+
+
+## Cover for an officer: the nearest spot a few metres off the player cannot see (G-1013). False
+## when there is none.
+func _take_cover(e: Enemy, p: PlayerState) -> bool:
+	for c: Array in PoliceTactics.cover_candidates(e.x, e.z):
+		var at: Vector2 = c[0]
+		var dir: Vector2 = c[1]
+		if at.distance_to(Vector2(p.x, p.z)) < PoliceTactics.COVER_CLEAR:
+			continue
+		if _world.solid_distance(e.x, e.z, dir.x, dir.y, float(c[2])) != null:
+			continue
+		if _world.line_of_sight(at.x, at.y, p.x, p.z):
+			continue
+		e.cover_x = at.x
+		e.cover_z = at.y
+		e.cover_for = PoliceTactics.COVER_FOR + float(_random.call()) * PoliceTactics.COVER_JITTER
+		return true
+	return false
+
+
+## Walk along `dir` (unit), or half-left, half-right, or sideways when a wall is ahead. False when
+## every way is shut.
+func _step_round_walls(e: Enemy, dir: Vector2, speed: float, dt: float) -> bool:
+	var c := sqrt(0.5)
+	for option: Array in [[1.0, 0.0], [c, e.strafe * c], [c, -e.strafe * c], [0.0, e.strafe], [0.0, -e.strafe]]:
+		var along: float = option[0]
+		var side: float = option[1]
+		var mx := dir.x * along - dir.y * side
+		var mz := dir.y * along + dir.x * side
+		if _walk(e, mx, mz, speed, dt):
+			return true
+	return false
+
+
+## The way a flanker circles (G-952): round towards the player's side or back (`flank_angle` from
+## where the player faces), on the side it is already on; at the flank it keeps its way.
+func _flank_strafe(e: Enemy, p: PlayerState) -> float:
+	var rel := wrapf(atan2(-(e.x - p.x), -(e.z - p.z)) - p.heading, -PI, PI)
+	var want := float(FEEL["flank_angle"]) * (1.0 if rel >= 0.0 else -1.0)
+	if absf(rel - want) < 0.2:
+		return e.strafe
+	# Moving with strafe +1 goes along (-uz, ux), u pointing from the enemy to the player.
+	var ux := (p.x - e.x)
+	var uz := (p.z - e.z)
+	var ahead := wrapf(atan2(-(e.x - uz * 0.1 - p.x), -(e.z + ux * 0.1 - p.z)) - p.heading, -PI, PI)
+	var closer_with_plus := absf(ahead - want) < absf(rel - want)
+	return 1.0 if closer_with_plus else -1.0
+
+
+## Every standing member of `e`'s group within `call_reach` comes to the fight (G-953).
+func _call_friends(e: Enemy, events: Array[Dictionary]) -> void:
+	var reach := float(FEEL["call_reach"])
+	var any_calm := false
+	for o in enemies:
+		if o == e or o.group != e.group or o.health <= 0.0:
+			continue
+		if RulesMath.hypot(o.x - e.x, o.z - e.z) <= reach:
+			o.alerted = true
+			any_calm = any_calm or o.calm
+	events.append({"type": "enemyCalls", "enemy": e})
+	if any_calm:
+		provoke(e.group, events)
 
 
 func _has_warning(events: Array[Dictionary], group: String) -> bool:
