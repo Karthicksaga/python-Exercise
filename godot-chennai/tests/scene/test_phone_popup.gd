@@ -93,3 +93,37 @@ func test_nothing_pops_while_a_dialog_is_open_and_an_alert_opens_messages() -> b
 	layer.phone.close()
 	assert_false(layer.get_tree().paused, "closing it lets the game run again")
 	return true
+
+
+## G-951: a contact rings; ANSWER shows what they say, ON MY WAY points the way.
+func test_a_call_rings_is_answered_and_points_the_way() -> bool:
+	var layer := g.layer
+	layer.notify("call", "Kanmani", "4 AM at Koyambedu", "The lorries are in! Where are you?", {"icon": "K", "target": {"x": 80.0, "z": 30.0, "name": "Kanmani"}})
+	var wanted := _free()
+	wanted.wanted = 2
+	layer._step_notices(0.1, wanted)
+	assert_false(layer.popup.visible, "no call while two police stars are on you")
+	layer._step_notices(0.1, _free())
+	assert_true(layer.popup.ringing, "it rings")
+	assert_eq(layer.popup.yes_button.text, Tr.line("phone.answer"), "ANSWER")
+	assert_false(layer.popup.body_label.visible, "what they say waits until you pick up")
+	layer.popup.press(true)
+	assert_false(layer.popup.ringing, "picked up")
+	assert_true(layer.popup.body_label.visible, "now what they say shows")
+	assert_eq(layer.popup.no_button.text, Tr.line("phone.hang_up"), "HANG UP")
+	layer._step_notices(PhoneNotices.RING_SECONDS + 1.0, _free())
+	assert_true(layer.popup.is_showing(), "a call in progress does not ring out")
+	layer.popup.press(true)
+	assert_false(layer.popup.is_showing(), "ON MY WAY ends the call")
+	assert_contains(layer.hud.toast_text(), "Kanmani", "and says where to go")
+	return true
+
+
+func test_a_declined_call_is_a_missed_call() -> bool:
+	var layer := g.layer
+	layer.notify("call", "Durai", "", "Bring my bike back.")
+	layer._step_notices(0.1, _free())
+	layer.popup.press(false)
+	assert_false(layer.popup.is_showing(), "DECLINE")
+	assert_contains(layer.hud.toast_text(), "Durai", "a missed call from Durai")
+	return true

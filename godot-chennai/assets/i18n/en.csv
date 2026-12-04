@@ -553,10 +553,17 @@ ow.strand_pos,{0} {1}/{2}
 ow.talk,TALK
 ow.trust,Trust {0}
 ow.wait_note,{0} only does this from {1} to {2}. WAIT lets the hours pass.
+phone.answer,ANSWER
 phone.app_name,KAIPESI
+phone.decline,DECLINE
+phone.hang_up,HANG UP
+phone.incoming_call,INCOMING CALL
 phone.later,LATER
 phone.messages_button,MESSAGES
+phone.missed,Missed call from {0}
+phone.missed_detail,Their message waits in MESSAGES.
 phone.ok,OK
+phone.on_call,ON CALL
 phone.on_my_way,ON MY WAY
 phone.route_none,{0} is on your map
 phone.route_set,Route set to {0}

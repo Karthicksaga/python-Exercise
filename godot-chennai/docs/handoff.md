@@ -2201,5 +2201,9 @@ is the flood's).
   `test_missions*` 18/18, `test_mission_session` 12/12 still pass (Godot 4.7.2 headless, cloud).
   `test_i18n` has 2 failures that are not from this branch (`transit.json` key, unused
   `works.sign.*` keys). Not seen in the running game or a screenshot yet.
-- Next (one at a time, owner's rule): part 2 incoming calls, part 3 P opens the cheat dial pad with
-  the powers, part 4 the other apps behind Home. Next decision number: G-951.
+- Part 2, incoming calls (G-951): a strand's first job rings as a call (ANSWER / DECLINE, then what
+  they say with ON MY WAY / HANG UP); unanswered after 15 s or declined is a missed call (toast);
+  nobody calls while you have 2+ police stars. Tests: `test_phone_notices` 5/5, `test_phone_popup`
+  6/6, `test_missions*` 18/18.
+- Next (one at a time, owner's rule): part 3 P opens the cheat dial pad with the powers, part 4 the
+  other apps behind Home. Next decision number: G-952.

@@ -553,10 +553,17 @@ ow.strand_pos,{0} {1}/{2},needs native review
 ow.talk,பேசு,needs native review
 ow.trust,நம்பிக்கை {0},needs native review
 ow.wait_note,{0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும்.,needs native review
+phone.answer,எடு,needs native review
 phone.app_name,கைப்பேசி,needs native review
+phone.decline,நிராகரி,needs native review
+phone.hang_up,துண்டி,needs native review
+phone.incoming_call,அழைப்பு வருகிறது,needs native review
 phone.later,பிறகு,needs native review
 phone.messages_button,செய்திகள்,needs native review
+phone.missed,"{0} அழைத்தார், எடுக்கவில்லை",needs native review
+phone.missed_detail,அவர்களின் செய்தி செய்திகளில் காத்திருக்கிறது.,needs native review
 phone.ok,சரி,needs native review
+phone.on_call,அழைப்பில்,needs native review
 phone.on_my_way,வருகிறேன்,needs native review
 phone.route_none,{0} உங்கள் வரைபடத்தில் உள்ளது,needs native review
 phone.route_set,{0} வரை வழி அமைக்கப்பட்டது,needs native review

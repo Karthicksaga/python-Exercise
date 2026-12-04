@@ -8,6 +8,8 @@ extends Control
 
 ## The player answered notice `id`: `accepted` true for ON MY WAY / OK.
 signal answered(id: String, accepted: bool)
+## The player picked up a ringing call (ANSWER, G-951): the plate now shows what the caller says.
+signal picked_up(id: String)
 
 const CARD_SIZE := Vector2(330, 0)
 ## Seconds the slide in or out takes.
@@ -25,6 +27,8 @@ var yes_button: Button
 var no_button: Button
 var notice: Dictionary = {}
 var _tween: Tween = null
+## A call is ringing (ANSWER / DECLINE); false once picked up or for any other notice.
+var ringing := false
 var _margin: SafeAreaMargin
 
 
@@ -95,8 +99,10 @@ func _ready() -> void:
 ## Slide in with notice `n` (a `PhoneNotices` notice: kind, from, title, body, colour, icon).
 func show_notice(n: Dictionary) -> void:
 	notice = n
-	var task := str(n.get("kind", "")) == "task"
-	app_label.text = Tr.line("phone.app_name")
+	var kind := str(n.get("kind", ""))
+	var task := kind == "task"
+	ringing = kind == "call"
+	app_label.text = Tr.line("phone.incoming_call") if ringing else Tr.line("phone.app_name")
 	from_label.text = str(n.get("from", ""))
 	title_label.text = str(n.get("title", ""))
 	title_label.visible = title_label.text != ""
@@ -106,6 +112,14 @@ func show_notice(n: Dictionary) -> void:
 	badge.queue_redraw()
 	yes_button.text = Tr.line("phone.on_my_way") if task else Tr.line("phone.ok")
 	no_button.text = Tr.line("phone.later") if task else Tr.line("phone.messages_button")
+	yes_button.visible = true
+	if ringing:
+		yes_button.text = Tr.line("phone.answer")
+		no_button.text = Tr.line("phone.decline")
+		title_label.visible = false
+		body_label.visible = false
+	else:
+		body_label.visible = true
 	visible = true
 	_place()
 	_slide(true)
@@ -116,6 +130,7 @@ func hide_notice() -> void:
 	if not visible:
 		return
 	notice = {}
+	ringing = false
 	_slide(false)
 
 
@@ -128,8 +143,26 @@ func press(accepted: bool) -> void:
 	if notice.is_empty():
 		return
 	var id := str(notice["id"])
+	if ringing and accepted:
+		_talk()
+		picked_up.emit(id)
+		return
+	ringing = false
 	hide_notice()
 	answered.emit(id, accepted)
+
+
+## After ANSWER: what the caller says, then ON MY WAY (when they have a place) / HANG UP.
+func _talk() -> void:
+	ringing = false
+	app_label.text = Tr.line("phone.on_call")
+	title_label.visible = title_label.text != ""
+	body_label.visible = true
+	var t: Variant = notice.get("target", {})
+	yes_button.visible = t is Dictionary and not (t as Dictionary).is_empty()
+	yes_button.text = Tr.line("phone.on_my_way")
+	no_button.text = Tr.line("phone.hang_up")
+	_place()
 
 
 ## The card's x when shown and when away, in the holder's frame.

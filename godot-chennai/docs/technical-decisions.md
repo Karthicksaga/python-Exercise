@@ -3998,3 +3998,15 @@ request; this is the first: the stages and the water.
   (`MissionsLayer.route_to`); MESSAGES opens the existing phone on its messages. NEW GAME clears it.
 - Text: `phone.app_name`, `phone.on_my_way`, `phone.later`, `phone.ok`, `phone.messages_button`,
   `phone.route_set`, `phone.route_none` (Tamil needs native review).
+
+## G-951: The Kaipesi phone, part 2: incoming calls
+- **Who calls**: a strand's first job now arrives as a call, the later jobs as texts (as in the
+  prototype, where a new contact rings). Any system can ring the player with
+  `MissionsLayer.notify("call", from, title, line, extra)`.
+- **Rules** (`PhoneNotices`): kind `call` rings 15 s (`RING_SECONDS`) and then counts as missed
+  (signal `missed`, also for DECLINE); once picked up (`pick_up`) it stays up to 40 s. Nobody calls a
+  player with two or more police stars: the call waits in the queue while texts and alerts still show.
+- **View** (`PhonePopup`): INCOMING CALL with ANSWER / DECLINE and the caller's letter; after ANSWER
+  it shows what they say with ON MY WAY (when they have a place) / HANG UP. A missed call is a toast
+  ("Missed call from …"); the message itself stays in MESSAGES.
+- Not yet: no ring tone of its own (the UI chime plays), no voice; music and radio are not ducked.

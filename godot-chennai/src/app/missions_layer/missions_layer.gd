@@ -152,6 +152,10 @@ func _ready() -> void:
 	popup = PhonePopup.new()
 	_canvas.add_child(popup)
 	popup.answered.connect(_on_notice_answered)
+	popup.picked_up.connect(func(id: String) -> void: notices.pick_up(id))
+	notices.missed.connect(func(n: Dictionary) -> void:
+		if hud != null:
+			hud.toast(Tr.t("phone.missed", [str(n["from"])]), Tr.t("phone.missed_detail"), 2.5))
 	session.notice.connect(func(title: String, detail: String, seconds: float) -> void: hud.toast(title, detail, seconds))
 	session.result.connect(_on_result)
 	session.cue.connect(_on_cue)
@@ -838,7 +842,8 @@ func _step_notices(dt: float, st: MissionData.PlayerStatus) -> void:
 		_inbox_clock = 0.0
 		_post_new_work()
 	var busy := st.down or (briefing != null and briefing.visible) or (phone != null and phone.is_open()) or _dialog != ""
-	var n := notices.step(dt, busy)
+	# G-951: nobody calls a player with two or more police stars; the call waits.
+	var n := notices.step(dt, busy, st.wanted < 2)
 	if not n.is_empty() and popup != null:
 		popup.show_notice(n)
 		Sound.cue("chime")
@@ -869,14 +874,17 @@ func _post_new_work() -> void:
 		var extra := {"key": id, "icon": c.icon if c != null else "?", "colour": c.colour if c != null else Color.WHITE}
 		if c != null:
 			extra["target"] = {"x": c.x, "z": c.z, "name": MissionSession.contact_name(c.id)}
-		notify("task", MissionSession.contact_name(str(m["contact"])), title, MissionSession.message_text(str(m["entry"]), title), extra)
+		# G-951: a strand's first job comes as a call, the later ones as texts.
+		var s := g.strand_of(str(m["entry"]))
+		var first := s != null and not s.entries.is_empty() and s.entries[0].id == str(m["entry"])
+		notify("call" if first else "task", MissionSession.contact_name(str(m["contact"])), title, MissionSession.message_text(str(m["entry"]), title), extra)
 
 
 func _on_notice_answered(id: String, accepted: bool) -> void:
 	var n := notices.answer(id, accepted)
 	if n.is_empty():
 		return
-	if str(n["kind"]) == "task":
+	if str(n["kind"]) == "task" or str(n["kind"]) == "call":
 		var t: Dictionary = n["target"]
 		if accepted and not t.is_empty():
 			route_to(float(t["x"]), float(t["z"]), str(t.get("name", n["from"])))
