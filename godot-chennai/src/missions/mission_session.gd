@@ -69,6 +69,8 @@ var _last_objective: MissionData.Objective = null
 var world: Dictionary = SaveStore.empty_world()
 ## How far from a contact's spot (beyond its radius) TALK is offered, in metres.
 const TALK_REACH := 2.5
+## G-910: in a blackout (`Objective.no_gps`) the marker in the world shows only this close (m).
+const NO_GPS_SHOW := 120.0
 ## Trust a contact can reach (G-594; perks come in phase 3).
 const MAX_TRUST := 5
 
@@ -86,7 +88,7 @@ static func open(save_path: String = SaveStore.DEFAULT_PATH, content_path: Strin
 ## Read the save file again and rebuild every runner from it (what reopening the game does).
 func reload() -> void:
 	store.read()
-	runner = MissionRunner.new(content.missions, store.progress(), content.extras, store.extras())
+	runner = MissionRunner.new(content.missions, store.progress(), content.all_extras(), store.extras())
 	var record: Variant = store.section(SaveStore.JOBS, {})
 	jobs = JobRunner.new(record if record is Dictionary else {})
 	var progress: Variant = store.section(SaveStore.PROGRESS, {})
@@ -799,11 +801,22 @@ func target(at: Vector2, mode: String, vehicles: Array) -> Dictionary:
 
 
 func _objective_target(o: MissionData.Objective, at: Vector2, vehicles: Array) -> Dictionary:
+	var t := _objective_target_of(o, at, vehicles)
+	# G-910: a blackout objective's marker is not drawn on the maps (the layer reads `no_gps`).
+	if not t.is_empty() and o.no_gps:
+		t["no_gps"] = true
+	return t
+
+
+func _objective_target_of(o: MissionData.Objective, at: Vector2, vehicles: Array) -> Dictionary:
 	if o == null:
 		return {}
 	var kind := MarkerKind.of_objective(o)
+	if o.type == "enter" and o.vehicle == "cab":
+		# G-910: the train's cab is boarded at a station: the marker is the station.
+		return {"x": o.x, "z": o.z, "radius": o.radius, "kind": kind}
 	match o.type:
-		"reach", "defeat", "activity", "fragile", "hazard_zone":
+		"reach", "defeat", "activity", "fragile", "hazard_zone", "cab_stop":
 			return {"x": o.x, "z": o.z, "radius": o.radius, "kind": kind}
 		"tail":
 			var t: Variant = runner.tail_target()

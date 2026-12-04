@@ -11,6 +11,179 @@ act.take_over,வண்டியைப் பிடி,needs native review
 brand.clock,24/7,needs native review
 brand.name,மெட்ராஸ்,needs native review
 brand.tagline,"சென்னை, இரவும் பகலும்",needs native review
+c.missions.anna-salai-blackout.brief,"புயலால் மின்சாரம் போய்விட்டது; மவுண்ட் ரோட்டின் எல்லா சிக்னல்களும் இருட்டில். சுகம் மருத்துவமனையில் ஆக்சிஜன் தீர்ந்துகொண்டிருக்கிறது. ஆம்புலன்ஸை ராயப்பேட்டை விநியோகஸ்தரிடம் கொண்டு சென்று சிலிண்டர்களை ஏற்றி, ஒன்றையும் விழவிடாமல் நகரத்தைக் கடந்து கொண்டு சேருங்கள்: சுரங்கப்பாதைகளில் தண்ணீர் நிரம்புகிறது.",needs native review
+c.missions.anna-salai-blackout.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.anna-salai-blackout.goals.early.label,30 வினாடிகள் மீதமிருக்க வந்து சேருங்கள்,needs native review
+c.missions.anna-salai-blackout.goals.intact.label,சிலிண்டர்கள் 70%க்கு மேல் பாதுகாப்பாக,needs native review
+c.missions.anna-salai-blackout.objectives.0.label,அண்ணா சாலையில் ஆம்புலன்ஸில் ஏறுங்கள்,needs native review
+c.missions.anna-salai-blackout.objectives.1.label,ராயப்பேட்டை ஹை ரோடு விநியோகஸ்தரிடம் ஆக்சிஜன் சிலிண்டர்களை ஏற்றுங்கள்,needs native review
+c.missions.anna-salai-blackout.objectives.2.hazards.0.label,வெள்ளம் நிறைந்த சுரங்கப்பாதை,needs native review
+c.missions.anna-salai-blackout.objectives.2.hazards.1.label,சாலை மேல் தண்ணீர்,needs native review
+c.missions.anna-salai-blackout.objectives.2.label,ஆக்சிஜனைச் சுகம் மருத்துவமனைக்குக் கொண்டு சேருங்கள்,needs native review
+c.missions.anna-salai-blackout.objectives.2.rough.0.label,குழி,needs native review
+c.missions.anna-salai-blackout.objectives.2.rough.1.label,வேகத்தடை,needs native review
+c.missions.anna-salai-blackout.objectives.2.rough.2.label,குழி,needs native review
+c.missions.anna-salai-blackout.title,அண்ணா சாலையில் மின்தடை,needs native review
+c.missions.anna-salai-blackout.where,ஆயிரம் விளக்கு,needs native review
+c.missions.bandh-betrayal.brief,நகரம் முழுவதும் வேலைநிறுத்தம்; எல்லாக் கடைகளும் மூடியுள்ளன. தி. நகர் நிவாரண முகாமில் அரிசி தீர்ந்துவிட்டது. எழும்பூரில் ரேஷன் பொருட்களை ஏற்றி அங்கே சேர்த்துவிடுங்கள். இன்று சாலைகள் சோதனைச் சாவடிகளுக்கும் கும்பல்களுக்கும் சொந்தம்; டிஸ்பேச்சர் விஷயத்தில் நீங்கள் எடுத்த முடிவே யார் உங்களுக்காகக் காத்திருக்கிறார்கள் என்பதைத் தீர்மானிக்கும்.,needs native review
+c.missions.bandh-betrayal.briefIf.meter_deal,டிஸ்பேச்சரின் ஆட்கள் தங்கள் பங்கைத் திரும்பக் கேட்கிறார்கள். அவர்களுக்கு அந்த ஆட்டோ தெரியும்.,needs native review
+c.missions.bandh-betrayal.briefIf.meter_exposed,சோதனைச் சாவடிகளில் டிஸ்பேச்சருக்கு நண்பர்கள் உண்டு. காவல்துறை உங்களை நிறுத்தும் என எதிர்பாருங்கள்.,needs native review
+c.missions.bandh-betrayal.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.bandh-betrayal.goals.first.label,மறுமுயற்சி இல்லாமல்,needs native review
+c.missions.bandh-betrayal.goals.quick.label,14 நிமிடங்களில் முடியுங்கள்,needs native review
+c.missions.bandh-betrayal.objectives.0.label,கடைக்குப் பின்னால் உள்ள சரக்கு ஆட்டோவில் ஏறுங்கள்,needs native review
+c.missions.bandh-betrayal.objectives.1.hazards.0.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+c.missions.bandh-betrayal.objectives.1.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+c.missions.bandh-betrayal.objectives.1.label,"பாந்தியன் சாலை, கடையின் பின்வாசலில் ரேஷனை ஏற்றுங்கள்",needs native review
+c.missions.bandh-betrayal.objectives.2.label,டிஸ்பேச்சரின் ஆட்கள் சாலையை மறிக்கிறார்கள்: அவர்களை விரட்டுங்கள்,needs native review
+c.missions.bandh-betrayal.objectives.3.label,சோதனைச் சாவடி உங்களைச் சோதிக்க விரும்புகிறது: காவல்துறையிடமிருந்து தப்புங்கள்,needs native review
+c.missions.bandh-betrayal.objectives.4.hazards.0.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+c.missions.bandh-betrayal.objectives.4.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+c.missions.bandh-betrayal.objectives.4.label,வெங்கடநாராயணா சாலை நிவாரண முகாமுக்கு ரேஷனை ஒப்படையுங்கள்,needs native review
+c.missions.bandh-betrayal.objectives.5.label,கடைசி மூட்டையைச் சிந்தாதிரிப்பேட்டை பள்ளித் தங்குமிடத்துக்குக் கொண்டு செல்லுங்கள்,needs native review
+c.missions.bandh-betrayal.title,பந்த் துரோகம்,needs native review
+c.missions.bandh-betrayal.where,எழும்பூர்,needs native review
+c.missions.beach-tambaram-express.brief,"பார்க் நிலையத்தில் ஆண்டனியின் சகோதரியிடமிருந்து ஒரு சபாவின் ஒரே கச்சேரிப் பதிவை ஒரு திருடன் பறித்துக்கொண்டு தாம்பரம் ரயிலில் ஏறிவிட்டான். அடுத்த ரயிலில் ஏறுங்கள், நண்பர் மோட்டார் சைக்கிளை வைத்திருக்கும் எழும்பூரில் இறங்குங்கள், அவன் கோடம்பாக்கத்தைக் கடக்கும் முன் சாலையில் பிடியுங்கள்.",needs native review
+c.missions.beach-tambaram-express.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.beach-tambaram-express.goals.quick.label,12 நிமிடங்களில் முடியுங்கள்,needs native review
+c.missions.beach-tambaram-express.goals.signals.label,துரத்தலில் சிவப்பு விளக்கைத் தாண்ட வேண்டாம்,needs native review
+c.missions.beach-tambaram-express.objectives.0.label,பார்க் நிலையத்துக்கு ஓடுங்கள்,needs native review
+c.missions.beach-tambaram-express.objectives.1.label,தாம்பரம் ரயிலில் சென்னை எழும்பூருக்குச் செல்லுங்கள்,needs native review
+c.missions.beach-tambaram-express.objectives.2.label,எழும்பூர் நிலையத்துக்கு வெளியே மோட்டார் சைக்கிளில் ஏறுங்கள்,needs native review
+c.missions.beach-tambaram-express.objectives.3.label,கோடம்பாக்கத்துக்கு முன் திருடனைப் பிடியுங்கள்,needs native review
+c.missions.beach-tambaram-express.title,கடற்கரை–தாம்பரம் விரைவு,needs native review
+c.missions.beach-tambaram-express.where,பூங்கா,needs native review
+c.missions.cyclone-lifeline.brief,"புயல் கரையைக் கடந்துவிட்டது. விஷமுறிவு மருந்தும் இன்சுலினும் உள்ள குளிர்பதனக் குப்பி காசிமேட்டுக்குக் கடைசிப் படகில் வந்துள்ளது; அடையாறு மருத்துவமனையின் ஜெனரேட்டர் சில மணி நேரமே தாங்கும். கடற்கரை வழியே மோட்டார் சைக்கிள், வரைபடம் இல்லாமல் இருண்ட திருவல்லிக்கேணி வழியே ஆட்டோ, சாலைப் பாலம் போய்விட்டதால் கிண்டிக்கு ரயில், வெள்ளம் சூழ்ந்த சந்திப்புகள் மேல் ஆம்புலன்ஸ், கடைசித் தூரம் தண்ணீரில் நடந்து.",needs native review
+c.missions.cyclone-lifeline.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.cyclone-lifeline.goals.quiet.label,மருத்துவமனைப் பகுதிகளில் ஹாரன் வேண்டாம்,needs native review
+c.missions.cyclone-lifeline.goals.signals.label,சாலையிலும் ரயில் பாதையிலும் சிவப்பு சிக்னலைத் தாண்ட வேண்டாம்,needs native review
+c.missions.cyclone-lifeline.objectives.0.label,துறைமுகத்தில் மோட்டார் சைக்கிளில் ஏறுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.1.label,கடைசிப் படகிலிருந்து குப்பியை வாங்குங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.10.label,கட்டம் 5: விழுந்த மரங்கள் சாலையை மறிக்கின்றன. தண்ணீர் வழியே குப்பியை வாயில் வரை சுமந்து செல்லுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.2.label,கட்டம் 1: கடற்கரைச் சாலையில் நேப்பியர் பாலம் வரை ஓட்டுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.2.rough.0.label,குழி,needs native review
+c.missions.cyclone-lifeline.objectives.2.rough.1.label,குழி,needs native review
+c.missions.cyclone-lifeline.objectives.2.rough.2.label,வேகத்தடை,needs native review
+c.missions.cyclone-lifeline.objectives.2.rough.3.label,குழி,needs native review
+c.missions.cyclone-lifeline.objectives.3.label,கட்டம் 2: பாலத்தில் காத்திருக்கும் ஆட்டோவுக்கு மாறுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.4.label,தெருப் பலகைகளைப் பார்த்து எழும்பூர் நிலையத்தைக் கண்டுபிடியுங்கள்: வரைபடம் இருட்டில்,needs native review
+c.missions.cyclone-lifeline.objectives.5.label,நடைமேடைக்கு ஓடுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.6.label,கட்டம் 3: தாம்பரம் ரயிலின் கேபினை எடுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.7.label,கிண்டி குறியிலிருந்து 4 மீட்டருக்குள் ரயிலை நிறுத்துங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.8.label,கட்டம் 4: கிண்டி நிலையத்துக்கு வெளியே ஆம்புலன்ஸில் ஏறுங்கள்,needs native review
+c.missions.cyclone-lifeline.objectives.9.hazards.0.label,வெள்ளம் நிறைந்த சுரங்கப்பாதை: இன்ஜின் நின்றுவிடும்,needs native review
+c.missions.cyclone-lifeline.objectives.9.hazards.1.label,சந்திப்பில் தண்ணீர் உயர்கிறது,needs native review
+c.missions.cyclone-lifeline.objectives.9.hazards.2.label,வாயிலருகே மார்பளவு தண்ணீர்,needs native review
+c.missions.cyclone-lifeline.objectives.9.label,"அடையாறு மருத்துவமனைக்கு ஓட்டுங்கள்: சுரங்கப்பாதையில் வெள்ளம், மேல் சாலையில் செல்லுங்கள்",needs native review
+c.missions.cyclone-lifeline.objectives.9.rough.0.label,வேகத்தடை,needs native review
+c.missions.cyclone-lifeline.objectives.9.rough.1.label,வேகத்தடை,needs native review
+c.missions.cyclone-lifeline.objectives.9.rough.2.label,வேகத்தடை,needs native review
+c.missions.cyclone-lifeline.quietZones.0.label,மருத்துவமனைப் பகுதி: ஹாரன் கூடாது,needs native review
+c.missions.cyclone-lifeline.quietZones.1.label,மருத்துவமனைப் பகுதி: ஹாரன் கூடாது,needs native review
+c.missions.cyclone-lifeline.title,புயல் உயிர்நாடி,needs native review
+c.missions.cyclone-lifeline.where,காசிமேடு,needs native review
+c.missions.emergency-cab.brief,"மழையால் சாலைகள் நின்றுவிட்டன; தாம்பரம் ரயிலின் வழக்கமான ஓட்டுநர் எழும்பூருக்கு வரவில்லை. கட்டுப்பாட்டு அறையிலிருந்து இளங்கோவுக்கு இப்போதே கேபினில் ஒருவர் தேவை. சிக்கித் தவிப்பவர்களுக்காகக் கோடம்பாக்கத்தில் நிறுத்துங்கள், பிறகு ரயிலைக் கிண்டியில் குறியில் நிறுத்துங்கள்: சிக்னல்கள் இயங்குகின்றன, ஒவ்வொரு சிவப்பும் கணக்கில் வரும்.",needs native review
+c.missions.emergency-cab.goals.first.label,மறுமுயற்சி இல்லாமல்,needs native review
+c.missions.emergency-cab.goals.quick.label,15 நிமிடங்களில் முடியுங்கள்,needs native review
+c.missions.emergency-cab.goals.signals.label,அபாய சிக்னலைத் தாண்ட வேண்டாம்,needs native review
+c.missions.emergency-cab.objectives.0.label,சென்னை எழும்பூர் நிலையத்துக்குச் செல்லுங்கள்,needs native review
+c.missions.emergency-cab.objectives.1.label,நடைமேடையில் தாம்பரம் ரயிலின் கேபினை எடுங்கள்,needs native review
+c.missions.emergency-cab.objectives.2.label,சிக்கித் தவிக்கும் பயணிகளுக்காகக் கோடம்பாக்கத்தில் நிறுத்துங்கள்,needs native review
+c.missions.emergency-cab.objectives.3.label,கிண்டி குறியிலிருந்து 8 மீட்டருக்குள் ரயிலை நிறுத்துங்கள்,needs native review
+c.missions.emergency-cab.title,அவசர கேபின்,needs native review
+c.missions.emergency-cab.where,சென்னை எழும்பூர்,needs native review
+c.missions.gst-convoy.brief,"நிர்மலா எழுதிய அனைத்தும் இன்றிரவு கிண்டியிலிருந்து தெற்கே புறப்படும் ஒரு கவச வேனை நோக்கியே செல்கின்றன. முப்பது ஆண்டுகள் இந்தச் சாலையில் ஓட்டிய தங்கராஜிடம் ஒரு நகரப் பேருந்தும் ஒரு திட்டமும் உள்ளன: விமான நிலையத்தைத் தாண்டி ஜி.எஸ்.டி. சாலையில் வேனைக் கண்ணில் வைத்திருங்கள், பல்லாவரத்தில் அதை முந்துங்கள், பேருந்தால் சாலையை மறியுங்கள்.",needs native review
+c.missions.gst-convoy.goals.first.label,மறுமுயற்சி இல்லாமல்,needs native review
+c.missions.gst-convoy.goals.quick.label,16 நிமிடங்களில் முடியுங்கள்,needs native review
+c.missions.gst-convoy.goals.quiet.label,போலீஸ் கவனம் கூடாது,needs native review
+c.missions.gst-convoy.objectives.0.label,கிண்டி பேருந்து டிப்போவில் தங்கராஜைச் சந்தியுங்கள்,needs native review
+c.missions.gst-convoy.objectives.1.label,நகரப் பேருந்தை எடுங்கள்,needs native review
+c.missions.gst-convoy.objectives.2.label,ஜி.எஸ்.டி. சாலையில் கவச வேனுடன் இணையாகச் செல்லுங்கள்,needs native review
+c.missions.gst-convoy.objectives.3.label,வேன் சிக்கிக்கொண்டது: அதன் ஆட்களை வீழ்த்துங்கள்,needs native review
+c.missions.gst-convoy.title,ஜி.எஸ்.டி. சாலை வாகன அணி,needs native review
+c.missions.gst-convoy.where,கிண்டி,needs native review
+c.missions.kasimedu-dawn.brief,"சூரிய உதயத்தில் மீன்பிடித் துறைமுகம் படகுகள், ஐஸ், கூச்சல் நிறைந்தது; மீன் அல்லாத பெட்டிகளை ஏற்றும் வேனை யாரும் கவனிப்பதில்லை. ஆண்டனியின் படகு தெரியாமல் அவற்றைக் கொண்டு வந்துவிட்டது. ஏற்றுபவர்களைத் தடுங்கள், அவர்களின் காரை எடுங்கள், மெரினாவுக்கு முன் கடலோரக் காவலிடமிருந்து தப்புங்கள்.",needs native review
+c.missions.kasimedu-dawn.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.kasimedu-dawn.goals.first.label,மறுமுயற்சி இல்லாமல்,needs native review
+c.missions.kasimedu-dawn.goals.quick.label,9 நிமிடங்களில் முடியுங்கள்,needs native review
+c.missions.kasimedu-dawn.objectives.0.label,துறைமுகத்தின் ஓரமாக வேனை நோக்கி நடங்கள்,needs native review
+c.missions.kasimedu-dawn.objectives.1.label,பெட்டிகளை ஏற்றுபவர்களைத் தடுங்கள்,needs native review
+c.missions.kasimedu-dawn.objectives.2.label,அவர்களின் காரை எடுங்கள்,needs native review
+c.missions.kasimedu-dawn.objectives.3.label,கடலோரக் காவலிடமிருந்து தப்புங்கள்,needs native review
+c.missions.kasimedu-dawn.objectives.4.label,காரை மெரினா அருகே விட்டுவிட்டு நடந்து செல்லுங்கள்,needs native review
+c.missions.kasimedu-dawn.title,காசிமேடு விடியல்,needs native review
+c.missions.kasimedu-dawn.where,காசிமேடு,needs native review
+c.missions.koyambedu-4am.brief,"அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ லாரிகள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள்.",needs native review
+c.missions.koyambedu-4am.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.koyambedu-4am.goals.early.label,ஒரு நிமிடம் மீதமிருக்கக் கடையை அடையுங்கள்,needs native review
+c.missions.koyambedu-4am.goals.quiet.label,போலீஸ் கவனம் கூடாது,needs native review
+c.missions.koyambedu-4am.objectives.0.label,அண்ணா நகரில் கண்மணியின் சரக்கு ஆட்டோவில் ஏறுங்கள்,needs native review
+c.missions.koyambedu-4am.objectives.1.label,2வது அவென்யூவில் மல்லிகைப் பெட்டிகளை ஏற்றுங்கள்,needs native review
+c.missions.koyambedu-4am.objectives.2.label,சந்தை திறக்கும் முன் பெட்டிகளைக் கண்மணியின் கடைக்குக் கொண்டு வாருங்கள்,needs native review
+c.missions.koyambedu-4am.title,கோயம்பேட்டில் அதிகாலை 4 மணி,needs native review
+c.missions.koyambedu-4am.where,கோயம்பேடு,needs native review
+c.missions.master-reel.brief,"புதிய படத்தின் திரையரங்குப் பிரதியை யாரோ கெடுத்துவிட்டார்கள்; முதல் காட்சி விடியற்காலையில். வடபழனி ஸ்டுடியோவில் மாஸ்டர் ரீல் உள்ளது; நேரத்துக்குள் கோடம்பாக்கத்தைக் கடக்க மோட்டார் சைக்கிளால் மட்டுமே முடியும். ரீல் பழையது, டப்பா தளர்வானது: ஒவ்வொரு வேகத்தடையும் குழியும் அதை உலுக்கும்.",needs native review
+c.missions.master-reel.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.master-reel.goals.early.label,45 வினாடிகள் மீதமிருக்கத் திரையரங்கை அடையுங்கள்,needs native review
+c.missions.master-reel.goals.intact.label,ரீல் 90%க்கு மேல் சேதமின்றி வந்து சேருங்கள்,needs native review
+c.missions.master-reel.objectives.0.label,ஸ்டுடியோவுக்கு வெளியே மோட்டார் சைக்கிளில் ஏறுங்கள்,needs native review
+c.missions.master-reel.objectives.1.label,"ஆற்காடு சாலை, ஸ்டுடியோ வாயிலில் மாஸ்டர் ரீலை வாங்குங்கள்",needs native review
+c.missions.master-reel.objectives.2.label,காட்சி தொடங்கும் முன் ரீலை மின்னல் திரையரங்குக்குக் கொண்டு செல்லுங்கள்,needs native review
+c.missions.master-reel.objectives.2.rough.0.label,வேகத்தடை,needs native review
+c.missions.master-reel.objectives.2.rough.1.label,குழி,needs native review
+c.missions.master-reel.objectives.2.rough.2.label,வேகத்தடை,needs native review
+c.missions.master-reel.objectives.2.rough.3.label,குழி,needs native review
+c.missions.master-reel.objectives.2.rough.4.label,வேகத்தடை,needs native review
+c.missions.master-reel.objectives.2.rough.5.label,குழி,needs native review
+c.missions.master-reel.title,"முதல் நாள், முதல் காட்சி",needs native review
+c.missions.master-reel.where,வடபழனி,needs native review
+c.missions.rigged-meter.brief,"எழும்பூர் ஸ்டாண்ட் ஓட்டுநர்கள் ஒருபோதும் வராத சவாரிகளுக்காக ஒரு டிஸ்பேச்சருக்குப் பணம் கொடுக்கிறார்கள்; அவனுடைய மீட்டர்கள் வேகமாக ஓடுகின்றன. கண்மணியின் உறவினரும் அவர்களில் ஒருவர். ஒரு ஆட்டோவை எடுத்து, அவன் கவனிக்காமல் பெரம்பூர் வரை பின்தொடருங்கள்; பிறகு முடிவு செய்யுங்கள்: நிருபர் நிர்மலாவிடம் சொல்வதா, அவன் தரும் பங்கை வாங்குவதா.",needs native review
+c.missions.rigged-meter.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.rigged-meter.goals.signals.label,சிவப்பு விளக்கைத் தாண்ட வேண்டாம்,needs native review
+c.missions.rigged-meter.goals.unseen.label,சந்தேகம் ஒருபோதும் 40%-ஐத் தாண்டக் கூடாது,needs native review
+c.missions.rigged-meter.objectives.0.label,எழும்பூர் நிலையத்தருகே உள்ள ஆட்டோ ஸ்டாண்டுக்கு நடங்கள்,needs native review
+c.missions.rigged-meter.objectives.1.label,ஸ்டாண்டில் ஆட்டோவில் ஏறுங்கள்,needs native review
+c.missions.rigged-meter.objectives.2.label,டிஸ்பேச்சரின் ஸ்கூட்டரைக் கண்ணில் படாமல் பெரம்பூர் வரை பின்தொடருங்கள்,needs native review
+c.missions.rigged-meter.objectives.2.pauses.0.label,அவன் டீக்கு நிற்கிறான்,needs native review
+c.missions.rigged-meter.objectives.2.pauses.1.label,சிக்னலில் அவன் போனில் பேசுகிறான்,needs native review
+c.missions.rigged-meter.objectives.3.label,டிப்போவில் அவன் ஓட்டுநர்களின் பணத்தை எண்ணுகிறான். இப்போது என்ன?,needs native review
+c.missions.rigged-meter.objectives.3.options.deal.detail,இப்போது பணம். பின்னர் அவனுடைய ஆட்கள் அதைத் தேடி வருவார்கள்.,needs native review
+c.missions.rigged-meter.objectives.3.options.deal.label,அவன் தரும் பங்கை வாங்குங்கள்,needs native review
+c.missions.rigged-meter.objectives.3.options.expose.detail,"நற்பெயர் உயரும், சிறிய வெகுமதி. அவன் உங்களை மறக்க மாட்டான்.",needs native review
+c.missions.rigged-meter.objectives.3.options.expose.label,நிர்மலாவிடம் எல்லாவற்றையும் சொல்லுங்கள்,needs native review
+c.missions.rigged-meter.objectives.press.label,அண்ணா சாலை செய்தித்தாள் அலுவலகத்தில் நிர்மலாவைச் சந்தியுங்கள்,needs native review
+c.missions.rigged-meter.title,மோசடி மீட்டர்,needs native review
+c.missions.rigged-meter.where,எழும்பூர்,needs native review
+c.missions.ther-thiruvizha.brief,"தேர் திருவிழாவால் தடுப்புகள், மேளங்கள், ஆயிரக்கணக்கான மக்களுடன் மயிலாப்பூரின் பாதி மூடப்பட்டுள்ளது. மாலைக் கச்சேரிக்கான பித்தளை விளக்குகளுடன் ஒரு வயதான பாடகி கோயில் குளத்தை அடைய வேண்டும்; விளக்குகளில் நெளிவு விழக்கூடாது. கோயிலைச் சுற்றியுள்ள தெருக்கள் அமைதிப் பகுதி: ஹாரன் இல்லை, சண்டை இல்லை, அவசரம் இல்லை.",needs native review
+c.missions.ther-thiruvizha.goals.clean.label,மோதல் கூடாது,needs native review
+c.missions.ther-thiruvizha.goals.intact.label,விளக்குகள் 85%க்கு மேல் சேதமின்றி,needs native review
+c.missions.ther-thiruvizha.goals.quiet.label,கோயில் தெருக்களில் ஹாரன் வேண்டாம்,needs native review
+c.missions.ther-thiruvizha.objectives.0.label,மந்தைவெளி சாலையில் ஆட்டோவில் ஏறுங்கள்,needs native review
+c.missions.ther-thiruvizha.objectives.1.label,பாடகியையும் அவருடைய பித்தளை விளக்குகளையும் ஏற்றிக்கொள்ளுங்கள்,needs native review
+c.missions.ther-thiruvizha.objectives.2.hazards.0.label,ஊர்வலம் தெருவை நிரப்புகிறது,needs native review
+c.missions.ther-thiruvizha.objectives.2.hazards.1.label,முன்னால் மேளமும் நடனக்காரர்களும்,needs native review
+c.missions.ther-thiruvizha.objectives.2.label,திருவிழாக் கூட்டத்தின் வழியே அவரைக் கோயில் குளத்துக்கு அழைத்துச் செல்லுங்கள்,needs native review
+c.missions.ther-thiruvizha.objectives.2.rough.0.label,வேகத்தடை,needs native review
+c.missions.ther-thiruvizha.objectives.2.rough.1.label,வேகத்தடை,needs native review
+c.missions.ther-thiruvizha.quietZones.0.label,கோயில் தெருக்கள்: ஹாரன் வேண்டாம்,needs native review
+c.missions.ther-thiruvizha.title,மயிலாப்பூர் தேர் திருவிழா,needs native review
+c.missions.ther-thiruvizha.where,மயிலாப்பூர்,needs native review
+c.missions.thinnai-dawn.brief,புயலுக்குப் பிந்தைய காலை. மயிலாப்பூரில் பழைய குடும்ப வீட்டின் திண்ணையில் அமர்ந்திருக்கிறீர்கள்; பையில் ஆவணக் கோப்பும் ஒரு வருடச் சவாரிகளின் பணமும். முடிவு செய்ய ஒன்றுதான் மிச்சம்: இவை அனைத்தும் எதற்காக.,needs native review
+c.missions.thinnai-dawn.briefIf.meter_deal,டிஸ்பேச்சரின் பணம் இன்னும் பையில் இருக்கிறது. அது இருப்பதைவிடக் கனமாகத் தோன்றுகிறது.,needs native review
+c.missions.thinnai-dawn.briefIf.meter_exposed,இதுவரை எந்தச் செய்தியிலும் நிர்மலா உங்கள் பெயரைச் சேர்க்கவில்லை.,needs native review
+c.missions.thinnai-dawn.objectives.0.label,மயிலாப்பூரில் உள்ள பழைய குடும்ப வீட்டுக்கு நடங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.1.label,இவை அனைத்தும் எதற்காக?,needs native review
+c.missions.thinnai-dawn.objectives.1.options.dossier.detail,"முழுக் கதையும் அச்சுக்குப் போகும், உங்கள் பெயரோடு.",needs native review
+c.missions.thinnai-dawn.objectives.1.options.dossier.label,ஆவணக் கோப்பை நிர்மலாவிடம் கொடுங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.1.options.house.detail,திண்ணை குடும்பத்திடமே இருக்கும்.,needs native review
+c.missions.thinnai-dawn.objectives.1.options.house.label,குடும்ப வீட்டைத் திரும்ப வாங்குங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.1.options.union.detail,ஸ்டாண்டில் ஒவ்வொரு ஓட்டுநருக்கும் நேர்மையான மீட்டர்.,needs native review
+c.missions.thinnai-dawn.objectives.1.options.union.label,பெரம்பூர் ஆட்டோ சங்கத்துக்கு நிதி கொடுங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.door.label,வீட்டின் கதவைத் திறங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.press.label,அலுவலகத்தில் நிர்மலாவிடம் ஆவணக் கோப்பை ஒப்படையுங்கள்,needs native review
+c.missions.thinnai-dawn.objectives.stand.label,பெரம்பூர் ஸ்டாண்டில் ராஜா அண்ணனிடம் சொல்லுங்கள்,needs native review
+c.missions.thinnai-dawn.title,திண்ணையில் விடியல்,needs native review
+c.missions.thinnai-dawn.where,மயிலாப்பூர்,needs native review
 cab.doors_green,கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம்.,needs native review
 cab.doors_wait,கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள்.,needs native review
 cab.end_map,வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}.,needs native review
@@ -160,16 +333,28 @@ fare.patient_in,நோயாளியை ஏற்றுகிறார்கள
 fare.patient_out,நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள்,needs native review
 gear.in_p,"P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள்",needs native review
 gear.stopping,{0}-க்கு மாற நிற்கிறது,needs native review
+goods.canister.one,குளிர்பதனக் குப்பி,needs native review
+goods.canister.other,குளிர்பதனக் குப்பிகள்,needs native review
+goods.cap.canister.one,குளிர்பதனக் குப்பி,needs native review
+goods.cap.canister.other,குளிர்பதனக் குப்பிகள்,needs native review
 goods.cap.cash-bag.one,பணம்,needs native review
 goods.cap.cash-bag.other,பணம்,needs native review
+goods.cap.flowers.one,மல்லிகைப் பெட்டி,needs native review
+goods.cap.flowers.other,மல்லிகைப் பெட்டிகள்,needs native review
 goods.cap.food-bag.one,ஆர்டர்,needs native review
 goods.cap.food-bag.other,ஆர்டர்கள்,needs native review
 goods.cap.harmonium.one,ஹார்மோனியம்,needs native review
 goods.cap.harmonium.other,ஹார்மோனியங்கள்,needs native review
 goods.cap.medicine.one,மருந்து,needs native review
 goods.cap.medicine.other,மருந்துகள்,needs native review
+goods.cap.oxygen.one,ஆக்சிஜன் சிலிண்டர்,needs native review
+goods.cap.oxygen.other,ஆக்சிஜன் சிலிண்டர்கள்,needs native review
 goods.cap.parcel.one,பார்சல்,needs native review
 goods.cap.parcel.other,பார்சல்கள்,needs native review
+goods.cap.rations.one,ரேஷன் மூட்டை,needs native review
+goods.cap.rations.other,ரேஷன் மூட்டைகள்,needs native review
+goods.cap.reel.one,படச்சுருள்,needs native review
+goods.cap.reel.other,படச்சுருள்கள்,needs native review
 goods.cap.the_goods,சரக்கு,needs native review
 goods.cap.tiffin.one,மதிய உணவுப் பெட்டி,needs native review
 goods.cap.tiffin.other,மதிய உணவுப் பெட்டிகள்,needs native review
@@ -178,6 +363,8 @@ goods.cap.vessel.other,சாம்பார் பாத்திரங்க�
 goods.cash-bag.one,பணம்,needs native review
 goods.cash-bag.other,பணம்,needs native review
 goods.collecting,{0} பெறப்படுகிறது,needs native review
+goods.flowers.one,மல்லிகைப் பெட்டி,needs native review
+goods.flowers.other,மல்லிகைப் பெட்டிகள்,needs native review
 goods.food-bag.one,ஆர்டர்,needs native review
 goods.food-bag.other,ஆர்டர்கள்,needs native review
 goods.harmonium.one,ஹார்மோனியம்,needs native review
@@ -185,8 +372,14 @@ goods.harmonium.other,ஹார்மோனியங்கள்,needs native re
 goods.loading,{0} ஏற்றப்படுகிறது,needs native review
 goods.medicine.one,மருந்து,needs native review
 goods.medicine.other,மருந்துகள்,needs native review
+goods.oxygen.one,ஆக்சிஜன் சிலிண்டர்,needs native review
+goods.oxygen.other,ஆக்சிஜன் சிலிண்டர்கள்,needs native review
 goods.parcel.one,பார்சல்,needs native review
 goods.parcel.other,பார்சல்கள்,needs native review
+goods.rations.one,ரேஷன் மூட்டை,needs native review
+goods.rations.other,ரேஷன் மூட்டைகள்,needs native review
+goods.reel.one,படச்சுருள்,needs native review
+goods.reel.other,படச்சுருள்கள்,needs native review
 goods.the_goods,சரக்கு,needs native review
 goods.tiffin.one,மதிய உணவுப் பெட்டி,needs native review
 goods.tiffin.other,மதிய உணவுப் பெட்டிகள்,needs native review
@@ -949,20 +1142,28 @@ c.missions.the-bandh.objectives.4.hazards.0.label,பந்த்: சாலை 
 c.missions.the-bandh.objectives.4.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.2.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 ow.contact.amma,"அம்மா, பாட்டி",needs native review
+ow.contact.anthony,ஆண்டனி,needs native review
 ow.contact.divya,திவ்யா,needs native review
 ow.contact.durai,"""ஸ்பானர்"" துரை",needs native review
+ow.contact.ilango,இளங்கோ,needs native review
+ow.contact.kanmani,கண்மணி,needs native review
 ow.contact.nirmala,நிர்மலா,needs native review
 ow.contact.padma,பத்மா ராகவன்,needs native review
 ow.contact.raja,ராஜா அண்ணா,needs native review
 ow.contact.selva,செல்வா,needs native review
 ow.contact.selvi,செல்வி அக்கா,needs native review
+ow.contact.thangaraj,தங்கராஜ்,needs native review
 ow.hours,{0} முதல் {1} வரை,needs native review
 ow.leave,பணியை விடு,needs native review
 ow.left_detail,அவர் இன்னும் அதை உங்களுக்காக வைத்திருக்கிறார்.,needs native review
 ow.left_title,பணி விடப்பட்டது,needs native review
+ow.msg.anna-salai-blackout,புயலால் சிக்னல்கள் செயலிழந்துவிட்டன. எங்களுக்கு ஓட்டுநர்கள் தேவை.,needs native review
 ow.msg.auto-shift,பெரம்பூரில் ஒரு சவாரி. ஸ்டாண்டுக்கு வா.,needs native review
 ow.msg.bike-courier,சாப்பாட்டுப் பெட்டிகள் காத்திருக்கின்றன. பைக்கைக் கொண்டு வா.,needs native review
 ow.msg.default,உங்களுக்கு வேலை இருக்கிறது: {0}. வாருங்கள்.,needs native review
+ow.msg.gst-convoy,வேன் இன்றிரவு கிண்டியிலிருந்து புறப்படுகிறது. என்னிடம் ஒரு பேருந்து இருக்கிறது.,needs native review
+ow.msg.kasimedu-dawn,என் படகு மீன் அல்லாத ஒன்றைக் கொண்டு வந்துவிட்டது. சூரிய உதயத்தில் வாருங்கள்.,needs native review
+ow.msg.koyambedu-4am,"மல்லிகை அண்ணா நகரில் இருக்கிறது, சந்தை ஐந்து மணிக்குத் திறக்கும்.",needs native review
 ow.msg.monsoon-night,மழை வருகிறது. இன்றிரவு ஓட்டுநர் தேவை.,needs native review
 ow.msg.mumbai-mail,கல்யாணத்தில் நீங்கள் ஓட்டினீர்கள். நான் ஒரு ரயிலைப் பிடிக்க வேண்டும்.,needs native review
 ow.msg.parcel-run,"சேத்துப்பட்டில் மூன்று பார்சல்கள், பையனுக்கு உடம்பு சரியில்லை.",needs native review
@@ -973,11 +1174,19 @@ ow.new_offer_detail,{0} · {1}. வரைபடத்தில் பாரு�
 ow.notice_strand,{0} {1}/{2}: {3},needs native review
 ow.open_title,நகரம் திறந்துவிட்டது,needs native review
 ow.role.amma,குடும்பம்,needs native review
+ow.role.anthony,படகு உரிமையாளர்,needs native review
 ow.role.divya,செவிலியர்,needs native review
+ow.role.ilango,வெள்ளக் கட்டுப்பாட்டு அறை,needs native review
+ow.role.kanmani,பூ வியாபாரி,needs native review
 ow.role.nirmala,குற்றச் செய்தியாளர்,needs native review
 ow.role.raja,ஆட்டோ ஸ்டாண்ட் தலைவர்,needs native review
+ow.role.thangaraj,ஓய்வுபெற்ற நெடுஞ்சாலை ஓட்டுநர்,needs native review
 ow.season_note,இதற்கு {0}க்கு வேறு பருவம் வேண்டும். ஆண்டின் பிற்பகுதியில் வாருங்கள்.,needs native review
 ow.start,தொடங்கு,needs native review
+ow.strand.act1,அங்கம் 1: காலைப் போராட்டம்,needs native review
+ow.strand.act2,அங்கம் 2: துறைமுகமும் ரயிலும்,needs native review
+ow.strand.act3,அங்கம் 3: வடகிழக்குப் பருவமழை,needs native review
+ow.strand.act4,அங்கம் 4: தென் திசை,needs native review
 ow.strand.kitchens,கல்யாண சாப்பாடு,needs native review
 ow.strand.sabha,சபா,needs native review
 ow.strand.stand,ஸ்டாண்ட்,needs native review

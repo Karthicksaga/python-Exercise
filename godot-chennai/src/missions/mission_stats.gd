@@ -12,3 +12,5 @@ var stability_lowest := 100.0
 var suspicion_peak := 0.0
 var retries := 0
 var hazard_seconds := 0.0
+## G-910: red lights run on the road and signals passed at danger from a train's cab.
+var red_lights := 0

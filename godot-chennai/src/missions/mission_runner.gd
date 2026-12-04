@@ -63,6 +63,8 @@ var _graph: MissionGraph = null
 ## G-593: failures since the last checkpoint (or the attempt's start); SKIP is offered at 3.
 var _fails_here := 0
 var _skipped := false
+## G-910: the cab's count of signals passed at danger at the last step (a new one is a red signal).
+var _signals_seen := -1
 ## Failures at one checkpoint before SKIP is offered.
 const SKIP_AFTER := 3
 ## A skipped part pays like a fail-forward branch.
@@ -147,7 +149,7 @@ func start(id: String) -> bool:
 	if found == null or _is_done(found):
 		return false
 	_override = found
-	_objective_index = 0
+	_objective_index = _first_wanted(found, 0)
 	_reset_attempt()
 	_arm_timer()
 	return true
@@ -253,7 +255,10 @@ func _arm_timer() -> void:
 func _met(o: MissionData.Objective, p: MissionData.PlayerStatus) -> bool:
 	match o.type:
 		"enter":
-			return p.mode == o.vehicle
+			return p.in_cab if o.vehicle == "cab" else p.mode == o.vehicle
+		"cab_stop":
+			# G-910: the train stands at the station with its doors open, close to the mark.
+			return p.in_cab and p.cab_station == o.station and absf(p.cab_error) <= o.precision
 		"defeat":
 			return p.cleared.has(o.group)
 		"evade":
@@ -289,6 +294,11 @@ func _update(dt: float, p: MissionData.PlayerStatus) -> Array[Dictionary]:
 	_stats.max_wanted = maxi(_stats.max_wanted, p.wanted)
 	if p.crash > 0.0:
 		_stats.damage_taken += 1
+	if p.red_light:
+		_stats.red_lights += 1
+	if _signals_seen >= 0 and p.signals_passed > _signals_seen:
+		_stats.red_lights += p.signals_passed - _signals_seen
+	_signals_seen = p.signals_passed
 	var quiet := p.in_quiet_zone
 	for q in m.quiet_zones:
 		if RulesMath.hypot(p.x - float(q["x"]), p.z - float(q["z"])) < float(q["radius"]):
@@ -355,6 +365,7 @@ func _complete_objective(m: MissionData.Mission, o: MissionData.Objective, event
 	var next := jump if jump >= 0 else _objective_index + 1
 	if jump < 0 and o.next != "":
 		next = m.objectives.size() if o.next == "end" else maxi(objective_index_of(o.next), _objective_index + 1)
+	next = _first_wanted(m, next)
 	if o.checkpoint and next < m.objectives.size():
 		_checkpoint = next
 		_checkpoint_at = _last_status
@@ -415,6 +426,7 @@ func _reset_attempt() -> void:
 	_skipped = false
 	_stats = MissionStats.new()
 	_stability.reset()
+	_signals_seen = -1
 
 
 ## A failure: branch forward if the objective says so, else back to the last checkpoint.
@@ -425,13 +437,13 @@ func _fail(m: MissionData.Mission, reason: MissionFailure.Reason, events: Array[
 		var to := objective_index_of(o.on_fail)
 		if to >= 0:
 			_reward_scale = minf(_reward_scale, o.on_fail_scale)
-			_objective_index = to
+			_objective_index = _first_wanted(m, to)
 			_arm_timer()
 			events.append({"type": "forwarded", "mission": m, "reason": text, "reason_id": MissionFailure.id_of(reason), "label": m.objectives[to].label, "scale": _reward_scale})
 			return
 	var retries := _stats.retries + 1
 	_fails_here += 1
-	_objective_index = _checkpoint
+	_objective_index = _first_wanted(m, _checkpoint)
 	_stats = MissionStats.new()
 	_stats.retries = retries
 	_stability.reset()
@@ -463,6 +475,7 @@ func skip_part() -> Array[Dictionary]:
 			to = i + 1
 			break
 	_fails_here = 0
+	to = _first_wanted(m, to)
 	if to < m.objectives.size():
 		_checkpoint = to
 		_checkpoint_at = _last_status
@@ -488,6 +501,17 @@ func objective_index_of(id: String) -> int:
 		if m.objectives[i].id == id:
 			return i
 	return -1
+
+
+## G-910: the first objective from `index` on that the choice flags made so far want played
+## (`Objective.wanted_with`); the stage's end when none is left.
+func _first_wanted(m: MissionData.Mission, index: int) -> int:
+	if m == null:
+		return index
+	var i := index
+	while i < m.objectives.size() and not m.objectives[i].wanted_with(_flags):
+		i += 1
+	return i
 
 
 func _step_hazards(o: MissionData.Objective, p: MissionData.PlayerStatus) -> void:
@@ -612,7 +636,7 @@ func play(id: String) -> bool:
 	for m in replayable():
 		if m.id == id:
 			_override = m
-			_objective_index = 0
+			_objective_index = _first_wanted(m, 0)
 			_reset_attempt()
 			_arm_timer()
 			return true
@@ -689,7 +713,7 @@ func _emit(events: Array[Dictionary]) -> void:
 
 ## Start the current stage again from its first objective (after a knock-out).
 func restart_stage() -> void:
-	_objective_index = 0
+	_objective_index = _first_wanted(mission(), 0)
 	_reset_attempt()
 	_arm_timer()
 

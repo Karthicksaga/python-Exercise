@@ -216,7 +216,7 @@ static func _ease_meets(out: Array, prof: Profile) -> void:
 	var n := out.size()
 	if n < 2:
 		return
-	for side in [1, 2]:
+	for side: int in [1, 2]:
 		var orig: Array[bool] = []
 		for i in n:
 			orig.append(bool(out[i][side]))
