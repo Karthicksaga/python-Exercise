@@ -369,6 +369,18 @@ func _frame(dt: float) -> void:
 		_update_hud(focus)
 
 
+## G-910: the cab's part of the missions' status: driving, the station stood at with the doors
+## open and how far past its mark, the signals passed at danger so far.
+func fill_cab_status(p: MissionData.PlayerStatus) -> void:
+	p.in_cab = state == &"cab" and cab != null
+	if not p.in_cab:
+		return
+	var at := cab.standing_at()
+	p.cab_station = str(at.get("station", ""))
+	p.cab_error = float(at.get("error", 0.0))
+	p.signals_passed = cab.spad_count()
+
+
 ## The id of the train the player drives ("" when not driving).
 func cab_id() -> String:
 	return "%s#%d" % [cab.line.id, cab_departure] if cab != null else ""

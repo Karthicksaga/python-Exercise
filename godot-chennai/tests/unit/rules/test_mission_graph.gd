@@ -23,7 +23,8 @@ func test_the_overlay_loads() -> bool:
 	ok(c.ok(), "content loads: %s" % c.error)
 	not_nil(graph(), "the graph is there")
 	ok(graph().ok(), "the graph parses: %s" % graph().error)
-	eq(graph().contacts.size(), 8, "seven contacts and one character")
+	# G-910: the campaign's four act contacts joined the seven contacts and one character.
+	eq(graph().contacts.size(), 12, "eleven contacts and one character")
 	return true
 
 
@@ -33,6 +34,8 @@ func test_every_mission_extra_and_story_appears_exactly_once() -> bool:
 		want.append(m.id)
 	for m in c.extras:
 		want.append(m.id)
+	for m in c.campaign:
+		want.append(m.id)
 	for s in c.stories:
 		want.append(s.id)
 	var listed := graph().listed_ids()
@@ -40,7 +43,7 @@ func test_every_mission_extra_and_story_appears_exactly_once() -> bool:
 		eq(listed.count(id), 1, "%s once" % id)
 	for id in listed:
 		ok(want.has(id), "%s is a real mission or story" % id)
-	eq(listed.size(), want.size(), "29 entries: 21 stages, 5 extras, 3 stories")
+	eq(listed.size(), want.size(), "41 entries: 21 stages, 5 extras, 12 campaign missions, 3 stories")
 	# Missions are missions and stories are stories.
 	for s in c.stories:
 		eq(graph().entry(s.id).kind, MissionGraph.STORY, "%s is a story" % s.id)
@@ -107,7 +110,8 @@ func test_no_fight_or_police_objective_in_a_peace_zone() -> bool:
 
 func test_after_the_prologue_four_strands_open() -> bool:
 	var after := graph().available(done_of(["morning-walk", "borrowed-wheels"]))
-	eq(after, ["auto-shift", "bike-courier", "monsoon-night", "paati-checkup", "gym-bet"] as Array[String], "Stand, Kitchens, Seva, Family and Selva")
+	# G-910: Act I of the campaign opens with the prologue too.
+	eq(after, ["auto-shift", "bike-courier", "monsoon-night", "paati-checkup", "koyambedu-4am", "gym-bet"] as Array[String], "Stand, Kitchens, Seva, Family, Act I and Selva")
 	no(graph().is_available("park-trouble", done_of(["morning-walk", "borrowed-wheels"])), "Street waits for Stand 2")
 	ok(graph().is_available("park-trouble", done_of(["morning-walk", "borrowed-wheels", "auto-shift", "parcel-run"])), "Durai calls after the parcels")
 	return true
@@ -123,7 +127,7 @@ func test_an_old_save_on_stage_12_maps_onto_the_strands() -> bool:
 	eq(graph().next_in("stand", d), "beach-road-brawl", "Stand 4")
 	eq(graph().next_in("kitchens", d), "stadium-biryani", "Kitchens 2")
 	eq(graph().next_in("street", d), "tea-shop", "Street 6")
-	eq(graph().available(d), ["beach-road-brawl", "stadium-biryani", "tea-shop", "planted-chain", "monsoon-night", "paati-checkup", "gym-bet"] as Array[String], "what is open")
+	eq(graph().available(d), ["beach-road-brawl", "stadium-biryani", "tea-shop", "planted-chain", "monsoon-night", "paati-checkup", "koyambedu-4am", "gym-bet"] as Array[String], "what is open (G-910: with Act I)")
 	return true
 
 
@@ -214,8 +218,8 @@ func test_hour_windows_seasons_and_waits() -> bool:
 func test_the_phone_inbox_lists_work_and_progress() -> bool:
 	var d := done_of(["morning-walk", "borrowed-wheels"])
 	var msgs := PhoneInbox.messages(graph(), d, [])
-	eq(msgs.map(func(m: Dictionary) -> String: return str(m["id"])), ["raja.auto-shift", "selvi.bike-courier", "divya.monsoon-night", "amma.paati-checkup", "selva.gym-bet"], "one message per contact with work")
-	eq(PhoneInbox.unread(graph(), d, ["raja.auto-shift"]), 4, "one read")
+	eq(msgs.map(func(m: Dictionary) -> String: return str(m["id"])), ["raja.auto-shift", "selvi.bike-courier", "divya.monsoon-night", "amma.paati-checkup", "kanmani.koyambedu-4am", "selva.gym-bet"], "one message per contact with work (G-910: Kanmani's Act I)")
+	eq(PhoneInbox.unread(graph(), d, ["raja.auto-shift"]), 5, "one read")
 	d["auto-shift"] = true
 	eq(PhoneInbox.messages(graph(), d, ["raja.auto-shift"])[0]["id"], "raja.parcel-run", "the next mission is a new message")
 	var pr := PhoneInbox.progress(graph(), d)

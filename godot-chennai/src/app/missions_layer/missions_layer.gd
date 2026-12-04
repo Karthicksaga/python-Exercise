@@ -219,6 +219,8 @@ func _physics_process(dt: float) -> void:
 
 ## () -> bool: whether the player is on a train now (set by `RailwayWiring`).
 var on_train: Callable = Callable()
+## (PlayerStatus) -> void: fills in the train cab's part of the status (G-910, `RailwayWiring`).
+var cab_status: Callable = Callable()
 
 
 ## Where the player is and how they travel, in world metres (the rules' `PlayerStatus`).
@@ -237,6 +239,8 @@ func status() -> MissionData.PlayerStatus:
 	# Stage 19's "take the train": the railway says when the player is riding or driving a train.
 	if on_train.is_valid():
 		p.with_train(bool(on_train.call()))
+	if cab_status.is_valid():
+		cab_status.call(p)
 	return p
 
 
@@ -410,12 +414,22 @@ func _process(dt: float) -> void:
 		var t := Vector2(float(target["x"]), float(target["z"]))
 		distance = t.distance_to(at)
 		var spot := WorldOrigin.to_scene(t, _ground_y())
-		if distance > float(target["radius"]):
+		# G-910: in a blackout the marker shows only close by; no distance, no arrow.
+		var blackout := bool(target.get("no_gps", false))
+		if blackout and not _player_route.is_empty():
+			# The blackout also takes away a route the player had set.
+			_on_full_map_route({})
+		if blackout and distance > MissionSession.NO_GPS_SHOW:
+			beacon.clear()
+		elif distance > float(target["radius"]):
 			var kind := StringName(str(target.get("kind", MarkerKind.MISSION)))
 			beacon.place_at(spot, float(target["radius"]), kind, MarkerKind.colour_of(kind), MarkerKind.label_of(kind), distance)
 		else:
 			beacon.clear()
 		bearing = _bearing(spot)
+		if blackout:
+			distance = -1.0
+			bearing = NAN
 	else:
 		beacon.clear()
 	# Places you can go inside: a label and a small ring, only within a short walk (no circles from afar).
@@ -879,7 +893,7 @@ func _update_minimap(dt: float, at: Vector2, st: MissionData.PlayerStatus) -> vo
 ## the places within `reach` metres (everywhere when `reach` is INF), as PLACE markers.
 func map_markers(at: Vector2, reach: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not target.is_empty():
+	if not target.is_empty() and not bool(target.get("no_gps", false)):
 		var kind := StringName(str(target.get("kind", MarkerKind.MISSION)))
 		out.append({"x": float(target["x"]), "z": float(target["z"]), "radius": float(target["radius"]), "kind": kind, "label": MarkerKind.label_of(kind), "primary": true})
 	for p in session.content.places:

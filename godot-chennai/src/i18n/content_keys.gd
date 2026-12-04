@@ -8,7 +8,7 @@ extends RefCounted
 ## `c.` rows of `en.csv`, so a content change without a translation fails.
 
 const DIR := "res://src/missions/content/"
-const FILES: Array[String] = ["content.json", "missions_v2.json"]
+const FILES: Array[String] = ["content.json", "missions_v2.json", "missions_aaa.json"]
 const TEXT_KEYS: Array[String] = ["title", "brief", "label", "ending", "name", "meaning", "detail", "where"]
 const BRIEF_IF := "briefIf"
 

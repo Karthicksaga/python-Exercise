@@ -16,7 +16,15 @@
     {"id": "divya", "name": "Divya", "role": "Nurse", "icon": "V", "colour": "#46d17a",
      "place": {"x": 3583.2, "z": 196.6, "radius": 4.0}, "where": "Sugam Hospital"},
     {"id": "amma", "name": "Amma and Paati", "role": "Family", "icon": "H", "colour": "#ffd166",
-     "place": {"x": 19.5, "z": 42.4, "radius": 4.0}, "where": "Anna Nagar"}
+     "place": {"x": 19.5, "z": 42.4, "radius": 4.0}, "where": "Anna Nagar"},
+    {"id": "kanmani", "name": "Kanmani", "role": "Flower trader", "icon": "K", "colour": "#f7d046",
+     "place": {"x": -967.7, "z": 1591.0, "radius": 4.0}, "where": "Koyambedu"},
+    {"id": "anthony", "name": "Anthony", "role": "Boat owner", "icon": "A", "colour": "#3fb6c9",
+     "place": {"x": 9150.6, "z": -4302.7, "radius": 4.0}, "where": "Kasimedu"},
+    {"id": "ilango", "name": "Ilango", "role": "Flood control room", "icon": "I", "colour": "#7f8cff",
+     "place": {"x": 5623.8, "z": 796.2, "radius": 4.0}, "where": "Egmore"},
+    {"id": "thangaraj", "name": "Thangaraj", "role": "Retired highway driver", "icon": "T", "colour": "#e07a3f",
+     "place": {"x": 251.3, "z": 8443.4, "radius": 4.0}, "where": "Guindy"}
   ],
   "strands": [
     {"id": "prologue", "title": "Prologue", "auto": true,
@@ -72,6 +80,30 @@
      "missions": [
        {"id": "paati-checkup", "kind": "story"},
        {"id": "first-show", "kind": "story", "after": ["paati-checkup"]}
+     ]},
+    {"id": "act1", "title": "Act I: Dawn Hustle", "contact": "kanmani", "opens": {"after": ["borrowed-wheels"]},
+     "missions": [
+       {"id": "koyambedu-4am", "hours": {"from": 3, "to": 7}, "message": "Kanmani: the jasmine is in Anna Nagar and the market opens at five."},
+       {"id": "master-reel", "after": ["koyambedu-4am"]},
+       {"id": "rigged-meter", "after": ["master-reel"]}
+     ]},
+    {"id": "act2", "title": "Act II: Harbour and Rail", "contact": "anthony", "opens": {"after": ["rigged-meter"]},
+     "missions": [
+       {"id": "kasimedu-dawn", "hours": {"from": 5, "to": 8}, "message": "Anthony: my boat brought in something that is not fish. Come at sunrise."},
+       {"id": "beach-tambaram-express", "after": ["kasimedu-dawn"]},
+       {"id": "ther-thiruvizha", "after": ["beach-tambaram-express"]}
+     ]},
+    {"id": "act3", "title": "Act III: Northeast Monsoon", "contact": "ilango", "opens": {"after": ["ther-thiruvizha"]},
+     "missions": [
+       {"id": "anna-salai-blackout", "message": "Ilango: the cyclone has taken the signals out. We need drivers."},
+       {"id": "emergency-cab", "after": ["anna-salai-blackout"]},
+       {"id": "bandh-betrayal", "after": ["emergency-cab"]},
+       {"id": "cyclone-lifeline", "after": ["bandh-betrayal"]}
+     ]},
+    {"id": "act4", "title": "Act IV: Southern Gateway", "contact": "thangaraj", "opens": {"after": ["cyclone-lifeline"]},
+     "missions": [
+       {"id": "gst-convoy", "hours": {"from": 20, "to": 4}, "message": "Thangaraj: the van leaves Guindy tonight. I have a bus."},
+       {"id": "thinnai-dawn", "after": ["gst-convoy"], "hours": {"from": 5, "to": 9}}
      ]}
   ],
   "characters": [

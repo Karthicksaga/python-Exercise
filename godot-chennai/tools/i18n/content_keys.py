@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FILES = ["content.json", "missions_v2.json"]
+FILES = ["content.json", "missions_v2.json", "missions_aaa.json"]
 TEXT_KEYS = {"title", "brief", "label", "ending", "name", "meaning", "detail", "where"}
 BRIEF_IF = "briefIf"
 

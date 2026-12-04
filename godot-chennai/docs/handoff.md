@@ -2124,3 +2124,64 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+
+## The campaign: four acts and Cyclone Lifeline (G-910), 4 Dec 2026, branch `agent/godot-aaa-missions`
+Built the missions of `suggestions/2026-11-28-godot-aaa-missions-proposal.md` on the existing
+missions layer. Decision G-910 in `technical-decisions.md` (G-910..G-919 kept for this branch).
+
+**Done.**
+- Twelve missions as data (`src/missions/content/missions_aaa.json`): Act I *4 AM at Koyambedu*,
+  *First Day, First Show*, *The Rigged Meter*; Act II *Kasimedu Dawn*, *Beach-Tambaram Express*,
+  *Mylapore Ther Thiruvizha*; Act III *Blackout on Anna Salai*, *Emergency Cab*, *The Bandh
+  Betrayal*, *Cyclone Lifeline* (five phases: bike, auto with no map, train cab, ambulance over
+  floods, on foot through the water); Act IV *GST Road Convoy*, *Dawn on the Thinnai* (three
+  endings). Rebuild: `godot ... --script res://tools/rules/bake_missions_aaa.gd` then
+  `python3 tools/rules/build_missions_aaa.py`.
+- Every place, route and station baked from the real roads and railway (`anchors_aaa.json`: 28
+  places, 11 routes up to 8.4 km, 4 stations); Kasimedu, Perambur and GST Road to Pallavaram come
+  from the regional roads.
+- Four new contacts and strands `act1`..`act4` in `world_missions.json`: Act I opens with the
+  prologue, each act after the one before. Their letters are the minimap and map beacons, their
+  first messages reach the phone. Mission markers use the existing beacon and minimap markers.
+- New pure-logic fields: objectives switched on or off by an earlier choice (`ifFlag`,
+  `unlessFlag`: the Bandh ambush follows The Rigged Meter's choice), the map blackout (`noGps`), the
+  train cab (`enter` vehicle `cab`, type `cab_stop` with a precision in metres), and red signals as
+  a goal (`no_red_light`, road red lights and signals passed at danger). Small hooks:
+  `CabDrive.standing_at`/`spad_count`, `Railway.fill_cab_status`, `MissionsLayer.cab_status`.
+- Saves: campaign missions use the extras' save fields (done list, medals, choice flags), so the save
+  format stays 2. Five new goods names (jasmine crates, film reel, oxygen, canister, rations).
+- Text: 209 rows in `en.csv` and `ta.csv` (Tamil marked needs native review), review table rebuilt;
+  `content_keys` (Python and GDScript) read the new file.
+
+**How tested.** New `tests/unit/rules/test_campaign.gd`, 17 tests: shape and order of the acts,
+the choice-gated ambush both ways, the Rigged Meter tail run to its choice and the flag saved, the
+cab stop (cab, station, 8.5 m fails, 7.5 m passes), red lights and signals at danger, the blackout
+hiding the marker from `MissionsLayer.map_markers`, the canister's damage carried across phases, the
+three endings, a mission finished with gold and reloaded from the save with its flag and the next
+offer, the contact beacons on the minimap and the phone, every marker on a regional street or at
+its station and outside buildings, vehicles parked where they are needed, fights outside peace
+zones, no brands, every route on the roads it was baked from, every text in both languages.
+Changed on purpose (Act I now opens with the prologue): 5 expectations in `test_mission_graph.gd`
+and 4 in `test_mission_session.gd`. The v2 baker's output was re-baked and is byte-identical.
+Before and after (`./run_tests.sh --filter=unit/`, Linux, Godot 4.7.2 headless): feat 972 tests,
+6 failed; this branch 989 tests, the same 6 failed (`test_asset_licences` Mixamo, `test_clearway`
+siding, `test_export_size` signal heads, `test_fusion` draw calls, `test_i18n` transit.json and
+works.sign.*), none of them touched here. Scene: `test_missions*` 18/18 and `test_railway` 6/6 pass.
+
+**What is weak.**
+- Nothing was played in the real game or looked at on screen: the tests are rules and data. The
+  cab objectives depend on a Tambaram train standing at Egmore (the player may wait a headway), and
+  `standing_at` is only fed by the real railway, untested in a scene.
+- The chase and tail quarries play the baked polylines (W7, as before); the GST chase is 8.4 km on a
+  route baked partly over regional roads.
+- Enemy spots are a ring round a kerb point (not checked against buildings); the convoy crew uses
+  `health` 140 and two pistols, untuned.
+- The epilogue's ending flags are saved but nothing reacts to them yet; the proposal's South Tamil
+  Nadu side strands (section 3) were not built.
+- Branch base: `feat/godot-chennai` is 37 commits behind `master`. Merging this branch into master
+  conflicts only in docs: the appended sections of `handoff.md` and `technical-decisions.md` (keep
+both) and `docs/tamil-review.md` (generated: rerun `python3 tools/i18n/review_table.py`).
+  Nothing here needs the door or carjack work that is only on master. The feat branch did not
+  compile one script (`deck_meshes.gd:219`, untyped loop variable); fixed here with `side: int`,
+  the same one-line fix a sibling branch may also make.

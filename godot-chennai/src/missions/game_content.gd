@@ -8,6 +8,10 @@ extends RefCounted
 const DEFAULT_PATH := "res://src/missions/content/content.json"
 const V2_PATH := "res://src/missions/content/missions_v2.json"
 const ANCHORS_PATH := "res://src/missions/content/anchors.json"
+## G-910: the campaign (four acts and Cyclone Lifeline) and the places it was baked from.
+const AAA_PATH := "res://src/missions/content/missions_aaa.json"
+const AAA_ANCHORS_PATH := "res://src/missions/content/anchors_aaa.json"
+const AAA_FORMAT := "chennai-missions-aaa"
 ## G-590: the open-world order over the missions (Godot-only overlay, never baked).
 const WORLD_PATH := MissionGraph.DEFAULT_PATH
 const FORMAT := "chennai-rules-content"
@@ -31,6 +35,10 @@ var stories: Array[StoryRunner.Story] = []
 ## built from: {anchors: {name: {x, z, road, district, kerb}}, paths: {name: [{x, z}]}}.
 var extras: Array[MissionData.Mission] = []
 var anchors: Dictionary = {}
+## G-910: the campaign's missions (played like extras, from their act's contact) and its baked
+## places, routes and stations {anchors, paths, stations}.
+var campaign: Array[MissionData.Mission] = []
+var campaign_anchors: Dictionary = {}
 ## G-590: strands, contacts and order (`MissionGraph`), or null for a content file other than the
 ## game's (tests that load a fixture keep the old linear stages).
 var graph: MissionGraph = null
@@ -51,6 +59,7 @@ static func load_file(path: String = DEFAULT_PATH) -> GameContent:
 	c._fill(data)
 	if path == DEFAULT_PATH:
 		c._fill_v2(V2_PATH, ANCHORS_PATH)
+		c._fill_campaign(AAA_PATH, AAA_ANCHORS_PATH)
 		c.graph = MissionGraph.load_file(WORLD_PATH)
 		if not c.graph.ok() and c.error == "":
 			c.error = c.graph.error
@@ -99,6 +108,36 @@ func _fill_v2(missions_path: String, anchors_path: String) -> void:
 	var a: Variant = JSON.parse_string(FileAccess.get_file_as_string(anchors_path))
 	if a is Dictionary:
 		anchors = a
+
+
+## G-910: the campaign file: its parking spots and enemy groups join the rest.
+func _fill_campaign(missions_path: String, anchors_path: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(missions_path))
+	if not (data is Dictionary) or (data as Dictionary).get("format") != AAA_FORMAT:
+		if error == "":
+			error = "cannot read %s" % missions_path
+		return
+	var d: Dictionary = data
+	for p: Dictionary in d.get("parking", []):
+		parking.append(p)
+	var groups: Dictionary = d.get("enemies", {})
+	for g: String in groups:
+		var spots: Array[EnemySpot] = []
+		for s: Dictionary in groups[g]:
+			spots.append(EnemySpot.from_dict(s))
+		enemies[g] = spots
+	for m: Dictionary in d.get("missions", []):
+		campaign.append(MissionData.Mission.from_dict(m))
+	var a: Variant = JSON.parse_string(FileAccess.get_file_as_string(anchors_path))
+	if a is Dictionary:
+		campaign_anchors = a
+
+
+## The extras and the campaign: every mission played from a contact rather than as a stage.
+func all_extras() -> Array[MissionData.Mission]:
+	var out: Array[MissionData.Mission] = extras.duplicate()
+	out.append_array(campaign)
+	return out
 
 
 static func _story(d: Dictionary) -> StoryRunner.Story:
@@ -153,6 +192,9 @@ func any_mission(id: String) -> MissionData.Mission:
 	if m != null:
 		return m
 	for e in extras:
+		if e.id == id:
+			return e
+	for e in campaign:
 		if e.id == id:
 			return e
 	return null
