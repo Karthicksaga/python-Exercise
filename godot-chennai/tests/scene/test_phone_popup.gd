@@ -127,3 +127,44 @@ func test_a_declined_call_is_a_missed_call() -> bool:
 	assert_false(layer.popup.is_showing(), "DECLINE")
 	assert_contains(layer.hud.toast_text(), "Durai", "a missed call from Durai")
 	return true
+
+
+## G-952: P brings up the dial pad; a good code gives its power and the phone slides away.
+func test_the_dial_pad_gives_powers_and_says_when_a_code_is_wrong() -> bool:
+	var layer := g.layer
+	assert_false(layer.dialer.visible, "the dial pad is hidden")
+	layer.toggle_dialer()
+	assert_true(layer.dialer.is_open(), "P: it slides in")
+	assert_false(layer.get_tree().paused, "the game keeps running")
+	for k: String in ["9", "9", "9", "#"]:
+		layer.dialer.press_key(k)
+	assert_eq(layer.dialer.hint_label.text, Tr.line("phone.cheat_wrong"), "a wrong code says so")
+	assert_eq(layer.dialer.code, "", "and clears")
+	var before := layer.session.runner.balance()
+	for k: String in ["1", "2", "3", "4", "#"]:
+		layer.dialer.press_key(k)
+	assert_near(float(layer.session.runner.balance() - before), Cheats.KAASU, 0.5, "Lucky Kaasu pays")
+	for k: String in ["2", "5", "8", "0", "#"]:
+		layer.dialer.press_key(k)
+	assert_eq(layer.dialer.code, "1234", "a good code locks the pad until it slides away")
+	await wait_game_seconds(PhoneDialer.HIDE_AFTER + 0.3)
+	assert_false(layer.dialer.is_open(), "it slides away after a good code")
+	layer.toggle_dialer()
+	for k: String in ["2", "5", "8", "0", "#"]:
+		layer.dialer.press_key(k)
+	layer._step_cheats(0.1)
+	assert_near(layer.rig.body.power_scale, Cheats.RUN_SCALE, 0.001, "Kaapi Rush: the player runs faster")
+	assert_contains(layer.power_label.text, Tr.line("cheat.kaapi"), "the power shows with its time")
+	var shielded: Array[bool] = [false]
+	layer.shield = func(on: bool) -> void: shielded[0] = on
+	await wait_game_seconds(PhoneDialer.HIDE_AFTER + 0.3)
+	layer.toggle_dialer()
+	for k: String in ["7", "7", "7", "7", "#"]:
+		layer.dialer.press_key(k)
+	layer._step_cheats(0.1)
+	assert_true(shielded[0], "Kolam Shield turns the fight's shield on")
+	layer._step_cheats(61.0)
+	assert_false(shielded[0], "and off after a minute")
+	assert_near(layer.rig.body.power_scale, 1.0, 0.001, "running is normal again")
+	assert_eq(layer.power_label.text, "", "no powers listed")
+	return true

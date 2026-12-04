@@ -4010,3 +4010,22 @@ request; this is the first: the stages and the water.
   it shows what they say with ON MY WAY (when they have a place) / HANG UP. A missed call is a toast
   ("Missed call from …"); the message itself stays in MESSAGES.
 - Not yet: no ring tone of its own (the UI chime plays), no voice; music and radio are not ducked.
+
+## G-952: The Kaipesi phone, part 3: P opens the cheat dial pad
+- **Way in**: P (`phone_cheats`, added at run time by `ControlActions`) or CHEATS on the pause
+  menu (a third plate in its small row; the touch way, since the phone never sits on the HUD)
+  slides the dial pad in from the right (`PhoneDialer`, `src/ui/phone/phone_dialer.gd`): 3 x 4 keys
+  of 76 x 52 dp, C clears, # dials, CLOSE; keyboard digits, Enter, Backspace and Esc work too. It
+  never holds the game, and it does not open over a notice on the phone.
+- **Codes** (`Cheats`, `src/missions/cheats.gd`, pure; names invented): 2580 Kaapi Rush (run x2,
+  60 s), 7777 Kolam Shield (no damage, 60 s), 5050 Moon Jump (gravity x0.35, 45 s), 0000 Lie Low
+  (stars cleared), 1100 Full Uyir (health full), 4321 Monsoon Call (rain on or off), 1234 Lucky
+  Kaasu (₹5,000). A wrong code says so and clears; a good one turns green, toasts its name and the
+  phone slides away after 1.2 s. Timed powers show with their seconds under the top of the screen
+  and toast when they wear off.
+- **Who applies them**: `MissionsLayer` (money, rain, the player's new `power_scale` and
+  `gravity_scale`), `main.gd` `_on_cheat_used` and `MissionsLayer.shield` for the fight (`Wanted.clear`,
+  `Combat.health`, the new `Combat.shielded` that skips every hurt to the player).
+- **Changed from the prototype**: the prototype's Rocket Vandi (a bike at the kerb) is left out
+  (spawning a vehicle by the player needs the parked-vehicles layer; later), and "cheats turn quick
+  save off" does not apply because the game has no quick save (it saves at home and at mission ends).

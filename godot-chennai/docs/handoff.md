@@ -2205,5 +2205,9 @@ is the flood's).
   they say with ON MY WAY / HANG UP); unanswered after 15 s or declined is a missed call (toast);
   nobody calls while you have 2+ police stars. Tests: `test_phone_notices` 5/5, `test_phone_popup`
   6/6, `test_missions*` 18/18.
-- Next (one at a time, owner's rule): part 3 P opens the cheat dial pad with the powers, part 4 the
-  other apps behind Home. Next decision number: G-952.
+- Part 3, cheat dial pad (G-952): P, or CHEATS on the pause menu, slides in a dial pad; 7 codes
+  (2580 run fast, 7777 no damage, 5050 moon jump, 0000 no stars, 1100 full health, 4321 rain, 1234
+  ₹5,000). Tests: `test_cheats` 2/2, `test_phone_popup` 7/7, `test_combat*` 37/37, `test_player*`
+  14/14, `test_pause*` 4/4 still pass. `test_menu_touch` (pause drag, 0 px) and `test_i18n`
+  (transit.json key, works.sign.*) fail as before this branch.
+- Next: part 4, the other apps behind Home. Next decision number: G-953.

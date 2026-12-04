@@ -30,6 +30,20 @@ cab.state.doors,கதவுகள் திறந்துள்ளன. பய�
 cab.state.power,இயக்கம் {0},needs native review
 cab.state.standing,நிற்கிறது. நகர லீவரை உயர்த்துங்கள்.,needs native review
 cab.stop_error,{0} ({1}{2} மீ),needs native review
+cheat.kaapi,காபி வேகம்,needs native review
+cheat.kaapi_detail,ஒரு நிமிடம் இரு மடங்கு வேகத்தில் ஓடுங்கள்.,needs native review
+cheat.kaasu,அதிர்ஷ்டக் காசு,needs native review
+cheat.kaasu_detail,"உங்கள் பையில் ₹5,000.",needs native review
+cheat.kolam,கோலக் கவசம்,needs native review
+cheat.kolam_detail,ஒரு நிமிடம் உங்களை எதுவும் காயப்படுத்தாது.,needs native review
+cheat.lielow,பதுங்கு,needs native review
+cheat.lielow_detail,போலீஸ் உங்களை மறந்துவிடும்.,needs native review
+cheat.monsoon,மழை அழைப்பு,needs native review
+cheat.monsoon_detail,"மழை தொடங்கும், அல்லது நிற்கும்.",needs native review
+cheat.moon,நிலா தாவல்,needs native review
+cheat.moon_detail,45 வினாடிகள் குறைந்த ஈர்ப்பு.,needs native review
+cheat.uyir,முழு உயிர்,needs native review
+cheat.uyir_detail,உடல்நலம் முழுமையாகத் திரும்பியது.,needs native review
 ctl.action,செயல்,needs native review
 ctl.brake,பிரேக்,needs native review
 ctl.exit,இறங்கு,needs native review
@@ -440,6 +454,7 @@ map.kind.vehicle,வாகனம்,needs native review
 map.me,நான்,needs native review
 map.north,வ,needs native review
 map.title,வரைபடம்,needs native review
+menu.pause.cheats,ரகசியக் குறிகள்,needs native review
 menu.pause.journal,பாரம்பரியக் குறிப்பேடு,needs native review
 menu.pause.phone,ஃபோன்,needs native review
 menu.pause.resume,தொடர்,needs native review
@@ -555,6 +570,11 @@ ow.trust,நம்பிக்கை {0},needs native review
 ow.wait_note,{0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும்.,needs native review
 phone.answer,எடு,needs native review
 phone.app_name,கைப்பேசி,needs native review
+phone.cheat_hint,"குறியை அழுத்தி, பிறகு #",needs native review
+phone.cheat_off,{0} முடிந்தது,needs native review
+phone.cheat_on,ரகசியக் குறி: {0},needs native review
+phone.cheat_wrong,தவறான குறி. மீண்டும் முயலுங்கள்.,needs native review
+phone.cheats,கைப்பேசி · ரகசியக் குறிகள்,needs native review
 phone.decline,நிராகரி,needs native review
 phone.hang_up,துண்டி,needs native review
 phone.incoming_call,அழைப்பு வருகிறது,needs native review

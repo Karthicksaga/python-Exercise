@@ -87,6 +87,8 @@ class PlayerState:
 
 
 var health := PLAYER_MAX_HEALTH
+## Nothing hurts the player while true (the Kolam Shield phone cheat, G-952).
+var shielded := false
 var arsenal := Arsenal.new()
 var enemies: Array[Enemy] = []
 ## What the last swing was: a combo punch, "bat" or "".
@@ -188,7 +190,7 @@ func remaining(group: String) -> int:
 ## Hurt the player by something that is not a fighter (a crash, TD-29): no dodge or block.
 func hurt(amount: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
-	if amount <= 0.0 or health <= 0.0:
+	if amount <= 0.0 or health <= 0.0 or shielded:
 		return events
 	health = maxf(0.0, health - amount)
 	_since_hurt = 0.0
@@ -387,7 +389,7 @@ func _pellet(p: PlayerState, gun: Dictionary, angle: float, events: Array[Dictio
 
 
 func _hurt_player(amount: float, events: Array[Dictionary], melee: bool = false, blocking: bool = false) -> void:
-	if health <= 0.0:
+	if health <= 0.0 or shielded:
 		return
 	if _dodging > 0.0:
 		events.append({"type": "dodged"})

@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1227 Tamil strings, 1227 still need native review, 0 reviewed.**
+**1247 Tamil strings, 1247 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -50,6 +50,20 @@ English only.
 | `cab.state.power` | Power {0} | இயக்கம் {0} | needs native review |
 | `cab.state.standing` | Standing. Raise the lever to move off. | நிற்கிறது. நகர லீவரை உயர்த்துங்கள். | needs native review |
 | `cab.stop_error` | {0} ({1}{2} m) | {0} ({1}{2} மீ) | needs native review |
+| `cheat.kaapi` | Kaapi Rush | காபி வேகம் | needs native review |
+| `cheat.kaapi_detail` | Run twice as fast for a minute. | ஒரு நிமிடம் இரு மடங்கு வேகத்தில் ஓடுங்கள். | needs native review |
+| `cheat.kaasu` | Lucky Kaasu | அதிர்ஷ்டக் காசு | needs native review |
+| `cheat.kaasu_detail` | ₹5,000 in your pocket. | உங்கள் பையில் ₹5,000. | needs native review |
+| `cheat.kolam` | Kolam Shield | கோலக் கவசம் | needs native review |
+| `cheat.kolam_detail` | Nothing can hurt you for a minute. | ஒரு நிமிடம் உங்களை எதுவும் காயப்படுத்தாது. | needs native review |
+| `cheat.lielow` | Lie Low | பதுங்கு | needs native review |
+| `cheat.lielow_detail` | The police forget you. | போலீஸ் உங்களை மறந்துவிடும். | needs native review |
+| `cheat.monsoon` | Monsoon Call | மழை அழைப்பு | needs native review |
+| `cheat.monsoon_detail` | The rain starts, or stops. | மழை தொடங்கும், அல்லது நிற்கும். | needs native review |
+| `cheat.moon` | Moon Jump | நிலா தாவல் | needs native review |
+| `cheat.moon_detail` | Low gravity for 45 seconds. | 45 வினாடிகள் குறைந்த ஈர்ப்பு. | needs native review |
+| `cheat.uyir` | Full Uyir | முழு உயிர் | needs native review |
+| `cheat.uyir_detail` | Health back to full. | உடல்நலம் முழுமையாகத் திரும்பியது. | needs native review |
 | `ctl.action` | ACTION | செயல் | needs native review |
 | `ctl.brake` | BRAKE | பிரேக் | needs native review |
 | `ctl.exit` | EXIT | இறங்கு | needs native review |
@@ -460,6 +474,7 @@ English only.
 | `map.me` | ME | நான் | needs native review |
 | `map.north` | N | வ | needs native review |
 | `map.title` | MAP | வரைபடம் | needs native review |
+| `menu.pause.cheats` | CHEATS | ரகசியக் குறிகள் | needs native review |
 | `menu.pause.journal` | HERITAGE JOURNAL | பாரம்பரியக் குறிப்பேடு | needs native review |
 | `menu.pause.phone` | PHONE | ஃபோன் | needs native review |
 | `menu.pause.resume` | RESUME | தொடர் | needs native review |
@@ -575,6 +590,11 @@ English only.
 | `ow.wait_note` | {0} only does this from {1} to {2}. WAIT lets the hours pass. | {0} இதை {1} முதல் {2} வரை மட்டுமே செய்கிறார். காத்திரு என்றால் நேரம் கடந்துவிடும். | needs native review |
 | `phone.answer` | ANSWER | எடு | needs native review |
 | `phone.app_name` | KAIPESI | கைப்பேசி | needs native review |
+| `phone.cheat_hint` | Dial a code, then # | குறியை அழுத்தி, பிறகு # | needs native review |
+| `phone.cheat_off` | {0} wore off | {0} முடிந்தது | needs native review |
+| `phone.cheat_on` | Cheat on: {0} | ரகசியக் குறி: {0} | needs native review |
+| `phone.cheat_wrong` | Wrong code. Try again. | தவறான குறி. மீண்டும் முயலுங்கள். | needs native review |
+| `phone.cheats` | KAIPESI · CHEATS | கைப்பேசி · ரகசியக் குறிகள் | needs native review |
 | `phone.decline` | DECLINE | நிராகரி | needs native review |
 | `phone.hang_up` | HANG UP | துண்டி | needs native review |
 | `phone.incoming_call` | INCOMING CALL | அழைப்பு வருகிறது | needs native review |

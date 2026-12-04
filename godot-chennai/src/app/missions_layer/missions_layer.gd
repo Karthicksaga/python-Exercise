@@ -31,6 +31,14 @@ var beacon: MissionBeacon
 ## G-595/G-596: the briefing at a contact and the phone.
 var briefing: BriefingCard
 var phone: PhoneScreen
+## G-952: a phone cheat turned on (the app applies the fight's ones: "lielow", "uyir").
+signal cheat_used(id: String)
+## G-952: the cheat dial pad (P), the codes and their timed powers, and a line naming them.
+var cheats := Cheats.new()
+var dialer: PhoneDialer
+var power_label: Label
+## (on: bool) -> void: no damage to the player (Kolam Shield), set by the app. Unset: no shield.
+var shield: Callable = Callable()
 ## G-950: the Kaipesi phone that slides in for a contact's new work or an alert (`notify`).
 var notices := PhoneNotices.new()
 var popup: PhonePopup
@@ -153,6 +161,17 @@ func _ready() -> void:
 	_canvas.add_child(popup)
 	popup.answered.connect(_on_notice_answered)
 	popup.picked_up.connect(func(id: String) -> void: notices.pick_up(id))
+	dialer = PhoneDialer.new()
+	_canvas.add_child(dialer)
+	dialer.code_entered.connect(_on_code)
+	power_label = UiTheme.label("", 14, UiTheme.AMBER)
+	power_label.name = "Powers"
+	power_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	power_label.offset_top = 64.0
+	power_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	power_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(power_label)
 	notices.missed.connect(func(n: Dictionary) -> void:
 		if hud != null:
 			hud.toast(Tr.t("phone.missed", [str(n["from"])]), Tr.t("phone.missed_detail"), 2.5))
@@ -210,6 +229,8 @@ func set_active(on: bool) -> void:
 			phone.close()
 		if popup != null:
 			popup.hide_notice()
+		if dialer != null:
+			dialer.close()
 		_release()
 
 
@@ -232,6 +253,7 @@ func _physics_process(dt: float) -> void:
 		hud.set_driving(driven() != null)
 	_apply_hazards(st)
 	_step_notices(dt, st)
+	_step_cheats(dt)
 	_follow_rain()
 	_impact = 0.0
 	_horned = false
@@ -841,7 +863,7 @@ func _step_notices(dt: float, st: MissionData.PlayerStatus) -> void:
 	if _inbox_clock >= INBOX_STEP:
 		_inbox_clock = 0.0
 		_post_new_work()
-	var busy := st.down or (briefing != null and briefing.visible) or (phone != null and phone.is_open()) or _dialog != ""
+	var busy := st.down or (briefing != null and briefing.visible) or (phone != null and phone.is_open()) or _dialog != "" or (dialer != null and dialer.is_open())
 	# G-951: nobody calls a player with two or more police stars; the call waits.
 	var n := notices.step(dt, busy, st.wanted < 2)
 	if not n.is_empty() and popup != null:
@@ -890,6 +912,55 @@ func _on_notice_answered(id: String, accepted: bool) -> void:
 			route_to(float(t["x"]), float(t["z"]), str(t.get("name", n["from"])))
 	elif not accepted:
 		open_phone("messages")
+
+
+# --- The cheat dial pad (G-952) ------------------------------------------------------------------
+
+## P: the dial pad slides in, or away when it is up. Not while a notice is on the phone.
+func toggle_dialer() -> void:
+	if dialer == null:
+		return
+	if dialer.is_open():
+		dialer.close()
+	elif popup == null or not popup.is_showing():
+		dialer.open()
+
+
+func _on_code(code: String) -> void:
+	var r := cheats.enter(code)
+	if not bool(r["ok"]):
+		dialer.show_result(false, Tr.line("phone.cheat_wrong"))
+		Sound.cue("fail")
+		return
+	var id := str(r["id"])
+	match id:
+		"kaasu":
+			session.runner.earn(Cheats.KAASU)
+		"monsoon":
+			Weather.set_raining(not Weather.raining, false, false)
+	cheat_used.emit(id)
+	var name_text := Tr.line(str(r["key"]))
+	dialer.show_result(true, name_text)
+	Sound.cue("chime")
+	if hud != null:
+		hud.toast(Tr.t("phone.cheat_on", [name_text]), Tr.t(str(r["detail"])), 2.5)
+
+
+## The timed powers: the player's speed and gravity, the shield, and the line naming them.
+func _step_cheats(dt: float) -> void:
+	for id in cheats.step(dt):
+		if hud != null:
+			hud.toast(Tr.t("phone.cheat_off", [Tr.line(Cheats.key_of(id))]), "", 1.8)
+	if rig != null and rig.body != null:
+		rig.body.power_scale = cheats.run_scale()
+		rig.body.gravity_scale = cheats.gravity_scale()
+	if shield.is_valid():
+		shield.call(cheats.is_on("kolam"))
+	if power_label != null:
+		var parts: PackedStringArray = []
+		for id: String in cheats.active:
+			parts.append("%s %ds" % [Tr.line(Cheats.key_of(id)), ceili(cheats.active[id])])
+		power_label.text = "   ".join(parts)
 
 
 ## A route from the player to (x, z) in world metres on the minimap, as SET ROUTE on the full map
@@ -1124,6 +1195,7 @@ func new_game() -> void:
 		session.jobs.reset()
 	session.new_game()
 	notices.clear()
+	cheats.clear()
 	_inbox_seeded = false
 	if popup != null:
 		popup.hide_notice()

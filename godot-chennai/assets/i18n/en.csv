@@ -30,6 +30,20 @@ cab.state.doors,Doors open. Passengers getting on and off.
 cab.state.power,Power {0}
 cab.state.standing,Standing. Raise the lever to move off.
 cab.stop_error,{0} ({1}{2} m)
+cheat.kaapi,Kaapi Rush
+cheat.kaapi_detail,Run twice as fast for a minute.
+cheat.kaasu,Lucky Kaasu
+cheat.kaasu_detail,"₹5,000 in your pocket."
+cheat.kolam,Kolam Shield
+cheat.kolam_detail,Nothing can hurt you for a minute.
+cheat.lielow,Lie Low
+cheat.lielow_detail,The police forget you.
+cheat.monsoon,Monsoon Call
+cheat.monsoon_detail,"The rain starts, or stops."
+cheat.moon,Moon Jump
+cheat.moon_detail,Low gravity for 45 seconds.
+cheat.uyir,Full Uyir
+cheat.uyir_detail,Health back to full.
 ctl.action,ACTION
 ctl.brake,BRAKE
 ctl.exit,EXIT
@@ -440,6 +454,7 @@ map.kind.vehicle,Vehicle
 map.me,ME
 map.north,N
 map.title,MAP
+menu.pause.cheats,CHEATS
 menu.pause.journal,HERITAGE JOURNAL
 menu.pause.phone,PHONE
 menu.pause.resume,RESUME
@@ -555,6 +570,11 @@ ow.trust,Trust {0}
 ow.wait_note,{0} only does this from {1} to {2}. WAIT lets the hours pass.
 phone.answer,ANSWER
 phone.app_name,KAIPESI
+phone.cheat_hint,"Dial a code, then #"
+phone.cheat_off,{0} wore off
+phone.cheat_on,Cheat on: {0}
+phone.cheat_wrong,Wrong code. Try again.
+phone.cheats,KAIPESI · CHEATS
 phone.decline,DECLINE
 phone.hang_up,HANG UP
 phone.incoming_call,INCOMING CALL

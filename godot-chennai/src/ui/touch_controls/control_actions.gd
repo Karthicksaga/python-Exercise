@@ -16,6 +16,7 @@ extends RefCounted
 ## | pad_pause | | Start |
 ## | player_hit / player_fire / player_weapon | F / R / Q | B / RB / Y (G-414) |
 ## | open_map / open_phone (desktop, G-610) | M / J | |
+## | phone_cheats (the Kaipesi cheat dial pad, G-952) | P | |
 ## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
 ## | look_back (held, driving, G-725) | V | LB, R3 |
 ## | drive_doors (bus job DOORS, G-726) | G | RB |
@@ -40,6 +41,8 @@ const KEYS := {
 	&"player_weapon": [KEY_Q],
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],
+	# G-952: P slides in the Kaipesi phone's cheat dial pad.
+	&"phone_cheats": [KEY_P],
 	&"camera_view": [KEY_C],
 	# G-721…G-725 (the owner's controller request): look back, bus doors and the train cab.
 	&"look_back": [KEY_V],
