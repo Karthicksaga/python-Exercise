@@ -3892,3 +3892,29 @@ bus or inside the player's own cabin, and hit people riding on a bonnet. Reprodu
 - Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
   tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
   (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.
+
+## G-930: The monsoon flood, feature 1: stages and rising water (block G-930…G-939)
+The owner asked for the city to flood in heavy rain like Chennai does (prototype reviewed first:
+the "Madras 24x7 flood gameplay prototype" artifact). Built one feature at a time at the owner's
+request; this is the first: the stages and the water.
+- **Stages follow the rain** (`FloodCycle`, `src/game_world/flood/`, pure logic, game time): heavy
+  rain, subways filling, knee-deep streets, rivers overflowing, city under water; 45 game seconds
+  of steady rain per stage, draining back 1.5 times faster when the rain stops. The flood datum
+  eases at 4 cm a game second, so the water is seen rising. Pause-menu row "Flood": Off, With the
+  rain (default), or holding stage 2…5 (keeps the rain on); saved as `cow-flood-v1`.
+- **Low and high ground as data** (`FloodGround`, `assets/flood/flood_zones.json`): the world is drawn
+  flat, so each listed area has a lift in metres (estimated tuning: river banks and the low south
+  0–0.5, most of the city 1.4 by default, Anna Nagar and Guindy 2+). Only listed areas are control
+  points (the map's 800-odd small neighbourhoods would drown them); they blend by inverse squared
+  distance within 3 km and fade to the default. Depth = datum − lift.
+- **Drawing** (`FloodWater`, `src/game_engine/environment/`): a 576 m square of 8 m cells round the
+  focus, its lifts worked out on a worker when the focus moves 64 m, the height done in the vertex
+  shader (`flood_water.gdshader`, UV2 = lift) so rising costs nothing; dry vertices sink under the
+  street so the edge falls where ground and water meet. Covered roads (OSM `tunnel`, the subways)
+  near the focus get their own ribbons that fill before any street (1.6 m at stage 2). Two draw
+  calls, translucent muddy water, rain rings in the normal.
+- **Alerts**: each new stage toasts "Flood alert: <stage>" and a line of advice (mission HUD toast;
+  the phone's messages come with feature 3). English and Tamil (`flood.*`, Tamil needs review).
+- Not yet (next features): vehicles and walking reacting to depth (feature 2, read
+  `FloodLayer.depth_at`), rescue and phone alerts (3), damaged roads after the flood in November and
+  December (4). AI traffic and walkers ignore the water for now.

@@ -2124,3 +2124,21 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+## Monsoon flood, feature 1: stages and rising water (G-930), 4 Dec 2026, branch agent/godot-flood
+Built on `agent/godot-flood` from `feat/godot-chennai` (draft PR). The city floods with the rain in
+five stages; the water rises and drains back; subways fill first. Decision G-930 (block G-930…G-939
+is the flood's).
+- Code: `src/game_world/flood/` (`FloodCycle`, `FloodGround`), `src/game_engine/environment/flood_water.gd`
+  and `.gdshader`, `src/app/flood_layer/flood_layer.gd`, wired by `_add_flood()` in `main.gd` (a pause-menu
+  row "Flood"). Data: `assets/flood/flood_zones.json`. Text: `flood.*`, `set.flood` (Tamil needs review).
+- Tests: `tests/unit/test_flood.gd` 7/7 (`./run_tests.sh --filter=test_flood`, 9 tests with the two
+  older mission-flood ones, all pass). Seen in the running game (Compatibility renderer under xvfb,
+  cloud, not a phone): water knee to waist deep at Arumbakkam at stage 4, chest-deep at Saidapet,
+  the spawn (near Anna Nagar) stays dry until stage 5.
+- Also fixed: `deck_meshes.gd:219` had an untyped loop variable that stopped every script compiling
+  on `feat/godot-chennai` head (`for side: int in [1, 2]`).
+- Pre-existing failures, not from this branch (same on `feat/godot-chennai` head): `test_i18n` (`transit.json`
+  key, unused `works.sign.*`), `test_asset_licences::test_no_asset_cites_mixamo`. Pause-menu tests 19/19.
+- Not run: the full suite. Next decision number: G-931. Next feature (owner's order): vehicles and
+  walking reacting to water depth (bikes stall, cars slow, walking slows), from `FloodLayer.depth_at`.
