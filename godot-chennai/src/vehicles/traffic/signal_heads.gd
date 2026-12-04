@@ -5,6 +5,11 @@ extends Node3D
 ## lanes coming in. All heads near the player in two `MultiMesh`es (poles and stop lines; lamps
 ## with a colour per instance, unshaded), so the whole junction costs three draw calls.
 ## Rebuilt from the approaches within REACH every REFRESH frames; colours every frame.
+##
+## With an artist model (G-941) each head also gets what Chennai's signals have: a countdown box
+## under the head (two red or green LED digits, the seconds left; blank on amber), a soft glow
+## round the lit lamp that grows at night, and black-and-yellow bands on the lower pole. Three
+## more draw calls for the whole junction.
 
 const REACH := 140.0
 const REFRESH := 20
@@ -49,6 +54,104 @@ void fragment() {
 }
 """
 
+## Countdown box under the head: two seven-segment digits from the instance custom data
+## (x the number, y the aspect, z 1 when shown); housing in UV.x < 0, the face in UV 0..1, y up.
+const COUNT_SHADER := """shader_type spatial;
+render_mode cull_back;
+uniform vec3 red = vec3(1.0, 0.1, 0.06);
+uniform vec3 amber = vec3(1.0, 0.58, 0.04);
+uniform vec3 green = vec3(0.1, 1.0, 0.4);
+uniform float glow = 1.4;
+varying flat vec4 info;
+float seg(vec2 p, vec2 c, vec2 h) {
+	vec2 d = abs(p - c) - h;
+	return step(max(d.x, d.y), 0.0);
+}
+float digit(vec2 p, int n) {
+	int bits[10] = {63, 6, 91, 79, 102, 109, 125, 7, 127, 111};
+	int b = bits[clamp(n, 0, 9)];
+	float on = 0.0;
+	float any = 0.0;
+	vec2 hs = vec2(0.30, 0.065);
+	vec2 vs = vec2(0.075, 0.19);
+	float s[7] = {seg(p, vec2(0.5, 0.92), hs), seg(p, vec2(0.85, 0.71), vs), seg(p, vec2(0.85, 0.29), vs),
+		seg(p, vec2(0.5, 0.08), hs), seg(p, vec2(0.15, 0.29), vs), seg(p, vec2(0.15, 0.71), vs), seg(p, vec2(0.5, 0.5), hs)};
+	for (int i = 0; i < 7; i++) {
+		any = max(any, s[i]);
+		if (((b >> i) & 1) == 1) {
+			on = max(on, s[i]);
+		}
+	}
+	return on > 0.5 ? 1.0 : (any > 0.5 ? 0.12 : 0.0);
+}
+void vertex() {
+	info = INSTANCE_CUSTOM;
+}
+void fragment() {
+	ALBEDO = vec3(0.045, 0.047, 0.05);
+	ROUGHNESS = 0.6;
+	if (UV.x >= 0.0) {
+		ALBEDO = vec3(0.015);
+		float a = round(info.y);
+		vec3 c = a < 0.5 ? red : (a < 1.5 ? amber : green);
+		int n = int(round(info.x));
+		vec2 p = (UV - vec2(0.1, 0.12)) / vec2(0.8, 0.76);
+		float lit = 0.0;
+		if (p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0) {
+			vec2 q = vec2(fract(p.x * 2.0), p.y);
+			q.x = (q.x - 0.08) / 0.84;
+			int d = p.x < 0.5 ? n / 10 : n - (n / 10) * 10;
+			lit = digit(q, d);
+			if (info.z < 0.5) {
+				lit = min(lit, 0.12);
+			}
+		}
+		EMISSION = c * lit * glow;
+	}
+}
+"""
+## The glow round the lit lamp: an additive camera-facing disc, faint by day, full at night.
+const HALO_SHADER := """shader_type spatial;
+render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+global uniform float city_night;
+uniform vec3 red = vec3(1.0, 0.12, 0.05);
+uniform vec3 amber = vec3(1.0, 0.55, 0.05);
+uniform vec3 green = vec3(0.1, 1.0, 0.45);
+uniform float strength = 1.1;
+varying flat vec3 tint;
+void vertex() {
+	float a = round(INSTANCE_CUSTOM.x);
+	tint = a < 0.5 ? red : (a < 1.5 ? amber : green);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float f = pow(clamp(1.0 - r, 0.0, 1.0), 2.2);
+	ALBEDO = tint * f * strength * mix(0.12, 1.0, clamp(city_night, 0.0, 1.0));
+}
+"""
+## Black-and-yellow bands on the lower pole, 0.25 m each, as painted on Chennai signal poles.
+const BANDS_SHADER := """shader_type spatial;
+varying float h;
+void vertex() {
+	h = VERTEX.y;
+}
+void fragment() {
+	float s = step(0.5, fract(h * 2.0));
+	ALBEDO = mix(vec3(0.025), vec3(0.86, 0.66, 0.06), s);
+	ROUGHNESS = 0.75;
+}
+"""
+## Countdown box size (metres) and the gap left under the head.
+const COUNT_SIZE := Vector3(0.42, 0.30, 0.12)
+const COUNT_GAP := 0.06
+const HALO_SIZE := 1.1
+## The banded part of the pole, metres above the foot.
+const BANDS_FROM := 0.55
+const BANDS_TO := 2.05
+## No countdown shows more than this (two digits).
+const COUNT_MAX := 99
+
 var signals: TrafficSignals = null
 ## Optional: `blocked(Vector2) -> bool`, true where a pole cannot stand (a carriageway, crossing
 ## roads and junction areas too, or the railway; G-701). The pole then stands at the right-hand
@@ -57,6 +160,17 @@ var blocked: Callable = Callable()
 var _poles := MultiMeshInstance3D.new()
 var _lamps := MultiMeshInstance3D.new()
 var _lines := MultiMeshInstance3D.new()
+## Model mode only (G-941): countdown boxes, lamp glows and pole bands, one instance per head.
+var _counts := MultiMeshInstance3D.new()
+var _halos := MultiMeshInstance3D.new()
+var _bands := MultiMeshInstance3D.new()
+## Lens centres in the model (red, amber, green) and the countdown box centre.
+var _lens_at: Array[Vector3] = []
+var _count_at := Vector3.ZERO
+## Model mode only: the countdown each shown head displays (-1 blank), as written last.
+var counted: PackedInt32Array = PackedInt32Array()
+## Model mode only: where each shown head's lamp glow was put last (scene metres).
+var glows: PackedVector3Array = PackedVector3Array()
 var _shown: Array[TrafficSignals.Approach] = []
 ## The model in use ("" = box heads); fixed when the node is made.
 var _model: String = ""
@@ -146,7 +260,115 @@ func _apply_model(id: String) -> void:
 		mm.mesh = merged
 		_lamps.multimesh = mm
 		_model = id
+		_lens_at.clear()
+		for m in lens:
+			_lens_at.append(m.get_aabb().get_center())
+		_add_extras(body.mesh, lens)
 	root.free()
+
+
+## The countdown box, the lamp glow and the pole bands, placed from the model's own measurements:
+## the box just under the lowest lens, the bands round the pole below the head.
+func _add_extras(body: Mesh, lens: Array[Mesh]) -> void:
+	var bottom := INF
+	var front := -INF
+	for m in lens:
+		bottom = minf(bottom, m.get_aabb().position.y)
+		front = maxf(front, m.get_aabb().end.z)
+	var head := body.get_aabb()
+	# The lowest lens sits about one lens-gap above the housing's bottom edge.
+	var lens_gap := (lens[0].get_aabb().position.y - lens[1].get_aabb().end.y) if lens.size() > 1 else 0.15
+	var under := bottom - maxf(lens_gap, 0.1) - COUNT_GAP
+	_count_at = Vector3(lens[0].get_aabb().get_center().x, under - COUNT_SIZE.y / 2.0, front - COUNT_SIZE.z / 2.0)
+	_counts.multimesh = _custom_multi(count_box(COUNT_SIZE), COUNT_SHADER)
+	var halo := QuadMesh.new()
+	halo.size = Vector2(HALO_SIZE, HALO_SIZE)
+	_halos.multimesh = _custom_multi(halo, HALO_SHADER)
+	_halos.extra_cull_margin = HALO_SIZE
+	# The pole: the middle of the body's vertices low down (the foot is centred on it).
+	var arrays := body.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	for v in verts:
+		if v.y < BANDS_FROM:
+			lo = lo.min(v)
+			hi = hi.max(v)
+	var axis := Vector3((lo.x + hi.x) / 2.0, 0.0, (lo.z + hi.z) / 2.0) if lo.x < INF else Vector3(head.get_center().x, 0.0, head.get_center().z)
+	var sleeve := CylinderMesh.new()
+	sleeve.bottom_radius = 0.126
+	sleeve.top_radius = 0.11
+	sleeve.height = BANDS_TO - BANDS_FROM
+	sleeve.radial_segments = 12
+	sleeve.rings = 1
+	sleeve.cap_top = false
+	sleeve.cap_bottom = false
+	var st := SurfaceTool.new()
+	st.append_from(sleeve, 0, Transform3D(Basis.IDENTITY, axis + Vector3(0.0, (BANDS_FROM + BANDS_TO) / 2.0, 0.0)))
+	var bands := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = BANDS_SHADER
+	bands.surface_set_material(0, mat)
+	_bands.multimesh = _multi(bands, false)
+	for m: MultiMeshInstance3D in [_counts, _halos, _bands]:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(m)
+
+
+static func _custom_multi(mesh: Mesh, code: String) -> MultiMesh:
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = code
+	if mesh is PrimitiveMesh:
+		(mesh as PrimitiveMesh).material = mat
+	else:
+		mesh.surface_set_material(0, mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	return mm
+
+
+## The countdown housing: a box (UV.x = -1) with its +Z face as a separate quad carrying UV 0..1,
+## y up, a hair in front.
+static func count_box(size: Vector3) -> ArrayMesh:
+	var box := BoxMesh.new()
+	box.size = size
+	var src := box.get_mesh_arrays()
+	var verts: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+	var uvs := PackedVector2Array()
+	for _i in verts.size():
+		uvs.append(Vector2(-1.0, -1.0))
+	var h := size / 2.0
+	var z := h.z + 0.003
+	var base := verts.size()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		verts.append(Vector3(c.x * h.x * 0.94, c.y * h.y * 0.92, z))
+		normals.append(Vector3.BACK)
+		uvs.append(Vector2((c.x + 1.0) / 2.0, (c.y + 1.0) / 2.0))
+	# Godot's front faces wind clockwise seen from the front.
+	indices.append_array(PackedInt32Array([base, base + 2, base + 1, base, base + 3, base + 2]))
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = indices
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+
+## What the countdown box shows for a light and the seconds it has left: -1 (blank) on amber.
+static func count_for(light: int, seconds: float) -> int:
+	if light == TrafficSignals.AMBER:
+		return -1
+	return mini(ceili(seconds - 0.001), COUNT_MAX)
 
 
 ## The three aspect meshes (red, amber, green) as one surface with the aspect in UV.x.
@@ -213,9 +435,22 @@ func refresh(focus: Vector2) -> void:
 	for i in _shown.size():
 		var light := signals.light_for(_shown[i])
 		if _model != "":
-			mm.set_instance_custom_data(i, Color(float(LIT_INDEX[light]), 0.0, 0.0, 0.0))
+			var aspect: int = LIT_INDEX[light]
+			mm.set_instance_custom_data(i, Color(float(aspect), 0.0, 0.0, 0.0))
+			var shown := count_for(light, signals.remaining(_shown[i].junction, _shown[i].group))
+			_counts.multimesh.set_instance_custom_data(i, Color(float(maxi(shown, 0)), float(aspect), 1.0 if shown >= 0 else 0.0, 0.0))
+			_halos.multimesh.set_instance_custom_data(i, Color(float(aspect), 0.0, 0.0, 0.0))
+			if i < placed.size():
+				var head := placed[i]
+				var lens := _lens_at[aspect] + Vector3(0.0, 0.0, 0.06)
+				# A head with no pole (zero scale) has no glow either.
+				var none := head.basis.get_scale().is_zero_approx()
+				_halos.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO) if none else Basis.IDENTITY, head * lens))
+				if i < glows.size():
+					glows[i] = head * lens
 			if lit.size() == _shown.size():
-				lit[i] = LIT_INDEX[light]
+				lit[i] = aspect
+				counted[i] = shown
 			continue
 		for k in 3:
 			var state: int = [TrafficSignals.RED, TrafficSignals.AMBER, TrafficSignals.GREEN][k]
@@ -248,8 +483,13 @@ func _place() -> void:
 		_poles.multimesh.instance_count = n
 		_lamps.multimesh.instance_count = n if _model != "" else n * 3
 		_lines.multimesh.instance_count = n
+		if _model != "":
+			for m: MultiMeshInstance3D in [_counts, _halos, _bands]:
+				m.multimesh.instance_count = n
 	placed.resize(n)
 	lit.resize(n)
+	counted.resize(n)
+	glows.resize(n)
 	for i in n:
 		var a := _shown[i]
 		var left := Vector2(a.dir.y, -a.dir.x)
@@ -274,6 +514,10 @@ func _place() -> void:
 			var mt := Transform3D(mb, at) if side != 0.0 else none
 			_poles.multimesh.set_instance_transform(i, mt)
 			_lamps.multimesh.set_instance_transform(i, mt)
+			_bands.multimesh.set_instance_transform(i, mt)
+			# The countdown box is not mirrored (its digits would read backwards).
+			var ct := Transform3D(Basis(Vector3.UP, facing + PI), mt * _count_at) if side != 0.0 else none
+			_counts.multimesh.set_instance_transform(i, ct)
 			placed[i] = mt
 			continue
 		_poles.multimesh.set_instance_transform(i, Transform3D(basis, at) if foot.x < INF else none)

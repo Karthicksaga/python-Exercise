@@ -4,7 +4,9 @@ extends RefCounted
 ## `ai/src/Signals.ts`). A junction gets signals where three or more roads meet and one is a main
 ## road, or near a mapped OSM `highway=traffic_signals` node (the world index's `signals`). Nodes
 ## a few metres apart are one junction. The arms are split into two groups by direction, which
-## take turns: green, amber, a moment of all-red. Each junction starts its cycle at its own time.
+## take turns: green, amber, a moment of all-red. The group along the widest road (the main road)
+## gets the longer green, as Chennai's fixed-time signals do (G-940). Each junction starts its
+## cycle at its own time.
 ##
 ## Every signalled arm has a stop line and, just beyond it, a zebra crossing where people walking
 ## along the cross road step over this one. Traffic stops at the line on red, on amber when it
@@ -13,8 +15,9 @@ extends RefCounted
 const GREEN := 0
 const AMBER := 1
 const RED := 2
-## Seconds of green per group, amber, and all-red between them.
-const TIMING := {"green": 12.0, "amber": 3.0, "all_red": 1.0}
+## Seconds of green for the main road (group 0) and the side road (group 1), amber, and all-red
+## between them (G-940).
+const TIMING := {"green": 20.0, "green_side": 12.0, "amber": 3.0, "all_red": 1.0}
 ## Depth of a zebra crossing along the road, metres.
 const ZEBRA_DEPTH := 3.0
 ## People walk this far outside the kerb (matches the pedestrian lane).
@@ -120,7 +123,7 @@ static func _incoming(g: RoadGraph) -> Array:
 
 static func build(g: RoadGraph, mapped: PackedVector2Array = PackedVector2Array()) -> TrafficSignals:
 	var s := TrafficSignals.new()
-	s.cycle = 2.0 * (float(TIMING["green"]) + float(TIMING["amber"]) + float(TIMING["all_red"]))
+	s.cycle = float(TIMING["green"]) + float(TIMING["green_side"]) + 2.0 * (float(TIMING["amber"]) + float(TIMING["all_red"]))
 	var arms := _arms(g)
 	var incoming := _incoming(g)
 	# Mapped signals by 20 m cell.
@@ -255,16 +258,42 @@ func approach_on(edge: int) -> Approach:
 	return _by_edge.get(edge)
 
 
+## Seconds of green a group gets in each cycle.
+static func green_of(group: int) -> float:
+	return float(TIMING["green"]) if group == 0 else float(TIMING["green_side"])
+
+
+## Where a group is in its own turn: seconds since its green began, in [0, cycle).
+func _phase(junction: int, group: int) -> float:
+	var j := junctions[junction]
+	var shift := 0.0
+	if group == 1:
+		shift = green_of(0) + float(TIMING["amber"]) + float(TIMING["all_red"])
+	return fposmod(time + j.offset - shift, cycle)
+
+
 ## What a group of a junction shows now: GREEN, AMBER or RED.
 func light(junction: int, group: int) -> int:
-	var j := junctions[junction]
-	var half := cycle / 2.0
-	var t := fposmod(time + j.offset + (half if group == 1 else 0.0), cycle)
-	if t < float(TIMING["green"]):
+	var t := _phase(junction, group)
+	var g := green_of(group)
+	if t < g:
 		return GREEN
-	if t < float(TIMING["green"]) + float(TIMING["amber"]):
+	if t < g + float(TIMING["amber"]):
 		return AMBER
 	return RED
+
+
+## Seconds until what a group shows changes: green to amber, amber to red, and red until its next
+## green (what the countdown box beside the head shows; G-941).
+func remaining(junction: int, group: int) -> float:
+	var t := _phase(junction, group)
+	var g := green_of(group)
+	var amber := float(TIMING["amber"])
+	if t < g:
+		return g - t
+	if t < g + amber:
+		return g + amber - t
+	return cycle - t
 
 
 func light_for(a: Approach) -> int:

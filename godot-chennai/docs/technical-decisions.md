@@ -3892,3 +3892,21 @@ bus or inside the player's own cabin, and hit people riding on a bonnet. Reprodu
 - Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
   tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
   (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.
+
+## G-940: Main road gets the longer green (signals, 4 Dec 2026)
+Chennai's fixed-time signals give the main road more green than the side road. `TrafficSignals.TIMING`
+is now main 20 s, side 12 s, amber 3 s, all-red 1 s (cycle 40 s, was 32 s with 12 s each). Group 0 runs
+along the widest road coming in, so it is the main road. `TrafficSignals.remaining()` gives the seconds
+left on the current aspect (red counts to the next green). Tested in `test_ai_traffic.gd`
+(`test_the_main_road_gets_the_longer_green_and_the_countdown_runs_down`).
+
+## G-941: Countdown box, lamp glow and pole bands on the signal heads (4 Dec 2026)
+The owner asked for "a realistic signal". The heads (G-770) already worked; three things a Chennai
+junction has were missing. With the artist model, each head now gets: a countdown box under the head
+(two seven-segment LED digits drawn by a shader, red on red, green on green, blank on amber, capped at
+99); a soft additive glow on the lit lens, faint by day and full at night (global `city_night`, fog off
+so it never shows as a square); black-and-yellow 0.25 m bands on the pole from 0.55 to 2.05 m. All three
+are generated in code (no new asset files), placed from the model's own lens and pole measurements, one
+MultiMesh each: the junction costs 7 draw calls by day (was 4). The box heads fallback is unchanged.
+Tested in `test_signal_heads.gd` (`test_each_head_gets_a_countdown_a_lamp_glow_and_pole_bands`); photographed
+with `tests/tools/signals_shot.gd` at noon and 21:30.
