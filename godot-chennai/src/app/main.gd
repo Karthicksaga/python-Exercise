@@ -390,6 +390,9 @@ func _add_flood() -> void:
 		missions.extra_rows_source = flood.phone_rows
 		missions.extra_unread_source = flood.phone_unread
 		missions.extra_read = flood.mark_phone_read
+		# G-950: a flood alert slides the Kaipesi phone in.
+		flood.notify = func(title: String, detail: String) -> void:
+			missions.notify("alert", Tr.t("flood.phone.from"), title, detail, {"colour": FloodLayer.PHONE_COLOUR, "icon": "!"})
 	world.add_child(flood)
 	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
 	flood.active = state == &"play"

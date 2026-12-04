@@ -2187,3 +2187,19 @@ is the flood's).
 - This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
   rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
 - Next decision number: G-934.
+
+## The Kaipesi phone, part 1 (G-950), 4 Dec 2026, branch `agent/godot-phone`
+- Built on `agent/godot-flood` (PR 21, not merged yet), so the PR targets that branch.
+- The phone now stays off screen and slides in from the right when a contact has new work (ON MY
+  WAY sets a route to them on the minimap, LATER leaves it in MESSAGES) or when the flood sends an
+  alert (OK, or MESSAGES opens the phone's messages). It never pauses the game and slides away by
+  itself after 12 s. Other systems post to it with `MissionsLayer.notify(...)` (see G-950).
+- Code: `src/missions/phone_notices.gd`, `src/ui/phone/phone_popup.gd` (new); `MissionsLayer`
+  (notices, popup, `notify`, `route_to`), `MissionSession.read_ids`, `FloodLayer.notify`, one hook in
+  `main.gd` `_add_flood`. Text: 7 `phone.*` keys.
+- Tests: new `test_phone_notices` 4/4 and `test_phone_popup` 4/4; `test_flood` 21/21,
+  `test_missions*` 18/18, `test_mission_session` 12/12 still pass (Godot 4.7.2 headless, cloud).
+  `test_i18n` has 2 failures that are not from this branch (`transit.json` key, unused
+  `works.sign.*` keys). Not seen in the running game or a screenshot yet.
+- Next (one at a time, owner's rule): part 2 incoming calls, part 3 P opens the cheat dial pad with
+  the powers, part 4 the other apps behind Home. Next decision number: G-951.

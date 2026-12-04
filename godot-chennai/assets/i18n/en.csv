@@ -553,6 +553,13 @@ ow.strand_pos,{0} {1}/{2}
 ow.talk,TALK
 ow.trust,Trust {0}
 ow.wait_note,{0} only does this from {1} to {2}. WAIT lets the hours pass.
+phone.app_name,KAIPESI
+phone.later,LATER
+phone.messages_button,MESSAGES
+phone.ok,OK
+phone.on_my_way,ON MY WAY
+phone.route_none,{0} is on your map
+phone.route_set,Route set to {0}
 quality.explain.high,"full resolution, long shadows, full traffic"
 quality.explain.low,"65% resolution, flat lighting, less traffic"
 quality.explain.medium,"80% resolution, short shadows, fewer people"

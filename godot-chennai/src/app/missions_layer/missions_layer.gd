@@ -31,6 +31,13 @@ var beacon: MissionBeacon
 ## G-595/G-596: the briefing at a contact and the phone.
 var briefing: BriefingCard
 var phone: PhoneScreen
+## G-950: the Kaipesi phone that slides in for a contact's new work or an alert (`notify`).
+var notices := PhoneNotices.new()
+var popup: PhonePopup
+var _inbox_clock := 0.0
+var _inbox_seeded := false
+## Seconds between looks at the contacts' messages for new work.
+const INBOX_STEP := 0.5
 ## The contacts' offers, refreshed a few times a second (`MissionSession.offers`).
 var offers: Array[Dictionary] = []
 var _offers_clock := 0.0
@@ -142,6 +149,9 @@ func _ready() -> void:
 	phone.tab_changed.connect(_on_phone_tab)
 	phone.row_chosen.connect(_on_phone_row)
 	phone.closed.connect(_on_phone_closed)
+	popup = PhonePopup.new()
+	_canvas.add_child(popup)
+	popup.answered.connect(_on_notice_answered)
 	session.notice.connect(func(title: String, detail: String, seconds: float) -> void: hud.toast(title, detail, seconds))
 	session.result.connect(_on_result)
 	session.cue.connect(_on_cue)
@@ -194,6 +204,8 @@ func set_active(on: bool) -> void:
 			briefing.hide_card()
 		if phone != null and phone.is_open():
 			phone.close()
+		if popup != null:
+			popup.hide_notice()
 		_release()
 
 
@@ -215,6 +227,7 @@ func _physics_process(dt: float) -> void:
 	if hud != null:
 		hud.set_driving(driven() != null)
 	_apply_hazards(st)
+	_step_notices(dt, st)
 	_follow_rain()
 	_impact = 0.0
 	_horned = false
@@ -808,6 +821,95 @@ func _on_phone_closed() -> void:
 		_release()
 
 
+# --- The Kaipesi pop-up (G-950) ------------------------------------------------------------------
+
+## Put a notice on the phone: it slides in when the game is free (`PhoneNotices.post`). Any layer
+## can call it, e.g. the flood's alerts: `notify("alert", Tr.t("flood.phone.from"), title, body)`.
+## Returns the notice id ("" when not queued).
+func notify(kind: String, from: String, title: String, body: String, extra: Dictionary = {}) -> String:
+	return notices.post(kind, from, title, body, extra)
+
+
+## Each step: new work from the contacts becomes a task notice; the next notice slides in when
+## nothing else is on screen; one whose time ran out slides away (it stays in MESSAGES).
+func _step_notices(dt: float, st: MissionData.PlayerStatus) -> void:
+	_inbox_clock += dt
+	if _inbox_clock >= INBOX_STEP:
+		_inbox_clock = 0.0
+		_post_new_work()
+	var busy := st.down or (briefing != null and briefing.visible) or (phone != null and phone.is_open()) or _dialog != ""
+	var n := notices.step(dt, busy)
+	if not n.is_empty() and popup != null:
+		popup.show_notice(n)
+		Sound.cue("chime")
+	elif popup != null and popup.is_showing() and notices.shown().is_empty():
+		popup.hide_notice()
+
+
+## The contacts' messages not seen yet this game, as task notices. The ones already there when
+## play starts are only marked seen: they wait in MESSAGES, the phone does not pop for them.
+func _post_new_work() -> void:
+	var g := session.runner.graph()
+	if g == null:
+		return
+	var msgs := PhoneInbox.messages(g, session.done_set(), session.read_ids())
+	if not _inbox_seeded:
+		_inbox_seeded = true
+		var ids: Array = []
+		for m in msgs:
+			ids.append(str(m["id"]))
+		notices.mark_seen(ids)
+		return
+	for m in msgs:
+		var id := str(m["id"])
+		if not bool(m["unread"]) or notices.was_seen(id):
+			continue
+		var c := g.contact(str(m["contact"]))
+		var title := session.entry_title(str(m["entry"]))
+		var extra := {"key": id, "icon": c.icon if c != null else "?", "colour": c.colour if c != null else Color.WHITE}
+		if c != null:
+			extra["target"] = {"x": c.x, "z": c.z, "name": MissionSession.contact_name(c.id)}
+		notify("task", MissionSession.contact_name(str(m["contact"])), title, MissionSession.message_text(str(m["entry"]), title), extra)
+
+
+func _on_notice_answered(id: String, accepted: bool) -> void:
+	var n := notices.answer(id, accepted)
+	if n.is_empty():
+		return
+	if str(n["kind"]) == "task":
+		var t: Dictionary = n["target"]
+		if accepted and not t.is_empty():
+			route_to(float(t["x"]), float(t["z"]), str(t.get("name", n["from"])))
+	elif not accepted:
+		open_phone("messages")
+
+
+## A route from the player to (x, z) in world metres on the minimap, as SET ROUTE on the full map
+## does; with no street data (tests) only the toast says where it is. True when a route was set.
+func route_to(x: float, z: float, label: String) -> bool:
+	if rig == null:
+		return false
+	var st := status()
+	var from := Vector2(st.x, st.z)
+	var to := Vector2(x, z)
+	var far := MapProjection.distance_text(from.distance_to(to))
+	if geo_index != null:
+		var dest := {"role": "dest", "name": label, "pos": to}
+		var stops: Array[Dictionary] = [{"role": "start", "name": "Current Position", "pos": from}, dest]
+		var route := ChennaiRouter.compute_route(geo_index, stops)
+		if bool(route.get("ok", false)):
+			if street_service != null:
+				street_service.set_destination(dest)
+				street_service.set_route(route)
+			_on_full_map_route(route)
+			if hud != null:
+				hud.toast(Tr.t("phone.route_set", [label]), far, 2.5)
+			return true
+	if hud != null:
+		hud.toast(Tr.t("phone.route_none", [label]), far, 2.5)
+	return false
+
+
 ## The cues the rules ask for go to the real `Sound` autoload (W10): "chime", "fanfare", "cash",
 ## "fail" and "click" are its UI tones; a warning meter plays "hurt".
 func _on_cue(cue_name: StringName) -> void:
@@ -1013,6 +1115,10 @@ func new_game() -> void:
 	if session.jobs.job() != null:
 		session.jobs.reset()
 	session.new_game()
+	notices.clear()
+	_inbox_seeded = false
+	if popup != null:
+		popup.hide_notice()
 	repark()
 	var s := session.content.spawn
 	if rig != null and not s.is_empty():

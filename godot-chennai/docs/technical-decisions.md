@@ -3971,3 +3971,30 @@ request; this is the first: the stages and the water.
   how many days repairs take, with a toast.
 - Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
   damage, and calendar and damage are not saved.
+
+## G-950: The Kaipesi phone, part 1: hidden, slides in for new work and alerts (block G-950…G-959)
+- **Approved design**: the prototype at https://claude.ai/artifact/3L3dE4MFBaw4JqfvsCySKr (owner,
+  4 Dec 2026): the phone is never on screen by itself. It slides in for a contact's new work, an
+  alert or (later parts) a call, and the player brings it up with P only to dial a cheat. The owner
+  asked for one feature at a time: calls (part 2), the P cheat dial pad and powers (part 3) and the
+  other apps behind Home (part 4) are not built yet.
+- **Rules** (`PhoneNotices`, `src/missions/phone_notices.gd`, pure): a queue of notices of kind
+  `task` or `alert`; one shows at a time, alerts before tasks, at most 8 wait (the oldest task is
+  dropped, never an alert); nothing pops while the game is busy; a notice not answered within 12 s
+  of game time slides away (the message stays in MESSAGES); a notice with a `key` (a message id) is
+  posted once a game.
+- **API for other systems**: `MissionsLayer.notify(kind, from, title, body, extra)` with optional
+  `extra` {key, target {x, z, name}, colour, icon}. The flood uses it: `FloodLayer.notify` is set in
+  `main.gd` `_add_flood`, so every "Flood control" message (G-932) also pops the phone as an alert.
+- **View** (`PhonePopup`, `src/ui/phone/phone_popup.gd`): a phone-shaped dashboard plate (G-575)
+  that slides in from the right edge inside the safe area, vertically centred, with the sender's
+  letter in their colour, the title, up to six lines of text and two 48 dp buttons: a task ON MY
+  WAY / LATER, an alert OK / MESSAGES. It never pauses the game; only the plate takes touches.
+- **Wiring** (`MissionsLayer._step_notices`): every 0.5 s the contacts' messages
+  (`PhoneInbox.messages`) are compared with what was seen; a new one becomes a task notice with the
+  contact as target. Messages already there when play starts only count as seen (they wait in
+  MESSAGES). Busy = player down, the briefing or the old phone screen open, or a dialog. ON MY WAY
+  routes to the contact with `ChennaiRouter` onto the minimap, as SET ROUTE on the full map does
+  (`MissionsLayer.route_to`); MESSAGES opens the existing phone on its messages. NEW GAME clears it.
+- Text: `phone.app_name`, `phone.on_my_way`, `phone.later`, `phone.ok`, `phone.messages_button`,
+  `phone.route_set`, `phone.route_none` (Tamil needs native review).
