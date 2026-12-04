@@ -2124,3 +2124,58 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+
+## Kurinji Hill, its ghat road and Thendral Falls (G-890…G-894), 4 Dec 2026, on `agent/godot-hill`
+The owner approved the hill-and-waterfall prototype (https://claude.ai/artifact/EivVMLbrts9hzf3Lv1WjC7)
+and asked for the hill steeper, with more hairpin bends, built realistically in Blender after a real
+example and wired into the game, then "implement water as well": Thendral Falls (G-894). Full notes:
+`docs/hill.md`.
+- **What:** an invented hill (Kurinji Hill, குறிஞ்சி மலை) in the forest off the Medavakkam–Mambakkam road
+  (world centre −5945, 28950). A 4.76 km ghat road climbs 337 m through 14 numbered hairpins at 8 %
+  (4.5 % on the bends), with black-and-white parapets, W-beam rails, chevrons, hairpin plates and a
+  view point at the top. Its ridges are the real SRTM heights of the Kolli Hills' south face.
+- **Pipeline:** `tools/hill/fetch_reference.py` (once) → `tools/hill/build_hill.py` (bpy 5.3) →
+  `assets/hill/kurinji_hill.glb` + `data/hill/kurinji_hill.json`. Pytest: `tools/hill/test_hill_layout.py`.
+- **Game:** `HillData` (game_world), `HillTraffic` (ai, 12 vehicles), `HillView` (game_engine: threaded
+  load, colliders in pieces one per step, tree MultiMeshes, plates via `Tr`), `HillWiring` (app, shown
+  within 2.5 km, greeting toast). `main.gd` `_add_hill()`.
+- **Owner's correction (G-893):** reuse the project's trees and road style. The hill now plants the
+  city's tree kit (`CityWorld.tree_kit`) and draws its road, paint, cut faces and view point with the
+  city's ground material and atlas; the Blender tree models and ghat-road textures are gone.
+- **Thendral Falls (G-894):** a bay off hairpin 6, a pool under a 15 m cliff, the falling water and
+  streams, mist, a bench; the flow follows the device's month (full Nov–Jan); resting on foot by the
+  bench builds calm (toasts only, no reward). Sound: the rain bed at the pool (a real recording later).
+- **Fixed on the way:** `deck_meshes.gd:219` had a parse error (untyped loop variable) that broke
+  `main.gd` on this branch's base.
+- **Defaults chosen for the owner's open questions:** the hill is invented (real terrain detail, no
+  real place's name); the falls will be seasonal (Nov–Jan, with the flood thread's season); relaxing
+  at the falls gives no reward yet (decide when the falls are built).
+- **Tests:** `tests/unit/test_hill_data.gd` (6), `tests/unit/test_hill_traffic.gd` (3),
+  `tests/scene/test_hill_driving.gd` (7: a car and a bus up all 14 hairpins, a two-wheeler and an auto
+  up the steepest kilometre, a car and a bus down). G-892: they run game time 8× the clock with 480
+  physics ticks a second; `Engine.time_scale` alone would stretch each step to 8/60 s.
+- **Not done:** a waterfall recording; a reward for resting; the map, minimap and navigation do not know the ghat
+  road; city traffic does not turn into it; not measured on a phone (about 2,500 trees).
+- **Next decision number:** G-897 (see the update below).
+- **Pre-existing failures seen on this branch's base (not touched here):** `test_asset_licences::test_no_asset_cites_mixamo`,
+  `test_export_size::test_no_shipped_text_names_an_excluded_file` (signal_heads.gd), `test_i18n` (transit.json key,
+  unused works.sign.* keys), `test_street_reactions::test_a_walker_struck_slowly_staggers_back` (already listed in the G-750 section).
+
+## Kurinji Hill: night look, warmer day, animals, view point (G-895, G-896), 4 Dec 2026, on `agent/godot-hill`
+The owner asked to see the hill at night, said the light was too white, and asked for the project's
+animals and birds on the hill, better water, more nature and a view from the top. Full notes:
+`docs/hill.md`, `docs/technical-decisions.md` G-895 and G-896.
+- **Light (G-895):** the city's day keys are about 10 % dimmer and a little warmer; night unchanged.
+- **View point (G-895):** `CityEnvironment.view_reach` opens the haze with height on the hill
+  (`ViewPointRules`); an open grassy hilltop; a far forest plain with the city kit's far trees.
+- **Animals (G-896):** `HillAnimals` (app) puts the realistic animals into five zones the Blender
+  script finds (`HillData.zones`); crows and mynas perch and wheel; fish leap in the pool.
+- **Nature:** denser trees, more undergrowth with flowering shrubs. **Water:** shader v2 and spray.
+- **Screenshots:** `tests/tools/hill_shot.gd` has `--hour=` (the game's own lighting, via
+  `EnvironmentWiring`) and views `meadow`, `glade`, `goat_slope`, `pad`, `viewpoint`.
+- **Tests:** `test_view_point_rules` (2), two more in `test_hill_data`, one more scene test (animals
+  on their ground, the haze open at the top, the plain), a pytest for the zones. All hill tests pass.
+- **Not done:** the plain's far trees read as grey specks through the haze; no monkeys, kites or
+  bison (the project has no such models); not measured on a phone.
+- **Next decision number:** G-897.

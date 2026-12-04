@@ -5,6 +5,9 @@ extends RefCounted
 
 ## World metres (+X east, -Z north; a point of the map, like `WorldTree.position`).
 var position: Vector2 = Vector2.ZERO
+## Height of the ground under it, metres in the batch's frame: 0 on the city's flat ground; the
+## hill's trees stand on its slopes (G-893).
+var height: float = 0.0
 var species: StringName = TreeSpecies.NEEM
 ## Size multiplier around 1.
 var scale: float = 1.0
