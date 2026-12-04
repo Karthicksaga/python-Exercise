@@ -158,6 +158,40 @@ fare.out.one,பயணி இறங்குகிறார்,needs native revi
 fare.out.other,பயணிகள் இறங்குகிறார்கள்,needs native review
 fare.patient_in,நோயாளியை ஏற்றுகிறார்கள்,needs native review
 fare.patient_out,நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள்,needs native review
+flood.alert,வெள்ள எச்சரிக்கை: {0},needs native review
+flood.car.flooded,நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள்.,needs native review
+flood.car.restarted,நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது.,needs native review
+flood.car.stalled,நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள்.,needs native review
+flood.detail.0,வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும்.,needs native review
+flood.detail.1,"மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும்.",needs native review
+flood.detail.2,சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும்.,needs native review
+flood.detail.3,தாழ்வான பகுதிகளில் முழங்கால் அளவு நீர். இருசக்கர வாகனங்கள் நின்றுவிடலாம்.,needs native review
+flood.detail.4,ஆறுகள் கரைபுரண்டு ஓடுகின்றன. கரைகளில் இருந்து விலகி இருங்கள்.,needs native review
+flood.detail.5,நகரின் பெரும்பகுதி நீரில் மூழ்கியுள்ளது. மேடான பகுதிகளுக்குச் செல்லுங்கள்.,needs native review
+flood.mode.off,இல்லை,needs native review
+flood.mode.rain,மழையுடன்,needs native review
+flood.mode.stage,நிலை {0},needs native review
+flood.phone.from,வெள்ளக் கட்டுப்பாட்டு மையம்,needs native review
+flood.rescue.camp_marker,நிவாரண முகாம்,needs native review
+flood.rescue.need_vehicle,"இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள்.",needs native review
+flood.rescue.picked,{0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள்.,needs native review
+flood.rescue.saved,{0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள்.,needs native review
+flood.rescue.sos_marker,உதவி,needs native review
+flood.rescue.title,வெள்ள மீட்பு,needs native review
+flood.roads.detail,நீர் தேங்கிய இடங்களில் குழிகளும் சேறும். மெதுவாக ஓட்டவும்: பழுது பார்க்க சுமார் {0} நாட்கள் ஆகும்.,needs native review
+flood.roads.title,வெள்ளத்தால் சாலைகள் சேதம்,needs native review
+flood.sos.detail,"{1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள்.",needs native review
+flood.sos.title,உதவி தேவை: {0},needs native review
+flood.stage.0,வெள்ளம் வடிகிறது,needs native review
+flood.stage.1,கனமழை,needs native review
+flood.stage.2,சுரங்கப்பாதைகள் நிரம்புகின்றன,needs native review
+flood.stage.3,முழங்கால் அளவு நீர்,needs native review
+flood.stage.4,ஆறுகள் கரைபுரளுகின்றன,needs native review
+flood.stage.5,நகரம் வெள்ளத்தில்,needs native review
+flood.wade.chest,நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள்.,needs native review
+flood.wade.knee,முழங்கால் அளவு நீர்: நடை மெதுவாகிறது.,needs native review
+flood.wade.waist,இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள்.,needs native review
+flood.water,நீரில்,needs native review
 gear.in_p,"P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள்",needs native review
 gear.stopping,{0}-க்கு மாற நிற்கிறது,needs native review
 goods.cap.cash-bag.one,பணம்,needs native review
@@ -1118,6 +1152,7 @@ bjob.note.points,{0}{1} {2},needs native review
 bjob.note.skipped,{0} தவறவிடப்பட்டது,needs native review
 bjob.note.too_soon,கதவு {0} வி முன்பே மூடியது,needs native review
 bjob.note.wrong_side,கம்பம் தவறான பக்கம்,needs native review
+set.flood,வெள்ளம்: {0},needs native review
 tjob.act.bus,பேருந்து வேலை,needs native review
 tjob.act.train,ரயில் வேலை,needs native review
 tjob.done_body,{1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது,needs native review

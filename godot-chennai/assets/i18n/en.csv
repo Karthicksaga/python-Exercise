@@ -158,6 +158,40 @@ fare.out.one,Passenger getting out
 fare.out.other,Passengers getting out
 fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
+flood.alert,Flood alert: {0}
+flood.car.flooded,Water too deep: the engine flooded. Get out and wade.
+flood.car.restarted,Out of the water: the engine starts again.
+flood.car.stalled,The engine stalled in the water. Push it to dry ground.
+flood.detail.0,The water is draining away. Low streets stay wet for a while.
+flood.detail.1,Drive slowly and stay off low roads.
+flood.detail.2,The subways are filling up. Use the bridges.
+flood.detail.3,Knee-deep water in low areas. Two-wheelers may stall.
+flood.detail.4,The rivers are spilling over. Keep away from the banks.
+flood.detail.5,Most of the city is under water. Head for high ground.
+flood.mode.off,Off
+flood.mode.rain,With the rain
+flood.mode.stage,Stage {0}
+flood.phone.from,Flood control
+flood.rescue.camp_marker,Relief camp
+flood.rescue.need_vehicle,"The water is too deep for this. Bring a bus, an ambulance or an SUV."
+flood.rescue.picked,{0} aboard (now {1}). Take them to the relief camp.
+flood.rescue.saved,{0} people are safe at the camp. You earned ₹{1}.
+flood.rescue.sos_marker,SOS
+flood.rescue.title,Flood rescue
+flood.roads.detail,Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days.
+flood.roads.title,Roads damaged by the flood
+flood.sos.detail,"{0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp."
+flood.sos.title,SOS: {0}
+flood.stage.0,Water going down
+flood.stage.1,Heavy rain
+flood.stage.2,Subways filling
+flood.stage.3,Knee-deep streets
+flood.stage.4,Rivers overflowing
+flood.stage.5,City under water
+flood.wade.chest,Chest-deep water: too deep to walk far. Find high ground.
+flood.wade.knee,Knee-deep water: walking slows down.
+flood.wade.waist,Waist-deep water: very slow. Watch for open drains.
+flood.water,In the water
 gear.in_p,In P: select D to drive or R to reverse
 gear.stopping,Stopping to shift to {0}
 goods.cap.cash-bag.one,The money
@@ -1118,6 +1152,7 @@ bjob.note.points,{0}{1} {2}
 bjob.note.skipped,skipped {0}
 bjob.note.too_soon,doors shut {0} s too soon
 bjob.note.wrong_side,pole on the wrong side
+set.flood,Flood: {0}
 tjob.act.bus,BUS JOB
 tjob.act.train,TRAIN JOB
 tjob.done_body,{0} of {1} points · {2} · ₹{3} paid

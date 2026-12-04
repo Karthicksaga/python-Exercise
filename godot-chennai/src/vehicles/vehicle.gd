@@ -43,6 +43,8 @@ signal damage_changed(stage: int)
 
 var id: StringName = &""
 var type: VehicleType
+## Its state in flood water (G-931): kept with the vehicle, so a flooded car stays flooded.
+var wading := VehicleWading.new()
 var variant: VehicleCatalog.VariantInfo
 var model: VehicleModel
 ## A destination board (G-214, G-860): a city bus the player drives (a bus job, a carjacked route
@@ -91,16 +93,17 @@ static func create(variant_id: StringName, vehicle_id: StringName = &"", paint: 
 
 ## What the road under this vehicle does to it (`RoadStyle.feel` numbers plus `wet`): its kind
 ## decides how much of it counts (`ROAD_SENSITIVITY`). An empty dictionary is good tar.
-func apply_road(feel: Dictionary) -> void:
-	if feel.is_empty():
+func apply_road(feel: Dictionary, water_top: float = 1.0, water_grip: float = 1.0) -> void:
+	if feel.is_empty() and water_top >= 1.0 and water_grip >= 1.0:
 		set_ground(null)
 		return
 	var s: float = float(ROAD_SENSITIVITY.get(type.kind, 0.6))
+	# Flood water (G-931) is not a surface: its share applies in full, on top of the road's.
 	set_ground(GroundFeel.make(
-		1.0 - (1.0 - float(feel.get("top_speed", 1.0))) * s,
-		1.0 - (1.0 - float(feel.get("grip", 1.0))) * s,
+		(1.0 - (1.0 - float(feel.get("top_speed", 1.0))) * s) * water_top,
+		(1.0 - (1.0 - float(feel.get("grip", 1.0))) * s) * water_grip,
 		float(feel.get("bump", 0.0)) * lerpf(ROAD_BUMP_MIN, 1.0, s),
-		bool(feel.get("wet", false))))
+		bool(feel.get("wet", false)) or water_top < 1.0))
 
 
 ## Place it parked on the ground at a scene position (x, z of `where`; y is the ground height).

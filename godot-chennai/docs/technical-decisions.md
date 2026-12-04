@@ -3892,3 +3892,82 @@ bus or inside the player's own cabin, and hit people riding on a bonnet. Reprodu
 - Kept as it is: a square-on hit on a wall or a bus stops the car (a crash; reversing gets it out,
   tested); a glancing hit slides along (tested). Knockdown poses were measured from a seated start
   (knee bend at most 111 degrees, elbow 68, no joint jump over 0.21 m per frame) and not changed.
+
+## G-930: The monsoon flood, feature 1: stages and rising water (block G-930…G-939)
+The owner asked for the city to flood in heavy rain like Chennai does (prototype reviewed first:
+the "Madras 24x7 flood gameplay prototype" artifact). Built one feature at a time at the owner's
+request; this is the first: the stages and the water.
+- **Stages follow the rain** (`FloodCycle`, `src/game_world/flood/`, pure logic, game time): heavy
+  rain, subways filling, knee-deep streets, rivers overflowing, city under water; 45 game seconds
+  of steady rain per stage, draining back 1.5 times faster when the rain stops. The flood datum
+  eases at 4 cm a game second, so the water is seen rising. Pause-menu row "Flood": Off, With the
+  rain (default), or holding stage 2…5 (keeps the rain on); saved as `cow-flood-v1`.
+- **Low and high ground as data** (`FloodGround`, `assets/flood/flood_zones.json`): the world is drawn
+  flat, so each listed area has a lift in metres (estimated tuning: river banks and the low south
+  0–0.5, most of the city 1.4 by default, Anna Nagar and Guindy 2+). Only listed areas are control
+  points (the map's 800-odd small neighbourhoods would drown them); they blend by inverse squared
+  distance within 3 km and fade to the default. Depth = datum − lift.
+- **Drawing** (`FloodWater`, `src/game_engine/environment/`): a 576 m square of 8 m cells round the
+  focus, its lifts worked out on a worker when the focus moves 64 m, the height done in the vertex
+  shader (`flood_water.gdshader`, UV2 = lift) so rising costs nothing; dry vertices sink under the
+  street so the edge falls where ground and water meet. Covered roads (OSM `tunnel`, the subways)
+  near the focus get their own ribbons that fill before any street (1.6 m at stage 2). Two draw
+  calls, translucent muddy water, rain rings in the normal.
+- **Alerts**: each new stage toasts "Flood alert: <stage>" and a line of advice (mission HUD toast;
+  the phone's messages come with feature 3). English and Tamil (`flood.*`, Tamil needs review).
+- Not yet (next features): vehicles and walking reacting to depth (feature 2, read
+  `FloodLayer.depth_at`), rescue and phone alerts (3), damaged roads after the flood in November and
+  December (4). AI traffic and walkers ignore the water for now.
+
+## G-931: The monsoon flood, feature 2: vehicles and walking in the water
+- **Vehicles** (`VehicleWading`, `src/vehicles/wading.gd`, one per `Vehicle` so a flooded car stays
+  flooded): water slows a vehicle more the deeper it is, down to a quarter of its top speed just
+  below the depth that floods its engine (estimated: bike 0.3 m, auto 0.35, car 0.45, SUV and
+  ambulance 0.6, bus 0.9); the throttle is scaled by the same share, so water drags. Deeper than
+  that the engine floods and the vehicle will not drive until the water has gone. Bikes and autos
+  moving through water past half that depth can stall (12% a game second): then they only crawl
+  (pushed, 8%) until they reach dry ground, where the engine starts again. Grip drops up to 30%.
+  `Driving` reads the depth with the road feel (`water_source`, 10 times a second) and passes it
+  to `Vehicle.apply_road(feel, water_top, water_grip)` in full, not scaled by the road sensitivity.
+  A line for each: stalled, engine flooded, started again.
+- **Walking** (`FloodGround.walk_scale`, `PlayerController.wade_scale`, apart from `run_scale`,
+  which the peace zones use): knee-deep 0.6, waist-deep 0.3, chest-deep 0.15 of the speed, with a
+  line entering each band.
+- **Subways count**: on a covered road the depth is the subway's water (1.6 m when full), so a car
+  driven into a flooded subway floods its engine (`FloodWater.in_subway`).
+- Not yet: AI traffic and walkers ignore the water; no swimming in flood water (chest-deep is a
+  crawl); pushing a stalled bike is the vehicle crawling, not an animation.
+
+## G-932: The monsoon flood, feature 3: rescue and the phone's flood messages
+- **Rescue** (`FloodRescue`, `src/missions/flood_rescue.gd`, pure): when the rivers overflow (stage
+  4) the listed low areas (lift 0.6 m or less) within 3 km of the player call for help, at most
+  four, one to three people each, at the nearest road point; relief camps are the listed high areas
+  (lift 2 m or more) within 8 km. Only a vehicle that wades waist-deep can rescue (bus 8 seats,
+  ambulance and SUV 4; `SEATS`): stop (under 2.5 m/s) within 12 m of a call to take people aboard,
+  stop within 20 m of a camp to drop them; ₹250 a person (`MissionRunner.earn`). One marker
+  (`MissionBeacon`, the pick-up and drop-off kinds) leads to the nearest call while there is room
+  aboard, else to the nearest camp. Calls end when the water drops below stage 4 (people aboard can
+  still be dropped). On foot or in a low vehicle near a call: one line saying what to bring.
+- **Phone**: the flood's messages (from "Flood control": each rising stage and each call for help,
+  newest first, 20 kept) come first in the phone's MESSAGES tab and count in its badge
+  (`MissionsLayer.extra_rows_source`, `extra_unread_source`, `extra_read`). Not saved.
+- Not yet: no boats (none in the game), no rescue marker on the minimap, no people drawn at the
+  calls; the alerts do not open the phone by themselves.
+
+## G-933: The monsoon flood, feature 4: damaged roads after the flood (November, December)
+- **Calendar** (`MonsoonCalendar`, `src/game_world/flood/monsoon_calendar.gd`, pure): the game's
+  day count starts on 1 November (day 304) and adds a day each time the clock passes midnight;
+  November and December are the monsoon season. Not saved yet, so a new session starts on 1 November.
+- **Damage** (`RoadDamage`, `src/game_world/flood/road_damage.gd`, pure): it remembers the deepest
+  stage water reached; when the water has drained, the roads in each place are damaged in step with
+  how deep that place stood (from 0.25 m, full at 0.8 m). Damage mends over 6 game days in the
+  season, 2 outside it. On a carriageway it cuts top speed by up to 35 %, grip by up to 15 % and
+  adds a bump (`RoadDamage.feel`, merged into `Driving.ground_source` by `FloodLayer.attach`).
+  Footways, bridges, subways and raised roads are left alone.
+- **Look** (`RoadDamageView`, one MultiMesh, `road_damage.gdshader`): potholes (dark with a rim)
+  and mud patches (brown, wet) on the roads within 260 m, placed every 5 m by a hash so they stay
+  put, more and bigger where the damage is worse, fading as the roads mend; built on a worker when
+  the player moves 60 m. When the damage starts the phone gets a "Flood control" message saying
+  how many days repairs take, with a toast.
+- Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
+  damage, and calendar and damage are not saved.

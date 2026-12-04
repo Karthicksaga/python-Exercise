@@ -18,6 +18,11 @@ const PARK_FAR := 520.0
 const PLACE_SHOW := 90.0
 
 var session: MissionSession
+## Messages from outside the missions (the flood's alerts, G-932), shown first in MESSAGES:
+## () -> Array[Dictionary] of phone rows, () -> int unread, () -> void marks them read.
+var extra_rows_source: Callable = Callable()
+var extra_unread_source: Callable = Callable()
+var extra_read: Callable = Callable()
 var world: CityWorld = null
 var rig: PlayerRig = null
 var driving: Driving = null
@@ -776,10 +781,18 @@ func open_phone(tab: String = "messages") -> void:
 
 
 func _on_phone_tab(tab: String) -> void:
-	phone.set_badge("messages", session.phone_unread())
-	phone.set_rows(session.phone_rows(tab), session.phone_header(tab))
+	var extra_unread := int(extra_unread_source.call()) if extra_unread_source.is_valid() else 0
+	phone.set_badge("messages", session.phone_unread() + extra_unread)
+	var rows := session.phone_rows(tab)
+	if tab == "messages" and extra_rows_source.is_valid():
+		var extra: Array[Dictionary] = extra_rows_source.call()
+		extra.append_array(rows)
+		rows = extra
+	phone.set_rows(rows, session.phone_header(tab))
 	if tab == "messages":
 		session.mark_messages_read()
+		if extra_read.is_valid():
+			extra_read.call()
 
 
 func _on_phone_row(tab: String, id: String) -> void:

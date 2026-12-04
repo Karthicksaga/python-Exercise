@@ -176,6 +176,7 @@ is not worn by anyone here).
 | Files | What | Source | Licence |
 |---|---|---|---|
 | `assets/culture/culture.json` | The heritage journal's places, the peace zone, the temple visit's places and the swimming rules (data only; the texts are `cul.*` keys in `assets/i18n`) | Original. Positions are from the landmark specs and `world/world.json` (OpenStreetMap, ODbL 1.0, © OpenStreetMap contributors); the one-line facts are from the specs' sourced facts | Original work for the project; map positions ODbL 1.0 |
+| `assets/flood/flood_zones.json` | The monsoon flood's low and high ground: a lift in metres per named area (G-930; data only, the texts are `flood.*` keys in `assets/i18n`) | Original game tuning (estimated, not survey data); the area names are those of `world/` (OpenStreetMap, ODbL 1.0, © OpenStreetMap contributors) | Original work for the project; area names ODbL 1.0 |
 
 ## Transit (decision G-219)
 

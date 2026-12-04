@@ -2124,3 +2124,66 @@ findings, reproduced and fixed: decision G-750 in `technical-decisions.md`.
   were measured (no impossible joint angles) but not changed.
 - Pre-existing failures seen on a clean HEAD: `test_street_reactions::test_a_walker_struck_slowly_staggers_back`,
   and `sync_from_threejs.py --check` (people.json, OFL.txt).
+
+## Monsoon flood, feature 1: stages and rising water (G-930), 4 Dec 2026, branch agent/godot-flood
+Built on `agent/godot-flood` from `feat/godot-chennai` (draft PR). The city floods with the rain in
+five stages; the water rises and drains back; subways fill first. Decision G-930 (block G-930…G-939
+is the flood's).
+- Code: `src/game_world/flood/` (`FloodCycle`, `FloodGround`), `src/game_engine/environment/flood_water.gd`
+  and `.gdshader`, `src/app/flood_layer/flood_layer.gd`, wired by `_add_flood()` in `main.gd` (a pause-menu
+  row "Flood"). Data: `assets/flood/flood_zones.json`. Text: `flood.*`, `set.flood` (Tamil needs review).
+- Tests: `tests/unit/test_flood.gd` 7/7 (`./run_tests.sh --filter=test_flood`, 9 tests with the two
+  older mission-flood ones, all pass). Seen in the running game (Compatibility renderer under xvfb,
+  cloud, not a phone): water knee to waist deep at Arumbakkam at stage 4, chest-deep at Saidapet,
+  the spawn (near Anna Nagar) stays dry until stage 5.
+- Also fixed: `deck_meshes.gd:219` had an untyped loop variable that stopped every script compiling
+  on `feat/godot-chennai` head (`for side: int in [1, 2]`).
+- Pre-existing failures, not from this branch (same on `feat/godot-chennai` head): `test_i18n` (`transit.json`
+  key, unused `works.sign.*`), `test_asset_licences::test_no_asset_cites_mixamo`. Pause-menu tests 19/19.
+- Not run: the full suite. Next decision number: G-931. Next feature (owner's order): vehicles and
+  walking reacting to water depth (bikes stall, cars slow, walking slows), from `FloodLayer.depth_at`.
+
+### Feature 2: vehicles and walking in the water (G-931), same branch and PR 21
+- Water slows vehicles by depth, floods engines past their depth (car 0.45 m, bus 0.9 m), bikes
+  and autos can stall in knee water and crawl to dry ground; walking slows to 0.6, 0.3 and 0.15 at
+  knee, waist and chest depth. Subways count: a car driven into a full one floods.
+- Code: `src/vehicles/wading.gd` (new), `Driving.water_source` and the throttle share,
+  `Vehicle.apply_road(feel, water_top, water_grip)`, `PlayerController.wade_scale`,
+  `FloodLayer.attach` / `depth_at_scene` / `wade`, `FloodWater.in_subway`. Text: `flood.car.*`,
+  `flood.wade.*`, `flood.water`.
+- Tests: `test_flood` 12/12 (5 new); `test_driving` 16/16, `test_player` 14/14, `test_road_feel`
+  4/4, `test_vehicle` 17/17 still pass. In the running game (xvfb, cloud): at Arumbakkam, stage 4
+  (0.7 m) the player walks at 0.48 of speed and a hatchback floods and will not move; a motorbike
+  in knee water (0.15 m) reached 15.6 m/s against 23.4 dry. The bus probe was blocked by where the
+  script put the bus (it did not move when dry either), so bus wading was only tested in units.
+- Next decision number: G-932. Next feature: rescue and phone flood alerts.
+
+### Feature 3: rescue and the phone's flood messages (G-932), same branch and PR 21
+- At stage 4 people in the low areas near the player call for help; a bus, ambulance or SUV stops
+  beside them, takes them aboard and drops them at a relief camp on high ground for ₹250 each. The
+  phone's MESSAGES tab shows "Flood control" messages for each rising stage and each call.
+- Code: `src/missions/flood_rescue.gd` (new), `FloodLayer` (rescue, beacon, inbox),
+  `FloodGround.areas`, `MissionsLayer.extra_*` sources, wiring in `main.gd` `_add_flood`. Text:
+  `flood.sos.*`, `flood.rescue.*`, `flood.phone.from`.
+- Tests: `test_flood` 17/17 (3 new); `missions_layer` 7/7. In the running game (xvfb, cloud), at
+  stage 4 near Arumbakkam: one call (2 people) and 8 camps opened, the marker was placed, two phone
+  messages arrived; an ambulance stopped at the call took both aboard, and at the nearest camp both
+  were saved and the money went from ₹0 to ₹500. The marker itself did not show in the screenshot
+  (taken behind buildings), so how it looks was not checked.
+- `test_menu_touch::test_every_menu_row_takes_a_finger_tap_at_phone_scale` fails on the pause list
+  drag (0 px); it fails the same with the Flood row taken out, so it is not from this branch.
+- Next decision number: G-933. Next feature: damaged roads after the flood (November, December).
+
+### Feature 4: damaged roads after the flood (G-933), same branch and PR 21
+- After a flood drains, the roads in the places that stood in water are full of potholes and mud
+  for about 6 game days in November and December (2 outside the season). Cars and bikes on them
+  are slower, slip more and shake. A phone message says how long repairs take.
+- Code: `src/game_world/flood/monsoon_calendar.gd`, `road_damage.gd` (new),
+  `src/game_engine/environment/road_damage_view.gd` + `road_damage.gdshader` (new), `FloodLayer`
+  (calendar, damage, view, ground feel). Text: `flood.roads.title`, `flood.roads.detail`.
+- Tests: `test_flood` 21/21 (4 new); `test_driving` 16/16 and `test_road_feel` 4/4 still pass. In
+  the running game (xvfb, cloud): a stage 4 flood drained near Arumbakkam gave damage 0.3 at the
+  player, 245 marks drawn, top speed 0.87, grip 0.94, and a phone message.
+- This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
+  rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
+- Next decision number: G-934.

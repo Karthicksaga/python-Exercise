@@ -64,6 +64,8 @@ var yaw: float = 0.0
 var speed: float = 0.0
 ## Multiplies the top running speed (fitness, later).
 var run_scale: float = 1.0
+## Multiplies walking and running in flood water (G-931; 1 when dry), set by the app.
+var wade_scale: float = 1.0
 ## The vehicle being ridden, or null on foot.
 var vehicle: Node3D = null
 ## Walking pace the figure shows while held by a vehicle's anchor (0 standing): a scripted walk,
@@ -196,6 +198,7 @@ func step(i: PlayerInput, dt: float) -> void:
 	var target := 0.0
 	if magnitude >= 0.08:
 		target = top_speed() if running else WALK_SPEED * minf(1.0, magnitude / RUN_THRESHOLD)
+		target *= wade_scale
 	var dir := Vector3.ZERO
 	if target > 0.0:
 		var s := sin(i.camera_yaw)

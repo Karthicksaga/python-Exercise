@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1178 Tamil strings, 1178 still need native review, 0 reviewed.**
+**1213 Tamil strings, 1213 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -178,6 +178,40 @@ English only.
 | `fare.out.other` | Passengers getting out | பயணிகள் இறங்குகிறார்கள் | needs native review |
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
+| `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
+| `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
+| `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |
+| `flood.car.stalled` | The engine stalled in the water. Push it to dry ground. | நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள். | needs native review |
+| `flood.detail.0` | The water is draining away. Low streets stay wet for a while. | வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும். | needs native review |
+| `flood.detail.1` | Drive slowly and stay off low roads. | மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும். | needs native review |
+| `flood.detail.2` | The subways are filling up. Use the bridges. | சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும். | needs native review |
+| `flood.detail.3` | Knee-deep water in low areas. Two-wheelers may stall. | தாழ்வான பகுதிகளில் முழங்கால் அளவு நீர். இருசக்கர வாகனங்கள் நின்றுவிடலாம். | needs native review |
+| `flood.detail.4` | The rivers are spilling over. Keep away from the banks. | ஆறுகள் கரைபுரண்டு ஓடுகின்றன. கரைகளில் இருந்து விலகி இருங்கள். | needs native review |
+| `flood.detail.5` | Most of the city is under water. Head for high ground. | நகரின் பெரும்பகுதி நீரில் மூழ்கியுள்ளது. மேடான பகுதிகளுக்குச் செல்லுங்கள். | needs native review |
+| `flood.mode.off` | Off | இல்லை | needs native review |
+| `flood.mode.rain` | With the rain | மழையுடன் | needs native review |
+| `flood.mode.stage` | Stage {0} | நிலை {0} | needs native review |
+| `flood.phone.from` | Flood control | வெள்ளக் கட்டுப்பாட்டு மையம் | needs native review |
+| `flood.rescue.camp_marker` | Relief camp | நிவாரண முகாம் | needs native review |
+| `flood.rescue.need_vehicle` | The water is too deep for this. Bring a bus, an ambulance or an SUV. | இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள். | needs native review |
+| `flood.rescue.picked` | {0} aboard (now {1}). Take them to the relief camp. | {0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.rescue.saved` | {0} people are safe at the camp. You earned ₹{1}. | {0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள். | needs native review |
+| `flood.rescue.sos_marker` | SOS | உதவி | needs native review |
+| `flood.rescue.title` | Flood rescue | வெள்ள மீட்பு | needs native review |
+| `flood.roads.detail` | Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days. | நீர் தேங்கிய இடங்களில் குழிகளும் சேறும். மெதுவாக ஓட்டவும்: பழுது பார்க்க சுமார் {0} நாட்கள் ஆகும். | needs native review |
+| `flood.roads.title` | Roads damaged by the flood | வெள்ளத்தால் சாலைகள் சேதம் | needs native review |
+| `flood.sos.detail` | {0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp. | {1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.sos.title` | SOS: {0} | உதவி தேவை: {0} | needs native review |
+| `flood.stage.0` | Water going down | வெள்ளம் வடிகிறது | needs native review |
+| `flood.stage.1` | Heavy rain | கனமழை | needs native review |
+| `flood.stage.2` | Subways filling | சுரங்கப்பாதைகள் நிரம்புகின்றன | needs native review |
+| `flood.stage.3` | Knee-deep streets | முழங்கால் அளவு நீர் | needs native review |
+| `flood.stage.4` | Rivers overflowing | ஆறுகள் கரைபுரளுகின்றன | needs native review |
+| `flood.stage.5` | City under water | நகரம் வெள்ளத்தில் | needs native review |
+| `flood.wade.chest` | Chest-deep water: too deep to walk far. Find high ground. | நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள். | needs native review |
+| `flood.wade.knee` | Knee-deep water: walking slows down. | முழங்கால் அளவு நீர்: நடை மெதுவாகிறது. | needs native review |
+| `flood.wade.waist` | Waist-deep water: very slow. Watch for open drains. | இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள். | needs native review |
+| `flood.water` | In the water | நீரில் | needs native review |
 | `gear.in_p` | In P: select D to drive or R to reverse | P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள் | needs native review |
 | `gear.stopping` | Stopping to shift to {0} | {0}-க்கு மாற நிற்கிறது | needs native review |
 | `goods.cap.cash-bag.one` | The money | பணம் | needs native review |
@@ -1138,6 +1172,7 @@ English only.
 | `bjob.note.skipped` | skipped {0} | {0} தவறவிடப்பட்டது | needs native review |
 | `bjob.note.too_soon` | doors shut {0} s too soon | கதவு {0} வி முன்பே மூடியது | needs native review |
 | `bjob.note.wrong_side` | pole on the wrong side | கம்பம் தவறான பக்கம் | needs native review |
+| `set.flood` | Flood: {0} | வெள்ளம்: {0} | needs native review |
 | `tjob.act.bus` | BUS JOB | பேருந்து வேலை | needs native review |
 | `tjob.act.train` | TRAIN JOB | ரயில் வேலை | needs native review |
 | `tjob.done_body` | {0} of {1} points · {2} · ₹{3} paid | {1}-இல் {0} புள்ளிகள் · {2} · ₹{3} கொடுக்கப்பட்டது | needs native review |

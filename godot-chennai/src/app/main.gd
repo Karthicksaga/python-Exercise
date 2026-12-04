@@ -63,6 +63,7 @@ var transit_jobs: TransitJobsLayer = null
 var places: PlacesLayer = null
 ## Road works sites, their people and closed lanes (G-635…G-639).
 var works: RoadWorksLayer = null
+var flood: FloodLayer = null
 ## Dogs and ponies on the beaches (G-556).
 var animals: BeachAnimals = null
 ## The beach animals are drawn only when this is on (G-675: on, with the realistic models).
@@ -283,6 +284,8 @@ func _add_play() -> String:
 		error = await _add_places()
 	if error == "":
 		error = await _add_works()
+	if error == "":
+		_add_flood()
 	return error
 
 
@@ -365,6 +368,34 @@ func _add_combat() -> String:
 	if perf != null:
 		perf.apply()
 	return error
+
+
+## The monsoon flood (`FloodLayer`, G-930): water rises with the rain; its alerts use the mission HUD's
+## toasts and its setting sits on the pause menu.
+func _add_flood() -> void:
+	if flood != null or world == null:
+		return
+	flood = FloodLayer.make(world)
+	flood.toast = func(title: String, detail: String, seconds: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.hud != null:
+			layer.hud.toast(title, detail, seconds)
+	# Rescue pay and the flood's phone messages (G-932).
+	flood.earn = func(rupees: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.session != null:
+			layer.session.runner.earn(rupees)
+	var missions := find_child("MissionsLayer", false, false) as MissionsLayer
+	if missions != null:
+		missions.extra_rows_source = flood.phone_rows
+		missions.extra_unread_source = flood.phone_unread
+		missions.extra_read = flood.mark_phone_read
+	world.add_child(flood)
+	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
+	flood.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
+	if pause_menu != null:
+		pause_menu.add_setting(&"Flood", flood.setting_label, flood.next_setting)
 
 
 ## The heritage journal, the temple visit, peace zones and swimming (`CultureWiring`); its toasts use the
