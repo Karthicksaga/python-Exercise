@@ -20,6 +20,8 @@ var lifts: Dictionary[String, float] = {}
 var _cells: Dictionary[Vector2i, PackedVector3Array] = {}
 var _seen: Dictionary[String, bool] = {}
 var _count: int = 0
+## The listed areas added so far: {name, position, lift} (rescue sites and relief camps, G-932).
+var areas: Array[Dictionary] = []
 
 
 ## The zones file as {default_lift, lifts}; empty lifts when it is missing.
@@ -52,6 +54,7 @@ func add_places(places: Array) -> int:
 			continue
 		_seen[key] = true
 		add_point(place.position, lifts[place.name])
+		areas.append({"name": place.name, "position": place.position, "lift": lifts[place.name]})
 		added += 1
 	return added
 

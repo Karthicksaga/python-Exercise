@@ -380,6 +380,16 @@ func _add_flood() -> void:
 		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
 		if layer != null and layer.hud != null:
 			layer.hud.toast(title, detail, seconds)
+	# Rescue pay and the flood's phone messages (G-932).
+	flood.earn = func(rupees: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.session != null:
+			layer.session.runner.earn(rupees)
+	var missions := find_child("MissionsLayer", false, false) as MissionsLayer
+	if missions != null:
+		missions.extra_rows_source = flood.phone_rows
+		missions.extra_unread_source = flood.phone_unread
+		missions.extra_read = flood.mark_phone_read
 	world.add_child(flood)
 	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
 	flood.active = state == &"play"

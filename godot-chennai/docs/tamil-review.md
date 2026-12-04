@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1202 Tamil strings, 1202 still need native review, 0 reviewed.**
+**1211 Tamil strings, 1211 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -191,6 +191,15 @@ English only.
 | `flood.mode.off` | Off | இல்லை | needs native review |
 | `flood.mode.rain` | With the rain | மழையுடன் | needs native review |
 | `flood.mode.stage` | Stage {0} | நிலை {0} | needs native review |
+| `flood.phone.from` | Flood control | வெள்ளக் கட்டுப்பாட்டு மையம் | needs native review |
+| `flood.rescue.camp_marker` | Relief camp | நிவாரண முகாம் | needs native review |
+| `flood.rescue.need_vehicle` | The water is too deep for this. Bring a bus, an ambulance or an SUV. | இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள். | needs native review |
+| `flood.rescue.picked` | {0} aboard (now {1}). Take them to the relief camp. | {0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.rescue.saved` | {0} people are safe at the camp. You earned ₹{1}. | {0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள். | needs native review |
+| `flood.rescue.sos_marker` | SOS | உதவி | needs native review |
+| `flood.rescue.title` | Flood rescue | வெள்ள மீட்பு | needs native review |
+| `flood.sos.detail` | {0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp. | {1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.sos.title` | SOS: {0} | உதவி தேவை: {0} | needs native review |
 | `flood.stage.0` | Water going down | வெள்ளம் வடிகிறது | needs native review |
 | `flood.stage.1` | Heavy rain | கனமழை | needs native review |
 | `flood.stage.2` | Subways filling | சுரங்கப்பாதைகள் நிரம்புகின்றன | needs native review |

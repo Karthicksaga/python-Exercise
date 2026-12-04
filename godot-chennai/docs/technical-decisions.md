@@ -3937,3 +3937,19 @@ request; this is the first: the stages and the water.
   driven into a flooded subway floods its engine (`FloodWater.in_subway`).
 - Not yet: AI traffic and walkers ignore the water; no swimming in flood water (chest-deep is a
   crawl); pushing a stalled bike is the vehicle crawling, not an animation.
+
+## G-932: The monsoon flood, feature 3: rescue and the phone's flood messages
+- **Rescue** (`FloodRescue`, `src/missions/flood_rescue.gd`, pure): when the rivers overflow (stage
+  4) the listed low areas (lift 0.6 m or less) within 3 km of the player call for help, at most
+  four, one to three people each, at the nearest road point; relief camps are the listed high areas
+  (lift 2 m or more) within 8 km. Only a vehicle that wades waist-deep can rescue (bus 8 seats,
+  ambulance and SUV 4; `SEATS`): stop (under 2.5 m/s) within 12 m of a call to take people aboard,
+  stop within 20 m of a camp to drop them; ₹250 a person (`MissionRunner.earn`). One marker
+  (`MissionBeacon`, the pick-up and drop-off kinds) leads to the nearest call while there is room
+  aboard, else to the nearest camp. Calls end when the water drops below stage 4 (people aboard can
+  still be dropped). On foot or in a low vehicle near a call: one line saying what to bring.
+- **Phone**: the flood's messages (from "Flood control": each rising stage and each call for help,
+  newest first, 20 kept) come first in the phone's MESSAGES tab and count in its badge
+  (`MissionsLayer.extra_rows_source`, `extra_unread_source`, `extra_read`). Not saved.
+- Not yet: no boats (none in the game), no rescue marker on the minimap, no people drawn at the
+  calls; the alerts do not open the phone by themselves.

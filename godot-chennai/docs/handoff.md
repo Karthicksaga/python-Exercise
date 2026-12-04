@@ -2157,3 +2157,19 @@ is the flood's).
   in knee water (0.15 m) reached 15.6 m/s against 23.4 dry. The bus probe was blocked by where the
   script put the bus (it did not move when dry either), so bus wading was only tested in units.
 - Next decision number: G-932. Next feature: rescue and phone flood alerts.
+
+### Feature 3: rescue and the phone's flood messages (G-932), same branch and PR 21
+- At stage 4 people in the low areas near the player call for help; a bus, ambulance or SUV stops
+  beside them, takes them aboard and drops them at a relief camp on high ground for ₹250 each. The
+  phone's MESSAGES tab shows "Flood control" messages for each rising stage and each call.
+- Code: `src/missions/flood_rescue.gd` (new), `FloodLayer` (rescue, beacon, inbox),
+  `FloodGround.areas`, `MissionsLayer.extra_*` sources, wiring in `main.gd` `_add_flood`. Text:
+  `flood.sos.*`, `flood.rescue.*`, `flood.phone.from`.
+- Tests: `test_flood` 17/17 (3 new); `missions_layer` 7/7. In the running game (xvfb, cloud), at
+  stage 4 near Arumbakkam: one call (2 people) and 8 camps opened, the marker was placed, two phone
+  messages arrived; an ambulance stopped at the call took both aboard, and at the nearest camp both
+  were saved and the money went from ₹0 to ₹500. The marker itself did not show in the screenshot
+  (taken behind buildings), so how it looks was not checked.
+- `test_menu_touch::test_every_menu_row_takes_a_finger_tap_at_phone_scale` fails on the pause list
+  drag (0 px); it fails the same with the Flood row taken out, so it is not from this branch.
+- Next decision number: G-933. Next feature: damaged roads after the flood (November, December).

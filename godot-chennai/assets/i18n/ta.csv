@@ -171,6 +171,15 @@ flood.detail.5,நகரின் பெரும்பகுதி நீரி
 flood.mode.off,இல்லை,needs native review
 flood.mode.rain,மழையுடன்,needs native review
 flood.mode.stage,நிலை {0},needs native review
+flood.phone.from,வெள்ளக் கட்டுப்பாட்டு மையம்,needs native review
+flood.rescue.camp_marker,நிவாரண முகாம்,needs native review
+flood.rescue.need_vehicle,"இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள்.",needs native review
+flood.rescue.picked,{0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள்.,needs native review
+flood.rescue.saved,{0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள்.,needs native review
+flood.rescue.sos_marker,உதவி,needs native review
+flood.rescue.title,வெள்ள மீட்பு,needs native review
+flood.sos.detail,"{1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள்.",needs native review
+flood.sos.title,உதவி தேவை: {0},needs native review
 flood.stage.0,வெள்ளம் வடிகிறது,needs native review
 flood.stage.1,கனமழை,needs native review
 flood.stage.2,சுரங்கப்பாதைகள் நிரம்புகின்றன,needs native review

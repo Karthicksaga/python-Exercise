@@ -239,3 +239,75 @@ func test_subway_water_counts_on_covered_roads_only() -> bool:
 	assert_false(water.in_subway(Vector2(10, 50)), "beside it")
 	water.free()
 	return true
+
+
+# Feature 3 (G-932): rescue and the flood's phone messages.
+
+func test_rescue_needs_a_high_vehicle_and_a_stop() -> bool:
+	var r := FloodRescue.new()
+	assert_true(r.add_site("Saidapet", Vector2(0, 0), 3), "a call opens")
+	assert_false(r.add_site("Saidapet", Vector2(5, 0), 2), "the same call opens once")
+	r.set_camps(PackedVector2Array([Vector2(1000, 0), Vector2(-3000, 0)]))
+	assert_eq(FloodRescue.seats(&"car"), 0, "a car is too low to rescue")
+	assert_eq(r.step(Vector2(2, 0), 0.0, FloodRescue.seats(&"car")), {}, "nothing in a car")
+	assert_eq(r.step(Vector2(2, 0), 8.0, 4), {}, "nothing while driving past")
+	assert_eq(r.step(Vector2(50, 0), 0.0, 4), {}, "nothing from too far")
+	var t := r.target(Vector2(500, 0), 4)
+	assert_eq(str(t["kind"]), "sos", "the marker leads to the call")
+	var ev := r.step(Vector2(2, 0), 0.5, 4)
+	assert_eq(str(ev.get("type", "")), "picked", "stopped beside it in a high vehicle: picked up")
+	assert_eq(r.onboard, 3, "all three aboard")
+	assert_eq(r.sites.size(), 0, "the call is answered")
+	t = r.target(Vector2(0, 0), 4)
+	assert_eq(str(t["kind"]), "camp", "then the marker leads to a camp")
+	assert_eq(t["position"], Vector2(1000, 0), "the nearest camp")
+	ev = r.step(Vector2(1005, 0), 0.0, 4)
+	assert_eq(str(ev.get("type", "")), "saved", "dropped at the camp")
+	assert_eq(int(ev["reward"]), 3 * FloodRescue.REWARD, "paid for each person")
+	assert_eq(r.saved, 3, "three saved")
+	assert_eq(r.target(Vector2.ZERO, 4), {}, "nothing left to do")
+	return true
+
+
+func test_rescue_seats_limit_each_trip() -> bool:
+	var r := FloodRescue.new()
+	r.add_site("A", Vector2.ZERO, 3)
+	r.add_site("B", Vector2(5, 0), 3)
+	r.set_camps(PackedVector2Array([Vector2(900, 0)]))
+	r.step(Vector2.ZERO, 0.0, 4)
+	r.step(Vector2(5, 0), 0.0, 4)
+	assert_eq(r.onboard, 4, "an SUV takes four")
+	assert_eq(r.waiting(), 2, "two still waiting")
+	assert_eq(str(r.target(Vector2.ZERO, 4)["kind"]), "camp", "full: off to the camp first")
+	r.close_sites()
+	assert_eq(r.waiting(), 0, "the water went down: the calls end")
+	assert_eq(str(r.target(Vector2.ZERO, 4)["kind"]), "camp", "people aboard still go to the camp")
+	return true
+
+
+func test_flood_layer_opens_calls_and_phone_messages() -> bool:
+	var layer := FloodLayer.new()
+	layer.settings_path = "user://test_flood_layer.cfg"
+	root.add_child(layer)
+	var low := Place.new()
+	low.name = "Saidapet"
+	low.position = Vector2(100, 0)
+	var high := Place.new()
+	high.name = "Guindy"
+	high.position = Vector2(2000, 0)
+	var middle := Place.new()
+	middle.name = "Mylapore"
+	middle.position = Vector2(0, 900)
+	layer.ground.add_places([low, high, middle])
+	assert_eq(layer.open_calls(Vector2.ZERO), 1, "one low area calls")
+	assert_eq(layer.rescue.camps.size(), 1, "one camp on high ground")
+	assert_eq(layer.phone_unread(), 1, "a phone message for the call")
+	layer.cycle.stage_changed.emit(FloodCycle.Stage.KNEE, true)
+	assert_eq(layer.phone_unread(), 2, "and one for a rising stage")
+	assert_contains(str(layer.phone_rows()[0]["detail"]), Tr.t("flood.stage.3").split("\n")[0], "newest first")
+	layer.mark_phone_read()
+	assert_eq(layer.phone_unread(), 0, "read")
+	layer.cycle.stage_changed.emit(FloodCycle.Stage.SUBWAYS, false)
+	assert_eq(layer.rescue.sites.size(), 0, "calls end when the water drops below the rivers' stage")
+	assert_eq(layer.phone_unread(), 0, "no message for a falling stage")
+	return true

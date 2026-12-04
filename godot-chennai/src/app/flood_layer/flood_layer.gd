@@ -8,6 +8,11 @@ extends Node
 ## Feature 2 (G-931): `attach` gives the driving its water (`depth_at_scene`; `VehicleWading` slows,
 ## stalls and floods the vehicle) and slows the player wading (`FloodGround.walk_scale`), with a
 ## line when the water reaches the knee, the waist and the chest.
+## Feature 3 (G-932): rescue (`FloodRescue`): when the rivers overflow, people in the flooded low
+## areas near the player call for help; a marker (`MissionBeacon`) leads to the nearest call and,
+## with people aboard a high vehicle, to the nearest relief camp on high ground (`earn` pays). The
+## flood's phone messages (`phone_rows`, `phone_unread`, `mark_phone_read`) go to the phone's
+## MESSAGES tab: one for each rising stage and each call for help.
 
 ## Save file section.
 const SAVE_KEY := "cow-flood-v1"
@@ -38,6 +43,25 @@ const WADE_KEYS: Array[String] = ["flood.wade.knee", "flood.wade.waist", "flood.
 ## Metres of hysteresis before a lower band counts again.
 const WADE_SLACK := 0.1
 var _wade_band: int = 0
+var driving: Driving = null
+var rescue := FloodRescue.new()
+var beacon: MissionBeacon = null
+## (rupees: float): rescue pay (`MissionRunner.earn`).
+var earn: Callable = Callable()
+## The flood's phone messages, newest first: {id, title, detail, meta, unread, colour}.
+var inbox: Array[Dictionary] = []
+## Areas this low call for help when the rivers overflow; areas this high hold relief camps.
+const SOS_LIFT_MAX := 0.6
+const CAMP_LIFT_MIN := 2.0
+const SOS_REACH := 3000.0
+const SOS_MAX := 4
+const CAMP_REACH := 8000.0
+const PHONE_COLOUR := Color(0.25, 0.55, 0.95)
+const INBOX_MAX := 20
+## A low-vehicle hint is given once per call, within this distance.
+const HINT_REACH := 40.0
+var _hinted: Dictionary[String, bool] = {}
+var _message_count: int = 0
 
 
 static func make(city: CityWorld) -> FloodLayer:
@@ -62,6 +86,12 @@ func _ready() -> void:
 	var loop: Node = get_node_or_null(^"/root/GameLoop")
 	if loop != null:
 		loop.connect(&"ticked", advance)
+	beacon = MissionBeacon.new()
+	beacon.name = "FloodBeacon"
+	if world != null:
+		world.add_child(beacon)
+	else:
+		add_child(beacon)
 
 
 ## One game step (GameLoop's fixed step).
@@ -76,6 +106,7 @@ func _process(_dt: float) -> void:
 	water.set_level(cycle.level, cycle.subway_depth(), Weather.rain_level())
 	if body != null:
 		wade(depth_at_scene(body.global_position) if body.is_on_foot() and not body.swimming else 0.0)
+	_rescue_step()
 	if not cycle.wet() or world == null or world.streamer == null:
 		return
 	var focus: Vector2 = world.streamer.focus
@@ -101,8 +132,9 @@ func depth_at_scene(at: Vector3) -> float:
 
 
 ## Gives the driving its water and lets the water slow the player on foot.
-func attach(driving: Driving, player: PlayerController) -> void:
+func attach(drive: Driving, player: PlayerController) -> void:
 	body = player
+	driving = drive
 	if driving != null:
 		driving.water_source = depth_at_scene
 
@@ -133,15 +165,142 @@ func _gather_places(focus: Vector2) -> void:
 			added += ground.add_places(index.districts)
 	if added > 0:
 		water.invalidate()
+	# Calls for help near where the player now is (new areas, or far from the last ones).
+	if cycle.stage >= FloodCycle.Stage.RIVERS:
+		open_calls(_player_world())
 
 
 func _on_stage(stage: int, rising: bool) -> void:
-	if not active or not toast.is_valid():
-		return
+	if stage < FloodCycle.Stage.RIVERS:
+		rescue.close_sites()
+	elif rising:
+		open_calls(_player_world())
 	if stage == FloodCycle.Stage.NONE and rising:
+		return
+	if rising:
+		add_message(Tr.t("flood.alert", [Tr.ref(FloodCycle.NAME_KEYS[stage])]), Tr.t(FloodCycle.DETAIL_KEYS[stage]))
+	if not active or not toast.is_valid():
 		return
 	var title := Tr.t("flood.alert", [Tr.ref(FloodCycle.NAME_KEYS[stage])])
 	toast.call(title, Tr.t(FloodCycle.DETAIL_KEYS[stage]), ALERT_SECONDS)
+
+
+# --- Rescue (G-932) ---------------------------------------------------------------------------
+
+## The player's world position: the driven vehicle's, else on foot.
+func _player_world() -> Vector2:
+	if driving != null and driving.vehicle != null:
+		return WorldOrigin.to_world(driving.vehicle.global_position)
+	if body != null:
+		return WorldOrigin.to_world(body.global_position)
+	return world.streamer.focus if world != null and world.streamer != null else Vector2.ZERO
+
+
+## Calls for help from the low areas near a point, and the relief camps; returns how many calls.
+func open_calls(at: Vector2) -> int:
+	if ground == null:
+		return 0
+	var low: Array[Dictionary] = []
+	var camps := PackedVector2Array()
+	var highest: Dictionary = {}
+	for a: Dictionary in ground.areas:
+		var p: Vector2 = a["position"]
+		var lift: float = a["lift"]
+		if lift <= SOS_LIFT_MAX and p.distance_to(at) <= SOS_REACH:
+			low.append(a)
+		if lift >= CAMP_LIFT_MIN and p.distance_to(at) <= CAMP_REACH:
+			camps.append(_on_road(p))
+		if highest.is_empty() or lift > float(highest["lift"]):
+			highest = a
+	if camps.is_empty() and not highest.is_empty():
+		camps.append(_on_road(highest["position"]))
+	rescue.set_camps(camps)
+	low.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return (x["position"] as Vector2).distance_squared_to(at) < (y["position"] as Vector2).distance_squared_to(at))
+	var opened := 0
+	for a: Dictionary in low.slice(0, SOS_MAX):
+		var name_text: String = a["name"]
+		var people := 1 + absi(hash(name_text)) % 3
+		if rescue.add_site(name_text, _on_road(a["position"]), people):
+			opened += 1
+			add_message(Tr.t("flood.sos.title", [name_text]), Tr.t("flood.sos.detail", [people, name_text]))
+	return opened
+
+
+## The nearest road point to an area's centre (where a vehicle can stop), or the centre itself.
+func _on_road(p: Vector2) -> Vector2:
+	if world == null or world.layouts == null:
+		return p
+	var hit: Dictionary = world.nearest_road_point(p)
+	var q: Variant = hit.get("point")
+	return q if q is Vector2 else p
+
+
+func _rescue_step() -> void:
+	if rescue.sites.is_empty() and rescue.onboard == 0:
+		if beacon != null and beacon.shown():
+			beacon.clear()
+		return
+	var at := _player_world()
+	var capacity := 0
+	var speed := 0.0
+	if driving != null and driving.vehicle != null:
+		capacity = FloodRescue.seats(driving.vehicle.type.kind)
+		speed = driving.vehicle.forward_speed()
+	var ev := rescue.step(at, speed, capacity)
+	match str(ev.get("type", "")):
+		"picked":
+			_say(Tr.t("flood.rescue.picked", [int(ev["count"]), rescue.onboard]))
+		"saved":
+			if earn.is_valid():
+				earn.call(float(ev["reward"]))
+			_say(Tr.t("flood.rescue.saved", [int(ev["count"]), int(ev["reward"])]))
+	var t := rescue.target(at, maxi(capacity, 1))
+	if t.is_empty() or beacon == null or not active:
+		if beacon != null and beacon.shown():
+			beacon.clear()
+		return
+	var p: Vector2 = t["position"]
+	var metres := p.distance_to(at)
+	if str(t["kind"]) == "sos" and capacity == 0 and metres <= HINT_REACH and not _hinted.has(str(t["id"])):
+		_hinted[str(t["id"])] = true
+		_say(Tr.t("flood.rescue.need_vehicle"))
+	var kind := MarkerKind.PICKUP if str(t["kind"]) == "sos" else MarkerKind.DROPOFF
+	var text := Tr.line("flood.rescue.sos_marker") if kind == MarkerKind.PICKUP else Tr.line("flood.rescue.camp_marker")
+	var radius := FloodRescue.PICKUP_REACH if kind == MarkerKind.PICKUP else FloodRescue.DROP_REACH
+	beacon.place_at(WorldOrigin.to_scene(p, 0.0), radius, kind, MarkerKind.colour_of(kind), text, metres)
+
+
+func _say(detail: String) -> void:
+	if active and toast.is_valid():
+		toast.call(Tr.t("flood.rescue.title"), detail, ALERT_SECONDS)
+
+
+# --- The phone (G-932) ------------------------------------------------------------------------
+
+func add_message(title: String, detail: String) -> void:
+	_message_count += 1
+	inbox.push_front({"id": "flood:%d" % _message_count, "title": Tr.t("flood.phone.from"), "detail": "%s\n%s" % [title, detail],
+		"meta": GameLoop.clock.text() if get_node_or_null(^"/root/GameLoop") != null else "", "unread": true, "colour": PHONE_COLOUR})
+	if inbox.size() > INBOX_MAX:
+		inbox.resize(INBOX_MAX)
+
+
+func phone_rows() -> Array[Dictionary]:
+	return inbox.duplicate()
+
+
+func phone_unread() -> int:
+	var n := 0
+	for m in inbox:
+		if bool(m["unread"]):
+			n += 1
+	return n
+
+
+func mark_phone_read() -> void:
+	for m in inbox:
+		m["unread"] = false
 
 
 ## "Flood: With the rain" for the pause menu.
