@@ -32,6 +32,9 @@ const WATER_SHADER := preload("res://src/game_engine/city/shaders/water.gdshader
 const FALLS_SHADER := preload("res://src/game_engine/hill/falls_water.gdshader")
 ## Metres of water a texture repeat in the model (`build_hill.py` WATER_REPEAT).
 const WATER_REPEAT := 4.0
+## The far plain round the hill (G-895): its half size and depth under the city's ground, metres.
+const PLAIN_HALF := 3200.0
+const PLAIN_SINK := 2.0
 const PLATE_SIZE := Vector2(1.15, 0.75)
 
 var data: HillData
@@ -46,6 +49,8 @@ var water: ShaderMaterial = null
 var flow: float = 1.0
 var _fall_material: ShaderMaterial = null
 var _stream_material: ShaderMaterial = null
+var _foam_material: ShaderMaterial = null
+var _spray: CPUParticles3D = null
 var _mist: CPUParticles3D = null
 ## The plants on the slopes (built once the kit is in).
 var tree_spots: Array[TreeSpot] = []
@@ -155,6 +160,7 @@ func _build(scene: PackedScene) -> void:
 	else:
 		_kit_task = BackgroundTask.start(TreeKit.build_models)
 	_add_plates()
+	_add_plain()
 	if data.has_falls:
 		_add_falls()
 	_loaded = true
@@ -237,6 +243,13 @@ func surface_material(name_hint: String) -> Material:
 				_fall_material.set_shader_parameter(&"foot", data.falls_drop / WATER_REPEAT)
 				_fall_material.set_shader_parameter(&"flow", flow)
 			return _fall_material
+		"falls_foam":
+			if _foam_material == null:
+				_foam_material = ShaderMaterial.new()
+				_foam_material.shader = FALLS_SHADER
+				_foam_material.set_shader_parameter(&"mode", 1)
+				_foam_material.set_shader_parameter(&"flow", flow)
+			return _foam_material
 		"falls_stream":
 			if _stream_material == null:
 				_stream_material = ShaderMaterial.new()
@@ -327,6 +340,64 @@ func _add_trees() -> void:
 		add_child(holder)
 		holder.add_child(TreeBatch.build(tree_kit, spots, centre))
 		_add_far_trees(holder, spots, centre)
+	_add_plain_trees()
+
+
+## The plain's forest seen from up the hill (G-895): the city kit's far trees scattered over the far
+## plain, drawn only beyond PLAIN_TREES_FROM of the camera, where the city's own streamed trees end.
+const PLAIN_TREES := 9000
+const PLAIN_TREES_FROM := 650.0
+const PLAIN_BLOCK := 1600.0
+const PLAIN_SPECIES: Array[StringName] = [TreeSpecies.TAMARIND, TreeSpecies.NEEM, TreeSpecies.MANGO, TreeSpecies.PALMYRA]
+
+
+func _add_plain_trees() -> void:
+	# Blocks of PLAIN_BLOCK metres, each with its own origin: a visibility range is measured to it.
+	var blocks: Dictionary[Vector2i, Dictionary] = {}
+	var reach := PLAIN_HALF - 100.0
+	var i := 0
+	var placed := 0
+	while placed < PLAIN_TREES and i < PLAIN_TREES * 4:
+		i += 1
+		var hx := _hash(float(i) * 1.37, 0.71) * 2.0 - 1.0
+		var hz := _hash(0.29, float(i) * 2.11) * 2.0 - 1.0
+		var p := Vector2(hx * reach, hz * reach)
+		if absf(p.x) < data.half.x + 30.0 and absf(p.y) < data.half.y + 30.0:
+			continue
+		var key := Vector2i(floori(p.x / PLAIN_BLOCK), floori(p.y / PLAIN_BLOCK))
+		if not blocks.has(key):
+			blocks[key] = {}
+		var by: Dictionary = blocks[key]
+		var centre := (Vector2(key) + Vector2(0.5, 0.5)) * PLAIN_BLOCK
+		var h := _hash(p.x, p.y)
+		var sp := PLAIN_SPECIES[int(h * PLAIN_SPECIES.size()) % PLAIN_SPECIES.size()]
+		if not by.has(sp):
+			by[sp] = []
+		(by[sp] as Array).append(Transform3D(Basis(Vector3.UP, h * TAU * 3.0).scaled(Vector3.ONE * (0.85 + 0.45 * fposmod(h * 7.0, 1.0))), Vector3(p.x - centre.x, 0.0, p.y - centre.y)))
+		placed += 1
+	for key: Vector2i in blocks:
+		var centre := (Vector2(key) + Vector2(0.5, 0.5)) * PLAIN_BLOCK
+		var by: Dictionary = blocks[key]
+		for sp: StringName in by:
+			var list := by[sp] as Array
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = tree_kit.mesh_of(sp, TreeSpecies.LODS - 1)
+			mm.instance_count = list.size()
+			for k in list.size():
+				var xf := list[k] as Transform3D
+				mm.set_instance_transform(k, xf)
+				var shade := 0.85 + 0.2 * _hash(xf.origin.x, xf.origin.z)
+				mm.set_instance_color(k, Color(shade, shade, shade))
+			var inst := MultiMeshInstance3D.new()
+			inst.name = "Plain_%d_%d_%s" % [key.x, key.y, sp]
+			inst.multimesh = mm
+			inst.position = Vector3(centre.x, 0.0, centre.y)
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			inst.visibility_range_begin = PLAIN_TREES_FROM
+			inst.visibility_range_end = PLAIN_HALF * 1.5
+			add_child(inst)
 
 
 ## The block's trees (not the undergrowth) at their farthest LOD, for the view from the plain.
@@ -363,12 +434,13 @@ func _add_far_trees(holder: Node3D, spots: Array[TreeSpot], centre: Vector2) -> 
 ## kit, palmyras near the foot, casuarinas and silver-grey peepals higher up; some peepals are the
 ## approved peepal model (G-670). Weights per height band (0 foot, 1 middle, 2 top).
 const SLOPE_TREES: Array[Array] = [
-	[[TreeSpecies.TAMARIND, 3.0], [TreeSpecies.NEEM, 3.0], [TreeSpecies.PALMYRA, 2.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.RAIN, 1.0], [TreeSpecies.GULMOHAR, 0.6]],
-	[[TreeSpecies.TAMARIND, 2.5], [TreeSpecies.NEEM, 2.0], [TreeSpecies.PEEPAL, 1.5], [TreeSpecies.BANYAN, 1.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.GULMOHAR, 0.6], [TreeSpecies.DEAD_BARE, 0.3]],
+	[[TreeSpecies.TAMARIND, 3.0], [TreeSpecies.NEEM, 3.0], [TreeSpecies.PALMYRA, 2.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.RAIN, 1.0], [TreeSpecies.GULMOHAR, 1.2]],
+	[[TreeSpecies.TAMARIND, 2.5], [TreeSpecies.NEEM, 2.0], [TreeSpecies.PEEPAL, 1.5], [TreeSpecies.BANYAN, 1.0], [TreeSpecies.MANGO, 1.5], [TreeSpecies.GULMOHAR, 1.0], [TreeSpecies.DEAD_BARE, 0.3]],
 	[[TreeSpecies.CASUARINA, 2.5], [TreeSpecies.PEEPAL, 1.5], [TreeSpecies.TAMARIND, 1.5], [TreeSpecies.BANYAN, 1.0], [TreeSpecies.NEEM, 1.0], [TreeSpecies.DEAD_SNAG, 0.3]],
 ]
-## Undergrowth on the data file's places round the trees: scrub, grass tufts and bushes.
-const UNDER: Array[StringName] = [TreeSpecies.SCRUB, TreeSpecies.GRASS_TUFT, TreeSpecies.SCRUB, TreeSpecies.CROTON, TreeSpecies.OLEANDER]
+## Undergrowth on the data file's places round the trees: scrub, grass tufts and bushes, and (G-895)
+## flowering shrubs, oleander and bougainvillea, for colour on the slopes.
+const UNDER: Array[StringName] = [TreeSpecies.SCRUB, TreeSpecies.GRASS_TUFT, TreeSpecies.SCRUB, TreeSpecies.GRASS_TUFT, TreeSpecies.CROTON, TreeSpecies.OLEANDER, TreeSpecies.BOUGAINVILLEA]
 
 
 ## The plants of the hill: a tree from the city's kit on every tree spot of the data file, chosen by
@@ -442,7 +514,7 @@ func _add_falls() -> void:
 	_mist = CPUParticles3D.new()
 	_mist.name = "FallsMist"
 	_mist.position = Vector3(lip.x, data.falls_water_y + 0.4, lip.z + 2.4)
-	_mist.amount = 48
+	_mist.amount = 70
 	_mist.lifetime = 3.2
 	_mist.preprocess = 3.2
 	_mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -459,7 +531,7 @@ func _add_falls() -> void:
 	curve.add_point(Vector2(1, 1.4))
 	_mist.scale_amount_curve = curve
 	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.45))
+	fade.set_color(0, Color(1, 1, 1, 0.55))
 	fade.set_color(1, Color(1, 1, 1, 0.0))
 	_mist.color_ramp = fade
 	var quad := QuadMesh.new()
@@ -475,6 +547,28 @@ func _add_falls() -> void:
 	_mist.mesh = quad
 	_mist.visibility_aabb = AABB(Vector3(-8, -2, -6), Vector3(16, 10, 12))
 	add_child(_mist)
+	# Spray: droplets thrown up and out of the plunge, falling back.
+	_spray = CPUParticles3D.new()
+	_spray.name = "FallsSpray"
+	_spray.position = _mist.position + Vector3(0, -0.2, 0.4)
+	_spray.amount = 90
+	_spray.lifetime = 1.1
+	_spray.preprocess = 1.1
+	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_spray.emission_box_extents = Vector3(2.2, 0.1, 0.8)
+	_spray.direction = Vector3(0, 1, 0.5)
+	_spray.spread = 40.0
+	_spray.initial_velocity_min = 1.5
+	_spray.initial_velocity_max = 4.5
+	_spray.gravity = Vector3(0, -9.8, 0)
+	_spray.scale_amount_min = 0.08
+	_spray.scale_amount_max = 0.2
+	var drop_mesh := QuadMesh.new()
+	drop_mesh.size = Vector2(1, 1)
+	drop_mesh.material = m
+	_spray.mesh = drop_mesh
+	_spray.visibility_aabb = AABB(Vector3(-6, -1, -4), Vector3(12, 6, 10))
+	add_child(_spray)
 	set_flow(flow)
 
 
@@ -485,6 +579,11 @@ func set_flow(f: float) -> void:
 		_fall_material.set_shader_parameter(&"flow", flow)
 	if _stream_material != null:
 		_stream_material.set_shader_parameter(&"flow", flow)
+	if _foam_material != null:
+		_foam_material.set_shader_parameter(&"flow", flow)
+	if _spray != null:
+		_spray.color = Color(1, 1, 1, 0.25 + 0.75 * flow)
+		_spray.initial_velocity_max = 2.0 + 2.5 * flow
 	if _mist != null:
 		# CPU particles keep their count: a thin flow makes fainter, smaller mist.
 		_mist.color = Color(1, 1, 1, 0.3 + 0.7 * flow)
@@ -512,6 +611,37 @@ static func _soft_dot() -> ImageTexture:
 
 
 # --- words ----------------------------------------------------------------------------------------
+
+## The plain seen from up the hill (G-895): the view point opens the haze to about 2 km, past the
+## city's streamed ground, so a wide sheet of forest floor (the slopes' own shader, forest tint) lies
+## just under the city's ground and fills the view out to the haze. Where the city has drawn its
+## ground, that ground is on top and hides it.
+func _add_plain() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := 16
+	var cell := PLAIN_HALF * 2.0 / float(k)
+	for iz in k + 1:
+		for ix in k + 1:
+			st.set_color(Color(0.0, 0.18, 1.0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(-PLAIN_HALF + cell * ix, -PLAIN_SINK, -PLAIN_HALF + cell * iz))
+	for iz in k:
+		for ix in k:
+			var a := iz * (k + 1) + ix
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(a + k + 1)
+			st.add_index(a + 1)
+			st.add_index(a + k + 2)
+			st.add_index(a + k + 1)
+	var mi := MeshInstance3D.new()
+	mi.name = "Plain"
+	mi.mesh = st.commit()
+	mi.material_override = surface_material("hill_terrain")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
 
 func _add_plates() -> void:
 	var font := RailFonts.with_tamil()

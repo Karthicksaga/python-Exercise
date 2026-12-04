@@ -97,3 +97,38 @@ func test_left_lane_and_world_placement() -> bool:
 	assert_near(n.x, s, 3.0, "nearest() finds the place along the road")
 	assert_true(n.y < 2.5, "and how far off the centre line it is")
 	return true
+
+
+## G-895: the city's animals wander zones of gentle ground, their feet on the zone's height grid.
+func test_the_herds_have_zones_with_their_ground() -> bool:
+	assert_eq(hill.zones.size(), 5, "meadow, glade, goat slope, falls bay, view point")
+	var ids := {}
+	for z in hill.zones:
+		assert_true(z.walk.size() >= 12, "%s has room to walk" % z.name)
+		for row in z.herd:
+			ids[row[0]] = true
+			assert_true(AnimalModels.available(row[0]), "%s is one of the city's animals" % row[0])
+		if z.n > 0:
+			assert_eq(z.heights.size(), z.n * z.n, "%s has its height grid" % z.name)
+			# The grid's middle is the zone's own height (the centre the search found).
+			assert_true(absf(z.height_at(z.centre) - z.y) < 0.05, "%s grid matches its centre" % z.name)
+			var p := z.walk[z.walk.size() / 2]
+			assert_true(absf(z.height_at(p) - z.height_at(p + Vector2(0.1, 0.0))) < 0.2, "%s ground is smooth" % z.name)
+		else:
+			assert_eq(z.height_at(z.walk[0]), z.y, "%s is flat paving" % z.name)
+	for id: String in ["zebu_bull", "cow_white", "buffalo", "goat_brown", "goat_white", "hen", "street_dog", "beach_pony", "pet_dog", "cat_black"]:
+		assert_true(ids.has(id), "%s lives on the hill" % id)
+	return true
+
+
+func test_the_view_point_looks_over_the_bends() -> bool:
+	var out := hill.view_dir()
+	assert_true(absf(out.length() - 1.0) < 0.001 and out.y == 0.0, "level")
+	# Most bends lie ahead of the view point.
+	var ahead := 0
+	for h in hill.hairpins:
+		var c := h["centre"] as Vector2
+		if Vector2(out.x, out.z).dot(c - Vector2(hill.summit.x, hill.summit.z)) > 0.0:
+			ahead += 1
+	assert_true(ahead >= 10, "%d of 14 bends ahead" % ahead)
+	return true

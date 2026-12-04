@@ -2157,7 +2157,25 @@ example and wired into the game, then "implement water as well": Thendral Falls 
   physics ticks a second; `Engine.time_scale` alone would stretch each step to 8/60 s.
 - **Not done:** a waterfall recording; a reward for resting; the map, minimap and navigation do not know the ghat
   road; city traffic does not turn into it; not measured on a phone (about 2,500 trees).
-- **Next decision number:** G-895.
+- **Next decision number:** G-897 (see the update below).
 - **Pre-existing failures seen on this branch's base (not touched here):** `test_asset_licences::test_no_asset_cites_mixamo`,
   `test_export_size::test_no_shipped_text_names_an_excluded_file` (signal_heads.gd), `test_i18n` (transit.json key,
   unused works.sign.* keys), `test_street_reactions::test_a_walker_struck_slowly_staggers_back` (already listed in the G-750 section).
+
+## Kurinji Hill: night look, warmer day, animals, view point (G-895, G-896), 4 Dec 2026, on `agent/godot-hill`
+The owner asked to see the hill at night, said the light was too white, and asked for the project's
+animals and birds on the hill, better water, more nature and a view from the top. Full notes:
+`docs/hill.md`, `docs/technical-decisions.md` G-895 and G-896.
+- **Light (G-895):** the city's day keys are about 10 % dimmer and a little warmer; night unchanged.
+- **View point (G-895):** `CityEnvironment.view_reach` opens the haze with height on the hill
+  (`ViewPointRules`); an open grassy hilltop; a far forest plain with the city kit's far trees.
+- **Animals (G-896):** `HillAnimals` (app) puts the realistic animals into five zones the Blender
+  script finds (`HillData.zones`); crows and mynas perch and wheel; fish leap in the pool.
+- **Nature:** denser trees, more undergrowth with flowering shrubs. **Water:** shader v2 and spray.
+- **Screenshots:** `tests/tools/hill_shot.gd` has `--hour=` (the game's own lighting, via
+  `EnvironmentWiring`) and views `meadow`, `glade`, `goat_slope`, `pad`, `viewpoint`.
+- **Tests:** `test_view_point_rules` (2), two more in `test_hill_data`, one more scene test (animals
+  on their ground, the haze open at the top, the plain), a pytest for the zones. All hill tests pass.
+- **Not done:** the plain's far trees read as grey specks through the haze; no monkeys, kites or
+  bison (the project has no such models); not measured on a phone.
+- **Next decision number:** G-897.

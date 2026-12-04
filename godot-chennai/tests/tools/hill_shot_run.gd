@@ -11,11 +11,14 @@ func _ready() -> void:
 func _run() -> void:
 	var view := "aerial"
 	var out := "user://hill.png"
+	var hour := -1.0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--view="):
 			view = arg.trim_prefix("--view=")
 		elif arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--hour="):
+			hour = float(arg.trim_prefix("--hour="))
 	await get_tree().process_frame
 	var source := RegionalWorldSource.new()
 	var err := source.open()
@@ -27,6 +30,14 @@ func _run() -> void:
 	var city: Node = (load(CITY_PATH) as PackedScene).instantiate()
 	get_tree().root.add_child(city)
 	err = await city.call("setup", source)
+	# The game's own day, night and lamps (the city scene alone has a stand-in sun and sky).
+	var env_wiring := EnvironmentWiring.wire(city as CityWorld)
+	city.add_child(env_wiring)
+	if hour >= 0.0:
+		# The time of day (the game starts at golden hour, 17:45), held there.
+		var loop := get_tree().root.get_node("/root/GameLoop")
+		(loop.get("clock") as GameClock).hour = hour
+		loop.set("clock_running", false)
 	# Camera place (local hill metres) and where it looks.
 	var eye := Vector3.ZERO
 	var look := Vector3.ZERO
@@ -63,6 +74,21 @@ func _run() -> void:
 			var lp := hill.falls_lip
 			eye = Vector3(hill.falls_board.x - 26.0, hill.falls_floor_y + 3.5, hill.falls_board.z + 2.0)
 			look = Vector3(lp.x, hill.falls_water_y + 6.0, lp.z + 6.0)
+		"meadow", "glade", "goat_slope", "falls_bay_animals", "pad":
+			# Close over a herd's zone (G-895).
+			var zname := {"falls_bay_animals": "falls_bay", "pad": "view_point"}.get(view, view) as String
+			for z in hill.zones:
+				if z.name == zname:
+					var c := z.centre
+					var gy := z.height_at(c)
+					eye = Vector3(c.x + 14.0, gy + 5.0, c.y + 16.0)
+					look = Vector3(c.x - 2.0, gy + 0.5, c.y - 2.0)
+		"viewpoint":
+			# Standing at the view point's railing, looking out over the bends and the plain (G-895).
+			var sm := hill.summit
+			var out_dir := hill.view_dir()
+			eye = sm + out_dir * (hill.summit_radius - 0.6) + Vector3(0, 1.7, 0)
+			look = sm + out_dir * 420.0 + Vector3(0, -150.0, 0)
 		"upper":
 			# Close over an upper hairpin (the far legs' road and paint up close).
 			var c11: Vector2 = hill.hairpins[10]["centre"]
@@ -84,8 +110,11 @@ func _run() -> void:
 	city.add_child(wiring)
 	for i in 600:
 		await get_tree().physics_frame
-		if wiring.view != null and wiring.view.is_solid() and wiring.view.is_planted() and i > 240:
+		if wiring.view != null and wiring.view.is_solid() and wiring.view.is_planted() and wiring.animals != null and wiring.animals.ready_now and i > 240:
 			break
+	for n in city.get_children():
+		if n is CityEnvironment:
+			print("hill_shot: view_reach=%.2f fog_density=%.5f" % [(n as CityEnvironment).view_reach, (n as CityEnvironment).environment.fog_density])
 	print("hill_shot: hill solid=%s" % (wiring.view != null and wiring.view.is_solid()))
 	# --clear: thin the city's haze for the far views (the game keeps it).
 	if OS.get_cmdline_user_args().has("--clear"):

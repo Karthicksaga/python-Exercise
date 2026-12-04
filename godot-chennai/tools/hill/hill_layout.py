@@ -373,3 +373,83 @@ def height_at(ter: dict, x: float, z: float) -> float:
     fx = (x - xs[0]) / GRID
     fz = (z - zs[0]) / GRID
     return float(map_coordinates(Y, [[fz], [fx]], order=1)[0])
+
+
+# Animals (G-895): the hill's herds wander inside zones, each a patch of gentle ground off the road with
+# a small height grid so the game sets their feet on the slope. Terrain zones are found by search
+# (the most gentle ground of their kind in a band of height); the falls bay and the view point's pad
+# are flat paving. The herds are the city's own animals (assets/animals/real).
+ZONE_STEP = 1.5  # height grid spacing, metres
+ZONE_WALK = 3.0  # spacing of the places an animal may walk to, metres
+ZONES = [
+    # name, radius, height band (fraction of the top), max slope (rise per metre), herd
+    ("meadow", 30.0, (0.0, 0.06), 0.18, [["zebu_bull", 1], ["cow_white", 2], ["buffalo", 1], ["goat_brown", 1], ["hen", 2], ["hen_brown", 2], ["street_dog", 1]]),
+    ("glade", 22.0, (0.05, 0.3), 0.4, [["cow_white", 1], ["buffalo", 1], ["goat_white", 1]]),
+    ("goat_slope", 22.0, (0.3, 0.85), 0.85, [["goat_brown", 2], ["goat_white", 2]]),
+]
+
+
+def _zone_heights(ter: dict, cx: float, cz: float, r: float) -> tuple[int, list[float]]:
+    n = int(round(2 * r / ZONE_STEP)) + 1
+    g = np.linspace(-r, r, n)
+    GX, GZ = np.meshgrid(cx + g, cz + g)  # rows = z
+    fx = (GX.ravel() - ter["xs"][0]) / GRID
+    fz = (GZ.ravel() - ter["zs"][0]) / GRID
+    h = map_coordinates(ter["Y"], [fz, fx], order=1)
+    return n, [round(float(v), 2) for v in h]
+
+
+def animal_zones(road: "Road", ter: dict, falls: Falls, shelter: tuple) -> list[dict]:
+    """The herds' zones: name, centre, radius, height grid (rows of z, ZONE_STEP apart, [] when flat at
+    `y`), the places they may walk to and the herd ([animal, count])."""
+    xs, zs, Y = ter["xs"], ter["zs"], ter["Y"]
+    gz, gx = np.gradient(Y, GRID)
+    slope = np.hypot(gx, gz)
+    X, Z = np.meshgrid(xs, zs)
+    top = float(road.y.max())
+    clear = ter["road_dist"] - ter["road_hw"]
+    inside = (np.abs(X) < HALF[0] - 70) & (np.abs(Z) < HALF[1] - 70) & ~falls_mask(X, Z, falls)
+    out: list[dict] = []
+    taken: list[tuple[float, float]] = []
+    for name, r, band, most, herd in ZONES:
+        ok = inside & (clear > 10.0) & (slope < most) & (Y >= band[0] * top) & (Y <= band[1] * top)
+        size = int(round(2 * r / GRID)) | 1
+        dens = gaussian_filter(ok.astype(float), size / 4.0)
+        for tx, tz in taken:
+            dens[np.hypot(X - tx, Z - tz) < 120.0] = 0.0
+        if name == "meadow":  # by the foot road, where a visitor first sees the hill
+            dens *= np.exp(-np.hypot(X - JUNCTION[0], Z - JUNCTION[1]) / 350.0)
+        dens[~ok] = 0.0
+        iz, ix = np.unravel_index(int(np.argmax(dens)), dens.shape)
+        cx, cz = float(X[iz, ix]), float(Z[iz, ix])
+        taken.append((cx, cz))
+        n, heights = _zone_heights(ter, cx, cz, r)
+        walk = []
+        for wz in np.arange(-r + 1.5, r, ZONE_WALK):
+            for wx in np.arange(-r + 1.5, r, ZONE_WALK):
+                if math.hypot(wx, wz) > r - 1.0:
+                    continue
+                jx = int(round((cx + wx - xs[0]) / GRID))
+                jz = int(round((cz + wz - zs[0]) / GRID))
+                if 0 <= jx < len(xs) and 0 <= jz < len(zs) and ok[jz, jx]:
+                    walk.append([round(cx + wx, 2), round(cz + wz, 2)])
+        out.append({"name": name, "centre": [round(cx, 2), round(cz, 2)], "radius": r, "y": round(float(Y[iz, ix]), 2),
+                    "step": round(2 * r / (n - 1), 6), "n": n, "heights": heights, "walk": walk, "herd": herd})
+    # The falls bay: street dogs about the paving between the hairpin and the pool.
+    bx0, bx1 = falls.mouth[0] + 5.0, FALLS_BAY_END - 2.0
+    bz0, bz1 = FALLS_BAY_Z[0] + 2.0, FALLS_BAY_Z[1] - 2.0
+    walk = [[round(float(x), 2), round(float(z), 2)] for z in np.arange(bz0, bz1, 2.0) for x in np.arange(bx0, bx1, 2.0)]
+    out.append({"name": "falls_bay", "centre": [round((bx0 + bx1) / 2, 2), round((bz0 + bz1) / 2, 2)], "radius": 0.0,
+                "y": round(falls.floor_y, 2), "step": ZONE_STEP, "n": 0, "heights": [], "walk": walk,
+                "herd": [["street_dog", 2]]})
+    # The view point's pad: a pony for rides, a pet dog, cats by the shelter.
+    sx, sz = SUMMIT
+    walk = []
+    for wz in np.arange(-SUMMIT_PAD_R, SUMMIT_PAD_R, 2.0):
+        for wx in np.arange(-SUMMIT_PAD_R, SUMMIT_PAD_R, 2.0):
+            if math.hypot(wx, wz) < SUMMIT_PAD_R - 3.5 and math.hypot(sx + wx - shelter[0], sz + wz - shelter[2]) > 4.5:
+                walk.append([round(sx + wx, 2), round(sz + wz, 2)])
+    out.append({"name": "view_point", "centre": [sx, sz], "radius": 0.0, "y": round(float(road.y[-1]), 2),
+                "step": ZONE_STEP, "n": 0, "heights": [], "walk": walk,
+                "herd": [["beach_pony", 1], ["pet_dog", 1], ["cat_ginger", 1], ["cat_black", 1]]})
+    return out

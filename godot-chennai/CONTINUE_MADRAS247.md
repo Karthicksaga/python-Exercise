@@ -4,7 +4,8 @@
 Done: an invented hill with a 14-hairpin ghat road, built in Blender from Kolli Hills SRTM detail, wired into the
 game with its own traffic and colliders, wearing the city's own trees and road style (G-893), and Thendral Falls by hairpin 6 (G-894); see
 `docs/hill.md` and the handoff section. Left: map/navigation
-for the ghat road, a waterfall recording, a phone performance check. Next decision: G-895.
+for the ghat road, a waterfall recording, a phone performance check. Later the same day: a warmer, dimmer day light
+and a view point that opens the haze (G-895), the city's animals and birds on the hill (G-896). Next decision: G-897.
 
 ## Update 29 Nov 2026, 20:41: work list item 1 (bridges), in progress
 Done: reran `test_bridges_driving` alone; found FORK_ANNA_ARCH's climber/other ids were swapped by

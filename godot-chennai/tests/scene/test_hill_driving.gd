@@ -131,6 +131,32 @@ func test_a_visitor_rests_at_the_falls() -> bool:
 	return _finish()
 
 
+## G-895: the city's animals live on the hill, their feet on its ground, and the view opens up top.
+func test_the_city_animals_live_on_the_hill() -> bool:
+	view.queue_free()
+	var body := Node3D.new()
+	holder.add_child(body)
+	var wiring := HillWiring.make(holder, body, hill)
+	holder.add_child(wiring)
+	var env := CityEnvironment.new(false)
+	holder.add_child(env)
+	var top := hill.summit + Vector3(0.0, 1.0, 0.0)
+	body.global_position = WorldOrigin.to_scene(hill.to_world(Vector2(top.x, top.z)), top.y)
+	assert_true(await wait_until(func() -> bool: return wiring.animals != null and wiring.animals.ready_now, 60 * 120 * SPEED_UP), "the animals arrive")
+	var a := wiring.animals
+	assert_eq(int(a.stats["herds"]), hill.zones.size(), "a herd in every zone")
+	assert_true(a.beasts.size() >= 20, "%d animals about the hill" % a.beasts.size())
+	assert_true(a.birds.size() >= 3 and int(a.stats["perched"]) >= 6, "crows wheel and perch")
+	assert_eq(a.fish.size(), 3, "fish in the falls pool")
+	await wait_game_seconds(6.0)
+	for b in a.beasts:
+		var p := Vector2(b.node.position.x, b.node.position.z)
+		assert_true(absf(b.node.position.y - b.zone.height_at(p)) < 0.01, "%s stands on the ground" % b.id)
+	assert_true(env.view_reach > 7.0, "the haze opens at the view point (%.1f)" % env.view_reach)
+	assert_true(wiring.view.find_child("Plain", false, false) != null, "the plain lies round the hill")
+	return _finish()
+
+
 func test_a_car_climbs_all_fourteen_hairpins() -> bool:
 	return await _drive(&"car", 160.0, hill.length() - 30.0, 1, 16.0)
 

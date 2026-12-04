@@ -33,6 +33,9 @@ var driving: Driving = null
 var month: int = 0
 var falls_rules: FallsRules = FallsRules.new()
 var _falls_sound: AudioStreamPlayer3D = null
+var _environment: CityEnvironment = null
+## The city's animals on the hill (G-895).
+var animals: HillAnimals = null
 var _last_body: Vector3 = Vector3.INF
 var player_off: float = INF
 var _parent: Node = null
@@ -61,6 +64,7 @@ func _physics_process(dt: float) -> void:
 		_hide()
 	if view == null:
 		return
+	_open_view(outside)
 	_locate(local, dt)
 	var dir := 0
 	if player_off < 7.0:
@@ -88,10 +92,15 @@ func _show() -> void:
 		views.append(v)
 	if data.has_falls:
 		_add_falls_sound()
+	animals = HillAnimals.make(data, player)
+	view.add_child(animals)
 
 
 func _hide() -> void:
+	if _environment != null and is_instance_valid(_environment):
+		_environment.view_reach = 1.0
 	_falls_sound = null
+	animals = null
 	view.queue_free()
 	view = null
 	views.clear()
@@ -200,3 +209,17 @@ func _rest_at_falls(dt: float) -> void:
 			toast.call(Tr.t("hill.falls"), detail, 5.0)
 		&"rested":
 			toast.call(Tr.t("hill.falls"), Tr.t("hill.falls.rested"), 4.0)
+
+
+## Up the hill the haze opens with height, so the view point sees the whole hill (G-895).
+func _open_view(outside: float) -> void:
+	if _environment == null or not is_instance_valid(_environment):
+		_environment = null
+		var host := _parent if _parent != null else get_parent()
+		for n in host.get_children():
+			if n is CityEnvironment:
+				_environment = n as CityEnvironment
+		if _environment == null:
+			return
+	var height := view.to_local(player.global_position).y
+	_environment.view_reach = ViewPointRules.reach(height, outside, data.top)

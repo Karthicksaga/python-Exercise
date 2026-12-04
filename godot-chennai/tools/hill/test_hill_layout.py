@@ -42,3 +42,23 @@ def test_no_terrain_triangle_rises_over_the_road():
                               np.where(on[1:, :-1], ry[1:, :-1], np.inf), np.where(on[1:, 1:], ry[1:, 1:], np.inf)])
     over = (top - road)[cell_on]
     assert over.max() < 0.35, f"terrain stands {over.max():.2f} m over the road's edge"
+
+
+def test_animal_zones_lie_on_gentle_ground_off_the_road():
+    r = H.build_road()
+    t = H.build_terrain(r)
+    f = H.falls_layout(r)
+    zones = H.animal_zones(r, t, f, (H.SUMMIT[0] - 9.0, float(r.y[-1]), H.SUMMIT[1]))
+    names = [z["name"] for z in zones]
+    assert names == ["meadow", "glade", "goat_slope", "falls_bay", "view_point"]
+    for z in zones:
+        assert len(z["walk"]) >= 12, f"{z['name']} has room to walk"
+        assert sum(c for _, c in z["herd"]) >= 2
+        if z["heights"]:
+            assert len(z["heights"]) == z["n"] * z["n"]
+            for wx, wz in z["walk"][::5]:
+                i = int(np.argmin(np.hypot(r.xz[:, 0] - wx, r.xz[:, 1] - wz)))
+                assert np.hypot(*(r.xz[i] - (wx, wz))) > r.hw[i] + 8.0, f"{z['name']} keeps off the road"
+    top = r.y.max()
+    meadow, glade, goats = zones[0], zones[1], zones[2]
+    assert meadow["y"] < glade["y"] < goats["y"] < top, "herds climb with the hill: cattle low, goats high"

@@ -563,22 +563,39 @@ def build_falls(road: H.Road, ter: dict, f: H.Falls, mats: dict) -> dict:
             fa.normal_flip()
     bm.to_mesh(ob.data)
     bm.free()
-    # The falling water: a sheet from the lip curving out and down to the pool, 4 m wide at the top.
+    # The falling water: a main sheet from the lip curving out and down to the pool (4 m wide at the
+    # top), and a thin strand beside it from a notch a little lower, as real falls split on the rock.
     lx, ly, lz = f.lip
     sv, sf, suv = [], [], []
     drop = ly - f.water_y
     n = 14
-    for k in range(n + 1):
-        t = k / n
-        y = ly - drop * t
-        out = 0.4 + (H.FALLS_LEAN * drop + 2.2) * t ** 1.6  # the water leaves the lip and arcs out
-        width = 4.0 + 1.2 * t
-        for side in (-1, 1):
-            sv.append(to_b(lx + side * width / 2, y, lz + out))
-            suv.append(((side + 1) / 2, drop * t / WATER_REPEAT))
-    for k in range(n):
-        a = 2 * k
-        sf.append((a, a + 1, a + 3, a + 2))
+    reach = H.FALLS_LEAN * drop + 2.2
+    for (ox, oy, w0, w1) in ((0.0, 0.0, 4.0, 5.2), (4.6, -1.2, 0.9, 1.5)):
+        base = len(sv)
+        d = drop + oy
+        for k in range(n + 1):
+            t = k / n
+            y = ly + oy - d * t
+            out = 0.4 + (H.FALLS_LEAN * d + 2.2) * t ** 1.6  # the water leaves the lip and arcs out
+            width = w0 + (w1 - w0) * t
+            for side in (-1, 1):
+                sv.append(to_b(lx + ox + side * width / 2, y, lz + out))
+                # v: the same scale on both sheets, so the shader's plunge band meets the pool.
+                suv.append(((side + 1) / 2, (drop - (y - f.water_y)) / WATER_REPEAT))
+        for k in range(n):
+            a2 = base + 2 * k
+            sf.append((a2, a2 + 1, a2 + 3, a2 + 2))
+    # The plunge foam: a disc on the pool where the main sheet lands (UVs 0..1 across it).
+    fx, fz, fr = lx, lz + 0.4 + reach, 4.8
+    fv2, ff2, fuv2 = [to_b(fx, f.water_y + 0.04, fz)], [], [(0.5, 0.5)]
+    for j in range(32):
+        a2 = 2 * math.pi * j / 32
+        fv2.append(to_b(fx + math.cos(a2) * fr, f.water_y + 0.04, fz + math.sin(a2) * fr * 0.8))
+        fuv2.append((0.5 + math.cos(a2) * 0.5, 0.5 + math.sin(a2) * 0.5))
+    for j in range(32):
+        ff2.append((0, 1 + (j + 1) % 32, 1 + j))
+    ob = mesh_object("falls_foam", fv2, ff2, [mats["water_foam"]], uvs=fuv2)
+    _faces_up(ob)
     mesh_object("falls_sheet", sv, sf, [mats["water_fall"]], uvs=suv)
     # The pool: a disc at the water's level; vertex alpha 1 at the bank (the city water shader's shore).
     pv, pf, pc, puv = [(px, f.water_y, pz)], [], [(1.0, 1.0, 1.0, 0.0)], [((px + UV_SHIFT) / 8.0, (pz + UV_SHIFT) / 8.0)]
@@ -696,8 +713,9 @@ def tree_spots(ter: dict) -> list[list[float]]:
     gz, gx = np.gradient(Y, H.GRID)
     slope = np.degrees(np.arctan(np.hypot(gx, gz)))
     spots = []
-    cell = 11.0
+    cell = 10.0  # G-895: a little denser than G-893's 11 m
     xs, zs = ter["xs"], ter["zs"]
+    sy = H.height_at(ter, *H.SUMMIT)
     for z in np.arange(zs[0] + 10, zs[-1] - 10, cell):
         for x in np.arange(xs[0] + 10, xs[-1] - 10, cell):
             jx = x + RNG.uniform(-cell / 2, cell / 2)
@@ -711,6 +729,11 @@ def tree_spots(ter: dict) -> list[list[float]]:
                 continue
             if math.hypot(jx - H.SUMMIT[0], jz - H.SUMMIT[1]) < H.SUMMIT_PAD_R + 8:
                 continue
+            # The view point's view (G-895): the hilltop is open grassland (as the shola hills' tops are),
+            # no crown (up to about 22 m for a banyan) rising over a line 12 degrees down from the eye at the railing.
+            dv = math.hypot(jx - H.SUMMIT[0], jz - H.SUMMIT[1]) - H.SUMMIT_PAD_R
+            if dv < 220.0 and y + 22.0 > sy + 1.7 - dv * math.tan(math.radians(12.0)):
+                continue
             dense = 0.45 + 0.5 * min(1.0, y / 200.0)
             if RNG.uniform() > dense:
                 continue
@@ -720,10 +743,11 @@ def tree_spots(ter: dict) -> list[list[float]]:
 
 
 def undergrowth_spots(ter: dict, trees: list[list[float]]) -> list[list[float]]:
-    """Two places for scrub, grass or a bush round each tree, on the ground (the game picks the plant)."""
+    """Three places for scrub, grass, a bush or a flowering shrub round each tree, on the ground (the game
+    picks the plant)."""
     out = []
     for t in trees:
-        for _ in range(2):
+        for _ in range(3):
             a = RNG.uniform(0, math.tau)
             r = RNG.uniform(1.8, 4.5)
             x, z = t[0] + math.cos(a) * r, t[2] + math.sin(a) * r
@@ -761,6 +785,7 @@ def main() -> None:
         "cliff": material("hill_cliff", (0.4, 0.38, 0.35, 1), True),
         "water_fall": material("falls_water", (0.8, 0.9, 0.95, 1)),
         "water_run": material("falls_stream", (0.6, 0.75, 0.8, 1)),
+        "water_foam": material("falls_foam", (0.9, 0.93, 0.93, 1)),
         "pool": material("falls_pool", (0.2, 0.4, 0.4, 1), True),
     }
     build_terrain(ter, mats)
@@ -774,6 +799,7 @@ def main() -> None:
     build_rocks(ter, mats)
     trees = tree_spots(ter)
     under = undergrowth_spots(ter, trees)
+    animals = H.animal_zones(road, ter, falls, tuple(summit["shelter"]))
     os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT",
@@ -805,6 +831,7 @@ def main() -> None:
         "trees": trees,
         "undergrowth": under,
         "falls": falls_data,
+        "animals": animals,
     }
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w") as f:

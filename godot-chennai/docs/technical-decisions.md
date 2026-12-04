@@ -3969,3 +3969,39 @@ to chill out). Built into the same model and data file as the hill:
 - **Sound:** the rain bed (the nearest recording the game has) at the pool on the Ambience bus, as
   loud as the flow. A real waterfall recording would be better (see `docs/sound-recordings.md`).
 
+## G-895: A warmer, dimmer day; the hill's view point opens the haze
+Owner (4 Dec 2026): "the light is too white, can you decrease it" and "from the top I can see the
+entire visual like a view point".
+- **Day light (`Lighting.KEYS`, all the city):** the 8:30, 12:30 and 15:30 keys are a little warmer
+  (sun and haze colours) and dimmer: exposure about 10 % lower (1.0 → 0.9 at noon), sun 2.7 → 2.5,
+  haze 1.0 → 0.82 at noon; golden hour's exposure 1.12 → 1.06 and haze 1.2 → 1.1. Night untouched.
+  `test_lighting` holds (golden hour still hazier than noon).
+- **View reach (`CityEnvironment.view_reach`, 1..8):** multiplies the haze distance. `HillWiring`
+  sets it from `ViewPointRules.reach` (game_world, pure): 1 off the hill, 1.4 on its foot, rising with
+  height to 8 at the top (haze at about 2.7 km); back to 1 when the hill is hidden.
+- **Something to see:** the view point's hilltop is open grassland (no crown over a line 12° down from
+  the railing within 220 m, as the shola hills' tops are bare), and `HillView` lays a 6.4 km sheet of
+  forest floor 2 m under the city's ground (`Plain`, hidden wherever the city has drawn its ground)
+  with 9,000 of the city kit's far trees on it in 1.6 km blocks, drawn only beyond 650 m. About 100
+  draw calls more from the top; not measured on a phone.
+
+## G-896: The city's animals on Kurinji Hill
+Owner (4 Dec 2026): "all the animals, whatever we have in the project, just wire into the hill
+station", with birds and more nature.
+- **Zones:** `hill_layout.animal_zones` finds patches of gentle ground off the road in bands of height
+  (a meadow by the foot road, a glade, a goat slope near the top), plus the falls bay and the view
+  point's pad; each has walk points and a height grid (`HillData.Zone.height_at`). The hill is a steep
+  escarpment (median slope above 60° in the middle band), so the glade allows 0.4 rise per metre and
+  the goats 0.85.
+- **Herds (`HillAnimals`, app):** the realistic models of `assets/animals/real` (`AnimalModels`, no new
+  assets): zebu bull, cows, buffalo, goats, hens, street dogs, a pony for rides, a pet dog and cats.
+  Animals with a walk clip wander (`SandWalk.Wanderer`); the rest stand, graze or groom. Crows and
+  mynas perch on the railing, the shelter roof and by the pool; five crows wheel over the valley and
+  the falls; a fish leaps in the pool now and then (the city's water is opaque, so a fish under it
+  would not show). The sea's catch (fish on their side, prawns, crabs) stays on the Marina.
+- **More nature:** trees every 10 m instead of 11, three undergrowth plants a tree instead of two,
+  oleander and bougainvillea among them, more gulmohar on the lower slopes.
+- **Water (`falls_water.gdshader` v2):** modelled on photographs of real falls (asset sites are blocked
+  from the build machine): clear green water at the lip breaking into white, faster, stretched strands
+  lower down, ragged moving edges, a white plunge, a churning foam disc with rings on the pool, a second
+  thin strand beside the main sheet, and spray particles besides the mist.

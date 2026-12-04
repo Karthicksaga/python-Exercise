@@ -53,6 +53,40 @@ var falls_relax: Vector3 = Vector3.ZERO
 var falls_board: Vector3 = Vector3.ZERO
 ## Places for undergrowth round the trees: x, ground y, z (local metres), size.
 var undergrowth: PackedVector4Array = PackedVector4Array()
+## The herds' zones (G-895): where the city's animals wander on the hill.
+var zones: Array[Zone] = []
+
+
+## A herd's patch of gentle ground: the places it may walk to, its herd and the ground's height.
+class Zone:
+	extends RefCounted
+	var name: String = ""
+	var centre: Vector2 = Vector2.ZERO
+	var radius: float = 0.0
+	## The ground's height where the grid has none (the flat paving of the bay and the view point).
+	var y: float = 0.0
+	var step: float = 1.5
+	var n: int = 0
+	## Rows of z, `step` apart, centred on `centre`; empty when flat at `y`.
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	var walk: PackedVector2Array = PackedVector2Array()
+	## [animal id, count] pairs.
+	var herd: Array[Array] = []
+
+	## The ground's height at local `p` (bilinear on the grid, clamped to its edge).
+	func height_at(p: Vector2) -> float:
+		if n < 2 or heights.size() < n * n:
+			return y
+		var f := (p - centre + Vector2(radius, radius)) / step
+		var fx := clampf(f.x, 0.0, float(n - 1) - 0.001)
+		var fz := clampf(f.y, 0.0, float(n - 1) - 0.001)
+		var ix := int(fx)
+		var iz := int(fz)
+		var tx := fx - float(ix)
+		var tz := fz - float(iz)
+		var a := lerpf(heights[iz * n + ix], heights[iz * n + ix + 1], tx)
+		var b := lerpf(heights[(iz + 1) * n + ix], heights[(iz + 1) * n + ix + 1], tx)
+		return lerpf(a, b, tz)
 
 
 static func load_file(path: String = PATH) -> HillData:
@@ -124,7 +158,38 @@ static func from_dict(d: Dictionary) -> HillData:
 	for u: Variant in d.get("undergrowth", []):
 		var b := u as Array
 		h.undergrowth.append(Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
+	for zv: Variant in d.get("animals", []):
+		var e := zv as Dictionary
+		var z := Zone.new()
+		z.name = String(e.get("name", ""))
+		var c := e.get("centre", [0, 0]) as Array
+		z.centre = Vector2(float(c[0]), float(c[1]))
+		z.radius = float(e.get("radius", 0.0))
+		z.y = float(e.get("y", 0.0))
+		z.step = float(e.get("step", 1.5))
+		z.n = int(e.get("n", 0))
+		for v: Variant in e.get("heights", []):
+			z.heights.append(float(v))
+		for w: Variant in e.get("walk", []):
+			var a := w as Array
+			z.walk.append(Vector2(float(a[0]), float(a[1])))
+		for hv: Variant in e.get("herd", []):
+			var a := hv as Array
+			z.herd.append([String(a[0]), int(a[1])])
+		h.zones.append(z)
 	return h
+
+
+## The way the view point looks (G-895): level, from the summit towards the middle of the bends below.
+func view_dir() -> Vector3:
+	var mid := Vector2.ZERO
+	for h in hairpins:
+		mid += h["centre"] as Vector2
+	if hairpins.is_empty():
+		return Vector3.BACK
+	mid /= float(hairpins.size())
+	var d := mid - Vector2(summit.x, summit.z)
+	return Vector3(d.x, 0.0, d.y).normalized() if d.length() > 0.01 else Vector3.BACK
 
 
 ## Length of the ghat road from the junction to the view point, metres.

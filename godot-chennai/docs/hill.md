@@ -70,17 +70,30 @@ python3 tools/hill/build_hill.py
   hill within 2.5 km, frees it beyond 3.2 km, runs
   the traffic with the usual `TrafficVehicleView`s, and greets the player at the foot of the ghat road.
 
+## Animals, nature and the view point (G-895, G-896)
+The project's own animals live on the hill (`HillAnimals`, app): cattle, a buffalo, goats, hens and a
+dog in a meadow by the foot road, cattle and a goat in a glade higher up, goats on the steep slopes near
+the top, street dogs about the falls bay, a pony for rides, a pet dog and cats on the view point's pad.
+Their zones come from the Blender script (`hill_layout.animal_zones`, in the data file's `animals`),
+each with a height grid so feet stay on the slope. Crows and mynas perch on the railing, the shelter
+roof and by the pool, crows wheel over the valley and the falls, and a fish leaps in the pool now and
+then. The slopes carry denser trees and more undergrowth with oleander and bougainvillea.
+
+From the view point the haze opens (`CityEnvironment.view_reach`, set by `ViewPointRules` from the
+visitor's height on the hill) and the hilltop is open grass, so the bends below and the plain show; the
+plain is a sheet of forest floor under the city's ground with the city kit's far trees on it.
+
 ## Tests
 `tests/unit/test_hill_data.gd` (grades, bends, levels, smoothness, lanes, placement),
 `tests/unit/test_hill_traffic.gd` (ten minutes of traffic, heavy vehicles, queueing behind the player),
-`tests/unit/test_falls_rules.gd` (the season, resting),
+`tests/unit/test_falls_rules.gd` (the season, resting), `tests/unit/test_view_point_rules.gd` (the haze opening with height),
 `tests/scene/test_hill_driving.gd` (colliders at the data's height; a car and a bus climb all 14
 hairpins, a two-wheeler and an auto the steepest kilometre, a car and a bus come down under control;
-the falls' bay, pool, water and mist; a visitor resting by the pool;
+the falls' bay, pool, water and mist; a visitor resting by the pool; the animals on their ground and the open view at the top;
 game time runs 8 times the clock there, with 480 physics ticks a second so each step is still 1/60 s,
 G-892), `tools/hill/test_hill_layout.py` (pytest). `HILL_DEBUG=1` prints the drive and what the
 vehicle touches (the hill's bodies are named after their model mesh, e.g. `terrain_142`).
-Screenshots: `tests/tools/hill_shot.gd --view=aerial|bends|road|foot|top|upper|falls|falls_bay`.
+Screenshots: `tests/tools/hill_shot.gd --view=aerial|bends|road|foot|top|upper|falls|falls_bay|meadow|glade|goat_slope|pad|viewpoint [--hour=21]`.
 
 ## Not done yet
 - The map and minimap do not draw the ghat road and navigation cannot route to it (they read the
