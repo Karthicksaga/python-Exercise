@@ -365,9 +365,25 @@ func _add_combat() -> String:
 	world.add_child(combat)
 	var error := await combat.prepare(street_reactions, carjacking)
 	title.new_game_requested.connect(combat.new_game)
+	# G-952: the phone's cheats that belong to the fight: no stars, full health, no damage.
+	layer.cheat_used.connect(_on_cheat_used)
+	layer.journal_wanted.connect(_open_journal)
+	layer.shield = func(on: bool) -> void:
+		if combat.combat != null:
+			combat.combat.shielded = on
 	if perf != null:
 		perf.apply()
 	return error
+
+
+## G-952: the phone's cheats that belong to the fight.
+func _on_cheat_used(id: String) -> void:
+	if combat == null:
+		return
+	if id == "lielow" and combat.police != null:
+		combat.police.wanted.clear()
+	elif id == "uyir" and combat.combat != null:
+		combat.combat.health = Combat.PLAYER_MAX_HEALTH
 
 
 ## The monsoon flood (`FloodLayer`, G-930): water rises with the rain; its alerts use the mission HUD's
@@ -390,6 +406,9 @@ func _add_flood() -> void:
 		missions.extra_rows_source = flood.phone_rows
 		missions.extra_unread_source = flood.phone_unread
 		missions.extra_read = flood.mark_phone_read
+		# G-950: a flood alert slides the Kaipesi phone in.
+		flood.notify = func(title: String, detail: String) -> void:
+			missions.notify("alert", Tr.t("flood.phone.from"), title, detail, {"colour": FloodLayer.PHONE_COLOUR, "icon": "!"})
 	world.add_child(flood)
 	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
 	flood.active = state == &"play"
@@ -477,6 +496,12 @@ func _add_pause_menu() -> void:
 		Sound.cue("click"))
 	pause_menu.closed.connect(func() -> void: hud.set_credit_shown(true))
 	pause_menu.pause_requested.connect(pause)
+	# G-952: CHEATS on the pause menu: back to play with the dial pad up.
+	pause_menu.cheats_requested.connect(func() -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		resume()
+		if layer != null:
+			layer.toggle_dialer())
 	pause_menu.resume_requested.connect(func() -> void:
 		Sound.cue("click")
 		resume())
@@ -778,6 +803,10 @@ func _desktop_key(event: InputEvent) -> bool:
 			return true
 		if state == &"play":
 			layer.open_map()
+			return true
+	elif event.is_action_pressed(&"phone_cheats"):
+		if state == &"play":
+			layer.toggle_dialer()
 			return true
 	elif event.is_action_pressed(&"open_phone"):
 		if layer.phone != null and layer.phone.is_open():

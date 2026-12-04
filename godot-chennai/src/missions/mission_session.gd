@@ -567,6 +567,11 @@ func _read() -> Array:
 	return (world["messages"] as Dictionary)["read"]
 
 
+## The ids of the messages read so far (the Kaipesi pop-up skips none of them, G-950).
+func read_ids() -> Array:
+	return _read()
+
+
 func phone_unread() -> int:
 	return PhoneInbox.unread(runner.graph(), done_set(), _read())
 

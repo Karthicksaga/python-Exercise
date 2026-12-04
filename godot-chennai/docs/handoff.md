@@ -2187,3 +2187,32 @@ is the flood's).
 - This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
   rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
 - Next decision number: G-934.
+
+## The Kaipesi phone, part 1 (G-950), 4 Dec 2026, branch `agent/godot-phone`
+- Built on `agent/godot-flood` (PR 21, not merged yet), so the PR targets that branch.
+- The phone now stays off screen and slides in from the right when a contact has new work (ON MY
+  WAY sets a route to them on the minimap, LATER leaves it in MESSAGES) or when the flood sends an
+  alert (OK, or MESSAGES opens the phone's messages). It never pauses the game and slides away by
+  itself after 12 s. Other systems post to it with `MissionsLayer.notify(...)` (see G-950).
+- Code: `src/missions/phone_notices.gd`, `src/ui/phone/phone_popup.gd` (new); `MissionsLayer`
+  (notices, popup, `notify`, `route_to`), `MissionSession.read_ids`, `FloodLayer.notify`, one hook in
+  `main.gd` `_add_flood`. Text: 7 `phone.*` keys.
+- Tests: new `test_phone_notices` 4/4 and `test_phone_popup` 4/4; `test_flood` 21/21,
+  `test_missions*` 18/18, `test_mission_session` 12/12 still pass (Godot 4.7.2 headless, cloud).
+  `test_i18n` has 2 failures that are not from this branch (`transit.json` key, unused
+  `works.sign.*` keys). Not seen in the running game or a screenshot yet.
+- Part 2, incoming calls (G-951): a strand's first job rings as a call (ANSWER / DECLINE, then what
+  they say with ON MY WAY / HANG UP); unanswered after 15 s or declined is a missed call (toast);
+  nobody calls while you have 2+ police stars. Tests: `test_phone_notices` 5/5, `test_phone_popup`
+  6/6, `test_missions*` 18/18.
+- Part 3, cheat dial pad (G-952): P, or CHEATS on the pause menu, slides in a dial pad; 7 codes
+  (2580 run fast, 7777 no damage, 5050 moon jump, 0000 no stars, 1100 full health, 4321 rain, 1234
+  ₹5,000). Tests: `test_cheats` 2/2, `test_phone_popup` 7/7, `test_combat*` 37/37, `test_player*`
+  14/14, `test_pause*` 4/4 still pass. `test_menu_touch` (pause drag, 0 px) and `test_i18n`
+  (transit.json key, works.sign.*) fail as before this branch.
+- Part 4, home screen (G-953): HOME on the phone shows money, clock and weather, and apps for
+  MESSAGES, MISSIONS, CHECKLIST, MAP, VELAI · JOBS, JOURNAL and CHEATS. `test_phone_popup` 8/8.
+- The phone is done as far as the game's systems reach. Not built (no system behind them yet):
+  camera, radio, news, weather screen, garage delivery, sending money home; also the Rocket Vandi
+  cheat. None of the phone has been seen in the running game or a screenshot yet: do that first.
+- Next decision number: G-954.

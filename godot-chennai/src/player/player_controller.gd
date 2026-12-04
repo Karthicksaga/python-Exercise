@@ -64,6 +64,9 @@ var yaw: float = 0.0
 var speed: float = 0.0
 ## Multiplies the top running speed (fitness, later).
 var run_scale: float = 1.0
+## Multiplies the top running speed and gravity while a phone cheat is on (G-952; 1 otherwise).
+var power_scale: float = 1.0
+var gravity_scale: float = 1.0
 ## Multiplies walking and running in flood water (G-931; 1 when dry), set by the app.
 var wade_scale: float = 1.0
 ## The vehicle being ridden, or null on foot.
@@ -151,7 +154,7 @@ func is_on_foot() -> bool:
 
 
 func top_speed() -> float:
-	return RUN_SPEED * run_scale
+	return RUN_SPEED * run_scale * power_scale
 
 
 ## Unit vector the player faces.
@@ -218,7 +221,7 @@ func step(i: PlayerInput, dt: float) -> void:
 	elif grounded:
 		velocity.y = 0.0
 	else:
-		velocity.y = maxf(-MAX_FALL, velocity.y - GRAVITY * dt)
+		velocity.y = maxf(-MAX_FALL, velocity.y - GRAVITY * gravity_scale * dt)
 	if _knock != Vector3.ZERO:
 		velocity += _knock
 		_knock = Vector3.ZERO

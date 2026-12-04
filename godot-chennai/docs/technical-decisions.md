@@ -3971,3 +3971,71 @@ request; this is the first: the stages and the water.
   how many days repairs take, with a toast.
 - Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
   damage, and calendar and damage are not saved.
+
+## G-950: The Kaipesi phone, part 1: hidden, slides in for new work and alerts (block G-950…G-959)
+- **Approved design**: the prototype at https://claude.ai/artifact/3L3dE4MFBaw4JqfvsCySKr (owner,
+  4 Dec 2026): the phone is never on screen by itself. It slides in for a contact's new work, an
+  alert or (later parts) a call, and the player brings it up with P only to dial a cheat. The owner
+  asked for one feature at a time: calls (part 2), the P cheat dial pad and powers (part 3) and the
+  other apps behind Home (part 4) are not built yet.
+- **Rules** (`PhoneNotices`, `src/missions/phone_notices.gd`, pure): a queue of notices of kind
+  `task` or `alert`; one shows at a time, alerts before tasks, at most 8 wait (the oldest task is
+  dropped, never an alert); nothing pops while the game is busy; a notice not answered within 12 s
+  of game time slides away (the message stays in MESSAGES); a notice with a `key` (a message id) is
+  posted once a game.
+- **API for other systems**: `MissionsLayer.notify(kind, from, title, body, extra)` with optional
+  `extra` {key, target {x, z, name}, colour, icon}. The flood uses it: `FloodLayer.notify` is set in
+  `main.gd` `_add_flood`, so every "Flood control" message (G-932) also pops the phone as an alert.
+- **View** (`PhonePopup`, `src/ui/phone/phone_popup.gd`): a phone-shaped dashboard plate (G-575)
+  that slides in from the right edge inside the safe area, vertically centred, with the sender's
+  letter in their colour, the title, up to six lines of text and two 48 dp buttons: a task ON MY
+  WAY / LATER, an alert OK / MESSAGES. It never pauses the game; only the plate takes touches.
+- **Wiring** (`MissionsLayer._step_notices`): every 0.5 s the contacts' messages
+  (`PhoneInbox.messages`) are compared with what was seen; a new one becomes a task notice with the
+  contact as target. Messages already there when play starts only count as seen (they wait in
+  MESSAGES). Busy = player down, the briefing or the old phone screen open, or a dialog. ON MY WAY
+  routes to the contact with `ChennaiRouter` onto the minimap, as SET ROUTE on the full map does
+  (`MissionsLayer.route_to`); MESSAGES opens the existing phone on its messages. NEW GAME clears it.
+- Text: `phone.app_name`, `phone.on_my_way`, `phone.later`, `phone.ok`, `phone.messages_button`,
+  `phone.route_set`, `phone.route_none` (Tamil needs native review).
+
+## G-951: The Kaipesi phone, part 2: incoming calls
+- **Who calls**: a strand's first job now arrives as a call, the later jobs as texts (as in the
+  prototype, where a new contact rings). Any system can ring the player with
+  `MissionsLayer.notify("call", from, title, line, extra)`.
+- **Rules** (`PhoneNotices`): kind `call` rings 15 s (`RING_SECONDS`) and then counts as missed
+  (signal `missed`, also for DECLINE); once picked up (`pick_up`) it stays up to 40 s. Nobody calls a
+  player with two or more police stars: the call waits in the queue while texts and alerts still show.
+- **View** (`PhonePopup`): INCOMING CALL with ANSWER / DECLINE and the caller's letter; after ANSWER
+  it shows what they say with ON MY WAY (when they have a place) / HANG UP. A missed call is a toast
+  ("Missed call from …"); the message itself stays in MESSAGES.
+- Not yet: no ring tone of its own (the UI chime plays), no voice; music and radio are not ducked.
+
+## G-952: The Kaipesi phone, part 3: P opens the cheat dial pad
+- **Way in**: P (`phone_cheats`, added at run time by `ControlActions`) or CHEATS on the pause
+  menu (a third plate in its small row; the touch way, since the phone never sits on the HUD)
+  slides the dial pad in from the right (`PhoneDialer`, `src/ui/phone/phone_dialer.gd`): 3 x 4 keys
+  of 76 x 52 dp, C clears, # dials, CLOSE; keyboard digits, Enter, Backspace and Esc work too. It
+  never holds the game, and it does not open over a notice on the phone.
+- **Codes** (`Cheats`, `src/missions/cheats.gd`, pure; names invented): 2580 Kaapi Rush (run x2,
+  60 s), 7777 Kolam Shield (no damage, 60 s), 5050 Moon Jump (gravity x0.35, 45 s), 0000 Lie Low
+  (stars cleared), 1100 Full Uyir (health full), 4321 Monsoon Call (rain on or off), 1234 Lucky
+  Kaasu (₹5,000). A wrong code says so and clears; a good one turns green, toasts its name and the
+  phone slides away after 1.2 s. Timed powers show with their seconds under the top of the screen
+  and toast when they wear off.
+- **Who applies them**: `MissionsLayer` (money, rain, the player's new `power_scale` and
+  `gravity_scale`), `main.gd` `_on_cheat_used` and `MissionsLayer.shield` for the fight (`Wanted.clear`,
+  `Combat.health`, the new `Combat.shielded` that skips every hurt to the player).
+- **Changed from the prototype**: the prototype's Rocket Vandi (a bike at the kerb) is left out
+  (spawning a vehicle by the player needs the parked-vehicles layer; later), and "cheats turn quick
+  save off" does not apply because the game has no quick save (it saves at home and at mission ends).
+
+## G-953: The Kaipesi phone, part 4: the home screen behind HOME
+- HOME on the dial pad turns the phone to its home screen (`PhoneDialer.show_home`): the money
+  and the clock with the weather as read-only lines, and a 2-column grid of 48 dp apps for the
+  game's own screens: MESSAGES, MISSIONS, CHECKLIST (the existing full phone on that tab), MAP (the
+  full map), VELAI · JOBS (the job board), JOURNAL (the heritage journal, through
+  `MissionsLayer.journal_wanted` to `main.gd`), and CHEATS back to the pad.
+- **Not built from the prototype** (no game system behind them yet): camera with heritage photos,
+  radio stations, news, a weather screen, the garage with vehicle delivery, sending money home.
+  Each needs its own feature; the phone's home grid (`PhoneDialer.APPS`) is where they go.

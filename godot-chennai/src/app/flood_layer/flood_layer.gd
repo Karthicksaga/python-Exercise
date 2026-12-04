@@ -53,6 +53,8 @@ var beacon: MissionBeacon = null
 var earn: Callable = Callable()
 ## The flood's phone messages, newest first: {id, title, detail, meta, unread, colour}.
 var inbox: Array[Dictionary] = []
+## G-950: each new message also slides the Kaipesi phone in, (title, detail) -> void. Unset: no pop-up.
+var notify: Callable = Callable()
 ## Areas this low call for help when the rivers overflow; areas this high hold relief camps.
 const SOS_LIFT_MAX := 0.6
 const CAMP_LIFT_MIN := 2.0
@@ -326,6 +328,8 @@ func _say(detail: String) -> void:
 # --- The phone (G-932) ------------------------------------------------------------------------
 
 func add_message(title: String, detail: String) -> void:
+	if notify.is_valid():
+		notify.call(title, detail)
 	_message_count += 1
 	inbox.push_front({"id": "flood:%d" % _message_count, "title": Tr.t("flood.phone.from"), "detail": "%s\n%s" % [title, detail],
 		"meta": GameLoop.clock.text() if get_node_or_null(^"/root/GameLoop") != null else "", "unread": true, "colour": PHONE_COLOUR})
