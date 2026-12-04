@@ -121,7 +121,7 @@ func _run() -> void:
 			avoid = _middle(out["paths"][spec["avoid"]])
 		if bool(spec.get("regional", false)):
 			_corridor(out["anchors"][spec["from"]], out["anchors"][spec["to"]])
-		var path := _shortest(out["anchors"][spec["from"]], out["anchors"][spec["to"]], spec["kinds"], avoid)
+		var path := _shortest(out["anchors"][spec["from"]], out["anchors"][spec["to"]], spec["kinds"], avoid, bool(spec.get("split", false)))
 		if path.is_empty():
 			printerr("path %s: not connected" % name)
 			quit(1)
@@ -281,7 +281,9 @@ func _middle(path: Array) -> Array:
 	return out
 
 
-func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> Array:
+## `split` (G-910): the route starts and ends where the anchors' own road segment is, not at the
+## nearest road point (on a long straight road that can be a point of a side road 70 m away).
+func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array, split: bool = false) -> Array:
 	var a := Vector2(float(from["x"]), float(from["z"]))
 	var b := Vector2(float(to["x"]), float(to["z"]))
 	var box := Rect2(a, Vector2.ZERO).expand(b).grow(900.0)
@@ -360,6 +362,9 @@ func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> 
 			adj[i].append(n)
 	var start := _nearest(pos, a)
 	var goal := _nearest(pos, b)
+	if split:
+		start = _split_at(pos, adj, seg_a, seg_b, a, start)
+		goal = _split_at(pos, adj, seg_a, seg_b, b, goal)
 	if start < 0 or goal < 0:
 		return []
 	var dist := PackedFloat64Array()
@@ -427,6 +432,29 @@ func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> 
 			path.append({"x": snappedf(p.x, 0.1), "z": snappedf(p.y, 0.1)})
 	path.append({"x": b.x, "z": b.y})
 	return path
+
+
+## G-910: a new node at the foot of `p` on the nearest graph segment, joined to both its ends, when
+## that foot is nearer than the node `fallback`; else `fallback`.
+func _split_at(pos: Array[Vector2], adj: Array[PackedInt32Array], seg_a: PackedInt32Array, seg_b: PackedInt32Array, p: Vector2, fallback: int) -> int:
+	var best_d := pos[fallback].distance_to(p) if fallback >= 0 else INF
+	var best_s := -1
+	var best_q := Vector2.ZERO
+	for si in seg_a.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, pos[seg_a[si]], pos[seg_b[si]])
+		var d := q.distance_to(p)
+		if d < best_d - 0.5:
+			best_d = d
+			best_s = si
+			best_q = q
+	if best_s < 0:
+		return fallback
+	var n := pos.size()
+	pos.append(best_q)
+	adj.append(PackedInt32Array([seg_a[best_s], seg_b[best_s]]))
+	adj[seg_a[best_s]].append(n)
+	adj[seg_b[best_s]].append(n)
+	return n
 
 
 func _nearest(pos: Array[Vector2], p: Vector2) -> int:

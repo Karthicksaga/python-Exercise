@@ -50,7 +50,7 @@ const AAA_ANCHORS := {
 const AAA_PATHS := {
 	"kmb_route": {"from": "kmb_farm", "to": "kmb_market", "kinds": CITY},
 	"reel_route": {"from": "reel_studio", "to": "reel_cinema", "kinds": CITY},
-	"meter_tail": {"from": "meter_stand", "to": "meter_drop", "kinds": MAIN_ROADS, "regional": true},
+	"meter_tail": {"from": "meter_stand", "to": "meter_drop", "kinds": CITY, "regional": true},
 	"exp_chase": {"from": "exp_egmore", "to": "exp_block", "kinds": MAIN_ROADS},
 	"ther_route": {"from": "ther_singer", "to": "ther_temple", "kinds": CITY},
 	"bo_route": {"from": "bo_supply", "to": "bo_hospital", "kinds": MAIN_ROADS},
@@ -74,7 +74,13 @@ func _anchor_specs() -> Dictionary:
 
 
 func _path_specs() -> Dictionary:
-	return AAA_PATHS
+	# Every campaign route starts and ends on its anchors' own road segment.
+	var out := {}
+	for name: String in AAA_PATHS:
+		var spec: Dictionary = (AAA_PATHS[name] as Dictionary).duplicate()
+		spec["split"] = true
+		out[name] = spec
+	return out
 
 
 func _station_specs() -> Dictionary:

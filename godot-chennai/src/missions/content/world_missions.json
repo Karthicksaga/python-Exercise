@@ -18,13 +18,13 @@
     {"id": "amma", "name": "Amma and Paati", "role": "Family", "icon": "H", "colour": "#ffd166",
      "place": {"x": 19.5, "z": 42.4, "radius": 4.0}, "where": "Anna Nagar"},
     {"id": "kanmani", "name": "Kanmani", "role": "Flower trader", "icon": "K", "colour": "#f7d046",
-     "place": {"x": -965.9, "z": 1590.2, "radius": 4.0}, "where": "Koyambedu"},
+     "place": {"x": -967.7, "z": 1591.0, "radius": 4.0}, "where": "Koyambedu"},
     {"id": "anthony", "name": "Anthony", "role": "Boat owner", "icon": "A", "colour": "#3fb6c9",
-     "place": {"x": 9150.6, "z": -4305.7, "radius": 4.0}, "where": "Kasimedu"},
+     "place": {"x": 9150.6, "z": -4302.7, "radius": 4.0}, "where": "Kasimedu"},
     {"id": "ilango", "name": "Ilango", "role": "Flood control room", "icon": "I", "colour": "#7f8cff",
-     "place": {"x": 5625.9, "z": 798.3, "radius": 4.0}, "where": "Egmore"},
+     "place": {"x": 5623.8, "z": 796.2, "radius": 4.0}, "where": "Egmore"},
     {"id": "thangaraj", "name": "Thangaraj", "role": "Retired highway driver", "icon": "T", "colour": "#e07a3f",
-     "place": {"x": 249.3, "z": 8443.4, "radius": 4.0}, "where": "Guindy"}
+     "place": {"x": 251.3, "z": 8443.4, "radius": 4.0}, "where": "Guindy"}
   ],
   "strands": [
     {"id": "prologue", "title": "Prologue", "auto": true,
