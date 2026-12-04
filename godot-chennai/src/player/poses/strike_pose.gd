@@ -110,11 +110,11 @@ static func flinch_amount(t: float) -> float:
 static func move_of(kind: StringName) -> StringName:
 	if kind == &"bat":
 		return BAT
-	return HOOK if kind == &"hook" else PUNCH
+	return HOOK if (kind == &"hook" or kind == &"mix_hook" or kind == &"uppercut") else PUNCH
 
 
 static func is_kind(kind: StringName) -> bool:
-	return kind == &"jab" or kind == &"cross" or kind == &"hook" or kind == &"bat"
+	return kind == &"jab" or kind == &"cross" or kind == &"hook" or kind == &"bat" or kind == &"mix_cross" or kind == &"mix_hook" or kind == &"uppercut"
 
 
 # ---- one blow on one figure ----

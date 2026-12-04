@@ -280,6 +280,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	meshes.table = kit.signs if kit.signs != null else SignCategories.shared()
 	meshes.signs = _signs_near(kit.source, cell)
 	var boxes := StreetFurniture.building_boxes(chunk.buildings)
+	var clear_strips: Array[Clearway.Strip] = Clearway.road_strips_for(chunk.buildings, layout, square) if kit.clearway != null else ([] as Array[Clearway.Strip])
 	var pack_near: Dictionary[int, Array] = {}
 	var pack_far := MeshBuilder.new()
 	var pack_rects: Array[Rect2] = []
@@ -290,7 +291,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		var aidx := kit.building_pack.asset_index_for(lookup_id) if kit.building_pack != null and b.min_height <= 0.0 and b.outline.size() >= 3 else -1
 		if aidx >= 0 and kit.building_pack.lod0_meshes[aidx] != null:
 			var mesh_aabb: AABB = kit.building_pack.lod0_meshes[aidx].get_aabb()
-			var fit := BuildingPack.checked_placement(b, spans, kit.building_pack.asset_dims[aidx], mesh_aabb, out.centre, boxes, chunk.buildings, bi, pack_rects, pack_polys)
+			var fit := BuildingPack.checked_placement(b, spans, kit.building_pack.asset_dims[aidx], mesh_aabb, out.centre, boxes, chunk.buildings, bi, pack_rects, pack_polys, kit.clearway, clear_strips)
 			if bool(fit.get("ok", false)):
 				var xform := fit["xform"] as Transform3D
 				if not pack_near.has(aidx):

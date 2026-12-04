@@ -30,9 +30,17 @@ var _blocking: bool = false
 ## The blow under way is drawn by an action clip (G-628), not by `StrikePose`; its clock still
 ## runs there, so the damage lands on the rules' wind-up either way.
 var _strike_by_clip: bool = false
+var _kick_by_clip: bool = false
+var _block_by_clip: bool = false
+var _dodge_by_clip: bool = false
 ## Closing of the hand round a held weapon, radians per joint.
 const GRIP := 0.9
 const DODGE_TIME := 0.38
+## Second-order damped spring physics impulse for upper-body hit whip & rebound.
+var _recoil_pos: Vector3 = Vector3.ZERO
+var _recoil_vel: Vector3 = Vector3.ZERO
+const RECOIL_STIFFNESS := 165.0
+const RECOIL_DAMPING := 16.5
 
 
 ## Throw a blow: kind &"jab", &"cross", &"hook" or &"bat"; side 0 left hand, 1 right (the bat is
@@ -59,17 +67,31 @@ func play_kick(kind: StringName, side: int, windup: float = 0.22, recover: float
 	if _kick == null:
 		_kick = KickPose.new()
 	_kick.start(kind, side, windup, recover)
+	_kick_by_clip = _start_kick_clip(kind, windup, recover)
 
 
-## Begin a brief side slip. Positive leans right; negative leans left.
-func play_dodge(side: float = 1.0) -> void:
+## Begin a brief side slip (or back step when `back` is true). Positive leans right; negative leans left.
+func play_dodge(side: float = 1.0, back: bool = false) -> void:
 	_dodge_side = signf(side) if not is_zero_approx(side) else 1.0
 	_dodge_t = 0.0
+	_dodge_by_clip = _start_dodge_clip(_dodge_side, back)
 
 
 ## Hold a compact forearm guard while a fight's block is active.
 func set_blocking(on: bool) -> void:
+	if on == _blocking:
+		return
 	_blocking = on
+	_block_by_clip = _set_block_clip(on)
+
+
+## Flash an active parry/deflect animation while blocking an incoming strike.
+func play_block_parry() -> void:
+	_play_parry_clip()
+
+
+func is_kicking() -> bool:
+	return _kick != null and _kick.active
 
 
 func is_striking() -> bool:
@@ -141,10 +163,6 @@ func carry_prop() -> Node3D:
 ## Hit by something at `from` (scene space): the upper body bends away for a moment.
 ## `strength` 1 a punch, more for a bat.
 func play_flinch(from: Vector3, strength: float = 1.0) -> void:
-	if _flinch_clip(strength):
-		# A hit-reaction clip (G-628) plays instead of the bend.
-		_flinch_t = StrikePose.FLINCH_TIME
-		return
 	var push := global_position - from
 	push.y = 0.0
 	if push.length_squared() < 0.0001:
@@ -152,6 +170,12 @@ func play_flinch(from: Vector3, strength: float = 1.0) -> void:
 	push = global_basis.orthonormalized().inverse() * push.normalized()
 	# Turning about up x push tips the top of the body along the push.
 	_flinch_axis = Vector3.UP.cross(push).normalized()
+	# Inject spring-damper recoil impulse even when a hit clip plays for weightier impact feel.
+	_recoil_vel += _flinch_axis * (2.6 * clampf(strength, 0.4, 2.2))
+	if _flinch_clip(strength):
+		# A hit-reaction clip (G-628) plays over the procedural bend.
+		_flinch_t = StrikePose.FLINCH_TIME
+		return
 	_flinch_strength = strength
 	_flinch_t = 0.0
 
@@ -174,14 +198,19 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 			_strike_by_clip = false
 			_end_strike_clip()
 	if _kick != null and _kick.active:
-		_kick.step(poser, dt, show and not is_striking())
+		_kick.step(poser, dt, show and not _kick_by_clip and not is_striking())
+		if _kick_by_clip and not _kick.active:
+			_kick_by_clip = false
+			_end_kick_clip()
 	if _dodge_t < DODGE_TIME:
-		if show:
+		if show and not _dodge_by_clip:
 			var amount := sin(PI * clampf(_dodge_t / DODGE_TIME, 0.0, 1.0)) * _dodge_side
 			poser.bend(PoseRig.SPINE1, Vector3.FORWARD, 0.14 * amount)
 			poser.bend(PoseRig.SPINE2, Vector3.FORWARD, 0.10 * amount)
 		_dodge_t += dt
-	if show and _blocking and not is_striking() and (_kick == null or not _kick.active):
+		if _dodge_t >= DODGE_TIME:
+			_dodge_by_clip = false
+	if show and _blocking and not _block_by_clip and not is_striking() and (_kick == null or not _kick.active):
 		_apply_block_pose()
 	if show and _flinch_t < StrikePose.FLINCH_TIME:
 		_flinch_t += dt
@@ -189,6 +218,17 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 		poser.bend(PoseRig.SPINE1, _flinch_axis, 0.10 * bend)
 		poser.bend(PoseRig.SPINE2, _flinch_axis, 0.16 * bend)
 		poser.bend(PoseRig.NECK, _flinch_axis, 0.08 * bend)
+	if show and (_recoil_pos.length_squared() > 1e-6 or _recoil_vel.length_squared() > 1e-6):
+		var step := minf(dt, 0.05)
+		var acc := -RECOIL_STIFFNESS * _recoil_pos - RECOIL_DAMPING * _recoil_vel
+		_recoil_vel += acc * step
+		_recoil_pos += _recoil_vel * step
+		var mag := clampf(_recoil_pos.length(), 0.0, 0.36)
+		if mag > 0.001:
+			var ax := _recoil_pos.normalized()
+			poser.bend(PoseRig.SPINE1, ax, 0.32 * mag)
+			poser.bend(PoseRig.SPINE2, ax, 0.45 * mag)
+			poser.bend(PoseRig.NECK, ax, 0.25 * mag)
 	if fired:
 		strike_hit.emit(_strike.kind, _strike.side)
 
@@ -198,9 +238,18 @@ func combat_interrupt() -> void:
 	cancel_strike()
 	if _kick != null:
 		_kick.cancel()
+	if _kick_by_clip:
+		_kick_by_clip = false
+		_end_kick_clip()
 	_dodge_t = DODGE_TIME
+	_dodge_by_clip = false
+	if _block_by_clip:
+		_set_block_clip(false)
+	_block_by_clip = false
 	_blocking = false
 	_flinch_t = StrikePose.FLINCH_TIME
+	_recoil_pos = Vector3.ZERO
+	_recoil_vel = Vector3.ZERO
 	if _carry != null and _carry.prop != null:
 		_carry.prop.visible = false
 	if _carry != null:
@@ -232,6 +281,26 @@ func _start_strike_clip(_kind: StringName, _side: int, _windup: float, _recover:
 ## The clip-drawn blow is over or cancelled: fade the clip out.
 func _end_strike_clip() -> void:
 	pass
+
+
+func _start_kick_clip(_kind: StringName, _windup: float, _recover: float) -> bool:
+	return false
+
+
+func _end_kick_clip() -> void:
+	pass
+
+
+func _set_block_clip(_on: bool) -> bool:
+	return false
+
+
+func _play_parry_clip() -> void:
+	pass
+
+
+func _start_dodge_clip(_side: float, _back: bool) -> bool:
+	return false
 
 
 ## Play a hit-reaction clip for a blow of `strength`; false (the default) bends procedurally.

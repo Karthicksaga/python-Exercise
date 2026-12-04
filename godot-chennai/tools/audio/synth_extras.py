@@ -280,7 +280,88 @@ def crossing_boom():
     return fade(out, 0.005, 0.1)
 
 
+def music_loading():
+    """Atmospheric open-world Chennai night-drive loading loop (16.0 s, seamless): warm analog pad,
+    pulsing sub-bass, Rhodes-like arpeggio motif, subtle muted rim/kick groove, periodic shimmer."""
+    L = 16.0
+    n = int(round(L * RATE))
+    t = np.arange(n) / RATE
+    buf = np.zeros(n, dtype=np.float64)
+
+    # 4 bars x 4 s = 16 s (120 BPM). Frequencies rounded to integer multiples of 1/4 Hz for zero wrap click.
+    bars = [
+        (73.42, [220.0, 261.63, 329.63, 392.0, 440.0]),   # Dm11
+        (58.27, [174.61, 220.0, 293.66, 349.23, 440.0]),  # Bbmaj9
+        (65.41, [196.0, 261.63, 329.63, 392.0, 493.88]),  # Cmaj7/6
+        (55.00, [196.0, 246.94, 329.63, 392.0, 440.0]),   # A7sus4
+    ]
+    bar_s = 4.0
+    bar_n = int(round(bar_s * RATE))
+    for bi, (bass_hz, chord) in enumerate(bars):
+        i0 = bi * bar_n
+        i1 = i0 + bar_n
+        bt = np.arange(bar_n) / RATE
+        win = np.minimum(1.0, bt / 0.08) * np.minimum(1.0, (bar_s - bt) / 0.12)
+        # Warm analog sub-bass + octave fifth with slow pulse
+        bass_pulse = 0.65 + 0.35 * np.sin(2 * np.pi * 1.0 * bt - 0.5 * np.pi)
+        bass = (np.sin(2 * np.pi * bass_hz * bt) + 0.35 * np.sin(2 * np.pi * (bass_hz * 2.0) * bt)) * bass_pulse
+        # Lush detuned pad chord
+        pad = np.zeros_like(bt)
+        for ch_hz in chord[:4]:
+            pad += 0.25 * np.sin(2 * np.pi * ch_hz * bt) + 0.12 * np.sin(2 * np.pi * (ch_hz * 1.003) * bt + 0.4)
+        pad *= 0.65 + 0.35 * np.sin(2 * np.pi * 0.25 * bt)
+        buf[i0:i1] += (bass * 0.42 + pad * 0.32) * win
+
+        # Warm electric-piano / Rhodes arpeggio notes (8 eighth-note steps per half-bar, repeating gently)
+        step_s = 0.5
+        for step in range(8):
+            hz = chord[step % len(chord)]
+            nt = np.arange(int(1.3 * RATE)) / RATE
+            bell_fm = np.sin(2 * np.pi * hz * nt + 0.8 * np.exp(-nt / 0.06) * np.sin(2 * np.pi * (hz * 2.0) * nt))
+            note = (bell_fm + 0.22 * np.sin(2 * np.pi * hz * 0.5 * nt)) * np.exp(-nt / 0.42) * np.minimum(1.0, nt / 0.006)
+            vel = 0.28 if step % 2 == 0 else 0.19
+            circular_add(buf, i0 + int(step * step_s * RATE), note * vel)
+
+    # Subtle 120 BPM deep kick + soft crisp rimshot tick across the 16 s grid
+    for beat in range(32):
+        pos = int(beat * 0.5 * RATE)
+        if beat % 2 == 0:
+            kt = np.arange(int(0.22 * RATE)) / RATE
+            f_inst = 48.0 + 75.0 * np.exp(-kt / 0.025)
+            ph = 2 * np.pi * np.cumsum(f_inst) / RATE
+            kick = np.sin(ph) * np.exp(-kt / 0.09) * np.minimum(1.0, kt / 0.003)
+            circular_add(buf, pos, kick * 0.34)
+        if beat % 4 in (1, 3):
+            rim = resonant_hit([420, 980, 1850], [0.025, 0.018, 0.01], [0.5, 0.7, 0.4], seconds=0.08, seed=100 + beat)
+            circular_add(buf, pos, rim * 0.14)
+
+    # Gentle night-rain air shimmer (periodic, click-free wrap)
+    shimmer = periodic_noise(L, 1200, 5500, 1.2, seed=77)
+    buf += shimmer * 0.035 * (0.7 + 0.3 * np.sin(2 * np.pi * (1.0 / L) * t))
+    return buf
+
+
+def cue_reveal():
+    """Chennai signboard neon ignition + deep title hit (2.0 s)."""
+    L = 2.0
+    t = t_axis(L)
+    # Initial ballast flicker buzz + sub impact at t=0.25s + warm open D-minor9 chord swell
+    rng = np.random.default_rng(2026)
+    flicker_env = np.exp(-((t - 0.12) / 0.06) ** 2) * 0.5 + np.exp(-((t - 0.22) / 0.04) ** 2)
+    buzz = (np.sin(2 * np.pi * 100.0 * t) + 0.6 * np.sin(2 * np.pi * 200.0 * t) + 0.35 * rng.standard_normal(len(t))) * flicker_env * 0.22
+    sub_t = np.maximum(0.0, t - 0.24)
+    sub = np.where(t >= 0.24, np.sin(2 * np.pi * (55.0 + 35.0 * np.exp(-sub_t / 0.08)) * sub_t) * np.exp(-sub_t / 0.38), 0.0) * 0.55
+    chime = np.zeros_like(t)
+    for k, hz in enumerate((293.66, 440.0, 523.25, 659.25)):
+        dt = np.maximum(0.0, t - (0.24 + k * 0.07))
+        gate = np.where(t >= 0.24 + k * 0.07, 1.0, 0.0)
+        chime += gate * np.sin(2 * np.pi * hz * dt) * np.exp(-dt / 0.55) * np.minimum(1.0, dt / 0.01) * 0.22
+    return fade(buzz + sub + chime, 0.005, 0.25)
+
+
 SOUNDS = {
+    "music.loading": dict(fn=music_loading, loop=True, category="music", what="Cinematic Chennai loading theme loop (synthetic)"),
+    "cue.reveal": dict(fn=cue_reveal, loop=False, category="cue", what="Title signboard light-up reveal sting (synthetic)"),
     "rail.horn.emu": dict(fn=rail_horn_emu, loop=False, category="rail", what="EMU horn (synthetic)"),
     "rail.door.chime": dict(fn=rail_door_chime, loop=False, category="rail", what="Doors-closing chime (synthetic)"),
     "rail.door.open": dict(fn=rail_door_open, loop=False, category="rail", what="Train doors opening (synthetic)"),

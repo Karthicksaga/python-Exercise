@@ -72,6 +72,7 @@ func _init(title: String = "", subtitle: String = "", is_primary: bool = false, 
 	mouse_exited.connect(func() -> void: _lift(has_focus()))
 	focus_entered.connect(_lift.bind(true))
 	focus_exited.connect(_lift.bind(false))
+	UiTheme.wire_button_sounds(self)
 	_place()
 
 

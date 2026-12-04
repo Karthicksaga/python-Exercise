@@ -109,3 +109,18 @@ func _on_crashed(_v: Vehicle, outcome: CrashRules.Outcome) -> void:
 func on_reaction(kind: StringName, _at: Vector3) -> void:
 	if sound != null and sound.active:
 		sound.horn(String(kind))
+
+
+func on_fire_burst(at: Vector3, strength: float) -> void:
+	if sound != null and sound.active:
+		sound.fire_burst(at, strength)
+
+
+func on_fire_loop(on: bool, at: Vector3) -> void:
+	if sound != null and sound.active:
+		sound.set_fire_loop(on, at)
+
+
+func on_npc_voice(kind: String, at: Vector3) -> void:
+	if sound != null and sound.active:
+		sound.npc_react(kind, at)

@@ -33,8 +33,8 @@ const FULL_SPLIT := 0.38
 ## Applies the swing to `r` after the clip: `walk` and `run` are the weights of the two gaits
 ## (0..1 each; idle is neither). Returns the leg split it used (radians, + left leg forwards).
 ## `leaning`: the weight of the run's lean, when not all of `run` (the player's sprint clip leans into
-## the stride by itself, G-632).
-static func apply(r: PoseRig, walk: float, run: float, leaning: float = -1.0) -> float:
+## the stride by itself, G-632). `bank`: cornering roll into turns (radians, clamped to +-0.14).
+static func apply(r: PoseRig, walk: float, run: float, leaning: float = -1.0, bank: float = 0.0) -> float:
 	var w := walk + run
 	if w < 0.01:
 		return 0.0
@@ -52,20 +52,27 @@ static func apply(r: PoseRig, walk: float, run: float, leaning: float = -1.0) ->
 	var dr := sk.get_bone_pose_rotation(idx[PoseRig.UPLEG[1]]) * Vector3.UP
 	var split := (atan2(dl.dot(f_h), -dl.dot(u_h)) - atan2(dr.dot(f_h), -dr.dot(u_h))) * 0.5
 	var share_run := run / w
+	var bank_rad := clampf(bank, -0.14, 0.14) * w
 	# Lean into the stride (low in the spine), shoulders turned against the hips.
 	var lean := (LEAN_WALK * walk + LEAN_RUN * (run if leaning < 0.0 else leaning))
 	var q_spine := sk.get_bone_pose_rotation(idx[PoseRig.SPINE])
 	q_spine = Quaternion(inv_hips * lat, -lean) * q_spine
+	if absf(bank_rad) > 0.001:
+		q_spine = Quaternion(f_h, bank_rad * 0.65) * q_spine
 	sk.set_bone_pose_rotation(idx[PoseRig.SPINE], q_spine)
 	var g_spine := q_hips * q_spine
 	var g_spine1 := g_spine * sk.get_bone_pose_rotation(idx[PoseRig.SPINE1])
 	var twist := split * lerpf(TORSO_GAIN_WALK, TORSO_GAIN_RUN, share_run) * w
 	var q_spine2 := Quaternion(g_spine1.inverse() * up, twist) * sk.get_bone_pose_rotation(idx[PoseRig.SPINE2])
+	if absf(bank_rad) > 0.001:
+		q_spine2 = Quaternion(g_spine1.inverse() * fwd, bank_rad * 0.45) * q_spine2
 	sk.set_bone_pose_rotation(idx[PoseRig.SPINE2], q_spine2)
 	var g_spine2 := g_spine1 * q_spine2
-	# Head: steady gaze (undo the twist and most of the lean), a small nod at each footfall.
+	# Head: steady gaze (undo the twist, bank and most of the lean), a small nod at each footfall.
 	var q_neck := Quaternion(g_spine2.inverse() * up, -twist * 0.85) * sk.get_bone_pose_rotation(idx[PoseRig.NECK])
 	q_neck = Quaternion(g_spine2.inverse() * lat, lean * 0.6) * q_neck
+	if absf(bank_rad) > 0.001:
+		q_neck = Quaternion(g_spine2.inverse() * fwd, -bank_rad * 0.6) * q_neck
 	sk.set_bone_pose_rotation(idx[PoseRig.NECK], q_neck)
 	var g_neck := g_spine2 * q_neck
 	var beat := clampf(split * split / (FULL_SPLIT * FULL_SPLIT), 0.0, 1.0)

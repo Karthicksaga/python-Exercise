@@ -43,7 +43,8 @@ const STEEL := Color(0.52, 0.52, 0.55)
 const RAIL_SHINE := Color(0.78, 0.78, 0.8)
 const CONCRETE := Color(0.72, 0.70, 0.66)
 const MAST := Color(0.48, 0.5, 0.5)
-const WIRE := Color(0.18, 0.16, 0.14)
+const WIRE := Color(0.24, 0.22, 0.20)
+const DROPPER_EVERY := 15.0
 
 
 ## What a chunk build gives the view.
@@ -84,7 +85,7 @@ static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe
 		else:
 			_ballast(mb, piece, left, out.centre, crossings, 3.0 if piece.kind == "main" else 2.6)
 			_rails(mb, piece, left, out.centre)
-		if with_ohe and piece.kind != "service":
+		if with_ohe:
 			_ohe(wires, piece, left, out.centre, index)
 	out.triangles = mb.triangle_count()
 	out.ohe_triangles = wires.triangle_count()
@@ -406,6 +407,20 @@ static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Arr
 			var ya := _base(piece, i) + RAIL_TOP + wire
 			var yb := _base(piece, i + 1) + RAIL_TOP + wire
 			_strip(mb, a, b, ya, yb, c, left[i], left[i + 1])
+	# Dropper hangers between the catenary and contact wire every DROPPER_EVERY m.
+	var d0 := ceili(piece.along[0] / DROPPER_EVERY)
+	var d1 := floori(piece.along[piece.along.size() - 1] / DROPPER_EVERY)
+	for dk in range(d0, d1 + 1):
+		var ds := dk * DROPPER_EVERY
+		var di := 0
+		while di + 2 < piece.along.size() and piece.along[di + 1] < ds:
+			di += 1
+		var dt := (ds - piece.along[di]) / maxf(0.001, piece.along[di + 1] - piece.along[di])
+		var dat := piece.points[di].lerp(piece.points[di + 1], dt)
+		var dbase := lerpf(_base(piece, di), _base(piece, di + 1), dt)
+		var mid_y := dbase + RAIL_TOP + (CONTACT + CATENARY) * 0.5
+		var half_h := (CATENARY - CONTACT) * 0.5
+		_box(mb, _v3(dat, mid_y, c), Vector3(0.018, half_h, 0.018), 0.0, WIRE)
 	var k0 := ceili(piece.along[0] / MAST_EVERY)
 	var k1 := floori(piece.along[piece.along.size() - 1] / MAST_EVERY)
 	for k in range(k0, k1 + 1):
@@ -417,26 +432,34 @@ static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Arr
 		var at := piece.points[i].lerp(piece.points[i + 1], t)
 		var l := left[i]
 		var base := lerpf(_base(piece, i), _base(piece, i + 1), t)
+		var yaw := atan2(-(piece.points[i + 1] - piece.points[i]).x, -(piece.points[i + 1] - piece.points[i]).y)
 		var side := 0.0
-		for try: float in [1.0, -1.0]:
-			var spot := at + l * MAST_OFFSET * try
-			if index.track_distance(spot) > 2.3:
-				side = try
+		var offset_m := MAST_OFFSET
+		for cand_off: float in [MAST_OFFSET, 4.3]:
+			for try: float in [1.0, -1.0]:
+				var spot := at + l * cand_off * try
+				if index.track_distance(spot) > 2.15:
+					side = try
+					offset_m = cand_off
+					break
+			if side != 0.0:
 				break
 		if side == 0.0:
+			# Inside multi-track yards/stations, span a compact overhead portal boom & registration hanger.
+			_box(mb, _v3(at, base + RAIL_TOP + CATENARY + 0.35, c), Vector3(0.06, 0.06, 0.0), yaw, MAST, Vector2(2.6, 0.06))
+			_box(mb, _v3(at, base + RAIL_TOP + (CONTACT + CATENARY + 0.35) * 0.5, c), Vector3(0.04, (CATENARY - CONTACT + 0.35) * 0.5, 0.04), yaw, MAST)
 			continue
-		var foot := at + l * MAST_OFFSET * side
-		var yaw := atan2(-(piece.points[i + 1] - piece.points[i]).x, -(piece.points[i + 1] - piece.points[i]).y)
+		var foot := at + l * offset_m * side
 		_box(mb, _v3(foot, base + MAST_HEIGHT / 2.0, c), Vector3(0.14, MAST_HEIGHT / 2.0, 0.14), yaw, MAST)
 		# Cantilever arm out over the track at the catenary, and a brace down to the contact wire.
-		var arm_mid := at + l * (MAST_OFFSET * side / 2.0)
-		_box(mb, _v3(arm_mid, base + RAIL_TOP + CATENARY + 0.1, c), Vector3(0.05, 0.05, 0.0), yaw, MAST, Vector2(MAST_OFFSET / 2.0 + 0.3, 0.05))
-		_box(mb, _v3(arm_mid, base + RAIL_TOP + CONTACT + 0.25, c), Vector3(0.04, 0.04, 0.0), yaw, MAST, Vector2(MAST_OFFSET / 2.0 + 0.2, 0.04))
+		var arm_mid := at + l * (offset_m * side / 2.0)
+		_box(mb, _v3(arm_mid, base + RAIL_TOP + CATENARY + 0.1, c), Vector3(0.05, 0.05, 0.0), yaw, MAST, Vector2(offset_m / 2.0 + 0.3, 0.05))
+		_box(mb, _v3(arm_mid, base + RAIL_TOP + CONTACT + 0.25, c), Vector3(0.04, 0.04, 0.0), yaw, MAST, Vector2(offset_m / 2.0 + 0.2, 0.04))
 
 
 static func _strip(mb: MeshBuilder, a: Vector2, b: Vector2, ya: float, yb: float, c: Vector2, la: Vector2, lb: Vector2) -> void:
 	var white := Vector2(RailMaterials.WHITE_U, 0.5)
-	var w := 0.025
+	var w := 0.045
 	# Flat strip seen from below and a thin upright one seen from the side.
 	var f0 := mb.vertex(_v3(a + la * w, ya, c), Vector3.DOWN, white, WIRE)
 	var f1 := mb.vertex(_v3(a - la * w, ya, c), Vector3.DOWN, white, WIRE)

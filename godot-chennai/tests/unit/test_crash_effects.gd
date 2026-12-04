@@ -128,3 +128,29 @@ func test_camera_trauma_decays_and_respects_reduced_motion() -> bool:
 	cam.free()
 	target.free()
 	return true
+
+
+func test_collision_fire_burst_and_vehicle_ignition() -> bool:
+	var e := _effects()
+	assert_eq(e.alive(CrashEffects.Pool.FIRE), 0, "no fire before crash")
+	e.fire_burst(Vector3(1.0, 0.4, 2.0), Vector3.UP, 0.85)
+	e.step(STEP)
+	assert_true(e.alive(CrashEffects.Pool.FIRE) >= 10, "fire burst spawns flames (%d)" % e.alive(CrashEffects.Pool.FIRE))
+	var car := Node3D.new()
+	root.add_child(car)
+	car.global_position = Vector3(3.0, 0.0, 4.0)
+	e.ignite(car, Vector3(0.0, 0.5, -1.0), 1.0)
+	for i in 30:
+		e.step(STEP)
+	assert_eq(e.burning(), 1, "one burning vehicle")
+	assert_true(e.alive(CrashEffects.Pool.FIRE) > 0, "sustained flames rise")
+	e.fire_spot(Vector3(-2.0, 0.2, 1.0), 0.5)
+	e.step(STEP)
+	assert_eq(e.burning(), 2, "vehicle + street fire spot burning")
+	for i in 120:
+		e.step(STEP)
+	assert_eq(e.burning(), 0, "fires burn out cleanly")
+	assert_eq(e.alive(CrashEffects.Pool.FIRE), 0, "all fire particles faded")
+	car.free()
+	e.free()
+	return true

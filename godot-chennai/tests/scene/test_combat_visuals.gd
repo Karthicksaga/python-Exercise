@@ -319,3 +319,29 @@ func test_a_bat_in_the_hand_swings_with_the_blow_and_points_where_the_arc_goes()
 	var up := figure.to_local(grip.to_global(Vector3(0, 0, 0.8))).y - figure.to_local(grip.global_position).y
 	check(up > 0.2, "raised behind at the wind-up (%.2f m above the hand)" % up)
 	return true
+
+
+func test_mixamo_combat_clips_drive_kicks_combos_guard_and_dodge() -> bool:
+	for n: StringName in [&"mix_cross", &"mix_hook", &"uppercut", &"mma_kick", &"roundhouse_kick", &"guard", &"block", &"dodge_left", &"dodge_right", &"dodge_back"]:
+		check(figure.has_action(n), "Mixamo combat clip loaded: %s" % n)
+	figure.play_strike(&"uppercut", 0)
+	check(figure._strike_by_clip and figure.action == &"uppercut", "uppercut plays Mixamo clip")
+	check(_to_hit(figure), "Mixamo uppercut lands at hit frame")
+	_steps(figure, 30, 0.0)
+	figure.play_kick(&"front_kick", 0)
+	check(figure._kick_by_clip and figure.action == &"mma_kick", "front_kick plays Mixamo mma_kick clip")
+	_steps(figure, 35, 0.0)
+	figure.play_kick(&"low_kick", 1)
+	check(figure._kick_by_clip and figure.action == &"roundhouse_kick", "low_kick plays Mixamo roundhouse_kick clip")
+	_steps(figure, 35, 0.0)
+	figure.set_blocking(true)
+	_steps(figure, 3, 0.0)
+	check(figure.action == &"guard", "blocking plays Mixamo guard clip")
+	figure.play_block_parry()
+	check(figure.action == &"block", "parry plays Mixamo inward_block clip")
+	figure.set_blocking(false)
+	_steps(figure, 20, 0.0)
+	figure.play_dodge(-1.0, false)
+	check(figure.action == &"dodge_left", "left dodge plays Mixamo dodge_left clip")
+	_steps(figure, 25, 0.0)
+	return true

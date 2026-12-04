@@ -124,6 +124,7 @@ func _set_state(next: StringName) -> void:
 
 func _load() -> void:
 	_set_state(&"loading")
+	Sound.set_loading_music(true, 0.44)
 	loading.visible = true
 	loading.set_steps(STEPS)
 	var started := Time.get_ticks_msec()
@@ -359,6 +360,7 @@ func _add_combat() -> String:
 	if combat != null or layer == null:
 		return ""
 	combat = CombatWiring.make(world, rig, play_wiring.driving, layer, life)
+	combat.railway = railway
 	world.add_child(combat)
 	var error := await combat.prepare(street_reactions, carjacking)
 	title.new_game_requested.connect(combat.new_game)
@@ -393,6 +395,8 @@ func _add_railway() -> String:
 	var error := await railway.prepare(world, rig)
 	if error == "":
 		RailwayWiring.wire(self, railway)
+		if combat != null:
+			combat.railway = railway
 		# The railway runs the trains and owns the station panel; buses wait while it has the player.
 		if transit != null:
 			var rail := railway
@@ -422,8 +426,11 @@ func _add_carjacking() -> void:
 	world.add_child(carjacking)
 	rig.controls.action_context.add_source(carjacking.offer)
 	street_reactions = StreetReactions.make(life, play_wiring.driving)
+	street_reactions.effects = play_wiring.wiring.effects
 	world.add_child(street_reactions)
 	street_reactions.honk.connect(play_wiring.vehicle_sounds.on_reaction)
+	street_reactions.npc_voice.connect(play_wiring.vehicle_sounds.on_npc_voice)
+	street_reactions.fire_hit.connect(play_wiring.vehicle_sounds.on_fire_burst)
 
 
 ## The pause menu's real settings: time of day, weather, sound (G-115).
@@ -537,12 +544,14 @@ func show_title() -> void:
 	if title_wiring != null:
 		title_wiring.activate()
 	Sound.suspend()
+	Sound.set_loading_music(true, 0.26)
 	_set_state(&"title")
 
 
 func play() -> void:
 	_unpause()
 	title.visible = false
+	Sound.set_loading_music(false)
 	if title_wiring != null and title_wiring.release():
 		_wait_for_ground()
 	hud.visible = true

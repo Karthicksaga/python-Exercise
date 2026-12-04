@@ -12,21 +12,26 @@ extends RefCounted
 ## itself (`contact`).
 
 const PATH := "res://assets/animations/actions.glb"
+const MIXAMO_PATH := "res://assets/animations/mixamo_combat.glb"
 ## Every clip the game plays from the file. One-shots end on their last frame; loops wrap. The
 ## file's `hook` is not read (G-632: unused, see STRIKES), so nobody retargets it.
 const NAMES: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "phone", "pick_up", "carry", "get_up"]
-const LOOPS: PackedStringArray = ["jump_air", "phone", "carry"]
+const MIXAMO_NAMES: PackedStringArray = ["mix_cross", "mix_hook", "uppercut", "mma_kick", "roundhouse_kick", "guard", "block", "dodge_left", "dodge_right", "dodge_back"]
+const LOOPS: PackedStringArray = ["jump_air", "phone", "carry", "guard"]
 ## The blows that have a clip, and the hand that lands each (0 left, 1 right). The hook is not
 ## here (G-628): library 2's `Melee_Hook`, mirrored to the left hand, read as a crouching lunge
 ## with both arms flung wide in the review strips, so `StrikePose` still draws the hook. Its clip
 ## stays in the file for a better source later.
 const STRIKES: Dictionary[StringName, int] = {&"jab": 0, &"cross": 1}
+const MIXAMO_STRIKES: Dictionary[StringName, int] = {&"mix_cross": 1, &"mix_hook": 1, &"uppercut": 0}
+const MIXAMO_KICKS: Dictionary[StringName, StringName] = {&"front_kick": &"mma_kick", &"low_kick": &"roundhouse_kick"}
+const MIXAMO_KICK_FEET: Dictionary[StringName, int] = {&"mma_kick": 0, &"roundhouse_kick": 1}
 ## The clips a street person needs in a fight (G-629): fewer to retarget than the player's. The
 ## get-up (library 2's `LayToIdle`) is how a knocked-down person stands again (`Knockdown`).
 const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up"]
 ## The clips drawn over the gait's hips and legs (G-632): the clips' own legs stand in a wide
 ## fighting stance, which slid the feet 0.2-0.3 m out and back on every blow and froze a walk.
-const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest"]
+const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "mix_cross", "mix_hook", "uppercut", "guard", "block"]
 ## A blow's fist has arrived (the contact) once this share of its furthest reach in front of
 ## the hips is out (G-632; the reach then holds within a centimetre or so).
 const ARRIVED := 0.97
@@ -35,6 +40,8 @@ const HEAVY_HIT_FROM := 1.3
 
 static var _source: RigData = null
 static var _clips: Dictionary[String, Animation] = {}
+static var _mixamo_source: RigData = null
+static var _mixamo_clips: Dictionary[String, Animation] = {}
 static var _cache: Dictionary[String, Retarget.Result] = {}
 static var _contact: Dictionary[StringName, float] = {}
 ## Retargets under way, by cache key: a second figure of the same skeleton waits for the first.
@@ -58,7 +65,25 @@ static func source() -> RigData:
 		_source = RigData.from_joints(root.get_node("Armature") as Node3D, root)
 		root.free()
 		for kind: StringName in STRIKES:
-			_contact[kind] = _measure_contact(kind)
+			_contact[kind] = _measure_contact(_source, _clips, kind, "LeftHand" if STRIKES[kind] == 0 else "RightHand")
+		if ResourceLoader.exists(MIXAMO_PATH):
+			var mscene := load(MIXAMO_PATH) as PackedScene
+			if mscene != null:
+				var mroot := mscene.instantiate() as Node3D
+				var mplayers := mroot.find_children("*", "AnimationPlayer", true, false)
+				if not mplayers.is_empty():
+					var mplayer := mplayers[0] as AnimationPlayer
+					for mn in MIXAMO_NAMES:
+						if mplayer.has_animation(mn):
+							_mixamo_clips[mn] = mplayer.get_animation(mn)
+							if OVER_LEGS.has(mn) and idle_hips >= 0:
+								_mixamo_clips[mn] = _on_standing_hips(_mixamo_clips[mn], idle.rotation_track_interpolate(idle_hips, 0.0))
+					_mixamo_source = RigData.from_joints(mroot.get_node("Armature") as Node3D, mroot)
+					for mkind: StringName in MIXAMO_STRIKES:
+						_contact[mkind] = _measure_contact(_mixamo_source, _mixamo_clips, mkind, "LeftHand" if MIXAMO_STRIKES[mkind] == 0 else "RightHand")
+					for mkick: StringName in MIXAMO_KICK_FEET:
+						_contact[mkick] = _measure_contact(_mixamo_source, _mixamo_clips, mkick, "LeftFoot" if MIXAMO_KICK_FEET[mkick] == 0 else "RightFoot")
+				mroot.free()
 	return _source
 
 
@@ -90,10 +115,21 @@ static func strike_timing(kind: StringName, windup: float) -> Vector2:
 ## straight punch is the jab with the left hand and the cross with the right (a street person's
 ## jab is thrown with the right, G-629).
 static func strike_clip(kind: StringName, side: int) -> StringName:
+	source()
+	if MIXAMO_STRIKES.has(kind) and _mixamo_clips.has(String(kind)):
+		return kind
 	if STRIKES.has(kind) and STRIKES[kind] == side:
 		return kind
 	if kind == &"jab" or kind == &"cross":
 		return &"jab" if side == 0 else &"cross"
+	return &""
+
+
+static func kick_clip(kind: StringName) -> StringName:
+	source()
+	var clip: StringName = MIXAMO_KICKS.get(kind, &"")
+	if clip != &"" and _mixamo_clips.has(String(clip)):
+		return clip
 	return &""
 
 
@@ -105,20 +141,22 @@ static func hit_clip(strength: float, count: int) -> StringName:
 	return &"hit_head" if count % 2 == 0 else &"hit_chest"
 
 
-static func _measure_contact(kind: StringName) -> float:
-	if not _clips.has(String(kind)):
+static func _measure_contact(src_rig: RigData, src_clips: Dictionary[String, Animation], kind: StringName, limb_name: String) -> float:
+	if src_rig == null or not src_clips.has(String(kind)):
 		return -1.0
-	var clip: Animation = _clips[String(kind)]
-	var hand := _source.find("LeftHand" if STRIKES[kind] == 0 else "RightHand")
-	var hips := _source.find("Hips")
+	var clip: Animation = src_clips[String(kind)]
+	var limb := src_rig.find(limb_name)
+	var hips := src_rig.find("Hips")
+	if limb < 0 or hips < 0:
+		return -1.0
 	var best := -INF
 	var reach := PackedFloat32Array()
 	var steps := maxi(2, roundi(clip.length * 120.0))
 	for k in steps + 1:
 		var t := clip.length * float(k) / float(steps)
-		var poses := Retarget.sample_source(_source, clip, t)
+		var poses := Retarget.sample_source(src_rig, clip, t)
 		# The clip rig faces glTF +Z.
-		var ahead := poses[hand].origin.z - poses[hips].origin.z
+		var ahead := poses[limb].origin.z - poses[hips].origin.z
 		reach.append(ahead)
 		best = maxf(best, ahead)
 	# The fist arrives, then holds out a while within millimetres (G-632): the contact is the
@@ -179,8 +217,20 @@ static func retarget(rig: RigData, skeleton_path: String, soles: SoleSet, tree: 
 	if _cache.has(key):
 		return _cache[key]
 	var src := source()
-	var wanted := _wanted(only)
-	return await _run(key, Retarget.run.bind(src, wanted, rig, skeleton_path, soles), tree)
+	var wanted := _wanted(only, _clips)
+	var mix_wanted := _wanted(only, _mixamo_clips)
+	var work := func() -> Retarget.Result:
+		var res := Retarget.run(src, wanted, rig, skeleton_path, soles)
+		if _mixamo_source != null and not mix_wanted.is_empty():
+			var mres := Retarget.run(_mixamo_source, mix_wanted, rig, skeleton_path, soles)
+			for mn: String in mres.clips:
+				res.clips[mn] = mres.clips[mn]
+			for c in mres.candidates:
+				if not res.candidates.has(c):
+					res.candidates.append(c)
+			res.largest_lift = maxf(res.largest_lift, mres.largest_lift)
+		return res
+	return await _run(key, work, tree)
 
 
 ## As `retarget`, planting on the support points of `soles` (`SoleSet.support_points`, enough for
@@ -191,20 +241,26 @@ static func retarget_on_supports(rig: RigData, skeleton_path: String, soles: Sol
 	if _cache.has(key):
 		return _cache[key]
 	var src := source()
-	var wanted := _wanted(only)
+	var wanted := _wanted(only, _clips)
+	var mix_wanted := _wanted(only, _mixamo_clips)
 	var work := func() -> Retarget.Result:
 		var few := soles.subset(soles.support_points(rig.rest_model()))
-		return Retarget.run(src, wanted, rig, skeleton_path, few)
+		var res := Retarget.run(src, wanted, rig, skeleton_path, few)
+		if _mixamo_source != null and not mix_wanted.is_empty():
+			var mres := Retarget.run(_mixamo_source, mix_wanted, rig, skeleton_path, few)
+			for mn: String in mres.clips:
+				res.clips[mn] = mres.clips[mn]
+		return res
 	return await _run(key, work, tree)
 
 
-static func _wanted(only: PackedStringArray) -> Dictionary[String, Animation]:
+static func _wanted(only: PackedStringArray, pool: Dictionary[String, Animation]) -> Dictionary[String, Animation]:
 	if only.is_empty():
-		return _clips
+		return pool
 	var wanted: Dictionary[String, Animation] = {}
 	for n in only:
-		if _clips.has(n):
-			wanted[n] = _clips[n]
+		if pool.has(n):
+			wanted[n] = pool[n]
 	return wanted
 
 
@@ -219,6 +275,8 @@ static func _run(key: String, work: Callable, tree: SceneTree) -> Retarget.Resul
 	for n: String in result.clips:
 		if not LOOPS.has(n):
 			result.clips[n].loop_mode = Animation.LOOP_NONE
+		else:
+			result.clips[n].loop_mode = Animation.LOOP_LINEAR
 	_cache[key] = result
 	return result
 

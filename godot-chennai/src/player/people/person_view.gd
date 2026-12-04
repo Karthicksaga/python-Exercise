@@ -16,6 +16,8 @@ extends CombatFigure
 ## Back on their feet after `play_getup()`.
 signal got_up
 
+## Fade between gait clips (idle <-> walk <-> run), seconds.
+const GAIT_BLEND := 0.22
 ## The switch to the low-detail body, metres (brief §7: figures at 30 m).
 const LOD_DISTANCE := 30.0
 ## Speed of the walk clip's feet at speed_scale 1, m/s, for a person whose manifest entry gives
@@ -139,12 +141,13 @@ func play(next: StringName, speed: float = 0.0, phase: float = 0.0) -> void:
 		seat = null
 	if next == clip:
 		return
+	var first := clip == &""
 	clip = next
 	if action != &"":
 		# The action clip fades back to this one when it ends.
 		return
 	if player.has_animation(next):
-		player.play(next)
+		player.play(next, 0.0 if first else GAIT_BLEND)
 		if phase > 0.0:
 			player.seek(fposmod(phase, maxf(0.1, player.current_animation_length)), true)
 

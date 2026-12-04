@@ -21,6 +21,8 @@ extends Node3D
 const PAD_LOOK_RATE := 440.0
 ## The right stick's dead zone (the radial rescale is `LookState`'s sensitivity's job).
 const PAD_LOOK_DEAD := 0.15
+## Left-stick resting drift ignored before falling back to keyboard (`GamepadWiring.STICK_DEAD`).
+const PAD_MOVE_DEAD := 0.2
 
 var body: PlayerController
 var camera: FollowCamera
@@ -28,7 +30,17 @@ var controls: TouchControls
 var move_state := MoveState.new()
 var look_state := LookState.new()
 ## False ignores touch and keys (menus, cutscenes, tests driving `body.input` themselves).
-var reads_devices: bool = true
+var reads_devices: bool = true:
+	set(value):
+		if reads_devices == value:
+			return
+		reads_devices = value
+		if not reads_devices:
+			if controls != null:
+				controls.release_all()
+			move_state.update(Vector2.ZERO)
+			if body != null:
+				body.input = PlayerInput.new()
 
 
 func _init() -> void:
@@ -68,7 +80,10 @@ func place(feet: Vector3, yaw: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if not reads_devices or not body.is_on_foot():
+	if not reads_devices:
+		return
+	if not body.is_on_foot():
+		move_state.update(Vector2.ZERO)
 		return
 	var settings := controls.settings
 	look_state.sensitivity = settings.look_sensitivity
@@ -81,11 +96,13 @@ func _physics_process(dt: float) -> void:
 		look_state.push(look_stick * PAD_LOOK_RATE * dt)
 	var look := look_state.step(dt)
 	camera.look(look.x, look.y)
-	# Move: the touch stick, else the pad's, else the keys (full walking pace; Shift runs).
+	# Move: the touch stick, else the pad's (past resting drift), else the keys (full walking pace; Shift runs).
 	var keys := Input.get_vector(&"player_left", &"player_right", &"player_back", &"player_forward")
 	var raw := controls.move
 	if raw == Vector2.ZERO:
-		raw = ControlActions.pad_move()
+		var pad_stick := ControlActions.pad_move()
+		if pad_stick.length() > PAD_MOVE_DEAD:
+			raw = pad_stick
 	if raw == Vector2.ZERO:
 		raw = keys * 0.8
 	if controls.consume_run_press() or Input.is_action_just_pressed(&"player_run_toggle"):

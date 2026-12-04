@@ -259,8 +259,8 @@ static func placement_for(b: Building, spans: Array, dims: Vector3, local_origin
 
 
 ## Places a packed archetype only when the footprint is nearly rectangular/convex, fits within scale
-## bounds without ballooning past the parcel, and does not overlap adjacent buildings.
-static func checked_placement(b: Building, spans: Array, dims: Vector3, mesh_aabb: AABB, local_origin: Vector2, neighbor_boxes: Array[Rect2], neighbors: Array[Building], self_idx: int, placed_rects: Array[Rect2], placed_polys: Array[PackedVector2Array]) -> Dictionary:
+## bounds without ballooning past the parcel, stays clear of `clearway`, and does not overlap adjacent buildings.
+static func checked_placement(b: Building, spans: Array, dims: Vector3, mesh_aabb: AABB, local_origin: Vector2, neighbor_boxes: Array[Rect2], neighbors: Array[Building], self_idx: int, placed_rects: Array[Rect2], placed_polys: Array[PackedVector2Array], clearway: Clearway = null, clear_strips: Array[Clearway.Strip] = []) -> Dictionary:
 	if not b.holes.is_empty() or b.outline.size() < 3:
 		return {"ok": false}
 	var frame := _frame_of(b, spans)
@@ -290,6 +290,8 @@ static func checked_placement(b: Building, spans: Array, dims: Vector3, mesh_aab
 	var rect := Rect2(fp[0], Vector2.ZERO)
 	for p in fp:
 		rect = rect.expand(p)
+	if clearway != null and not clearway.is_clear(fp, clear_strips, b.height, b.min_height, b.fusion_source, b.use):
+		return {"ok": false}
 	for j in neighbors.size():
 		if j == self_idx or not rect.intersects(neighbor_boxes[j]):
 			continue

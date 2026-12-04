@@ -14,6 +14,33 @@ static func strike(figure: CombatFigure, kind: StringName, side: int = 1) -> boo
 	return true
 
 
+## A kick on a figure: &"front_kick" or &"low_kick".
+static func kick(figure: CombatFigure, kind: StringName, side: int = 1) -> bool:
+	if figure == null or figure.poser == null:
+		return false
+	var w := Strikes.windup(String(kind))
+	var r := Strikes.recover(String(kind))
+	figure.play_kick(kind, side, w, r)
+	return true
+
+
+## Hold or release the raised-forearms guard pose.
+static func block(figure: CombatFigure, on: bool) -> void:
+	if figure != null:
+		figure.set_blocking(on)
+
+
+## Lean to dodge an incoming strike (`dir_sign`: -1 left, 1 right, or backward when `back` is true).
+static func dodge(figure: CombatFigure, dir_sign: float, back: bool = false) -> void:
+	if figure != null:
+		figure.play_dodge(dir_sign, back)
+
+
+static func parry(figure: CombatFigure) -> void:
+	if figure != null:
+		figure.play_block_parry()
+
+
 ## A figure reels from a blow struck from `from` (scene point).
 static func flinch(figure: CombatFigure, from: Vector3, strength: float) -> void:
 	if figure != null and figure.poser != null:

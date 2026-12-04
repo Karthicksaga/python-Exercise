@@ -27,10 +27,13 @@ const FOOTWAY_SETBACK := 0.1
 ## its sway), and the cut is made at RAIL_CLEAR (the ballast shoulder and the mast line), metres.
 const RAIL_HARD := 3.8
 const RAIL_CLEAR := 5.0
-## The viaduct's deck: half its width, and how far below the rail top its underside is, metres.
-const DECK_HALF := 2.6
-const DECK_CLEAR := 3.2
+## The viaduct's deck (and OHE mast clearance at 3.0 m): half its width, and how far below the
+## rail top its underside is, metres.
+const DECK_HALF := 3.0
+const DECK_CLEAR := 3.5
 const DECK_UNDER := 1.6
+## Mapped OSM building uses that intentionally roof over a siding (station canopies/sheds).
+const SIDING_SHED_USES: Array[StringName] = [&"shed", &"roof", &"transport", &"train_station"]
 ## A road's deck: its underside this far below the surface, metres.
 const ROAD_DECK_UNDER := 1.2
 ## A surface lower than this above the ground is treated as on the ground, metres.
@@ -110,6 +113,8 @@ var _rail: Dictionary[Vector2i, Array] = {}
 var _pads: Dictionary[Vector2i, Array] = {}
 ## Chunk cell -> platform decks up on a viaduct (the station view draws them there).
 var _high_pads: Dictionary[Vector2i, Array] = {}
+## Chunk cell -> elevated platform records `{"poly": PackedVector2Array, "lift": float}` for height-aware clipping.
+var _high_pad_entries: Dictionary[Vector2i, Array] = {}
 var rail_strips: int = 0
 var error: String = ""
 
@@ -161,13 +166,13 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 			pad.append(p.world(lerpf(-half, half, float(k) / steps), p.near))
 		for k in steps + 1:
 			pad.append(p.world(lerpf(half, -half, float(k) / steps), p.far))
-		c._add_pad(pad, p.elevated())
+		c._add_pad(pad, p.elevated(), p.base() + RailRules.PLATFORM_HEIGHT if p.elevated() else 0.0)
 	c.add_stands(read_stands(STANDS_PATH))
 	return c
 
 
 ## Registers a ground (or viaduct) pad in every chunk cell its box touches.
-func _add_pad(deck: PackedVector2Array, high: bool) -> void:
+func _add_pad(deck: PackedVector2Array, high: bool, lift: float = 0.0) -> void:
 	var pad := deck
 	var grown := Geometry2D.offset_polygon(deck, PAD_MARGIN, Geometry2D.JOIN_MITER)
 	if grown.size() == 1 and grown[0].size() >= 3:
@@ -177,6 +182,7 @@ func _add_pad(deck: PackedVector2Array, high: bool) -> void:
 		box = box.expand(q)
 	var c0 := cell_at(box.position)
 	var c1 := cell_at(box.end)
+	var high_entry := {"poly": pad, "lift": lift} if high else {}
 	for cx in range(c0.x, c1.x + 1):
 		for cz in range(c0.y, c1.y + 1):
 			var cell := Vector2i(cx, cz)
@@ -184,6 +190,10 @@ func _add_pad(deck: PackedVector2Array, high: bool) -> void:
 			if not into.has(cell):
 				into[cell] = []
 			into[cell].append(pad)
+			if high:
+				if not _high_pad_entries.has(cell):
+					_high_pad_entries[cell] = []
+				_high_pad_entries[cell].append(high_entry)
 
 
 ## The big termini's grounds (`tools/places/bake_sites.gd` writes them): buildings on them are cut
@@ -320,6 +330,20 @@ func pads_in(rect: Rect2) -> Array[PackedVector2Array]:
 	return out
 
 
+## Elevated platform decks that touch `rect`, as `[{"poly": PackedVector2Array, "lift": float}]`.
+func high_pads_in(rect: Rect2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var c0 := cell_at(rect.position)
+	var c1 := cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for item: Variant in _high_pad_entries.get(Vector2i(cx, cz), []) as Array:
+				var entry := item as Dictionary
+				if not out.has(entry):
+					out.append(entry)
+	return out
+
+
 ## Every platform deck the station view draws that touches `rect`, on the ground or on a viaduct
 ## (G-703: a mapped platform that shares its ground is not drawn a second time).
 func drawn_platforms_in(rect: Rect2) -> Array[PackedVector2Array]:
@@ -431,7 +455,9 @@ static func box_of(poly: PackedVector2Array) -> Rect2:
 ## the building starts above the headroom; a deck or viaduct only when the roof reaches its underside.
 static func concerns(s: Strip, b: Building) -> bool:
 	if s.kind == SIDING:
-		return false
+		if b.fusion_source == &"osm" and SIDING_SHED_USES.has(b.use):
+			return false
+		return b.min_height < HEADROOM
 	if s.lift <= 0.0:
 		return b.min_height < HEADROOM
 	var under := s.lift - (DECK_UNDER if s.kind == VIADUCT else ROAD_DECK_UNDER)
@@ -645,6 +671,14 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 					pads.append(pad)
 					must = true
 					by_rail = true
+		for entry: Dictionary in high_pads_in(box):
+			var lift := float(entry["lift"])
+			if b.height > lift - DECK_UNDER - 0.3 and b.min_height < lift + HEADROOM:
+				var pad := entry["poly"] as PackedVector2Array
+				if overlap_area(b.outline, pad) > PAD_TOLERANCE:
+					pads.append(pad)
+					must = true
+					by_rail = true
 		if not must:
 			kept.append(b)
 			continue
@@ -708,20 +742,52 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 	return kept
 
 
-## The buildings of one chunk (`square`, world metres) cleared of the layout's carriageways and of
-## the railway: what the chunk build calls.
-func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null) -> Array[Building]:
-	if buildings.is_empty():
-		return buildings
+## Road strips covering `square` and any building footprint extending beyond `CHUNK_REACH`.
+static func road_strips_for(buildings: Array[Building], layout: CityLayout, square: Rect2) -> Array[Strip]:
 	var reach := square.grow(CHUNK_REACH)
 	var strips := road_strips(layout, reach)
-	# A footprint that reaches beyond the chunk's margin brings the roads round itself.
 	for b in buildings:
 		if b.outline.size() >= 3:
 			var box := box_of(b.outline)
 			if not reach.encloses(box):
 				strips.append_array(road_strips(layout, box))
-	return clear_buildings(buildings, strips, report)
+	return strips
+
+
+## True when a polygon footprint stays clear of carriageways, railway tracks and platform decks.
+func is_clear(outline: PackedVector2Array, strips: Array[Strip], height: float = 7.0, min_height: float = 0.0, fusion_source: StringName = &"osm", use: StringName = &"unknown") -> bool:
+	if outline.size() < 3:
+		return true
+	var probe := Building.new()
+	probe.outline = outline
+	probe.height = height
+	probe.min_height = min_height
+	probe.fusion_source = fusion_source
+	probe.use = use
+	if float(worst(probe, strips)[0]) > 0.0:
+		return false
+	var box := box_of(outline)
+	if float(worst(probe, rail_in(box))[0]) > 0.0:
+		return false
+	if min_height < HEADROOM:
+		for pad in pads_in(box):
+			if overlap_area(outline, pad) > PAD_TOLERANCE:
+				return false
+	for entry: Dictionary in high_pads_in(box):
+		var lift := float(entry["lift"])
+		if height > lift - DECK_UNDER - 0.3 and min_height < lift + HEADROOM:
+			var pad := entry["poly"] as PackedVector2Array
+			if overlap_area(outline, pad) > PAD_TOLERANCE:
+				return false
+	return true
+
+
+## The buildings of one chunk (`square`, world metres) cleared of the layout's carriageways and of
+## the railway: what the chunk build calls.
+func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null) -> Array[Building]:
+	if buildings.is_empty():
+		return buildings
+	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report)
 
 
 static func _copy(b: Building) -> Building:

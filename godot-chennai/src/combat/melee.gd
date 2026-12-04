@@ -8,6 +8,12 @@ extends RefCounted
 const COMBAT_FEEL := {
 	"combo_window": 0.7,
 	"combo": {"jab": 1.0, "cross": 1.0, "hook": 1.4},
+	"kicks": {
+		"front_kick": {"damage": 1.15, "range": 2.15},
+		"low_kick": {"damage": 0.85, "range": 1.65},
+	},
+	"counter_mult": 1.5,
+	"counter_window": 0.9,
 	"light": {"stun": 0.35, "knock": 0.25},
 	"heavy": {"stun": 0.9, "knock": 1.3},
 	"heavy_from": 45.0,
@@ -42,9 +48,9 @@ static func next_combo_move(last: String, since_last: float) -> String:
 	return "jab"
 
 
-## {stun, knock, heavy} for a hit of this damage; `move` a combo punch, "bat", or "".
+## {stun, knock, heavy} for a hit of this damage; `move` a combo punch, kick, "bat", or "".
 static func hit_reaction(damage: float, move: String = "") -> Dictionary:
-	var heavy := move == "hook" or move == "bat" or damage >= float(COMBAT_FEEL["heavy_from"])
+	var heavy := move == "hook" or move == "bat" or move == "front_kick" or damage >= float(COMBAT_FEEL["heavy_from"])
 	var feel: Dictionary = COMBAT_FEEL["heavy"] if heavy else COMBAT_FEEL["light"]
 	return {"stun": feel["stun"], "knock": feel["knock"], "heavy": heavy}
 

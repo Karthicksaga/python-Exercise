@@ -62,3 +62,20 @@ func test_a_horn_carries_further_than_a_bell() -> bool:
 	assert_eq(RailSounds.horn_level(RailSounds.HORN_FAR), 0.0, "silent at the end of its range")
 	assert_true(RailSounds.horn_level(10.0) >= RailSounds.horn_level(100.0), "never louder further away")
 	return true
+
+
+func test_route_announcements_map_destinations_and_queue_voice() -> bool:
+	var rs := RailSounds.new()
+	var lib := SoundLibrary.new()
+	rs.setup(lib)
+	root.add_child(rs)
+	assert_true(lib.has("rail.announce.sr") and lib.has("rail.horn.sr"), "Southern Railway chime and dual horn exist")
+	rs.announce_route("Tambaram", false, false)
+	assert_eq(int(rs.played.get("rail_announce", 0)), 1, "chime triggers immediately")
+	rs.update(1.5)
+	assert_eq(int(rs.played.get("rail_route_voice", 0)), 1, "separate destination voice follows chime")
+	assert_eq(RailSounds._destination_clip("Chennai Beach", false, false), "rail.dest.beach", "Chennai Beach clip")
+	assert_eq(RailSounds._destination_clip("Velachery", false, false), "rail.dest.mrts", "MRTS clip")
+	assert_eq(RailSounds._destination_clip("Airport", true, false), "rail.dest.metro", "Metro clip")
+	rs.stop_all()
+	return true

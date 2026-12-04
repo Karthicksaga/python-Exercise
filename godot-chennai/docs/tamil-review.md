@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1185 Tamil strings, 1185 still need native review, 0 reviewed.**
+**1186 Tamil strings, 1186 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -393,6 +393,7 @@ English only.
 | `loading.fail` | Could not load | ஏற்ற முடியவில்லை | needs native review |
 | `loading.fail_step` | Could not finish: {0} | முடிக்க முடியவில்லை: {0} | needs native review |
 | `loading.film.0` | The Marina at golden hour | பொன்மாலைப் பொழுதில் மெரினா | needs native review |
+| `loading.film.1` | Auto rickshaws on Anna Salai | அண்ணா சாலையில் ஆட்டோக்கள் | needs native review |
 | `loading.film.2` | When the monsoon comes | பருவமழை வரும்போது | needs native review |
 | `loading.film.3` | A temple tower at dusk | அந்தி வேளையில் ஒரு கோபுரம் | needs native review |
 | `loading.film.4` | Chennai Central, the night trains | சென்னை சென்ட்ரல், இரவு ரயில்கள் | needs native review |

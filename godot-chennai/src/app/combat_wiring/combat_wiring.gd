@@ -35,8 +35,9 @@ const CIVILIAN_REACH := 6.0
 const WITNESS_REACH := 15.0
 ## Hit-stop on a landed blow: physics frames the struck enemies hold still (game-feel: a few).
 const HIT_STOP_FRAMES := 3
-## Camera trauma: a punch, a bat, a blow taken, a bullet taken.
-const TRAUMA := {"punch": 0.25, "bat": 0.4, "taken": 0.45, "taken_bat": 0.6, "shot": 0.2}
+const HEAVY_HIT_STOP_FRAMES := 5
+## Camera trauma: a punch, kick, bat, a blow taken, a bullet taken, or a blocked blow.
+const TRAUMA := {"punch": 0.25, "bat": 0.4, "front_kick": 0.36, "low_kick": 0.24, "taken": 0.45, "taken_bat": 0.6, "shot": 0.2, "blocked": 0.16}
 
 var world: CityWorld = null
 var rig: PlayerRig = null
@@ -44,6 +45,7 @@ var driving: Driving = null
 var life: CityLife = null
 var layer: MissionsLayer = null
 var street_reactions: StreetReactions = null
+var railway: Railway = null
 ## () -> Array: vehicle kinds another layer's job lets the player take (a side job's bus, G-618).
 var allowed_kinds_extra: Callable = Callable()
 var content: GameContent
@@ -76,9 +78,15 @@ var _space: PhysicsDirectSpaceState3D = null
 ## The player's punch combo as drawn (the rules keep their own): last move and seconds since.
 var _move := ""
 var _since_move := 99.0
+var _combo_step := 0
+var _counter_ready := 0.0
+var _last_kick := "low_kick"
+var _blocking := false
+var _dodge_side := 1.0
 var _carrying := false
 var _obstacles_hooked := false
 const SAMPLES := 300
+const COMBO_SEQ := ["jab", "mix_cross", "mix_hook", "uppercut"]
 var _samples := PackedInt32Array()
 var _sample_at := 0
 var _runner: MissionRunner = null
@@ -136,7 +144,10 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 				return true
 		return false
 	police.busted.connect(_on_busted)
-	fighters.ground_y = func(_x: float, _z: float) -> float: return 0.0
+	if world != null:
+		fighters.ground_y = func(x: float, z: float) -> float: return world.drawn_ground_y(WorldOrigin.to_scene_xz(x, z, 0.0))
+	else:
+		fighters.ground_y = func(_x: float, _z: float) -> float: return 0.0
 	if load_models:
 		puffs = HitPuffs.new()
 		holder.add_child(puffs)
@@ -246,6 +257,12 @@ func _between_steps(_dt: float) -> void:
 		if p.child or p.play or p.pos.distance_squared_to(at) > r2 or life.downed_crowd.has(p.key):
 			continue
 		_civilians.append({"id": -1 - p.key, "x": p.pos.x, "z": p.pos.y, "person": life.cast.crowd_person(p.look, p.child, p.play)})
+	if railway != null:
+		for rc in railway.crowd_targets(at, WITNESS_REACH):
+			var wp := Vector2(float(rc["x"]), float(rc["z"]))
+			_witnesses.append(wp)
+			if wp.distance_squared_to(at) <= r2:
+				_civilians.append({"id": int(rc["id"]), "x": wp.x, "z": wp.y, "person": str(rc["person"])})
 	_civilians = FightSafety.adults_only(_civilians, _minors)
 
 
@@ -326,35 +343,104 @@ func _physics_process(dt: float) -> void:
 	if (rig.controls.consume_weapon() or (reads and Input.is_action_just_pressed(&"player_weapon"))) and on_foot and combat.arsenal.guns().size() > 1:
 		arms.switch_weapon()
 	var hit := rig.controls.consume_hit() or (reads and Input.is_action_just_pressed(&"player_hit"))
+	var kick := on_foot and reads and Input.is_action_just_pressed(&"player_kick")
+	var block := on_foot and reads and Input.is_action_pressed(&"player_block")
+	var dodge := on_foot and reads and Input.is_action_just_pressed(&"player_dodge")
 	var fire := rig.controls.fire_held or (reads and Input.is_action_pressed(&"player_fire"))
-	# A swing started earlier lands now, where the player faces.
+	state.blocking = block
+	if block != _blocking:
+		_blocking = block
+		CombatFx.block(rig.body.figure, block)
+		if block and swing.kind() != "":
+			CombatFx.cancel(rig.body.figure)
+			swing.cancel()
+	# A swing or kick started earlier lands now, where the player faces.
 	var landed := ""
 	_since_move += dt
+	_counter_ready = maxf(0.0, _counter_ready - dt)
 	if not on_foot:
 		if swing.kind() != "":
 			CombatFx.cancel(rig.body.figure)
 		swing.cancel()
+		if _blocking:
+			_blocking = false
+			CombatFx.block(rig.body.figure, false)
 	else:
 		landed = swing.step(dt)
 	if landed != "":
-		var got: Variant = combat.punch(state, events, _civilians)
+		var ev_before := events.size()
+		var got: Variant = combat.kick(state, landed, events, _civilians) if landed in ["front_kick", "low_kick"] else combat.punch(state, events, _civilians)
+		var civ_hit := _has_event_since(events, ev_before, "civilianHit")
 		if got is Combat.Enemy:
 			var e := got as Combat.Enemy
-			_blow_lands(Vector2(e.x, e.z), at, landed)
-			rig.camera.add_trauma(float(TRAUMA[landed]))
+			var counter := _last_event_flag(events, ev_before, "enemyHit", "counter")
+			var heavy := e.heavy_hit or landed in ["bat", "front_kick"] or _move in ["hook", "mix_hook", "uppercut"]
+			_blow_lands(Vector2(e.x, e.z), at, "bat" if landed == "bat" else "punch", 1.45 if (heavy or counter) else 1.0)
+			rig.camera.add_trauma(float(TRAUMA.get(landed, TRAUMA["punch"])) * (1.3 if counter else 1.0))
+			if heavy or counter:
+				rig.camera.add_hit_punch(3.6 if counter else 2.4)
+			_hitstop = HEAVY_HIT_STOP_FRAMES if (heavy or counter) else HIT_STOP_FRAMES
+			Sound.cue("kick" if landed in ["front_kick", "low_kick"] else "punch")
+			Sound.npc_react("pain", WorldOrigin.to_scene_xz(e.x, e.z, 1.4))
+		elif civ_hit:
 			_hitstop = HIT_STOP_FRAMES
-			Sound.cue("punch")
+			rig.camera.add_trauma(0.22)
+			Sound.cue("kick" if landed in ["front_kick", "low_kick"] else "punch")
 		elif got == null:
 			Sound.cue("whiff")
-	if on_foot and (hit or fire):
+	if dodge and combat.dodge():
+		if swing.kind() != "":
+			CombatFx.cancel(rig.body.figure)
+			swing.cancel()
+		var strafe := Input.get_axis(&"player_left", &"player_right") if reads else 0.0
+		var back_held := reads and Input.is_action_pressed(&"player_back") and absf(strafe) < 0.2
+		if absf(strafe) >= 0.2:
+			_dodge_side = signf(strafe)
+		elif not back_held:
+			_dodge_side = -_dodge_side
+		var side_vec := Vector2(cos(rig.body.yaw), -sin(rig.body.yaw)) * _dodge_side
+		var back_vec := Vector2(sin(rig.body.yaw), cos(rig.body.yaw)) * (1.0 if back_held else 0.45)
+		var push_dir := back_vec if back_held else (side_vec + back_vec)
+		var push := push_dir.normalized() * 5.8
+		rig.body.knock(Vector3(push.x, 0.0, push.y))
+		CombatFx.dodge(rig.body.figure, _dodge_side, back_held)
+		_counter_ready = 0.9
+		Sound.cue("dodge")
+	if on_foot and not block and (hit or kick or fire):
 		_face_target(at)
 		state.heading = rig.body.yaw
-		var kind := Strikes.strike_kind(str(combat.arsenal.melee()["id"]))
-		if hit and combat.arsenal.melee_ready_in() <= Strikes.windup(kind) and swing.begin(kind):
-			# The drawn blow: the bat, or the combo's jab (lead hand), cross (rear), hook (lead).
-			_move = "bat" if kind == "bat" else Melee.next_combo_move(_move, _since_move)
-			_since_move = 0.0
-			CombatFx.strike(rig.body.figure, StringName(_move), 0 if _move in ["jab", "hook"] else 1)
+		var melee_id := str(combat.arsenal.melee()["id"])
+		var want_kick := kick
+		var kind := ""
+		if want_kick:
+			kind = "front_kick" if _last_kick == "low_kick" else "low_kick"
+		elif hit:
+			kind = Strikes.strike_kind(melee_id)
+		if kind != "" and combat.arsenal.melee_ready_in() <= Strikes.windup(kind) and swing.begin(kind):
+			_lunge_toward_lock(at)
+			if want_kick:
+				_last_kick = kind
+				CombatFx.kick(rig.body.figure, StringName(kind), 0 if kind == "front_kick" else 1)
+			else:
+				if kind == "bat":
+					_move = "bat"
+				else:
+					var fig := rig.body.figure
+					var has_mixamo := fig != null and (fig as HumanFigure) != null and (fig as HumanFigure).has_action(&"mix_cross")
+					if _counter_ready > 0.0 and fig != null and fig is HumanFigure and (fig as HumanFigure).has_action(&"uppercut"):
+						_move = "uppercut"
+						_combo_step = 0
+						_counter_ready = 0.0
+					elif has_mixamo:
+						if _since_move > float(Melee.COMBAT_FEEL["combo_window"]):
+							_combo_step = 1 if state.speed >= 4.0 else 0
+						_move = COMBO_SEQ[_combo_step]
+						_combo_step = (_combo_step + 1) % COMBO_SEQ.size()
+					else:
+						_move = Melee.next_combo_move(_move, _since_move)
+				_since_move = 0.0
+				var strike_side := 0 if _move in ["jab", "hook", "uppercut"] else 1
+				CombatFx.strike(rig.body.figure, StringName(_move), strike_side)
 		if fire:
 			var shot := combat.shoot(state, events, _civilians)
 			if bool(shot["fired"]):
@@ -367,6 +453,8 @@ func _physics_process(dt: float) -> void:
 						_blow_lands(Vector2(he.x, he.z), at, "shot")
 				_shots.append(Vector3(at.x, at.y, 0.0))
 				police.gunfire(at, Vector2(float(shot["to_x"]), float(shot["to_z"])))
+				if railway != null:
+					railway.disturb_near(at, 24.0)
 	# Hit-stop: the struck hold still a few frames; otherwise the enemies take their turn.
 	if _hitstop > 0:
 		_hitstop -= 1
@@ -440,14 +528,42 @@ func _face_target(at: Vector2) -> void:
 
 
 ## A puff where a blow or bullet meets someone at `who`, struck from `from`.
-func _blow_lands(who: Vector2, from: Vector2, by: String) -> void:
+func _blow_lands(who: Vector2, from: Vector2, by: String, boost: float = 1.0) -> void:
 	var d := from - who
 	var front := minf(0.3, d.length() * 0.5)
 	var n := d.normalized() if d.length() > 0.01 else Vector2(0, 1)
 	var height := {"punch": 1.3, "bat": 1.1, "shot": 1.15}
 	var strength := {"punch": 1.0, "bat": 1.4, "shot": 0.6}
 	var p := who + n * front
-	CombatFx.puff(puffs, WorldOrigin.to_scene_xz(p.x, p.y, float(height[by])), Vector3(n.x, 0.0, n.y), float(strength[by]))
+	CombatFx.puff(puffs, WorldOrigin.to_scene_xz(p.x, p.y, float(height.get(by, 1.25))), Vector3(n.x, 0.0, n.y), float(strength.get(by, 1.0)) * boost)
+
+
+func _has_event_since(events: Array[Dictionary], from_idx: int, ev_type: String) -> bool:
+	for i in range(from_idx, events.size()):
+		if str(events[i].get("type", "")) == ev_type:
+			return true
+	return false
+
+
+func _last_event_flag(events: Array[Dictionary], from_idx: int, ev_type: String, key: String) -> bool:
+	for i in range(events.size() - 1, from_idx - 1, -1):
+		if str(events[i].get("type", "")) == ev_type:
+			return bool(events[i].get(key, false))
+	return false
+
+
+## Slight step-in toward a nearby locked enemy on strike/kick start so blows connect solidly.
+func _lunge_toward_lock(at: Vector2) -> void:
+	if _lock < 0:
+		return
+	for e in combat.enemies:
+		if e.id == _lock and e.health > 0.0:
+			var d := Vector2(e.x, e.z) - at
+			var dist := d.length()
+			if dist > 1.05 and dist < 2.6:
+				var dir := d / dist
+				rig.body.knock(Vector3(dir.x, 0.0, dir.y) * 3.2)
+			return
 
 
 func _handle(events: Array[Dictionary], at: Vector2) -> void:
@@ -458,7 +574,19 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 			"enemyHit":
 				var he := ev["enemy"] as Combat.Enemy
 				var heavy := bool(ev["heavy"])
-				CombatFx.flinch(fighters.view_of(he), WorldOrigin.to_scene_xz(at.x, at.y, 1.2), 1.4 if heavy else 1.0)
+				var counter := bool(ev.get("counter", false))
+				CombatFx.flinch(fighters.view_of(he), WorldOrigin.to_scene_xz(at.x, at.y, 1.2), 1.6 if counter else (1.4 if heavy else 1.0))
+			"blocked":
+				var fwd := Vector2(-sin(rig.body.yaw), -cos(rig.body.yaw))
+				_blow_lands(at + fwd * 0.45, at, "punch", 0.9)
+				CombatFx.parry(rig.body.figure)
+				_counter_ready = 0.9
+				rig.camera.add_trauma(float(TRAUMA["blocked"]))
+				Sound.cue("block")
+				if _on_foot():
+					rig.body.knock(Vector3(-fwd.x, 0.0, -fwd.y) * 1.4)
+			"dodged":
+				Sound.cue("dodge")
 			"enemyShot":
 				Sound.cue("shot")
 				fighters.tracer(Vector2(float(ev["fromX"]), float(ev["fromZ"])), Vector2(float(ev["toX"]), float(ev["toZ"])), 0.0)
@@ -468,6 +596,8 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 			"enemyPunch":
 				var e := ev["enemy"] as Combat.Enemy
 				var bat := e.weapon == "bat"
+				if _blocking or combat.dodging_now():
+					continue
 				Sound.cue("punch")
 				_blow_lands(at, Vector2(e.x, e.z), "bat" if bat else "punch")
 				rig.camera.add_trauma(float(TRAUMA["taken_bat" if bat else "taken"]))
@@ -482,8 +612,13 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				cleared[str(ev["group"])] = true
 			"civilianHit":
 				var from := Vector2(float(ev["fromX"]), float(ev["fromZ"]))
-				if street_reactions != null:
-					street_reactions.strike_person(int(ev["id"]), from, bool(ev["heavy"]))
+				if ev.has("toX") and ev.has("toZ"):
+					_blow_lands(Vector2(float(ev["toX"]), float(ev["toZ"])), from, "punch", 1.2 if bool(ev["heavy"]) else 0.95)
+				var cid := int(ev["id"])
+				if railway != null and cid <= -Railway.CROWD_TARGET_OFFSET:
+					railway.strike_crowd(cid, from, bool(ev["heavy"]))
+				elif street_reactions != null:
+					street_reactions.strike_person(cid, from, bool(ev["heavy"]))
 				police.report("pedestrianAssaulted")
 			"playerDied":
 				_knocked_out()

@@ -201,3 +201,30 @@ func test_start_pause_action_is_registered() -> bool:
 			found = true
 	assert_true(found, "Start is pad_pause")
 	return true
+
+
+func test_left_stick_drift_stays_idle_and_does_not_block_keys() -> bool:
+	var rig := yard.rig
+	await wait_physics_frames(15)
+	var start := rig.body.global_position
+	_axis(JOY_AXIS_LEFT_X, 0.15)
+	_axis(JOY_AXIS_LEFT_Y, -0.12)
+	await wait_game_seconds(0.4)
+	assert_eq(rig.move_state.move, Vector2.ZERO, "resting stick drift <= 0.2 stays idle")
+	assert_true(rig.body.global_position.distance_to(start) < 0.02, "player did not drift automatically")
+	assert_eq(rig.body.figure.gait, "idle", "figure stays in idle gait")
+	var w_down := InputEventKey.new()
+	w_down.physical_keycode = KEY_W
+	w_down.pressed = true
+	Input.parse_input_event(w_down)
+	Input.flush_buffered_events()
+	await wait_game_seconds(0.3)
+	var w_up := InputEventKey.new()
+	w_up.physical_keycode = KEY_W
+	w_up.pressed = false
+	Input.parse_input_event(w_up)
+	Input.flush_buffered_events()
+	assert_true(rig.body.global_position.distance_to(start) > 0.2, "keyboard still walks despite stick drift")
+	after_pad()
+	await wait_game_seconds(0.2)
+	return true

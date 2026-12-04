@@ -13,20 +13,24 @@ extends Node3D
 const SPARKS := 48
 const SHARDS := 48
 const PUFFS := 24
+const FIRES := 48
 ## Instances in each pool's multimesh (the largest pool).
 const INSTANCES := 48
 const GRAVITY := 9.8
-## Life of a spark, a shard, a puff (seconds, randomised ±30 %).
+## Life of a spark, a shard, a puff, a fire tongue (seconds, randomised ±30 %).
 const SPARK_LIFE := 0.45
 const SHARD_LIFE := 1.4
 const PUFF_LIFE := 2.2
+const FIRE_LIFE := 0.62
 ## Shards bounce off the ground (local y of the contact point) keeping this much speed.
 const SHARD_BOUNCE := 0.3
 ## A wrecked vehicle puffs this often (seconds); at most this many vehicles smoke at once.
 const PUFF_EVERY := 0.28
 const SMOKERS := 4
+const FIRE_EVERY := 0.055
+const BURNERS := 4
 
-enum Pool { SPARK, SHARD, PUFF }
+enum Pool { SPARK, SHARD, PUFF, FIRE }
 
 var _nodes: Array[MultiMeshInstance3D] = []
 ## Every piece of the three pools in flat arrays (members, so writes stay in place: a packed
@@ -39,19 +43,29 @@ var _life := PackedFloat32Array()
 var _floor := PackedFloat32Array()
 ## 1 for a drop of water (pale blue), 0 for glass.
 var _water := PackedByteArray()
-var _base: PackedInt32Array = [0, SPARKS, SPARKS + SHARDS, SPARKS + SHARDS + PUFFS]
-var _next: PackedInt32Array = [0, 0, 0]
+var _base: PackedInt32Array = [0, SPARKS, SPARKS + SHARDS, SPARKS + SHARDS + PUFFS, SPARKS + SHARDS + PUFFS + FIRES]
+var _next: PackedInt32Array = [0, 0, 0, 0]
 ## The multimesh buffer (12 transform + 4 colour floats per instance), a member so the writes
 ## stay in place (a packed array passed as an argument would be copied on its first write); every
 ## pool's multimesh has `INSTANCES` instances so this one buffer fits each, uploaded in one call
 ## per pool and frame.
 var _buf := PackedFloat32Array()
-var _alive: PackedInt32Array = [0, 0, 0]
+var _alive: PackedInt32Array = [0, 0, 0, 0]
 ## Pieces spawned in each pool since its last step (an idle pool is skipped).
-var _spawned: PackedInt32Array = [0, 0, 0]
+var _spawned: PackedInt32Array = [0, 0, 0, 0]
 var _smokers: Array[Node3D] = []
 var _smoke_at: PackedVector3Array = []
 var _smoke_clock: PackedFloat32Array = []
+var _burners: Array[Node3D] = []
+var _burn_at: PackedVector3Array = []
+var _burn_clock: PackedFloat32Array = []
+var _burn_left: PackedFloat32Array = []
+var _spot_pos: PackedVector3Array = []
+var _spot_clock: PackedFloat32Array = []
+var _spot_left: PackedFloat32Array = []
+var _lights: Array[OmniLight3D] = []
+var _flash_left: float = 0.0
+var _flash_pos: Vector3 = Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 var _warm_frames := 2
 
@@ -59,7 +73,7 @@ var _warm_frames := 2
 func _init() -> void:
 	name = "CrashEffects"
 	_rng.seed = 7
-	for p in 3:
+	for p in 4:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -67,7 +81,7 @@ func _init() -> void:
 		mm.instance_count = INSTANCES
 		mm.visible_instance_count = 0
 		var node := MultiMeshInstance3D.new()
-		node.name = ["Sparks", "Glass", "Smoke"][p]
+		node.name = ["Sparks", "Glass", "Smoke", "Fire"][p]
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The pieces move in `_process` (their own per-frame simulation), so physics interpolation
@@ -77,7 +91,17 @@ func _init() -> void:
 		node.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))
 		add_child(node)
 		_nodes.append(node)
-	var total := SPARKS + SHARDS + PUFFS
+	for i in 2:
+		var light := OmniLight3D.new()
+		light.name = "FireLight%d" % i
+		light.light_color = Color(1.0, 0.48, 0.12)
+		light.light_energy = 0.0
+		light.omni_range = 8.0
+		light.shadow_enabled = false
+		light.visible = false
+		add_child(light)
+		_lights.append(light)
+	var total := SPARKS + SHARDS + PUFFS + FIRES
 	_pos.resize(total)
 	_vel.resize(total)
 	_age.resize(total)
@@ -88,12 +112,19 @@ func _init() -> void:
 	_smokers.resize(SMOKERS)
 	_smoke_at.resize(SMOKERS)
 	_smoke_clock.resize(SMOKERS)
+	_burners.resize(BURNERS)
+	_burn_at.resize(BURNERS)
+	_burn_clock.resize(BURNERS)
+	_burn_left.resize(BURNERS)
+	_spot_pos.resize(BURNERS)
+	_spot_clock.resize(BURNERS)
+	_spot_left.resize(BURNERS)
 
 
 func _ready() -> void:
-	# Warm the three materials (Compatibility compiles a shader on its first draw): one piece
+	# Warm the four materials (Compatibility compiles a shader on its first draw): one piece
 	# each, far below the ground, for the first two frames.
-	for p in 3:
+	for p in 4:
 		var mm := _nodes[p].multimesh
 		mm.visible_instance_count = 1
 		mm.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.01), Vector3(0, -40, 0)))
@@ -118,6 +149,18 @@ static func _mesh(pool: int) -> Mesh:
 			shard.size = Vector3(0.12, 0.01, 0.09)
 			shard.material = mat
 			return shard
+		Pool.FIRE:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var flame := SphereMesh.new()
+			flame.radius = 0.36
+			flame.height = 0.78
+			flame.radial_segments = 8
+			flame.rings = 4
+			flame.material = mat
+			return flame
 	# Smoke: a soft grey ball, alpha-blended (few, small: little overdraw on a phone).
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -159,6 +202,86 @@ func splash(point: Vector3, strength: float) -> void:
 		var slot := _base[Pool.SHARD] + _next[Pool.SHARD]
 		_spawn(Pool.SHARD, at + Vector3(0, 0.15, 0), dir, 0.7, at.y - 0.05)
 		_water[slot] = 1
+
+
+## Explosion/impact fireball at `point` (scene space) with upward tongues, hot sparks, smoke,
+## and a bright warm flash light.
+func fire_burst(point: Vector3, normal: Vector3, strength: float = 0.8) -> void:
+	var at := to_local(point)
+	var n := normal.normalized() if normal.length_squared() > 1e-6 else Vector3.UP
+	var s := clampf(strength, 0.0, 1.0)
+	var flames := roundi(lerpf(10.0, 26.0, s))
+	for i in mini(flames, FIRES):
+		var spread := Vector3(_rng.randf_range(-0.9, 0.9), _rng.randf_range(0.6, 1.7), _rng.randf_range(-0.9, 0.9))
+		var vel := (n * 0.65 + spread) * _rng.randf_range(1.4, 3.0 + 2.4 * s)
+		vel.y = maxf(vel.y, 1.4)
+		_spawn(Pool.FIRE, at + _scatter(0.28), vel, FIRE_LIFE * (0.85 + 0.55 * s), at.y - 0.2)
+	for i in mini(roundi(lerpf(6.0, 18.0, s)), SPARKS):
+		var dir := (n + _scatter(1.0)).normalized()
+		dir.y = absf(dir.y) * 0.7 + 0.2
+		_spawn(Pool.SPARK, at, dir * _rng.randf_range(4.0, 7.5 + 5.0 * s), SPARK_LIFE * 1.15, at.y - 0.3)
+	for i in mini(roundi(lerpf(2.0, 5.0, s)), PUFFS):
+		_spawn(Pool.PUFF, at + _scatter(0.3), Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf_range(1.1, 2.0), _rng.randf_range(-0.4, 0.4)), PUFF_LIFE * 0.8, at.y)
+	_flash_pos = at + Vector3(0.0, 0.7, 0.0)
+	_flash_left = 0.42
+
+
+## Attaches sustained crash fire onto `vehicle` at `local` for `seconds`.
+func ignite(vehicle: Node3D, local: Vector3, seconds: float = 6.0) -> void:
+	if vehicle == null or not is_instance_valid(vehicle):
+		return
+	var slot := _burners.find(vehicle)
+	if slot < 0:
+		for k in BURNERS:
+			if _burners[k] == null or _burn_left[k] <= 0.0:
+				slot = k
+				break
+	if slot < 0:
+		slot = 0
+	_burners[slot] = vehicle
+	_burn_at[slot] = local
+	_burn_clock[slot] = 0.0
+	_burn_left[slot] = maxf(_burn_left[slot], seconds)
+	smoke(vehicle, local + Vector3(0.0, 0.35, 0.0))
+
+
+## Leaves a brief burning fire spot at `point` (scene space) for `seconds` (e.g. pedestrian/bike impact).
+func fire_spot(point: Vector3, seconds: float = 2.6) -> void:
+	var at := to_local(point)
+	var slot := 0
+	var lowest := INF
+	for k in BURNERS:
+		if _spot_left[k] <= 0.0:
+			slot = k
+			break
+		if _spot_left[k] < lowest:
+			lowest = _spot_left[k]
+			slot = k
+	_spot_pos[slot] = at
+	_spot_clock[slot] = 0.0
+	_spot_left[slot] = seconds
+
+
+## Number of currently burning vehicles or impact fire spots.
+func burning() -> int:
+	var n := 0
+	for k in BURNERS:
+		if _burners[k] != null and is_instance_valid(_burners[k]) and _burn_left[k] > 0.0:
+			n += 1
+		if _spot_left[k] > 0.0:
+			n += 1
+	return n
+
+
+## Approximate scene-space position of the closest/first active fire (for 3D audio).
+func burning_centre() -> Vector3:
+	for k in BURNERS:
+		if _burners[k] != null and is_instance_valid(_burners[k]) and _burn_left[k] > 0.0:
+			return _burners[k].global_transform * _burn_at[k]
+	for k in BURNERS:
+		if _spot_left[k] > 0.0:
+			return to_global(_spot_pos[k])
+	return Vector3.ZERO
 
 
 ## Smoke from a wrecked vehicle, from `local` (its own frame: the engine bay) until it is freed
@@ -231,12 +354,61 @@ func step(dt: float) -> void:
 	if _warm_frames > 0:
 		_warm_frames -= 1
 		if _warm_frames == 0:
-			for p in 3:
+			for p in 4:
 				_nodes[p].multimesh.visible_instance_count = 0
 		return
 	_emit_smoke(dt)
-	for p in 3:
+	_emit_fire(dt)
+	_step_lights(dt)
+	for p in 4:
 		_step_pool(p, dt)
+
+
+func _emit_fire(dt: float) -> void:
+	for k in BURNERS:
+		var v := _burners[k]
+		if v != null and _burn_left[k] > 0.0:
+			if not is_instance_valid(v) or not v.is_inside_tree():
+				_burners[k] = null
+				_burn_left[k] = 0.0
+			else:
+				_burn_left[k] -= dt
+				_burn_clock[k] -= dt
+				if _burn_clock[k] <= 0.0:
+					_burn_clock[k] = FIRE_EVERY * _rng.randf_range(0.75, 1.25)
+					var at := to_local(v.global_transform * _burn_at[k])
+					var vel := Vector3(_rng.randf_range(-0.55, 0.55), _rng.randf_range(1.6, 2.7), _rng.randf_range(-0.55, 0.55))
+					_spawn(Pool.FIRE, at + _scatter(0.22), vel, FIRE_LIFE, at.y - 0.1)
+				if _burn_left[k] <= 0.0:
+					_burners[k] = null
+		if _spot_left[k] > 0.0:
+			_spot_left[k] -= dt
+			_spot_clock[k] -= dt
+			if _spot_clock[k] <= 0.0:
+				_spot_clock[k] = FIRE_EVERY * _rng.randf_range(0.85, 1.35)
+				var sat := _spot_pos[k]
+				var svel := Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf_range(1.3, 2.2), _rng.randf_range(-0.4, 0.4))
+				_spawn(Pool.FIRE, sat + _scatter(0.18), svel, FIRE_LIFE * 0.85, sat.y - 0.1)
+
+
+func _step_lights(dt: float) -> void:
+	if _lights.size() < 2:
+		return
+	var flash := _lights[0]
+	if _flash_left > 0.0:
+		_flash_left = maxf(0.0, _flash_left - dt)
+		flash.position = _flash_pos
+		flash.light_energy = 3.8 * (_flash_left / 0.42)
+		flash.visible = flash.light_energy > 0.05
+	else:
+		flash.visible = false
+	var sustain := _lights[1]
+	if burning() > 0:
+		sustain.position = to_local(burning_centre()) + Vector3(0.0, 0.9, 0.0)
+		sustain.light_energy = 1.65 + 0.55 * sin(float(Time.get_ticks_msec()) * 0.025)
+		sustain.visible = true
+	else:
+		sustain.visible = false
 
 
 func _emit_smoke(dt: float) -> void:
@@ -304,6 +476,19 @@ func _step_pool(p: int, dt: float) -> void:
 						xf = Transform3D(Basis.IDENTITY.scaled(Vector3(0.6, 1.0, 0.6)), x)
 				else:
 					c = Color(0.82, 0.93, 0.97) if i % 3 != 0 else Color(0.95, 0.55, 0.2)
+			Pool.FIRE:
+				v.y += 2.6 * dt
+				v.x *= maxf(0.0, 1.0 - 1.5 * dt)
+				v.z *= maxf(0.0, 1.0 - 1.5 * dt)
+				x += v * dt
+				var flame_scale := lerpf(0.32, 0.96, minf(1.0, t * 3.0)) * lerpf(1.0, 0.25, maxf(0.0, (t - 0.35) / 0.65))
+				xf = Transform3D(Basis.IDENTITY.scaled(Vector3(flame_scale, flame_scale * 1.35, flame_scale)), x)
+				if t < 0.25:
+					c = Color(1.0, 0.92, 0.55, 0.85)
+				elif t < 0.65:
+					c = Color(1.0, 0.48, 0.08, 0.72)
+				else:
+					c = Color(0.85, 0.14, 0.02, clampf((1.0 - t) * 1.6, 0.0, 0.65))
 			_:
 				v *= 1.0 - 0.6 * dt
 				x += v * dt

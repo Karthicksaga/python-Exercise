@@ -48,6 +48,9 @@ static func make(city: CityWorld, player: PlayerRig, content: GameContent) -> Pl
 	p.vehicle_sounds = VehicleSounds.wire(p.driving)
 	p.add_child(p.vehicle_sounds)
 	p.wiring.reaction.connect(p.vehicle_sounds.on_reaction)
+	p.wiring.fire_started.connect(p.vehicle_sounds.on_fire_burst)
+	p.wiring.fire_loop_state.connect(p.vehicle_sounds.on_fire_loop)
+	p.wiring.impact_voice.connect(p.vehicle_sounds.on_npc_voice)
 	p.player_sounds = PlayerSounds.new()
 	p.player_sounds.name = "PlayerSounds"
 	p.player_sounds.follow(player.body)

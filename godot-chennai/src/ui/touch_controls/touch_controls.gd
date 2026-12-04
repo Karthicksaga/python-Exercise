@@ -341,6 +341,11 @@ func _on_visibility() -> void:
 		release_all()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		release_all()
+
+
 func _input(event: InputEvent) -> void:
 	DeviceTracker.shared().observe(event)
 	if not visible:

@@ -132,10 +132,10 @@ func _run() -> void:
 							_bump(tile_counts, "rail_viaduct:" + src)
 						_bump(by_line, rs.name)
 						_keep(worst_rail, {"d": snappedf(rd, 0.01), "middle": rmiddle, "src": src, "id": b.id, "x": snappedf(box.get_center().x, 0.1), "z": snappedf(box.get_center().y, 0.1), "line": rs.name, "h": snappedf(b.height, 0.1), "area": snappedf(absf(Clearway.signed_area(b.outline)), 1.0), "lift": snappedf(rs.lift, 0.1)}, worst_n)
-					# Sidings (sheds stand over them on purpose) and platform decks, counted apart.
+					# Mapped sheds over sidings (which Clearway intentionally leaves alone) and platform decks, counted apart.
 					for s in own_rails:
-						if s.kind == Clearway.SIDING and b.min_height < Clearway.HEADROOM and s.box.intersects(box) and Clearway.segment_polygon_distance(s.a, s.b, b.outline) < Clearway.RAIL_HARD:
-							_bump(tile_counts, "siding:" + src)
+						if s.kind == Clearway.SIDING and not Clearway.concerns(s, b) and b.min_height < Clearway.HEADROOM and s.box.intersects(box) and Clearway.segment_polygon_distance(s.a, s.b, b.outline) < Clearway.RAIL_HARD:
+							_bump(tile_counts, "siding_shed:" + src)
 							break
 					if b.min_height < Clearway.HEADROOM:
 						for pad in pads:

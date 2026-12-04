@@ -92,6 +92,8 @@ var _eye_probe: SphereShape3D = SphereShape3D.new()
 var _hidden_figure: Node3D = null
 ## 0..1: how far the chase view has risen to look at the ground behind a reversing vehicle.
 var _reverse_k: float = 0.0
+const FOV_PUNCH_DECAY := 18.0
+var _fov_punch: float = 0.0
 
 ## Driving views (G-605, the owner's Marina prototype): CAMERA cycles Chase, Bonnet, Helmet
 ## (two-wheelers only) and Top-down. Only while chasing a vehicle; on foot the camera is always
@@ -265,6 +267,13 @@ func add_trauma(amount: float) -> void:
 	trauma = clampf(trauma + maxf(0.0, amount), 0.0, 1.0)
 
 
+## Brief FOV kick on heavy combat hits (snaps in, decays smoothly).
+func add_hit_punch(degrees: float) -> void:
+	if shake_strength <= 0.0:
+		return
+	_fov_punch = clampf(_fov_punch + maxf(0.0, degrees), 0.0, 6.0)
+
+
 ## The lens offset now (metres, x right and y up): 0 at rest.
 func shake_offset() -> Vector2:
 	return Vector2(camera.h_offset, camera.v_offset)
@@ -370,7 +379,8 @@ func update(dt: float) -> void:
 	var ease := 1.0 if snapping else 1.0 - exp(-LEAD_RATE * dt)
 	_lead += (lead - _lead) * ease
 	_pace += (pace - _pace) * ease
-	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace
+	_fov_punch = move_toward(_fov_punch, 0.0, FOV_PUNCH_DECAY * dt)
+	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0)
 	if not chase_now.is_empty() and view != VIEW_CHASE:
 		if view == VIEW_HELMET:
 			_hide_figure(rider_figure)

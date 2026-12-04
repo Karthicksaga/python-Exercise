@@ -202,24 +202,41 @@ func _process(dt: float) -> void:
 		if e.health <= 0.0:
 			if not _down.has(e.id):
 				_down[e.id] = true
-				var away := Vector3(-sin(e.heading), 0.0, -cos(e.heading)) * -3.0 + Vector3(0, 1.5, 0)
+				var hdir := Vector3(e.hit_dx, 0.0, e.hit_dz)
+				if hdir.length_squared() < 0.01:
+					hdir = Vector3(-sin(e.heading), 0.0, -cos(e.heading)) * -1.0
+				var speed := 4.4 if e.heavy_hit else 3.0
+				var lift := 1.7 if e.heavy_hit else 1.3
+				var away := hdir.normalized() * speed + Vector3(0.0, lift, 0.0)
 				v.play(&"idle")
 				v.play_fall(away)
 				CombatFx.hold(v, &"")
 		else:
 			var gait: StringName = &"idle" if e.speed < 0.2 else (&"walk" if e.speed < 2.5 else &"run")
-			if not CombatFx.striking(v):
+			if not CombatFx.striking(v) and not v.is_kicking():
 				v.play(gait, e.speed)
 			if e.armed and Weapons.is_gun(e.weapon):
 				CombatFx.hold(v, StringName(e.weapon) if e.alerted and e.speed == 0.0 else &"")
 		v.advance(0.0 if frozen else dt, eye.distance_to(v.global_position), true)
 
 
-## An enemy winds up a punch or a swing (the blow lands `Strikes.windup` later).
+## An enemy winds up a punch, kick, or bat swing (the blow lands `Strikes.windup` later).
 func windup(e: Combat.Enemy) -> void:
 	var v: PersonView = _views.get(e.id)
-	if v != null:
-		CombatFx.strike(v, &"bat" if Strikes.strike_kind(e.weapon) == "bat" else &"jab", 1)
+	if v == null:
+		return
+	if Strikes.strike_kind(e.weapon) == "bat":
+		CombatFx.strike(v, &"bat", 1)
+		return
+	var m := e.next_move
+	if m == "front_kick" or m == "low_kick":
+		CombatFx.kick(v, StringName(m), 1)
+	elif m == "cross":
+		CombatFx.strike(v, &"cross", 1)
+	elif m == "hook":
+		CombatFx.strike(v, &"hook", 0)
+	else:
+		CombatFx.strike(v, &"jab", 0 if (e.id % 2 == 0) else 1)
 
 
 ## The figure of an enemy (tests, effects), or null.

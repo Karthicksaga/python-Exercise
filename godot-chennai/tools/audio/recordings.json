@@ -315,6 +315,54 @@
       ]
     },
     {
+      "title": "Kenney:interfaceSounds#tick_001",
+      "note": "Kenney Interface Sounds (CC0): crisp subtle tick for menu focus/hover.",
+      "pieces": [
+        {
+          "id": "cue.hover",
+          "start": 0.0,
+          "length": 0.045,
+          "fade_out": 0.008,
+          "rms": 0.04,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu focus/hover tick"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#confirmation_001",
+      "note": "Kenney Interface Sounds (CC0): tactile confirm sound for menu buttons.",
+      "pieces": [
+        {
+          "id": "cue.select",
+          "start": 0.0,
+          "length": 0.29,
+          "fade_out": 0.02,
+          "rms": 0.055,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu select/confirm sound"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#back_002",
+      "note": "Kenney Interface Sounds (CC0): soft back/close sound for menus.",
+      "pieces": [
+        {
+          "id": "cue.back",
+          "start": 0.0,
+          "length": 0.091,
+          "fade_out": 0.015,
+          "rms": 0.045,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu back/close sound"
+        }
+      ]
+    },
+    {
       "title": "Kenney:casinoAudio#chip-lay-2",
       "note": "Kenney Casino Audio (CC0): a poker-chip clink, used as the closest CC0 stand-in for a coin/cash cue (neither Kenney pack has a literal cash-register sound).",
       "pieces": [

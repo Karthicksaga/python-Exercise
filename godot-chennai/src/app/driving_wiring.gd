@@ -31,9 +31,13 @@ const TRAUMA := {&"bump": 0.18, &"shaken": 0.45, &"fall": 0.65, &"thrown": 0.9}
 const HONK_AFTER := 0.6
 ## Someone hit by the player reacts (a honk): the kind of the vehicle hit (&"bike", &"car", …).
 signal reaction(kind: StringName, at: Vector3)
+signal fire_started(at: Vector3, strength: float)
+signal fire_loop_state(on: bool, at: Vector3)
+signal impact_voice(kind: String, at: Vector3)
 var _honk_in := -1.0
 var _honk_kind: StringName = &""
 var _honk_at := Vector3.ZERO
+var _fire_was_active := false
 ## GET OUT was pressed while moving (G-494): BRAKE is held for the player until the vehicle is
 ## slow enough to leave, then the rider gets out. GAS, a crash or leaving the seat cancels it.
 var stopping_to_exit := false
@@ -87,10 +91,24 @@ func feedback(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 		var other := hit.other as Vehicle
 		if other != null and is_instance_valid(other):
 			_smoke_if_wrecked(other)
+		var traffic_hit := hit.other is TrafficVehicleView
+		if traffic_hit or outcome.type != &"bump" or outcome.impact_kmh >= 16.0:
+			var fire_s := clampf(maxf(0.45, plan.z), 0.35, 1.0)
+			effects.fire_burst(hit.point, hit.normal, fire_s)
+			fire_started.emit(hit.point, fire_s)
+			if traffic_hit and is_instance_valid(hit.other as Node):
+				effects.ignite(hit.other as Node3D, Vector3(0.0, 0.55, 0.0), 5.5)
+			if v.damage_stage() >= 1 or outcome.impact_kmh >= 24.0:
+				var h := v.type.spec.half_extents
+				effects.ignite(v, Vector3(0.0, h.y * 0.6, -h.z * 0.7 if not v.type.leans else 0.0), 6.0)
+			if other != null and is_instance_valid(other):
+				var oh := other.type.spec.half_extents
+				effects.ignite(other, Vector3(0.0, oh.y * 0.6, -oh.z * 0.7 if not other.type.leans else 0.0), 6.0)
 	if hit != null and hit.other is TrafficVehicleView and outcome.type != &"none":
 		_honk_in = HONK_AFTER
 		_honk_kind = hit.other_kind
 		_honk_at = hit.point
+		impact_voice.emit("panic", hit.point)
 
 
 func _smoke_if_wrecked(v: Vehicle) -> void:
@@ -170,6 +188,11 @@ func _physics_process(dt: float) -> void:
 		_honk_in -= dt
 		if _honk_in < 0.0:
 			reaction.emit(_honk_kind, _honk_at)
+	if effects != null:
+		var is_burning := effects.burning() > 0
+		if is_burning or _fire_was_active:
+			_fire_was_active = is_burning
+			fire_loop_state.emit(is_burning, effects.burning_centre())
 	if controls != null:
 		driving.touch_gas = controls.gas_held()
 		driving.touch_brake = controls.brake_held()

@@ -40,6 +40,8 @@ var _shots: Array[AudioStreamPlayer] = []
 var _levels: Dictionary = {"rumble": 0.0, "clatter": 0.0, "squeal": 0.0, "bell": 0.0}
 var _targets: Dictionary = {"rumble": 0.0, "clatter": 0.0, "squeal": 0.0, "bell": 0.0}
 var _pitch: Dictionary = {"rumble": 1.0, "clatter": 1.0, "squeal": 1.0}
+var _pending_announce: String = ""
+var _announce_in: float = -1.0
 
 
 func setup(lib: SoundLibrary) -> void:
@@ -109,18 +111,62 @@ static func horn_level(distance: float) -> float:
 
 # --- one-shots -------------------------------------------------------------------------------
 
-## The EMU's horn from a train `distance` m away (0 inside the cab).
+## The EMU's horn from a train `distance` m away (0 inside the cab). Prefers the dual-tone
+## Southern Railway horn when available.
 func horn(distance: float = 0.0) -> void:
 	var g := horn_level(distance)
 	if g > 0.01:
-		_shot("rail.horn.emu", g * HORN_GAIN, 1.0)
+		var id := "rail.horn.sr" if library != null and library.has("rail.horn.sr") else "rail.horn.emu"
+		_shot(id, g * HORN_GAIN, 1.0)
 	played["rail_horn"] = int(played["rail_horn"]) + 1
 
 
 ## The chime before a train reaches the platform ("ding-dong-ding").
 func announce() -> void:
-	_shot("rail.announce", CHIME_GAIN, 1.0)
+	var id := "rail.announce.sr" if library != null and library.has("rail.announce.sr") else "rail.announce"
+	_shot(id, CHIME_GAIN, 1.0)
 	played["rail_announce"] = int(played["rail_announce"]) + 1
+
+
+## Platform arrival: plays the Southern Railway 4-note chime, then separately speaks where the
+## train is going (`destination`, `is_metro`, `is_express`).
+func announce_route(destination: String, is_metro: bool = false, is_express: bool = false) -> void:
+	announce()
+	var clip := _destination_clip(destination, is_metro, is_express)
+	if clip != "" and library != null and library.has(clip):
+		_pending_announce = clip
+		_announce_in = 1.35
+
+
+## On-board departure: plays chime, then separately warns doors closing / next station ahead.
+func announce_departure() -> void:
+	announce()
+	if library != null and library.has("rail.dest.depart"):
+		_pending_announce = "rail.dest.depart"
+		_announce_in = 1.35
+
+
+static func _destination_clip(destination: String, is_metro: bool, is_express: bool) -> String:
+	var d := destination.to_lower()
+	if is_metro or d.contains("metro") or d.contains("airport") or d.contains("wimco"):
+		return "rail.dest.metro"
+	if d.contains("beach"):
+		return "rail.dest.beach"
+	if d.contains("tambaram"):
+		return "rail.dest.tambaram"
+	if d.contains("central"):
+		return "rail.dest.central"
+	if d.contains("chengalpattu") or d.contains("perungalattur"):
+		return "rail.dest.chengalpattu"
+	if d.contains("arakkonam"):
+		return "rail.dest.arakkonam"
+	if d.contains("gummidipoondi") or d.contains("sullurpeta"):
+		return "rail.dest.gummidipoondi"
+	if d.contains("mount") or d.contains("velachery"):
+		return "rail.dest.mrts"
+	if is_express:
+		return "rail.dest.express"
+	return "rail.dest.express"
 
 
 ## A train's doors opening or closing; `chime` first sounds the warning (doors closing).
@@ -182,6 +228,12 @@ func set_bell(level: float) -> void:
 
 ## Eases the loops towards their targets; call every frame (`Sound._process`).
 func update(dt: float) -> void:
+	if _announce_in >= 0.0:
+		_announce_in -= dt
+		if _announce_in < 0.0 and _pending_announce != "":
+			_shot(_pending_announce, CHIME_GAIN * 1.15, 1.0)
+			played["rail_route_voice"] = int(played.get("rail_route_voice", 0)) + 1
+			_pending_announce = ""
 	var k := 1.0 - exp(-dt / SMOOTH)
 	for name: String in _levels:
 		_levels[name] = float(_levels[name]) + (float(_targets[name]) - float(_levels[name])) * k
@@ -196,6 +248,8 @@ func level(name: String) -> float:
 
 
 func stop_all() -> void:
+	_pending_announce = ""
+	_announce_in = -1.0
 	for name: String in _targets:
 		_targets[name] = 0.0
 		_levels[name] = 0.0

@@ -23,6 +23,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_button = get_parent() as BaseButton
 	if _button != null:
+		UiTheme.wire_button_sounds(_button)
 		_button.button_down.connect(queue_redraw)
 		_button.button_up.connect(queue_redraw)
 		_button.toggled.connect(func(_on: bool) -> void: queue_redraw())

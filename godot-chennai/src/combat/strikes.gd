@@ -11,9 +11,11 @@ extends RefCounted
 const STRIKES := {
 	"punch": {"windup": 0.12, "recover": 0.26},
 	"bat": {"windup": 0.22, "recover": 0.38},
+	"front_kick": {"windup": 0.20, "recover": 0.36},
+	"low_kick": {"windup": 0.16, "recover": 0.32},
 }
 ## How far a blow pushes someone back, metres (a step back, not a flight).
-const KNOCK_BACK := {"punch": 0.4, "bat": 0.65, "shot": 0.12}
+const KNOCK_BACK := {"punch": 0.4, "bat": 0.65, "front_kick": 0.9, "low_kick": 0.45, "shot": 0.12}
 ## Seconds the knock-back step takes.
 const STAGGER_TIME := 0.22
 ## A person's half-width plus a margin: how close to a wall a knock-back may take their centre.

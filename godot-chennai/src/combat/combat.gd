@@ -64,6 +64,9 @@ class Enemy:
 	var strafe_for := 1.0
 	var since_hit := 99.0
 	var heavy_hit := false
+	var hit_dx := 0.0
+	var hit_dz := 0.0
+	var next_move := "jab"
 
 
 ## The player as the rules see them this step.
@@ -101,6 +104,7 @@ var _combo_last := ""
 var _since_swing := 99.0
 var _dodging := 0.0
 var _dodge_wait := 0.0
+var _counter_window := 0.0
 var _attackers: Dictionary = {}
 
 
@@ -206,17 +210,25 @@ func revive() -> void:
 func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, fz: float, weapon: String, move: String = "") -> void:
 	if e.health <= 0.0:
 		return
+	var counter := (_counter_window > 0.0 or (e.windup >= 0.0 and (move == "front_kick" or move == "low_kick"))) and move != ""
+	if counter:
+		amount *= float(FEEL["counter_mult"])
+		_counter_window = 0.0
 	var reaction := Melee.hit_reaction(amount, move)
 	e.stun = maxf(e.stun, reaction["stun"])
 	e.windup = -1.0
 	e.since_hit = 0.0
-	e.heavy_hit = reaction["heavy"]
+	e.heavy_hit = counter or bool(reaction["heavy"])
 	var away := RulesMath.hypot(e.x - fx, e.z - fz)
 	if away > 0.01:
+		var nx := (e.x - fx) / away
+		var nz := (e.z - fz) / away
+		e.hit_dx = nx
+		e.hit_dz = nz
 		# Knock-back travels over about a fifth of a second.
-		e.knock_x = (e.x - fx) / away * float(reaction["knock"]) * 5.0
-		e.knock_z = (e.z - fz) / away * float(reaction["knock"]) * 5.0
-	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": reaction["heavy"], "weapon": weapon})
+		e.knock_x = nx * float(reaction["knock"]) * 5.0
+		e.knock_z = nz * float(reaction["knock"]) * 5.0
+	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon})
 	_damage_enemy(e, amount, events)
 
 
@@ -240,20 +252,40 @@ func _damage_enemy(e: Enemy, amount: float, events: Array[Dictionary]) -> void:
 ## (or a pedestrian hit, reported as `civilianHit`); `false` when still recovering or unable.
 ## `civilians`: [{id, x, z}].
 func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = []) -> Variant:
+	return _melee_strike(p, "", events, civilians)
+
+
+## Throw a kick (`"front_kick"` or `"low_kick"`). Shares cooldown and lock-on target selection
+## with `punch()` (`false` when unable/recovering, `Enemy` on hit, `null` on miss or civilianHit).
+func kick(p: PlayerState, kind: String, events: Array[Dictionary], civilians: Array = []) -> Variant:
+	var kicks: Dictionary = FEEL["kicks"]
+	var chosen := kind if kicks.has(kind) else "front_kick"
+	return _melee_strike(p, chosen, events, civilians)
+
+
+func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary], civilians: Array) -> Variant:
 	if p.in_vehicle or p.blocking:
 		return false
 	var start := events.size()
 	var melee := arsenal.try_swing()
 	if melee.is_empty():
 		return false
-	var move: String = "bat" if melee["id"] == "bat" else Melee.next_combo_move(_combo_last, _since_swing)
-	_combo_last = "" if move == "bat" else move
+	var move := kick_kind
+	var best_distance: float = float(melee["range"])
+	var damage := float(melee["damage"])
+	if move != "":
+		var kspec: Dictionary = (FEEL["kicks"] as Dictionary)[move]
+		best_distance = maxf(best_distance, float(kspec["range"]))
+		damage = float(Weapons.spec("fists")["damage"]) * float(kspec["damage"])
+		_combo_last = ""
+	else:
+		move = "bat" if melee["id"] == "bat" else Melee.next_combo_move(_combo_last, _since_swing)
+		_combo_last = "" if move == "bat" else move
+		damage *= (1.0 if move == "bat" else float(FEEL["combo"][move]))
 	_since_swing = 0.0
 	last_swing = move
-	var damage: float = float(melee["damage"]) * (1.0 if move == "bat" else float(FEEL["combo"][move]))
 	var best: Enemy = null
 	var best_civilian: Dictionary = {}
-	var best_distance: float = melee["range"]
 	var assist: float = melee["aim_assist"]
 	for e in enemies:
 		if e.health <= 0.0:
@@ -269,9 +301,9 @@ func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = []) -> 
 			best_civilian = c
 			best_distance = d
 	if best != null:
-		_hit_enemy(best, damage, events, p.x, p.z, melee["id"], move)
+		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move)
 	elif not best_civilian.is_empty():
-		events.append({"type": "civilianHit", "id": best_civilian["id"], "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "fromX": p.x, "fromZ": p.z})
+		events.append({"type": "civilianHit", "id": best_civilian["id"], "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "move": move, "fromX": p.x, "fromZ": p.z, "toX": best_civilian["x"], "toZ": best_civilian["z"]})
 	_emit_from(events, start)
 	return best
 
@@ -390,10 +422,12 @@ func _hurt_player(amount: float, events: Array[Dictionary], melee: bool = false,
 	if health <= 0.0:
 		return
 	if _dodging > 0.0:
+		_counter_window = float(FEEL["counter_window"])
 		events.append({"type": "dodged"})
 		return
 	if melee and blocking:
 		amount *= float(FEEL["block_share"])
+		_counter_window = float(FEEL["counter_window"])
 		events.append({"type": "blocked", "amount": amount})
 	health = maxf(0.0, health - amount)
 	_since_hurt = 0.0
@@ -410,6 +444,7 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 	_since_swing += dt
 	_dodging = maxf(0.0, _dodging - dt)
 	_dodge_wait = maxf(0.0, _dodge_wait - dt)
+	_counter_window = maxf(0.0, _counter_window - dt)
 	if health > 0.0 and _since_hurt > REGEN_DELAY:
 		health = minf(PLAYER_MAX_HEALTH, health + REGEN_RATE * dt)
 
@@ -514,7 +549,13 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		if distance <= ENEMY_PUNCH_RANGE:
 			if e.cooldown == 0.0 and not p.in_vehicle and (e.armed or _attackers.has(e.id)):
 				e.windup = FEEL["windup"]
-				events.append({"type": "enemyWindup", "enemy": e})
+				if e.weapon == "bat":
+					e.next_move = "bat"
+				else:
+					var opts: Array[String] = ["jab", "cross", "hook", "front_kick", "low_kick"]
+					var pick := clampi(int(float(_random.call()) * float(opts.size())), 0, opts.size() - 1)
+					e.next_move = opts[pick]
+				events.append({"type": "enemyWindup", "enemy": e, "move": e.next_move})
 			continue
 		if not e.armed and not _attackers.has(e.id) and distance < float(FEEL["circle_at"]) + 3.0:
 			var radial := maxf(-1.0, minf(1.0, distance - float(FEEL["circle_at"])))

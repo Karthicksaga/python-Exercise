@@ -241,6 +241,7 @@ func _build_settings_page(column: VBoxContainer) -> void:
 	back.name = "Back"
 	Tr.bind(back, "menu.settings.back")
 	back.custom_minimum_size = Vector2(88, UiTheme.MIN_TARGET)
+	UiTheme.wire_button_sounds(back, true)
 	UiTheme.style_glass(back, true, 0.0, 22)
 	_pad_sides(back)
 	back.pressed.connect(close_settings)

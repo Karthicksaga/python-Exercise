@@ -59,9 +59,12 @@ const MAX_NUDGES := 30
 signal reacted(band: StringName, who: StringName, at: Vector2)
 ## A traffic vehicle near an incident honks: its kind (`VehicleType.kind`) and scene position.
 signal honk(kind: StringName, at: Vector3)
+signal npc_voice(kind: String, at: Vector3)
+signal fire_hit(at: Vector3, strength: float)
 
 var life: CityLife
 var driving: Driving
+var effects: CrashEffects = null
 ## The game's wanted level, when it has one (no instance exists yet): incidents are reported.
 var wanted: Wanted = null
 ## Peace zones (G-481): no crime is reported inside one; null: none.
@@ -283,6 +286,7 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 		if v == null and not is_minor(who):
 			# City life's key for walker agent `id`'s view.
 			_reel(-100000 - a.id, centre)
+		_emit_impact_fx(a.pos, a.y, v != null, false)
 		_incident(&"stagger", &"walker", a.pos, v != null)
 		return
 	var fig := _take_fig(who)
@@ -301,6 +305,7 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 	_fall(d, StreetHits.launch(vel, a.pos - centre))
 	if v != null:
 		v.knock(0.9)
+	_emit_impact_fx(a.pos, a.y, v != null, true)
 	_incident(&"fall", &"walker", a.pos, v != null)
 
 
@@ -309,6 +314,7 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	if band == &"stagger" or who == "" or is_minor(who):
 		if v == null and who != "" and not is_minor(who):
 			_reel(p.key, centre)
+		_emit_impact_fx(p.pos, 0.0, v != null, false)
 		_incident(&"stagger", &"crowd", p.pos, v != null)
 		return
 	var fig := _take_fig(who)
@@ -326,6 +332,7 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	_fall(d, StreetHits.launch(vel, p.pos - centre))
 	if v != null:
 		v.knock(0.9)
+	_emit_impact_fx(p.pos, 0.0, v != null, true)
 	_incident(&"fall", &"crowd", p.pos, v != null)
 
 
@@ -376,7 +383,21 @@ func _knock_rider(view: TrafficVehicleView, launch: Vector3, shove: Vector3 = Ve
 	fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * CityLife.SEAT_HIP)
 	_fall(d, launch + Vector3(0, 0.6, 0))
 	var at := WorldOrigin.to_world(view.global_position)
+	_emit_impact_fx(at, d.ground, true, true)
 	_incident(&"fall", &"rider", at)
+
+
+func _emit_impact_fx(pos: Vector2, y: float, by_vehicle: bool, heavy: bool) -> void:
+	var voice_pos := WorldOrigin.to_scene(pos, y + 1.3)
+	npc_voice.emit("panic" if (by_vehicle or heavy) else "pain", voice_pos)
+	if by_vehicle and (peace == null or peace.allows("crash_effects", pos)):
+		var burst_pos := WorldOrigin.to_scene(pos, y + 0.55)
+		var strength := 0.72 if heavy else 0.45
+		if effects != null:
+			effects.fire_burst(burst_pos, Vector3.UP, strength)
+			if heavy:
+				effects.fire_spot(WorldOrigin.to_scene(pos, y + 0.15), 2.5)
+		fire_hit.emit(burst_pos, strength)
 
 
 func _fall(d: Down, launch: Vector3) -> void:

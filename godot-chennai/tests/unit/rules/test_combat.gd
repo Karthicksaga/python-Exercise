@@ -168,3 +168,24 @@ func test_hurt_a_crash_ignores_the_dodge_and_reports_a_knockout() -> bool:
 	eq(combat.health, 0)
 	eq(combat.hurt(10), [])
 	return true
+
+
+func test_kicks_and_block_or_dodge_counter_window() -> bool:
+	var combat := Combat.new(open())
+	combat.spawn_group("a", [spot(0, -2.0, false)])
+	var enemy := combat.enemies[0]
+	var events: Array[Dictionary] = []
+	# Front kick reaches 2.15 m (beyond fists 1.9 m) and hits heavy.
+	var kicked: Variant = combat.kick(player(), "front_kick", events)
+	eq(kicked, enemy)
+	ok(enemy.heavy_hit)
+	gt(enemy.hit_dx * enemy.hit_dx + enemy.hit_dz * enemy.hit_dz, 0.9)
+	combat.update(0.5, player())
+	# Counter window opened after dodging boosts the next strike.
+	eq(combat.dodge(), true)
+	combat._hurt_player(10.0, events, true, false)
+	eq(types(events).back(), "dodged")
+	var hp_before := enemy.health
+	combat.kick(player({"z": enemy.z + 1.2}), "low_kick", events)
+	gt(hp_before - enemy.health, float(Weapons.spec("fists")["damage"]))
+	return true

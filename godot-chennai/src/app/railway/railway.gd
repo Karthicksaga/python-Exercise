@@ -39,9 +39,9 @@ const PARKED_FAR := 300.0
 ## Quality presets (as `QualitySettings` LOW/MEDIUM/HIGH, G-334): trains drawn and how far, the
 ## overhead line, crowd people.
 const PRESETS: Array[Dictionary] = [
-	{"trains": 4, "draw": 520.0, "solid": 250.0, "lod": 0.6, "ohe": false, "ohe_distance": 0.0, "tracks": 450.0, "people": 8},
-	{"trains": 6, "draw": 700.0, "solid": 320.0, "lod": 0.8, "ohe": true, "ohe_distance": 160.0, "tracks": 520.0, "people": 12},
-	{"trains": 8, "draw": 900.0, "solid": 400.0, "lod": 1.0, "ohe": true, "ohe_distance": 220.0, "tracks": 600.0, "people": PEOPLE_MAX},
+	{"trains": 4, "draw": 520.0, "solid": 250.0, "lod": 0.6, "ohe": true, "ohe_distance": 220.0, "tracks": 450.0, "people": 8},
+	{"trains": 6, "draw": 700.0, "solid": 320.0, "lod": 0.8, "ohe": true, "ohe_distance": 320.0, "tracks": 520.0, "people": 12},
+	{"trains": 8, "draw": 900.0, "solid": 400.0, "lod": 1.0, "ohe": true, "ohe_distance": 450.0, "tracks": 600.0, "people": PEOPLE_MAX},
 ]
 
 var world: CityWorld
@@ -687,7 +687,7 @@ func _step_ride() -> void:
 		if nxt >= 0:
 			var to_next := ride_line.arrival_time(ride_departure, nxt) - clock
 			_toast(Tr.t("rail.next_station", [ride_line.stops[nxt].name, status_ref(to_next, false)]), 4.0)
-			Sound.rail.announce()
+			Sound.rail.announce_departure()
 	if RailRules.ride_ends_at(tr):
 		var stop := ride_line.stops[tr.state.stopped_at]
 		if tr.state.next_stop >= 0 and RailRules.goes_underground(tr):
@@ -988,7 +988,7 @@ func _listen(focus: Vector2) -> void:
 		var before: float = _last_wait.get(key, -1.0)
 		if before > ANNOUNCE_AHEAD and wait <= ANNOUNCE_AHEAD and wait > 1.0:
 			announcements += 1
-			Sound.rail.announce()
+			Sound.rail.announce_route(line.destination(), line.is_metro(), line.system == "express")
 			# The announcement in words too (G-565): which platform, where the train goes.
 			_toast(Tr.t("rail.announce", [platform_number(line, i), line.destination()]), 5.0)
 		_last_wait[key] = wait
@@ -1153,13 +1153,90 @@ func crowd_people(camera: Vector3) -> Array[Array]:
 			var yaw := along + person.heading
 			var walking := person.state != StationCrowd.WAITING
 			var pose: Variant = &"walk" if walking else &"idle"
-			if seated:
+			var speed := StationCrowd.HURRY if person.state == StationCrowd.BOARDING else (StationCrowd.STROLL if walking else 0.0)
+			if person.panic_for > 0.0:
+				pose = &"run"
+				speed = StationCrowd.HURRY * 1.45
+			elif seated:
 				pose = fit.pose if fit != null else bench_seat_pose()
 			elif not walking and person.pose == StationCrowd.TALK:
 				pose = &"talk"
-			out.append([hash(key) * 1000 + person.id, at, yaw, StationCrowd.HURRY if person.state == StationCrowd.BOARDING else (StationCrowd.STROLL if walking else 0.0), person.look, pose])
+			out.append([hash(key) * 1000 + person.id, at, yaw, speed, person.look, pose])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Vector3).distance_squared_to(camera) < (b[1] as Vector3).distance_squared_to(camera))
 	return out.slice(0, limit)
+
+
+const CROWD_TARGET_OFFSET := 2_000_000
+
+
+## Platform adults near world point `at` so combat, witnesses, and street disturbances work in
+## stations too: [{id, key_str, person_id, x, z, y, person}].
+func crowd_targets(at: Vector2, radius: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var r2 := radius * radius
+	for key: String in crowds.keys():
+		var p := _crowd_platforms.get(key, null) as StationLayout.Platform
+		if p == null:
+			continue
+		var plat_pt := p.world(0.0, p.middle())
+		if plat_pt.distance_squared_to(at) > (RailRules.PLATFORM_LENGTH * 0.6 + radius) * (RailRules.PLATFORM_LENGTH * 0.6 + radius):
+			continue
+		var base := p.base() + RailRules.PLATFORM_HEIGHT
+		var crowd := crowds[key]
+		var h := absf(float(hash(key)))
+		var bucket := int(h) % 100000
+		for person in crowd.people:
+			if person.delay > 0.0 or person.by_stair:
+				continue
+			var wp := p.world(person.u, person.w)
+			if wp.distance_squared_to(at) > r2:
+				continue
+			var cid := -CROWD_TARGET_OFFSET - bucket * 100 - person.id
+			var who := str(crowd_person_of.call(person.look)) if crowd_person_of.is_valid() else ""
+			out.append({"id": cid, "key": key, "person_id": person.id, "x": wp.x, "z": wp.y, "y": base + person.y, "person": who})
+	return out
+
+
+## Hit a platform passenger struck by the player: panics the target + nearby commuters with 3D SFX.
+func strike_crowd(target_id: int, from: Vector2, heavy: bool) -> void:
+	for key: String in crowds.keys():
+		var p := _crowd_platforms.get(key, null) as StationLayout.Platform
+		if p == null:
+			continue
+		var bucket := int(absf(float(hash(key)))) % 100000
+		var prefix := -CROWD_TARGET_OFFSET - bucket * 100
+		if target_id > prefix or target_id < prefix - 99:
+			continue
+		var pid := prefix - target_id
+		var hit := p.line.path.project_near(from, 40.0)
+		var u := hit.s - p.stop.s if hit != null else 0.0
+		var w := hit.lateral if hit != null else p.middle()
+		if crowds[key].hit_passenger(pid, u, w, heavy):
+			var at_scene := WorldOrigin.to_scene(from, p.base() + RailRules.PLATFORM_HEIGHT + 1.3)
+			Sound.npc_react("panic" if heavy else "pain", at_scene)
+			return
+
+
+## Gunfire, fights, or explosions near a platform scatter waiting passengers.
+func disturb_near(at: Vector2, radius: float = 20.0) -> void:
+	var scared := 0
+	var sound_at := Vector3.ZERO
+	for key: String in crowds.keys():
+		var p := _crowd_platforms.get(key, null) as StationLayout.Platform
+		if p == null:
+			continue
+		var plat_pt := p.world(0.0, p.middle())
+		if plat_pt.distance_to(at) > RailRules.PLATFORM_LENGTH * 0.6 + radius:
+			continue
+		var hit := p.line.path.project_near(at, 40.0)
+		if hit == null:
+			continue
+		var hits := crowds[key].scare_near(hit.s - p.stop.s, hit.lateral, radius)
+		if hits > 0:
+			scared += hits
+			sound_at = WorldOrigin.to_scene(at, p.base() + RailRules.PLATFORM_HEIGHT + 1.3)
+	if scared > 0:
+		Sound.npc_react("panic", sound_at)
 
 
 # --- level crossings ------------------------------------------------------------------------------------

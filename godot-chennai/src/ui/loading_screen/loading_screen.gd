@@ -79,6 +79,12 @@ var _film: Control
 var _shade: TextureRect
 var _bottom: VBoxContainer
 var _card: VBoxContainer
+var _card_tamil: Label
+var _card_tag: Label
+var _rule_top: ColorRect
+var _rule_bottom: ColorRect
+var _letters: Array[Dictionary] = []
+var _reveal_played: bool = false
 ## A soft dark oval behind the title card, shown with it: the card stays readable over a bright still.
 var _scrim: TextureRect
 var _caption: Label
@@ -194,38 +200,36 @@ func _build_middle(column: VBoxContainer) -> void:
 	_card.name = "Card"
 	_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_theme_constant_override("separation", 0)
+	_card.add_theme_constant_override("separation", 4)
 	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	middle.add_child(_card)
-	var tamil := UiTheme.label(Tr.raw("brand.name", "ta") + " " + Tr.raw("brand.clock", "ta"), 22, AMBER)
-	tamil.name = "CardTamil"
-	tamil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tamil.add_theme_font_override("font", TitleFonts.tamil())
-	_shadow(tamil)
-	_card.add_child(tamil)
+	_card_tamil = UiTheme.label(Tr.raw("brand.name", "ta") + " " + Tr.raw("brand.clock", "ta"), 22, AMBER)
+	_card_tamil.name = "CardTamil"
+	_card_tamil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card_tamil.add_theme_font_override("font", TitleFonts.tamil())
+	_shadow(_card_tamil)
+	_card.add_child(_card_tamil)
+	_rule_top = _card_rule("CardRuleTop")
+	_card.add_child(_rule_top)
 	var name_row := HBoxContainer.new()
 	name_row.name = "CardName"
 	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_theme_constant_override("separation", 14)
 	_card.add_child(name_row)
-	var big := UiTheme.label(Tr.raw("brand.name", "en"), 64, PAPER)
-	big.name = "CardMadras"
-	big.add_theme_font_override("font", TitleFonts.display(true, 1.0))
-	_shadow(big)
+	var big := _build_reveal_word(Tr.raw("brand.name", "en"), "CardMadras", false, 0)
 	name_row.add_child(big)
-	var clock := UiTheme.label(Tr.raw("brand.clock", "en"), 64, AMBER)
-	clock.name = "CardClock"
-	clock.add_theme_font_override("font", TitleFonts.display(true, 1.0))
-	_shadow(clock)
+	var clock := _build_reveal_word(Tr.raw("brand.clock", "en"), "CardClock", true, _letters.size())
 	name_row.add_child(clock)
-	var tag := UiTheme.label("", 13, PAPER)
-	tag.name = "CardTagline"
-	Tr.bind(tag, "brand.tagline", null, true)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_override("font", TitleFonts.display(false, 5.0))
-	_shadow(tag)
-	_card.add_child(tag)
+	_rule_bottom = _card_rule("CardRuleBottom")
+	_card.add_child(_rule_bottom)
+	_card_tag = UiTheme.label("", 13, PAPER)
+	_card_tag.name = "CardTagline"
+	Tr.bind(_card_tag, "brand.tagline", null, true)
+	_card_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card_tag.add_theme_font_override("font", TitleFonts.display(false, 5.0))
+	_shadow(_card_tag)
+	_card.add_child(_card_tag)
 	_caption = UiTheme.label("", 13, PAPER)
 	_caption.name = "Caption"
 	_caption.uppercase = true
@@ -259,12 +263,40 @@ func _build_middle(column: VBoxContainer) -> void:
 	box.add_child(buttons)
 	_retry = _plate_button("loading.retry", PlateStyle.Tone.GO)
 	_retry.name = "Retry"
+	UiTheme.wire_button_sounds(_retry)
 	_retry.pressed.connect(func() -> void: retry_requested.emit())
 	buttons.add_child(_retry)
 	var close := _plate_button("loading.close", PlateStyle.Tone.STOP)
 	close.name = "Close"
+	UiTheme.wire_button_sounds(close, true)
 	close.pressed.connect(func() -> void: close_requested.emit())
 	buttons.add_child(close)
+
+
+func _card_rule(node_name: String) -> ColorRect:
+	var r := ColorRect.new()
+	r.name = node_name
+	r.color = Color(AMBER, 0.82)
+	r.custom_minimum_size = Vector2(340.0, 2.0)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+func _build_reveal_word(word: String, node_name: String, is_clock: bool, start_idx: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 2 if not is_clock else 1)
+	var face := TitleFonts.display(true, 1.0)
+	for i in word.length():
+		var ch := word.substr(i, 1)
+		var l := UiTheme.label(ch, 64, AMBER if is_clock else PAPER)
+		l.add_theme_font_override("font", face)
+		_shadow(l)
+		row.add_child(l)
+		_letters.append({"label": l, "clock": is_clock, "idx": start_idx + i})
+	return row
 
 
 ## The bottom bar: one segment per step, the step's name (and the slow line) left, the tip right.
@@ -491,11 +523,17 @@ func _apply_overlays() -> void:
 		_scrim.modulate.a = _card.modulate.a
 		_scrim.visible = _scrim.modulate.a > 0.0
 		_caption.modulate.a = 0.0
+		_set_card_resting()
 		return
-	var card := _ramp(_t, CARD_IN.x, CARD_IN.y) * (1.0 - _ramp(_t, CARD_OUT.x, CARD_OUT.y))
+	var card := _ramp(_t, 0.02, 0.28) * (1.0 - _ramp(_t, CARD_OUT.x, CARD_OUT.y))
 	_card.modulate.a = 0.0 if _failed else card
 	_scrim.modulate.a = _card.modulate.a
 	_scrim.visible = _scrim.modulate.a > 0.0
+	if not _failed:
+		_animate_title_reveal()
+		if not _reveal_played and visible and _t >= 0.12:
+			_reveal_played = true
+			_play_cue("reveal")
 	var n := _reel.size()
 	if n == 0 or _failed:
 		_caption.modulate.a = 0.0
@@ -510,6 +548,68 @@ func _apply_overlays() -> void:
 	var caption := _ramp(local, FADE_TIME, FADE_TIME + 0.8) * (1.0 - _ramp(local, SHOT_TIME - 1.0, SHOT_TIME - 0.2))
 	# The first shot carries the title card instead.
 	_caption.modulate.a = caption if k > 0 else 0.0
+
+
+func _set_card_resting() -> void:
+	_card_tamil.modulate.a = 1.0
+	_card_tag.modulate.a = 1.0
+	for rule: ColorRect in [_rule_top, _rule_bottom]:
+		rule.pivot_offset = rule.size * 0.5
+		rule.scale = Vector2.ONE
+		rule.modulate.a = 1.0
+	for item in _letters:
+		var l: Label = item["label"]
+		var base := AMBER if bool(item["clock"]) else PAPER
+		l.modulate = Color.WHITE
+		l.add_theme_color_override("font_color", base)
+		l.scale = Vector2.ONE
+
+
+## Signboard light-up + golden rule sweep across the title reveal (G-577 / Title Reveal T1+T2).
+func _animate_title_reveal() -> void:
+	var rule_u := _ease(_ramp(_t, 0.08, 0.78))
+	for rule: ColorRect in [_rule_top, _rule_bottom]:
+		rule.pivot_offset = rule.size * 0.5
+		rule.scale = Vector2(maxf(0.01, rule_u), 1.0)
+		rule.modulate.a = rule_u
+	_card_tamil.modulate.a = _ease(_ramp(_t, 0.45, 0.95))
+	_card_tag.modulate.a = _ease(_ramp(_t, 0.65, 1.15))
+	var unlit := Color(0.45, 0.35, 0.20, 0.85)
+	var glow := Color(1.0, 0.92, 0.62, 1.0)
+	for item in _letters:
+		var l: Label = item["label"]
+		var idx := int(item["idx"])
+		var target := AMBER if bool(item["clock"]) else PAPER
+		var t_on := 0.12 + float(idx) * 0.055
+		l.pivot_offset = l.size * 0.5
+		if _t < t_on:
+			l.add_theme_color_override("font_color", unlit)
+			l.scale = Vector2(1.06, 1.06)
+		elif _t < t_on + 0.10:
+			var u := (_t - t_on) / 0.10
+			# Brief sodium-tube ballast flicker on ignition.
+			var flicker := 0.45 if (u > 0.28 and u < 0.48) else 1.0
+			l.add_theme_color_override("font_color", unlit.lerp(glow, flicker))
+			var s := lerpf(1.06, 1.0, _ease(u))
+			l.scale = Vector2(s, s)
+		elif _t < t_on + 0.32:
+			var u := (_t - (t_on + 0.10)) / 0.22
+			l.add_theme_color_override("font_color", glow.lerp(target, _ease(u)))
+			l.scale = Vector2.ONE
+		else:
+			l.add_theme_color_override("font_color", target)
+			l.scale = Vector2.ONE
+
+
+func _play_cue(cue_name: String) -> void:
+	if not is_inside_tree():
+		return
+	var root := get_tree().root
+	if root == null:
+		return
+	var sound := root.get_node_or_null(^"Sound")
+	if sound != null:
+		sound.call(&"cue", cue_name)
 
 
 static func _ramp(x: float, a: float, b: float) -> float:
@@ -572,6 +672,7 @@ func set_steps(names: PackedStringArray) -> void:
 	_done = 0
 	_current = -1
 	_failed = false
+	_reveal_played = false
 	if _step_label == null:
 		return
 	for r in _rows:

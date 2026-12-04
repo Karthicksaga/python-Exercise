@@ -182,3 +182,28 @@ func test_the_desktop_window_override() -> bool:
 	assert_eq(int(ProjectSettings.get_setting("display/window/size/window_width_override")), 1280, "width")
 	assert_eq(int(ProjectSettings.get_setting("display/window/size/window_height_override")), 720, "height")
 	return true
+
+
+func test_focus_loss_clears_held_touch_stick_and_mouse_look() -> bool:
+	var c := TouchControls.new()
+	var vp := SubViewport.new()
+	vp.size = Vector2i(915, 412)
+	root.add_child(vp)
+	vp.add_child(c)
+	await wait_frames(2)
+	c.mouse_look.enabled = true
+	c._input(_right(true))
+	assert_true(c.mouse_look.held, "mouse look held before focus loss")
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = Vector2(120, 300)
+	touch.pressed = true
+	c._press(0, touch.position)
+	c._steer(touch.position + Vector2(0, -40))
+	assert_true(c.move.length() > 0.1, "stick moved before focus loss")
+	c.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_eq(c.move, Vector2.ZERO, "focus loss clears held stick move")
+	assert_false(c.mouse_look.held, "focus loss releases mouse look")
+	vp.queue_free()
+	await wait_frames(1)
+	return true

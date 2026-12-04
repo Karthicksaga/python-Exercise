@@ -438,6 +438,9 @@ func _finish_reaction() -> void:
 	_reaction_phase = &""
 	var v := vehicle
 	if _driver != null:
+		var sound := get_node_or_null(^"/root/Sound") as SoundSystem
+		if sound != null and sound.active:
+			sound.npc_react("panic", _driver.global_position + Vector3.UP * 1.3)
 		var away := _driver.global_position - v.global_position
 		away.y = 0.0
 		if away.length() < 0.01:

@@ -262,3 +262,45 @@ func test_doors_move_smoothly_through_a_real_run() -> bool:
 	assert_eq(jumps, 0, "no jumps")
 	assert_eq(most, 1.0, "fully open at some point")
 	return true
+
+
+func test_rail_index_fills_surface_track_gaps_and_builds_ohe() -> bool:
+	var net := RailNetwork.load_file()
+	if not assert_eq(net.error, "", "rail network loads"):
+		return true
+	var idx := RailIndex.build(net, Vector2.ZERO, 250.0)
+	var missing := 0
+	for line in net.lines:
+		var pts := line.path.points
+		var has_h := line.elevated() and line.heights.size() == pts.size()
+		for i in pts.size() - 1:
+			var ha := line.heights[i] if has_h else 0.0
+			var hb := line.heights[i + 1] if has_h else 0.0
+			if not line.elevated() or (absf(ha) <= 0.5 and absf(hb) <= 0.5 and minf(ha, hb) > RailLine.UNDERGROUND):
+				if idx.track_distance((pts[i] + pts[i + 1]) * 0.5) > 5.0:
+					missing += 1
+	assert_eq(missing, 0, "no surface route gaps left without track (%d)" % missing)
+	var sample_cell := idx.pieces.keys()[0] as Vector2i
+	var built := RailGeometry.build(idx, sample_cell, RailMaterials.create().track, true, false)
+	assert_true(built.ohe_triangles > 0, "overhead OHE mesh built (%d tris)" % built.ohe_triangles)
+	return true
+
+
+func test_station_crowd_panics_and_scatters_on_disturbance() -> bool:
+	var spec := StationCrowd.Spec.new()
+	var e := StationCrowd.Edge.new()
+	e.w = 2.0
+	e.inward = -1
+	spec.edges.append(e)
+	spec.exits = PackedFloat64Array([-40.0, 40.0])
+	spec.half = 60.0
+	spec.middle = 0.0
+	spec.depth = 3.0
+	var crowd := StationCrowd.new(spec)
+	var empty_trains: Array[StationCrowd.CrowdTrain] = []
+	crowd.step(0.1, 8.0, empty_trains)
+	assert_true(crowd.people.size() > 0, "passengers populate platform")
+	var target := crowd.people[0]
+	assert_true(crowd.hit_passenger(target.id, target.u + 1.0, target.w, true), "passenger reacts to hit")
+	assert_true(target.panic_for > 0.0, "struck passenger panics")
+	return true

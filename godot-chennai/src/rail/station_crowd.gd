@@ -79,6 +79,8 @@ class Passenger:
 	var y: float = 0.0
 	## Coming or going by the stair (only they ever stand on it).
 	var by_stair: bool = false
+	## Seconds remaining in panic flight after a fight, gunshot, or nearby explosion.
+	var panic_for: float = 0.0
 
 
 ## A platform edge a service's trains stand at.
@@ -406,13 +408,15 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 	# Walk.
 	for i in range(people.size() - 1, -1, -1):
 		var p := people[i]
+		if p.panic_for > 0.0:
+			p.panic_for = maxf(0.0, p.panic_for - dt)
 		if p.delay > 0.0:
 			p.delay -= dt
 			continue
-		if p.state == WAITING:
+		if p.state == WAITING and p.panic_for <= 0.0:
 			_face(p, dt)
 			continue
-		var pace := HURRY if p.state == BOARDING else STROLL
+		var pace := (HURRY * 1.45) if p.panic_for > 0.0 else (HURRY if p.state == BOARDING else STROLL)
 		var to := Vector2(p.tu, p.tw) if p.via.is_empty() else p.via[0]
 		var du := to.x - p.u
 		var dw := to.y - p.w
@@ -585,6 +589,60 @@ func _by_id(id: int) -> Passenger:
 		if q.id == id:
 			return q
 	return null
+
+
+## Startles platform commuters within `radius` m of `(u, w)` so fights, gunfire, and crashes
+## scatter them across the station just like street pedestrians.
+func scare_near(u: float, w: float, radius: float, seconds: float = 5.5) -> int:
+	var n := 0
+	var r2 := radius * radius
+	for p in people:
+		if p.delay > 0.0 or p.by_stair:
+			continue
+		var du := p.u - u
+		var dw := p.w - w
+		if du * du + dw * dw > r2:
+			continue
+		if _flee(p, u, w, seconds):
+			n += 1
+	return n
+
+
+## Hits a single passenger on the platform, scattering them and nearby bystanders.
+func hit_passenger(id: int, from_u: float, from_w: float, heavy: bool) -> bool:
+	var p := _by_id(id)
+	if p == null:
+		return false
+	_flee(p, from_u, from_w, 7.0 if heavy else 4.5)
+	scare_near(p.u, p.w, 12.0, 5.0)
+	return true
+
+
+func _flee(p: Passenger, away_u: float, away_w: float, seconds: float) -> bool:
+	_stand(p)
+	p.state = ALIGHTING
+	p.train = ""
+	p.panic_for = maxf(p.panic_for, seconds)
+	p.via = PackedVector2Array([Vector2(p.u, spec.middle)])
+	var dir_u := -1.0 if p.u < away_u else 1.0
+	if absf(p.u - away_u) < 0.1 and not spec.exits.is_empty():
+		dir_u = -1.0 if p.u < spec.exits[0] else 1.0
+	var exit := clampf(p.u + dir_u * 24.0, -spec.half + 2.0, spec.half - 2.0)
+	if not spec.exits.is_empty():
+		var best_e := spec.exits[0]
+		var best_d := INF
+		for ex in spec.exits:
+			var prefer := ((ex - p.u) * dir_u) >= -2.0
+			var score := absf(ex - p.u) + (0.0 if prefer else 35.0)
+			if score < best_d:
+				best_d = score
+				best_e = ex
+		exit = best_e
+	p.tu = exit
+	p.tw = spec.middle
+	_up_the_stair(p, exit)
+	_detour(p)
+	return true
 
 
 ## A waiting person's facing: a sitter as the bench faces, a talker at their partner (alone again,

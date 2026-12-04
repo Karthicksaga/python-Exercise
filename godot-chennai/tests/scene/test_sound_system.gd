@@ -301,5 +301,12 @@ func test_street_beds_temple_bell_and_the_goods_carrier() -> bool:
 	assert_eq(SoundProfiles.sound_kind("bus_mofussil"), "bus", "every bus variant sounds like the bus")
 	s.set_engine("goods_carrier", 6.0, 0.5, DT)
 	assert_eq((s.state()["engine"] as Dictionary)["kind"], "goods", "driving the goods carrier")
+	s.npc_react("pain", Vector3(2.0, 1.4, 3.0))
+	s.fire_burst(Vector3(4.0, 0.5, -2.0), 0.9)
+	s.set_fire_loop(true, Vector3(4.0, 0.5, -2.0), 0.7)
+	var played := s.state()["played"] as Dictionary
+	assert_true(int(played.get("npc.pain", 0)) >= 1, "npc pain 3d bark fires")
+	assert_true(int(played.get("fire_burst", 0)) >= 1, "collision fire burst plays")
+	s.set_fire_loop(false)
 	s.active = false
 	return true

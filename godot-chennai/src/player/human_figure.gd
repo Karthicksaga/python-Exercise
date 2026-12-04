@@ -142,6 +142,11 @@ var _hips: int = -1
 var _arms: Dictionary[String, PackedInt32Array] = {}
 ## Natural arm swing, torso turn, head nod and run lean on top of the gait clips (G-263).
 var swing_enabled: bool = true
+## Cornering roll fed by `PlayerController` when turning at speed (radians).
+var turn_bank: float = 0.0
+## Subtle landing compression spring displacement (metres downward into knees/spine).
+var _land_dip: float = 0.0
+var _land_dip_vel: float = 0.0
 ## The leg split the swing used on the last step, radians (tests).
 var last_split: float = 0.0
 ## Sitting: the seat (null standing) and how far down, 0 standing to 1 seated (G-261).
@@ -483,7 +488,15 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 	_settle_arms(free * (1.0 - _upper_weight))
 	var run_w := weights["run"] + weights["sprint"]
 	# The sprint clip leans into the stride by itself: the swing's run lean is the jog's alone.
-	last_split = GaitSwing.apply(poser, weights["walk"] * free, run_w * free, weights["run"] * free) if swing_enabled and poser != null and not seated and free > 0.01 else 0.0
+	last_split = GaitSwing.apply(poser, weights["walk"] * free, run_w * free, weights["run"] * free, turn_bank * free) if swing_enabled and poser != null and not seated and free > 0.01 else 0.0
+	if not seated and (_land_dip > 0.0005 or absf(_land_dip_vel) > 0.0005):
+		var dip_dt := minf(dt, 0.05)
+		_land_dip_vel += (-190.0 * _land_dip - 22.0 * _land_dip_vel) * dip_dt
+		_land_dip = clampf(_land_dip + _land_dip_vel * dip_dt, 0.0, 0.14)
+		if poser != null and _land_dip > 0.001:
+			var crouch := _land_dip * 2.2
+			poser.bend(PoseRig.SPINE, Vector3.RIGHT, -crouch)
+			poser.bend(PoseRig.SPINE2, Vector3.RIGHT, crouch * 0.45)
 	if seated:
 		combat_interrupt()
 		_sit()
@@ -625,18 +638,68 @@ func _action_step(dt: float) -> void:
 
 # ---- Blows and hits on the clips (CombatFigure hooks, G-628) ----
 
-func _start_strike_clip(kind: StringName, side: int, windup: float, _recover: float) -> bool:
+func _start_strike_clip(kind: StringName, side: int, windup: float, recover: float) -> bool:
 	var clip := ActionClips.strike_clip(kind, side)
 	if clip == &"" or not has_action(clip):
 		_end_strike_clip()
 		return false
+	if ActionClips.MIXAMO_STRIKES.has(clip):
+		var rate := 1.55
+		var timing := ActionClips.strike_timing(clip, windup * rate)
+		return play_action(clip, timing.x, maxf(rate, timing.y), (windup + recover) * rate)
 	var timing := ActionClips.strike_timing(clip, windup)
 	return play_action(clip, timing.x, timing.y)
 
 
 func _end_strike_clip() -> void:
-	if action == &"jab" or action == &"cross" or action == &"hook":
+	if action == &"jab" or action == &"cross" or action == &"hook" or ActionClips.MIXAMO_STRIKES.has(action):
+		if _blocking and has_action(&"guard"):
+			play_action(&"guard")
+		else:
+			stop_action()
+
+
+func _start_kick_clip(kind: StringName, windup: float, recover: float) -> bool:
+	var clip := ActionClips.kick_clip(kind)
+	if clip == &"" or not has_action(clip):
+		return false
+	var rate := 1.65
+	var timing := ActionClips.strike_timing(clip, windup * rate)
+	return play_action(clip, timing.x, maxf(rate, timing.y), (windup + recover) * rate)
+
+
+func _end_kick_clip() -> void:
+	if action == &"mma_kick" or action == &"roundhouse_kick":
+		if _blocking and has_action(&"guard"):
+			play_action(&"guard")
+		else:
+			stop_action()
+
+
+func _set_block_clip(on: bool) -> bool:
+	if on:
+		if has_action(&"guard") and not is_striking() and not is_kicking():
+			return play_action(&"guard")
+		return false
+	if action == &"guard" or action == &"block":
 		stop_action()
+	return false
+
+
+func _play_parry_clip() -> void:
+	if not has_action(&"block"):
+		return
+	var next_clip := &"guard" if _blocking and has_action(&"guard") else &""
+	play_action(&"block", 0.14, 1.85, 0.65, next_clip)
+
+
+func _start_dodge_clip(side: float, back: bool) -> bool:
+	var clip := &"dodge_back" if back else (&"dodge_left" if side < 0.0 else &"dodge_right")
+	if not has_action(clip):
+		return false
+	var rate := 1.8 if back else 1.7
+	var start := 0.08 if back else 0.05
+	return play_action(clip, start, rate, DODGE_TIME * rate)
 
 
 func _flinch_clip(strength: float) -> bool:
@@ -710,6 +773,13 @@ func _plant() -> void:
 	var parent := rig.parents[_hips]
 	var parent_basis := rig.to_model.basis if parent < 0 else poses()[parent].basis
 	skeleton.set_bone_pose_position(bone, skeleton.get_bone_pose_position(bone) + parent_basis.inverse() * Vector3(0.0, dy, 0.0))
+
+
+## Adds a soft landing impact spring compression when touching down at vertical speed `drop_speed`.
+func add_landing_impact(drop_speed: float) -> void:
+	var mag := clampf((absf(drop_speed) - 2.2) / 9.0, 0.0, 1.0)
+	if mag > 0.05:
+		_land_dip_vel += 0.95 * mag
 
 
 ## Height of the lowest foot vertex above this node, metres, in the current pose (every vertex

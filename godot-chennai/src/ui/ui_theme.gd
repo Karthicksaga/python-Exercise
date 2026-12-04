@@ -81,6 +81,7 @@ static func glass_plate(alpha: float = 0.5, radius: int = 12) -> StyleBoxFlat:
 ## Dresses `b` as a round (or pill) glass button: `inset` is the padding of the hit area round the
 ## drawn shape, `primary` gives the thin accent outline, pressed fills with the translucent accent.
 static func style_glass(b: Button, primary: bool = false, inset: float = 0.0, radius: int = ROUND) -> void:
+	wire_button_sounds(b)
 	# G-575: the same dark plate as the touch buttons (`PlateStyle`): a darker fill, a soft shadow,
 	# a thin rim (amber when primary), the translucent accent when pressed.
 	var outline := Color(AMBER, 0.95) if primary else PlateStyle.RIM
@@ -190,6 +191,25 @@ static func _build() -> Theme:
 			g.content_margin_bottom = 10
 			t.set_stylebox(grabber, bar, g)
 	return t
+
+
+## Wires GTA-style hover/focus ticks and select/back clicks to any BaseButton safely (no-op if Sound autoload is absent).
+static func wire_button_sounds(b: BaseButton, is_back: bool = false) -> void:
+	if b == null or b.has_meta(&"ui_sound_wired"):
+		return
+	b.set_meta(&"ui_sound_wired", true)
+	var cue_play := func(cue_name: String) -> void:
+		if not b.is_inside_tree() or not b.is_visible_in_tree():
+			return
+		var tree := b.get_tree()
+		if tree == null or tree.root == null:
+			return
+		var sound := tree.root.get_node_or_null(^"Sound")
+		if sound != null:
+			sound.call(&"cue", cue_name)
+	b.mouse_entered.connect(func() -> void: cue_play.call("hover"))
+	b.focus_entered.connect(func() -> void: cue_play.call("hover"))
+	b.pressed.connect(func() -> void: cue_play.call("back" if is_back else "select"))
 
 
 ## A scroll container that works under a thumb: `TouchScroll` (G-350), with focus scrolled into view.

@@ -53,10 +53,20 @@ var _skid: AudioStreamPlayer
 var _siren: AudioStreamPlayer
 var _police: AudioStreamPlayer
 var _beeper: AudioStreamPlayer
+var _music: AudioStreamPlayer
+var _music_gain: float = 0.0
+var _music_target: float = 0.0
+var _hover_msec: int = 0
 var _world_pool: Array[AudioStreamPlayer] = []
 var _vehicle_pool: Array[AudioStreamPlayer] = []
 var _ui_pool: Array[AudioStreamPlayer] = []
 var _horn_3d: Array[AudioStreamPlayer3D] = []
+var _voice_3d: Array[AudioStreamPlayer3D] = []
+var _fire_burst_3d: Array[AudioStreamPlayer3D] = []
+var _fire_loop: AudioStreamPlayer3D = null
+var _fire_target_gain: float = 0.0
+var _fire_gain: float = 0.0
+var _npc_voice_msec: int = 0
 var _coast: float = INF
 var _traffic_level: float = 0.5
 var _enclosed: bool = false
@@ -87,10 +97,14 @@ func _ready() -> void:
 	_siren = _loop_player("siren.ambulance", &"Vehicles")
 	_police = _loop_player("siren.police", &"Vehicles")
 	_beeper = _loop_player("vehicle.reverse_beep", &"Vehicles")
+	_music = _loop_player("music.loading", &"UI")
+	_music.process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in STEP_POOL:
 		_world_pool.append(_pool_player(&"World"))
 		_vehicle_pool.append(_pool_player(&"Vehicles"))
-	_ui_pool.append(_pool_player(&"UI"))
+		var ui_p := _pool_player(&"UI")
+		ui_p.process_mode = Node.PROCESS_MODE_ALWAYS
+		_ui_pool.append(ui_p)
 	for i in 2:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = &"Vehicles"
@@ -99,6 +113,28 @@ func _ready() -> void:
 		p.attenuation_filter_cutoff_hz = 5000.0
 		add_child(p)
 		_horn_3d.append(p)
+		var fb := AudioStreamPlayer3D.new()
+		fb.bus = &"Vehicles"
+		fb.unit_size = 8.0
+		fb.max_distance = 95.0
+		fb.attenuation_filter_cutoff_hz = 6500.0
+		add_child(fb)
+		_fire_burst_3d.append(fb)
+	for i in 4:
+		var vp := AudioStreamPlayer3D.new()
+		vp.bus = &"World"
+		vp.unit_size = 5.5
+		vp.max_distance = 58.0
+		vp.attenuation_filter_cutoff_hz = 6000.0
+		add_child(vp)
+		_voice_3d.append(vp)
+	_fire_loop = AudioStreamPlayer3D.new()
+	_fire_loop.name = "FireLoop3D"
+	_fire_loop.bus = &"Vehicles"
+	_fire_loop.unit_size = 6.5
+	_fire_loop.max_distance = 65.0
+	_fire_loop.attenuation_filter_cutoff_hz = 5500.0
+	add_child(_fire_loop)
 	_load_settings()
 
 
@@ -208,6 +244,68 @@ func crash(strength: float) -> void:
 	_one_shot(_vehicle_pool, "vehicle.crash.heavy" if strength > 4.0 else "vehicle.crash.light", loud, 1.0)
 
 
+## Spatialized GTA-style NPC vocal reaction in 3D ("pain" or "panic") with cooldown so pileups
+## stay punchy without overlapping noise.
+func npc_react(kind: String, at: Vector3, pitch_bias: float = 1.0) -> void:
+	if not enabled or library == null or _voice_3d.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _npc_voice_msec < 240:
+		return
+	var ids := library.ids_with("npc.%s." % kind)
+	if ids.is_empty():
+		ids = library.ids_with("npc.pain.")
+	if ids.is_empty():
+		return
+	_npc_voice_msec = now
+	var picked := ids[rng.randi() % ids.size()]
+	var s := library.stream(picked)
+	if s == null:
+		return
+	var player := _voice_3d[0]
+	for p in _voice_3d:
+		if not p.playing:
+			player = p
+			break
+	player.stream = s
+	player.global_position = at
+	player.volume_linear = 0.88
+	player.pitch_scale = clampf((0.91 + rng.randf() * 0.18) * pitch_bias, 0.72, 1.35)
+	player.play()
+	_counts["npc.%s" % kind] = int(_counts.get("npc.%s" % kind, 0)) + 1
+
+
+## Dramatic fire ignition sound in 3D when a crash catches fire.
+func fire_burst(at: Vector3, strength: float = 0.8) -> void:
+	if not enabled or library == null or _fire_burst_3d.is_empty():
+		return
+	var s := library.stream("vehicle.fire.burst")
+	if s == null:
+		return
+	var player := _fire_burst_3d[0]
+	for p in _fire_burst_3d:
+		if not p.playing:
+			player = p
+			break
+	player.stream = s
+	player.global_position = at
+	player.volume_linear = clampf(0.45 + 0.55 * strength, 0.35, 1.0)
+	player.pitch_scale = 0.94 + rng.randf() * 0.14
+	player.play()
+	_counts["fire_burst"] = int(_counts.get("fire_burst", 0)) + 1
+
+
+## 3D crackling loop around active burning vehicles/debris.
+func set_fire_loop(on: bool, at: Vector3 = Vector3.ZERO, gain: float = 0.72) -> void:
+	_fire_target_gain = clampf(gain, 0.0, 1.0) if (on and enabled) else 0.0
+	if _fire_loop == null:
+		return
+	if on:
+		_fire_loop.global_position = at
+		if _fire_loop.stream == null and library != null:
+			_fire_loop.stream = library.stream("vehicle.fire.loop")
+
+
 var _skid_level: float = 0.0
 
 
@@ -250,8 +348,26 @@ func set_police_siren(level: float) -> void:
 
 
 func cue(name: String) -> void:
+	if name == "hover":
+		var now := Time.get_ticks_msec()
+		if now - _hover_msec < 45:
+			return
+		_hover_msec = now
 	_counts["cue.%s" % name] = int(_counts.get("cue.%s" % name, 0)) + 1
-	_one_shot(_ui_pool if name in ["cash", "chime", "fanfare", "fail"] else _world_pool, "cue.%s" % name, 1.0, 1.0)
+	var is_ui := name in ["cash", "chime", "fanfare", "fail", "hover", "select", "back", "reveal", "click"]
+	var gain := 0.55 if name == "hover" else (0.78 if name == "reveal" else 1.0)
+	var pitch := (0.98 + rng.randf() * 0.05) if name == "hover" else 1.0
+	_one_shot(_ui_pool if is_ui else _world_pool, "cue.%s" % name, gain, pitch)
+
+
+## Loading & title theme music: fades smoothly in or out on the UI bus.
+func set_loading_music(on: bool, target_gain: float = 0.44) -> void:
+	_music_target = clampf(target_gain, 0.0, 1.0) if on else 0.0
+	if _music == null:
+		return
+	if on and _music_gain <= 0.001:
+		_music_gain = minf(0.05, _music_target)
+		_loop(_music, _music_gain, 1.0)
 
 
 # --- on foot ----------------------------------------------------------------------------
@@ -403,10 +519,27 @@ func suspend() -> void:
 	set_traffic([], 0.0, 12.0)
 	ambience.stop_all()
 	rail.stop_all()
+	set_loading_music(false)
+	set_fire_loop(false)
+	if _fire_loop != null and _fire_loop.playing:
+		_fire_loop.stop()
+	_fire_gain = 0.0
 	active = false
 
 
 func _process(dt: float) -> void:
+	if _music != null and (_music.playing or _music_target > 0.0):
+		var rate := 0.65 if _music_target > _music_gain else 0.45
+		_music_gain = move_toward(_music_gain, _music_target, dt * rate)
+		_loop(_music, _music_gain, 1.0)
+	if _fire_loop != null and (_fire_loop.playing or _fire_target_gain > 0.0):
+		_fire_gain = move_toward(_fire_gain, _fire_target_gain, dt * (2.2 if _fire_target_gain > _fire_gain else 0.8))
+		if _fire_loop.stream != null:
+			_fire_loop.volume_linear = maxf(_fire_gain, 0.00001)
+			if _fire_gain > 0.001 and not _fire_loop.playing:
+				_fire_loop.play()
+			elif _fire_gain <= 0.001 and _fire_loop.playing:
+				_fire_loop.stop()
 	for v: EngineVoice in _fading.duplicate():
 		if v.done():
 			_fading.erase(v)

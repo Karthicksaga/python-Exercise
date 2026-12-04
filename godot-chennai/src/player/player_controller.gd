@@ -92,6 +92,8 @@ var swimming: bool = false
 ## wanting to go `want` (unit or shorter, scene x and z) is after `dt` seconds.
 var swim_mover: Callable = Callable()
 var _swim_speed: float = 0.0
+var _turn_bank: float = 0.0
+var _last_fall_speed: float = 0.0
 
 
 ## A jump press from outside `step` (the rig, between steps); same as `PlayerInput.jump`.
@@ -181,6 +183,7 @@ func _physics_process(dt: float) -> void:
 	if figure != null:
 		figure.rotation.y = yaw - rotation.y
 		figure.position.y = _figure_lift()
+		figure.turn_bank = _turn_bank
 		figure.advance(dt, speed, is_on_floor())
 
 
@@ -231,12 +234,21 @@ func step(i: PlayerInput, dt: float) -> void:
 	speed = Vector2(moved.x, moved.z).length() / dt
 	var now := is_on_floor()
 	if now and not _was_grounded:
+		if figure != null:
+			figure.add_landing_impact(_last_fall_speed)
 		landed.emit()
+	_last_fall_speed = -velocity.y if not now else 0.0
 	_was_grounded = now
 	if target > 0.0:
 		var wanted_yaw := atan2(-dir.x, -dir.z)
-		yaw += wrapf(wanted_yaw - yaw, -PI, PI) * minf(1.0, TURN_RATE * dt)
+		var turn_delta := wrapf(wanted_yaw - yaw, -PI, PI)
+		yaw += turn_delta * minf(1.0, TURN_RATE * dt)
 		yaw = wrapf(yaw, -PI, PI)
+		var speed_share := clampf(speed / maxf(RUN_SPEED, 1.0), 0.0, 1.0)
+		var want_bank := clampf(turn_delta * 0.25 * speed_share, -0.14, 0.14)
+		_turn_bank = lerpf(_turn_bank, want_bank, minf(1.0, 9.0 * dt))
+	else:
+		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
 
 
 ## Climbs a kerb or step (at most STEP_HEIGHT) that stopped this step's move: up, across, down.
@@ -296,6 +308,7 @@ func enter_vehicle(ride: Node3D, at: Node3D) -> void:
 	_solid_after = -1
 	if figure != null:
 		figure.position.y = 0.0
+	input = PlayerInput.new()
 	velocity = Vector3.ZERO
 	speed = 0.0
 	collision_layer = 0
@@ -317,6 +330,7 @@ func exit_vehicle(feet: Vector3, facing_yaw: float, solid_now: bool = false) -> 
 	vehicle = null
 	seat = null
 	global_basis = Basis.IDENTITY
+	input = PlayerInput.new()
 	respawn(feet, facing_yaw)
 	if solid_now:
 		_make_solid()

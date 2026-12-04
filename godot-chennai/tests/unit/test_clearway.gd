@@ -161,7 +161,9 @@ func test_a_station_roof_over_the_tracks_is_opened() -> bool:
 	])
 	var layout := _layout([])
 	var report := Clearway.Report.new()
-	var after := _clear(c, layout, [_box(40, 80, 160, 150)], report)
+	var station_shed := _box(40, 80, 160, 150)
+	station_shed.use = &"shed"
+	var after := _clear(c, layout, [station_shed], report)
 	assert_true(after.size() >= 2, "the roof is opened into pieces (%d)" % after.size())
 	for b in after:
 		var hit := Clearway.worst(b, c.rail_in(Clearway.box_of(b.outline)))
@@ -172,7 +174,15 @@ func test_a_station_roof_over_the_tracks_is_opened() -> bool:
 	var kept_over_siding := false
 	for b in after:
 		kept_over_siding = kept_over_siding or Clearway.box_of(b.outline).has_point(Vector2(100, 140))
-	assert_true(kept_over_siding, "a shed over a siding stays (trains do not run there)")
+	assert_true(kept_over_siding, "a mapped shed over a siding stays (trains do not run there)")
+	# Non-shed buildings (regular OSM houses or Google/Overture/Microsoft fusion polygons) ARE cleared off sidings.
+	var house_on_siding := _box(60, 130, 90, 150)
+	var google_on_siding := _box(110, 130, 140, 150)
+	google_on_siding.fusion_source = &"google"
+	google_on_siding.use = &"shed"
+	var cleared_sidings := _clear(c, layout, [house_on_siding, google_on_siding])
+	for b in cleared_sidings:
+		assert_near(float(Clearway.worst(b, c.rail_in(Clearway.box_of(b.outline)))[0]), 0.0, 0.001, "ordinary and fusion buildings are cleared off service tracks")
 	return true
 
 
@@ -181,15 +191,34 @@ func test_a_siding_where_a_train_stands_is_cleared() -> bool:
 	var c := _rails([{"id": 3, "kind": "service", "points": [0, 140, 200, 140]}])
 	var stands: Array[Array] = [[Vector2(100, 140), -90.0]]
 	c.add_stands(stands)
-	var after := _clear(c, _layout([]), [_box(60, 120, 160, 160)])
+	var shed := _box(60, 120, 160, 160)
+	shed.use = &"shed"
+	var after := _clear(c, _layout([]), [shed])
 	assert_true(after.size() >= 2, "the shed is opened where the car stands (%d pieces)" % after.size())
 	for b in after:
 		assert_false(Clearway.box_of(b.outline).has_point(Vector2(100, 140)), "nothing is left over the standing car")
-	var far := _clear(c, _layout([]), [_box(150, 130, 190, 150)])
+	var far_shed := _box(150, 130, 190, 150)
+	far_shed.use = &"shed"
+	var far := _clear(c, _layout([]), [far_shed])
 	assert_eq(far.size(), 1, "the shed beyond the car's length stays whole")
 	assert_true(Clearway.box_of(far[0].outline).has_point(Vector2(170, 140)), "and still covers the siding there")
 	# The real spots: the stabled scenery train's three cars north of Anna Nagar.
 	assert_eq(Clearway.read_stands(Clearway.STANDS_PATH).size(), 3, "three standing rail cars in the transport spots")
+	return true
+
+
+func test_elevated_platforms_cut_tall_buildings_but_spare_low_ones() -> bool:
+	var c := _rails([])
+	var deck := PackedVector2Array([Vector2(60, 95), Vector2(140, 95), Vector2(140, 105), Vector2(60, 105)])
+	c._add_pad(deck, true, 7.5)
+	var layout := _layout([])
+	var low_under := _box(80, 90, 120, 110, 4.0)
+	var kept_low := _clear(c, layout, [low_under])
+	assert_eq(kept_low.size(), 1, "low building under elevated platform stays")
+	assert_eq(kept_low[0].outline.size(), 4, "and is untouched")
+	var tall_through := _box(80, 80, 120, 120, 12.0)
+	var cut_tall := _clear(c, layout, [tall_through])
+	assert_eq(cut_tall.size(), 2, "tall building reaching an elevated platform is cut")
 	return true
 
 

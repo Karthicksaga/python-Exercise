@@ -52,3 +52,27 @@ func test_chunk_builder_replaces_without_overlap() -> bool:
 	CityTestKit.free_build(b2)
 	kit.building_pack = null
 	return true
+
+
+func test_pack_rejects_placement_intruding_into_rail_clearway() -> bool:
+	# Diagonal track; an axis-aligned rectangle whose top-left corner was clipped clear by Clearway.
+	var c := Clearway.create(RailNetwork.from_data({
+		"tracks": [{"id": 1, "kind": "main", "points": [-20, -10, 20, 10]}],
+		"lines": [], "stations": [], "crossings": [],
+	}), Vector2(-125, -125), 250.0)
+	var b := Building.new()
+	b.id = 9001
+	# Chamfered rectangle staying > 4 m away from the diagonal track, but its axis-aligned OBB overlaps it.
+	b.outline = PackedVector2Array([Vector2(0, 6), Vector2(10, 11), Vector2(10, 22), Vector2(-10, 22), Vector2(-10, 6)])
+	b.height = 7.0
+	var dims := Vector3(19.0, 15.0, 7.0)
+	var aabb := AABB(Vector3(-9.5, 0.0, -7.5), Vector3(19.0, 7.0, 15.0))
+	var empty_rects: Array[Rect2] = []
+	var empty_polys: Array[PackedVector2Array] = []
+	var boxes := StreetFurniture.building_boxes([b])
+	var without_cw := BuildingPack.checked_placement(b, [], dims, aabb, Vector2.ZERO, boxes, [b], 0, empty_rects, empty_polys)
+	assert_true(bool(without_cw.get("ok", false)), "without Clearway, OBB fits bounds")
+	var empty_strips: Array[Clearway.Strip] = []
+	var with_cw := BuildingPack.checked_placement(b, [], dims, aabb, Vector2.ZERO, boxes, [b], 0, empty_rects, empty_polys, c, empty_strips)
+	assert_false(bool(with_cw.get("ok", false)), "with Clearway, pack_100 rejects OBB that overhangs into rail corridor")
+	return true

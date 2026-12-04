@@ -43,6 +43,28 @@ static func build(network: RailNetwork, origin: Vector2, size: float) -> RailInd
 	var next_id := 1_000_000_000
 	for t in network.tracks:
 		index._add(t.id, t.kind, t.points, PackedFloat32Array())
+	# Fill gaps where a rail route runs on the surface without an overlapping track polygon.
+	var fill_id := 2_000_000_000
+	for line in network.lines:
+		var pts := line.path.points
+		var has_h := line.elevated() and line.heights.size() == pts.size()
+		var run := PackedVector2Array()
+		for i in pts.size() - 1:
+			var ha := line.heights[i] if has_h else 0.0
+			var hb := line.heights[i + 1] if has_h else 0.0
+			var surface := (not line.elevated()) or (absf(ha) <= 0.5 and absf(hb) <= 0.5 and minf(ha, hb) > RailLine.UNDERGROUND)
+			var mid := (pts[i] + pts[i + 1]) * 0.5
+			if surface and index.track_distance(mid) > 4.5:
+				if run.is_empty():
+					run.append(pts[i])
+				run.append(pts[i + 1])
+			elif run.size() >= 2:
+				fill_id += 1
+				index._add(fill_id, "main", run, PackedFloat32Array())
+				run = PackedVector2Array()
+		if run.size() >= 2:
+			fill_id += 1
+			index._add(fill_id, "main", run, PackedFloat32Array())
 	for line in network.lines:
 		if not line.elevated():
 			continue

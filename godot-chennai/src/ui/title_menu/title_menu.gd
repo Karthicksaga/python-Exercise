@@ -300,6 +300,7 @@ func _page_head(box: VBoxContainer, key: String) -> Button:
 	b.name = "Back"
 	b.custom_minimum_size = Vector2(120, UiTheme.MIN_TARGET)
 	b.add_theme_stylebox_override("normal", _plate_box())
+	UiTheme.wire_button_sounds(b, true)
 	b.pressed.connect(show_menu)
 	head.add_child(b)
 	return b
@@ -500,6 +501,7 @@ func add_setting(id: StringName, label: Callable, press: Callable) -> Button:
 	b.custom_minimum_size = Vector2(300, UiTheme.MIN_TARGET)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_stylebox_override("normal", _plate_box())
+	UiTheme.wire_button_sounds(b)
 	_settings_list.add_child(b)
 	_settings[id] = [b, label, press]
 	b.pressed.connect(func() -> void:

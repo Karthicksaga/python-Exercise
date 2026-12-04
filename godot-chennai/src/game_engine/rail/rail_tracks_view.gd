@@ -10,7 +10,7 @@ extends Node3D
 @export var load_distance: float = 600.0
 @export var unload_distance: float = 700.0
 ## The overhead line is drawn within this distance, metres (0: not at all, the Low preset).
-@export var ohe_distance: float = 220.0
+@export var ohe_distance: float = 450.0
 
 var index: RailIndex
 var materials: RailMaterials
