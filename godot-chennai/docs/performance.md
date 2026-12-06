@@ -113,7 +113,8 @@ mode (xvfb counts):
 | Sun shadows | 1024, 18 m, hard | 1024, 28 m, hard | 2048, 40 m, soft |
 | Shadows of trees, objects, walkers | none | none | trees and objects; walkers within 18 m |
 | View: load / near look / haze / far plane | 200 / 80 / 240 / 330 m | 240 / 100 / 300 / 480 m | 260 / 120 / 340 / 1500 m |
-| Traffic / walkers / figures drawn | 18 / 14 / 12 | 26 / 24 / 24 | 34 / 34 / 36 |
+| Traffic / walkers / figures drawn (G-1061; was 14/12, 24/24, 34/36 for walkers/figures) | 18 / 16 / 14 | 26 / 30 / 30 | 34 / 44 / 44 |
+| Crowd density against the TD-31 estimates (G-1061) | 1.15 | 1.4 | 1.7 |
 | Figures animate within | 25 m, in view | 35 m, in view | 45 m, in view |
 | Parked vehicles within | 100 m | 150 m | 200 m |
 | Street lights (real) | 0 | 2 | 6 (not on chunk meshes) |
@@ -423,3 +424,43 @@ a file: the cloud noise is generated at start.
 **What to send from the phone.** Run the benchmark (Settings → Run benchmark) on the new build. If
 High on a flagship drops under 30 fps where it held before, the first things to cut are the cascades
 (back to one map) and the lens pass (shafts off).
+
+## Traffic by the hour and more people: the AI step before and after (4 Dec 2026, G-1060, G-1061)
+
+**How it was measured.** `tests/tools/ai_audit.gd` (new flags `--caps`, `--crowd`, `--stops`, `--turn`; it now
+prints the step's own cost per part and the average counts out), 2 game minutes at the AI's 30 Hz step,
+seed 17, on this desktop (i5-10500H) while other agents ran Godot beside it: single runs wander by about
+±20 %. The step runs on CityLife's own thread, not the frame's; the main thread's cost of drawing more
+figures (`_sync`, skinning) was **not** measured (no benchmark run). "Before" is the tree before these
+changes (pools 34/34, crowds at the estimates); "after" uses the new pools (34/44) and densities, with the
+bus shelters round the spot handed to the crowds (5 at the start, 1 at Mambalam). Counts are the average
+out: vehicles / walkers / crowd people in the list (the drawn figures are the nearest 14 / 30 / 44 of
+walkers and crowd).
+
+| Spot, hour | High before | High after | Low before (18/14) | Low after (18/16, 1.15) | Medium before (26/24) | Medium after (26/30, 1.4) |
+|---|---|---|---|---|---|---|
+| Start (5th Avenue), 03:00 | 5/2/1, 0.63 ms | 2/2/1, 0.49 ms | | 2/2/1, 0.48 ms | | |
+| Start, 09:00 | 21/17/5, 2.15 ms | 19/22/11, 2.35 ms | | | | |
+| Start, 13:00 | 15/12/3, 1.58 ms | 13/16/8, 1.71 ms | 15/12/3, 1.61 ms | 12/16/5, 1.57 ms | | |
+| Start, 18:30 | 21/20/5, 2.42 ms | 21/25/11, 2.70 ms | 18/14/5, 1.82 ms | 18/16/9, 2.28 ms | 21/20/5, 2.28 ms | 21/25/11, 2.53 ms |
+| Start, 23:00 | 8/3/1, 0.84 ms | 7/4/2, 0.85 ms | | | | |
+| Mambalam (station, T. Nagar market), 03:00 | 4/4/2, 0.77 ms | 2/5/4, 0.81 ms | | 2/5/2, 0.82 ms | | |
+| Mambalam, 09:00 | 15/32/10, 3.64 ms | 14/40/30, 4.02 ms | | | | |
+| Mambalam, 13:00 | 12/22/3, 2.71 ms | 10/28/16, 2.73 ms | | 10/16/8, 1.60 ms | | |
+| Mambalam, 18:30 | 15/32/11, 3.50 ms | 15/40/31, 4.14 ms | 15/14/11, 1.66 ms | 15/16/22, 1.97 ms | 15/23/11, 3.06 ms | 15/29/28, 3.11 ms |
+| Mambalam, 23:00 | 6/3/1, 0.80 ms | 6/4/4, 0.97 ms | | | | |
+
+- The walkers are the cost that grows: 32 → 40 walkers at Mambalam on High is +0.15 to +0.25 ms of the
+  walker step; the crowd list doubles to tripled at the market for +0.1 to +0.2 ms. Low's step stays under
+  2.3 ms; High's busiest is 4.1 ms (it was 3.6).
+- Low's traffic now follows the hour under its cap (12 at 13:00 and 2 at 03:00 at the start, 18 at the
+  evening peak) instead of 18 from 07:00 to 22:00.
+- The audit's broken-things counts moved, and this is not settled. "Run over" (a walker's centre inside a
+  vehicle's box, one walker at a time) was 0 in all 16 before-runs. After: 46 steps of 3,600 at the start at
+  18:30 on High and on Medium, 28 at Mambalam on Low at 18:30, 8 at Mambalam with seed 9; 0 in the other
+  runs and with seeds 5 and 9 at the start. Turning the junction lean off (`--turn=0`) removes the 28 but
+  not seed 9's 8, and the old pools (34/34) on the new code also gave 8 at Mambalam, so the cause is not
+  isolated (which vehicles are out and where they turn, more walkers).
+- Vehicles "stuck" at Mambalam: 3 to 5 at a time (was 1), all within 9 m of the spawn with an obstacle ahead,
+  i.e. queued behind the audit's player who stands in the carriageway; the same with the junction lean off.
+  Walkers inside buildings: 3 to 5 s per run at the start (was about 2 s) with a quarter more walkers.

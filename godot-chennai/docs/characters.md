@@ -249,6 +249,23 @@ To change a person, edit `cast_people.py`; new garments go in the GARMENT BUILDE
   `AnimationTree` (blend times ~0.2 s) and call `SolePlant.apply()` after it.
 - Children: never spawn as pedestrians, enemies, drivers or targets (`child`, `age`).
 
+## The player's character (G-1080…G-1084)
+- Who the player can be: `PlayerCast` (`src/player/player_cast/`): the hero (the Three.js player,
+  `legacy/player.glb`) and the 60 adults of this cast (35 men, 25 women). The six children and the four
+  teens are never offered (tested in `tests/scene/test_player_characters.gd`).
+- CHARACTER (`src/ui/character_screen/`) comes after NEW GAME on the title and from the pause menu's
+  CHARACTER plate; the LOOK cheat picks by number or first name (`docs/cheats.md`). The choice is saved in
+  the save file's `madras-player-v1` section and put on the player when the game loads.
+- Each character has an original first name, a role and a line (`char.<id>.name/role/desc` in
+  `assets/i18n/`; Tamil needs native review). Numbers for LOOK follow the screen's order: 1 the hero, then
+  men and women in turn in manifest order.
+- Drawn height: the manifest's `heightM` within 1.60-1.86 m (G-1081); the collision body stays 1.75 m.
+- Outfit colours: five sets made by a hue shader on the `Outfit` material (G-1082); the `Skin` material,
+  hair and white or khaki cloth keep their colour.
+- Every selectable character is checked on the real model: the bones, the four gait clips and every action
+  clip retargeted, soles on the ground in every gait, blows, kick, guard, crouch, limp, a pistol aimed and a
+  car's driver seat.
+
 ## Known limits
 - Faces are MakeHuman faces at 512 px with seeded variation: they read as South Indian at street
   distance but look alike and doll-like close up; women's faces are a little heavy.

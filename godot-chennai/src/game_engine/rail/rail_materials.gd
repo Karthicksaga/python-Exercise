@@ -14,6 +14,8 @@ const WHITE_U := 0.75
 const SLEEPER_REPEAT := 1.3
 
 var track: StandardMaterial3D
+## The overhead line: the track material with a little emission, so wires and masts read at night.
+var ohe: StandardMaterial3D
 ## Unlit board faces drawn by Label3D sit on these.
 var board: StandardMaterial3D
 var platform: StandardMaterial3D
@@ -47,6 +49,10 @@ static func create() -> RailMaterials:
 	m.track.albedo_texture = _texture()
 	m.track.roughness = 0.9
 	m.track.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.ohe = m.track.duplicate() as StandardMaterial3D
+	m.ohe.emission_enabled = true
+	m.ohe.emission = Color(0.30, 0.29, 0.28)
+	m.ohe.emission_energy_multiplier = 0.45
 	m.platform = StandardMaterial3D.new()
 	m.platform.vertex_color_use_as_albedo = true
 	m.platform.vertex_color_is_srgb = true

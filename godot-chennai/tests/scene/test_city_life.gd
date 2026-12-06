@@ -116,17 +116,28 @@ func test_the_ai_waits_for_the_ground() -> bool:
 ## A car on the player's street, driving towards a point ahead of it in its lane.
 func _car_ahead() -> AgentSystem.Agent:
 	var traffic := life.population.traffic
+	var g := traffic.graph
 	var best: AgentSystem.Agent = null
 	var best_d := INF
 	var focus := life.focus_world()
-	for a in traffic.agents:
-		var k := traffic.kinds[a.kind]
-		if not a.active or k.group != &"car" or a.speed < 2.0:
-			continue
-		var d := a.pos.distance_to(focus)
-		if d < best_d:
-			best_d = d
-			best = a
+	# The tests step into the car's lane 14 m ahead of it: a car about to turn at a junction never
+	# comes there (since G-1060 who is out follows the hour's mix, so the nearest car is another one
+	# than before). Cars with that much of their stretch still ahead come first.
+	for pass_i in 2:
+		var straight_only := pass_i == 0
+		for a in traffic.agents:
+			var k := traffic.kinds[a.kind]
+			if not a.active or k.group != &"car" or a.speed < 2.0:
+				continue
+			var along := (a.pos - g.node_pos[g.edge_from[a.edge]]).dot(g.edge_dir[a.edge])
+			if straight_only and g.edge_length[a.edge] - along < 20.0:
+				continue
+			var d := a.pos.distance_to(focus)
+			if d < best_d:
+				best_d = d
+				best = a
+		if best != null:
+			return best
 	return best
 
 

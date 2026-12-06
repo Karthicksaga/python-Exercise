@@ -96,7 +96,9 @@ func test_presets_apply_live() -> bool:
 	assert_eq(env.fog_far, 240.0, "the haze pulled in with it")
 	assert_eq(env.rain.drawn(), roundi(CityEnvironment.RAIN_DROPS * 0.4), "fewer rain drops")
 	assert_eq(env.street_lights.pool, 0, "no real street lights on Low (the lamp heads still glow)")
-	assert_eq(main.life.figure_cap, 12, "fewer figures drawn")
+	# 14 since G-1061 (more people everywhere; Low gains the least, was 12).
+	assert_eq(main.life.figure_cap, 14, "fewer figures drawn")
+	assert_eq(main.life.crowd_density, 1.15, "Low's crowds only a little denser than the estimates")
 	assert_eq(main.life.ai_patience, 6, "the AI step may lag")
 	# Road detail by preset (G-317): on the city and on the chunks built from now on.
 	assert_eq(main.world.road_extras, QualitySettings.LOW, "Low road detail on the city")

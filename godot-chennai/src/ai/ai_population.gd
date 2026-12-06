@@ -11,6 +11,15 @@ extends RefCounted
 ##   give the walkers and vehicles wanted (`PlaceMap.area_levels`, `area_counts`); the rest are
 ##   put away out of sight.
 ## - Nothing is placed on ground that has not loaded (`ground_ready`, brief §7).
+## - The hour (G-1060, `TrafficHours`): how much traffic is out, what it is made of (who of the pool
+##   is out), how fast it goes and how much the main roads carry follow the game clock; those put
+##   away go out of sight first (`AgentSystem`'s retire distance), new ones appear in the spawn ring.
+## - Crowds as dense as the preset says (`crowd_density`) and people waiting at the bus shelters
+##   round the focus (`stops`, G-1061).
+## - People and vehicles never overlap (G-1140): walkers keep out of the way of moving traffic
+##   (`AgentSystem.traffic`), turning vehicles stop for people in the way they steer, and whoever is
+##   still inside a vehicle after the step is parted from it (`AgentSystem.part_from`). Walkers are
+##   put down out of the camera's sight (`set_view`, G-1142).
 ##
 ## Pure logic: no nodes. `step` touches only this object's data, so the game runs it on a worker
 ## thread while the frame is drawn, and reads the agents when the step is done (`CityLife`).
@@ -46,8 +55,27 @@ var traffic_cap: int = -1
 var walker_cap: int = -1
 ## False: no crowds are worked out or drawn (feature switch, G-254).
 var crowds_on: bool = true
+## The evening peak's volume at any hour (the TRAFFICHIGH cheat, G-1060).
+var traffic_rush: bool = false
+## How dense the crowds are against the TD-31 estimates (`CrowdField.density`, the preset's "crowd").
+var crowd_density: float = 1.0
+## Bus shelters round the focus as (x, z, yaw), where people wait (G-1061). Set between steps.
+var stops: PackedVector3Array = PackedVector3Array()
+## Junction turns lean to the heavier roads by this power (`AgentSystem.turn_bias`, G-1060).
+const TURN_BIAS := 0.6
+## The road weights are made again when the hour has moved on this much since the last time.
+const WEIGHTS_EVERY := 0.1
+## The area's own traffic weights (class and shops) and its arterials; the hour reshapes them.
+var _drive_base: PackedFloat32Array = PackedFloat32Array()
+var _arterial: PackedByteArray = PackedByteArray()
+var _weights_hour: float = -100.0
 var _until_levels: float = 0.0
 var _seed: int = 1
+## Walkers parted from vehicles after the last step (G-1140: 0 when the paths kept them apart).
+var parted: int = 0
+## The player's camera on the ground and the way it looks (`set_view`, G-1142).
+var _view_from: Vector2 = Vector2.ZERO
+var _view_dir: Vector2 = Vector2.ZERO
 
 
 func _init(world_bounds: Rect2, traffic_pool: int, walker_pool: int, mix: Array[AgentPresets.Kind] = [], seed_value: int = 1) -> void:
@@ -62,6 +90,23 @@ func refresh_levels() -> void:
 	_until_levels = 0.0
 
 
+## Where the player's camera stands on the ground and the way it looks (any length; zero: no
+## camera), between steps: walkers are put on the map out of its sight (G-1142).
+func set_view(from: Vector2, looking: Vector2) -> void:
+	_view_from = from
+	_view_dir = looking.normalized() if looking.length_squared() > 0.0001 else Vector2.ZERO
+	if walkers != null:
+		walkers.view_from = _view_from
+		walkers.view_dir = _view_dir
+
+
+## The bus shelters round the focus (x, z, yaw), between steps.
+func set_stops(list: PackedVector3Array) -> void:
+	stops = list
+	if crowd != null:
+		crowd.stops = list
+
+
 ## A fresh area is needed (none yet, or the focus moved REBUILD metres from its centre).
 func needs_area(focus: Vector2) -> bool:
 	return area == null or focus.distance_to(area.centre) > AiArea.REBUILD
@@ -70,7 +115,8 @@ func needs_area(focus: Vector2) -> bool:
 ## Use a new area (built on a worker thread). The first one fills the streets round `focus`;
 ## later ones move everyone onto the new graphs where they are (`AgentSystem.rebase`), keep the
 ## signal clock and the crowd spots already made.
-func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
+## `hour`: the game clock's, for how many are put out at first.
+func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array(), hour: float = 12.0) -> void:
 	var old_signals := area.signals if area != null else null
 	area = next
 	if old_signals != null:
@@ -81,17 +127,24 @@ func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedV
 		traffic.ground_ready = ground_ready
 		walkers.ground_ready = ground_ready
 		walkers.solid = solid
-		traffic.set_spawn_weights(next.drive_weights)
+		walkers.traffic = traffic
+		walkers.view_from = _view_from
+		walkers.view_dir = _view_dir
+		traffic.turn_bias = TURN_BIAS
+		_use_drive_weights(next, hour)
 		walkers.set_spawn_weights(next.walk_weights)
 		traffic.use_signals(next.signals)
-		_read_levels(focus, 12.0)
-		_apply_levels(12.0, true)
+		_read_levels(focus, hour)
+		_apply_levels(hour, true)
 		traffic.populate(focus, obstacles)
-		walkers.populate(focus, obstacles)
+		# Nobody is put down on a vehicle just placed (G-1140).
+		var with_vehicles := obstacles.duplicate()
+		with_vehicles.append_array(vehicle_obstacles())
+		walkers.populate(focus, with_vehicles)
 	else:
 		traffic.rebase(next.drive, focus)
 		walkers.rebase(next.walk, focus)
-		traffic.set_spawn_weights(next.drive_weights)
+		_use_drive_weights(next, _weights_hour if _weights_hour > -50.0 else hour)
 		walkers.set_spawn_weights(next.walk_weights)
 		traffic.use_signals(next.signals)
 	var cells: Dictionary[Vector2i, Array] = {}
@@ -100,7 +153,17 @@ func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedV
 	crowd = CrowdField.new(next.places)
 	crowd.ground_ready = ground_ready
 	crowd.solid = solid
+	crowd.density = crowd_density
+	crowd.stops = stops
 	crowd.give_cells(cells)
+
+
+## The area's traffic weights, reshaped for the hour (`TrafficHours.edge_weights`).
+func _use_drive_weights(next: AiArea, hour: float) -> void:
+	_drive_base = next.drive_weights
+	_arterial = TrafficHours.arterial_edges(next.drive)
+	_weights_hour = hour
+	traffic.set_spawn_weights(TrafficHours.edge_weights(_drive_base, _arterial, hour))
 
 
 func _read_levels(focus: Vector2, hour: float) -> void:
@@ -108,9 +171,22 @@ func _read_levels(focus: Vector2, hour: float) -> void:
 
 
 func _apply_levels(hour: float, immediately: bool = false) -> void:
-	var counts := PlaceMap.area_counts(levels, walker_settings.count, traffic_settings.count, TrafficDensity.traffic(hour))
+	var volume := 1.0 if traffic_rush else TrafficHours.volume(hour)
+	var counts := PlaceMap.area_counts(levels, walker_settings.count, traffic_settings.count, 1.0)
+	# The place's peak traffic, at most the preset's cap; the hour scales below that on every preset
+	# (G-1060), so Low has its quiet midday and empty night too instead of sitting at its cap from
+	# 07:00 to 22:00.
+	var peak := counts.y if traffic_cap < 0 else mini(counts.y, traffic_cap)
+	var vehicles := maxi(roundi(peak * volume), mini(2, peak))
 	walkers.set_active_count(counts.x if walker_cap < 0 else mini(counts.x, walker_cap), immediately)
-	traffic.set_active_count(counts.y if traffic_cap < 0 else mini(counts.y, traffic_cap), immediately)
+	traffic.set_active_count(vehicles, immediately)
+	# What the traffic is made of and how fast it goes at this hour (G-1060).
+	traffic.set_kind_weights(TrafficHours.kind_weights(traffic.kinds, hour))
+	traffic.hour_speed = TrafficDensity.sample(TrafficHours.SPEED, hour)
+	traffic.main_speed = TrafficDensity.sample(TrafficHours.MAIN_SPEED, hour)
+	if not _drive_base.is_empty() and absf(wrapf(hour - _weights_hour, -12.0, 12.0)) >= WEIGHTS_EVERY:
+		_weights_hour = hour
+		traffic.set_spawn_weights(TrafficHours.edge_weights(_drive_base, _arterial, hour))
 
 
 ## One step of everything. `obstacles`: Vector3(x, z, radius) things everyone stops for (player,
@@ -139,10 +215,13 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 	for_walkers.append_array(vehicles)
 	for_walkers.append_array(walker_obstacles)
 	walkers.update(dt, for_walkers, focus)
+	# Nobody stays inside a vehicle (G-1140): what the paths missed is parted after the step.
+	parted = walkers.part_from(traffic)
 	var t2 := Time.get_ticks_usec()
 	var avoid := obstacles.duplicate()
 	avoid.append_array(vehicles)
 	avoid.append_array(walker_obstacles)
+	crowd.density = crowd_density
 	people = crowd.people_near(focus, hour, time, avoid) if crowds_on else ([] as Array[CrowdField.Person])
 	cost_usec = Vector3i(t1 - t0, t2 - t1, Time.get_ticks_usec() - t2)
 

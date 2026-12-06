@@ -27,7 +27,8 @@ signal between_steps(dt: float)
 signal incident(what: StringName, at: Vector2)
 
 const TRAFFIC_POOL := 34
-const WALKER_POOL := 34
+## Walkers at the busiest place and hour on High (G-1061: was 34; the presets cap it lower).
+const WALKER_POOL := 44
 ## How many different people of the cast walk, stand in crowds or are children in families: the
 ## variety the phone keeps in memory (about 3.5 MB each).
 const WALKER_VARIETY := 14
@@ -41,8 +42,9 @@ const STEP_EVERY := 2
 ## Walkers and crowd people further than this from the camera are not drawn (the haze).
 const PEOPLE_REACH := 85.0
 ## At most this many walkers and crowd people are drawn, the nearest (two draw calls each, and
-## two more for a near one's shadow: the phone's budget is about 250 in all, G-127).
-const FIGURE_CAP := 36
+## two more for a near one's shadow: the phone's budget is about 250 in all, G-127). High's cap
+## (G-1061: was 36); Low draws 14, Medium 30 (`QualitySettings`).
+const FIGURE_CAP := 44
 ## Radius of the player on foot as an obstacle, metres.
 const PLAYER_RADIUS := 0.45
 ## Vehicles (the player's, parked ones) within this distance are obstacles to the AI.
@@ -72,6 +74,15 @@ var traffic_on: bool = true:
 			else:
 				_hide_all()
 var crowds_on: bool = true
+## How dense the crowds are (`CrowdField.density`, the preset's "crowd", G-1061).
+var crowd_density: float = 1.0
+## The evening peak's traffic at any hour (TRAFFICHIGH, G-1060).
+var traffic_rush: bool = false
+## Game seconds between re-reading the bus shelters round the focus for the people waiting there.
+const STOPS_EVERY := 4.0
+## Shelters further than this from the focus are not handed to the crowds, metres.
+const STOPS_REACH := 320.0
+var _stops_left: float = 0.0
 ## Physics frames the main thread lets a running AI step lag before it waits for it (G-256).
 ## 2 is a step every second frame, waited for when late (as before); more lets a slow phone
 ## core finish the step while the frame goes on, the views moving on by extrapolation.
@@ -222,7 +233,10 @@ func prepare(start: Vector2) -> String:
 	var error := await pool.prepare(cast.used_ids())
 	if error != "":
 		return error
-	population = AiPopulation.new(_source.get_bounds(), traffic_pool, walker_pool, AgentPresets.chennai_mix(), 17)
+	# The pool and, after it, the night's extra taxi and lorries (G-1144: out when the hour's mix
+	# wants them; the presets' caps still limit the peak).
+	population = AiPopulation.new(_source.get_bounds(), traffic_pool + AgentPresets.NIGHT_TAIL.size(), walker_pool, AgentPresets.chennai_mix(), 17)
+	population.traffic_settings.tail = AgentPresets.NIGHT_TAIL.duplicate()
 	population.ground_ready = _ground_ready
 	population.solid = _solid
 	if world.layouts != null:
@@ -251,7 +265,10 @@ func prepare(start: Vector2) -> String:
 		k.half_length = t.spec.half_extents.z
 	_ready_cells = _ready_next.duplicate()
 	_solid_cells = _snapshot_solid()
-	population.adopt(area, start, _obstacles(start))
+	population.crowd_density = crowd_density
+	population.traffic_rush = traffic_rush
+	population.set_stops(_shelters_near(start))
+	population.adopt(area, start, _obstacles(start), hour())
 	population.traffic.on_change = _changing_agents
 	population.walkers.on_change = _changing_agents
 	for a in population.traffic.agents:
@@ -509,6 +526,13 @@ func _physics_process(delta: float) -> void:
 			population.traffic_cap = traffic_cap
 			population.walker_cap = walker_cap
 			population.crowds_on = crowds_on
+			population.crowd_density = crowd_density
+			population.traffic_rush = traffic_rush
+			_hand_view()
+			_stops_left -= _step_dt
+			if _stops_left <= 0.0:
+				_stops_left = STOPS_EVERY
+				population.set_stops(_shelters_near(focus))
 			if _next_area != null:
 				_adopting = _next_area
 				_next_area = null
@@ -673,6 +697,17 @@ func _siren() -> Variant:
 	return null
 
 
+## The camera's place and look on the ground to the AI, between steps: walkers are put on the map
+## out of its sight (G-1142).
+func _hand_view() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		population.set_view(Vector2.ZERO, Vector2.ZERO)
+		return
+	var forward := -camera.global_basis.z
+	population.set_view(WorldOrigin.to_world(camera.global_position), Vector2(forward.x, forward.z))
+
+
 func _camera_point() -> Vector3:
 	var cam := get_viewport().get_camera_3d()
 	return cam.global_position if cam != null else Vector3.ZERO
@@ -715,7 +750,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 				var seat := v.driver_transform()
 				fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * SEAT_HIP)
 				fig.play(&"sit", 0.0, traffic.agents[i].variation * 4.0)
-				fig.set_seat(driver_seat(v.variant.type))
+				fig.set_seat(driver_seat(v.variant.type, v.stopped_foot()))
 				fig.advance(dt, d, camera == null or camera.is_position_in_frustum(seat.origin))
 		sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
 	var tv := Time.get_ticks_usec()
@@ -857,7 +892,33 @@ func refresh_caps() -> void:
 		population.traffic_cap = traffic_cap
 		population.walker_cap = walker_cap
 		population.crowds_on = crowds_on
+		population.crowd_density = crowd_density
+		population.traffic_rush = traffic_rush
 		population.refresh_levels()
+
+
+## The bus shelters (`StreetFurniture.Shelter`, G-930) round a world point as (x, z, yaw), for the
+## people waiting at them (G-1061). Only tiles whose layout is built are read (never blocks).
+func _shelters_near(at: Vector2, reach: float = STOPS_REACH) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if world == null or world.layouts == null or _source == null:
+		return out
+	var regional := _source as RegionalWorldSource
+	var lo := _source.cell_at(at - Vector2(reach, reach))
+	var hi := _source.cell_at(at + Vector2(reach, reach))
+	var reach_sq := reach * reach
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var cell := Vector2i(cx, cz)
+			if regional != null and not world.layouts.has_tile(regional.tile_of(cell)):
+				continue
+			var layout := world.layouts.layout_for(cell)
+			if layout == null:
+				continue
+			for s: StreetFurniture.Shelter in layout.shelters.get(cell, []):
+				if s.position.distance_squared_to(at) <= reach_sq:
+					out.append(Vector3(s.position.x, s.position.y, s.yaw))
+	return out
 
 
 func _show_vehicle(v: TrafficVehicleView, on: bool) -> void:
@@ -899,9 +960,14 @@ func _exit_tree() -> void:
 
 
 ## The seat pose of a vehicle type's driver (cached per type; the solve is cached per figure).
-func driver_seat(t: VehicleType) -> SeatPose:
-	var id := t.get_instance_id()
+## `foot_down`: a stopped two-wheeler's rider with the left foot on the road (G-1102), its own
+## cached pose.
+func driver_seat(t: VehicleType, foot_down: bool = false) -> SeatPose:
+	var id := t.get_instance_id() * 2 + (1 if foot_down and t.leans else 0)
 	if not _driver_seats.has(id):
 		var seat := RidePoses.driver(t, SEAT_HIP)
+		if foot_down and t.leans:
+			seat.ground_foot = RidePoses.ground_foot(t, 0.0)
+			seat.set_foot_down(1.0)
 		_driver_seats[id] = seat
 	return _driver_seats[id]

@@ -26,7 +26,7 @@ const STICK_DEAD := 0.2
 ## Map pan speed: screen heights per second at full stick.
 const MAP_PAN := 0.6
 ## Actions that do something in the game; a pad press a menu took releases them.
-const PLAY_ACTIONS: Array[StringName] = [&"player_action", &"player_jump", &"player_hit", &"player_fire", &"player_weapon", &"player_run_toggle", &"drive_exit", &"drive_horn", &"drive_handbrake", &"camera_view", &"drive_doors", &"look_back"]
+const PLAY_ACTIONS: Array[StringName] = [&"player_action", &"player_jump", &"player_hit", &"player_fire", &"player_weapon", &"player_run_toggle", &"drive_exit", &"drive_horn", &"drive_handbrake", &"camera_view", &"driver_view", &"drive_doors", &"look_back"]
 
 var game: Main = null
 var tracker: DeviceTracker = DeviceTracker.shared()

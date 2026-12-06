@@ -142,6 +142,10 @@ func test_tour_streams_the_spot_and_continue_hands_the_city_back() -> bool:
 	assert_eq(main.title.chip_text().split(" | ")[0], "T. NAGAR", "the chip names the real place")
 	assert_true(w.camera.current, "the title camera shows")
 	main.title.primary_row().pressed.emit()
+	# With no save the primary row is NEW GAME, which shows CHARACTER first (G-1083): START with the
+	# character already in use starts the game at once, as NEW GAME did before.
+	check(main.character != null and main.character.screen.is_open(), "NEW GAME shows CHARACTER")
+	main.character.screen.confirm()
 	assert_eq(main.state, &"play", "play starts at once")
 	assert_true(w.is_waiting() and main.loading.visible, "the loading screen shows while the player's ground loads")
 	assert_true(main.world.focus_node == main.rig.body, "streaming is back on the player")

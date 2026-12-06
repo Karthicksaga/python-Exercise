@@ -24,6 +24,8 @@ signal map_requested
 signal journal_requested
 ## G-596: the phone (messages, missions, checklist).
 signal phone_requested
+## G-1083: CHARACTER, who the player is.
+signal character_requested
 ## The menu opened or closed (the map credit on the HUD steps aside while it is open, G-455).
 signal opened
 signal closed
@@ -170,12 +172,15 @@ func _build_plates(column: VBoxContainer) -> void:
 	phone.pressed.connect(func() -> void: phone_requested.emit())
 	var journal := _plate(small, "menu.pause.journal", "Journal", UiIcons.TALK)
 	journal.pressed.connect(func() -> void: journal_requested.emit())
-	# Two plates under four: each as wide as one big plate plus half a gap, from the left.
+	var character := _plate(small, "menu.pause.character", "Character", UiIcons.RUN)
+	character.pressed.connect(func() -> void: character_requested.emit())
+	# Three plates under four (G-1083: CHARACTER joined PHONE and JOURNAL): each as wide as one big
+	# plate plus a third of a gap, from the left.
 	var spacer := Control.new()
 	spacer.name = "Spacer"
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.size_flags_stretch_ratio = 2.0
+	spacer.size_flags_stretch_ratio = 1.0
 	small.add_child(spacer)
 
 

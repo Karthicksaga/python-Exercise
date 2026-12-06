@@ -34,10 +34,12 @@ func _viewport(size: Vector2i) -> SubViewport:
 # --- camera views -------------------------------------------------------------------------------
 
 func test_camera_views_cycle_per_vehicle_and_are_remembered_per_kind() -> bool:
-	assert_eq(FollowCamera.views_for(false), [&"chase", &"bonnet", &"top"] as Array[StringName], "a car: chase, bonnet, top-down")
-	assert_eq(FollowCamera.views_for(true), [&"chase", &"bonnet", &"helmet", &"top"] as Array[StringName], "a two-wheeler adds the helmet view")
+	# G-1100 (owner, 4 Dec 2026): the driver's view joins the cycle after the chase view on every vehicle.
+	assert_eq(FollowCamera.views_for(false), [&"chase", &"driver", &"bonnet", &"top"] as Array[StringName], "a car: chase, driver's view, bonnet, top-down")
+	assert_eq(FollowCamera.views_for(true), [&"chase", &"driver", &"bonnet", &"helmet", &"top"] as Array[StringName], "a two-wheeler adds the helmet view")
 	var cam := FollowCamera.new()
-	assert_eq(cam.cycle_view(), &"bonnet", "CAMERA: chase to bonnet")
+	assert_eq(cam.cycle_view(), &"driver", "CAMERA: chase to the driver's view")
+	assert_eq(cam.cycle_view(), &"bonnet", "driver's view to bonnet")
 	assert_eq(cam.cycle_view(), &"top", "bonnet to top-down on a car")
 	assert_eq(cam.cycle_view(), &"chase", "and round to chase")
 	cam.set_view(&"helmet")

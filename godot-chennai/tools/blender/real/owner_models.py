@@ -29,17 +29,28 @@ SOURCE_INDEX = {
     "police_suv": 10, "hatch_a": 3, "hatch_b": 4, "mini_hatch": 13, "sedan_b": 14,
     "sport_coupe": 1, "sport_coupe_b": 9, "super_gt": 2, "electric_suv": 11,
     "truck_a": 5, "truck_b": 15, "green_bike": 6, "sport_bike": 12, "cruiser_bike": 7,
-    "loco_wag": 16, "loco_wap": 17, "station_shop": 8,
+    "loco_wag": 16, "loco_wap": 17, "station_shop": 8, "compact_coupe": 18, "widebody_coupe": 19, "auto_chennai": 20,
 }
 
 
+# file-name fragment per id (the index above is the "owner-supplied file N" number, kept stable as files are added)
+SOURCE_FILE = {"police_suv": "police_car_suv", "hatch_a": "dzire", "hatch_b": "celerio", "mini_hatch": "s-presso",
+    "sedan_b": "sx4", "sport_coupe": "2020_mercedes", "sport_coupe_b": "red_bull", "super_gt": "black_series",
+    "electric_suv": "elroq", "truck_a": "ashok_leyland", "truck_b": "tata_truck", "green_bike": "bike_green",
+    "sport_bike": "sports_bike", "cruiser_bike": "harley", "loco_wag": "wag_9", "loco_wap": "wap_7",
+    "station_shop": "station_stand", "compact_coupe": "2026_bmw_m2_cs", "widebody_coupe": "g87_m2_zacoe",
+    "auto_chennai": "chennai_auto"}
+
+
 def source_file(pid: str) -> Path:
-    return sorted(ASSERTS.glob("*.glb"))[SOURCE_INDEX[pid] - 1]
+    hits = [f for f in sorted(ASSERTS.glob("*.glb")) if SOURCE_FILE[pid] in f.name]
+    assert len(hits) == 1, (pid, hits)
+    return hits[0]
 
 
 # real maker, model and sponsor names to scrub from node, mesh, material and image names (added to vehicles.BRANDS)
 EXTRA_BRANDS = (r"|mercedes|benz|amg|skoda|elroq|ford|swift|dzire|celerio|presso|sx4|vitara|harley|davidson|red.?bull|racing"
-                r"|wag|wap|railway|indian_railway|evo|gt3|black.?series|police_interceptor")
+                r"|bmw|adro|zacoe|tnr|bbs|wag|wap|railway|indian_railway|evo|gt3|black.?series|police_interceptor")
 
 OWNER_CREDIT = {"licence": "Sketchfab free download, owner-confirmed free licence (exact author and licence text not recorded; owner to add a per-model credit if CC-BY)", "licence_url": None,
                 "artist": "unknown (owner-supplied)", "artist_url": None, "url": None}
@@ -201,6 +212,39 @@ def proxy_bake(body_tris=4500, body_px=1024, wheel_tris=800, wheel_px=256, voxel
     return hook
 
 
+def repaint_faces(from_rx: str, to_rx: str, box=None):
+    """post_hook: every face whose material matches from_rx takes the material that matches to_rx (the body paint).
+    box = (xmin, xmax, ymin, ymax, zmin, zmax) in metres (model frame, front +Y, x taken as |x|) limits it to faces inside.
+    Removes door and roof roundels that are separate white-material discs, not texture."""
+    import re
+    def hook(body, wheels, log):
+        import bpy
+        n = 0
+        for o in c.meshes():
+            mats = list(o.data.materials)
+            src = [i for i, m in enumerate(mats) if m and re.search(from_rx, m.name)]
+            if not src:
+                continue
+            dst = [i for i, m in enumerate(mats) if m and re.search(to_rx, m.name)]
+            if not dst:
+                tgt = next((m for m in bpy.data.materials if re.search(to_rx, m.name)), None)
+                if tgt is None:
+                    continue
+                o.data.materials.append(tgt)
+                dst = [len(o.data.materials) - 1]
+            for p in o.data.polygons:
+                if p.material_index in src:
+                    if box:
+                        w = o.matrix_world @ p.center
+                        if not (box[0] <= abs(w.x) <= box[1] and box[2] <= w.y <= box[3] and box[4] <= w.z <= box[5]):
+                            continue
+                    p.material_index = dst[0]
+                    n += 1
+        log["repainted_faces"] = n
+        print("REPAINT_FACES", from_rx, "->", to_rx, n)
+    return hook
+
+
 INTERIOR_OBJ = r"interior|seat|dashboard|speedo|steer|pedal|engine|suspension|calliper|badge|plate|windowinside"
 
 CONFS = {
@@ -213,6 +257,8 @@ CONFS = {
                 "front": "+y", "layout": "car", "atlas": True, "paint_material": r"^primary$",
                 "delete": r"^(seats|dashboard|speedometer|movsteer|steering)", "delete_mat": r"^(chassis\.[0-9]|seats_|movsteer)",
                 "post_hooks": [prep_lod0()],
+                # the model name plate on the grille sheet
+                "mat_paint": {r"^grille\.2$": [(0.14, 0.12, 0.42, 0.23, "border")]},
                 "paints": [{"name": "white", "srgb": [0.9, 0.9, 0.88]}, {"name": "silver", "srgb": [0.7, 0.71, 0.72]},
                            {"name": "red", "srgb": [0.62, 0.08, 0.08]}]},
     "hatch_b": {"name": "hatch_b", "kind": "car", "replaces": "hatchback", "physics_from": "hatchback", "length_m": 3.695,
@@ -233,7 +279,11 @@ CONFS = {
                 "paint": {"Image_4": [(0.0, 0.84, 1.0, 1.0, "color", (1.0, 1.0, 1.0))],
                           "Image_1": [(0.5, 0.0, 0.96, 0.45, "border")],
                           "Image_5": [(0.5, 0.0, 0.75, 0.08, "border")],
-                          "Image_11": [(0.0, 0.0, 1.0, 1.0, "color", (0.92, 0.92, 0.94))]}, "post_hooks": [prep_lod0()]},
+                          "Image_11": [(0.0, 0.0, 1.0, 1.0, "color", (0.92, 0.92, 0.94))]},
+                # what the source paint rectangles missed: the grille badge on the body sheet and the lettering on the lamp sheet
+                "mat_paint": {r"^chassis\.5$": [(0.29, 0.005, 0.51, 0.115, "border"), (0.0, 0.31, 0.10, 0.41, "border")],
+                              r"left_front_light": [(0.80, 0.0, 0.96, 0.06, "border"), (0.62, 0.77, 0.86, 0.84, "border")]},
+                "post_hooks": [prep_lod0()]},
     # GT3 race coupes: the interior, engine, calipers, badges and plates go; sponsor livery is painted out
     "sport_coupe": {"name": "sport_coupe", "kind": "car", "replaces": "coupe", "physics_from": "coupe", "length_m": 4.57,
                     "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "badges": True, "delete_mat": r"^white$",
@@ -247,12 +297,20 @@ CONFS = {
                       # the sponsor livery sheet becomes one plain colour; the tyre brand band is blacked out
                       "paint": {"Image_29": [(0.0, 0.0, 1.0, 1.0, "color", (0.07, 0.12, 0.30))],
                                 "Image_35": [(0.78, 0.40, 1.0, 0.72, "color", (0.03, 0.03, 0.03))]},
-                      "post_hooks": [prep_lod0(wheel_tris=400)]},
+                      # door and roof roundels are white-material discs (not texture): they take the body paint; the rim
+                      # maker's label, the tyre maker's tags and the lamp sheet's lettering are painted out
+                      "mat_paint": {r"Rim_Inst": [(0.68, 0.27, 0.75, 0.37, "border")],
+                                    r"Tyre_Inst": [(0.37, 0.17, 0.50, 0.22, "border"), (0.76, 0.72, 0.90, 0.84, "border")],
+                                    r"_Lights$": [(0.60, 0.89, 0.86, 0.95, "border")]},
+                      "post_hooks": [prep_lod0(wheel_tris=400), repaint_faces(r"^WorldGridMaterial$", r"Livery")]},
     "super_gt": {"name": "super_gt", "kind": "car", "replaces": "coupe", "physics_from": "coupe", "length_m": 4.55,
                  "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "badges": True,
                  "delete": INTERIOR_OBJ + r"|manufacturer|^Icosphere|grille1_geo",
                  # the grille sheets carry the maker's star: the grilles become plain dark
                  "paint": {k: [(0.0, 0.0, 1.0, 1.0, "color", (0.03, 0.03, 0.035))] for k in ["Image_%d" % i for i in range(12, 22)]},
+                 # the maker's star (grille and hub sheet), its lettering on the caliper strip and the lamp sheet
+                 "mat_paint": {r"Wheel1A": [(0.0, 0.0, 0.28, 0.28, "color", (0.035, 0.035, 0.035)), (0.0, 0.28, 0.19, 0.90, "color", (0.7, 0.7, 0.7))],
+                               r"LightA": [(0.19, 0.29, 0.53, 0.36, "border"), (0.10, 0.375, 0.59, 0.45, "border")]},
                  "post_hooks": [prep_lod0(wheel_tris=400)]},
     "electric_suv": {"name": "electric_suv", "kind": "car", "replaces": "suv", "physics_from": "suv", "length_m": 4.49,
                      "front": "-x", "layout": "car", "atlas": True,
@@ -271,6 +329,28 @@ CONFS = {
     "green_bike": {"name": "green_bike", "kind": "two_wheeler", "replaces": "motorbike", "physics_from": "motorbike", "length_m": 1.9,
                    "front": "-y", "layout": "bike", "atlas": True, "paint_material": None,
                    "post_hooks": [proxy_bake()]},
+    # two M-badged coupes of the same maker family as super_gt: interiors, plates, badges and sponsor/tuner lettering go
+    "compact_coupe": {"name": "compact_coupe", "kind": "car", "replaces": "coupe", "physics_from": "coupe", "length_m": 4.58,
+                      "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "badges": True,
+                      "delete": INTERIOR_OBJ + r"|manufacturer|^Icosphere", "post_hooks": [prep_lod0(wheel_tris=400)],
+                      # the maker's roundel and stripe logo on the hub sheet, the plate lettering on the lamp sheet, the
+                      # model lettering on the emissive sheet; the orange swatch the rims sample becomes dark alloy
+                      "mat_paint": {r"Wheel1A": [(0.04, 0.04, 0.25, 0.25, "color", (0.04, 0.04, 0.04)), (0.01, 0.83, 0.30, 0.95, "color", (0.10, 0.10, 0.10)),
+                                                 (0.88, 0.07, 0.99, 0.17, "color", (0.07, 0.07, 0.08))],
+                                    r"LightA": [(0.70, 0.64, 1.0, 0.76, "color", (0.10, 0.10, 0.10))],
+                                    r"^emiss": [(0.0, 0.62, 1.0, 1.0, "color", (1.0, 1.0, 1.0))]}},
+    "widebody_coupe": {"name": "widebody_coupe", "kind": "car", "replaces": "coupe", "physics_from": "coupe", "length_m": 4.75,
+                      "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "badges": True, "wheel_filter": lambda w: w["radius"] > 0.25,
+                      "delete": INTERIOR_OBJ + r"|manufacturer|^Icosphere", "post_hooks": [prep_lod0(wheel_tris=400)],
+                      # the wheel maker's lettering on the hub caps, the plate lettering on the lamp sheet, the stripe-coloured grille mesh
+                      "mat_paint": {r"^RimB": [(0.20, 0.40, 0.80, 0.63, "border")],
+                                    r"LightD": [(0.70, 0.65, 1.0, 0.84, "color", (0.06, 0.06, 0.07))],
+                                    r"GrilleNoAlpha5A": [(0.10, 0.56, 0.98, 0.96, "color", (0.12, 0.12, 0.12))]}},
+    # flat-coloured auto (no real textures): lettering and plate meshes go
+    "auto_chennai": {"name": "auto_chennai", "kind": "auto_rickshaw", "replaces": "auto_rickshaw", "physics_from": "auto_rickshaw",
+                     "length_m": 2.65, "front": "-y", "layout": "trike", "steering_box": None, "paint_material": None,
+                     "rotate": [("Z", 36.2)],  # the source stands about 54 degrees off the axes
+                     "delete": r"^Object_(11|13|19|21)$"},
     # trucks (lorry kind, 512 px textures so they pass the vehicle checks; the second one is an AI-generated mesh)
     "truck_a": {"name": "truck_a", "kind": "lorry", "replaces": "lorry", "physics_from": "ambulance", "length_m": 7.2,
                 "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "base_px": 512, "wheels_expected": 4,
@@ -292,6 +372,9 @@ def install() -> None:
     v.BRANDS = v.BRANDS + EXTRA_BRANDS
     for pid, conf in CONFS.items():
         conf = dict(conf)
+        if conf.get("mat_paint"):
+            import vehicles_rework as vr
+            vr._MAT_PAINT[conf["name"]] = conf.pop("mat_paint")
         # "prepared": a model first run through owner_prep_<id>.py, its output in $OWNER_PREP_DIR (default ./tmp_prep)
         conf["src"] = str(Path(os.environ.get("OWNER_PREP_DIR", "tmp_prep")) / f"{pid}.glb") if conf.pop("prepared", False) else str(source_file(pid))
         v.CONFS[pid] = conf

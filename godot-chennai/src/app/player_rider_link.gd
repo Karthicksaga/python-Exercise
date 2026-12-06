@@ -110,6 +110,11 @@ func look_back(amount: float, side: float) -> void:
 		_seat.set_look_back(amount, side)
 
 
+func foot_down(amount: float) -> void:
+	if _seat != null:
+		_seat.set_foot_down(amount)
+
+
 func set_figure_visible(on: bool) -> void:
 	player.figure.visible = on
 

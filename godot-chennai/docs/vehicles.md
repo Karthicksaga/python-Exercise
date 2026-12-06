@@ -196,6 +196,15 @@ checking it against these photographs is the first follow-up.
   collective, yokes, master controller), `cargo_*` (load surfaces), `exit_driver`,
   `standing_area`, and `marker_front` (the leading face; the tests use it to check orientation).
 
+- Driver's view (G-1100 to G-1102): the hand points are `grip_steer_r`/`grip_r` measured from the
+  manifest's driver hip (`seats[].hip`, not the `seat_driver` node, which can differ: auto_chennai's
+  is 4.4 cm behind). A `steering` empty with no mesh is only a marker: the game turns its wheel about
+  the grips' midpoint and draws a generic wheel there in the driver's view (`CockpitProp`). A closed
+  cabin needs 0.8 m from the driver's hip to the drawn roof (`size_m.height`); the game lowers a seat
+  that is higher (at most 0.2 m). A two-wheeler with a side stand modelled down should keep the stand
+  and the handlebar (bar, grips, levers, mirrors) as their own nodes; the ported motorbike has them in
+  its body and the game cuts them out by connected pieces (`TwoWheelerParts`).
+
 ## The manifest (`<name>.json` beside the GLBs)
 
 It keeps the Three.js game's vehicle data model (`packages/vehicles/src/specs.ts`, its

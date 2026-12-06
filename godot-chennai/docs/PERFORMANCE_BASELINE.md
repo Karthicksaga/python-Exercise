@@ -17,7 +17,8 @@ Auto-detection selects `Low` for Adreno 613-class GPUs and automatically steps d
 | **Directional Sun Shadows** | 1024px, 18 m, hard | 1024px, 28 m, hard | 2048px, 40 m, soft |
 | **Entity Shadows** | None | None | Trees, street objects, walkers ≤ 18 m |
 | **Streaming Load / Near / Haze / Far** | 200 / 80 / 240 / 330 m | 240 / 100 / 300 / 480 m | 260 / 120 / 340 / 1500 m |
-| **Traffic / Walkers / Drawn Figures** | 18 / 14 / 12 | 26 / 24 / 24 | 34 / 34 / 36 |
+| **Traffic / Walkers / Drawn Figures** (G-1061) | 18 / 16 / 14 | 26 / 30 / 30 | 34 / 44 / 44 |
+| **Crowd Density** (G-1061) | 1.15 | 1.4 | 1.7 |
 | **Figure Animation Distance** | ≤ 25 m (in view) | ≤ 35 m (in view) | ≤ 45 m (in view) |
 | **Parked Vehicles Radius** | 100 m | 150 m | 200 m |
 | **Real Street Lights** | 0 (additive glow mesh only) | 2 (excl. chunk layer 2) | 6 (excl. chunk layer 2) |

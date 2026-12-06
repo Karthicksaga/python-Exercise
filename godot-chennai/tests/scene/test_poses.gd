@@ -58,6 +58,11 @@ func test_drivers_sit_with_hands_on_the_grips_and_feet_on_the_footrests() -> boo
 			var grip := seat * _mirror(pose.hand, side)
 			worst_palm = maxf(worst_palm, palm(side).distance_to(grip))
 			var ankle := seat * _mirror(pose.foot, side)
+			# A two-wheeler stopped under its rider: the left foot is down on the road, not on its
+			# peg (G-1102, owner request 4 Dec 2026), so that leg reaches nearly straight.
+			var foot_on_road := side == 0 and f.seat.foot_down > 0.5 and f.seat.ground_foot != Vector3.ZERO
+			if foot_on_road:
+				ankle = seat * f.seat.ground_foot
 			worst_ankle = maxf(worst_ankle, joint(PoseRig.FOOT[side]).distance_to(ankle))
 			# The model's own grip node, where it has one (the data's hand matches it).
 			for grip_name: String in (["grip_l", "grip_steer_l"] if side == 0 else ["grip_r", "grip_steer_r"]):
@@ -67,7 +72,10 @@ func test_drivers_sit_with_hands_on_the_grips_and_feet_on_the_footrests() -> boo
 			# Knees bent like a seated person's, not standing straight.
 			var thigh := joint(PoseRig.LEG[side]) - joint(PoseRig.UPLEG[side])
 			var shin := joint(PoseRig.FOOT[side]) - joint(PoseRig.LEG[side])
-			check(rad_to_deg(thigh.angle_to(shin)) > 25.0, "%s: knee bent (%.0f°)" % [variant, rad_to_deg(thigh.angle_to(shin))])
+			if foot_on_road:
+				check(joint(PoseRig.FOOT[side]).y < seat.origin.y - 0.5, "%s: the left foot down towards the road" % variant)
+			else:
+				check(rad_to_deg(thigh.angle_to(shin)) > 25.0, "%s: knee bent (%.0f°)" % [variant, rad_to_deg(thigh.angle_to(shin))])
 			check(f.wrist_bend("Left" if side == 0 else "Right") < 45.0, "%s: wrist natural (%.0f°)" % [variant, f.wrist_bend("Left" if side == 0 else "Right")])
 		check(worst_palm < PALM_TOLERANCE, "%s: palms on the grips (%.3f m off)" % [variant, worst_palm])
 		check(worst_ankle < ANKLE_TOLERANCE, "%s: feet on the footrests (%.3f m off)" % [variant, worst_ankle])

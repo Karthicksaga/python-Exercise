@@ -60,7 +60,17 @@ func _run() -> void:
 			return
 		await physics_frame
 	print("[rail_shots] play after loading")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hour="):
+			# Stop the clock at an hour (night shots: 21).
+			var clock: Object = root.get_node("/root/GameLoop").get("clock")
+			clock.set("hours_per_second", 0.0)
+			clock.set("hour", float(arg.trim_prefix("--hour=")))
 	match shot:
+		"ohe":
+			await _ohe()
+		"ohe_cost":
+			await _ohe_cost()
 		"platform":
 			await _platform()
 		"cab":
@@ -578,3 +588,150 @@ func _measure() -> void:
 		print("[rail_shots] measure %s: draws %.0f prims %.0f frame %.2f ms | railway physics %.3f ms/step (max %.3f) frame %.3f ms (max %.3f)" % [pass_name, float(draws) / frames, float(prims) / frames, wall, float(timing["physics_total"]) / steps / 1000.0, float(timing["physics_max"]) / 1000.0, float(timing["process_total"]) / fr / 1000.0, float(timing["process_max"]) / 1000.0])
 		print("[rail_shots] parts (listen, crowds, crossings) µs per step: %s" % str(Vector3(rail.get("parts")) / steps))
 	print("[rail_shots] snapshot %s parts %s" % [str(rail.call("snapshot")), str(rail.get("parts"))])
+
+
+# --- the overhead line (G-1100..) ---------------------------------------------------------------------
+
+## The player's camera looking `yaw`, `pitch`; one picture.
+func _look(yaw: float, pitch: float, name: String) -> void:
+	var cam: Object = (main.get("rig") as Object).get("camera")
+	cam.set("yaw", yaw)
+	cam.set("pitch", pitch)
+	for k in 20:
+		await physics_frame
+	await _save(name)
+
+
+var _free: Camera3D = null
+
+
+func _to_scene(p: Vector2, y: float) -> Vector3:
+	var origin: Object = root.get_node("/root/WorldOrigin")
+	return origin.call("to_scene", p, y)
+
+
+## A free camera (the player's stays where it is), looking from `eye` at `target` (scene space).
+func _free_shot(eye: Vector3, target: Vector3, name: String) -> void:
+	if _free == null:
+		main.call(&"_set_controls", false)
+		_free = Camera3D.new()
+		_free.name = "OheShotCamera"
+		var cam_obj: Object = (main.get("rig") as Object).get("camera")
+		var source: Camera3D = cam_obj.get("camera")
+		_free.far = source.far
+		_free.near = 0.1
+		_free.fov = 62.0
+		(main.get("world") as Node).add_child(_free)
+		_free.make_current()
+	_free.global_position = eye
+	_free.look_at(target, Vector3.UP)
+	for k in 10:
+		await process_frame
+	await _save(name)
+
+
+## A standing train under the wire at `stop_name` of `line_id`: the train seen from 45 m ahead of
+## its head, three metres over the rails, and the first motor car's pantograph close up.
+func _ohe_train(line_id: String, stop_name: String, tag: String, day: String) -> void:
+	var line := _line(line_id)
+	var i := _stop_index(line, stop_name)
+	var spot := _platform_spot(line, i, 20.0)
+	await _teleport(spot[0], spot[1], float(spot[2]) + PI)
+	_train_standing(line, i, 6.0)
+	for k in 120:
+		await physics_frame
+	var rail := _railway()
+	var stops: Array = line.get("stops")
+	var stop_s: float = float((stops[i] as Object).get("s"))
+	var best: Object = null
+	var best_d := INF
+	for t: Object in line.call("trains", float(rail.get("clock"))):
+		var d := absf(float((t.get("state") as Object).get("s")) - stop_s)
+		if d < best_d:
+			best_d = d
+			best = t
+	var s: float = (best.get("state") as Object).get("s")
+	var tv: Object = rail.get("trains_view")
+	var models: Object = tv.get("models")
+	var length: float = models.call("train_length", str(line.get("train_type")))
+	var path: Object = line.get("path")
+	var s_far := s + length / 2.0 + 45.0
+	var base := float(line.call("height_at", s_far)) + RailGeometry.RAIL_TOP
+	var eye_xz: Vector2 = path.call("beside", s_far, 2.5)
+	var xf: Transform3D = tv.call("car_transform", line, s, 1)
+	var pan := xf * Vector3(0.0, 5.0, 4.35)
+	var multi: Dictionary = tv.get("_multi")
+	for k: String in multi.keys():
+		if k.ends_with(":pan"):
+			var mm: MultiMesh = (multi[k] as MultiMeshInstance3D).multimesh
+			print("[rail_shots] %s visible %d of %d, surfaces %d, car at %s, first at %s" % [k, mm.visible_instance_count, mm.instance_count, mm.mesh.get_surface_count(), str(xf.origin), str(mm.get_instance_transform(0).origin) if mm.visible_instance_count > 0 else "-"])
+	await _free_shot(_to_scene(eye_xz, base + 3.0), pan, "ohe_%s_%s_front" % [tag, day])
+	xf = tv.call("car_transform", line, s, 1)
+	# From the side away from the platform canopy, and from above and ahead (over the wire).
+	await _free_shot(xf * Vector3(-7.5, 3.6, -1.5), xf * Vector3(0.0, 5.0, 4.35), "ohe_%s_%s_pantograph" % [tag, day])
+	xf = tv.call("car_transform", line, s, 1)
+	await _free_shot(xf * Vector3(-3.0, 8.5, -11.0), xf * Vector3(0.0, 4.6, 4.35), "ohe_%s_%s_pantograph_above" % [tag, day])
+
+
+## Standing trains under the wire (a ground line, the MRTS viaduct, the Metro) and a portal gantry
+## over a multi-track stretch: day or night (`--hour=`).
+func _ohe() -> void:
+	var day := "day"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hour=") and (float(arg.trim_prefix("--hour=")) >= 19.0 or float(arg.trim_prefix("--hour=")) < 5.0):
+			day = "night"
+	await _ohe_train("beach-tambaram", "Guindy", "ground", day)
+	if OS.get_cmdline_user_args().has("--only=ground"):
+		return
+	await _ohe_train("mrts-beach-mount", "Light House", "mrts", day)
+	await _ohe_train("metro-blue-north", "Guindy Metro", "metro", day)
+	# A portal gantry: the first mast of a main line with a track close on both sides.
+	var index: RailIndex = _railway().get("index")
+	var found := false
+	for cell: Vector2i in index.pieces.keys():
+		for item: Variant in index.pieces[cell] as Array:
+			var piece := item as RailIndex.Piece
+			if piece.kind == "elevated" or found:
+				continue
+			var left := RailGeometry._lefts(piece.points)
+			for ms in RailGeometry.mast_stations(piece):
+				var f := RailGeometry._frame(piece, left, ms)
+				var blocked := true
+				for cand: float in [3.0, 4.3]:
+					for sgn: float in [1.0, -1.0]:
+						if index.track_distance(f.at + f.left * cand * sgn) > 2.15:
+							blocked = false
+				if blocked and not found:
+					found = true
+					print("[rail_shots] portal at %s yaw %.2f" % [str(f.at), f.yaw])
+					var back := Vector2(-sin(f.yaw), -cos(f.yaw))
+					await _teleport(f.at - back * 35.0, 0.05, f.yaw)
+					await _free_shot(_to_scene(f.at - back * 35.0, f.base + 3.0), _to_scene(f.at, f.base + 6.5), "ohe_portal_%s" % day)
+					await _free_shot(_to_scene(f.at - back * 14.0 + f.left * 6.0, f.base + 2.2), _to_scene(f.at, f.base + 7.0), "ohe_portal_%s_near" % day)
+	if not found:
+		print("[rail_shots] no portal position found")
+
+
+## Frame time and draw calls at Egmore with the overhead line off, Low (masts + one wire) and full.
+func _ohe_cost() -> void:
+	var line := _line("beach-tambaram")
+	var i := _stop_index(line, "Chennai Egmore")
+	var spot := _platform_spot(line, i, 34.0)
+	await _teleport(spot[0], spot[1], float(spot[2]) + PI)
+	_train_standing(line, i, 2.0)
+	var view: Object = _railway().get("tracks_view")
+	for mode: Array in [["off", false, false, 0.0], ["low", true, true, 220.0], ["high", true, false, 450.0]]:
+		view.call("set_overhead", mode[1], mode[3], mode[2])
+		for k in 240:
+			await physics_frame
+		var draws := 0
+		var prims := 0
+		var frames := 0
+		var t0 := Time.get_ticks_usec()
+		for k in 240:
+			await process_frame
+			draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			prims += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			frames += 1
+		var wall := (Time.get_ticks_usec() - t0) / 1000.0 / frames
+		print("[rail_shots] ohe %s: draws %.1f prims %.0f frame %.2f ms; stats %s" % [mode[0], float(draws) / frames, float(prims) / frames, wall, str((view.get("stats") as Dictionary))])

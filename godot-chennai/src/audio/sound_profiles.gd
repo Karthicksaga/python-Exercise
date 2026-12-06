@@ -79,13 +79,13 @@ static func sound_kind(name: String) -> String:
 	match name:
 		"hatchback", "taxi", "police", "gang", "gang_car":
 			return "car"
-		"saloon", "suv", "coupe", "sedan":
+		"saloon", "suv", "coupe", "sedan", "compact_coupe", "widebody_coupe":
 			return "premium"
 		"motorbike", "scooter":
 			return "bike"
 		"bullet", "enfield", "bike350":
 			return "thumper"
-		"autorickshaw", "auto_rickshaw", "share_auto":
+		"autorickshaw", "auto_rickshaw", "share_auto", "auto_chennai":
 			return "auto"
 		"goods_carrier", "truck":
 			return "goods"

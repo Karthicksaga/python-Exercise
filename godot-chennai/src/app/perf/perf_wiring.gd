@@ -289,6 +289,7 @@ func apply() -> void:
 		life.rider_reach = float(v["rider_reach"])
 		life.traffic_cap = int(v["traffic"])
 		life.walker_cap = int(v["walkers"])
+		life.crowd_density = float(v["crowd"])
 		life.ai_patience = int(v["ai_patience"])
 		life.refresh_caps()
 	# The fight's caps (G-420): figures drawn, gang crews out, police cars on the street.

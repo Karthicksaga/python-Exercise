@@ -157,9 +157,11 @@ static func flip_upright(v: Vehicle) -> void:
 
 # --- The streets -------------------------------------------------------------------------------
 
-## `cap` -1 as many as the streets allow, 0 none.
+## `cap` -1 as many as the streets allow, 0 none. TRAFFICHIGH (-1) also puts the evening peak's
+## volume on the streets at any hour (G-1060, `AiPopulation.traffic_rush`); LOW and NONE end it.
 static func set_traffic(life: CityLife, cap: int) -> void:
 	life.traffic_cap = cap
+	life.traffic_rush = cap < 0
 
 
 ## `walkers` -1 as usual, 0 none (walkers and crowds).

@@ -50,6 +50,16 @@ class RidePose:
 	var steer_ratio: float = 1.0
 	## True once a model has measured hand, foot and hub from its own nodes (`VehicleModel`).
 	var measured: bool = false
+	## The model draws its own steering wheel or handlebar as a node that turns (G-1100); false: a
+	## marker only (the owner's cars: the driver's view adds a wheel), or a handlebar baked into a
+	## two-wheeler's body (`VehicleModel` frees it when it can, see `TwoWheelerParts`).
+	var wheel_drawn: bool = true
+	## A two-wheeler's body has been searched for a handlebar to free (`VehicleModel`, once per type).
+	var bar_checked: bool = false
+	## How far the driver's hip joints were lowered below the model's `seat_driver` so the head fits
+	## under the roof (G-1100, `VehicleManifest.fit_headroom`); `hand`, `foot` and `hub` are relative
+	## to the lowered hips.
+	var seat_drop: float = 0.0
 
 
 ## What a hard impact does to the driver (TD-29).
@@ -107,6 +117,8 @@ var ride_height: float = 0.7
 var camera_distance: float = 8.0
 ## Hip joints of the driver relative to the chassis centre.
 var driver: Vector3 = Vector3.ZERO
+## The drawn model's top (its roof) relative to the chassis centre; 0: unknown (G-1100).
+var roof: float = 0.0
 var pose: RidePose = RidePose.new()
 ## The rider can be seen (two-wheelers, the auto); closed bodies hide the driver.
 var open_seat: bool = false

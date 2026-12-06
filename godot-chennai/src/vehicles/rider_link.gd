@@ -54,6 +54,11 @@ func look_back(_amount: float, _side: float) -> void:
 	pass
 
 
+## A two-wheeler's rider with the left foot down at a stop, 0 on the peg to 1 on the road (G-1102).
+func foot_down(_amount: float) -> void:
+	pass
+
+
 ## Shown or hidden (closed vehicles hide their driver).
 func set_figure_visible(_on: bool) -> void:
 	pass

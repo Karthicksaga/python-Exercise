@@ -84,6 +84,8 @@ const UPPER_BODY: PackedStringArray = ["Spine", "Spine1", "Spine2", "Neck", "Hea
 ## the clips' wide fighting stance slid the feet 0.2-0.3 m out and back); "act" (the jump) moves
 ## the whole body.
 const ACTION_LAYERS: PackedStringArray = ["blow", "act"]
+## Where a cast model's far mesh (`Body_LOD1`) takes over from `Body`, metres (as `PersonView`).
+const LOD_DISTANCE := 30.0
 
 ## The model instance (turned to face -Z, scaled to its height).
 var model: Node3D = null
@@ -238,9 +240,26 @@ func load_model(path: String, height: float = 0.0) -> String:
 		instance.free()
 		return "%s has no Hips bone." % path
 	var meshes: Array[MeshInstance3D] = []
+	var far_meshes: Array[MeshInstance3D] = []
 	for node in sk.find_children("*", "MeshInstance3D", true, false):
-		meshes.append(node as MeshInstance3D)
+		# The cast's `Body_LOD1` (G-10) is the far mesh: drawn from LOD_DISTANCE only, never part of
+		# the soles or the height (it was drawn over `Body` before G-1080, two bodies at once).
+		var mi := node as MeshInstance3D
+		if String(mi.name).ends_with("_LOD1"):
+			far_meshes.append(mi)
+		else:
+			meshes.append(mi)
+	if meshes.is_empty():
+		meshes = far_meshes
+		far_meshes = []
 	_strip_vertex_colour(meshes)
+	_strip_vertex_colour(far_meshes)
+	for mi in far_meshes:
+		mi.visibility_range_begin = LOD_DISTANCE
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mi in meshes:
+		if not far_meshes.is_empty():
+			mi.visibility_range_end = LOD_DISTANCE
 	var soles := SoleSet.from_meshes(meshes, sk, new_rig)
 	var all_feet := SoleSet.from_meshes(meshes, sk, new_rig, true)
 	var skeleton_path := String(instance.get_path_to(sk))
@@ -275,6 +294,11 @@ static func _strip_vertex_colour(meshes: Array[MeshInstance3D]) -> void:
 
 func _install(instance: Node3D, sk: Skeleton3D, new_rig: RigData, soles: SoleSet, all_feet: SoleSet, baked_clips: Retarget.Result, height: float, meshes: Array[MeshInstance3D]) -> void:
 	if model != null:
+		# A weapon in the old model's hand goes with it (G-1080): the hand is empty until the caller
+		# puts the weapon in the new hand (`CharacterWiring.swap`), never a freed node.
+		if held_node != null and (not is_instance_valid(held_node) or model.is_ancestor_of(held_node)):
+			held_node = null
+			held_id = &""
 		model.queue_free()
 	model = instance
 	baked = baked_clips
@@ -573,6 +597,8 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 		combat_after_clip(dt)
 		if plants_feet or _fade > 0.0 or action_cover() > 0.0:
 			_plant()
+	if _head_hidden:
+		_shrink_head(true)
 
 
 # ---- Postures over the gaits (G-960…G-964) ----
@@ -975,6 +1001,31 @@ func feet_height() -> float:
 func clip_length(name: String) -> float:
 	var library := tree.get_animation_library("")
 	return library.get_animation(name).length if library.has_animation(name) else 0.0
+
+
+## The driver's view (G-1100): the camera sits inside this person's head, so the head (and hair,
+## eyes, anything skinned to or hung on the head bone) is shrunk to nothing while the body, arms
+## and hands stay drawn. Applied after every pose update; cleared, the head is restored.
+var _head_hidden := false
+
+
+func set_head_hidden(on: bool) -> void:
+	if on == _head_hidden:
+		return
+	_head_hidden = on
+	_shrink_head(on)
+
+
+func head_hidden() -> bool:
+	return _head_hidden
+
+
+func _shrink_head(on: bool) -> void:
+	if poser == null or poser.index.size() <= PoseRig.HEAD:
+		return
+	var b := poser.index[PoseRig.HEAD]
+	if b >= 0:
+		poser.skeleton.set_bone_pose_scale(b, Vector3.ONE * (0.001 if on else 1.0))
 
 
 ## Sit on `pose` (null stands up), `amount` 0 standing to 1 seated (getting in and out blend).

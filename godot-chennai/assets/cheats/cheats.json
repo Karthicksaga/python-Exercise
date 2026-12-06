@@ -1152,6 +1152,54 @@
     "z": 43537,
     "yaw": 0.0
    }
+  },
+  {
+   "id": "spawn_compact_coupe",
+   "code": "SPAWNCOMPACTCOUPE",
+   "number": "1-555-0194",
+   "name": "cheat.n.spawn_compact_coupe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "compact_coupe"
+   }
+  },
+  {
+   "id": "spawn_widebody_coupe",
+   "code": "SPAWNWIDEBODYCOUPE",
+   "number": "1-555-0195",
+   "name": "cheat.n.spawn_widebody_coupe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "widebody_coupe"
+   }
+  },
+  {
+   "id": "spawn_auto_chennai",
+   "code": "SPAWNAUTOCHENNAI",
+   "number": "1-555-0196",
+   "name": "cheat.n.spawn_auto_chennai",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "auto_chennai"
+   }
+  },
+  {
+   "id": "character",
+   "code": "LOOK",
+   "number": "1-555-0197",
+   "name": "cheat.n.character",
+   "desc": "cheat.d.character",
+   "category": "player",
+   "needs": "character",
+   "args": {
+    "suffix": true
+   }
   }
  ]
 }

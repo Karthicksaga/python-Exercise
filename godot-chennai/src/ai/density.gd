@@ -4,11 +4,8 @@ extends RefCounted
 ## place-by-place crowd levels of TD-31 are `PlaceMap`; this is the time-of-day curve of the
 ## pools and the spawn weight of each edge (main avenues and streets with shops get more).
 
-## Share of the traffic pool out at each hour: two rush hours, quiet after midnight.
-const TRAFFIC_BY_HOUR: Array[Vector2] = [
-	Vector2(0, 0.25), Vector2(5, 0.25), Vector2(7, 0.6), Vector2(8, 1), Vector2(10, 1), Vector2(11.5, 0.75),
-	Vector2(16, 0.75), Vector2(17, 1), Vector2(20, 1), Vector2(22, 0.5), Vector2(24, 0.25),
-]
+## The share of the traffic pool out at each hour is `TrafficHours.VOLUME` (G-1060: thin at 2-5 am,
+## a morning and a heavier evening peak), with the mix, speeds and road weights by hour beside it.
 ## People out walking: early start, a lull after lunch, busy evenings.
 const PEOPLE_BY_HOUR: Array[Vector2] = [
 	Vector2(0, 0.15), Vector2(5, 0.15), Vector2(6.5, 0.6), Vector2(9, 1), Vector2(13, 0.8), Vector2(15, 0.7),
@@ -32,7 +29,7 @@ static func sample(curve: Array[Vector2], hour: float) -> float:
 
 ## 0..1: how much of the traffic pool is on the roads at this hour.
 static func traffic(hour: float) -> float:
-	return sample(TRAFFIC_BY_HOUR, hour)
+	return TrafficHours.volume(hour)
 
 
 ## 0..1: how many of the walkers are out at this hour.

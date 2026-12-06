@@ -143,7 +143,10 @@ const VIEW_CHASE := &"chase"
 const VIEW_BONNET := &"bonnet"
 const VIEW_HELMET := &"helmet"
 const VIEW_TOP := &"top"
-const VIEWS: Array[StringName] = [&"chase", &"bonnet", &"helmet", &"top"]
+## The driver's view (G-1100): at the driver's eyes inside the vehicle, the player's own body,
+## arms and hands on the wheel or bars in sight, the head hidden; offered on every vehicle.
+const VIEW_DRIVER := &"driver"
+const VIEWS: Array[StringName] = [&"chase", &"driver", &"bonnet", &"helmet", &"top"]
 ## Reversing faster than this (m/s) turns the view round; it turns back above REAR_OFF forwards.
 const REAR_ON := 0.8
 const REAR_OFF := 0.3
@@ -202,6 +205,32 @@ var zoom: float = 1.0
 var _view_heading: float = 0.0
 var _view_roll: float = 0.0
 
+## The driver's view (G-1100), set by the composition root for the vehicle driven: the node whose
+## frame carries the eyes (the vehicle's drawn model, so a two-wheeler's bank and a dented body's
+## sag are felt), the eyes in that frame, the lens, the look stick's reach (yaw either way, pitch up
+## and down, radians), the resting tilt down, the share of the frame's roll kept, and the near plane.
+var driver_frame: Node3D = null
+var driver_eye: Vector3 = Vector3(0.0, 1.2, 0.0)
+var driver_fov: float = 70.0
+var driver_yaw_limit: float = 1.4
+var driver_pitch_up: float = 0.35
+var driver_pitch_down: float = 0.55
+var driver_tilt: float = 0.07
+var driver_roll_share: float = 0.0
+var driver_near: float = 0.05
+## The head turned by the look stick in the driver's view (yaw, pitch; radians), eased back ahead
+## after LOOK_HOLD without a drag; and how far round the head is turned to look back (0..1).
+var driver_look: Vector2 = Vector2.ZERO
+var _driver_back: float = 0.0
+## The near plane outside the driver's view.
+const BASE_NEAR := 0.35
+## How fast the head comes back ahead (1/s), and turns round to look back.
+const DRIVER_RECENTRE := 2.0
+const DRIVER_BACK_RATE := 9.0
+## Looking back from the driver's seat turns the head this far (radians; the rest of the half turn
+## is the shoulders, which the figure's seat pose does).
+const DRIVER_BACK_TURN := 2.7
+
 
 ## The views a vehicle offers: Helmet only on a two-wheeler.
 static func views_for(on_two_wheels: bool) -> Array[StringName]:
@@ -216,7 +245,31 @@ static func views_for(on_two_wheels: bool) -> Array[StringName]:
 func set_view(v: StringName) -> void:
 	_restore_target_figure()
 	view = v if views_for(two_wheeler).has(v) else VIEW_CHASE
+	driver_look = Vector2.ZERO
+	_driver_back = 0.0
+	if view != VIEW_DRIVER:
+		_driver_off()
 	_primed = false
+
+
+## True while the driver's view is drawn (the view chosen and a vehicle chased this step).
+func in_driver_view() -> bool:
+	return view == VIEW_DRIVER and _driver_on
+
+
+var _driver_on: bool = false
+
+
+## Out of the driver's view: the usual near plane and the rider's head back.
+func _driver_off() -> void:
+	if not _driver_on:
+		return
+	_driver_on = false
+	camera.near = BASE_NEAR
+	if rider_figure != null and is_instance_valid(rider_figure):
+		var fig := rider_figure as HumanFigure
+		if fig != null:
+			fig.set_head_hidden(false)
 
 
 ## CAMERA: the next view this vehicle offers; returns it.
@@ -297,6 +350,12 @@ func _restore_target_figure() -> void:
 func look(dx: float, dy: float) -> void:
 	if dx != 0.0 or dy != 0.0:
 		_since_look = 0.0
+	if view == VIEW_DRIVER and _driver_on:
+		# The driver's head turns within its reach; drag down looks down, as the orbit's drag down
+		# tips the view down. The chase view's heading is left where it was.
+		driver_look.x = clampf(driver_look.x - dx * SENSITIVITY, -driver_yaw_limit, driver_yaw_limit)
+		driver_look.y = clampf(driver_look.y - dy * SENSITIVITY, -driver_pitch_down, driver_pitch_up)
+		return
 	yaw -= dx * SENSITIVITY
 	pitch = clampf(pitch + dy * SENSITIVITY, MIN_PITCH, MAX_PITCH)
 
@@ -428,7 +487,13 @@ func update(dt: float) -> void:
 		_aim_k = aim_want
 	_recoil = maxf(0.0, _recoil - _recoil * (1.0 - exp(-RECOIL_RATE * dt)) - 0.0005)
 	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0) - AIM_FOV * _aim_k
-	if not chase_now.is_empty() and view != VIEW_CHASE:
+	if not chase_now.is_empty() and view == VIEW_DRIVER and driver_frame != null and is_instance_valid(driver_frame) and driver_frame.is_inside_tree():
+		_restore_target_figure()
+		_driver_update(dt, snapping)
+		_shake(dt)
+		return
+	_driver_off()
+	if not chase_now.is_empty() and view != VIEW_CHASE and view != VIEW_DRIVER:
 		if view == VIEW_HELMET:
 			_hide_figure(rider_figure)
 		else:
@@ -551,6 +616,49 @@ func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
 	# A positive turn is to the left, and a positive roll about FORWARD tips the view right; looking
 	# back, the vehicle's left is on the view's right.
 	rotate_object_local(Vector3.FORWARD, _view_roll if rear else -_view_roll)
+	if snapping:
+		reset_physics_interpolation()
+
+
+## The driver's view (G-1100): the camera at `driver_eye` in `driver_frame` (the vehicle's model),
+## facing its nose with the frame's pitch and a share of its roll, the head turned by the look stick
+## within its reach and eased back ahead after LOOK_HOLD, turned round while looking back. The
+## rider's head is hidden (the camera is inside it) and the near plane comes in so the hands on the
+## wheel are drawn; the body, arms and hands stay visible. No sweep: the eye is inside the cabin
+## (`DriverView` keeps it under the roof).
+func _driver_update(dt: float, snapping: bool) -> void:
+	if not _driver_on:
+		_driver_on = true
+		snapping = true
+	camera.near = driver_near
+	camera.rotation.x = 0.0
+	if rider_figure != null and is_instance_valid(rider_figure):
+		var fig := rider_figure as HumanFigure
+		if fig != null:
+			fig.set_head_hidden(true)
+	var frame := driver_frame.global_transform
+	var eye := frame * driver_eye
+	var b := frame.basis.orthonormalized()
+	var fwd := -b.z
+	var heading := atan2(-fwd.x, -fwd.z)
+	var body_pitch := asin(clampf(fwd.y, -1.0, 1.0))
+	# The frame's roll about its nose: the angle from the level right to its right.
+	var level_right := Vector3(cos(heading), 0.0, -sin(heading))
+	var roll := atan2(level_right.cross(b.x).dot(fwd), level_right.dot(b.x))
+	if _since_look >= LOOK_HOLD:
+		driver_look = driver_look.lerp(Vector2.ZERO, 1.0 - exp(-DRIVER_RECENTRE * dt))
+	var back_want := 1.0 if rear else 0.0
+	_driver_back = back_want if snapping else _driver_back + (back_want - _driver_back) * (1.0 - exp(-DRIVER_BACK_RATE * dt))
+	# Over the shoulder the seat pose turns (`Driving`): a car driver on the right looks back through
+	# the cabin (left), a rider on the centre line over the right shoulder.
+	var turn := driver_look.x + DRIVER_BACK_TURN * smoothstep(0.0, 1.0, _driver_back) * (1.0 if driver_eye.x > 0.05 else -1.0)
+	var look_pitch := driver_look.y - driver_tilt
+	var view_basis := Basis.from_euler(Vector3(body_pitch * cos(turn) + look_pitch, heading + turn, 0.0))
+	view_basis = Basis(view_basis.z, -roll * driver_roll_share * cos(turn)) * view_basis
+	distance = 0.0
+	blocked = &"clear"
+	global_transform = Transform3D(view_basis, eye)
+	camera.fov = driver_fov + SPEED_FOV * 0.5 * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0)
 	if snapping:
 		reset_physics_interpolation()
 

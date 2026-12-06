@@ -30,6 +30,204 @@ cab.state.doors,Doors open. Passengers getting on and off.
 cab.state.power,Power {0}
 cab.state.standing,Standing. Raise the lever to move off.
 cab.stop_error,{0} ({1}{2} m)
+char.arts_student.desc,Sketches the city's old buildings.
+char.arts_student.name,Meena
+char.arts_student.role,Arts student
+char.auto_driver.desc,"Twenty years on Chennai's roads, and a story for every one."
+char.auto_driver.name,Murugan
+char.auto_driver.role,Auto driver
+char.back,BACK
+char.baker.desc,Fresh buns at five every morning.
+char.baker.name,Joseph
+char.baker.role,Baker
+char.bank_employee_f.desc,Counts faster than the machine.
+char.bank_employee_f.name,Deepa
+char.bank_employee_f.role,Bank employee
+char.bus_conductor.desc,"Whistle ready, change counted."
+char.bus_conductor.name,Pandian
+char.bus_conductor.role,Bus conductor
+char.bus_driver.desc,Steers a city bus through the rush hour.
+char.bus_driver.name,Velu
+char.bus_driver.role,Bus driver
+char.cab_driver.desc,Airport runs and night shifts.
+char.cab_driver.name,Saravanan
+char.cab_driver.role,Cab driver
+char.changed,You are now {0}
+char.cheat_unknown,No character by that number or name
+char.choose,CHOOSE
+char.college_student_f.desc,Captain of the debate club.
+char.college_student_f.name,Divya
+char.college_student_f.role,College student
+char.college_student_m.desc,"Late for class, never late for cricket."
+char.college_student_m.name,Arun
+char.college_student_m.role,College student
+char.colours,Colours
+char.construction_worker.desc,Builds the city floor by floor.
+char.construction_worker.name,Mani
+char.construction_worker.role,Construction worker
+char.cyclist.desc,"Pedals the city, rain or shine."
+char.cyclist.name,Gokul
+char.cyclist.role,Cyclist
+char.delivery_rider.desc,Knows every short cut between Adyar and Anna Nagar.
+char.delivery_rider.name,Senthil
+char.delivery_rider.role,Delivery rider
+char.doctor_f.desc,"On call, always."
+char.doctor_f.name,Fathima
+char.doctor_f.role,Doctor
+char.elderly_man.desc,Still knows every door number in his old beat.
+char.elderly_man.name,Subramani
+char.elderly_man.role,Retired postman
+char.elderly_man_lungi.desc,Full of stories of old Madras.
+char.elderly_man_lungi.name,Muthu
+char.elderly_man_lungi.role,Grandfather
+char.elderly_woman.desc,Silk sarees and a sharp wit.
+char.elderly_woman.name,Kamala
+char.elderly_woman.role,Grandmother
+char.elderly_woman_blue.desc,Feeds every crow on the terrace.
+char.elderly_woman_blue.name,Pushpa
+char.elderly_woman_blue.role,Grandmother
+char.electrician.desc,Has wired half the neighbourhood.
+char.electrician.name,Dinesh
+char.electrician.role,Electrician
+char.engineering_student.desc,Fixes anything with wheels.
+char.engineering_student.name,Vignesh
+char.engineering_student.role,Engineering student
+char.facility_staff.desc,Keeps the whole office running.
+char.facility_staff.name,Jaya
+char.facility_staff.role,Facility staff
+char.father.desc,"School runs every morning, cricket every evening."
+char.father.name,Suresh
+char.father.role,Father of two
+char.flower_vendor.desc,Jasmine strings by the temple gate.
+char.flower_vendor.name,Valli
+char.flower_vendor.role,Flower seller
+char.fruit_vendor.desc,"Mangoes in summer, guavas all year."
+char.fruit_vendor.name,Ayyanar
+char.fruit_vendor.role,Fruit vendor
+char.health_worker.desc,Visits every street on her round.
+char.health_worker.name,Malar
+char.health_worker.role,Health worker
+char.hero.desc,"Home after years away, ready for whatever the city brings."
+char.hero.name,Vetri
+char.hero.role,Back in Madras
+char.homemaker.desc,Runs the house like a ship's captain.
+char.homemaker.name,Lakshmi
+char.homemaker.role,Homemaker
+char.hr_professional.desc,"Listens first, speaks second."
+char.hr_professional.name,Sangeetha
+char.hr_professional.role,HR professional
+char.it_professional_f.desc,"Spreadsheets by day, street food by night."
+char.it_professional_f.name,Priya
+char.it_professional_f.role,Product analyst
+char.it_professional_m.desc,"Codes by day, explores the city by night."
+char.it_professional_m.name,Pradeep
+char.it_professional_m.role,Software engineer
+char.jogger.desc,Ten kilometres on the beach before breakfast.
+char.jogger.name,Ashok
+char.jogger.role,Jogger
+char.load_failed,That character could not be loaded
+char.loading,Loading…
+char.lock.busy,Stand still and out of a fight to change your character.
+char.lock.swimming,Come out of the water to change your character.
+char.lock.vehicle,Get out of the vehicle to change your character.
+char.manager.desc,"Always on a call, always on time."
+char.manager.name,Ramesh
+char.manager.role,Manager
+char.middle_aged_man.desc,Sunday biryani is not negotiable.
+char.middle_aged_man.name,Shankar
+char.middle_aged_man.role,Family man
+char.middle_aged_woman.desc,Knows every shop in T. Nagar.
+char.middle_aged_woman.name,Vasanthi
+char.middle_aged_woman.role,Mother of three
+char.mother.desc,"School bags, office bags, shopping bags."
+char.mother.name,Geetha
+char.mother.role,Mother
+char.nurse.desc,"Twelve-hour shifts, steady hands."
+char.nurse.name,Anitha
+char.nurse.role,Nurse
+char.office_assistant.desc,Knows where every file is.
+char.office_assistant.name,Mohan
+char.office_assistant.role,Office assistant
+char.office_employee_m.desc,Runs on filter coffee and deadlines.
+char.office_employee_m.name,Ganesh
+char.office_employee_m.role,Office executive
+char.pharmacist.desc,The calm voice behind the medical shop counter.
+char.pharmacist.name,Imran
+char.pharmacist.role,Pharmacist
+char.plumber.desc,Busiest when the monsoon arrives.
+char.plumber.name,Ravi
+char.plumber.role,Plumber
+char.police_constable.desc,"Calm, firm and patient, in uniform or out of it."
+char.police_constable.name,Selvam
+char.police_constable.role,Constable
+char.police_inspector.desc,Has seen everything twice.
+char.police_inspector.name,Durai
+char.police_inspector.role,Inspector
+char.retired_man.desc,Reads three newspapers before breakfast.
+char.retired_man.name,Natarajan
+char.retired_man.role,Retired bank clerk
+char.retired_woman.desc,"Morning music on the radio, always."
+char.retired_woman.name,Rukmini
+char.retired_woman.role,Retired teacher
+char.role_age,{0} · {1}
+char.sanitation_worker_f.desc,"The street is clean when the city wakes, because of her."
+char.sanitation_worker_f.name,Muniyamma
+char.sanitation_worker_f.role,Sanitation worker
+char.security_guard.desc,"Night shift, sharp eyes."
+char.security_guard.name,Rajendran
+char.security_guard.role,Security guard
+char.shopkeeper_f.desc,Never forgets a customer's name.
+char.shopkeeper_f.name,Revathi
+char.shopkeeper_f.role,Shopkeeper
+char.shopkeeper_m.desc,His petty shop opens at six sharp.
+char.shopkeeper_m.name,Raghavan
+char.shopkeeper_m.role,Shopkeeper
+char.start,START
+char.street_shop_owner.desc,Sells everything except sleep.
+char.street_shop_owner.name,Kumar
+char.street_shop_owner.role,Street shop owner
+char.tea_vendor.desc,"The strongest tea on the street, and the latest news."
+char.tea_vendor.name,Kannan
+char.tea_vendor.role,Tea stall owner
+char.teacher_f.desc,Her old students still visit her.
+char.teacher_f.name,Saroja
+char.teacher_f.role,Teacher
+char.temple_goer_f.desc,"Kolam at dawn, temple at dusk."
+char.temple_goer_f.name,Parvathi
+char.temple_goer_f.role,Temple-goer
+char.temple_goer_m.desc,Never misses the evening prayer.
+char.temple_goer_m.name,Sivaraman
+char.temple_goer_m.role,Temple-goer
+char.tiffin_vendor.desc,Idli and vada ready before sunrise.
+char.tiffin_vendor.name,Bala
+char.tiffin_vendor.role,Tiffin vendor
+char.tint.original,Original colours
+char.tint.shade,Colour set {0}
+char.title,CHARACTER
+char.tourist.desc,Seeing the city with fresh eyes.
+char.tourist.name,Vikram
+char.tourist.role,Traveller
+char.traffic_police.desc,Keeps the junction moving in any weather.
+char.traffic_police.name,Anbu
+char.traffic_police.role,Traffic officer
+char.vegetable_vendor.desc,At the market before it opens.
+char.vegetable_vendor.name,Selvi
+char.vegetable_vendor.role,Vegetable vendor
+char.woman_traditional.desc,Rehearses with her students every evening.
+char.woman_traditional.name,Ponni
+char.woman_traditional.role,Dance teacher
+char.working_professional_f.desc,Takes the suburban train every day.
+char.working_professional_f.name,Kavitha
+char.working_professional_f.role,Working professional
+char.young_man.desc,Weekend rides along the coast road.
+char.young_man.name,Naveen
+char.young_man.role,Young man
+char.young_professional_f.desc,"New job, new city, no fear."
+char.young_professional_f.name,Nandhini
+char.young_professional_f.role,Young professional
+char.young_woman.desc,Weekend photographer of the city's corners.
+char.young_woman.name,Swathi
+char.young_woman.role,Young woman
 cheat.activated,Cheat activated
 cheat.call,CALL
 cheat.calling,Calling...
@@ -46,6 +244,7 @@ cheat.cat.world,World
 cheat.d.ammo,Refills the ammo of every gun you carry.
 cheat.d.armor,Extra protection against hits (needs the armour system).
 cheat.d.backup,Calls police officers to fight beside you (needs the ally system).
+cheat.d.character,LOOK: the next character. LOOK and a number (LOOK7) or a first name (LOOKMURUGAN) picks one.
 cheat.d.clear,Stops the rain.
 cheat.d.dawn,Sets the clock to 05:45.
 cheat.d.day,Sets the clock to 09:00.
@@ -103,6 +302,7 @@ cheat.hints,Show cheat hints: {0}
 cheat.n.ammo,Full ammo
 cheat.n.armor,Body armour
 cheat.n.backup,Police backup
+cheat.n.character,Change character
 cheat.n.clear,Weather: clear
 cheat.n.dawn,Time: Dawn
 cheat.n.day,Time: Morning
@@ -156,6 +356,9 @@ cheat.n.spawn_sport_bike,Spawn: Sport bike
 cheat.n.spawn_sport_coupe,Spawn: Sport coupe
 cheat.n.spawn_sport_coupe_b,Spawn: Sport coupe B
 cheat.n.spawn_super_gt,Spawn: Super GT
+cheat.n.spawn_compact_coupe,Spawn: Compact coupe
+cheat.n.spawn_widebody_coupe,Spawn: Widebody coupe
+cheat.n.spawn_auto_chennai,Spawn: Chennai auto
 cheat.n.spawn_suv,Spawn: Luxury SUV
 cheat.n.spawn_taxi,Spawn: Taxi
 cheat.n.spawn_truck_a,Spawn: Flatbed truck
@@ -225,6 +428,7 @@ ctl.jump,JUMP
 ctl.reverse,REVERSE
 ctl.run,RUN
 ctl.siren,SIREN
+ctl.view.driver,Driver's view
 cul.act.get_out,GET OUT
 cul.act.leave_shoes,LEAVE SANDALS
 cul.act.light_lamp,LIGHT LAMP
@@ -591,6 +795,7 @@ map.kind.vehicle,Vehicle
 map.me,ME
 map.north,N
 map.title,MAP
+menu.pause.character,Character
 menu.pause.journal,HERITAGE JOURNAL
 menu.pause.phone,PHONE
 menu.pause.resume,RESUME

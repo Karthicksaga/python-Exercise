@@ -131,8 +131,10 @@ func _build_glb(t: VehicleType, variant: VehicleCatalog.VariantInfo, manifest: V
 		_wheel_xz.append(Vector2(at.x, at.z))
 	if not stand_in:
 		measure_ride_pose(t, body)
+		if t.leans:
+			_two_wheeler_parts(t)
 	var st: Variant = manifest.data.get("steering")
-	if st is Dictionary and not stand_in:
+	if st is Dictionary and not stand_in and _steering == null:
 		var sd: Dictionary = st
 		var node := body.find_child(String(sd.get("node", "steering")), true, false) as Node3D
 		if node != null:
@@ -286,11 +288,21 @@ static func measure_ride_pose(t: VehicleType, body: Node3D) -> void:
 	var seat := body.find_child("seat_driver", true, false) as Node3D
 	if seat == null:
 		return
-	var hip := _in(body, seat)
-	for grip_name: String in ["grip_r", "grip_steer_r"]:
-		var g := body.find_child(grip_name, true, false) as Node3D
+	# Relative to the hips as seated: lowered for headroom when the roof is low (G-1100).
+	var hip := _in(body, seat) - Vector3(0.0, t.pose.seat_drop, 0.0)
+	# Across and along, the hips are where the figure sits (`t.driver`, the manifest's seat): the
+	# auto_chennai GLB's `seat_driver` is 4.4 cm behind it and the palms missed the grips by that.
+	hip.x = t.driver.x
+	hip.z = t.driver.z
+	var grips: Array[Vector3] = []
+	for pair: Array in [["grip_r", "grip_l"], ["grip_steer_r", "grip_steer_l"]]:
+		var g := body.find_child(String(pair[0]), true, false) as Node3D
 		if g != null:
 			t.pose.hand = _in(body, g) - hip
+			grips.append(_in(body, g))
+			var gl := body.find_child(String(pair[1]), true, false) as Node3D
+			if gl != null:
+				grips.append(_in(body, gl))
 			break
 	var foot := body.find_child("foot_r", true, false) as Node3D
 	if foot != null:
@@ -298,6 +310,13 @@ static func measure_ride_pose(t: VehicleType, body: Node3D) -> void:
 	var wheel := body.find_child("steering", true, false) as Node3D
 	if wheel != null:
 		t.pose.hub = _in(body, wheel) - hip
+	# A `steering` marker with no wheel drawn (the owner's cars, G-1100) was placed by eye and sits
+	# up to 0.8 m from the grips (truck_a): the palms then circled a point in the dashboard. The
+	# wheel is where the grips are, so the hub is their midpoint (the driver's view draws a wheel
+	# there, `CockpitProp`).
+	t.pose.wheel_drawn = wheel is MeshInstance3D
+	if grips.size() == 2 and not t.pose.wheel_drawn:
+		t.pose.hub = (grips[0] + grips[1]) * 0.5 - hip
 
 
 ## A node's origin in `root`'s frame.
@@ -312,10 +331,152 @@ static func _in(root: Node3D, node: Node3D) -> Vector3:
 	return xf.origin
 
 
-## Turns the handlebar or steering wheel by `angle` radians about its column (+ left).
+## Turns the handlebar or steering wheel by `angle` radians about its column (+ left), and the
+## driver's-view wheel when one is fitted (`attach_cockpit`).
 func set_steering(angle: float) -> void:
 	if _steering != null:
 		_steering.basis = Basis(_steering_axis, angle) * _steering_rest
+	if _cockpit != null and is_instance_valid(_cockpit):
+		_cockpit.set_steer(angle)
+
+
+# --- Driver's view and two-wheelers (G-1100, G-1102) ----------------------------------------------
+
+## The steering head's rake: a handlebar freed from a two-wheeler's body turns about this axis
+## (up and back, about 25 degrees from upright, model frame).
+const BIKE_RAKE := Vector3(0.0, 0.906, 0.423)
+## Headless runs (the dummy renderer's mesh store is not thread-safe while the city builds chunk
+## meshes on workers) skip the mesh split unless a test that builds no city turns it on.
+static var split_headless := false
+## The side stand pieces (shown parked, hidden ridden) and the bodies whose handlebar can be freed.
+var _stands: Array[MeshInstance3D] = []
+var _bar_bodies: Array[MeshInstance3D] = []
+var _bar_splits: Array[TwoWheelerParts.Split] = []
+var _bar_pivot: Vector3 = Vector3.ZERO
+var _bar_freed := false
+## The driver's-view prop (a generic dashboard and wheel, `CockpitProp`), when fitted.
+var _cockpit: CockpitProp = null
+
+
+## Cuts the side stand (and finds the handlebar) out of a two-wheeler's near model, once per model.
+func _two_wheeler_parts(t: VehicleType) -> void:
+	if DisplayServer.get_name() == "headless" and not split_headless:
+		return
+	var hip := t.driver - position
+	var grip := hip + t.pose.hand
+	var span := Vector2(INF, -INF)
+	for w in t.spec.wheels:
+		span.x = minf(span.x, w.at.z + w.radius)
+		span.y = maxf(span.y, w.at.z - w.radius)
+	if span.x >= span.y:
+		span = Vector2(-0.3, 0.3)
+	var any_bar := false
+	for child in get_children():
+		var lod := child as Node3D
+		if lod == null or not String(lod.name).begins_with("Lod"):
+			continue
+		for n in lod.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var xf := _relative_to_self(mi)
+			var s := TwoWheelerParts.split(mi.mesh, xf, grip, span)
+			if s.body == null:
+				continue
+			mi.mesh = s.body
+			if lod.name != &"Lod0":
+				continue  # far away: the stand is a few pixels, it simply goes
+			if s.stand != null:
+				var stand := MeshInstance3D.new()
+				stand.name = "Stand"
+				stand.mesh = s.stand
+				stand.transform = xf
+				stand.visibility_range_end = mi.visibility_range_end
+				add_child(stand)
+				_stands.append(stand)
+			if s.bar != null:
+				any_bar = true
+				_bar_bodies.append(mi)
+				_bar_splits.append(s)
+	_bar_pivot = Vector3(0.0, grip.y, grip.z)
+	if not t.pose.bar_checked:
+		# Once per type: the palms turn with a bar that can turn, about its rake; with a bar baked into
+		# the body they stay on the grips (a steering they could not follow left them in the air).
+		t.pose.bar_checked = true
+		t.pose.wheel_drawn = any_bar
+		t.pose.hub = Vector3(0.0, t.pose.hand.y, t.pose.hand.z)
+		t.pose.steer_axis = BIKE_RAKE.normalized() if any_bar else Vector3.UP
+		t.pose.steer_ratio = 1.0 if any_bar else 0.0
+
+
+## The side stand down (parked) or up (ridden). No-op without one.
+func set_stand(down: bool) -> void:
+	for s in _stands:
+		s.visible = down
+
+
+func stand_down() -> bool:
+	return not _stands.is_empty() and _stands[0].visible
+
+
+func has_stand() -> bool:
+	return not _stands.is_empty()
+
+
+## Ridden by the player: the handlebar becomes its own node turning about the rake (a few extra draw
+## calls, so only for a bike someone rides, never for parked bikes or traffic).
+func free_handlebar() -> void:
+	if _bar_freed or _bar_bodies.is_empty():
+		return
+	_bar_freed = true
+	var pivot := Node3D.new()
+	pivot.name = "Handlebar"
+	pivot.position = _bar_pivot
+	add_child(pivot)
+	for i in _bar_bodies.size():
+		var mi := _bar_bodies[i]
+		var s := _bar_splits[i]
+		var xf := _relative_to_self(mi)
+		mi.mesh = s.body_no_bar
+		var bar := MeshInstance3D.new()
+		bar.name = "Bar"
+		bar.mesh = s.bar
+		bar.transform = Transform3D(Basis.IDENTITY, -_bar_pivot) * xf
+		bar.visibility_range_end = mi.visibility_range_end
+		pivot.add_child(bar)
+	_steering = pivot
+	_steering_rest = Basis.IDENTITY
+	_steering_axis = BIKE_RAKE.normalized()
+
+
+func handlebar_freed() -> bool:
+	return _bar_freed
+
+
+## Fits (or with null removes) the driver's-view prop, a child of this model; it turns with
+## `set_steering`.
+func attach_cockpit(prop: CockpitProp) -> void:
+	if _cockpit != null and is_instance_valid(_cockpit) and _cockpit != prop:
+		_cockpit.queue_free()
+	_cockpit = prop
+	if prop != null and prop.get_parent() == null:
+		add_child(prop)
+
+
+func cockpit() -> CockpitProp:
+	return _cockpit if _cockpit != null and is_instance_valid(_cockpit) else null
+
+
+## A node's transform in this model's frame.
+func _relative_to_self(node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != self:
+		var n3 := n as Node3D
+		if n3 != null:
+			xf = n3.transform * xf
+		n = n.get_parent()
+	return xf
 
 
 ## Draws wheel `i` with its hub at `hub_y` (chassis frame), steered and spun.

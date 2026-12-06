@@ -58,6 +58,12 @@ var _beacon_clock: float = 0.0
 var _pitch: float = 0.0
 var _last_road: Vector3 = Vector3.ZERO
 var _has_road: bool = false
+## Two-wheelers (G-1102): the bank drawn now and the heading of the last pose.
+var leans: bool = false
+const STOP_FOOT_BELOW := 1.0
+var _lean: float = 0.0
+var _heading: float = 0.0
+var _has_heading: bool = false
 ## The body's health once the player has hit it (G-990), else null; the AI agent's generation it
 ## belongs to (a respawned agent is a new vehicle).
 var body: VehicleHealth = null
@@ -160,6 +166,9 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 	v.set_physics_process(false)
 	v.model = VehicleModel.build(base.type, own)
 	v.add_child(v.model)
+	# Traffic always has a rider: a two-wheeler's side stand is up (G-1102).
+	v.leans = base.type.leans
+	v.model.set_stand(false)
 	v._merge_far_lods(String(variant_id))
 	# The model's ground is at `model.position.y` below the chassis centre; the seat is in the
 	# model's frame (ground at 0).
@@ -375,6 +384,8 @@ func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, came
 			_pitch = move_toward(_pitch, want, RaycastVehicle.PITCH_RATE * maxf(dt, 1.0 / 60.0))
 	_last_road = road_point
 	_has_road = true
+	if leans:
+		_bank(heading, speed, dt, jumped)
 	global_transform = Transform3D(Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _pitch), to)
 	if jumped:
 		reset_physics_interpolation()
@@ -383,6 +394,30 @@ func set_pose(road_point: Vector3, heading: float, speed: float, dt: float, came
 		_spin = fposmod(_spin + speed * dt / maxf(0.2, spec.wheels[0].radius), TAU)
 		for i in _hub_y.size():
 			model.set_wheel(i, _hub_y[i], 0.0, _spin)
+
+
+## A traffic two-wheeler banks into its turns like the player's (G-1102): the balancing lean from
+## its speed and turn rate. Stopped (a signal, a jam) it stands upright on the rider's left foot,
+## which `CityLife` puts down (`stopped_foot`). Drawn only; the box stays upright.
+func _bank(heading: float, speed: float, dt: float, jumped: bool) -> void:
+	if jumped or not _has_heading or dt <= 0.0:
+		_lean = 0.0
+		_heading = heading
+		_has_heading = true
+		model.set_roll(0.0)
+		return
+	var turn_rate := wrapf(heading - _heading, -PI, PI) / dt
+	_heading = heading
+	var want := clampf(atan(speed * turn_rate / 9.81) * Vehicle.LEAN_SHARE, -Vehicle.MAX_LEAN, Vehicle.MAX_LEAN)
+	_lean += (want - _lean) * minf(1.0, dt * 5.0)
+	if absf(_lean) < 0.0005 and absf(want) < 0.0005:
+		_lean = 0.0
+	model.set_roll(_lean)
+
+
+## True while a traffic two-wheeler is stopped and its rider has a foot down.
+func stopped_foot() -> bool:
+	return leans and absf(moving) < STOP_FOOT_BELOW * 0.5
 
 
 ## The boxes `lift` metres under where they were built, so they stay on the road point.
@@ -421,7 +456,8 @@ func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> 
 
 ## Where the driver's hips are, in the scene.
 func driver_transform() -> Transform3D:
-	return global_transform * Transform3D(Basis.IDENTITY, driver_seat)
+	# Through the model, so a banked two-wheeler's rider leans with it (G-1102).
+	return model.global_transform * Transform3D(Basis.IDENTITY, driver_seat - model.position)
 
 
 func _mark_jump() -> void:

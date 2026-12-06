@@ -65,6 +65,8 @@ func setup(train_models: TrainModels) -> void:
 			_make("%s:door_l" % n, t.door_left, false)
 		if t.door_right != null:
 			_make("%s:door_r" % n, t.door_right, false)
+		if Pantograph.SPECS.has(n):
+			_make("%s:pan" % n, Pantograph.build(float(Pantograph.SPECS[n]["roof"])), false)
 
 
 func _make(key: String, mesh: Mesh, shadows: bool) -> void:

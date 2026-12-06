@@ -103,6 +103,36 @@ const SEPARATION_GAP := 0.15
 const SEPARATION_BACK := 0.35
 const SEPARATION_ASIDE := 0.25
 const SEPARATION_PASSES := 3
+## People and vehicles never overlap (G-1140). A walker keeps out of where a moving vehicle will be
+## within WARY_TIME s (its box run on along its heading and along the way it steers, widened by
+## WARY_SIDE m at each side and WARY_END at each end): standing in it, they step back out of it
+## (at STEP_BACK_SPEED, never into a wall) and wait; about to walk into it (WARY_PROBE m ahead),
+## they wait at the kerb. Vehicles slower than WARY_MOVING are left to the usual stepping round.
+const WARY_TIME := 1.3
+const WARY_SIDE := 0.45
+const WARY_END := 0.3
+const WARY_PROBE := 0.7
+const WARY_MOVING := 0.3
+## After every step a walker still inside a vehicle's box (widened by PART_SIDE m at its sides and
+## PART_END at its ends) is moved out of it, at most PART_STEP m a step; where that would put them
+## in a wall, the vehicle is moved back instead (at most SEPARATION_BACK), as two vehicles are parted.
+const PART_SIDE := 0.3
+const PART_END := 0.2
+const PART_STEP := 0.25
+## Walkers' "in a building" answers are remembered on a grid of this side (metres) and forgotten
+## with the verges' (`EDGE_FORGET`).
+const SOLID_GRID := 0.5
+## Floats per vehicle in the walkers' records of the traffic (`_vehicle_records`).
+const VREC := 10
+## A walker whose steps keep ending in a wall for this long turns back, seconds (G-1141).
+const BUMP_TURN := 1.0
+## A walker is never put on the map where the player's camera sees them (G-1142): not in the
+## view's cone (VIEW_COS: cos of the half angle, wider than a phone's view so the edges are safe),
+## and never nearer the focus than `spawn_min`, except when the streets are first filled (loading).
+## After VIEW_TRIES failed tries a place in the cone further than VIEW_FAR is taken.
+const VIEW_COS := 0.5
+const VIEW_TRIES := 30
+const VIEW_FAR := 60.0
 
 
 class Agent:
@@ -154,6 +184,13 @@ class Agent:
 	## Walkers: both verges of the stretch are blocked, so they walk along the road's own edge,
 	## `EDGE_WALK` inside the kerb line (G-702; `_choose_side`).
 	var road_edge: bool = false
+	## Vehicles: the heading it steers for (towards its carrot) at the last step; round a corner it
+	## leads `heading`, and the way the vehicle is about to sweep is along it (G-1140).
+	var aim: float = 0.0
+	## Walkers: out of the way of a vehicle this step (stepping back, or waiting to cross, G-1140).
+	var wary: bool = false
+	## Walkers: seconds in a row their step was turned back at a building's wall (G-1141).
+	var bumped: float = 0.0
 
 
 class Fear:
@@ -215,6 +252,37 @@ var _longest: float = 0.0
 var routes: AgentRoutes = null
 ## Lanes and pavements closed by road works (G-637); set between steps only. Null: none.
 var closures: RoadClosures = null
+## Who of the pool is out follows the hour's mix (G-1060): per kind (index into `kinds`), its share
+## of the agents out (`TrafficHours.kind_weights`). Empty: the first `count` ids are out, as before.
+var _kind_weights: PackedFloat32Array = PackedFloat32Array()
+## Per agent id: 1 when the mix wants it out (made again when the count or the weights change).
+var _out: PackedByteArray = PackedByteArray()
+var _out_dirty: bool = true
+## Junction turns lean to the heavier stretches (the spawn weights raised to this power, G-1060):
+## the main roads keep their traffic. 0 turns at random as before.
+var turn_bias: float = 0.0
+## Cruising speed at this hour against the usual, on every road and on the main roads on top of
+## that (`TrafficHours.SPEED`, `MAIN_SPEED`, G-1060). Vehicles only.
+var hour_speed: float = 1.0
+var main_speed: float = 1.0
+## Walkers: the traffic they keep out of the way of (G-1140; `WARY_*`, `part_from`). Null: none.
+var traffic: AgentSystem = null
+## Walkers: the player's camera on the ground (`view_from`) and the way it looks (`view_dir`, unit;
+## zero: no camera, every place in the ring will do), set between steps (G-1142).
+var view_from: Vector2 = Vector2.ZERO
+var view_dir: Vector2 = Vector2.ZERO
+## Walkers: who was parted from what at the last `part_from` (walker id, vehicle id, ...), for the audit.
+var parted_pairs: PackedInt32Array = PackedInt32Array()
+## Walkers: this step's records of `traffic` by square, still good for `part_from` right after.
+var _vcells: Dictionary[Vector2i, PackedInt32Array] = {}
+var _vcells_fresh: bool = false
+## Walkers: the traffic's records this step (`_vehicle_records`, VREC floats per vehicle).
+var _vrec: PackedFloat32Array = PackedFloat32Array()
+## Walkers: `solid` per SOLID_GRID square (G-1141), forgotten with the verges.
+var _solid_memo: Dictionary[Vector2i, bool] = {}
+## Placing while the streets are first filled (`populate`): the view and the ring's inner edge
+## do not apply (nobody sees the streets yet).
+var _filling: bool = false
 
 
 func _init(g: RoadGraph, world_bounds: Rect2, s: AgentPresets.Settings, seed_value: int = 1) -> void:
@@ -229,13 +297,24 @@ func _init(g: RoadGraph, world_bounds: Rect2, s: AgentPresets.Settings, seed_val
 	if g.edge_count() == 0:
 		return
 	_index(g)
+	# The last ids may be given looks of their own (`Settings.tail`: the night's extra taxis and
+	# lorries, G-1144); the others are spread by share as always.
+	var tail_from := s.count - s.tail.size()
 	for id in s.count:
 		var a := Agent.new()
 		a.id = id
 		a.variation = rng.next()
-		a.kind = _kind_for(id)
+		a.kind = _kind_named(s.tail[id - tail_from], id) if id >= tail_from else _kind_for(id)
 		agents.append(a)
 		_holding.append(PackedInt32Array())
+
+
+## The kind whose look is `look`, else the spread's kind for `id`.
+func _kind_named(look: StringName, id: int) -> int:
+	for i in kinds.size():
+		if kinds[i].name == look:
+			return i
+	return _kind_for(id)
 
 
 ## Kind for an agent id: a low-discrepancy spread, so every stretch of ids is mixed.
@@ -324,7 +403,10 @@ func set_spawn_weights(w: PackedFloat32Array) -> void:
 
 ## How many agents should be out. Extra ones are put away once out of sight (or at once).
 func set_active_count(count: int, immediately: bool = false) -> void:
-	_wanted = clampi(count, 0, agents.size())
+	var n := clampi(count, 0, agents.size())
+	if n != _wanted:
+		_out_dirty = true
+	_wanted = n
 	if immediately:
 		_retire_now = true
 
@@ -341,13 +423,93 @@ func wanted_count() -> int:
 	return _wanted
 
 
+## Who is out follows a mix (G-1060): `w[k]` is kind k's share of the agents out (any scale; empty
+## or the wrong size: the first ids are out, as before). The count stays `set_active_count`'s.
+func set_kind_weights(w: PackedFloat32Array) -> void:
+	var next := w if w.size() == kinds.size() else PackedFloat32Array()
+	if next != _kind_weights:
+		_kind_weights = next
+		_out_dirty = true
+
+
+## Which agents the mix wants out: each kind's share of `_wanted` by largest remainder, a kind
+## that has fewer agents than its share sends them all and the rest share what is left; within a
+## kind those already out come first (no one is swapped for no reason), then by id.
+func _choose_out() -> void:
+	_out_dirty = false
+	_out.resize(agents.size())
+	_out.fill(0)
+	var n := kinds.size()
+	var members: Array[PackedInt32Array] = []
+	members.resize(n)
+	for k in n:
+		members[k] = PackedInt32Array()
+	for pass_i in 2:
+		for a in agents:
+			if a.active == (pass_i == 0):
+				members[a.kind].append(a.id)
+	var quota := PackedInt32Array()
+	quota.resize(n)
+	var open := PackedByteArray()
+	open.resize(n)
+	for k in n:
+		open[k] = 1 if members[k].size() > 0 and _kind_weights[k] > 0.0 else 0
+	var left := _wanted
+	while left > 0:
+		var total := 0.0
+		for k in n:
+			if open[k] == 1:
+				total += _kind_weights[k]
+		if total <= 0.0:
+			break
+		var capped := -1
+		for k in n:
+			if open[k] == 1 and left * _kind_weights[k] / total >= members[k].size() - quota[k]:
+				capped = k
+				break
+		if capped >= 0:
+			left -= members[capped].size() - quota[capped]
+			quota[capped] = members[capped].size()
+			open[capped] = 0
+			continue
+		var rest: Array[Vector2] = []
+		var given := 0
+		for k in n:
+			if open[k] == 1:
+				var ideal := left * _kind_weights[k] / total
+				var whole := floori(ideal)
+				quota[k] += whole
+				given += whole
+				rest.append(Vector2(ideal - whole, k))
+		left -= given
+		rest.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x > b.x or (a.x == b.x and a.y < b.y))
+		for r in rest:
+			if left <= 0:
+				break
+			quota[int(r.y)] += 1
+			left -= 1
+		break
+	for k in n:
+		for i in quota[k]:
+			_out[members[k][i]] = 1
+	# Every kind the mix wants has sent all it has: the rest of the count from the others.
+	for a in agents:
+		if left <= 0:
+			break
+		if _out[a.id] == 0:
+			_out[a.id] = 1
+			left -= 1
+
+
 ## Put every agent on the map round a point. Call once before the first update. `obstacles`:
 ## what already stands on the streets (the player, parked vehicles), kept clear of.
 func populate(focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
 	_obstacles_now = obstacles
+	_filling = true
 	for a in agents:
 		if a.active:
 			_place(a, focus, true)
+	_filling = false
 
 
 ## Metres to the left of the centre line for an agent on an edge: its own lane.
@@ -363,7 +525,10 @@ func _lane_of(a: Agent, e: int, s: float) -> float:
 	if settings.vehicles or not edge_walk or graph.road(e).is_raised():
 		return verge
 	var side := signf(verge)
-	var shut := _verge_shut(e, s, verge) or _verge_shut(e, s + EDGE_AHEAD, verge)
+	# Shut here, just ahead (time to step down before the wall) or just behind (G-1141: the walker
+	# steers for a point `look_ahead` on, and stepping back up as soon as that point was free took
+	# them diagonally through the last metre of the wall they had walked past).
+	var shut := _verge_shut(e, s, verge) or _verge_shut(e, s + EDGE_AHEAD, verge) or _verge_shut(e, s - EDGE_AHEAD, verge)
 	if e == a.edge:
 		a.road_edge = shut
 	return maxf(0.5, graph.edge_width[e] / 2.0 - EDGE_WALK) * side if shut else verge
@@ -440,7 +605,7 @@ func _lane_offset(a: Agent, e: int, along: float = NAN) -> float:
 		# end inside a building.
 		if not settings.vehicles and edge_walk and absf(a.dodge) > 0.05 and solid.is_valid() and solid.call(graph.point_on(e, s, line + a.dodge)) == true:
 			return line
-		return line + a.pull_over * PULL_OVER + a.dodge
+		return _pulled(a, e, line) + a.dodge
 	var at := graph.point_on(e, s)
 	if not settings.vehicles:
 		# Works on the footpath lead walkers round them from their verge (`walker_lane`); the
@@ -449,8 +614,20 @@ func _lane_offset(a: Agent, e: int, along: float = NAN) -> float:
 		var by_works := closures.walker_lane(graph.road(e).id, at, graph.edge_dir[e], settings.lane(graph, e, a.variation, a.side), a.dodge)
 		var by_walls := _lane_of(a, e, s) + a.dodge
 		return by_works if absf(by_works) < absf(by_walls) else by_walls
-	var lane := _lane_of(a, e, s) + a.pull_over * PULL_OVER + a.dodge
+	var lane := _pulled(a, e, _lane_of(a, e, s)) + a.dodge
 	return closures.vehicle_lane(graph.road(e).id, at, graph.edge_dir[e], lane, kinds[a.kind].half_width)
+
+
+## A lane line moved towards the kerb by the agent's `pull_over` (a siren, a bus at its stop): a
+## vehicle's kerb side stays on the carriageway (G-1140: a bus pulled in 1.8 m stood over the
+## footpath, on the people waiting at the shelter). Walkers move out by the whole of it, as before.
+func _pulled(a: Agent, e: int, line: float) -> float:
+	if a.pull_over <= 0.0:
+		return line
+	if not settings.vehicles:
+		return line + a.pull_over * PULL_OVER
+	var room := maxf(line, graph.edge_width[e] / 2.0 - kinds[a.kind].half_width - 0.2)
+	return minf(line + a.pull_over * PULL_OVER, room)
 
 
 ## Walkers: pick the side of stretch `e` to walk on. Their own side by habit (`variation`, or the
@@ -538,6 +715,13 @@ func _pick_edge(focus: Vector2) -> int:
 	return _pool_edges[lo]
 
 
+## The hour's share of the cruising speed on stretch `e` (vehicles; 1 for walkers, G-1060).
+func _hour_pace(e: int) -> float:
+	if not settings.vehicles:
+		return 1.0
+	return hour_speed * (main_speed if TrafficHours.MAIN_CLASSES.has(graph.kind(e)) else 1.0)
+
+
 func _ready_at(p: Vector2) -> bool:
 	return not ground_ready.is_valid() or ground_ready.call(p) == true
 
@@ -562,8 +746,15 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 		if not bounds.grow(-15.0).has_point(m):
 			continue
 		var distance := m.distance_to(focus)
-		var minimum := settings.spawn_min * 0.4 if any_distance else settings.spawn_min
+		# Walkers come nearer than the ring's inner edge only while the streets are first filled
+		# (G-1142); vehicles also when put out at once (a new cap).
+		var near_ok := any_distance and (_filling or settings.vehicles)
+		var minimum := settings.spawn_min * 0.4 if near_ok else settings.spawn_min
 		if distance < minimum or distance > settings.spawn_max:
+			continue
+		# Walkers in the camera's sight: given up before the verges are looked at (they cost), on the
+		# road's middle; the place itself is looked at again below (G-1142).
+		if not settings.vehicles and not _filling and attempt < VIEW_TRIES and in_view(m):
 			continue
 		var s := length * t
 		if s < _radius[graph.edge_from[e]] + 2.0 or length - s < _radius[graph.edge_to[e]] + 2.0:
@@ -576,15 +767,23 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 		if crowded or not _ready_at(m) or not _ready_at(graph.node_pos[graph.edge_to[e]]) or not _ready_at(graph.node_pos[graph.edge_from[e]]):
 			continue
 		if not settings.vehicles:
-			# Walkers: a verge to stand on (not another road's carriageway, not a building).
+			# Walkers: a verge to stand on (not another road's carriageway, not a building), and
+			# not where the verge is shut and they would walk the road's edge, inside the
+			# carriageway (G-1140: nobody appears in a lane).
 			a.side = 0.0
 			_choose_side(a, e)
-			if _verge_blocked(graph.point_on(e, s, lane_offset(a, e)), e):
+			var verge := settings.lane(graph, e, a.variation, a.side)
+			if edge_walk and not graph.road(e).is_raised() and (_verge_shut(e, s, verge) or _verge_shut(e, s + EDGE_AHEAD, verge)):
+				continue
+			if _verge_blocked(graph.point_on(e, s, lane_offset(a, e, s)), e):
 				continue
 		# Never on top of the player, a parked vehicle or whatever else stood there last step
 		# (where the agent will stand: in its lane or on its verge).
 		var k := kinds[a.kind]
 		var at := graph.point_on(e, s, _lane_of(a, e, s))
+		# Walkers out of the camera's sight (G-1142); far ones in sight only when nothing else will do.
+		if not settings.vehicles and not _filling and in_view(at) and (attempt < VIEW_TRIES or at.distance_to(view_from) < VIEW_FAR):
+			continue
 		for o in _obstacles_now:
 			if Vector2(o.x, o.y).distance_to(at) < k.half_length + o.z + 1.0:
 				crowded = true
@@ -647,6 +846,8 @@ func _next_of(a: Agent) -> int:
 		if e != -2:
 			return e
 	if settings.vehicles:
+		if turn_bias > 0.0 and not _weights.is_empty():
+			return _weighted_next(a.edge)
 		return graph.next_edge(a.edge, rng)
 	# Walkers: any way onwards whose verge is free (not a carriageway, not through a building),
 	# at random; else as the road graph would.
@@ -664,6 +865,31 @@ func _next_of(a: Agent) -> int:
 		if _has_free_verge(e):
 			return e
 	return options[start]
+
+
+## The stretch after `edge` at a junction, chosen with odds by the spawn weights raised to
+## `turn_bias` (G-1060); a U-turn only at a dead end, as `RoadGraph.next_edge`.
+func _weighted_next(edge: int) -> int:
+	var at := graph.edge_to[edge]
+	var back := graph.edge_from[edge]
+	var options := PackedInt32Array()
+	for e in graph.node_out[at]:
+		if graph.edge_to[e] != back:
+			options.append(e)
+	if options.is_empty():
+		return graph.next_edge(edge, rng)
+	var odds := PackedFloat32Array()
+	odds.resize(options.size())
+	var total := 0.0
+	for i in options.size():
+		odds[i] = pow(maxf(0.05, _weights[options[i]]), turn_bias)
+		total += odds[i]
+	var r := rng.next() * total
+	for i in options.size():
+		r -= odds[i]
+		if r < 0.0:
+			return options[i]
+	return options[options.size() - 1]
 
 
 ## Either verge of a stretch is free along its length (`_verge_blocked` at three points).
@@ -917,8 +1143,11 @@ func _junction_gate(a: Agent, k: AgentPresets.Kind, along: float, may_enter: boo
 
 func _apply_active(focus: Vector2) -> void:
 	var retire_beyond := settings.retire_beyond
+	var by_mix := not _kind_weights.is_empty()
+	if by_mix and (_out_dirty or _out.size() != agents.size()):
+		_choose_out()
 	for a in agents:
-		var wanted := a.id < _wanted or (routes != null and (routes.wants_out(self, a) or routes.keeps(a)))
+		var wanted := (_out[a.id] == 1 if by_mix else a.id < _wanted) or (routes != null and (routes.wants_out(self, a) or routes.keeps(a)))
 		if wanted and not a.active:
 			_place(a, focus, _retire_now)
 		elif not wanted and a.active and not _held.has(a.id) and (_retire_now or a.pos.distance_to(focus) > retire_beyond):
@@ -942,6 +1171,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 	if _verge_memo_age >= EDGE_FORGET:
 		_verge_memo_age = 0
 		_verge_memo.clear()
+		_solid_memo.clear()
 	_apply_active(focus)
 	# Broad phase (G-127): obstacles and agents by BUCKET-metre square, so each agent looks only
 	# at those in the squares its reach touches, not at everyone.
@@ -956,6 +1186,10 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			if not agent_cells.has(key):
 				agent_cells[key] = []
 			agent_cells[key].append(other)
+	# Walkers: the moving traffic they keep out of the way of (G-1140).
+	var vehicle_cells: Dictionary[Vector2i, PackedInt32Array] = _vehicle_records(traffic) if not settings.vehicles else ({} as Dictionary[Vector2i, PackedInt32Array])
+	_vcells = vehicle_cells
+	_vcells_fresh = not settings.vehicles and traffic != null
 	var near_obstacles := PackedVector3Array()
 	var near_agents: Array[Agent] = []
 	for a in agents:
@@ -965,6 +1199,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var e := a.edge
 		var from := graph.node_pos[graph.edge_from[e]]
 		var f := Vector2(-sin(a.heading), -cos(a.heading))
+		var before := a.pos
 		# The nearest thing in the path: distance from the front to its near side.
 		var reach := k.gap + a.speed * 1.1 + 2.0 + k.half_length
 		if settings.takes_turns and a.next != e:
@@ -984,6 +1219,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var pass_ahead := 0.0
 		var oncoming := false
 		var pass_blocked := false
+		## Vehicles: what they stop for nearest is a person (G-1140: no swinging the nose into them).
+		var person_block := false
 		var step_to := 0.0
 		var stepping := false
 		## Walkers: something passed close is still beside them (hold the step out until clear),
@@ -1023,6 +1260,26 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			pass_room = k.half_width + o.z + PASSING_ROOM
 			pass_ahead = ahead + o.z
 			pass_blocked = o.z < PASSABLE_MIN
+			person_block = o.z < PASSABLE_MIN
+		if not walker and absf(angle_difference(a.aim, a.heading)) > 0.1:
+			# Round a corner the vehicle sweeps along the way it steers, not only along its nose:
+			# people there are in its way too (G-1140), and are never driven round.
+			var fa := Vector2(-sin(a.aim), -cos(a.aim))
+			for o in near_obstacles:
+				if o.z >= PASSABLE_MIN:
+					continue
+				var r := Vector2(o.x, o.y) - a.pos
+				var ahead := r.dot(fa)
+				var lateral := r.x * fa.y - r.y * fa.x
+				if ahead <= 0.0 or ahead > reach + o.z or absf(lateral) >= k.half_width + o.z or ahead - o.z - k.half_length >= clear:
+					continue
+				clear = ahead - o.z - k.half_length
+				by_obstacle = true
+				pass_lateral = lateral
+				pass_room = k.half_width + o.z + PASSING_ROOM
+				pass_ahead = ahead + o.z
+				pass_blocked = true
+				person_block = true
 		if by_obstacle and not walker and not pass_blocked:
 			# The pass goes to the side of the obstacle: nothing else may stand where the vehicle
 			# would then drive (the next post of a level crossing's barrier, a second parked car).
@@ -1083,6 +1340,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			clear = ahead - depth - k.half_length
 			blocker = other
 			by_obstacle = false
+			person_block = false
 		a.blocked_by_obstacle = by_obstacle
 		var side_stepping := false
 		if walker:
@@ -1123,7 +1381,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				clear = minf(clear, 1.0 + k.gap)
 			if a.backing > 0.0:
 				a.backing -= maxf(0.0, -a.speed) * dt
-		var target := minf(k.max_speed, settings.speed(graph, e, a.variation) * k.speed_factor * settings.pace(a.id))
+		var target := minf(k.max_speed, settings.speed(graph, e, a.variation) * k.speed_factor * settings.pace(a.id) * _hour_pace(e))
 		if clear < INF:
 			target = 0.0 if clear <= k.gap else minf(target, (clear - k.gap) * 1.2)
 		if not walker and a.pass_left > 0.0 and clear > 0.1:
@@ -1183,6 +1441,22 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			fear.left -= dt
 			if fear.left <= 0.0:
 				_fears.erase(a.id)
+		if walker:
+			# Out of the way of moving traffic (G-1140): standing where a vehicle is about to be,
+			# step back out of its path (never into a wall) and wait; about to step into one's path,
+			# wait at the kerb for it to pass. A vehicle coming up behind on the same line is only
+			# stepped away from (it waits behind them, as it always did).
+			a.wary = false
+			if not vehicle_cells.is_empty():
+				var way := _vehicle_way(a.pos, f, vehicle_cells)
+				if way.z < 1.5 and way != Vector3.ZERO:
+					var away := Vector2(way.x, way.y)
+					var to := a.pos + away * STEP_BACK_SPEED * dt
+					if not _solid_at(to + away * 0.2):
+						a.pos = to
+				a.wary = way.z > 0.5
+			if a.wary:
+				target = 0.0
 		if a.backing > 0.0 and _blocked_behind(a, k, near_agents):
 			# Someone queued close behind (suggestion 2026-11-27 item 5): no reversing into them.
 			a.backing = 0.0
@@ -1196,15 +1470,31 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var front := a.pos + f * axle
 		var carrot := _carrot(a, front)
 		var wanted := atan2(-(carrot.x - front.x), -(carrot.y - front.y))
+		a.aim = wanted
 		var diff := wrapf(wanted - a.heading, -PI, PI)
 		# (Full lock at a crawl while edging out: a driver turns the wheel before moving off.)
 		var turn := 0.0 if a.backing > 0.0 else settings.turn_rate * dt * (1.0 if a.edging else minf(1.0, a.speed / 1.5 + 0.15))
+		if person_block and clear <= k.gap:
+			# Stopped for someone: the nose does not swing round into them either (G-1140).
+			turn = 0.0
 		a.heading += clampf(diff, -turn, turn)
 		if absf(diff) > 0.5:
 			a.speed = minf(a.speed, maxf(1.2, target * 0.45))
 		a.pos += Vector2(-sin(a.heading), -cos(a.heading)) * a.speed * dt
 		if walker:
 			_keep_on_deck(a)
+			if edge_walk and _solid_at(a.pos) and not _solid_at(before):
+				# Into a wall the verge's checks missed (a corner plot between two of its points, a
+				# step aside): back out, and walk this bit of the stretch along the road's edge
+				# (G-1141); still against it after BUMP_TURN s, go back the way they came.
+				a.pos = before
+				a.bumped += dt
+				_shut_verge_at(a)
+				if a.bumped > BUMP_TURN and _turn_back(a):
+					a.bumped = 0.0
+					continue
+			else:
+				a.bumped = 0.0
 		a.y = graph.height_on(a.edge, (a.pos - graph.node_pos[graph.edge_from[a.edge]]).dot(graph.edge_dir[a.edge]))
 		# Reached the end of this stretch (by the front axle, which steers): carry on.
 		var moved := (a.pos - from).dot(graph.edge_dir[e]) + axle
@@ -1482,6 +1772,169 @@ func _turn_back(a: Agent) -> bool:
 	a.speed = 0.0
 	a.generation += 1
 	return true
+
+
+## True where the player's camera (`view_from`, `view_dir`) sees a point on the ground: inside the
+## view's cone (VIEW_COS) and further than a step from the camera (G-1142). False without a camera.
+func in_view(p: Vector2) -> bool:
+	if view_dir == Vector2.ZERO:
+		return false
+	var d := p - view_from
+	var n := d.length()
+	return n > 0.5 and d.dot(view_dir) > VIEW_COS * n
+
+
+## `solid` at a point, remembered per SOLID_GRID square (walkers ask it every step, G-1141).
+func _solid_at(p: Vector2) -> bool:
+	if not solid.is_valid():
+		return false
+	var key := Vector2i(floori(p.x / SOLID_GRID), floori(p.y / SOLID_GRID))
+	var hit: Variant = _solid_memo.get(key)
+	if hit == null:
+		hit = solid.call((Vector2(key) + Vector2(0.5, 0.5)) * SOLID_GRID) == true or solid.call(p) == true
+		_solid_memo[key] = hit
+	return hit == true
+
+
+## The walker's verge is shut where it stands and a bucket on (it walked into a building there that
+## the verge's checks missed, G-1141): until the verges are forgotten (`EDGE_FORGET`), its line there
+## is the road's edge (`_lane_of`).
+func _shut_verge_at(a: Agent) -> void:
+	var e := a.edge
+	var s := (a.pos - graph.node_pos[graph.edge_from[e]]).dot(graph.edge_dir[e])
+	var verge := settings.lane(graph, e, a.variation, a.side)
+	for ahead: float in [0.0, EDGE_BUCKET]:
+		var bucket := clampi(floori((s + ahead) / EDGE_BUCKET), 0, 4095)
+		_verge_memo[((e << 12) | bucket) * 2 + (1 if verge > 0.0 else 0)] = true
+
+
+## The active vehicles of `of`, once per step, for the walkers' look at the traffic (G-1140): VREC
+## floats each in `_vrec` (x, z, forward x, z, the aim's forward x, z or zeros when it steers straight
+## on, half length, half width, speed, id), and their offsets in it under every BUCKET-metre square
+## their reach (the way ahead, the sides, a walker's probe) touches: a walker looks in its own square.
+func _vehicle_records(of: AgentSystem) -> Dictionary[Vector2i, PackedInt32Array]:
+	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	_vrec.resize(0)
+	if of == null:
+		return cells
+	for v in of.agents:
+		if not v.active:
+			continue
+		var k := of.kinds[v.kind]
+		var o := _vrec.size()
+		var turning := absf(angle_difference(v.aim, v.heading)) >= 0.1
+		_vrec.append_array(PackedFloat32Array([v.pos.x, v.pos.y, -sin(v.heading), -cos(v.heading), -sin(v.aim) if turning else 0.0, -cos(v.aim) if turning else 0.0, k.half_length, k.half_width, v.speed, float(v.id)]))
+		var reach := k.half_length + k.half_width + absf(v.speed) * WARY_TIME + WARY_END + WARY_SIDE + WARY_PROBE
+		for cx in range(floori((v.pos.x - reach) / BUCKET), floori((v.pos.x + reach) / BUCKET) + 1):
+			for cz in range(floori((v.pos.y - reach) / BUCKET), floori((v.pos.y + reach) / BUCKET) + 1):
+				var key := Vector2i(cx, cz)
+				if not cells.has(key):
+					cells[key] = PackedInt32Array()
+				cells[key].append(o)
+	return cells
+
+
+## Walkers: whether someone at `p`, walking `wf`, is in a moving vehicle's way, or would step into
+## one's WARY_PROBE ahead (G-1140). A vehicle's way: where its box will be within WARY_TIME s, run on
+## along its heading and along the way it steers, widened by WARY_SIDE and WARY_END. Returns
+## (x, z, 1): the unit step out to the side of the path `p` stands in, and wait; (x, z, 0): step out
+## but walk on (the vehicle only comes up behind them on their line and waits behind them); (0, 0, 2):
+## clear here but about to walk into a path, wait at the kerb; Vector3.ZERO: clear.
+func _vehicle_way(p: Vector2, wf: Vector2, cells: Dictionary[Vector2i, PackedInt32Array]) -> Vector3:
+	var found := Vector3.ZERO
+	var probe := p + wf * WARY_PROBE
+	var ahead_hit := false
+	var list: PackedInt32Array = cells.get(Vector2i(floori(p.x / BUCKET), floori(p.y / BUCKET)), PackedInt32Array())
+	for o in list:
+		var speed := _vrec[o + 8]
+		if absf(speed) < WARY_MOVING:
+			continue
+		var hl := _vrec[o + 6]
+		var hw := _vrec[o + 7]
+		var run := absf(speed) * WARY_TIME
+		var vp := Vector2(_vrec[o], _vrec[o + 1])
+		var r := p - vp
+		var reach := hl + run + WARY_END + hw + WARY_SIDE + WARY_PROBE
+		if r.length_squared() > reach * reach:
+			continue
+		var rq := probe - vp
+		var sgn := signf(speed)
+		for n in 2:
+			var f := Vector2(_vrec[o + 2], _vrec[o + 3]) if n == 0 else Vector2(_vrec[o + 4], _vrec[o + 5])
+			if n == 1 and f == Vector2.ZERO:
+				break
+			var along := r.dot(f) * sgn
+			var lateral := r.x * f.y - r.y * f.x
+			var front := hl + WARY_END + run
+			var behind := wf.dot(f) * sgn > 0.7
+			if along > -hl - WARY_END and along < front and absf(lateral) < hw + WARY_SIDE:
+				var out := Vector2(f.y, -f.x) * (1.0 if lateral >= 0.0 else -1.0)
+				if not (behind and along > hl):
+					return Vector3(out.x, out.y, 1.0)
+				if found == Vector3.ZERO:
+					found = Vector3(out.x, out.y, 0.0)
+				break
+			if not behind and not ahead_hit:
+				var along_q := rq.dot(f) * sgn
+				if along_q > -hl - WARY_END and along_q < front and absf(rq.x * f.y - rq.y * f.x) < hw + WARY_SIDE:
+					ahead_hit = true
+	if found == Vector3.ZERO and ahead_hit:
+		return Vector3(0.0, 0.0, 2.0)
+	return found
+
+
+## After a step: every walker still inside a vehicle's box (widened by PART_SIDE and PART_END) is
+## moved out of it by the shorter way, at most PART_STEP; where that would put them in a building,
+## the vehicle is moved back off them instead (G-1140, as `separate` parts two vehicles). Returns
+## how many were parted. Call on the walkers' system after both have stepped.
+func part_from(vehicles: AgentSystem) -> int:
+	if vehicles == null or settings.vehicles:
+		return 0
+	parted_pairs.resize(0)
+	# The records this step's update made of the same traffic (nothing has moved since), else new ones.
+	var cells := _vcells if vehicles == traffic and _vcells_fresh else _vehicle_records(vehicles)
+	_vcells_fresh = false
+	if cells.is_empty():
+		return 0
+	var parted := 0
+	for w in agents:
+		if not w.active or _held.has(w.id):
+			continue
+		var list: PackedInt32Array = cells.get(Vector2i(floori(w.pos.x / BUCKET), floori(w.pos.y / BUCKET)), PackedInt32Array())
+		for o in list:
+			var hl := _vrec[o + 6]
+			var hw := _vrec[o + 7]
+			var v := vehicles.agents[int(_vrec[o + 9])]
+			var r := w.pos - v.pos
+			var reach := hl + hw + PART_END + PART_SIDE
+			if r.length_squared() > reach * reach:
+				continue
+			var f := Vector2(-sin(v.heading), -cos(v.heading))
+			var side := Vector2(f.y, -f.x)
+			var along := r.dot(f)
+			var lateral := r.dot(side)
+			var end_room := hl + PART_END - absf(along)
+			var side_room := hw + PART_SIDE - absf(lateral)
+			if end_room <= 0.0 or side_room <= 0.0:
+				continue
+			var way := side * signf(lateral if absf(lateral) > 0.01 else 1.0)
+			var depth := side_room
+			var most := SEPARATION_ASIDE
+			if end_room < side_room:
+				way = f * signf(along if absf(along) > 0.01 else 1.0)
+				depth = end_room
+				most = SEPARATION_BACK
+			var to := w.pos + way * minf(depth, PART_STEP)
+			if not _solid_at(to) or vehicles.is_held(v):
+				w.pos = to
+			else:
+				# Against a wall: the vehicle moves off them the same way round, and stops.
+				v.pos -= way * minf(depth, most)
+				v.speed = 0.0
+			parted += 1
+			parted_pairs.append(w.id)
+			parted_pairs.append(v.id)
+	return parted
 
 
 ## Positions of the active walkers that count as crossing a street: those moving, or still for

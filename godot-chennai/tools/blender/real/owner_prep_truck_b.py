@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as c  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = sorted((ROOT / "Asserts").glob("*.glb"))[14]
+SRC = [f for f in sorted((ROOT / "Asserts").glob("*.glb")) if "tata_truck" in f.name][0]
 AXLES_Y = (1.70, -1.40)   # front, rear (Blender +Y = front)
 X_OUT = 0.93              # wheel centre, each side
 R = 0.46

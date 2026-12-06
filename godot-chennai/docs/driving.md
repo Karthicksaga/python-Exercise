@@ -158,6 +158,24 @@ Hit more softly, the item stands like a wall. `StreetKnocks` (app):
 What was knocked over stays down while the game runs. Trees, walls, bus shelters, crash barriers
 and high masts stay solid: they stop the vehicle and damage it.
 
+## The driver's view (G-1100 to G-1103)
+CAMERA cycles Chase, **Driver**, Bonnet, Helmet (two-wheelers) and Top-down; N (pad D-pad left)
+goes straight into the driver's view and back. The camera sits at the driver's eyes, set per kind in
+`src/vehicles/data/driver_views.json` (eye over the hips, lens, how far the head turns, the resting
+tilt, the share of a bike's bank, the near plane, the gap under the roof) and read by `DriverView`.
+The player's body, arms and hands stay drawn, hands on the grips through `SeatPose` (within 3 cm, also
+turned); the head is shrunk on its bone. The look stick turns the head within reach and it eases back
+ahead; LOOK BACK or reversing turns it round. Models with no cabin of their own (the owner's cars) get
+a generic dashboard and wheel (`CockpitProp`, two draw calls, only in this view). The train cab's
+inside view seats the player at the desk with the hands on the controller and vigilance handle
+(`CabDriver`).
+
+Two-wheelers: the ported motorbike's side stand and handlebar are cut out of its body
+(`TwoWheelerParts`); the stand shows only parked, the bar turns for the player's ride. Bikes bank
+with the balancing lean (speed times turn rate), and stopped the rider puts the left foot down
+(traffic riders too). The owner's bikes are one welded mesh: no stand to hide, the bar cannot turn,
+so the palms stay on the grips.
+
 ## Gaps
 - No seated pose: the Player's figure has none yet; open-seat riders are drawn standing with
   the hips on the seat (`VehicleType.pose` has the hand and foot points for when it exists).

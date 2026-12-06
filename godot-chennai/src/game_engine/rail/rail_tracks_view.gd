@@ -23,6 +23,8 @@ var _nodes: Dictionary[Vector2i, Node3D] = {}
 var _tasks: Dictionary[Vector2i, BackgroundTask] = {}
 var _done: Array[RailGeometry.Built] = []
 var _with_ohe: bool = true
+## Masts and one wire only (the Low preset).
+var _ohe_lite: bool = false
 ## The real track (G-688) for the ground lines; null when its files are missing (then the built
 ## ballast and rails are drawn).
 var real: RealTrack = null
@@ -54,11 +56,12 @@ func set_real(track: RealTrack) -> void:
 	_slabs_changed = true
 
 
-## The Low preset draws no overhead line; changing it rebuilds the chunks in view.
-func set_overhead(on: bool, distance: float = 220.0) -> void:
+## The Low preset draws the overhead line as masts and one wire (`lite`); changing it rebuilds the chunks in view.
+func set_overhead(on: bool, distance: float = 220.0, lite: bool = false) -> void:
 	ohe_distance = distance if on else 0.0
-	if on != _with_ohe:
+	if on != _with_ohe or lite != _ohe_lite:
 		_with_ohe = on
+		_ohe_lite = lite
 		for cell: Vector2i in _nodes.keys():
 			_free(cell)
 
@@ -79,9 +82,11 @@ func step() -> void:
 			break
 		var mat := materials.track
 		var ohe := _with_ohe
+		var lite := _ohe_lite
+		var ohe_mat := materials.ohe
 		var idx := index
 		var with_real := real != null
-		_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe, with_real))
+		_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe, with_real, lite, ohe_mat))
 	for cell: Vector2i in _tasks.keys():
 		var task := _tasks[cell]
 		if task.is_done():

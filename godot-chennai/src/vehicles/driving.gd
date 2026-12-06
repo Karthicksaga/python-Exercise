@@ -652,6 +652,7 @@ func _hold_seat(v: Vehicle) -> void:
 		look_back_amount = 0.0
 	var side := -1.0 if v.type.leans or v.type.driver.x < -0.05 else 1.0
 	rider.look_back(look_back_amount, side)
+	rider.foot_down(v.foot_down())
 
 
 ## On foot beside the door (or wherever there is room), in control, facing away from the

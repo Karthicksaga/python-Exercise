@@ -71,6 +71,8 @@ var dressing: StreetDressingLayer = null
 var animals: BeachAnimals = null
 ## Cheat codes: the console, the pause menu's CHEAT CODES row and the handlers (G-940).
 var cheats: CheatsWiring = null
+## Who the player is: CHARACTER from NEW GAME and the pause menu, the LOOK cheat, the save (G-1080…G-1084).
+var character: CharacterWiring = null
 ## The beach animals are drawn only when this is on (G-675: on, with the realistic models).
 const ANIMALS_ON := true
 ## The opening film: the dark title, the crane down the street, the settle behind the player (G-985).
@@ -303,7 +305,8 @@ func _add_player() -> String:
 	rig.reads_devices = false
 	world.add_child(rig)
 	rig.controls.visible = false
-	var error := await rig.load_figure()
+	# The saved character (G-1080), else the hero.
+	var error := await CharacterWiring.load_player(rig)
 	if error != "":
 		return error
 	var start: Vector2 = world.spawn["point"]
@@ -562,6 +565,7 @@ func _add_pause_menu() -> void:
 		host.call(&"add_setting", &"MinimapMode", map_settings.label, func() -> void: map_settings.set_rotating(not map_settings.rotating))
 	# Cheat codes (G-940): the console row and the master switch join the same menus.
 	cheats = CheatsWiring.attach(self)
+	character = CharacterWiring.attach(self)
 
 
 ## The streets' traffic, walkers and crowds round the start, made during loading.
@@ -834,6 +838,9 @@ func go_back() -> void:
 		return
 	# The cheat console is the top level: Back closes it first (G-940).
 	if cheats != null and cheats.close_console():
+		return
+	# CHARACTER is a level above the title and the pause menu (G-1083).
+	if character != null and character.go_back():
 		return
 	# The full map is a level above the pause menu: Back closes it first (G-281).
 	var layer := find_child("MissionsLayer", false, false) as MissionsLayer

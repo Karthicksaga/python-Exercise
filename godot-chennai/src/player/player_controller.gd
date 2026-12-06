@@ -138,17 +138,24 @@ func _ready() -> void:
 	figure.rotation.y = 0.0
 
 
-## Loads the player's model: a person from a manifest (`person` id), else the default model.
+## Loads the player's model: a person from a manifest (`person` id), else the default model. A
+## person is drawn at their own height within `PlayerCast.PLAYER_MIN..PLAYER_MAX` (G-1081); the
+## collision cylinder stays HEIGHT. Called again, it swaps the figure's model (G-1080).
 func load_figure(manifest_path: String = "", person: String = "") -> String:
 	var path := PeopleManifest.DEFAULT_PLAYER
-	figure.gentle_run = false
+	var height := HEIGHT
+	var gentle := false
 	if manifest_path != "" and person != "":
 		var m := PeopleManifest.open(manifest_path)
 		path = m.model_path(person)
 		if path == "":
 			return "No person %s in %s." % [person, manifest_path]
-		figure.gentle_run = runs_gently(m, person)
-	return await figure.load_model(path, HEIGHT)
+		gentle = runs_gently(m, person)
+		height = PlayerCast.player_height(m.height(person))
+	var error := await figure.load_model(path, height)
+	if error == "":
+		figure.gentle_run = gentle
+	return error
 
 
 ## Sarees jog instead of sprinting (G-627): true for a person whose clothing has a saree.

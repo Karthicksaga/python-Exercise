@@ -52,15 +52,49 @@ static func from_dict(d: Dictionary) -> CheatTable:
 	return t
 
 
-## The cheat typed as `text` (any case, spaces and punctuation ignored), or null.
+## The cheat typed as `text` (any case, spaces and punctuation ignored), or null. A cheat whose
+## args have `"suffix": true` (G-1084: LOOK) also takes a word or number after its code ("LOOK7",
+## "LOOKMURUGAN"): the copy returned carries it as `args["rest"]`.
 func find(text: String) -> CheatEntry:
-	return _by_code.get(CheatMatcher.normalize(text))
+	var code := CheatMatcher.normalize(text)
+	var e: CheatEntry = _by_code.get(code)
+	if e != null:
+		return e
+	for s in entries:
+		if bool(s.args.get("suffix", false)) and code.length() > s.code.length() and code.begins_with(s.code):
+			return _with_rest(s, code.substr(s.code.length()))
+	return null
 
 
 ## The cheat a dialled number reaches: the digits of its number (with or without the leading 1) or
-## of its word on the keypad. Null: the number is not in service.
+## of its word on the keypad. Null: the number is not in service. A suffix cheat (see `find`) also
+## takes digits after any of its own: `args["rest"]` holds them.
 func find_dialed(text: String) -> CheatEntry:
-	return _by_digits.get(CheatMatcher.digits_of(text))
+	var digits := CheatMatcher.digits_of(text)
+	var e: CheatEntry = _by_digits.get(digits)
+	if e != null:
+		return e
+	for s in entries:
+		if not bool(s.args.get("suffix", false)):
+			continue
+		for own in s.dial_digits():
+			if own != "" and digits.length() > own.length() and digits.begins_with(own):
+				return _with_rest(s, digits.substr(own.length()))
+	return null
+
+
+static func _with_rest(e: CheatEntry, rest: String) -> CheatEntry:
+	var copy := CheatEntry.new()
+	copy.id = e.id
+	copy.code = e.code
+	copy.number = e.number
+	copy.name_key = e.name_key
+	copy.desc_key = e.desc_key
+	copy.category = e.category
+	copy.needs = e.needs
+	copy.args = e.args.duplicate()
+	copy.args["rest"] = rest
+	return copy
 
 
 func entry(id: String) -> CheatEntry:

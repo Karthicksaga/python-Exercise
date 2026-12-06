@@ -267,7 +267,8 @@ func test_less_traffic_and_fewer_people_late_at_night() -> bool:
 	var s := _traffic(grid(), 20)
 	s.set_active_count(roundi(20 * TrafficDensity.traffic(3.0)), true)
 	s.update(DT, PackedVector3Array(), Vector2.ZERO)
-	assert_eq(s.active_count(), 5, "put away at once on loading")
+	# Thin and fast at 03:00 since G-1060 (the owner's curve: 10 % of the pool, was 25 %).
+	assert_eq(s.active_count(), roundi(20 * TrafficHours.volume(3.0)), "put away at once on loading")
 	s.set_active_count(20)
 	for step in 3:
 		s.update(DT, PackedVector3Array(), Vector2.ZERO)

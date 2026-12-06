@@ -8,6 +8,7 @@ extends SceneTree
 ##
 ##     godot --headless --audio-driver Dummy --path . --script res://tests/tools/ai_audit.gd \
 ##       -- --minutes=5 --hour=18 [--at=x,z] [--pools=34,34] [--seed=17] [--verbose] [--no-separation]
+##          [--caps=18,16] [--crowd=1.15] [--stops=0]
 ##
 ## `--no-separation` runs the traffic without the overlap separation (G-992), to measure as before.
 ##
@@ -70,6 +71,19 @@ func _run() -> void:
 	var hit := layout.nearest_road_point(near)
 	var spawn: Vector2 = hit.get("point", near)
 	print("ai_audit place=%s road=%s" % [spawn, layout.roads[int(hit.get("road_index", 0))].name if not hit.is_empty() else "?"])
+	# The player stands on the footpath beside that road (a player in the middle of the carriageway
+	# holds the traffic behind them for good: people are never driven round, `PASSABLE_MIN`, and the
+	# audit counted those queues as stuck vehicles). `--player=road`: in the road, as before 4 Dec.
+	if _arg("player", "kerb") != "road" and not hit.is_empty():
+		var heading := float(hit["heading"])
+		var across := Vector2(-cos(heading), sin(heading))
+		var half := layout.roads[int(hit["road_index"])].width / 2.0
+		for side: float in [1.0, -1.0]:
+			var p := spawn + across * side * (half + 1.2)
+			if not _solid(p) and not _on_carriageway(p, layout):
+				spawn = p
+				break
+		print("ai_audit player on the footpath at %s" % spawn)
 	var probe := _arg("probe", "")
 	if probe != "":
 		var pp := probe.split(",")
@@ -80,11 +94,25 @@ func _run() -> void:
 			print("ai_audit probe %s: road %d %s (%s) width %.1f at %.1f m, points %s -> %s" % [q, road.id, road.name, road.kind, road.width, c.distance_to(q), road.points[i], road.points[i + 1]])
 			return false)
 		print("ai_audit probe solid=%s" % _solid(q))
+		# The footprints round the point (outline, world metres).
+		var entry: Array = _solid_cache[_source.cell_at(q)]
+		var blist: Array[Building] = entry[0]
+		for b in blist:
+			var box := Rect2(b.outline[0], Vector2.ZERO)
+			for v in b.outline:
+				box = box.expand(v)
+			if box.grow(3.0).has_point(q):
+				print("ai_audit probe building %s inside=%s outline %s" % [box, StreetFurniture.point_in_polygon(q, b.outline), b.outline])
 		quit(0)
 		return
 	var stations := AiArea.read_stations()
 	var area := AiArea.build(source, spawn, stations)
-	var population := AiPopulation.new(source.get_bounds(), int(pools[0]), int(pools[1]), AgentPresets.chennai_mix(), int(_arg("seed", "17")))
+	# The game's traffic pool has the night's extra taxi and lorries after it (G-1144); `--tail=0`
+	# leaves them out, as before 5 Dec.
+	var tail := _arg("tail", "1") != "0"
+	var population := AiPopulation.new(source.get_bounds(), int(pools[0]) + (AgentPresets.NIGHT_TAIL.size() if tail else 0), int(pools[1]), AgentPresets.chennai_mix(), int(_arg("seed", "17")))
+	if tail:
+		population.traffic_settings.tail = AgentPresets.NIGHT_TAIL.duplicate()
 	population.ground_ready = func(_p: Vector2) -> bool: return true
 	population.solid = _solid
 	# `--rule=0`: the footprints and the walkers as they were before G-700 and G-702.
@@ -140,9 +168,18 @@ func _run() -> void:
 		var dc := _nearest(p, crossing_points)
 		var road := layout.roads[int(h["road_index"])]
 		print("ai_audit parked %s (%s) at %s on %s (%s, %.1f m wide) %.1f m from the spawn, %.1f m from a junction, %.1f m from a zebra" % [s.id, s.variant, p, road.name, road.kind, road.width, p.distance_to(spawn), dj, dc])
+	# The camera: 4 m behind the player, looking along the road (G-1142); `--view=0`: no camera.
+	var look_dir := Vector2.ZERO
+	if not hit.is_empty() and _arg("view", "1") != "0":
+		var hd := float(hit["heading"])
+		look_dir = Vector2(-sin(hd), -cos(hd))
+		population.set_view(spawn - look_dir * 4.0, look_dir)
 	population.adopt(area, spawn, obstacles)
 	var traffic := population.traffic
 	var walkers := population.walkers
+	# `--turn=x`: how strongly junction turns lean to the heavier roads (G-1060; 0 at random as before).
+	if _arg("turn", "") != "":
+		traffic.turn_bias = float(_arg("turn", "0"))
 	var still_v := PackedFloat32Array()
 	still_v.resize(traffic.agents.size())
 	var in_junction := PackedFloat32Array()
@@ -162,13 +199,56 @@ func _run() -> void:
 		"run_over_steps": 0, "walker_overlap_steps": 0, "stuck_walker_seconds": 0.0, "bad_vehicle_spawns": 0, "bad_walker_spawns": 0,
 		"vehicle_respawns": 0, "walker_respawns": 0, "walker_off_graph_seconds": 0.0,
 		"vehicle_in_building_seconds": 0.0, "vehicle_seconds": 0.0, "walker_seconds": 0.0,
+		"walker_spawns_in_view": 0, "walker_spawns_near": 0, "walkers_parted": 0, "crowd_in_vehicle_steps": 0,
+		"crowd_in_building_seconds": 0.0, "crowd_seconds": 0.0,
 	}
 	var worst: Dictionary = {}
+	# Walker id * 1000 + vehicle id -> the last step the walker was inside that vehicle.
+	var met: Dictionary = {}
+	# Walker id -> the last step it was inside a building; -> the step it was last placed.
+	var inside: Dictionary = {}
+	var placed_at: Dictionary = {}
+	# Walker id -> where it stood after the step before.
+	var last_w: Dictionary = {}
 	var steps := int(minutes * 60.0 / DT)
+	# `--caps=traffic,walkers`: a quality preset's caps below the pools (G-252); `--crowd=x` its crowd
+	# density (G-1061); `--stops=0` leaves the bus shelters' waiting people out. The step's own cost is
+	# summed per part.
+	var caps := _arg("caps", "").split(",")
+	if caps.size() == 2:
+		population.traffic_cap = int(caps[0])
+		population.walker_cap = int(caps[1])
+	if _arg("crowd", "") != "":
+		population.crowd_density = float(_arg("crowd", "1"))
+	# The bus shelters round the spawn, as `CityLife._shelters_near` hands them over (G-1061).
+	if _arg("stops", "1") != "0":
+		var stops := PackedVector3Array()
+		var c0 := source.cell_at(spawn - Vector2(320, 320))
+		var c1 := source.cell_at(spawn + Vector2(320, 320))
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var cell := Vector2i(cx, cz)
+				for s: StreetFurniture.Shelter in layouts.layout_for(cell).shelters.get(cell, []):
+					if s.position.distance_to(spawn) <= 320.0:
+						stops.append(Vector3(s.position.x, s.position.y, s.yaw))
+		population.set_stops(stops)
+		print("ai_audit shelters near: %d" % stops.size())
+	var cost := Vector3i.ZERO
+	var cost_max := 0
+	var roles: Dictionary[StringName, int] = {}
+	var out_sum := Vector3.ZERO
 	var started := Time.get_ticks_msec()
 	for step in steps:
 		population.step(DT, spawn, hour, obstacles, null)
 		counts["steps"] = step + 1
+		cost += population.cost_usec
+		cost_max = maxi(cost_max, population.cost_usec.x + population.cost_usec.y + population.cost_usec.z)
+		out_sum += Vector3(traffic.active_count(), walkers.active_count(), population.people.size())
+		if step % 30 == 0:
+			for a in traffic.agents:
+				if a.active:
+					var r := TrafficHours.role_of(traffic.kinds[a.kind])
+					roles[r] = roles.get(r, 0) + 1
 		var vehicles := population.vehicle_obstacles()
 		# --- vehicles ---
 		var stuck_now := 0
@@ -204,7 +284,20 @@ func _run() -> void:
 				stuck_now += 1
 				counts["stuck_vehicle_seconds"] = float(counts["stuck_vehicle_seconds"]) + DT
 				if fmod(still_v[a.id], 30.0) < DT:
-					_note(worst, "stuck_vehicle", "vehicle %d (%s) still %.0f s at %s (%.0f m from the spawn) giving_way=%s obstacle=%s" % [a.id, traffic.kinds[a.kind].name, still_v[a.id], a.pos, a.pos.distance_to(spawn), a.giving_way, a.blocked_by_obstacle])
+					# Who stands near it: the walkers within 12 m (where, how fast, waiting for traffic).
+					var near_w := PackedStringArray()
+					for w in walkers.agents:
+						if w.active and w.pos.distance_to(a.pos) < 12.0:
+							var fa := Vector2(-sin(a.heading), -cos(a.heading))
+							var rw := w.pos - a.pos
+							near_w.append("w%d %.1f ahead %.1f aside v%.1f%s" % [w.id, rw.dot(fa), rw.x * fa.y - rw.y * fa.x, w.speed, " wary" if w.wary else ""])
+					# Who holds the junction ahead (`AgentSystem._claims`): id, speed, seconds still, stopped for an obstacle.
+					var holders := PackedStringArray()
+					var node := traffic.graph.edge_to[a.edge]
+					for claim: Array in traffic._claims.get(node, []):
+						var ca: AgentSystem.Agent = claim[0]
+						holders.append("v%d %s v%.1f still %.0f obstacle %s giving_way %s at %s" % [ca.id, traffic.kinds[ca.kind].name, ca.speed, ca.still, ca.blocked_by_obstacle, ca.giving_way, ca.pos])
+					_note(worst, "stuck_vehicle", "vehicle %d (%s) still %.0f s at %s (%.0f m from the spawn, heading %.2f) giving_way=%s obstacle=%s; walkers near: %s; junction held by: %s" % [a.id, traffic.kinds[a.kind].name, still_v[a.id], a.pos, a.pos.distance_to(spawn), a.heading, a.giving_way, a.blocked_by_obstacle, ", ".join(near_w), ", ".join(holders)])
 			var dj := _nearest(a.pos, junction_points)
 			if a.speed < 0.3 and dj < 7.0 and not _at_stop_line(a, traffic.kinds[a.kind].half_length, area.signals):
 				in_junction[a.id] += DT
@@ -254,10 +347,24 @@ func _run() -> void:
 			counts["walker_seconds"] = float(counts["walker_seconds"]) + DT
 			if w.generation != gen_w[w.id]:
 				gen_w[w.id] = w.generation
+				placed_at[w.id] = step
 				counts["walker_respawns"] = int(counts["walker_respawns"]) + 1
+				# (A turn back also starts a new generation: those that stayed where they stood are turn-backs.)
+				var prev: Vector2 = last_w.get(w.id, w.pos)
+				var moved_far := w.pos.distance_to(prev) > 2.0
 				if _solid(w.pos) or _in_vehicle(w.pos, vehicles):
 					counts["bad_walker_spawns"] = int(counts["bad_walker_spawns"]) + 1
-					_note(worst, "bad_walker_spawn", "walker %d placed in a building or vehicle at %s" % [w.id, w.pos])
+					_note(worst, "bad_walker_spawn", "walker %d %s in a building or vehicle at %s" % [w.id, "placed" if moved_far or step == 0 else "turned back", w.pos])
+				# Put down where the camera sees them (G-1142), or nearer the player than the ring (18 m).
+				if step > 0 and moved_far and walkers.in_view(w.pos):
+					var far := w.pos.distance_to(walkers.view_from) >= AgentSystem.VIEW_FAR
+					var key := "walker_spawns_in_view_far" if far else "walker_spawns_in_view"
+					counts[key] = int(counts.get(key, 0)) + 1
+					if not far:
+						_note(worst, "walker_spawn_in_view", "walker %d put down in view at %s, %.0f m from the player" % [w.id, w.pos, w.pos.distance_to(spawn)])
+				if step > 0 and moved_far and w.pos.distance_to(spawn) < ws.spawn_min:
+					counts["walker_spawns_near"] = int(counts["walker_spawns_near"]) + 1
+			last_w[w.id] = w.pos
 			if w.speed < 0.1 and not walkers.is_scared(w):
 				still_w[w.id] += DT
 			else:
@@ -268,12 +375,34 @@ func _run() -> void:
 					_note(worst, "stuck_walker", "walker %d still %.0f s at %s obstacle=%s" % [w.id, still_w[w.id], w.pos, w.blocked_by_obstacle])
 			if _solid(w.pos):
 				counts["walker_in_building_seconds"] = float(counts["walker_in_building_seconds"]) + DT
-				if step % 300 == 0:
-					_note(worst, "walker_in_building", "walker %d inside a building at %s" % [w.id, w.pos])
+				# Once per time in: how it got there (its line, its step aside, the road's edge, just placed).
+				if not inside.has(w.id) or step - int(inside[w.id]) > 30:
+					var e := w.edge
+					var g := walkers.graph
+					var along := (w.pos - g.node_pos[g.edge_from[e]]).dot(g.edge_dir[e])
+					_note(worst, "walker_in_building", "walker %d inside a building at %s: edge %d (%s, %.1f m wide, %.1f of %.1f m along), side %.0f, road_edge %s, dodge %.2f, speed %.1f, %d steps since placed, blocked_for %.1f" % [w.id, w.pos, e, g.kind(e), g.edge_width[e], along, g.edge_length[e], w.side, w.road_edge, w.dodge, w.speed, step - int(placed_at.get(w.id, -1)), w.blocked_for])
+				inside[w.id] = step
 			if _in_vehicle(w.pos, vehicles):
 				counts["run_over_steps"] = int(counts["run_over_steps"]) + 1
-				if step % 150 == 0:
-					_note(worst, "run_over", "walker %d inside a vehicle at %s" % [w.id, w.pos])
+				# Where it happened (the walker on its verge, along the road's edge, on a crossing or
+				# away from one) and which vehicle, once per walker and vehicle meeting.
+				var v := _vehicle_at(w.pos, traffic)
+				var where := "verge"
+				if w.road_edge:
+					where = "edge"
+				elif _on_carriageway(w.pos, layout):
+					where = "crossing" if minf(_nearest(w.pos, junction_points), _nearest(w.pos, crossing_points)) <= CROSSING_REACH else "jaywalk"
+				var key := "run_over_%s" % where
+				counts[key] = int(counts.get(key, 0)) + 1
+				var pair := w.id * 1000 + (v.id if v != null else 999)
+				if not met.has(pair) or step - int(met[pair]) > 30:
+					counts["run_over_meetings"] = int(counts.get("run_over_meetings", 0)) + 1
+					if v != null:
+						var kv := traffic.kinds[v.kind]
+						var fv := Vector2(-sin(v.heading), -cos(v.heading))
+						var r := w.pos - v.pos
+						_note(worst, "run_over", "walker %d (%s, speed %.1f, edge %s) in vehicle %d (%s %.2fx%.2f, speed %.1f, at_signal %s, giving_way %s, obstacle %s, pass_left %.1f) at %s: %.2f m ahead, %.2f m aside of its middle, %.0f deg apart, %.0f m from the spawn" % [w.id, where, w.speed, walkers.edge_walk, v.id, kv.name, kv.half_length, kv.half_width, v.speed, v.at_signal, v.giving_way, v.blocked_by_obstacle, v.pass_left, w.pos, r.dot(fv), r.x * fv.y - r.y * fv.x, rad_to_deg(absf(angle_difference(w.heading, v.heading))), w.pos.distance_to(spawn)])
+				met[pair] = step
 			if w.road_edge:
 				# Walking along the road's edge because both verges are built over (G-702): counted
 				# apart, not as jaywalking.
@@ -290,17 +419,52 @@ func _run() -> void:
 					counts["walker_overlap_steps"] = int(counts["walker_overlap_steps"]) + 1
 					if int(counts["walker_overlap_steps"]) % 300 == 1:
 						_note(worst, "walker_overlap", "walkers %d and %d on top of each other at %s" % [walking[i].id, walking[j].id, walking[i].pos])
+		counts["walkers_parted"] = int(counts["walkers_parted"]) + population.parted
+		for i in range(0, walkers.parted_pairs.size(), 2):
+			var pw := walkers.agents[walkers.parted_pairs[i]]
+			var pv := traffic.agents[walkers.parted_pairs[i + 1]]
+			var pkey := pw.id * 1000 + pv.id
+			if not met.has(-pkey) or step - int(met[-pkey]) > 60:
+				var fv := Vector2(-sin(pv.heading), -cos(pv.heading))
+				var rp := pw.pos - pv.pos
+				_note(worst, "parted", "walker %d (speed %.1f, wary %s, road_edge %s) parted from vehicle %d (%s, speed %.1f, held %s, obstacle %s) at %s: %.2f ahead %.2f aside, %.0f deg apart, %.0f m from the player" % [pw.id, pw.speed, pw.wary, pw.road_edge, pv.id, traffic.kinds[pv.kind].name, pv.speed, traffic.is_held(pv), pv.blocked_by_obstacle, pw.pos, rp.dot(fv), rp.x * fv.y - rp.y * fv.x, rad_to_deg(absf(angle_difference(pw.heading, pv.heading))), pw.pos.distance_to(spawn)])
+			met[-pkey] = step
+		# --- crowd people (standing, strolling, at the shelters) ---
+		var crowd_in := false
+		for person in population.people:
+			counts["crowd_seconds"] = float(counts["crowd_seconds"]) + DT
+			if _in_vehicle(person.pos, vehicles):
+				crowd_in = true
+				if int(counts["crowd_in_vehicle_steps"]) % 100 == 0:
+					var v := _vehicle_at(person.pos, traffic)
+					_note(worst, "crowd_in_vehicle", "crowd person %d (%s) in vehicle %s at %s" % [person.key, person.kind, traffic.kinds[v.kind].name if v != null else "?", person.pos])
+			if step % 10 == 0 and _solid(person.pos):
+				counts["crowd_in_building_seconds"] = float(counts["crowd_in_building_seconds"]) + DT * 10.0
+				if step % 300 == 0:
+					_note(worst, "crowd_in_building", "crowd person %d (%s) inside a building at %s" % [person.key, person.kind, person.pos])
+		if crowd_in:
+			counts["crowd_in_vehicle_steps"] = int(counts["crowd_in_vehicle_steps"]) + 1
 		if verbose and step % (30 * 30) == 0:
 			print("ai_audit t=%.0fs vehicles=%d walkers=%d crowd=%d stuck=%d overlaps=%d" % [step * DT, traffic.active_count(), walkers.active_count(), population.people.size(), stuck_now, overlaps])
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
 	print("ai_audit done %.1f game minutes in %.1f s; vehicles=%d walkers=%d crowd=%d" % [minutes, seconds, traffic.active_count(), walkers.active_count(), population.people.size()])
+	var n := maxi(1, steps)
+	print("ai_audit cost per step: traffic %.3f ms, walkers %.3f ms, crowd %.3f ms, total %.3f ms, worst %.3f ms" % [cost.x / 1000.0 / n, cost.y / 1000.0 / n, cost.z / 1000.0 / n, (cost.x + cost.y + cost.z) / 1000.0 / n, cost_max / 1000.0])
+	print("ai_audit average out: vehicles %.1f, walkers %.1f, crowd %.1f" % [out_sum.x / n, out_sum.y / n, out_sum.z / n])
+	var role_total := 0
+	for r: StringName in roles:
+		role_total += roles[r]
+	var mix := PackedStringArray()
+	for r: StringName in TrafficHours.ROLES:
+		mix.append("%s %.0f%%" % [r, 100.0 * roles.get(r, 0) / maxi(1, role_total)])
+	print("ai_audit mix out (sampled every second): %s" % ", ".join(mix))
 	for k: String in counts:
 		var v: Variant = counts[k]
 		print("ai_audit %s=%s" % [k, ("%.1f" % float(v)) if v is float else str(v)])
 	for k: String in worst:
 		var list: Array = worst[k]
 		print("ai_audit worst %s (%d noted):" % [k, list.size()])
-		for line: String in list.slice(0, 6):
+		for line: String in list.slice(0, 12 if verbose else 6):
 			print("    " + line)
 	quit(0)
 
@@ -346,6 +510,23 @@ static func _overlaps_anything(a: AgentSystem.Agent, s: AgentSystem, obstacles: 
 		if Vector2(ob.x, ob.y).distance_to(a.pos) < k.half_length + ob.z:
 			return true
 	return false
+
+
+## The vehicle whose circles (`AiPopulation.vehicle_obstacles`) hold `p`, or null.
+static func _vehicle_at(p: Vector2, traffic: AgentSystem) -> AgentSystem.Agent:
+	for a in traffic.agents:
+		if not a.active:
+			continue
+		var k := traffic.kinds[a.kind]
+		var f := Vector2(-sin(a.heading), -cos(a.heading))
+		var r := maxf(k.half_width, 0.4) + 0.2
+		var pieces := maxi(1, ceili(k.half_length / maxf(r, 0.5)))
+		for i in pieces:
+			var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
+			var q := a.pos + f * (k.half_length - r) * t
+			if q.distance_squared_to(p) < (r - 0.1) * (r - 0.1):
+				return a
+	return null
 
 
 static func _in_vehicle(p: Vector2, vehicles: PackedVector3Array) -> bool:

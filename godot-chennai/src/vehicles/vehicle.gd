@@ -12,6 +12,11 @@ const IMPACT := 1.6
 const CRASH_KEEP := 0.65
 ## Two-wheelers bank into corners, at most this much (radians); drawn only.
 const MAX_LEAN := 0.5
+## Share of the balancing lean drawn, below this speed (m/s) a ridden two-wheeler's rider puts a
+## foot down, and how far it rests onto that foot (radians, to the left), G-1102.
+const LEAN_SHARE := 0.9
+const FOOT_DOWN_BELOW := 1.2
+const REST_LEAN := 0.07
 ## A toppled motorbike slides to a stop at this rate (m/s²).
 const TOPPLE_SCRAPE := 6.0
 ## A wobble after a hit rocks the body at this rate (rad/s), this far at most (radians: a
@@ -52,6 +57,8 @@ var _has_last := false
 var _siren_on := false
 var _siren_clock := 0.0
 var _lean := 0.0
+## 0..1: a ridden two-wheeler's rider has the left foot down (stopped), eased.
+var _foot := 0.0
 var _roll := 0.0
 ## Toppled to this side (1 right, -1 left), 0 upright; and how far over it is drawn (0 to 1).
 var _toppled := 0
@@ -125,6 +132,18 @@ func park() -> void:
 	set_ground(null)
 	contact_monitor = false
 	set_controls(0.0, 0.0, 0.4)
+	if model != null:
+		model.set_stand(true)
+
+
+## 0..1: how far a ridden two-wheeler's rider has a foot down (stopped); 0 for everything else.
+func foot_down() -> float:
+	return _foot
+
+
+## The banked lean drawn now, radians (+ left).
+func lean() -> float:
+	return _lean
 
 
 ## Someone is driving: `set_controls` each step.
@@ -137,6 +156,10 @@ func take_controls() -> void:
 	_hit = null
 	_impact = 0.0
 	upright()
+	# Ridden: the side stand up, and a handlebar that turns (G-1102).
+	if model != null:
+		model.set_stand(false)
+		model.free_handlebar()
 
 
 func is_driven() -> bool:
@@ -443,7 +466,15 @@ func _process(delta: float) -> void:
 		model.flash_beacons(int(floor(_siren_clock * 6.0)) % 2)
 	var roll := 0.0
 	if type.leans:
-		var wanted := clampf(steering() * absf(forward_speed()) * 0.16, -MAX_LEAN, MAX_LEAN)
+		# Banked as a real rider banks (G-1102): the lean that balances the turn, atan(v * yaw rate /
+		# g), a share of it (the drawn bike, not the physics body, leans). The old steering-times-speed
+		# guess stayed near upright at speed, where the wheel angle is small. Ridden and nearly stopped,
+		# the rider puts the left foot down and the bike rests a little onto it.
+		var v := forward_speed()
+		var wanted := clampf(atan(v * angular_velocity.y / 9.81) * LEAN_SHARE, -MAX_LEAN, MAX_LEAN)
+		var stop_k := clampf(1.0 - absf(v) / FOOT_DOWN_BELOW, 0.0, 1.0) if _driven and _toppled == 0 else 0.0
+		_foot += (stop_k - _foot) * minf(1.0, delta * 5.0)
+		wanted += REST_LEAN * _foot
 		_lean += (wanted - _lean) * minf(1.0, delta * 6.0)
 		roll = _lean
 	if _wobble > 0.001:

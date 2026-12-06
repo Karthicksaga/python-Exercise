@@ -100,3 +100,12 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0191 | TPAVADI | 8728234 | Go to: Avadi | teleport | yes |
 | 1-555-0192 | TPTIRUVOTTIYUR | 87847886884987 | Go to: Tiruvottiyur | teleport | yes |
 | 1-555-0193 | TPCHENGALPATTU | 87243642572888 | Go to: Chengalpattu Junction | teleport | yes |
+| 1-555-0194 | SPAWNCOMPACTCOUPE | 77296266722826873 | Spawn: Compact coupe | spawn | yes |
+| 1-555-0195 | SPAWNWIDEBODYCOUPE | 772969433263926873 | Spawn: Widebody coupe | spawn | yes |
+| 1-555-0196 | SPAWNAUTOCHENNAI | 7729628862436624 | Spawn: Chennai auto | spawn | yes |
+| 1-555-0197 | LOOK | 5665 | Change character (LOOK alone: the next one; LOOK and a number or a name picks one, see below) | player | yes |
+
+### Picking a character with LOOK (G-1084)
+
+LOOK takes what follows it: **LOOK** alone switches to the next character of the CHARACTER screen; **LOOK** and a number picks that character (1 is the hero, 2 the next card, and so on: LOOK7 is 56657 on the keypad, or dial 1-555-0197 then 7); **LOOK** and a first name picks by name on the keypad letters (LOOKMURUGAN is 56656878426). It works only on foot (not in a vehicle, swimming, knocked down or mid-blow) and only offers adults, like the screen. The choice is saved like a choice on the screen.
+

@@ -20,6 +20,7 @@ extends RefCounted
 ## | open_map / open_phone (desktop, G-610) | M / J | |
 ## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
 ## | look_back (held, driving, G-725) | V | LB, R3 |
+## | driver_view (straight into or out of the driver's view while driving, G-1100) | N | D-pad left (the lock switch is on foot only) |
 ## | drive_doors (bus job DOORS, G-726) | G | RB |
 ## | pad_map / pad_jobs / pad_phone (play, G-724) | (M / J) | D-pad up / down / right |
 ## | cab_* (train cab, G-726): notch up/down, horn, handle, EMG, leave | W S H Space X E | D-pad up/down or RT/LT, Y, A, X, B |
@@ -50,6 +51,7 @@ const KEYS := {
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],
 	&"camera_view": [KEY_C],
+	&"driver_view": [KEY_N],
 	# G-721…G-725 (the owner's controller request): look back, bus doors and the train cab.
 	&"look_back": [KEY_V],
 	&"drive_doors": [KEY_G],
@@ -69,6 +71,7 @@ const BUTTONS := {
 	&"player_fire": [JOY_BUTTON_RIGHT_SHOULDER],
 	&"player_weapon": [JOY_BUTTON_Y],
 	&"camera_view": [JOY_BUTTON_BACK],
+	&"driver_view": [JOY_BUTTON_DPAD_LEFT],
 	&"look_back": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 	&"drive_doors": [JOY_BUTTON_RIGHT_SHOULDER],
 	&"pad_map": [JOY_BUTTON_DPAD_UP],

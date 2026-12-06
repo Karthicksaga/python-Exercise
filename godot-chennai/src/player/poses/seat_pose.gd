@@ -39,6 +39,17 @@ const LOOK_NECK := 0.45
 const LOOK_HEAD := 0.95
 ## Feet pointing up onto pedals (cars) instead of flat on a footboard.
 var on_pedals: bool = false
+## A two-wheeler stopped (G-1102): 0 the left foot on its peg to 1 down on the road at
+## `ground_foot` (the left ankle relative to `hip`); Vector3.ZERO: no foot down for this seat.
+var foot_down: float = 0.0
+var ground_foot: Vector3 = Vector3.ZERO
+## The right palm moved this far from the mirror of the left (a train driver's hand on the master
+## controller as it moves through its notches, G-1103), figure frame.
+var right_shift: Vector3 = Vector3.ZERO
+## A short driver slides the seat forwards (G-1085): when the legs cannot reach the pedals the
+## pelvis moves this far ahead of `hip` (figure frame, up to MAX_SLIDE); the grips and pedals stay.
+var slide: float = 0.0
+const MAX_SLIDE := 0.1
 ## Bumped when anything above changes (cached solves compare it).
 var version: int = 0
 ## How far the last solve left each palm from its grip and each ankle from its rest, metres.
@@ -75,7 +86,7 @@ static func passenger(hip_height: float, floor_drop: float) -> SeatPose:
 ## Where the palm of `side` (0 left, 1 right) goes, figure frame, with the steering turned.
 func palm_target(side: int) -> Vector3:
 	var h := hand if side == 1 else Vector3(-hand.x, hand.y, hand.z)
-	var p := hip + h
+	var p := hip + h + (right_shift if side == 1 else Vector3.ZERO)
 	if hands_on_grips and absf(steer) > 0.0001:
 		var pivot := hip + hub
 		p = pivot + Basis(steer_axis.normalized(), steer * steer_ratio) * (p - pivot)
@@ -83,7 +94,25 @@ func palm_target(side: int) -> Vector3:
 
 
 func ankle_target(side: int) -> Vector3:
-	return hip + (foot if side == 1 else Vector3(-foot.x, foot.y, foot.z))
+	var a := hip + (foot if side == 1 else Vector3(-foot.x, foot.y, foot.z))
+	if side == 0 and foot_down > 0.0 and ground_foot != Vector3.ZERO:
+		a = a.lerp(hip + ground_foot, smoothstep(0.0, 1.0, foot_down))
+	return a
+
+
+func set_right_shift(shift: Vector3) -> void:
+	if shift.distance_to(right_shift) > 0.001:
+		right_shift = shift
+		version += 1
+
+
+func set_foot_down(amount: float) -> void:
+	var a := clampf(amount, 0.0, 1.0) if ground_foot != Vector3.ZERO else 0.0
+	if a < 0.01:
+		a = 0.0
+	if absf(a - foot_down) > 0.01 or (a == 0.0 and foot_down != 0.0):
+		foot_down = a
+		version += 1
 
 
 func set_look_back(amount: float, side: float) -> void:
@@ -105,6 +134,10 @@ func set_steer(angle: float) -> void:
 func apply(r: PoseRig) -> float:
 	r.reset_to_rest()
 	r.place_hips(hip)
+	slide = _pedal_slide(r) if on_pedals and hands_on_grips else 0.0
+	var seat_at := hip + Vector3(0.0, 0.0, -slide)
+	if slide > 0.0:
+		r.place_hips(seat_at)
 	# Lean: a driver who cannot reach the grips leans further. Riders lean from the hips (the
 	# pelvis tips forwards with the torso); someone sitting upright rolls the pelvis back a touch.
 	var extra := 0.0
@@ -113,7 +146,7 @@ func apply(r: PoseRig) -> float:
 	var l := lean + extra
 	var upright := 1.0 - clampf(l / 0.2, 0.0, 1.0)
 	r.bend(PoseRig.HIPS, Vector3.RIGHT, -l * 0.4 + 0.08 * upright)
-	r.place_hips(hip)
+	r.place_hips(seat_at)
 	r.bend(PoseRig.SPINE, Vector3.RIGHT, -l * 0.3)
 	r.bend(PoseRig.SPINE1, Vector3.RIGHT, -l * 0.2)
 	r.bend(PoseRig.SPINE2, Vector3.RIGHT, -l * 0.1)
@@ -133,6 +166,25 @@ func apply(r: PoseRig) -> float:
 		miss = maxf(miss, _arm(r, side))
 	last_miss = miss
 	return miss
+
+
+## How far forwards (metres, at most MAX_SLIDE) the pelvis must go for the ankles to reach the
+## pedals, as a short driver slides the seat; 0 when the legs reach (everyone 1.65 m and over).
+func _pedal_slide(r: PoseRig) -> float:
+	var can := r.leg_length * 0.99
+	var need := 0.0
+	for side in 2:
+		var thigh := r.at(PoseRig.UPLEG[side])
+		var to := ankle_target(side) - thigh
+		if to.length() <= can:
+			continue
+		# Move the thigh along -Z by s until |to + (0, 0, s)| = can.
+		var b := to.z
+		var c := to.length_squared() - can * can
+		var disc := b * b - c
+		var s_need := MAX_SLIDE if disc < 0.0 else -b - sqrt(disc)
+		need = maxf(need, s_need)
+	return clampf(need, 0.0, MAX_SLIDE)
 
 
 ## Extra forward lean (radians) so the shoulders come within reach of the grips.

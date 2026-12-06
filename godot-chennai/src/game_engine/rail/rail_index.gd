@@ -23,6 +23,9 @@ class Piece:
 
 
 var chunk_size: float = 250.0
+## Raised road decks (flyovers) at a world point, ascending heights with 0 first (`RoadHeights.surfaces_at`,
+## safe on a worker). Empty: no flyovers are known. The overhead line stops short under a deck.
+var deck_probe: Callable = Callable()
 var grid_origin: Vector2 = Vector2.ZERO
 var pieces: Dictionary[Vector2i, Array] = {}
 ## Level crossings by chunk (world points).

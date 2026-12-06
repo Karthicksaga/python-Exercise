@@ -12,4 +12,20 @@ static func driver(t: VehicleType, hip_height: float) -> SeatPose:
 	seat.hub = p.hub
 	seat.steer_axis = p.steer_axis
 	seat.steer_ratio = p.steer_ratio
+	if t.leans:
+		seat.ground_foot = ground_foot(t, Vehicle.REST_LEAN)
 	return seat
+
+
+## Where a stopped two-wheeler's rider puts the left ankle (G-1102), relative to the hip joints in
+## the seat's frame: out beside the bike and a little ahead, on the road. The seat's frame is the
+## bike's, resting `lean` onto that side (the player's bike; traffic stands upright), so the road
+## there is d·sin(lean) higher.
+static func ground_foot(t: VehicleType, lean: float) -> Vector3:
+	var road := VehicleModel.settled_ground(t.spec) - t.driver.y
+	return Vector3(-FOOT_OUT, road + ANKLE_ABOVE_ROAD + FOOT_OUT * sin(lean), -FOOT_AHEAD)
+
+
+const FOOT_OUT := 0.32
+const FOOT_AHEAD := 0.1
+const ANKLE_ABOVE_ROAD := 0.08

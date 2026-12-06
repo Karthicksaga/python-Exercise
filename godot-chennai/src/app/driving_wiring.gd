@@ -327,6 +327,7 @@ func _physics_process(dt: float) -> void:
 	if driving.mode() == &"driving" and driven != null:
 		camera.reverse_gear = 1 if driving.gearbox.gear == "R" else 0
 		camera.chase(driven.linear_velocity, driven.yaw(), driven.forward_speed(), driven.type.spec.max_speed, dt)
+	_step_cockpit()
 
 
 func _control_settings() -> ControlSettings:
@@ -346,11 +347,47 @@ func _set_vehicle_view(v: Vehicle) -> void:
 	camera.body_box = v.type.spec.extent()
 	var link := driving.rider as PlayerRiderLink
 	camera.rider_figure = link.player.figure if link != null else null
+	# The driver's view (G-1100): the eyes in the model's frame (`DriverView`), lens and reach.
+	var dv := DriverView.of(v.type)
+	camera.driver_frame = v.model
+	camera.driver_eye = dv.eye - v.model.position
+	camera.driver_fov = dv.fov
+	camera.driver_yaw_limit = dv.yaw_limit
+	camera.driver_pitch_up = dv.pitch_up
+	camera.driver_pitch_down = dv.pitch_down
+	camera.driver_tilt = dv.tilt
+	camera.driver_roll_share = dv.roll_share
+	camera.driver_near = dv.near
 	camera.set_view(_control_settings().camera_view(v.type.kind))
 
 
-## The toast words of each driving view (G-605).
-const VIEW_KEYS := {&"chase": "ctl.view.chase", &"bonnet": "ctl.view.bonnet", &"helmet": "ctl.view.helmet", &"top": "ctl.view.top"}
+## The generic cockpit (G-1101) on the driven vehicle while the driver's view is drawn, off
+## otherwise (built on first use, freed on leaving the view or the vehicle: nothing on Low or in the
+## other views).
+func _step_cockpit() -> void:
+	var v := driving.vehicle
+	var want: Vehicle = null
+	if camera != null and v != null and driving.mode() == &"driving" and camera.view == FollowCamera.VIEW_DRIVER:
+		want = v
+	if _cockpit_on != null and is_instance_valid(_cockpit_on) and _cockpit_on != want:
+		_cockpit_on.model.attach_cockpit(null)
+		_cockpit_on = null
+	if want == null or _cockpit_on == want:
+		return
+	_cockpit_on = want
+	var dv := DriverView.of(want.type)
+	if dv.cockpit == "" or want.model.cockpit() != null:
+		return
+	var prop := CockpitProp.build(want.type, dv, want.model.position, dv.cockpit)
+	want.model.attach_cockpit(prop)
+	prop.set_steer(want.steering() * want.type.pose.steer_ratio)
+
+
+var _cockpit_on: Vehicle = null
+
+
+## The toast words of each driving view (G-605, G-1100).
+const VIEW_KEYS := {&"chase": "ctl.view.chase", &"driver": "ctl.view.driver", &"bonnet": "ctl.view.bonnet", &"helmet": "ctl.view.helmet", &"top": "ctl.view.top"}
 
 
 ## CAMERA (button, C, pad View): the next view this vehicle offers, remembered for its kind, named
@@ -363,12 +400,29 @@ func cycle_camera() -> void:
 	_control_settings().set_camera_view(v.type.kind, view)
 	if controls != null:
 		controls.show_toast(Tr.t(str(VIEW_KEYS.get(view, "ctl.view.chase"))))
+	_step_cockpit()
+
+
+## DRIVER'S VIEW (key N, pad D-pad left while driving, G-1100): straight into the driver's view, or
+## back to the chase view from it; remembered for the vehicle's kind like CAMERA.
+func toggle_driver_view() -> void:
+	var v := driving.vehicle
+	if camera == null or driving.mode() != &"driving" or v == null:
+		return
+	camera.set_view(FollowCamera.VIEW_CHASE if camera.view == FollowCamera.VIEW_DRIVER else FollowCamera.VIEW_DRIVER)
+	_control_settings().set_camera_view(v.type.kind, camera.view)
+	if controls != null:
+		controls.show_toast(Tr.t(str(VIEW_KEYS.get(camera.view, "ctl.view.chase"))))
+	_step_cockpit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if InputMap.has_action(&"camera_view") and event.is_action_pressed(&"camera_view") and driving != null and driving.mode() == &"driving":
 		get_viewport().set_input_as_handled()
 		cycle_camera()
+	elif InputMap.has_action(&"driver_view") and event.is_action_pressed(&"driver_view") and driving != null and driving.mode() == &"driving":
+		get_viewport().set_input_as_handled()
+		toggle_driver_view()
 
 
 func _stop_to_exit_step() -> void:

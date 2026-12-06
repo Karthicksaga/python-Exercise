@@ -30,6 +30,9 @@ const MISSED := 4.0
 const ROUTE_NEAR := 400.0
 ## A requested bus is put this far (by road) before the stop at most, metres.
 const SEND_BACK := 900.0
+## Below this share of the traffic out (`TrafficHours.volume`) no route bus is kept out for its own
+## sake (G-1144): from about 00:20 to 05:30 on the volume table.
+const MIN_VOLUME := 0.2
 ## Path points closer than this are the same graph node (`RoadGraph` keys nodes to 10 cm).
 const SAME_NODE := 0.25
 
@@ -159,15 +162,28 @@ func before_update(system: AgentSystem, focus: Vector2) -> void:
 		for a in system.agents:
 			if system.is_bus(a):
 				_buses.append(a.id)
+	# A route near that is running at this hour (its timetable's first and last bus).
 	_route_near = false
-	for i in range(0, network.route_segments_near(focus, ROUTE_NEAR).size(), 2):
-		_route_near = true
-		break
-	var share := float(system.wanted_count()) / maxf(1.0, float(system.agents.size()))
+	var pairs := network.route_segments_near(focus, ROUTE_NEAR)
+	for i in range(0, pairs.size(), 2):
+		if TransitTimetable.in_service(network.routes[pairs[i]], hour):
+			_route_near = true
+			break
 	_want = 0
 	if _route_near and not _buses.is_empty():
-		_want = clampi(ceili(_buses.size() * share * 1.5), 1, _buses.size())
+		_want = clampi(wanted_buses(system.wanted_count(), hour), 0, _buses.size())
 	_dispatch(system, focus)
+
+
+## How many route buses are out with `wanted` vehicles at `hour` (G-1144): the hour's bus share
+## of the traffic (`TrafficHours.MIX`: 2 % at 03:00, 11 % at the morning peak), at least one while
+## the streets are not near empty (volume from MIN_VOLUME), so a stop near the player is served by
+## day and none is sent in the small hours.
+static func wanted_buses(wanted: int, hour: float) -> int:
+	var n := roundi(wanted * float(TrafficHours.role_shares(hour)[&"bus"]))
+	if n == 0 and TrafficHours.volume(hour) >= MIN_VOLUME:
+		n = 1
+	return n
 
 
 func wants_out(_system: AgentSystem, a: AgentSystem.Agent) -> bool:

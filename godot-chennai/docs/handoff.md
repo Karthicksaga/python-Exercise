@@ -2170,3 +2170,38 @@ The graphics agent (colour grade, lens pass, sky/ground shader, quality presets)
 
 ### Cloud sessions
 Prompts for nine parallel cloud tasks are in `suggestions/2026-12-04-godot-cloud-session-prompts.md` (credits expire 5 Dec 11:00). They need the branch pushed first (owner approval required). New ideas and gaps: `suggestions/2026-12-04-godot-open-gaps-and-new-features.md`.
+
+## 6 Dec 2026 handoff: second 4 Dec session (branch `feat/godot-chennai`, local only, not pushed)
+
+Read this first in the new session. First commit of the day is `88c0ec20`; everything below was committed after it in one WIP commit ("6 Dec WIP"). Several agents died on a network error (ENOTFOUND) mid-work, so **their output is unreviewed and mostly untested**. One Godot or Blender at a time (8 GB RAM); the lock is `mkdir D:/tmp-build/slot-game` / `rmdir` (stale lock removed on 6 Dec; check `tasklist` first).
+
+### Built and tested
+- **Vehicles pass 3**: `compact_coupe`, `widebody_coupe` (cars, rare) and `auto_chennai` (auto, traffic 0.05). Cheats 1-555-0194..0196. Pipeline: `tools/blender/real/owner_models.py`, `promote_real.py`.
+- **Traffic by hour (G-1060)** `src/ai/traffic_hours.gd`, test `test_traffic_hours`; **more people (G-1061)**: walkers/figures Low 16/14, Medium 30/30, High 44/44. Audit: `tests/tools/ai_audit.gd --caps --crowd --stops --turn`.
+- **Graphics cinematic look (G-966..971)**: colour grade, lens pass, car paint, road normal map. Tests `test_color_grade`, `test_cinematic_look`.
+- **Brand clean-up on textures** for hatch_a, sedan_b, sport_coupe_b, super_gt, compact_coupe, widebody_coupe.
+- **Opening film**: plays, picture appears after ~21 s.
+
+### Built but UNVERIFIED or partly failing
+1. **Railway overhead wires + pantographs** (`rail_geometry.gd` `_ohe`, `pantograph.gd`, `rail_tracks_view.gd`, `trains_view.gd`). `test_rail_overhead` 8/8 pass. TODO: day and night screenshots, `test_rail` scene run (it segfaulted, exit 139, probably memory: run alone), `test_railway`, flyover clearance, Metro pantograph size, cost on Low, write G-n decisions.
+2. **Character selection** (`src/player/player_cast/`, `src/ui/character_screen/`, `src/app/character_wiring/`, cheat LOOK 1-555-0197, decisions G-1080..1084). Hero Vetri + 60 adults; never children. `test_character_screen` 4/4; `test_player_characters` 5/7: feet lift or sink 2.1-3.7 cm on 6 models (young-man, doctor-f, college-student-m, jogger, tourist, cyclist) and the 3 shortest women (elderly-woman-blue, elderly-woman, retired-woman) miss pedals or wheel by up to 6.4 cm. Fix per model, do not widen tolerance; short drivers need limited pelvis slide in SeatPose or a 1.65 m minimum. No screenshots yet (en and ta; 915x412, 1830x824, 640x320).
+3. **Driver's view (cockpit) and bike stand** (owner's newest request). Agent a69528d56e6f36a86 died partway. Left in the tree, unreviewed: `src/vehicles/driver_view/{driver_view,cockpit_prop}.gd`, `src/vehicles/data/driver_views.json`, `src/vehicles/two_wheeler/two_wheeler_parts.gd`, `src/app/railway/cab_driver.gd`, `tests/scene/test_driver_view.gd`, `tests/unit/test_driver_view.gd`, `tests/tools/driver_view_shots.gd`, `tests/unit/test_pedestrian_safety.gd`. Requirements: camera at the driver's eye inside the vehicle for car, bus, train cab, bike, auto; the player's own arms with hands exactly on the wheel or handlebar; wheel turns; head hidden; look-around; mirrors; generic dashboard prop where no interior; HUD button and view-cycle entry; bike stand retracted while riding, bike leans, feet on pegs. First: compile (`--import`), run the two driver_view tests, see what exists.
+4. **Walkers inside vehicles and buildings** (agent ae7a03347dd5f52ba died): after G-1060/1061 there are 8-46 steps per run inside vehicles (was 0), 3-5 s inside buildings, 3-5 stuck vehicles at Mambalam. Bisect G-1060/1061, fix root cause, buses follow the hour, more night lorries and taxis, regression tests, before/after audit.
+
+### Known failing or open
+- `test_game_vehicles::test_main_wires_take_over_for_moving_traffic` ("and the player is driving it"): undiagnosed.
+- `test_walk_bridges_and_stairs` (Egmore footbridge); traffic jams at two spots.
+- A full `./run_tests.sh` has never finished in one process: run per file (`--filter=`).
+- Brand marks still on meshes: grille star on super_gt, "S" badge and tail lettering on sedan_b, roundel on sport_coupe_b. Not reviewed: hatch_b, electric_suv, sport_coupe, police_suv, truck_a, truck_b, both bikes, tyre sidewall text.
+- Mobile "does not load": needs the owner's symptom, APK, phone RAM and Android version.
+- GTA-level look: real route is building and prop detail (agent not started).
+- Unwired cheats: ARMOR, STORM, BACKUP, RIOT, LOWGRAV, SUPERPUNCH, TRAIN, KILLALL. Touch buttons for block, dodge, lock, crouch. NEW GAME should clear the "cheats used" flag. Missing assets: WAG locomotive, station shop, mini_hatch, green_bike.
+- Decisions G-966..971, G-1060/1061, G-1080..1084 exist in `technical-decisions.md`; rail wires and cockpit have none yet.
+
+### Owner chores
+- Push is blocked for me: run yourself `git push -u origin feat/godot-chennai:agent/godot-checkpoint-2026-12-04` (cloud credits expire 5 Dec, may already be gone).
+- Delete `D:\scratch-lift` (2.8 GB) by hand.
+- Suggestion docs: `suggestions/2026-12-04-godot-open-gaps-and-new-features.md`, `suggestions/2026-12-04-godot-cloud-session-prompts.md`.
+
+### Suggested order for the new session
+compile check, then driver view + bike stand, walkers fix, character feet, rail screenshots and tests, per-file test sweep, mesh brand removal, update decisions, commit.

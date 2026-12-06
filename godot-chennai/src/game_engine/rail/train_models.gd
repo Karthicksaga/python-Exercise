@@ -73,7 +73,7 @@ static func load_all() -> TrainModels:
 		for car: Variant in FORMATIONS[f] as Array:
 			names[str(car).get_slice("@", 0)] = true
 	for n: String in names.keys():
-		var t := _load_type(n)
+		var t := _load_type(n, true)
 		if t == null:
 			out.error = "Could not load the train car %s." % n
 			continue
@@ -81,7 +81,8 @@ static func load_all() -> TrainModels:
 	return out
 
 
-static func _load_type(n: String) -> CarType:
+## `moving`: the car runs under the wire (`TrainsView`), so its lowered pantograph is left out.
+static func _load_type(n: String, moving: bool = false) -> CarType:
 	var manifest_text := FileAccess.get_file_as_string("%s/%s.json" % [DIR, n])
 	var parsed: Variant = JSON.parse_string(manifest_text)
 	if not parsed is Dictionary:
@@ -105,7 +106,7 @@ static func _load_type(n: String) -> CarType:
 			return null
 		var root := scene.instantiate() as Node3D
 		var keep_doors := t.lods.is_empty()
-		var merged := _merge(root, keep_doors, t, door_specs)
+		var merged := _merge(root, keep_doors, t, door_specs, moving)
 		root.free()
 		t.lods.append(merged)
 		t.lod_end.append(float(ld.get("max_distance_m", 900.0)))
@@ -192,7 +193,7 @@ static func fit_real(t: CarType, id: String, dir: String = TransportModels.DIR) 
 
 ## Flattens every mesh under `root` into one mesh per material; door leaves (LOD 0) become the
 ## type's door meshes. Seats and the floor come from the named marker nodes.
-static func _merge(root: Node3D, keep_doors: bool, t: CarType, door_specs: Dictionary[String, Dictionary]) -> Mesh:
+static func _merge(root: Node3D, keep_doors: bool, t: CarType, door_specs: Dictionary[String, Dictionary], moving: bool = false) -> Mesh:
 	var by_material: Dictionary[Material, SurfaceTool] = {}
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
@@ -210,6 +211,9 @@ static func _merge(root: Node3D, keep_doors: bool, t: CarType, door_specs: Dicti
 			continue
 		var mi := node as MeshInstance3D
 		var xform := _relative(root, mi)
+		# The lowered pantograph is left out: `Pantograph` draws the raised one on the wire.
+		if moving and String(mi.name).begins_with("pantograph") and Pantograph.SPECS.has(t.name):
+			continue
 		var is_door := String(mi.name).begins_with("door_")
 		if is_door:
 			if not keep_doors:

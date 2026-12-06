@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1425 Tamil strings, 1425 still need native review, 0 reviewed.**
+**1630 Tamil strings, 1630 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -50,6 +50,204 @@ English only.
 | `cab.state.power` | Power {0} | இயக்கம் {0} | needs native review |
 | `cab.state.standing` | Standing. Raise the lever to move off. | நிற்கிறது. நகர லீவரை உயர்த்துங்கள். | needs native review |
 | `cab.stop_error` | {0} ({1}{2} m) | {0} ({1}{2} மீ) | needs native review |
+| `char.arts_student.desc` | Sketches the city's old buildings. | நகரின் பழைய கட்டடங்களை வரைபவர். | needs native review |
+| `char.arts_student.name` | Meena | மீனா | needs native review |
+| `char.arts_student.role` | Arts student | கலை மாணவி | needs native review |
+| `char.auto_driver.desc` | Twenty years on Chennai's roads, and a story for every one. | இருபது ஆண்டுகள் சென்னைச் சாலைகளில்; ஒவ்வொன்றுக்கும் ஒரு கதை. | needs native review |
+| `char.auto_driver.name` | Murugan | முருகன் | needs native review |
+| `char.auto_driver.role` | Auto driver | ஆட்டோ ஓட்டுநர் | needs native review |
+| `char.back` | BACK | பின்செல் | needs native review |
+| `char.baker.desc` | Fresh buns at five every morning. | தினமும் காலை ஐந்து மணிக்குச் சுடச்சுட பன். | needs native review |
+| `char.baker.name` | Joseph | ஜோசப் | needs native review |
+| `char.baker.role` | Baker | ரொட்டி சுடுபவர் | needs native review |
+| `char.bank_employee_f.desc` | Counts faster than the machine. | இயந்திரத்தை விட வேகமாக எண்ணுவார். | needs native review |
+| `char.bank_employee_f.name` | Deepa | தீபா | needs native review |
+| `char.bank_employee_f.role` | Bank employee | வங்கி ஊழியர் | needs native review |
+| `char.bus_conductor.desc` | Whistle ready, change counted. | விசில் தயார், சில்லறை எண்ணப்பட்டது. | needs native review |
+| `char.bus_conductor.name` | Pandian | பாண்டியன் | needs native review |
+| `char.bus_conductor.role` | Bus conductor | பேருந்து நடத்துநர் | needs native review |
+| `char.bus_driver.desc` | Steers a city bus through the rush hour. | நெரிசல் நேரத்திலும் நகரப் பேருந்தைச் செலுத்துபவர். | needs native review |
+| `char.bus_driver.name` | Velu | வேலு | needs native review |
+| `char.bus_driver.role` | Bus driver | பேருந்து ஓட்டுநர் | needs native review |
+| `char.cab_driver.desc` | Airport runs and night shifts. | விமான நிலையப் பயணங்களும் இரவுப் பணியும். | needs native review |
+| `char.cab_driver.name` | Saravanan | சரவணன் | needs native review |
+| `char.cab_driver.role` | Cab driver | கார் ஓட்டுநர் | needs native review |
+| `char.changed` | You are now {0} | இப்போது நீங்கள் {0} | needs native review |
+| `char.cheat_unknown` | No character by that number or name | அந்த எண்ணிலோ பெயரிலோ கதாபாத்திரம் இல்லை | needs native review |
+| `char.choose` | CHOOSE | தேர்ந்தெடு | needs native review |
+| `char.college_student_f.desc` | Captain of the debate club. | விவாத மன்றத்தின் தலைவி. | needs native review |
+| `char.college_student_f.name` | Divya | திவ்யா | needs native review |
+| `char.college_student_f.role` | College student | கல்லூரி மாணவி | needs native review |
+| `char.college_student_m.desc` | Late for class, never late for cricket. | வகுப்புக்குத் தாமதம், கிரிக்கெட்டுக்கு ஒருபோதும் இல்லை. | needs native review |
+| `char.college_student_m.name` | Arun | அருண் | needs native review |
+| `char.college_student_m.role` | College student | கல்லூரி மாணவர் | needs native review |
+| `char.colours` | Colours | நிறங்கள் | needs native review |
+| `char.construction_worker.desc` | Builds the city floor by floor. | நகரத்தை மாடி மாடியாகக் கட்டுபவர். | needs native review |
+| `char.construction_worker.name` | Mani | மணி | needs native review |
+| `char.construction_worker.role` | Construction worker | கட்டடத் தொழிலாளி | needs native review |
+| `char.cyclist.desc` | Pedals the city, rain or shine. | மழையோ வெயிலோ, நகரெங்கும் சைக்கிளில். | needs native review |
+| `char.cyclist.name` | Gokul | கோகுல் | needs native review |
+| `char.cyclist.role` | Cyclist | சைக்கிள் ஓட்டுபவர் | needs native review |
+| `char.delivery_rider.desc` | Knows every short cut between Adyar and Anna Nagar. | அடையாறு முதல் அண்ணா நகர் வரை எல்லாக் குறுக்கு வழிகளும் தெரியும். | needs native review |
+| `char.delivery_rider.name` | Senthil | செந்தில் | needs native review |
+| `char.delivery_rider.role` | Delivery rider | டெலிவரி ரைடர் | needs native review |
+| `char.doctor_f.desc` | On call, always. | எப்போதும் அழைப்புக்குத் தயார். | needs native review |
+| `char.doctor_f.name` | Fathima | ஃபாத்திமா | needs native review |
+| `char.doctor_f.role` | Doctor | மருத்துவர் | needs native review |
+| `char.elderly_man.desc` | Still knows every door number in his old beat. | பழைய பகுதியின் ஒவ்வொரு கதவு எண்ணும் இன்னும் நினைவில். | needs native review |
+| `char.elderly_man.name` | Subramani | சுப்பிரமணி | needs native review |
+| `char.elderly_man.role` | Retired postman | ஓய்வுபெற்ற தபால்காரர் | needs native review |
+| `char.elderly_man_lungi.desc` | Full of stories of old Madras. | பழைய மெட்ராஸ் கதைகளின் களஞ்சியம். | needs native review |
+| `char.elderly_man_lungi.name` | Muthu | முத்து | needs native review |
+| `char.elderly_man_lungi.role` | Grandfather | தாத்தா | needs native review |
+| `char.elderly_woman.desc` | Silk sarees and a sharp wit. | பட்டுப் புடவையும் கூர்மையான நகைச்சுவையும். | needs native review |
+| `char.elderly_woman.name` | Kamala | கமலா | needs native review |
+| `char.elderly_woman.role` | Grandmother | பாட்டி | needs native review |
+| `char.elderly_woman_blue.desc` | Feeds every crow on the terrace. | மொட்டை மாடியில் எல்லாக் காகங்களுக்கும் உணவு. | needs native review |
+| `char.elderly_woman_blue.name` | Pushpa | புஷ்பா | needs native review |
+| `char.elderly_woman_blue.role` | Grandmother | பாட்டி | needs native review |
+| `char.electrician.desc` | Has wired half the neighbourhood. | பாதி அக்கம்பக்கத்துக்கு மின்இணைப்பு கொடுத்தவர். | needs native review |
+| `char.electrician.name` | Dinesh | தினேஷ் | needs native review |
+| `char.electrician.role` | Electrician | மின் பணியாளர் | needs native review |
+| `char.engineering_student.desc` | Fixes anything with wheels. | சக்கரம் உள்ள எதையும் சரிசெய்வார். | needs native review |
+| `char.engineering_student.name` | Vignesh | விக்னேஷ் | needs native review |
+| `char.engineering_student.role` | Engineering student | பொறியியல் மாணவர் | needs native review |
+| `char.facility_staff.desc` | Keeps the whole office running. | முழு அலுவலகத்தையும் இயங்க வைப்பவர். | needs native review |
+| `char.facility_staff.name` | Jaya | ஜெயா | needs native review |
+| `char.facility_staff.role` | Facility staff | வசதிப் பணியாளர் | needs native review |
+| `char.father.desc` | School runs every morning, cricket every evening. | காலையில் பள்ளிப் பயணம், மாலையில் கிரிக்கெட். | needs native review |
+| `char.father.name` | Suresh | சுரேஷ் | needs native review |
+| `char.father.role` | Father of two | இரு பிள்ளைகளின் தந்தை | needs native review |
+| `char.flower_vendor.desc` | Jasmine strings by the temple gate. | கோயில் வாசலில் மல்லிகைச் சரங்கள். | needs native review |
+| `char.flower_vendor.name` | Valli | வள்ளி | needs native review |
+| `char.flower_vendor.role` | Flower seller | பூ விற்பவர் | needs native review |
+| `char.fruit_vendor.desc` | Mangoes in summer, guavas all year. | கோடையில் மாம்பழம், ஆண்டு முழுதும் கொய்யா. | needs native review |
+| `char.fruit_vendor.name` | Ayyanar | ஐயனார் | needs native review |
+| `char.fruit_vendor.role` | Fruit vendor | பழ வியாபாரி | needs native review |
+| `char.health_worker.desc` | Visits every street on her round. | தன் சுற்றில் ஒவ்வொரு தெருவுக்கும் செல்வார். | needs native review |
+| `char.health_worker.name` | Malar | மலர் | needs native review |
+| `char.health_worker.role` | Health worker | சுகாதாரப் பணியாளர் | needs native review |
+| `char.hero.desc` | Home after years away, ready for whatever the city brings. | பல ஆண்டுகள் கழித்து ஊர் திரும்பியவர்; நகரம் தரும் எதற்கும் தயார். | needs native review |
+| `char.hero.name` | Vetri | வெற்றி | needs native review |
+| `char.hero.role` | Back in Madras | மீண்டும் மெட்ராஸில் | needs native review |
+| `char.homemaker.desc` | Runs the house like a ship's captain. | கப்பல் தலைவி போல வீட்டை நடத்துபவர். | needs native review |
+| `char.homemaker.name` | Lakshmi | லட்சுமி | needs native review |
+| `char.homemaker.role` | Homemaker | இல்லத்தரசி | needs native review |
+| `char.hr_professional.desc` | Listens first, speaks second. | முதலில் கேட்பார், பிறகுதான் பேசுவார். | needs native review |
+| `char.hr_professional.name` | Sangeetha | சங்கீதா | needs native review |
+| `char.hr_professional.role` | HR professional | மனிதவள அலுவலர் | needs native review |
+| `char.it_professional_f.desc` | Spreadsheets by day, street food by night. | பகலில் விரிதாள்கள், இரவில் தெரு உணவு. | needs native review |
+| `char.it_professional_f.name` | Priya | பிரியா | needs native review |
+| `char.it_professional_f.role` | Product analyst | தயாரிப்பு ஆய்வாளர் | needs native review |
+| `char.it_professional_m.desc` | Codes by day, explores the city by night. | பகலில் கோடிங், இரவில் நகரச் சுற்றல். | needs native review |
+| `char.it_professional_m.name` | Pradeep | பிரதீப் | needs native review |
+| `char.it_professional_m.role` | Software engineer | மென்பொருள் பொறியாளர் | needs native review |
+| `char.jogger.desc` | Ten kilometres on the beach before breakfast. | காலை உணவுக்கு முன் கடற்கரையில் பத்து கிலோமீட்டர். | needs native review |
+| `char.jogger.name` | Ashok | அசோக் | needs native review |
+| `char.jogger.role` | Jogger | ஓட்டப் பயிற்சியாளர் | needs native review |
+| `char.load_failed` | That character could not be loaded | அந்தக் கதாபாத்திரத்தை ஏற்ற முடியவில்லை | needs native review |
+| `char.loading` | Loading… | ஏற்றுகிறது… | needs native review |
+| `char.lock.busy` | Stand still and out of a fight to change your character. | கதாபாத்திரத்தை மாற்ற சண்டையின்றி அசையாமல் நில்லுங்கள். | needs native review |
+| `char.lock.swimming` | Come out of the water to change your character. | கதாபாத்திரத்தை மாற்ற நீரிலிருந்து வெளியே வாருங்கள். | needs native review |
+| `char.lock.vehicle` | Get out of the vehicle to change your character. | கதாபாத்திரத்தை மாற்ற வாகனத்திலிருந்து இறங்குங்கள். | needs native review |
+| `char.manager.desc` | Always on a call, always on time. | எப்போதும் அழைப்பில், எப்போதும் நேரத்தில். | needs native review |
+| `char.manager.name` | Ramesh | ரமேஷ் | needs native review |
+| `char.manager.role` | Manager | மேலாளர் | needs native review |
+| `char.middle_aged_man.desc` | Sunday biryani is not negotiable. | ஞாயிறு பிரியாணியில் சமரசமே இல்லை. | needs native review |
+| `char.middle_aged_man.name` | Shankar | சங்கர் | needs native review |
+| `char.middle_aged_man.role` | Family man | குடும்பத் தலைவர் | needs native review |
+| `char.middle_aged_woman.desc` | Knows every shop in T. Nagar. | தி. நகரின் ஒவ்வொரு கடையும் தெரியும். | needs native review |
+| `char.middle_aged_woman.name` | Vasanthi | வசந்தி | needs native review |
+| `char.middle_aged_woman.role` | Mother of three | மூன்று பிள்ளைகளின் தாய் | needs native review |
+| `char.mother.desc` | School bags, office bags, shopping bags. | பள்ளிப் பை, அலுவலகப் பை, கடைப் பை. | needs native review |
+| `char.mother.name` | Geetha | கீதா | needs native review |
+| `char.mother.role` | Mother | தாய் | needs native review |
+| `char.nurse.desc` | Twelve-hour shifts, steady hands. | பன்னிரண்டு மணி நேரப் பணி, உறுதியான கைகள். | needs native review |
+| `char.nurse.name` | Anitha | அனிதா | needs native review |
+| `char.nurse.role` | Nurse | செவிலியர் | needs native review |
+| `char.office_assistant.desc` | Knows where every file is. | ஒவ்வொரு கோப்பும் எங்கே என்று தெரியும். | needs native review |
+| `char.office_assistant.name` | Mohan | மோகன் | needs native review |
+| `char.office_assistant.role` | Office assistant | அலுவலக உதவியாளர் | needs native review |
+| `char.office_employee_m.desc` | Runs on filter coffee and deadlines. | ஃபில்டர் காபியும் காலக்கெடுவும்தான் அவரது எரிபொருள். | needs native review |
+| `char.office_employee_m.name` | Ganesh | கணேஷ் | needs native review |
+| `char.office_employee_m.role` | Office executive | அலுவலக நிர்வாகி | needs native review |
+| `char.pharmacist.desc` | The calm voice behind the medical shop counter. | மருந்துக்கடை கவுண்டரின் அமைதியான குரல். | needs native review |
+| `char.pharmacist.name` | Imran | இம்ரான் | needs native review |
+| `char.pharmacist.role` | Pharmacist | மருந்தாளர் | needs native review |
+| `char.plumber.desc` | Busiest when the monsoon arrives. | பருவமழை வந்தால் அவருக்கு ஓய்வே இல்லை. | needs native review |
+| `char.plumber.name` | Ravi | ரவி | needs native review |
+| `char.plumber.role` | Plumber | குழாய் பணியாளர் | needs native review |
+| `char.police_constable.desc` | Calm, firm and patient, in uniform or out of it. | சீருடையிலும் வெளியிலும் அமைதி, உறுதி, பொறுமை. | needs native review |
+| `char.police_constable.name` | Selvam | செல்வம் | needs native review |
+| `char.police_constable.role` | Constable | காவலர் | needs native review |
+| `char.police_inspector.desc` | Has seen everything twice. | எல்லாவற்றையும் இருமுறை பார்த்தவர். | needs native review |
+| `char.police_inspector.name` | Durai | துரை | needs native review |
+| `char.police_inspector.role` | Inspector | ஆய்வாளர் | needs native review |
+| `char.retired_man.desc` | Reads three newspapers before breakfast. | காலை உணவுக்கு முன் மூன்று செய்தித்தாள்கள் படிப்பார். | needs native review |
+| `char.retired_man.name` | Natarajan | நடராஜன் | needs native review |
+| `char.retired_man.role` | Retired bank clerk | ஓய்வுபெற்ற வங்கி எழுத்தர் | needs native review |
+| `char.retired_woman.desc` | Morning music on the radio, always. | காலையில் வானொலியில் இசை, எப்போதும். | needs native review |
+| `char.retired_woman.name` | Rukmini | ருக்மிணி | needs native review |
+| `char.retired_woman.role` | Retired teacher | ஓய்வுபெற்ற ஆசிரியை | needs native review |
+| `char.role_age` | {0} · {1} | {0} · வயது {1} | needs native review |
+| `char.sanitation_worker_f.desc` | The street is clean when the city wakes, because of her. | நகரம் விழிக்கும்போது தெரு சுத்தமாக இருப்பது அவரால்தான். | needs native review |
+| `char.sanitation_worker_f.name` | Muniyamma | முனியம்மா | needs native review |
+| `char.sanitation_worker_f.role` | Sanitation worker | தூய்மைப் பணியாளர் | needs native review |
+| `char.security_guard.desc` | Night shift, sharp eyes. | இரவுப் பணி, கூர்மையான பார்வை. | needs native review |
+| `char.security_guard.name` | Rajendran | ராஜேந்திரன் | needs native review |
+| `char.security_guard.role` | Security guard | பாதுகாவலர் | needs native review |
+| `char.shopkeeper_f.desc` | Never forgets a customer's name. | வாடிக்கையாளர் பெயரை மறப்பதே இல்லை. | needs native review |
+| `char.shopkeeper_f.name` | Revathi | ரேவதி | needs native review |
+| `char.shopkeeper_f.role` | Shopkeeper | கடைக்காரர் | needs native review |
+| `char.shopkeeper_m.desc` | His petty shop opens at six sharp. | அவரது பெட்டிக்கடை சரியாக ஆறு மணிக்குத் திறக்கும். | needs native review |
+| `char.shopkeeper_m.name` | Raghavan | ராகவன் | needs native review |
+| `char.shopkeeper_m.role` | Shopkeeper | கடைக்காரர் | needs native review |
+| `char.start` | START | தொடங்கு | needs native review |
+| `char.street_shop_owner.desc` | Sells everything except sleep. | தூக்கத்தைத் தவிர எல்லாம் விற்பார். | needs native review |
+| `char.street_shop_owner.name` | Kumar | குமார் | needs native review |
+| `char.street_shop_owner.role` | Street shop owner | தெருக்கடை உரிமையாளர் | needs native review |
+| `char.tea_vendor.desc` | The strongest tea on the street, and the latest news. | தெருவின் கடுமையான டீயும் புதிய செய்தியும் அவரிடம். | needs native review |
+| `char.tea_vendor.name` | Kannan | கண்ணன் | needs native review |
+| `char.tea_vendor.role` | Tea stall owner | டீக்கடை உரிமையாளர் | needs native review |
+| `char.teacher_f.desc` | Her old students still visit her. | பழைய மாணவர்கள் இன்னும் அவரைப் பார்க்க வருவார்கள். | needs native review |
+| `char.teacher_f.name` | Saroja | சரோஜா | needs native review |
+| `char.teacher_f.role` | Teacher | ஆசிரியை | needs native review |
+| `char.temple_goer_f.desc` | Kolam at dawn, temple at dusk. | விடியலில் கோலம், அந்தியில் கோயில். | needs native review |
+| `char.temple_goer_f.name` | Parvathi | பார்வதி | needs native review |
+| `char.temple_goer_f.role` | Temple-goer | கோயில் பக்தர் | needs native review |
+| `char.temple_goer_m.desc` | Never misses the evening prayer. | மாலை வழிபாட்டைத் தவறவிடுவதே இல்லை. | needs native review |
+| `char.temple_goer_m.name` | Sivaraman | சிவராமன் | needs native review |
+| `char.temple_goer_m.role` | Temple-goer | கோயில் பக்தர் | needs native review |
+| `char.tiffin_vendor.desc` | Idli and vada ready before sunrise. | சூரிய உதயத்துக்கு முன்பே இட்லி, வடை தயார். | needs native review |
+| `char.tiffin_vendor.name` | Bala | பாலா | needs native review |
+| `char.tiffin_vendor.role` | Tiffin vendor | டிஃபன் வியாபாரி | needs native review |
+| `char.tint.original` | Original colours | அசல் நிறங்கள் | needs native review |
+| `char.tint.shade` | Colour set {0} | நிறத் தொகுப்பு {0} | needs native review |
+| `char.title` | CHARACTER | கதாபாத்திரம் | needs native review |
+| `char.tourist.desc` | Seeing the city with fresh eyes. | புதிய கண்களால் நகரைப் பார்ப்பவர். | needs native review |
+| `char.tourist.name` | Vikram | விக்ரம் | needs native review |
+| `char.tourist.role` | Traveller | பயணி | needs native review |
+| `char.traffic_police.desc` | Keeps the junction moving in any weather. | எந்த வானிலையிலும் சந்திப்பை நகர வைப்பவர். | needs native review |
+| `char.traffic_police.name` | Anbu | அன்பு | needs native review |
+| `char.traffic_police.role` | Traffic officer | போக்குவரத்துக் காவலர் | needs native review |
+| `char.vegetable_vendor.desc` | At the market before it opens. | சந்தை திறக்கும் முன்பே அங்கே இருப்பார். | needs native review |
+| `char.vegetable_vendor.name` | Selvi | செல்வி | needs native review |
+| `char.vegetable_vendor.role` | Vegetable vendor | காய்கறி வியாபாரி | needs native review |
+| `char.woman_traditional.desc` | Rehearses with her students every evening. | தினமும் மாலையில் மாணவர்களுடன் பயிற்சி. | needs native review |
+| `char.woman_traditional.name` | Ponni | பொன்னி | needs native review |
+| `char.woman_traditional.role` | Dance teacher | நடன ஆசிரியை | needs native review |
+| `char.working_professional_f.desc` | Takes the suburban train every day. | தினமும் புறநகர் ரயிலில் பயணம். | needs native review |
+| `char.working_professional_f.name` | Kavitha | கவிதா | needs native review |
+| `char.working_professional_f.role` | Working professional | பணிபுரியும் பெண் | needs native review |
+| `char.young_man.desc` | Weekend rides along the coast road. | வார இறுதியில் கடற்கரைச் சாலைப் பயணம். | needs native review |
+| `char.young_man.name` | Naveen | நவீன் | needs native review |
+| `char.young_man.role` | Young man | இளைஞர் | needs native review |
+| `char.young_professional_f.desc` | New job, new city, no fear. | புது வேலை, புது நகரம், பயமே இல்லை. | needs native review |
+| `char.young_professional_f.name` | Nandhini | நந்தினி | needs native review |
+| `char.young_professional_f.role` | Young professional | இளம் பணியாளர் | needs native review |
+| `char.young_woman.desc` | Weekend photographer of the city's corners. | வார இறுதியில் நகரின் மூலைகளைப் படம் பிடிப்பவர். | needs native review |
+| `char.young_woman.name` | Swathi | சுவாதி | needs native review |
+| `char.young_woman.role` | Young woman | இளம்பெண் | needs native review |
 | `cheat.activated` | Cheat activated | குறியீடு செயல்பட்டது | needs native review |
 | `cheat.call` | CALL | அழை | needs native review |
 | `cheat.calling` | Calling... | அழைக்கிறது... | needs native review |
@@ -66,6 +264,7 @@ English only.
 | `cheat.d.ammo` | Refills the ammo of every gun you carry. | உங்கள் துப்பாக்கிகளின் தோட்டாக்களை நிரப்பும். | needs native review |
 | `cheat.d.armor` | Extra protection against hits (needs the armour system). | அடிகளுக்கு எதிரான கூடுதல் பாதுகாப்பு (கவச அமைப்பு தேவை). | needs native review |
 | `cheat.d.backup` | Calls police officers to fight beside you (needs the ally system). | உங்களுடன் சேர்ந்து போராட காவலர்களை அழைக்கும் (உதவி அமைப்பு தேவை). | needs native review |
+| `cheat.d.character` | LOOK: the next character. LOOK and a number (LOOK7) or a first name (LOOKMURUGAN) picks one. | LOOK: அடுத்த கதாபாத்திரம். LOOK உடன் ஒரு எண் (LOOK7) அல்லது பெயர் (LOOKMURUGAN) சேர்த்தால் அவரைத் தேர்ந்தெடுக்கும். | needs native review |
 | `cheat.d.clear` | Stops the rain. | மழையை நிறுத்தும். | needs native review |
 | `cheat.d.dawn` | Sets the clock to 05:45. | கடிகாரத்தை 05:45 க்கு மாற்றும். | needs native review |
 | `cheat.d.day` | Sets the clock to 09:00. | கடிகாரத்தை 09:00 க்கு மாற்றும். | needs native review |
@@ -123,6 +322,7 @@ English only.
 | `cheat.n.ammo` | Full ammo | முழு தோட்டாக்கள் | needs native review |
 | `cheat.n.armor` | Body armour | கவசம் | needs native review |
 | `cheat.n.backup` | Police backup | காவல் உதவி | needs native review |
+| `cheat.n.character` | Change character | கதாபாத்திரம் மாற்று | needs native review |
 | `cheat.n.clear` | Weather: clear | வானிலை: தெளிவு | needs native review |
 | `cheat.n.dawn` | Time: Dawn | நேரம்: விடியல் | needs native review |
 | `cheat.n.day` | Time: Morning | நேரம்: காலை | needs native review |
@@ -176,6 +376,9 @@ English only.
 | `cheat.n.spawn_sport_coupe` | Spawn: Sport coupe | உருவாக்கு: ஸ்போர்ட் கூப் | needs native review |
 | `cheat.n.spawn_sport_coupe_b` | Spawn: Sport coupe B | உருவாக்கு: ஸ்போர்ட் கூப் பி | needs native review |
 | `cheat.n.spawn_super_gt` | Spawn: Super GT | உருவாக்கு: சூப்பர் ஜிடி | needs native review |
+| `cheat.n.spawn_compact_coupe` | Spawn: Compact coupe | உருவாக்கு: சிறிய கூப் | needs native review |
+| `cheat.n.spawn_widebody_coupe` | Spawn: Widebody coupe | உருவாக்கு: அகல உடல் கூப் | needs native review |
+| `cheat.n.spawn_auto_chennai` | Spawn: Chennai auto | உருவாக்கு: சென்னை ஆட்டோ | needs native review |
 | `cheat.n.spawn_suv` | Spawn: Luxury SUV | உருவாக்கு: ஆடம்பர எஸ்யூவி | needs native review |
 | `cheat.n.spawn_taxi` | Spawn: Taxi | உருவாக்கு: டாக்ஸி | needs native review |
 | `cheat.n.spawn_truck_a` | Spawn: Flatbed truck | உருவாக்கு: தட்டு லாரி | needs native review |
@@ -245,6 +448,7 @@ English only.
 | `ctl.reverse` | REVERSE | பின்னால் | needs native review |
 | `ctl.run` | RUN | ஓடு | needs native review |
 | `ctl.siren` | SIREN | சைரன் | needs native review |
+| `ctl.view.driver` | Driver's view | ஓட்டுநர் இருக்கை பார்வை | needs native review |
 | `cul.act.get_out` | GET OUT | வெளியேறு | needs native review |
 | `cul.act.leave_shoes` | LEAVE SANDALS | செருப்பை விடு | needs native review |
 | `cul.act.light_lamp` | LIGHT LAMP | விளக்கை ஏற்று | needs native review |
@@ -611,6 +815,7 @@ English only.
 | `map.me` | ME | நான் | needs native review |
 | `map.north` | N | வ | needs native review |
 | `map.title` | MAP | வரைபடம் | needs native review |
+| `menu.pause.character` | Character | கதாபாத்திரம் | needs native review |
 | `menu.pause.journal` | HERITAGE JOURNAL | பாரம்பரியக் குறிப்பேடு | needs native review |
 | `menu.pause.phone` | PHONE | ஃபோன் | needs native review |
 | `menu.pause.resume` | RESUME | தொடர் | needs native review |

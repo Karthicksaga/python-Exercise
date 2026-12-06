@@ -5,13 +5,16 @@ extends RefCounted
 ## up to 7 cm running when only a thinned sample of vertices was checked).
 ##
 ## A sole vertex is a vertex bound mostly to a foot bone (`Foot`, `ToeBase`, `Toe_End`) in the
-## lower 45% of the feet at rest (heel to toe, up to the instep): the lowest point of a foot can
+## lower 65% of the feet at rest (heel to toe, up to the instep): the lowest point of a foot can
 ## be there in any pose of a walk or a run. Each influence is stored pre-multiplied by its bind
 ## pose, so a skinned position is `sum(weight * bone_pose * point)` with model-space bone poses
 ## (`to_model * skeleton-space pose`, as `RigData.pose_model` gives them).
 
 const FOOT := ["Foot", "ToeBase", "Toe_End"]
-const SOLE_SHARE := 0.45
+## Shoes (trainers, leather shoes) have a raised, rounded heel counter: its back edge at 47-58 % of
+## the foot's height turns below the sole when the toes come up at a sprint's heel strike (2-4 cm
+## sinks measured on six cast models, G-1080), so the band goes up to 65 % (was 45 %).
+const SOLE_SHARE := 0.65
 
 ## Per influence (4 per vertex): rig bone index, weight, bind pose * vertex.
 var bones: PackedInt32Array = PackedInt32Array()

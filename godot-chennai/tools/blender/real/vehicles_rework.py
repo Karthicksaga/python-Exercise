@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -729,6 +730,30 @@ def _pack(sizes, W, H, gutter):
     return pos
 
 
+# vehicle id -> {material-name regex: [(x0, y0, x1, y1, mode[, colour])]}: badges, roundels and lettering painted out of a
+# material's tile before it is packed into the atlas (the same for every LOD). Rects are fractions of that material's
+# image as ATLAS_DUMP saves it (x from the left, y from the top); mode "color" fills with the colour (stored sRGB),
+# "border" with the mean of a 3 px ring around the rectangle. owner_models.py fills it from its CONFS ("mat_paint").
+_MAT_PAINT: dict = {}
+
+
+def _paint_array(a, rects):
+    """paint_rect for a numpy tile (rows bottom-up, as _img_array returns it)."""
+    h, w = a.shape[:2]
+    for x0f, y0f, x1f, y1f, mode, *col in rects:
+        x0, x1 = sorted((int(max(0.0, min(1.0, x0f)) * w), int(max(0.0, min(1.0, x1f)) * w)))
+        y0, y1 = sorted((int((1.0 - max(0.0, min(1.0, y1f))) * h), int((1.0 - max(0.0, min(1.0, y0f))) * h)))
+        x1, y1 = max(x1, x0 + 1), max(y1, y0 + 1)
+        if mode == "color":
+            a[y0:y1, x0:x1, :3] = np.array(col[0][:3], dtype=np.float32)
+        else:
+            r = 3
+            ring = np.concatenate([a[max(0, y0 - r):y0, x0:x1].reshape(-1, 3), a[y1:min(h, y1 + r), x0:x1].reshape(-1, 3),
+                                   a[y0:y1, max(0, x0 - r):x0].reshape(-1, 3), a[y0:y1, x1:min(w, x1 + r)].reshape(-1, 3)])
+            a[y0:y1, x0:x1, :3] = ring.mean(0) if len(ring) else 0.5
+    return a
+
+
 def atlas_glb(path, max_px=1024, gutter=4):
     """Pack every textured material of one GLB into one atlas (metal parts into a second one)."""
     path = Path(path)
@@ -766,7 +791,19 @@ def atlas_glb(path, max_px=1024, gutter=4):
                 a = np.ones((8, 8, 3)) * col
             else:
                 a = _img_array(img).astype(np.float32)
+            for rx, rects in (_MAT_PAINT.get(path.stem.split("_lod")[0]) or {}).items():  # build-script paint-out, per source material
+                if re.search(rx, m.name):
+                    a = _paint_array(a.copy(), rects)
             imgs.append(m); arrs.append(a)
+            if os.environ.get("ATLAS_DUMP"):  # review aid: every material's tile as a PNG, to read paint-out rectangles off
+                dump = Path(os.environ["ATLAS_DUMP"]) / path.stem
+                dump.mkdir(parents=True, exist_ok=True)
+                h_, w_ = a.shape[:2]
+                di = bpy.data.images.new("dump_" + m.name, w_, h_, alpha=False)
+                d4 = np.ones((h_, w_, 4), dtype=np.float32); d4[..., :3] = np.clip(a, 0, 1)
+                di.pixels.foreach_set(d4.ravel()); di.update()
+                di.filepath_raw = str(dump / (re.sub(r"[^A-Za-z0-9_.-]", "_", m.name) + ".png")); di.file_format = "PNG"; di.save()
+                bpy.data.images.remove(di)
         scale = 1.0
         for _ in range(12):
             sizes = [(max(1, int(a.shape[1] * scale)), max(1, int(a.shape[0] * scale))) for a in arrs]
@@ -836,6 +873,8 @@ def atlas_glb(path, max_px=1024, gutter=4):
             v._drop_unused_slots(o)
         report["groups"][gname] = {"materials": [m.name for m in mats], "atlas_px": [W, H], "scale": round(scale, 3),
                                    "faces_spanning_tiles": spanning}
+        if os.environ.get("ATLAS_DUMP"):  # x, y, w, h of every material's tile in atlas pixels (y from the bottom)
+            print("ATLAS_TILES", path.stem, gname, W, H, json.dumps({k: list(t) for k, t in place.items()}))
     info = c.export_glb(path)
     report["materials_after"] = len(info["materials"])
     report["triangles"] = info["triangles"]

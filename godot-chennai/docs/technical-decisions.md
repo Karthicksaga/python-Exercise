@@ -4629,3 +4629,287 @@ Vulkan driver that starts and then fails, as the lavapipe deadlock in step 3 did
 the title's SETTINGS also has a "Graphics renderer" row to choose OpenGL or Vulkan by hand. The
 override file switching the renderer was checked on desktop only (`.pc` and base keys); it is not
 yet checked on a phone.
+
+## G-1060: Traffic follows the game clock: volume, mix, speed and road weights as one table (4 Dec 2026)
+The owner asked for traffic by time of day. `src/ai/traffic_hours.gd` (`TrafficHours`) is the table, in the
+style of `NpcRules`: `VOLUME` (share of the pool out: 0.10 at 02:00-05:00, 0.90-0.95 at 08:00-09:30,
+0.64-0.66 at midday, 1.0 at 17:30-20:00, 0.22 at midnight), `MIX` (role shares at key hours, linear between:
+bike, auto, car, taxi, goods, bus; lorries 34 % of what is out at 03:00 and 1-2 % at the peaks, buses 2 % at
+03:00 and 11 % at 08:30, two-wheelers the largest role at both peaks), `SPEED` (night roads 15 % faster),
+`MAIN_SPEED` (main roads crawl at 0.70-0.78 of their pace at the peaks), `ROAD_BIAS` (each stretch's
+class-and-shops weight raised to 1.05-1.45: the arterials fill at the peaks, the lanes stay quiet) and
+`ARTERIALS` (Anna Salai, GST Road, OMR / Rajiv Gandhi Salai, ECR, Poonamallee High Road and others, matched
+by the OSM name only where a road has it; x1.8 at the evening peak). `TrafficDensity.traffic` now reads
+`VOLUME` (the old curve's 25 % at night became 10 %, on purpose; `test_ai_traffic` updated).
+- Who is out: the pool and its views stay as they are (one model per agent, made while loading), so the mix is
+  made by choosing *which* agents are out (`AgentSystem.set_kind_weights`): each kind's share of the count by
+  largest remainder, a kind with fewer agents than its share sends all it has, those already out come first
+  (nobody is swapped for nothing). Without weights the first ids are out, as before (tests, tools).
+- No pop-in: counts and mix change continuously (re-read every 2 s), extra agents are put away only beyond the
+  retire distance (60 m traffic, as before), new ones appear in the spawn ring (50-170 m). The first fill at
+  loading now uses the game's hour, not noon (`AiPopulation.adopt(..., hour)`).
+- Junction turns lean to the heavier stretches (`AgentSystem.turn_bias` 0.6 on the hour's weights), so the
+  main roads keep their traffic instead of it draining into lanes.
+- A preset's traffic cap now limits the place's peak and the hour scales below it (`AiPopulation._apply_levels`):
+  before, Low sat at its cap of 18 from 07:00 to 22:00 wherever the pool's share was above 18; now it has the
+  quiet midday and the empty night too, and still reaches its cap at the evening peak.
+- TRAFFICHIGH (`CheatEffects.set_traffic` with cap -1) also sets `CityLife.traffic_rush`: the evening peak's
+  volume at any hour; TRAFFICLOW and TRAFFICNONE end it and cap as before.
+- Not done: festivals; school buses (no school-bus model; the morning bus share stands in); bus-route buses
+  (G-214 `RouteBuses`) still run whatever the hour says; the pool holds 2 lorries and 2 taxis of 34, so the
+  night's lorry share is capped by what the pool has (2 of 3-9 out).
+
+## G-1061: More people everywhere, by preset and by hour; people wait at the bus shelters (4 Dec 2026)
+- Presets: walkers 16 / 30 / 44 (was 14 / 24 / 34), figures drawn 14 / 30 / 44 (was 12 / 24 / 36), a new
+  "crowd" density 1.15 / 1.4 / 1.7 against the TD-31 estimates. `CityLife.WALKER_POOL` 44 and `FIGURE_CAP` 44
+  (High is the whole pool, as before). Low gains the least.
+- `CrowdField`: every square has a second layer of spots made the same way (other seeds), taken by rank as
+  far as `density` goes past 1; the first layer keeps the seeds it always had, so at 1 everyone stands where
+  they stood before, and the hour still thins both layers. A strolling spot is a couple side by side in step 22 % of
+  the time; a talking spot has one or two others facing them half the time (same rank: they come and go
+  together). Within 35 m of the player a spot keeps whether it is taken while the clock runs on (nobody
+  appears or vanishes in front of the player); a jump of the clock or a new density lets it change.
+- Bus shelters: `CityLife` hands the shelters of built tiles within 320 m (`StreetFurniture.Shelter`, G-930)
+  to the crowds every 4 s; each shelter has ten places (four under the roof in front of the bench, six beside
+  its ends, two of them talking), filled in order by the hour's share (`STOP_WAITING`: rush hours full, small
+  hours empty) times the density. Places on a carriageway or in a building are dropped. Adults only.
+- Children: none added. School children were asked for "only where nothing can hurt them"; crowd people can
+  now be knocked down and killed (G-1010..G-1016), so no new place qualifies; the families at stations and on
+  the sand (G-18) are unchanged.
+- Not done: sitting on the shelter benches (needs per-person seat fits as `BenchSitters`), pavement sleepers at
+  night (a lying figure reads as a body), vendors, phone poses chosen by the crowd (the idle variants may show
+  them), more people in the places layer's parks and shops and on the railway platforms (their own counts).
+
+## G-1080: The player can be any adult of the cast (4 Dec 2026)
+- Before: the player was always the Three.js player (`assets/people/legacy/player.glb`), drawn 1.75 m tall;
+  `PlayerController.load_figure(manifest, person)` could already load a cast person (G-63) but nothing used it.
+- `PlayerCast` (`src/player/player_cast/`) lists who the player can be: the hero (the old player) first, then every
+  **adult** of `assets/people/people.json` (`child` false, age `young`/`middle`/`elderly`, 18 or over): 60 people,
+  35 men and 25 women, men and women in turn. Children (6) and teens (4) are never offered: the player fights, is
+  shot at and drives (AGENTS.md, brief §6; teens are kept out of combat casting by docs/characters.md).
+- The figure swaps live: `HumanFigure.load_model` keeps drawing the old model until the new one is retargeted
+  (worker thread), then frees it. A weapon in the old hand is dropped from `held_node` there (never a freed node)
+  and `CharacterWiring.swap` attaches it to the new hand; the aim, carry and grip poses bind to the new `PoseRig`
+  on their next step (they re-bind when the rig changes). A carried box stays (its prop is the figure's child).
+- A cast model's `Body_LOD1` was drawn over `Body` by `HumanFigure` (fare passengers since G-634, and the player
+  now): it is the far mesh from 30 m (`HumanFigure.LOD_DISTANCE`), without shadows, and the soles and height come
+  from `Body` alone.
+- Swapping is allowed only on foot: not in a vehicle or on a train, not swimming, not knocked down, not mid-blow
+  or kick (`CharacterWiring.lock_reason`).
+- Tests: `tests/scene/test_player_characters.gd` loads every selectable character and runs every gait, the clip
+  blows, kick, guard, flinch, crouch, limp, backwards, a pistol aim and a car's driver seat on each.
+
+## G-1081: Player heights within 1.60-1.86 m (4 Dec 2026)
+- A character is drawn at its manifest height clamped to `PlayerCast.PLAYER_MIN..PLAYER_MAX` (1.60-1.86 m). The
+  cast's adults run from 1.51 m to 1.83 m; scaling every one to 1.75 m (the old rule for the player) made the
+  shortest women 16 % larger than built. The clamp keeps the shortest within 6 % of their own size while the
+  driver's seat (hips at `PlayerRiderLink.HIP_HEIGHT`), the grips, the aim and the camera stay in reach; the
+  collision cylinder stays `PlayerController.HEIGHT` (1.75 m) for everyone.
+
+## G-1082: Outfit colours by a hue shader, no new textures (4 Dec 2026)
+- `PlayerCast.apply_tint` replaces the `Outfit` material of the player's model (and the preview's) with
+  `outfit_tint.gdshader`: the StandardMaterial3D's look (albedo texture and colour, roughness, metallic, alpha
+  scissor, both sides) with the hue of saturated pixels turned and their saturation and value scaled. Grey,
+  white, black and khaki pixels (hair cards, white shirts, veshtis) keep their colour; the `Skin` material is
+  never touched. Five sets: the original and four (`PlayerCast.TINTS`).
+- The colour is judged and turned in display (sRGB) space; khaki, tan and beige (hue near 40 degrees,
+  saturation under about 0.5: the police and auto-driver uniforms measured 0.40-0.48) are kept, so a uniform
+  never turns lime green (seen in the first screenshots).
+- One extra shader for the player only (a first-use compile when a colour set is first shown; not warmed at load).
+- Weak: the shift turns every saturated colour of an outfit together (a saree's border with its body); a white or
+  khaki uniform barely changes.
+
+## G-1083: CHARACTER: from NEW GAME and the pause menu (4 Dec 2026)
+- `CharacterScreen` (`src/ui/character_screen/`): a turning 3D preview (camera and lights orbit the standing model
+  in its own `SubViewport` world), name, role and age, a line about the person, five colour swatches; a grid of
+  cards (at least 150 x 56, as many columns as fit), BACK, and START (from NEW GAME) or CHOOSE (in play). It draws
+  an opaque backdrop and turns the main viewport's 3D off while open, so only one 3D view renders.
+- The title: NEW GAME with `TitleMenu.pick_character_on_new_game` (set by `CharacterWiring`) emits
+  `character_requested`; START calls `start_new_game` (forget the progress, play). The pause menu: a CHARACTER
+  plate beside PHONE and JOURNAL; CHOOSE swaps live and resumes; in a vehicle the screen browses but CHOOSE is off
+  and says why. Back closes it first (`Main.go_back`).
+- The preview loads one model on demand (threaded) and frees it on the next pick and on close: a cast model with
+  its own baked `idle`, the hero (no clips in its file) as a `HumanFigure` on the cached idle.
+- Saved in the section `madras-player-v1` {cast, tint} of the save file; it is not a progress key, so NEW GAME
+  keeps it; `CharacterWiring.load_player` puts it on the player when the game loads (an unknown id, a child or a
+  teen in a save gives the hero).
+- Names are original first names (none of a real person); the role and the line are written for the game. All
+  Tamil is `needs native review`.
+
+## G-1084: The LOOK cheat takes a number or a name (4 Dec 2026)
+- `CheatTable` entries with `"args": {"suffix": true}` also match their code (or dialled digits) followed by more
+  (`args["rest"]`); exact codes still win. LOOK (1-555-0197): alone the next character, LOOK7 / 56657 / 155501977
+  the seventh card (1 is the hero), LOOKMURUGAN / 56656878426 by first name on the keypad letters.
+  `CharacterWiring.cheat_pick` resolves it; the cheat runs only when a swap is allowed.
+
+## G-1100: The driver's view: the camera at the driver's eyes, the player's own body and hands (4 Dec 2026)
+- Owner request (4 Dec 2026): a real driver/cockpit view. Before this the driving camera had Chase, Bonnet,
+  Helmet (two-wheelers: the eye in the rider's head with the whole figure hidden) and Top-down; the hands were
+  already solved onto the grips by `SeatPose` (G-261) and followed the steering, but no view showed them from
+  the driver's seat, and the train cab's inside view hid the player.
+- `FollowCamera.VIEW_DRIVER` (`&"driver"`) joins the cycle after Chase on every vehicle (CAMERA button, C, pad
+  View) and has its own toggle (`driver_view`: key N, pad D-pad left while driving; the lock switch on that
+  button is on foot only). The kind remembers it like the other views (`ControlSettings.camera_views`).
+- The eyes come from data, `src/vehicles/data/driver_views.json` (per kind, overridden per model):
+  `eye_above` over the hip joints tipped by the seat pose's lean, `eye_forward` ahead of the head's centre, and a
+  closed body keeps them `roof_clear` under the drawn roof (`VehicleType.roof`, from the manifest's height).
+  `DriverView.of(type)` reads it; the camera puts the eyes in the vehicle model's frame, so a two-wheeler's bank
+  (a share, `roll`) and a dented body's sag are felt; pitch follows the body.
+- The look stick turns the head within `yaw` either way and `up`/`down` (it no longer moves the chase heading);
+  after 1.5 s without a drag the head eases back ahead. LOOK BACK (held) or reversing turns the head 2.7 rad
+  (over the left shoulder from a right-hand seat, the right shoulder on a bike) as the seat pose turns the body.
+- The player's head is shrunk to nothing on its bone (`HumanFigure.set_head_hidden`: head, hair, eyes and
+  anything skinned to it), so the camera inside it sees the body, arms and hands; the near plane comes in to
+  0.05 m (0.35 m otherwise) so the hands on the wheel draw. The HUD rear mirror is unchanged (its own camera
+  behind the body).
+- Head room: the owner's coupes put `seat_driver` 0.1-0.14 m too high (the head came out of the roof in every
+  view). `VehicleManifest.fit_headroom` lowers a closed cabin's driver until 0.8 m from the hip joints to the
+  drawn roof, at most 0.2 m, keeping grips, pedals and hub where they are (`RidePose.seat_drop`; the GLB
+  measurement subtracts it). Lowered: sport_coupe, sport_coupe_b, super_gt, compact_coupe, widebody_coupe.
+- The steering hub of a model whose `steering` node is only a marker (the owner's cars) is the grips' midpoint:
+  truck_a's marker sat 0.8 m ahead of its grips and the palms circled a point in the dashboard.
+- Grips are measured from the hips the figure sits at (the manifest's seat across and along, not the GLB's
+  `seat_driver` node): auto_chennai's node is 4.4 cm behind and its palms missed the grips by that.
+- Two-wheelers' palms come from the manifest's `grips` positions when the GLB has no grip node (sport_bike,
+  cruiser_bike: the copied default pose was 3-5 cm off the bar ends).
+- Tests: `tests/unit/test_driver_view.gd` (eyes inside every variant, lens and reach, head room, cockpit only
+  where needed, cab levers in reach), `tests/scene/test_driver_view.gd` (palms within 3 cm of the grips on 25
+  variants, turned too; the view in a car, a bus, an auto and on a bike; stand and lean). Screenshots:
+  `tests/tools/driver_view_shots.gd`.
+
+## G-1101: A generic cockpit prop where the model draws no cabin (4 Dec 2026)
+- The owner's cars have a `steering` marker and grip nodes but no wheel and no dashboard. `CockpitProp` builds
+  an original low-poly dashboard (block across the cabin, instrument hood with two dials, centre console, column,
+  rear-view mirror) and a three-spoke wheel in code: one vertex-coloured material, two meshes, no shadows, two
+  draw calls. The wheel's centre is the steering hub, its radius reaches the grips and it turns about the seat
+  pose's steering axis by the same angle as the palms (`VehicleModel.set_steering`), so the hands stay on the rim.
+- Fitted by `DrivingWiring` only while the driver's view is drawn and freed on leaving the view or the vehicle:
+  nothing on Low or in any other view. `cockpit: "auto"` asks for it when the model draws no steering wheel
+  (`RidePose.wheel_drawn`); the script-built cars, buses, autos and bikes draw their own and get none.
+
+## G-1102: Ridden two-wheelers: stand up, a turning handlebar, banking and a foot down (4 Dec 2026)
+- Root cause of "the bike is still in the stand mode": the ported motorbike (`assets/vehicles/legacy/
+  motorbike.glb`, a byte-for-byte copy, never edited, G-3) is one body mesh with the side stand down to the road
+  (two pieces of its frame surface reaching y = 0.012 m on the left between the wheels); nothing ever hid it, and
+  its handlebar was part of the body, so it could not turn and the palms (turning with the steering) left it.
+- `TwoWheelerParts` splits the near model's body once per mesh by connected pieces: the stand (reaches within
+  0.12 m of the road, stays under 0.36 m, between the wheels) becomes its own node, shown parked
+  (`Vehicle.park`) and hidden ridden (`take_controls`) and on every traffic bike; the handlebar (pieces wholly in
+  a box round the grips: bar, grips, levers, mirrors, clocks) is freed into a node turning about a 25-degree rake
+  only for a bike someone rides (a few extra draw calls; parked and traffic bikes keep it merged). Far LODs simply
+  lose the stand. The owner's bikes (one welded piece, no stand to the road) are left as they are and their palms
+  stay on the fixed grips (`steer_ratio` 0) instead of sliding off a bar that cannot turn.
+- Bank: the balancing lean atan(v * yaw rate / g) times 0.9, at most 0.5 rad, replaces steering times speed
+  (which stayed near upright at speed). Ridden and slower than 1.2 m/s the rider's left foot goes to the road
+  (`SeatPose.foot_down`, `ground_foot`) and the bike rests 0.07 rad onto it.
+- Traffic two-wheelers bank from their speed and turn rate (`TrafficVehicleView._bank`) and the rider leans
+  with the bike (`driver_transform` through the model); stopped, they stand upright with the left foot down
+  (`CityLife.driver_seat(type, foot_down)`). The headless mesh split is off unless a test turns it on (the dummy
+  renderer's mesh store is not thread-safe while the city builds chunk meshes).
+
+## G-1103: The train cab's driver's view (4 Dec 2026)
+- In the cab's inside view the player is no longer hidden: `CabDriver` seats the figure at the desk with the
+  right hand on an original master controller lever that tilts with the notch (EMG back to full power forward)
+  and the left on the vigilance handle, hides the head and puts the camera at the eyes (`driver_views.json`
+  `train`). The levers are two small meshes on the `CoachInterior.cab` desk, children of the interior shell.
+  Leaving the view or the cab restores the head (only if `CabDriver` hid it).
+
+## G-1120..G-1126: The overhead line and the raised pantographs (4 Dec 2026)
+- **G-1120** The world data has no electrified, voltage or mast tags (`rail.json` holds tracks of kind main/service,
+  lines and stations), so every drawn track piece except tunnels (not drawn) is treated as electrified, as the
+  suburban, express, MRTS and Metro lines are in reality. Chennai Metro and the MRTS use 25 kV AC overhead (not a
+  third rail), so all lines share one style: contact wire 5.5 m above the rail top (`RailGeometry.CONTACT`).
+- **G-1121** `RailGeometry._ohe`: masts every 50 m (`MAST_EVERY`) on the side with room (on the viaduct deck 2.2 m
+  from the centre), cantilever arm and brace; a LEVEL contact wire with a 0.2 m zig-zag stagger; a messenger wire at
+  6.9 m at each mast sagging in a parabola to 0.3 m above the contact wire at mid-span; droppers every 10 m. Wires are
+  sampled every 10 m along the piece with its heights, so they follow curves and viaduct heights as the track does.
+  The wire strips are 10 cm (contact) and 7 cm (messenger) wide so they read at the 220-450 m draw distances.
+- **G-1122** Portal gantries: where both sides of a track are blocked by neighbours (the middle tracks of three or
+  more), two masts stand outside the outermost tracks, a cross-beam above the messenger wire, hangers to the wires.
+- **G-1123** Cost: one surface (one draw call) per chunk's overhead mesh, `RailMaterials.ohe` (the track material plus
+  a little emission so wires read at night), shown within 220/320/450 m (Low/Medium/High). The Low preset keeps masts,
+  cantilevers and the contact wire only (`lite`), under 60 % of the full line's triangles; it no longer draws nothing.
+- **G-1124** Flyovers: `RailIndex.deck_probe` (`RoadHeights.surfaces_at`, worker-safe) tells the builder where a raised
+  road deck lies over the line; where its underside (surface minus `DECK_THICKNESS` 1.3 m) is lower than the mast tops
+  the wires and masts stop short (the samples on both sides of the deck are dropped).
+- **G-1125** `Pantograph`: an original procedural single-arm pantograph, head top at the contact wire height, drawn as
+  one MultiMesh per car type in `TrainsView` (LOD 0 and 1) on the EMU motor cars, the WAP-7's trailing end (only one
+  is raised, as in service) and the Metro's motor cars; the scripted cars' lowered pantographs are dropped from moving
+  trains (`TrainModels.load_all`), standing scenery is unchanged.
+- **G-1126** Tests: `tests/unit/test_rail_overhead.gd` (mast spacing, wire height, sag, one surface per chunk, triangle
+  budget, Low cap, viaduct height, portal, pantograph head height, flyover). Screenshots: `rail_shots.gd --shot=ohe`
+  (day, `--hour=21` for night) and the cost measurement `--shot=ohe_cost`.
+
+## G-1140: People and vehicles never overlap (5 Dec 2026)
+The audit counted walkers inside vehicles after G-1060/G-1061 (46 steps at the start at 18:30 on High and
+Medium, 28 at Mambalam on Low, 6 with seed 9), where 16 earlier runs had none. Every case the audit's new
+notes caught was a vehicle turning at a junction or a corner into someone standing or walking at the corner
+(on the road's edge, G-702, or on the crossing), beside its front corner: a vehicle looked for people only
+along its nose, a walker only along its own way, so neither saw the other until they touched. It was always
+possible; more walkers (34 to 44) and the junction lean (G-1060) made it happen in the measured minutes.
+- Walkers keep out of the way of moving traffic (`AgentSystem.traffic`, `WARY_*`): where a vehicle's box
+  will be within 1.3 s (run on along its heading and along the way it steers, `Agent.aim`, widened by
+  0.45 m at the sides and 0.3 m at the ends), they step back out of it (1.5 m/s, never into a wall) and wait;
+  about to walk into such a path (0.7 m ahead) they wait at the kerb. A vehicle coming up behind on the
+  walker's own line is only stepped away from (it waits behind them, as before): no stop-go dance.
+- Turning vehicles stop for people in the way they steer, not only along the nose, and a vehicle stopped for
+  a person does not swing its nose round into them.
+- After every step a walker still inside a vehicle's box (widened by 0.3 m at the sides, 0.2 m at the ends)
+  is moved out by the shorter way (at most 0.25 m a step); against a wall the vehicle is moved off them
+  instead and stops, as two vehicles are parted (G-992). `AgentSystem.part_from`, `AiPopulation.parted`.
+- A bus pulled in at its stop (or anyone pulling over for a siren) keeps its kerb side on the carriageway
+  (`_pulled`): a bus at a stop stood up to 1.3 m over the footpath, where the shelter's people wait.
+- Walkers are not put down where their verge is shut and their line is the road's edge (inside the
+  carriageway), and the first fill no longer puts walkers on vehicles just placed.
+- Crossing: walkers still cross at junctions and zebras as before (`TrafficSignals` holds traffic for people on
+  a zebra); the waiting at the kerb above is the yielding rule. Not done: crossing only at zebras where a
+  junction has none (the walk graph turns at every junction).
+
+## G-1141: Walkers and strollers out of buildings (5 Dec 2026)
+- The cause at the start (17.4-19.9, 29-40): a walker on the road's edge beside a house that reaches into
+  the verge stepped back up to the verge as soon as the point it steers for (2.5 m on) was free, and cut
+  diagonally through the last metre of the wall. The verge now counts as shut 2.5 m behind as well as here
+  and ahead (`_lane_of`).
+- A walker's step that would end inside a building it was not in is undone, that bit of the verge is marked
+  shut (`_shut_verge_at`) and after 1 s of bumping they turn back (`BUMP_TURN`). Answers are remembered per
+  0.5 m square (`_solid_at`), forgotten with the verges.
+- Crowd strollers (`CrowdField`): the whole stroll, both ways, is checked every half metre against walls and
+  other carriageways (`_free_stroll`) and shortened (a couple keeps the shorter of the two); a spot was
+  checked at its middle only and a stroll at the start went into the house above.
+
+## G-1142: Walkers are put down out of the camera's sight (5 Dec 2026)
+`CityLife` hands the camera's place and look to the AI between steps (`AiPopulation.set_view`). A walker is
+not put down inside the view's cone (half angle 60 degrees, wider than the phone's view), nor nearer the
+player than the ring's 18 m, except while the streets are first filled at loading. After 30 failed tries a
+place in the cone further than 60 m from the camera is taken (the haze and the size hide it; the audit
+counts those apart, `walker_spawns_in_view_far`).
+
+## G-1143: The audit's player stands on the footpath (5 Dec 2026)
+`ai_audit.gd` put its player on the nearest road point, in the middle of the carriageway. People are never
+driven round (`PASSABLE_MIN`), so the traffic behind them queued for good: the 3-7 "stuck vehicles" at
+Mambalam (all within 9 m of the spawn, obstacle ahead) were that queue, not the traffic. The player now
+stands 1.2 m beyond the kerb (`--player=road` for the old place); the audit also gives the camera (4 m
+behind the player, along the road), counts walkers put down in view, crowd people inside vehicles and
+buildings, walkers parted after a step, and notes every walker-in-vehicle and walker-in-building meeting with
+its cause. `--tail=0` leaves the night's extra vehicles out.
+
+## G-1144: Route buses follow the hour; three more taxis and lorries for the night (5 Dec 2026)
+- `RouteBuses` keeps out the hour's bus share of the traffic out (`TrafficHours.MIX`: 2 % at 03:00, 11 % at
+  08:30), at least one while the streets are not near empty (volume 0.2 and up) and a route near is running
+  by its timetable (`TransitTimetable.in_service`). Before, it was 1.5 times the pool's share whatever the
+  hour, at least one. A bus sent to the player's stop is kept as before.
+- The traffic pool ends with a taxi and two goods vehicles (`AgentPresets.NIGHT_TAIL`, `Settings.tail`):
+  `CityLife` makes 34 + 3. The hour's mix sends them out at night and keeps them in at the peaks; the presets'
+  caps (High 34) still limit the peak, so the cost is three more vehicle views made at loading.
+
+## G-1085: Shoe heels in the sole band; short drivers slide the seat (4 Dec 2026)
+- `SoleSet.SOLE_SHARE` 0.45 -> 0.65. Six cast models in trainers or shoes (young-man, college-student-m,
+  doctor-f, jogger, tourist, cyclist) sank 2.1-3.7 cm at a 6.2 m/s sprint: the back of the raised heel counter
+  (47-59 % up the foot at rest) turned below the sole at heel strike and was neither planted nor a candidate.
+  With the band at 65 % every selectable character holds its soles within 1 mm in idle, walk, jog and sprint.
+  Cost (run-time candidates per figure, `_plant` each step): hero 182 -> 191, young-man 113 -> 171, jogger
+  184 -> 227, cyclist 182 -> 220, homemaker 78 -> 83; the retarget's sole set is larger too (worker thread).
+- `SeatPose`: a driver on pedals whose legs cannot reach them slides the pelvis forwards up to
+  `MAX_SLIDE` 0.1 m (`slide`), as a short person moves the seat up; the grips and pedals stay where they are.
+  0 for anyone whose legs reach (every selectable character 1.65 m and over, tested); before, the three
+  1.60 m elderly women's ankles were 6.0-6.4 cm short of the car's pedals.

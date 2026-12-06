@@ -30,6 +30,204 @@ cab.state.doors,கதவுகள் திறந்துள்ளன. பய�
 cab.state.power,இயக்கம் {0},needs native review
 cab.state.standing,நிற்கிறது. நகர லீவரை உயர்த்துங்கள்.,needs native review
 cab.stop_error,{0} ({1}{2} மீ),needs native review
+char.arts_student.desc,நகரின் பழைய கட்டடங்களை வரைபவர்.,needs native review
+char.arts_student.name,மீனா,needs native review
+char.arts_student.role,கலை மாணவி,needs native review
+char.auto_driver.desc,இருபது ஆண்டுகள் சென்னைச் சாலைகளில்; ஒவ்வொன்றுக்கும் ஒரு கதை.,needs native review
+char.auto_driver.name,முருகன்,needs native review
+char.auto_driver.role,ஆட்டோ ஓட்டுநர்,needs native review
+char.back,பின்செல்,needs native review
+char.baker.desc,தினமும் காலை ஐந்து மணிக்குச் சுடச்சுட பன்.,needs native review
+char.baker.name,ஜோசப்,needs native review
+char.baker.role,ரொட்டி சுடுபவர்,needs native review
+char.bank_employee_f.desc,இயந்திரத்தை விட வேகமாக எண்ணுவார்.,needs native review
+char.bank_employee_f.name,தீபா,needs native review
+char.bank_employee_f.role,வங்கி ஊழியர்,needs native review
+char.bus_conductor.desc,"விசில் தயார், சில்லறை எண்ணப்பட்டது.",needs native review
+char.bus_conductor.name,பாண்டியன்,needs native review
+char.bus_conductor.role,பேருந்து நடத்துநர்,needs native review
+char.bus_driver.desc,நெரிசல் நேரத்திலும் நகரப் பேருந்தைச் செலுத்துபவர்.,needs native review
+char.bus_driver.name,வேலு,needs native review
+char.bus_driver.role,பேருந்து ஓட்டுநர்,needs native review
+char.cab_driver.desc,விமான நிலையப் பயணங்களும் இரவுப் பணியும்.,needs native review
+char.cab_driver.name,சரவணன்,needs native review
+char.cab_driver.role,கார் ஓட்டுநர்,needs native review
+char.changed,இப்போது நீங்கள் {0},needs native review
+char.cheat_unknown,அந்த எண்ணிலோ பெயரிலோ கதாபாத்திரம் இல்லை,needs native review
+char.choose,தேர்ந்தெடு,needs native review
+char.college_student_f.desc,விவாத மன்றத்தின் தலைவி.,needs native review
+char.college_student_f.name,திவ்யா,needs native review
+char.college_student_f.role,கல்லூரி மாணவி,needs native review
+char.college_student_m.desc,"வகுப்புக்குத் தாமதம், கிரிக்கெட்டுக்கு ஒருபோதும் இல்லை.",needs native review
+char.college_student_m.name,அருண்,needs native review
+char.college_student_m.role,கல்லூரி மாணவர்,needs native review
+char.colours,நிறங்கள்,needs native review
+char.construction_worker.desc,நகரத்தை மாடி மாடியாகக் கட்டுபவர்.,needs native review
+char.construction_worker.name,மணி,needs native review
+char.construction_worker.role,கட்டடத் தொழிலாளி,needs native review
+char.cyclist.desc,"மழையோ வெயிலோ, நகரெங்கும் சைக்கிளில்.",needs native review
+char.cyclist.name,கோகுல்,needs native review
+char.cyclist.role,சைக்கிள் ஓட்டுபவர்,needs native review
+char.delivery_rider.desc,அடையாறு முதல் அண்ணா நகர் வரை எல்லாக் குறுக்கு வழிகளும் தெரியும்.,needs native review
+char.delivery_rider.name,செந்தில்,needs native review
+char.delivery_rider.role,டெலிவரி ரைடர்,needs native review
+char.doctor_f.desc,எப்போதும் அழைப்புக்குத் தயார்.,needs native review
+char.doctor_f.name,ஃபாத்திமா,needs native review
+char.doctor_f.role,மருத்துவர்,needs native review
+char.elderly_man.desc,பழைய பகுதியின் ஒவ்வொரு கதவு எண்ணும் இன்னும் நினைவில்.,needs native review
+char.elderly_man.name,சுப்பிரமணி,needs native review
+char.elderly_man.role,ஓய்வுபெற்ற தபால்காரர்,needs native review
+char.elderly_man_lungi.desc,பழைய மெட்ராஸ் கதைகளின் களஞ்சியம்.,needs native review
+char.elderly_man_lungi.name,முத்து,needs native review
+char.elderly_man_lungi.role,தாத்தா,needs native review
+char.elderly_woman.desc,பட்டுப் புடவையும் கூர்மையான நகைச்சுவையும்.,needs native review
+char.elderly_woman.name,கமலா,needs native review
+char.elderly_woman.role,பாட்டி,needs native review
+char.elderly_woman_blue.desc,மொட்டை மாடியில் எல்லாக் காகங்களுக்கும் உணவு.,needs native review
+char.elderly_woman_blue.name,புஷ்பா,needs native review
+char.elderly_woman_blue.role,பாட்டி,needs native review
+char.electrician.desc,பாதி அக்கம்பக்கத்துக்கு மின்இணைப்பு கொடுத்தவர்.,needs native review
+char.electrician.name,தினேஷ்,needs native review
+char.electrician.role,மின் பணியாளர்,needs native review
+char.engineering_student.desc,சக்கரம் உள்ள எதையும் சரிசெய்வார்.,needs native review
+char.engineering_student.name,விக்னேஷ்,needs native review
+char.engineering_student.role,பொறியியல் மாணவர்,needs native review
+char.facility_staff.desc,முழு அலுவலகத்தையும் இயங்க வைப்பவர்.,needs native review
+char.facility_staff.name,ஜெயா,needs native review
+char.facility_staff.role,வசதிப் பணியாளர்,needs native review
+char.father.desc,"காலையில் பள்ளிப் பயணம், மாலையில் கிரிக்கெட்.",needs native review
+char.father.name,சுரேஷ்,needs native review
+char.father.role,இரு பிள்ளைகளின் தந்தை,needs native review
+char.flower_vendor.desc,கோயில் வாசலில் மல்லிகைச் சரங்கள்.,needs native review
+char.flower_vendor.name,வள்ளி,needs native review
+char.flower_vendor.role,பூ விற்பவர்,needs native review
+char.fruit_vendor.desc,"கோடையில் மாம்பழம், ஆண்டு முழுதும் கொய்யா.",needs native review
+char.fruit_vendor.name,ஐயனார்,needs native review
+char.fruit_vendor.role,பழ வியாபாரி,needs native review
+char.health_worker.desc,தன் சுற்றில் ஒவ்வொரு தெருவுக்கும் செல்வார்.,needs native review
+char.health_worker.name,மலர்,needs native review
+char.health_worker.role,சுகாதாரப் பணியாளர்,needs native review
+char.hero.desc,பல ஆண்டுகள் கழித்து ஊர் திரும்பியவர்; நகரம் தரும் எதற்கும் தயார்.,needs native review
+char.hero.name,வெற்றி,needs native review
+char.hero.role,மீண்டும் மெட்ராஸில்,needs native review
+char.homemaker.desc,கப்பல் தலைவி போல வீட்டை நடத்துபவர்.,needs native review
+char.homemaker.name,லட்சுமி,needs native review
+char.homemaker.role,இல்லத்தரசி,needs native review
+char.hr_professional.desc,"முதலில் கேட்பார், பிறகுதான் பேசுவார்.",needs native review
+char.hr_professional.name,சங்கீதா,needs native review
+char.hr_professional.role,மனிதவள அலுவலர்,needs native review
+char.it_professional_f.desc,"பகலில் விரிதாள்கள், இரவில் தெரு உணவு.",needs native review
+char.it_professional_f.name,பிரியா,needs native review
+char.it_professional_f.role,தயாரிப்பு ஆய்வாளர்,needs native review
+char.it_professional_m.desc,"பகலில் கோடிங், இரவில் நகரச் சுற்றல்.",needs native review
+char.it_professional_m.name,பிரதீப்,needs native review
+char.it_professional_m.role,மென்பொருள் பொறியாளர்,needs native review
+char.jogger.desc,காலை உணவுக்கு முன் கடற்கரையில் பத்து கிலோமீட்டர்.,needs native review
+char.jogger.name,அசோக்,needs native review
+char.jogger.role,ஓட்டப் பயிற்சியாளர்,needs native review
+char.load_failed,அந்தக் கதாபாத்திரத்தை ஏற்ற முடியவில்லை,needs native review
+char.loading,ஏற்றுகிறது…,needs native review
+char.lock.busy,கதாபாத்திரத்தை மாற்ற சண்டையின்றி அசையாமல் நில்லுங்கள்.,needs native review
+char.lock.swimming,கதாபாத்திரத்தை மாற்ற நீரிலிருந்து வெளியே வாருங்கள்.,needs native review
+char.lock.vehicle,கதாபாத்திரத்தை மாற்ற வாகனத்திலிருந்து இறங்குங்கள்.,needs native review
+char.manager.desc,"எப்போதும் அழைப்பில், எப்போதும் நேரத்தில்.",needs native review
+char.manager.name,ரமேஷ்,needs native review
+char.manager.role,மேலாளர்,needs native review
+char.middle_aged_man.desc,ஞாயிறு பிரியாணியில் சமரசமே இல்லை.,needs native review
+char.middle_aged_man.name,சங்கர்,needs native review
+char.middle_aged_man.role,குடும்பத் தலைவர்,needs native review
+char.middle_aged_woman.desc,தி. நகரின் ஒவ்வொரு கடையும் தெரியும்.,needs native review
+char.middle_aged_woman.name,வசந்தி,needs native review
+char.middle_aged_woman.role,மூன்று பிள்ளைகளின் தாய்,needs native review
+char.mother.desc,"பள்ளிப் பை, அலுவலகப் பை, கடைப் பை.",needs native review
+char.mother.name,கீதா,needs native review
+char.mother.role,தாய்,needs native review
+char.nurse.desc,"பன்னிரண்டு மணி நேரப் பணி, உறுதியான கைகள்.",needs native review
+char.nurse.name,அனிதா,needs native review
+char.nurse.role,செவிலியர்,needs native review
+char.office_assistant.desc,ஒவ்வொரு கோப்பும் எங்கே என்று தெரியும்.,needs native review
+char.office_assistant.name,மோகன்,needs native review
+char.office_assistant.role,அலுவலக உதவியாளர்,needs native review
+char.office_employee_m.desc,ஃபில்டர் காபியும் காலக்கெடுவும்தான் அவரது எரிபொருள்.,needs native review
+char.office_employee_m.name,கணேஷ்,needs native review
+char.office_employee_m.role,அலுவலக நிர்வாகி,needs native review
+char.pharmacist.desc,மருந்துக்கடை கவுண்டரின் அமைதியான குரல்.,needs native review
+char.pharmacist.name,இம்ரான்,needs native review
+char.pharmacist.role,மருந்தாளர்,needs native review
+char.plumber.desc,பருவமழை வந்தால் அவருக்கு ஓய்வே இல்லை.,needs native review
+char.plumber.name,ரவி,needs native review
+char.plumber.role,குழாய் பணியாளர்,needs native review
+char.police_constable.desc,"சீருடையிலும் வெளியிலும் அமைதி, உறுதி, பொறுமை.",needs native review
+char.police_constable.name,செல்வம்,needs native review
+char.police_constable.role,காவலர்,needs native review
+char.police_inspector.desc,எல்லாவற்றையும் இருமுறை பார்த்தவர்.,needs native review
+char.police_inspector.name,துரை,needs native review
+char.police_inspector.role,ஆய்வாளர்,needs native review
+char.retired_man.desc,காலை உணவுக்கு முன் மூன்று செய்தித்தாள்கள் படிப்பார்.,needs native review
+char.retired_man.name,நடராஜன்,needs native review
+char.retired_man.role,ஓய்வுபெற்ற வங்கி எழுத்தர்,needs native review
+char.retired_woman.desc,"காலையில் வானொலியில் இசை, எப்போதும்.",needs native review
+char.retired_woman.name,ருக்மிணி,needs native review
+char.retired_woman.role,ஓய்வுபெற்ற ஆசிரியை,needs native review
+char.role_age,{0} · வயது {1},needs native review
+char.sanitation_worker_f.desc,நகரம் விழிக்கும்போது தெரு சுத்தமாக இருப்பது அவரால்தான்.,needs native review
+char.sanitation_worker_f.name,முனியம்மா,needs native review
+char.sanitation_worker_f.role,தூய்மைப் பணியாளர்,needs native review
+char.security_guard.desc,"இரவுப் பணி, கூர்மையான பார்வை.",needs native review
+char.security_guard.name,ராஜேந்திரன்,needs native review
+char.security_guard.role,பாதுகாவலர்,needs native review
+char.shopkeeper_f.desc,வாடிக்கையாளர் பெயரை மறப்பதே இல்லை.,needs native review
+char.shopkeeper_f.name,ரேவதி,needs native review
+char.shopkeeper_f.role,கடைக்காரர்,needs native review
+char.shopkeeper_m.desc,அவரது பெட்டிக்கடை சரியாக ஆறு மணிக்குத் திறக்கும்.,needs native review
+char.shopkeeper_m.name,ராகவன்,needs native review
+char.shopkeeper_m.role,கடைக்காரர்,needs native review
+char.start,தொடங்கு,needs native review
+char.street_shop_owner.desc,தூக்கத்தைத் தவிர எல்லாம் விற்பார்.,needs native review
+char.street_shop_owner.name,குமார்,needs native review
+char.street_shop_owner.role,தெருக்கடை உரிமையாளர்,needs native review
+char.tea_vendor.desc,தெருவின் கடுமையான டீயும் புதிய செய்தியும் அவரிடம்.,needs native review
+char.tea_vendor.name,கண்ணன்,needs native review
+char.tea_vendor.role,டீக்கடை உரிமையாளர்,needs native review
+char.teacher_f.desc,பழைய மாணவர்கள் இன்னும் அவரைப் பார்க்க வருவார்கள்.,needs native review
+char.teacher_f.name,சரோஜா,needs native review
+char.teacher_f.role,ஆசிரியை,needs native review
+char.temple_goer_f.desc,"விடியலில் கோலம், அந்தியில் கோயில்.",needs native review
+char.temple_goer_f.name,பார்வதி,needs native review
+char.temple_goer_f.role,கோயில் பக்தர்,needs native review
+char.temple_goer_m.desc,மாலை வழிபாட்டைத் தவறவிடுவதே இல்லை.,needs native review
+char.temple_goer_m.name,சிவராமன்,needs native review
+char.temple_goer_m.role,கோயில் பக்தர்,needs native review
+char.tiffin_vendor.desc,"சூரிய உதயத்துக்கு முன்பே இட்லி, வடை தயார்.",needs native review
+char.tiffin_vendor.name,பாலா,needs native review
+char.tiffin_vendor.role,டிஃபன் வியாபாரி,needs native review
+char.tint.original,அசல் நிறங்கள்,needs native review
+char.tint.shade,நிறத் தொகுப்பு {0},needs native review
+char.title,கதாபாத்திரம்,needs native review
+char.tourist.desc,புதிய கண்களால் நகரைப் பார்ப்பவர்.,needs native review
+char.tourist.name,விக்ரம்,needs native review
+char.tourist.role,பயணி,needs native review
+char.traffic_police.desc,எந்த வானிலையிலும் சந்திப்பை நகர வைப்பவர்.,needs native review
+char.traffic_police.name,அன்பு,needs native review
+char.traffic_police.role,போக்குவரத்துக் காவலர்,needs native review
+char.vegetable_vendor.desc,சந்தை திறக்கும் முன்பே அங்கே இருப்பார்.,needs native review
+char.vegetable_vendor.name,செல்வி,needs native review
+char.vegetable_vendor.role,காய்கறி வியாபாரி,needs native review
+char.woman_traditional.desc,தினமும் மாலையில் மாணவர்களுடன் பயிற்சி.,needs native review
+char.woman_traditional.name,பொன்னி,needs native review
+char.woman_traditional.role,நடன ஆசிரியை,needs native review
+char.working_professional_f.desc,தினமும் புறநகர் ரயிலில் பயணம்.,needs native review
+char.working_professional_f.name,கவிதா,needs native review
+char.working_professional_f.role,பணிபுரியும் பெண்,needs native review
+char.young_man.desc,வார இறுதியில் கடற்கரைச் சாலைப் பயணம்.,needs native review
+char.young_man.name,நவீன்,needs native review
+char.young_man.role,இளைஞர்,needs native review
+char.young_professional_f.desc,"புது வேலை, புது நகரம், பயமே இல்லை.",needs native review
+char.young_professional_f.name,நந்தினி,needs native review
+char.young_professional_f.role,இளம் பணியாளர்,needs native review
+char.young_woman.desc,வார இறுதியில் நகரின் மூலைகளைப் படம் பிடிப்பவர்.,needs native review
+char.young_woman.name,சுவாதி,needs native review
+char.young_woman.role,இளம்பெண்,needs native review
 cheat.activated,குறியீடு செயல்பட்டது,needs native review
 cheat.call,அழை,needs native review
 cheat.calling,அழைக்கிறது...,needs native review
@@ -46,6 +244,7 @@ cheat.cat.world,உலகம்,needs native review
 cheat.d.ammo,உங்கள் துப்பாக்கிகளின் தோட்டாக்களை நிரப்பும்.,needs native review
 cheat.d.armor,அடிகளுக்கு எதிரான கூடுதல் பாதுகாப்பு (கவச அமைப்பு தேவை).,needs native review
 cheat.d.backup,உங்களுடன் சேர்ந்து போராட காவலர்களை அழைக்கும் (உதவி அமைப்பு தேவை).,needs native review
+cheat.d.character,LOOK: அடுத்த கதாபாத்திரம். LOOK உடன் ஒரு எண் (LOOK7) அல்லது பெயர் (LOOKMURUGAN) சேர்த்தால் அவரைத் தேர்ந்தெடுக்கும்.,needs native review
 cheat.d.clear,மழையை நிறுத்தும்.,needs native review
 cheat.d.dawn,கடிகாரத்தை 05:45 க்கு மாற்றும்.,needs native review
 cheat.d.day,கடிகாரத்தை 09:00 க்கு மாற்றும்.,needs native review
@@ -103,6 +302,7 @@ cheat.hints,குறிப்புகளைக் காட்டு: {0},need
 cheat.n.ammo,முழு தோட்டாக்கள்,needs native review
 cheat.n.armor,கவசம்,needs native review
 cheat.n.backup,காவல் உதவி,needs native review
+cheat.n.character,கதாபாத்திரம் மாற்று,needs native review
 cheat.n.clear,வானிலை: தெளிவு,needs native review
 cheat.n.dawn,நேரம்: விடியல்,needs native review
 cheat.n.day,நேரம்: காலை,needs native review
@@ -156,6 +356,9 @@ cheat.n.spawn_sport_bike,உருவாக்கு: ஸ்போர்ட் �
 cheat.n.spawn_sport_coupe,உருவாக்கு: ஸ்போர்ட் கூப்,needs native review
 cheat.n.spawn_sport_coupe_b,உருவாக்கு: ஸ்போர்ட் கூப் பி,needs native review
 cheat.n.spawn_super_gt,உருவாக்கு: சூப்பர் ஜிடி,needs native review
+cheat.n.spawn_compact_coupe,உருவாக்கு: சிறிய கூப்,needs native review
+cheat.n.spawn_widebody_coupe,உருவாக்கு: அகல உடல் கூப்,needs native review
+cheat.n.spawn_auto_chennai,உருவாக்கு: சென்னை ஆட்டோ,needs native review
 cheat.n.spawn_suv,உருவாக்கு: ஆடம்பர எஸ்யூவி,needs native review
 cheat.n.spawn_taxi,உருவாக்கு: டாக்ஸி,needs native review
 cheat.n.spawn_truck_a,உருவாக்கு: தட்டு லாரி,needs native review
@@ -225,6 +428,7 @@ ctl.jump,குதி,needs native review
 ctl.reverse,பின்னால்,needs native review
 ctl.run,ஓடு,needs native review
 ctl.siren,சைரன்,needs native review
+ctl.view.driver,ஓட்டுநர் இருக்கை பார்வை,needs native review
 cul.act.get_out,வெளியேறு,needs native review
 cul.act.leave_shoes,செருப்பை விடு,needs native review
 cul.act.light_lamp,விளக்கை ஏற்று,needs native review
@@ -591,6 +795,7 @@ map.kind.vehicle,வாகனம்,needs native review
 map.me,நான்,needs native review
 map.north,வ,needs native review
 map.title,வரைபடம்,needs native review
+menu.pause.character,கதாபாத்திரம்,needs native review
 menu.pause.journal,பாரம்பரியக் குறிப்பேடு,needs native review
 menu.pause.phone,ஃபோன்,needs native review
 menu.pause.resume,தொடர்,needs native review

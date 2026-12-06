@@ -1,0 +1,20 @@
+{
+  "comment": "The driver's view (decision G-1100): the camera at the driver's eyes, the player's own body, arms and hands on the wheel or bars, the head hidden. Per kind, overridable per model id. eye_above: eye height above the hip joints for an upright torso (metres; the seat pose's lean tips it forwards or back); eye_forward: the eyes ahead of the head's centre; fov degrees; yaw: how far the look stick turns the head either way (radians); up/down: pitch limits (radians); tilt: the resting look down (radians); roll: share of a two-wheeler's bank the view takes; near: the camera's near plane (metres, close enough for the hands on the wheel); roof_clear: a closed body keeps the eye this far under its roof (the near plane and the roof panel); cockpit: the generic dashboard and wheel prop ('car', 'van', 'none'; 'auto' picks 'car' where the model draws no steering wheel). Values are design estimates checked in screenshots, not measured on real vehicles.",
+  "kinds": {
+    "car": {"eye_above": 0.66, "eye_forward": 0.09, "fov": 70, "yaw": 1.4, "up": 0.35, "down": 0.55, "tilt": 0.07, "roll": 0.0, "near": 0.05, "roof_clear": 0.14, "cockpit": "auto"},
+    "saloon": {"eye_above": 0.66, "eye_forward": 0.09, "fov": 70, "yaw": 1.4, "up": 0.35, "down": 0.55, "tilt": 0.07, "roll": 0.0, "near": 0.05, "roof_clear": 0.14, "cockpit": "auto"},
+    "suv": {"eye_above": 0.68, "eye_forward": 0.09, "fov": 70, "yaw": 1.4, "up": 0.35, "down": 0.55, "tilt": 0.08, "roll": 0.0, "near": 0.05, "roof_clear": 0.14, "cockpit": "auto"},
+    "coupe": {"eye_above": 0.64, "eye_forward": 0.09, "fov": 72, "yaw": 1.4, "up": 0.3, "down": 0.5, "tilt": 0.06, "roll": 0.0, "near": 0.05, "roof_clear": 0.14, "cockpit": "auto"},
+    "race": {"eye_above": 0.62, "eye_forward": 0.1, "fov": 74, "yaw": 1.2, "up": 0.3, "down": 0.45, "tilt": 0.05, "roll": 0.0, "near": 0.05, "roof_clear": 0.0, "cockpit": "auto"},
+    "ambulance": {"eye_above": 0.68, "eye_forward": 0.09, "fov": 70, "yaw": 1.4, "up": 0.35, "down": 0.55, "tilt": 0.09, "roll": 0.0, "near": 0.05, "roof_clear": 0.14, "cockpit": "auto"},
+    "bus": {"eye_above": 0.72, "eye_forward": 0.09, "fov": 72, "yaw": 1.5, "up": 0.35, "down": 0.6, "tilt": 0.1, "roll": 0.0, "near": 0.05, "roof_clear": 0.2, "cockpit": "auto"},
+    "auto": {"eye_above": 0.66, "eye_forward": 0.09, "fov": 72, "yaw": 1.45, "up": 0.3, "down": 0.6, "tilt": 0.1, "roll": 0.0, "near": 0.05, "roof_clear": 0.12, "cockpit": "none"},
+    "bike": {"eye_above": 0.66, "eye_forward": 0.1, "fov": 74, "yaw": 1.5, "up": 0.35, "down": 0.7, "tilt": 0.12, "roll": 0.5, "near": 0.05, "roof_clear": 0.0, "cockpit": "none"}
+  },
+  "models": {
+    "goods_carrier": {"cockpit": "auto"},
+    "truck_a": {"eye_above": 0.7, "cockpit": "van"},
+    "truck_b": {"eye_above": 0.7, "cockpit": "van"}
+  },
+  "train": {"eye_above": 0.7, "eye_forward": 0.1, "fov": 70, "yaw": 1.2, "up": 0.4, "down": 0.5, "tilt": 0.04, "near": 0.05}
+}

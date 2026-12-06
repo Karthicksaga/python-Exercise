@@ -39,9 +39,9 @@ const PARKED_FAR := 300.0
 ## Quality presets (as `QualitySettings` LOW/MEDIUM/HIGH, G-334): trains drawn and how far, the
 ## overhead line, crowd people.
 const PRESETS: Array[Dictionary] = [
-	{"trains": 4, "draw": 520.0, "solid": 250.0, "lod": 0.6, "ohe": true, "ohe_distance": 220.0, "tracks": 450.0, "people": 8},
-	{"trains": 6, "draw": 700.0, "solid": 320.0, "lod": 0.8, "ohe": true, "ohe_distance": 320.0, "tracks": 520.0, "people": 12},
-	{"trains": 8, "draw": 900.0, "solid": 400.0, "lod": 1.0, "ohe": true, "ohe_distance": 450.0, "tracks": 600.0, "people": PEOPLE_MAX},
+	{"trains": 4, "draw": 520.0, "solid": 250.0, "lod": 0.6, "ohe": true, "ohe_lite": true, "ohe_distance": 220.0, "tracks": 450.0, "people": 8},
+	{"trains": 6, "draw": 700.0, "solid": 320.0, "lod": 0.8, "ohe": true, "ohe_lite": false, "ohe_distance": 320.0, "tracks": 520.0, "people": 12},
+	{"trains": 8, "draw": 900.0, "solid": 400.0, "lod": 1.0, "ohe": true, "ohe_lite": false, "ohe_distance": 450.0, "tracks": 600.0, "people": PEOPLE_MAX},
 ]
 
 var world: CityWorld
@@ -93,6 +93,8 @@ var _seat_pose: SeatPose = null
 
 # Driving.
 var cab: CabDrive = null
+## The driver at the cab desk in the inside view: body, arms, hands on the levers (G-1103).
+var cab_driver := CabDriver.new()
 var cab_departure: int = 0
 ## Timetable trains the player took over (hidden for the rest of their run).
 var taken: Dictionary[String, bool] = {}
@@ -136,6 +138,7 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	var size := source.get_chunk_size()
 	var net := network
 	index = await BackgroundTask.start(func() -> RailIndex: return RailIndex.build(net, origin, size)).finish(get_tree())
+	index.deck_probe = RoadHeights.create(city.layouts).surfaces_at  # the overhead line stops short under flyovers
 	city.set_rail_index(index)  # trees keep clear of the tracks (G-383)
 	platforms = await BackgroundTask.start(func() -> Array[StationLayout.Platform]: return StationLayout.platforms(net)).finish(get_tree())
 	models = await BackgroundTask.start(func() -> TrainModels: return TrainModels.load_all()).finish(get_tree())
@@ -244,7 +247,7 @@ func apply_quality(level: int) -> void:
 	if tracks_view != null:
 		tracks_view.load_distance = float(p["tracks"])
 		tracks_view.unload_distance = float(p["tracks"]) + 100.0
-		tracks_view.set_overhead(bool(p["ohe"]), float(p["ohe_distance"]))
+		tracks_view.set_overhead(bool(p["ohe"]), float(p["ohe_distance"]), bool(p["ohe_lite"]))
 
 
 ## The shared graphics level, applied (the settings' `changed` signal calls this).
@@ -904,6 +907,8 @@ func _place_cameras() -> void:
 	elif _inside_camera.current and rig != null:
 		rig.camera.camera.make_current()
 		_interior.visible = false
+	if not (inside and cab != null):
+		cab_driver.release()
 	# The chase camera stands back for a train; only the railway's own states touch its reach
 	# (driving a car sets its own, G-115).
 	var on_train := state == &"ride" or state == &"cab"
@@ -927,7 +932,7 @@ func _place_inside() -> void:
 		return
 	var car_xf := trains_view.car_transform(line, s, car)
 	if cab != null:
-		var eye := car_xf * (t.driver_seat + Vector3(-0.1, 0.72, -0.05))
+		var eye := car_xf * CabDriver.eye(t.driver_seat)
 		var yaw := car_xf.basis.get_euler().y + clampf(_look.x, -1.2, 1.2)
 		_inside_camera.global_transform = Transform3D(Basis.from_euler(Vector3(clampf(_look.y, -0.5, 0.4) - 0.04, yaw, 0)), eye)
 		if _interior.get_meta(&"kind", "") != "cab:%s" % t.name:
@@ -943,8 +948,12 @@ func _place_inside() -> void:
 			_interior.set_meta(&"kind", "coach:%s" % t.name)
 	_interior.global_transform = car_xf
 	_interior.visible = true
-	# The player's own figure is not drawn from inside their head.
-	rig.body.figure.visible = false
+	# A passenger's own figure is not drawn from inside their head; the cab's driver sits at the desk,
+	# hands on the levers, the head hidden (G-1103).
+	if cab != null:
+		cab_driver.show(rig.body.figure, cab.notch, t.driver_seat, _interior)
+	else:
+		rig.body.figure.visible = false
 
 
 # --- station life -------------------------------------------------------------------------------------

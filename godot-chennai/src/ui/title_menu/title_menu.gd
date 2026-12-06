@@ -19,6 +19,9 @@ signal play_requested
 ## NEW GAME: forget the saved progress, then play (emitted before `play_requested`).
 signal new_game_requested
 signal quit_requested
+## NEW GAME with `pick_character_on_new_game` on: the composition root shows CHARACTER first and
+## calls `start_new_game` when the player confirms (G-1083).
+signal character_requested
 ## A setting on the SETTINGS page was pressed (the chip shows the time and weather).
 signal settings_changed
 
@@ -41,6 +44,8 @@ const CHIP_DELAY := 0.9
 ## may set it before the menu enters the tree.
 var reduced_motion: bool = platform_reduces_motion()
 var page: StringName = PAGE_MENU
+## NEW GAME goes through CHARACTER first (`character_requested`); off, it starts at once.
+var pick_character_on_new_game: bool = false
 
 var _frame: VBoxContainer
 var _pages: Dictionary[StringName, Control] = {}
@@ -461,8 +466,10 @@ func _build_rows() -> void:
 	if has_save:
 		_add_row("CONTINUE", "title.row.continue", str(_save.get("continue_line", "")), "", true, func() -> void: play_requested.emit())
 	_add_row("NEW GAME", "title.row.new_game", str(_save.get("new_game_line", "")) if not has_save else "", "title.sub.new_game" if not has_save else "title.sub.start_again", not has_save, func() -> void:
-		new_game_requested.emit()
-		play_requested.emit())
+		if pick_character_on_new_game:
+			character_requested.emit()
+		else:
+			start_new_game())
 	_add_row("SETTINGS", "title.row.settings", "", "title.sub.settings", false, show_settings)
 	_add_row("CONTROLS", "title.row.controls", "", "title.sub.controls", false, show_controls)
 	_add_row("ABOUT", "title.row.about", "", "title.sub.about", false, show_about)
@@ -471,6 +478,12 @@ func _build_rows() -> void:
 	_fit()
 	if is_inside_tree():
 		_focus_primary.call_deferred()
+
+
+## NEW GAME's start: forget the saved progress, then play (after CHARACTER, or at once).
+func start_new_game() -> void:
+	new_game_requested.emit()
+	play_requested.emit()
 
 
 func _focus_primary() -> void:

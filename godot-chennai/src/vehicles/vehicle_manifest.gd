@@ -189,7 +189,10 @@ func apply_geometry(t: VehicleType) -> void:
 		t.pose.hand = _v3(pose["hand"])
 		t.pose.foot = _v3(pose["foot"])
 		t.pose.knees = float(pose["knees"]) if pose.get("knees") != null else 0.0
+	_grip_from_list(t)
 	apply_steering(t)
+	t.roof = roof() - drawn
+	fit_headroom(t)
 	if data.has("entry"):
 		var e: Dictionary = data["entry"]
 		var point: Array = e["point"]
@@ -228,6 +231,56 @@ func apply_geometry(t: VehicleType) -> void:
 		passengers.append(pd)
 	if not passengers.is_empty():
 		t.passengers = passengers
+
+
+## A seated driver's head needs this much room between the hip joints and the drawn roof (metres):
+## eyes about 0.66 m over the hips plus the head above them and the roof panel. The owner's coupes
+## put `seat_driver` 0.1-0.16 m too high, so the driver's head came out through the roof in every
+## view and the driver's view had no room for the eyes (G-1100).
+const HEADROOM := 0.8
+## The most a seat is lowered to fit (a bigger gap means the data is wrong, not the seat).
+const MAX_SEAT_DROP := 0.2
+
+
+## Lowers a closed cabin's driver until the head fits under the roof (`HEADROOM`), keeping the
+## grips, pedals and wheel where they are (their offsets from the hips rise by the same amount).
+## Two-wheelers, autos and the open race car have no roof over the head to fit.
+func fit_headroom(t: VehicleType) -> void:
+	t.pose.seat_drop = 0.0
+	if t.leans or t.open_seat or t.kind == &"race" or t.kind == &"auto" or t.roof <= 0.0:
+		return
+	var room := t.roof - t.driver.y
+	if room >= HEADROOM:
+		return
+	var d := minf(HEADROOM - room, MAX_SEAT_DROP)
+	t.pose.seat_drop = d
+	t.driver.y -= d
+	t.pose.hand.y += d
+	t.pose.foot.y += d
+	t.pose.hub.y += d
+
+
+## The right palm from the manifest's `grips` list when a grip has a `position` but no node in the
+## GLB (the two-wheelers built from the owner's models, G-1100): their `pose.hand` is a copied
+## default 3-6 cm off the real handlebar ends. A grip with a node is measured on the model instead
+## (`VehicleModel.measure_ride_pose`).
+func _grip_from_list(t: VehicleType) -> void:
+	var hip := Vector3.ZERO
+	var have_hip := false
+	for s: Dictionary in data.get("seats", []):
+		if String(s.get("role", "")) == "driver" and s.get("hip") != null:
+			hip = _v3(s["hip"])
+			have_hip = true
+	if not have_hip:
+		return
+	for g: Variant in data.get("grips", []):
+		if not (g is Dictionary):
+			continue
+		var gd: Dictionary = g
+		var gname := String(gd.get("name", gd.get("node", "")))
+		if gname in ["grip_r", "grip_steer_r"] and gd.get("position") is Array:
+			t.pose.hand = _v3(gd["position"]) - hip
+			return
 
 
 ## The steering's pivot, axis and ratio into `t.pose` (G-261): from the manifest's `steering`

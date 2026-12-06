@@ -62,6 +62,9 @@ class Settings:
 	var despawn: float = 300.0
 	var retire_beyond: float = 70.0
 	var kinds: Array[Kind] = []
+	## Looks (kind names) of the last ids of the pool, in order, instead of the spread by share
+	## (the night's extra taxis and lorries, G-1144). Empty: every id by share, as before.
+	var tail: Array[StringName] = []
 
 	## Road index -> share of its cruising speed traffic keeps on its surface (cache).
 	var _feel: Dictionary[int, float] = {}
@@ -124,6 +127,12 @@ static func traffic_kinds() -> Array[Kind]:
 	]
 
 
+## Extra agents at the end of the traffic pool (G-1144): a taxi and two goods vehicles. The hour's
+## mix (`TrafficHours.MIX`) sends lorries and taxis out at night and keeps them in at the peaks, and
+## a pool spread by share held only 2 of each; these three are out when the night's mix wants them.
+const NIGHT_TAIL: Array[StringName] = [&"taxi", &"truck_a", &"goods_carrier"]
+
+
 ## Chennai's traffic by look (G-124): the Tamil Nadu road vehicles and, rarely, the premium cars
 ## (brief §11: about 3 in 100). Two-wheelers and autos dominate as on the city's roads; shares
 ## are estimates of what is seen on an arterial, not counts. Names are vehicle variants.
@@ -134,10 +143,11 @@ static func chennai_mix() -> Array[Kind]:
 	var auto := base[2]
 	var bus := base[3]
 	return [
-		bike.as_look(&"motorbike", 0.27),
+		bike.as_look(&"motorbike", 0.265),
 		bike.as_look(&"sport_bike", 0.03),
 		bike.as_look(&"cruiser_bike", 0.03),
-		auto.as_look(&"auto", 0.14),
+		auto.as_look(&"auto", 0.09),
+		auto.as_look(&"auto_chennai", 0.05),
 		auto.as_look(&"share_auto", 0.04),
 		car.as_look(&"hatchback", 0.09),
 		car.as_look(&"hatch_a", 0.04),
@@ -154,6 +164,8 @@ static func chennai_mix() -> Array[Kind]:
 		car.as_look(&"coupe", 0.005),
 		car.as_look(&"sport_coupe", 0.003),
 		car.as_look(&"sport_coupe_b", 0.004),
+		car.as_look(&"compact_coupe", 0.003),
+		car.as_look(&"widebody_coupe", 0.002),
 		car.as_look(&"super_gt", 0.003),
 		bus.as_look(&"bus", 0.045),
 		bus.as_look(&"bus_lowfloor", 0.02),
