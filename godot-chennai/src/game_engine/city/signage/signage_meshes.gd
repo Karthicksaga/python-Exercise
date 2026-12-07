@@ -227,7 +227,7 @@ func _bake_text(texts: Array[SignagePlan.Board], into: MeshBuilder) -> ImageText
 		SignPainter.paint_text(img, cell, b.style, b.text_ta, b.text_en, b.arrows)
 		var uv := Rect2((Vector2(cell.position) + Vector2.ONE * 2.0) / size + Vector2(2.0, 0.0), (Vector2(cell.size) - Vector2.ONE * 4.0) / size)
 		_faces(into, b, uv)
-	img.convert(Image.FORMAT_RGB565)
+	img.convert(SignageAtlas.lean_format())
 	img.generate_mipmaps()
 	text_texels = img.get_width() * img.get_height()
 	stats["sign_text_texels"] = text_texels

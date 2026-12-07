@@ -10,9 +10,13 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 - Add a row to the index below, newest first.
 
 ## Index
+| 2026-12-06 | [Godot: what is still open after the 6 Dec bug-list fixes (lorry scale, cross-chunk overlaps, flicker on a phone)](2026-12-06-godot-bug-list-open-items.md) | Proposed; found while building G-1146 to G-1150 |
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-07 | [Godot: why Madras 24/7 is not smooth on the phone yet, and the mobile performance architecture plan (Now/Next/Later/Decide, budgets, measuring protocol)](2026-12-07-godot-mobile-performance-architecture.md) | Proposed; top Now items sent to the performance and loading agents |
+| 2026-12-07 | [Godot: where a new game starts (7 opening scenarios on real Chennai places) and where the player wakes or resumes](2026-12-07-godot-start-and-respawn-places.md) | Proposed |
+| 2026-12-06 | [Godot: install on the phone straight from the PC with adb (USB or Wi-Fi), Jenkins only for releases](2026-12-06-godot-install-on-phone-without-jenkins.md) | Proposed |
 | 2026-12-04 | [Godot: ready-to-paste prompts for 9 parallel cloud sessions (credits expire 5 Dec 11:00)](2026-12-04-godot-cloud-session-prompts.md) | Proposed |
 | 2026-12-04 | [Godot: open gaps found on 4 Dec (police station, NPC hit sounds, station hits, lanes, postures, door) and 8 new feature ideas](2026-12-04-godot-open-gaps-and-new-features.md) | Proposed |
 | 2026-11-30 | [Godot Chennai: walking the stations and footbridges, what is still wrong (72 platforms over another line's track, three deck faults)](2026-11-30-godot-walkable-stations.md) | Proposed (found, not fixed) |

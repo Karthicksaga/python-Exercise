@@ -267,7 +267,7 @@ cast, not the code, decides when this is needed.
 
 | Guard | Fails when |
 |---|---|
-| `tests/unit/test_export_size.gd` | an excluded file is loaded, a legacy file ships unreviewed, the presets disagree, the world data would not ship |
+| `tests/unit/test_export_size.gd` | an excluded file is loaded, a legacy file ships unreviewed, the presets disagree, the world data would not ship; the owner's raw models (`Asserts/`) could ship, one shipped source imports to over 8 MB, the Android preset's imported files pass 260 MB or the estimated phone APK 400 MB (G-1151: on 6 Dec 2026 the raw models made a 1,385.75 MB debug APK; 292.99 MB without them) |
 | `tests/unit/test_asset_budget.gd` | a 256 x 256 or bigger texture is not VRAM compressed, a WAV is over 200 KB, a GLB embeds a texture over 1024 px |
 | CI step "APK size against the budget" | the phone APK is over `APK_BUDGET_MB` (warning over 200 MB) |
 

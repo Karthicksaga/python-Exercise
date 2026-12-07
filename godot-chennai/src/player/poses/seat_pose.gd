@@ -83,13 +83,32 @@ static func passenger(hip_height: float, floor_drop: float) -> SeatPose:
 	return s
 
 
+## The hands go round with a steering wheel this far (radians) either way; further, the rim slides
+## through them (a driver shuffles the hands; following a bus's 2.4 rad turn put the far palm 9 cm
+## off the rim, out of the arm's reach; the owner, 6 Dec 2026: hands must hold the wheel).
+const MAX_HAND_TURN := 1.4
+## The arm is solved again until the palm is this close to its grip (metres), at most ARM_PASSES.
+const ARM_CLOSE := 0.003
+## A held grip's radius (a wheel rim, a handlebar's rubber; the train's levers set their knob's),
+## the palm's half thickness (its bones' line to its skin) and how far each finger joint closes
+## round the grip, radians (G-1145).
+var grip_radius: float = 0.016
+const PALM_HALF := 0.015
+const GRIP_CURL := 1.05
+## The most the hand turns away from the forearm's line to hold a grip, radians.
+const WRIST_MAX := 0.6
+## The share of a handlebar's turn the rider's shoulders take.
+const BAR_SHOULDERS := 0.4
+const ARM_PASSES := 6
+
+
 ## Where the palm of `side` (0 left, 1 right) goes, figure frame, with the steering turned.
 func palm_target(side: int) -> Vector3:
 	var h := hand if side == 1 else Vector3(-hand.x, hand.y, hand.z)
 	var p := hip + h + (right_shift if side == 1 else Vector3.ZERO)
 	if hands_on_grips and absf(steer) > 0.0001:
 		var pivot := hip + hub
-		p = pivot + Basis(steer_axis.normalized(), steer * steer_ratio) * (p - pivot)
+		p = pivot + Basis(steer_axis.normalized(), clampf(steer * steer_ratio, -MAX_HAND_TURN, MAX_HAND_TURN)) * (p - pivot)
 	return p
 
 
@@ -124,6 +143,13 @@ func set_look_back(amount: float, side: float) -> void:
 		version += 1
 
 
+## Sets the torso's lean (radians; the driver's view sits an auto driver up, G-1145).
+func set_lean(radians: float) -> void:
+	if absf(radians - lean) > 0.0005:
+		lean = radians
+		version += 1
+
+
 func set_steer(angle: float) -> void:
 	if absf(angle - steer) > 0.0005:
 		steer = angle
@@ -154,7 +180,13 @@ func apply(r: PoseRig) -> float:
 	r.bend(PoseRig.NECK, Vector3.RIGHT, l * 0.45)
 	r.bend(PoseRig.HEAD, Vector3.RIGHT, l * 0.35)
 	if hands_on_grips:
-		r.bend(PoseRig.HEAD, Vector3.UP, clampf(steer * 0.55, -0.35, 0.35) * (1.0 - look_back))
+		# A rider's shoulders turn with the handlebar (G-1145: at 0.6 rad of bar the near grip came
+		# back level with the share auto driver's shoulder, 3-11 cm out of the hand's reach).
+		# The head keeps its own small turn into the bend (the shoulders' turn taken back off it).
+		var shoulders := clampf(steer * steer_ratio * BAR_SHOULDERS, -0.3, 0.3) if steer_ratio <= 1.0 else 0.0
+		if shoulders != 0.0:
+			r.bend(PoseRig.SPINE2, Vector3.UP, shoulders)
+		r.bend(PoseRig.HEAD, Vector3.UP, clampf(steer * 0.55, -0.35, 0.35) * (1.0 - look_back) - shoulders)
 		if look_back > 0.0:
 			r.bend(PoseRig.SPINE2, Vector3.UP, look_side * LOOK_SPINE * look_back)
 			r.bend(PoseRig.NECK, Vector3.UP, look_side * LOOK_NECK * look_back)
@@ -187,23 +219,24 @@ func _pedal_slide(r: PoseRig) -> float:
 	return clampf(need, 0.0, MAX_SLIDE)
 
 
-## Extra forward lean (radians) so the shoulders come within reach of the grips.
+## Extra forward lean (radians) so both shoulders come within reach of their grips (both: with the
+## wheel turned the far grip is the one out of reach, G-1145).
 func _reach_lean(r: PoseRig) -> float:
 	var shoulder_up := (r.at(PoseRig.ARM[1]) - r.at(PoseRig.UPLEG[1])).y + 0.05
-	var grip := palm_target(1) - hip
-	var shoulder := Vector3(hand.x * 0.5, shoulder_up * cos(lean), -shoulder_up * sin(lean))
-	var need := grip.distance_to(shoulder)
 	var can := r.arm_length * 0.97
-	if need <= can:
-		return 0.0
-	# Tip forwards until the distance fits (a few steps of a cheap search).
 	var extra := 0.0
-	for k in 12:
-		extra += 0.04
+	for side in 2:
+		var out := 1.0 if side == 1 else -1.0
+		var grip := palm_target(side) - hip
 		var a := lean + extra
-		shoulder = Vector3(hand.x * 0.5, shoulder_up * cos(a), -shoulder_up * sin(a))
-		if grip.distance_to(shoulder) <= can:
-			break
+		var shoulder := Vector3(out * absf(hand.x) * 0.5, shoulder_up * cos(a), -shoulder_up * sin(a))
+		# Tip forwards until the distance fits (a few steps of a cheap search).
+		var k := 0
+		while grip.distance_to(shoulder) > can and k < 12:
+			extra += 0.04
+			a = lean + extra
+			shoulder = Vector3(out * absf(hand.x) * 0.5, shoulder_up * cos(a), -shoulder_up * sin(a))
+			k += 1
 	return extra
 
 
@@ -221,30 +254,127 @@ func _leg(r: PoseRig, side: int) -> float:
 	return miss
 
 
+## Reaches the wrist of `side` for `wrist` (figure frame), elbow towards `pole`; with `lay` the hand
+## is laid along the forearm, fingers dipped (resting hands), or with `fingers` and `facing` given
+## (figure frame) turned so the fingers point along `fingers` and the palm faces `facing` (holding
+## a grip, G-1145). Returns the hand's direction.
+func _place_arm(r: PoseRig, side: int, wrist: Vector3, pole: Vector3, lay: bool, fingers: Vector3 = Vector3.ZERO, facing: Vector3 = Vector3.ZERO) -> Vector3:
+	r.reach(PoseRig.ARM[side], PoseRig.FOREARM[side], PoseRig.HAND[side], wrist, pole)
+	var fore := (r.at(PoseRig.HAND[side]) - r.at(PoseRig.FOREARM[side])).normalized()
+	var hand_dir := (fore + Vector3(0, -0.25 if hands_on_grips else -0.5, 0)).normalized()
+	if fingers != Vector3.ZERO:
+		hand_dir = fingers
+	if not lay or r.knuckle[side] < 0:
+		return hand_dir
+	var kn := r.knuckle[side]
+	var hb := r.pose(PoseRig.HAND[side])
+	var from := (r.skeleton.get_bone_global_pose(kn).origin - hb.origin).normalized()
+	var to := r.axis(hand_dir)
+	if facing != Vector3.ZERO and r.fingers[side].size() > 3:
+		# The palm's side: where the fingers curl to (curl axis x fingers), skeleton space.
+		var curl := (r.skeleton.get_bone_global_pose(r.fingers[side][3]).basis * r.finger_axes[side][3]).normalized()
+		var palm_now := curl.cross(from)
+		r.set_global_basis(PoseRig.HAND[side], PoseRig._frame(from, palm_now, to, r.axis(facing)) * hb.basis.orthonormalized())
+	elif from.dot(to) < 0.99999:
+		r.set_global_basis(PoseRig.HAND[side], Basis(PoseRig._arc(from, to)) * hb.basis.orthonormalized())
+	return hand_dir
+
+
+## The line a held grip runs along at `grip` (figure frame): a wheel's rim tangent there, else
+## (handlebars, levers) the line from the left grip to the right one.
+func grip_axis(side: int, grip: Vector3) -> Vector3:
+	if steer_ratio > 1.0:
+		var pivot := hip + hub
+		var turned := Basis(steer_axis.normalized(), clampf(steer * steer_ratio, -MAX_HAND_TURN, MAX_HAND_TURN)) * steer_axis.normalized()
+		var radial := grip - pivot
+		var tangent := turned.cross(radial)
+		if tangent.length() > 0.001:
+			return tangent.normalized()
+	var across := palm_target(1) - palm_target(0)
+	return across.normalized() if across.length() > 0.001 else Vector3.RIGHT
+
+
+## How the hand of `side` holds `grip` with the forearm along `fore` (figure frame, wrist minus
+## elbow): the knuckles run along the grip's line, the fingers carry on the forearm's way as far as
+## that allows (a straight wrist; the first try aimed them across the grip and bent the wrists
+## 57-112°), and the palm faces the grip from the side the arm comes from, so the curled fingers
+## close round it. [facing, fingers].
+func hold_frame(side: int, grip: Vector3, fore: Vector3) -> Array[Vector3]:
+	var g := grip_axis(side, grip)
+	var along := fore.normalized()
+	var fingers := along - g * along.dot(g)
+	if fingers.length() < 0.001:
+		fingers = Vector3.FORWARD - g * Vector3.FORWARD.dot(g)
+	fingers = fingers.normalized()
+	# A wrist bends so far: past it (a bus's flat wheel, whose rim runs the way the forearm does) the
+	# fingers stay nearer the forearm and the knuckles cross the rim at a slant.
+	var bend := along.angle_to(fingers)
+	if bend > WRIST_MAX:
+		var turn_axis := along.cross(fingers).normalized()
+		fingers = along.rotated(turn_axis, WRIST_MAX)
+	var facing := fingers.cross(g)
+	facing = (facing - fingers * facing.dot(fingers)).normalized()
+	# The palm towards the grip: down onto a bar (the arm comes from above), in towards a wheel's
+	# hub, never up from under it.
+	var want := Vector3.DOWN
+	if steer_ratio > 1.0:
+		want = (hip + hub - grip).normalized() + Vector3.DOWN * 0.5
+	if facing.dot(want) < 0.0:
+		facing = -facing
+	return [facing, fingers]
+
+
+## Where the palm (between wrist and knuckles) sits holding `grip` with the forearm along `fore`:
+## on the grip's near side, a palm's half thickness off its surface.
+func palm_point(side: int, grip: Vector3, fore: Vector3) -> Vector3:
+	return grip - hold_frame(side, grip, fore)[0] * (grip_radius + PALM_HALF)
+
+
 func _arm(r: PoseRig, side: int) -> float:
 	var out := 1.0 if side == 1 else -1.0
 	var shoulder := r.at(PoseRig.ARM[side])
-	var target := palm_target(side) if hands_on_grips else hip + Vector3(out * hand.x, hand.y, hand.z)
+	var grip := palm_target(side) if hands_on_grips else hip + Vector3(out * hand.x, hand.y, hand.z)
+	var facing := Vector3.ZERO
+	var fingers := Vector3.ZERO
+	var target := grip
 	# Elbows down, a little out and back.
 	var pole := shoulder + Vector3(out * 0.45, -0.6, 0.35)
 	# The palm sits ahead of the wrist along the hand: aim the wrist short of the grip, then
-	# lay the hand along the forearm, its fingers dipped over the grip.
+	# turn the hand round the grip (or lay it along the forearm, resting).
 	var palm_off := 0.0
 	if r.knuckle[side] >= 0:
 		palm_off = r.at(PoseRig.HAND[side]).distance_to(r.to_fig * r.skeleton.get_bone_global_pose(r.knuckle[side]).origin) * 0.6
-	var wrist := target
-	for pass_i in 2:
-		r.reach(PoseRig.ARM[side], PoseRig.FOREARM[side], PoseRig.HAND[side], wrist, pole)
-		var fore := (r.at(PoseRig.HAND[side]) - r.at(PoseRig.FOREARM[side])).normalized()
-		var hand_dir := (fore + Vector3(0, -0.25 if hands_on_grips else -0.5, 0)).normalized()
-		wrist = target - hand_dir * palm_off
-		if pass_i == 1:
-			if r.knuckle[side] >= 0:
-				var kn := r.knuckle[side]
-				var from := (r.skeleton.get_bone_global_pose(kn).origin - r.pose(PoseRig.HAND[side]).origin).normalized()
-				var to := r.axis(hand_dir)
-				if from.dot(to) < 0.99999:
-					r.set_global_basis(PoseRig.HAND[side], Basis(PoseRig._arc(from, to)) * r.pose(PoseRig.HAND[side]).basis.orthonormalized())
+	# Reach for the wrist, turn the hand, then move the wrist by what the palm still misses and
+	# solve again, keeping the best (G-1145: two passes left the palms 1.6-3 cm off a turned wheel;
+	# past the arm's reach the misses stop shrinking).
+	var hand_dir := _place_arm(r, side, target, pole, false)
+	if hands_on_grips:
+		var frame := hold_frame(side, grip, r.at(PoseRig.HAND[side]) - r.at(PoseRig.FOREARM[side]))
+		facing = frame[0]
+		fingers = frame[1]
+		target = grip - facing * (grip_radius + PALM_HALF)
+		hand_dir = fingers
+	var wrist := target - hand_dir * palm_off
+	var best_wrist := wrist
+	var best := INF
+	for pass_i in ARM_PASSES:
+		_place_arm(r, side, wrist, pole, true, fingers, facing)
+		var miss := target - r.palm(side)
+		if miss.length() < best:
+			best = miss.length()
+			best_wrist = wrist
+		if miss.length() < ARM_CLOSE or not hands_on_grips:
+			break
+		wrist += miss
+		# The forearm moved: the hold follows it (the wrist stays straight).
+		var frame := hold_frame(side, grip, r.at(PoseRig.HAND[side]) - r.at(PoseRig.FOREARM[side]))
+		var moved := grip - frame[0] * (grip_radius + PALM_HALF)
+		wrist += moved - target
+		target = moved
+		facing = frame[0]
+		fingers = frame[1]
+	if best_wrist != wrist:
+		_place_arm(r, side, best_wrist, pole, true, fingers, facing)
 	# Fingers round the grip; resting on the thighs, only relaxed.
-	r.curl_fingers(side, 0.95 if hands_on_grips else 0.25)
+	r.curl_fingers(side, GRIP_CURL if hands_on_grips else 0.25)
 	return r.palm(side).distance_to(target)

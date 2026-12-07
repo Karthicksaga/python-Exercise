@@ -182,7 +182,7 @@ func _ready() -> void:
 		for kind: StringName in PROP_FILES:
 			for f: String in PROP_FILES[kind]:
 				var path := PROP_DIR + f
-				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+				if ResourceLoader.exists(path) and ThreadedLoads.request(path, "PackedScene") == OK:
 					_prop_loads.append(path)
 	_props_ready = _prop_loads.is_empty()
 	if parked != null:
@@ -326,15 +326,15 @@ func _collect() -> void:
 ## The RDF1 models once all have loaded (or failed: that kind stays scripted).
 func _collect_props() -> void:
 	for path in _prop_loads:
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
 	for kind: StringName in PROP_FILES:
 		var meshes: Array[Mesh] = []
 		for f: String in PROP_FILES[kind]:
 			var path := PROP_DIR + f
 			var mesh: Mesh = null
-			if _prop_loads.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-				mesh = mesh_of(ResourceLoader.load_threaded_get(path) as PackedScene)
+			if _prop_loads.has(path) and ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+				mesh = mesh_of(ThreadedLoads.take(path) as PackedScene)
 			if mesh == null:
 				meshes.clear()
 				break

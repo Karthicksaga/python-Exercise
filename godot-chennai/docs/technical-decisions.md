@@ -4913,3 +4913,889 @@ its cause. `--tail=0` leaves the night's extra vehicles out.
   `MAX_SLIDE` 0.1 m (`slide`), as a short person moves the seat up; the grips and pedals stay where they are.
   0 for anyone whose legs reach (every selectable character 1.65 m and over, tested); before, the three
   1.60 m elderly women's ankles were 6.0-6.4 cm short of the car's pedals.
+
+## G-1145: The driver's view: windows open from inside, the hands in the frame and round the grips (6 Dec 2026)
+The driver's view (camera at the driver's eyes, the player's own body with the head hidden, a generic
+dashboard and wheel where a model draws none, `DriverView`, `CockpitProp`, the train cab's `CabDriver`,
+the two-wheelers' stand and lean) was built under the numbers G-1100..G-1103, which exist only in code
+comments; this entry is the decision record for all of it. Its first review (screenshots, 6 Dec) found
+four root causes, none of them numbers to tune:
+- **No closed model has see-through glass.** The owner's cars bake black windows into a double-sided
+  atlas shell; the scripted buses, taxis and vans paint the palette's opaque `glass` cell on a solid shell
+  whose boolean-cut cabin walls carry the livery. From the seat every window was a wall: the hatchback
+  looked at the inside of its windscreen 0.22 m ahead (the dark, "tilted" picture: there was no camera
+  roll, the sloping line was the windscreen's edge), the city bus at its cabin's cream-and-red front wall
+  0.79 m ahead. `CabinCut` swaps the driven model's near meshes, while the view is drawn, for copies
+  without (1) the triangles in the glasshouse band (`belt` below the eyes to the roof liner, inside
+  `inside_width` of the body so mirrors stay) whose texel is glass (sRGB luminance under 0.108, or within
+  0.04 of the palette glass colour) and never a paint surface, (2) slivers under 12 cm² there (window
+  seals and chrome left as shards), (3) cabin walls facing the eyes with cut glass up to 0.35 m behind
+  them (the bus's and taxi's inner skins; four sight points per triangle). Built over frames from boarding
+  (3 ms a frame; 20-170 ms of work per model on the desktop GPU, cached per model and type), put on and off
+  with the view. Transparent glass (the ported auto's) is left.
+- **The roof was judged by the manifest's height.** The hatchback's eyes were 0.08 m under its roof liner
+  (the manifest's 1.596 m is 6 cm above the drawn roof, and the roof is lower over the driver). `CabinCut`
+  measures the liner straight over the eyes and how far the eyes must come down to see out under the
+  roof's front edge (`sight_drop`, the auto's canopy lip); `DriverView.fit_to_cabin` keeps the eyes
+  `roof_clear` under that (`VehicleType.cabin_roof`).
+- **The hands were below the frame.** With a 70° lens the hatchback's palms were 37° under the eye line
+  (the frame's edge is at 35°), the bus's 37°, the motorbike's 61°. The resting look down is now worked
+  out from the palms: at least the data's `tilt`, more until both palms are within 72 % of the half frame,
+  at most `max_tilt` (0.3 rad cars and buses, 0.42 two-wheelers and autos); still out, the eyes move back
+  inside the hidden head, never behind 3 cm in front of the neck's top (0.3 and 0.08 m behind it were
+  tried: the camera saw the back of the driver's own neck). The eyes ride on a level head over the leaning
+  neck (`EYE_OVER_NECK`; tipping the whole height put a leaning rider's eyes 0.17 m in front of the face).
+  The ported autos lean 0.4-0.45 rad, the head over the bars and the hands out of any frame: in this view
+  their driver sits up (`seat_lean` 0.12, the share auto -0.05, `PlayerRiderLink.set_view_lean`).
+- **A stopped bike's rest on the foot tipped the view.** Only a bank in motion is shared (from 1 m/s,
+  fully from 4 m/s). Tried and reverted: carrying the eyes one physics step forward by the body's velocity.
+  Godot syncs a body's transform before `_physics_process`, so the camera was already in step with the
+  drawn model; the extrapolation put it 0.18 m ahead at 39 km/h (the hands and the bike's bars vanished).
+  A test now compares the camera with the drawn eyes after the frame's physics, as drawn.
+
+**Hands hold the grips (owner, 6 Dec 2026).** Measured on the real player with the wheel or bars at 0.6
+of lock, the palms were 1.0-9.1 cm off the grips, and close-ups showed the hands on top of or beside
+them, the grip through the palm. `SeatPose` now (a) follows a steering wheel's turn up to `MAX_HAND_TURN`
+1.4 rad, beyond it the rim slides through the hands (a bus wheel at 2.4 rad took the far hand out of
+reach); (b) turns the hand round the grip: the knuckles along the grip's line (a wheel's rim tangent, a
+bar's or levers' left-to-right line), the fingers carrying on the forearm's way so the wrist stays
+straight (at most `WRIST_MAX` 0.6 rad off it; a first try aimed the fingers across the grip and bent
+the wrists 57-112°, caught by `test_poses`), the palm towards the grip (down onto a bar, in towards a
+wheel's hub), its centre `grip_radius + PALM_HALF` (0.016 + 0.015 m) off the grip's line, the fingers
+curled 1.05 rad a joint; (c) solves the arm up to six times, moving the wrist by the palm's miss and
+keeping the best; (d) leans for the far grip too, and turns a rider's shoulders with the handlebar (0.4
+of its turn, taken back off the head's own turn into the bend: the share auto's near grip came back level
+with the shoulder). Result on 16 variants, chase and driver's view, turned: the palm on the grip's
+surface within 0.1 cm, the knuckle line 14° off the grip's line (the model's index-to-pinky slant), the
+middle finger's last joint 3.6 cm from the grip's line. The train cab's levers use their knob size
+(`grip_radius` 0.026). Close-ups: `driver_view_shots.gd --only=hands`.
+
+Tests: `tests/unit/test_driver_view.gd` (both palms and the road ahead in the resting frame for every
+variant; the sight ahead clear through every closed body with the cut, the eyes `roof_clear` under the
+measured liner; truck_a and truck_b are listed as a known seat defect, below) and
+`tests/scene/test_driver_view.gd` (the view along the chassis with a level horizon, both palms in the
+frame, the eyes not in front of the head, the cut on in the view and off after; the eyes on the drawn model
+at speed; a stopped bike's view level; the hands round the turned grips in both views). Screenshots:
+`tests/tools/driver_view_shots.gd` (`--only=<variant>,hands,bike,cab`).
+
+Known weak points: on the owner's cars, looking sideways shows ragged white or red slivers of the window
+frames (paint between the cut black glass); truck_a's manifest seat is on the flat bed (z -0.23; its cab is the tall part at z -3.25..-1.75, steering
+marker at z -1.45) and truck_b's inside the box body (its lower, cab-height section is at the +z end, so
+the model may face backwards): their driver's views show the cab from behind until the manifests are fixed (fixed by G-1146).
+The cut's build is GDScript on the main thread in 3 ms slices: on a phone it may take 1-3 s after boarding
+before the windows open (not measured on a phone).
+
+## G-1146: The lorries' and low coupes' cabs measured on the mesh; truck_b turned to face -Z (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 1: the stolen flatbed's driver sat on the flat bed. `promote_real.py`
+estimated every raw model's `seat_driver` from its donor; truck_a's hips (z -0.23, y 0.75) were 2.1 m
+behind its cab and 0.1 m under the bed's top; truck_b (a photo scan) had been oriented with its cab at
+the +Z end (`owner_prep_truck_b.py` guessed the scan's front), so the game drove it backwards, the driver
+under the cargo box's floor. The cabs were measured by ray probes through the shipped LOD0 meshes
+(vertical rays for cushion, floor and liner; rays along Z for windscreen and seat back; a plane fit
+through the steering wheel's triangles), and `tools/blender/real/cab_fix.py` (plain Python, also run by
+`promote_real.py` for its ids) writes the GLB empties (`seat_driver`, `steering`, `grip_steer_l/_r`)
+and the manifest fields (hip, hub, axis, foot, entry):
+- truck_a: cab z -3.26..-1.80, cushion 1.03-1.07, seat back z -2.15, liner 1.78, the model's wheel
+  centre (0.387, 1.178, -2.71), radius 0.15, column (0, 0.84, 0.54). That wheel is only 0.14 m over the
+  cushion (a real lorry's 0.3-0.4 m): with the palms on it the driver hunched over it and the driver's
+  view looked at his own shoulders. Hips (0.39, 1.08, -2.30), 4 cm into the cushion; the hub the goods
+  carrier's 0.23 m over and 0.40 m ahead of the hips, on the measured column (the driver's-view wheel
+  the cockpit prop draws there sits 0.13 m over the model's own wheel).
+- truck_b: turned half a turn about +Y in place (`turn_180`: positions, normals and node transforms
+  conjugated, wheel nodes renamed so front stays front, lamps and `marker_front` moved to the new ends,
+  the collision box turned; idempotent, recorded in the GLB's asset extras). Cab z -2.75..-1.50, roof
+  2.30; hips (0.5, 1.58, -1.92), hub (0.5, 1.81, -2.30) on a column (0, 0.77, 0.64). The scan's
+  windows are photographed reflections and the cab interior is fused blobs: both painted dark glass in
+  the atlas (`paint_glass`, boxes in the turned frame), so from outside they read as glass like the
+  other owner models and `CabinCut` opens them in the driver's view (`belt` 0.75 for truck_b).
+- The audit of every `notes: "seat is estimated"` model (new test below) found three more with the
+  driver's head outside the cabin: sport_coupe, super_gt, sport_coupe_b had the hips (z -0.13) under
+  the sloping windscreen, where the roof is 0.92-1.0 m, the eyes above the roof line. Their flat roof
+  (1.15-1.24 m) starts behind the header at z +0.2: hips moved to z +0.38 and down to 0.37/0.44/0.41,
+  hub 0.21 m over and 0.36 m ahead. The other 20 estimated seats are inside their cabins.
+- Both lorries look down further to keep their low, flat wheel in the frame: `max_tilt` 0.42 (as the
+  autos and bikes). Before: palms 32-34° under the centre of a 70° frame (limit 32°).
+Not done: truck_a is about 0.75 of a real 10-wheeler (7.2 m long, 0.33 m wheels, cab ceiling 0.74 m over
+the cushion), so a seated 1.75 m driver's head sits inside the roof shell (invisible from outside);
+rescaling the model is a separate decision (traffic, parking, physics). The "van" dashboard prop pokes
+out of both lorries' windscreens; it is only drawn while the driver's view is on, so the player never
+sees it from outside.
+Tests: `tests/unit/test_driver_view.gd` (the known-defect list for the two lorries removed: they pass
+the normal sight-ahead check now; new `test_the_driver_sits_in_the_cab_under_its_roof`: the line from
+the hips to the eyes clear of the body, a roof within 1.2 m over the eyes, a seat within 0.8 m under
+the hips, the hub 0.2-0.7 m ahead; it fails on the old data: truck_a 0.01 m, truck_b 0.36 m, the three
+coupes no roof); `tests/scene/test_driver_view.gd` (the hands test now puts the player back at the
+start spot before each spawn: with truck_a's door at its cab the player stood inside the city bus
+spawned next, which the overlap pushed back at 15 m/s).
+
+## G-1147: Overlapping building footprints are resolved per chunk (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 3. `tests/tools/building_overlap_audit.gd` (footprints as the chunk
+builder reads them, pairs sharing at least 1 m² and 5 % of the smaller): round the start 91 pairs in
+1,962 footprints, in a seeded sample of 80 built-up chunks 939 in 11,786; all but 3 involve the fused
+datasets (Google 520 with OSM, Overture/Google 168, Google/Google 108, Microsoft/OSM 89 …): fusion (G-221)
+adds other datasets' footprints "where OSM has none", but their outlines still cross OSM's and each
+other's, and the city drew both, walls inside walls and coplanar roofs (a flicker source too).
+`BuildingOverlap.drop_overlaps` (`src/game_world/city/building_overlap.gd`, node-free, run in
+`ChunkBuilder.build` after fusion, landmarks and detail, before the clearway): OSM beats any other
+dataset; a footprint 60 % inside another is a duplicate and goes; otherwise the smaller is clipped by
+the larger (dropped if under 6 m²); parts whose height ranges do not meet are not overlaps. After: 10
+pairs round the start (1,903 footprints), 3 in the sample; what is left straddles a chunk edge (a
+per-chunk pass cannot see the neighbour's footprints). Cost 0.6-1.3 ms a chunk on average, worst
+3.3 ms (desktop, worker thread). Homes are listed by OSM id and OSM always wins, so a listed home only
+loses its building if it was an OSM duplicate inside another OSM footprint (3 such pairs in the sample).
+Tests: `tests/unit/test_building_overlap.gd`.
+
+## G-1148: Paved forecourts between the footpath and the building fronts (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 2 ("the lands are not properly added": brown flat plots with seams
+beside the road). Beside a town arterial the ground was a fixed-width footpath, then the rest of the
+laterite verge ribbon with a hard straight edge, then the chunk-wide bare-earth quad up to the shop and
+house fronts: a flat brown plot 2-10 m deep in front of every frontage. `RoadDetail.forecourts_for`
+samples each footpath's back edge every metre and measures, along its outward normal, the distance to
+the first wall of the chunk's footprints within 10 m; `GroundMeshes.forecourts` paves that gap (paving
+layer, world-space texture like the footways) at its own height `Y_FORECOURT` 0.05 (between the
+footways 0.043 and the lowest carriageway 0.06), 5 cm short of the wall, and adds the tops to the drawn
+ground people stand on. Open lots (no wall within 10 m) stay earth. Round the start: 5,731 m² of
+forecourt, 1,035 of 1,037 frontage points paved (0 before); `ground_audit.gd` after: walkers 0.1 cm
+mean off the drawn ground, crowd and player 0.0 cm. Tests: `tests/unit/test_forecourts.gd`.
+Weak: a forecourt stops at its chunk's edge when the wall behind is in the next chunk; a few small
+laterite patches remain where a run breaks between samples.
+
+## G-1149: Overlapping kerb and footpath runs never share a plane (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 4 (flickering). `test_ground_layers` keeps two textures off one
+plane but skips one texture laid twice. The footpath slabs' tops (and kerbs, kerb blocks) are textured
+from each run's own length, so where two runs met or crossed their tops lay in one plane with different
+pictures and the depth test showed one or the other per pixel and frame: 209.7 m² round the start
+(207.5 m² of slab tops). `GroundMeshes.kerbs` now gives overlapping runs of one call different heights
+(`run_lifts`: the lowest of 0, 2, 4, 6 mm not taken by an overlapping earlier run) and every other piece
+of a textured-top run half a step more (the inside of a bend). After: 0.3 m². 2 mm is far above the
+24-bit depth step at street distances (with the 0.35 m near plane, 1.7 mm of view depth at 100 m, while
+a 2 mm rise is about 8 cm along a grazing view ray there); on a 16-bit depth buffer it would not hold
+beyond ~20 m (not known to be used). The kerbs, the highest ground layer, are now 0.150-0.156 m
+(`test_city_meshes` expectation updated for that). G-1147 also removes coplanar duplicate walls and
+roofs. Measured with `tests/unit/test_ground_flicker.gd`; pictures at 1830x824 and 915x412 with
+`tests/tools/ground_flicker_shots.gd` (its pixel metric is only indicative: animation the still frame
+pair does not catch moves it by about 1 %). Not measured: shadow acne and LOD switches on a phone.
+
+## G-1150: Entrances close together share one label (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 3 (labels): at the family home "Home" (the place) and "H · Amma and
+Paati" (the contact with work) were two fixed-size billboards at one height over anchors a metre apart,
+drawn over each other. `MissionBeacon.entrance_labels`: an entrance within `LABEL_SHARE` 6 m of an
+earlier one that shows a label adds its name there on its own line (a name is not repeated) and shows
+none itself; the rings stay. Tests: `tests/unit/test_entrance_labels.gd`. Not done: the mission
+beacon's own "Vehicle - 8 m" label can still cross an entrance label when seen from high above.
+
+## G-1151: The owner's raw models never ship; a phone APK budget in the tests (6 Dec 2026)
+Owner's bug list 6 Dec 2026, item 9: the debug APK was 1,385.75 MB and would not install on the POCO
+M6 Pro (1.0 GB free). Root cause: `Asserts/` (the owner's 20 untouched downloads, 760 MB, git-ignored)
+sits inside the project, so the editor imported every file in it, and `export_filter="all_resources"`
+ships every imported resource that no `exclude_filter` pattern names. Nothing in the game loads them
+(no `res://Asserts` path or uid in any shipped file; the game draws the reduced copies that
+`tools/blender/real/owner_models.py` and `promote_real.py` built into `assets/vehicles/`, 11.2-11.6k
+triangles for cars, 6.0k for the bikes, LOD1 2.2-3.0k, 512 px textures). The size guards only looked
+under `assets/` and the legacy folders, and CI never had the folder, so CI APKs stayed small.
+Their imported scenes came to 1,092.8 MB (79 % of the APK). What made them big, measured on the
+imported scenes (`ArrayMesh` and texture count per scene): textures embedded as Basis Universal per
+material slot (`gltf/embedded_image_handling=2`): the hatchback source has 28 images, mostly 4096 px,
+used by 79 material slots, which import as 78 textures of 896 Mpx in all, about 360 of its 394 MB;
+the cruiser bike 27 textures of 4096 px (453 Mpx), about 247 of 265 MB; the station shop is 182
+triangles and 4 textures of 4096 px (24.9 MB). Then meshes of 0.2-1.5 million triangles with tangents,
+generated LODs and a shadow mesh each (hatchback 1.02 M triangles: 33.9 MB, of which the shadow meshes
+12.7 MB and the LOD indices 5.4 MB; sedan source 1.47 M: 52.1 MB). No vertex colours; UV2 only where
+the source has one (`light_baking=1` makes none).
+Fix: `Asserts/*` is in the `exclude_filter` of all three presets, and `Asserts/.gdignore` (committed
+through a `.gitignore` exception) keeps Godot from importing the folder at all (it also saves the
+1.1 GB import cache and the import time on the 8 GB PC; the Blender scripts read the files directly,
+`real_shot.gd` loads any GLB at run time). No model was decimated again: the shipped set was already
+within the phone budget (cars LOD0 under 12k triangles, textures 512 px), so desktop and phone keep
+one set. After: debug APK 292.99 MB (imported files 216.4 MB: people 59.0, animals 56.3, places 22.7,
+vehicles 19.4, green 15.7, buildings 13.5; world tiles 41.5; engine libraries 25.9).
+Guards in `tests/unit/test_export_size.gd`: `test_raw_owner_sources_never_ship` (every preset's
+exclude_filter names `Asserts/`, the `.gdignore` is there, no file of the folder ships) and
+`test_the_phone_apk_fits_its_budget` (no imported file of a shipped source over 8 MB, today's biggest
+the zebu bull at 6.6 MB; all imported files of the Android preset at most 260 MB, today 216.7; the APK
+estimated from the project at most 400 MB, today 317.9 against the real 293.0, since it counts data
+files unpacked). Both fail on the old tree (estimate 1,410.6 MB). Not measured: the game's RAM use
+on the phone.
+
+## G-1160: The dead stay dead (7 Dec 2026)
+The owner's play test of 6 Dec 2026: "when I shoot NPCs or police they die, but after some time they
+are coming back". Reproduced before the fix by `tests/scene/test_dead_stay_dead.gd` (written first):
+three walkers shot with real pistol rounds all went down and stood up again (879 walker-seconds back
+on their feet in 300 s; none of the three had died), and three officers killed in a three-star chase
+left 0 bodies after 300 s. Causes:
+- **A round that did not kill was a knockout** (`NpcReactions.strike`, G-1010): the person fell with
+  a groan, lay `KO_LIE` 6 s and got up. To the player that is a death and a return. Now a round that
+  does not empty a person makes them reel and run, hurt (`STAGGER`); only the dead fall to a gun.
+  Vehicles keep their knockout band (12.5-16 m/s) and a beating its knock-down-then-kill rule.
+- **Bodies faded after `NpcRules.BODY_STAY` 45 s** with the player standing by (`StreetReactions`,
+  `Fighters`); the walker agent was then put back, and a dead crowd adult's spot filled again after
+  `CROWD_GONE_FOR` 600 s with the same person in the same place. With two faces in the police cast,
+  the next wave read as the dead officers back. Now a body lies where it fell for as long as the
+  player (the camera, for fighters) is within `NpcRules.BODY_GONE_BEYOND` 90 m (beyond the 85 m drawn
+  reach, so nobody sees it go); only then it fades and a walker's agent is put back far off. Past
+  `BODIES_MAX` (10 per owner) the body furthest from the player goes first (was the oldest). A dead
+  crowd adult's spot stays empty for the session (`CityLife.downed_crowd` keeps the key). A walker
+  killed while fighting back (G-1015) is put back once the player is that far from where they fell.
+- Not causes (checked): no officer's health ever came back, no living officer was drawn with a
+  body's figure, the waves (`PoliceWiring._waves`) spawn new `Combat.Enemy`s out of sight.
+Station passengers keep their own 45 s clean-up (`BODY_STAY`, `Railway`), not changed here.
+Changed tests, on purpose: `test_npc_reactions` (a first pistol round is a stagger, not a knockout),
+`test_npc_death` (the loop waits out staggers), `test_fighter_bodies` and `test_street_reactions`
+(the body is still there past 45 s with the player near and goes once the player is far).
+
+## G-1161: Police in a car can be hurt and get out (7 Dec 2026)
+The owner: "when I hit a police van with punches or bullets, the police inside are not injured at
+all". Before: only a crash reached a police car's `VehicleHealth` (`Driving` -> `take_hit`); rounds
+made a puff and a `policeCarShot` crime, blows whiffed, the crew inside was a count with no health,
+and a car set on fire was put away with its crew still inside (they vanished). Now:
+- Each officer still in the car has their own health (`PoliceFleet.Unit.inside`). A round whose ray
+  meets a police car (`GunPlay` reports the collider, `PoliceWiring.shoot_car`) wears the body down
+  (`VehicleHealth.shot`: a 34-point pistol round is a quarter of a reference crash hit, so a police
+  car, `hits` 8, smokes after about 18 rounds and burns after about 32) and goes on into the cabin
+  `CABIN_SHARE` 0.6 of the time, hitting one officer for the round's damage (`officerAssaulted`; a
+  death in the seat is `officerDown` and strikes them off the crew; an empty car is abandoned).
+- A crash that dents the car hurts everyone inside `CRASH_HURT_SHARE` 0.6 of the body health it lost.
+- Everyone inside gets out at once (`PoliceFleet.bail`, whatever the level's count on foot) after
+  `BAIL_AFTER_ROUNDS` 3 rounds, a crash costing `BAIL_CRASH_LOSS` 12, a blow on the car's side
+  (`strike_car`: a fist hurts nobody inside but nobody sits still for it; counted as damage to a
+  police car) or when it catches fire. They keep the health they had; below three stars they walk up
+  to arrest, from three their guns are out. The living who get back in keep their wounds.
+- A wreck that has faded with officers still out leaves them on foot and never drives on unseen
+  (before, the run kept driving with no view and could let officers out of nothing).
+Numbers are game-design estimates. Not done: AI traffic cars shot (only police cars take rounds),
+officers inside are not drawn (no slumped body in a seat), wounded officers do not limp.
+Tests: `tests/unit/test_police_crew.gd`.
+
+## G-1162: Walkers and the crowd keep out of non-traffic vehicles (7 Dec 2026)
+The owner: "some NPCs walk into cars, like police cars". Root cause: `CombatWiring` put the police
+cars among the street's obstacles by wrapping `CityLife.extra_obstacles` in `_process`; the railway,
+wired in the next loading step, assigned `extra_obstacles` to its level crossings and dropped them,
+so in the game as loaded neither walkers nor traffic knew the police cars were there (checked in
+`tests/scene/test_combat_main.gd`, which now asserts the circles are there). Also, no walker was
+ever parted from a vehicle that is not a traffic agent (`AgentSystem.part_from` knows only traffic),
+and a police car within 40 m of the player drives straight at them (`Pursuer` direct mode), across
+the verge, and can stop on someone. Now `CityLife.add_obstacles(source, boxes)` adds sources that a
+later assignment cannot drop; police cars, the player's and parked vehicles are passed each step as
+boxes (`AiPopulation.solid_boxes`): walkers still inside one after the step are moved out of it
+(`AgentSystem.part_from_boxes`, at most `PART_STEP` a step, the other side when a wall is behind),
+and crowd people stand `CROWD_BOX_CLEAR` 0.4 m outside (`AgentSystem.out_of_boxes`). The audit
+(`tests/tools/ai_audit.gd`) counts walkers and crowd inside parked and police cars (`--police=3`: a
+car in the kerb lane, a roadblock, a car pulling up at the player each minute; `--box-part=0` runs
+without the boxes).
+
+## G-1163: Save slots, a rolling autosave and the Saves screen (7 Dec 2026)
+The live save file (`SaveStore.DEFAULT_PATH`) stays what every system reads and writes: the game
+being played plus the settings. Slots are copies of its **game sections only** (everything that is
+not in `SaveSlots.SETTINGS_KEYS`), one JSON file each under `user://saves/` (`slot_1..3.json`,
+`autosave.json`, format `madras-save-slot` v1 with `meta` and `sections`) plus a JPEG thumbnail
+(320x144, at most 40 KB). SAVE copies the live game into a slot; LOAD writes a slot's sections back
+into the live file (settings untouched, sections the slot never had removed via
+`SaveStore.remove_section`) and the game must reload from it. Chosen over moving every system to
+per-slot files because it changes no reader and keeps settings global. Every slot file is written
+atomically with a `.bak` of the previous version (`SaveBackend.write_atomic`); a damaged file falls
+back to its backup, else shows as damaged; slots are separate files so one never touches another.
+The old single save is copied into slot 1 once (`SaveSlots.migrate`, the live file is not changed).
+`SaveBackend` is the only file interface the slots use, so a cloud store can replace it later with
+the same files. Autosave (`SaveStore.autosave(reason)`): after every job/story/stage result, on
+leaving a vehicle (at most every 30 game seconds) and after a respawn (UI-4 calls it). The main
+thread only composes the session into memory (`MissionSession.compose`), reads the live file's text
+and grabs the frame; parsing, describing, JPEG encoding and writing run on a worker
+(`SaveSlots.write_async`). Play time is counted by `MissionSession.step` into `madras-play-v1`.
+The frame for the thumbnail is read asynchronously on the Mobile renderer
+(`RenderingDevice.texture_get_data_async`, measured 0.07-0.36 ms against 16-24 ms for `get_image`);
+on sync-only renderers an autosave in play reads it only up to 1 megapixel and otherwise saves no
+picture; SAVE from the pause menu uses the frame kept when the pause began. Details, measurements
+and what is not done: `docs/handoff.md` "Save slots and the Saves screen".
+
+## G-1200: Kerb Stripe is the UI look, its tokens as data (7 Dec 2026)
+The owner chose "Kerb Stripe" from the playable UI prototype: ink `#0B0F1A` ground, night-blue
+`#141B2D` panels, amber `#FFB703` primary/focus/money, Marina teal `#19D3C5` on/progress, chilli
+`#FF4D3D` danger/health, jasmine `#FFF6E5` text, sandstone `#B9B2A3` secondary text, slanted plates
+with a 5-unit amber edge, a yellow-black kerb stripe under headings, Barlow Condensed ExtraBold
+Italic for display (OFL, `assets/fonts/ui/`). The tokens are a `UiPalette` resource
+(`UiTheme.palette()`, `UiTheme.use_palette()` refills the shared Theme in place), so Cinema Poster
+or Neon Night would be one more palette; only Kerb Stripe ships. `UiTheme`'s constants keep their
+names (AMBER, TEXT, TEXT_DIM, PANEL, BACKDROP, DANGER, GLASS_*) and now hold Kerb Stripe's values,
+so every screen picks the look up without a code change; `PlateStyle` (touch plates) took the ink
+plate and chilli "stop". Plates lean with `StyleBoxFlat.skew` (12 units whatever the height, half
+taken off each side so the plate stays inside its rect), not a polygon clip: one native box, and
+the StyleBoxFlat API the layouts and tests use keeps working. Body text stays the engine's sans (no
+new body font shipped).
+
+## G-1201: Amber fill means "on", an amber 3-unit ring means focus (7 Dec 2026)
+Every button: a switched-on chip, a pressed plate or the chosen value is amber with ink letters; the
+keyboard/gamepad focus is always an amber ring 3 units wide just outside the control
+(`UiTheme.focus_ring`), so focus and selection never look alike.
+
+## G-1202: One SETTINGS screen for the pause menu and the title, chips and sliders (7 Dec 2026)
+`SettingsPanel` (src/ui/pause_menu) is the settings page of both menus: heading, "Changes apply
+instantly", RESET THIS TAB, BACK, the kerb stripe, tabs Game, Audio, Graphics, Camera, Touch,
+Controller, Access, the open tab's rows on a night-blue panel in a `TouchScroll`. Rows:
+`add_choice` (a name plate and one chip per value), `add_slider` (a name plate with the value as an
+amber chip and a real `HSlider`), `add_setting` (the old plate: actions and stepping values). Every
+row is a `SettingRow`: `text` is the whole line and `pressed` steps to the next value, so the old
+callers and tests keep their meaning; a richer row replaces a plate of the same id in place. The
+chips and the slider sit beside the plate in a `Cell`, not inside it: every on-screen button is its
+own 48-unit target and none overlaps another. A tab with no rows is hidden. OPEN CONTROLLER TUNING
+(Controller tab) shows once `controller_available` is set and emits `controller_requested` on
+`PauseMenu` and `TitleMenu` (the hook for the controller tuning screen). Only real options: the rows
+are added by `SettingsWiring` (src/app) for systems that exist; see G-1205…G-1208 and the list of
+settings left out in docs/handoff.md. `SettingsWiring.attach` runs from `IntroWiring.attach` for
+now (after both menus and the quality wiring exist); it belongs in `Main._ready`.
+
+## G-1203: Sliders: teal fill, a round knob, 48 tall (7 Dec 2026)
+The theme's `HSlider`: a 6-unit track, the filled part teal (progress), a 26-unit jasmine knob with
+an amber centre (amber knob with an ink centre while held or focused), the amber focus ring, and
+every settings slider 48 units tall so a thumb can hold it. Left/right on a gamepad moves it a step.
+
+## G-1204: The settings tabs are a strip, not the prototype's left column (7 Dec 2026)
+Seven 48-unit tabs do not fit 412 units of height under a heading, so the tabs wrap in a strip
+under the heading (`HFlowContainer`), and the rows go in one column below 1100 units wide (name
+plate left, chips or slider right), two from 1100.
+
+## G-1205: Volume sliders on the bus mix, Music and Voices buses (7 Dec 2026)
+`AudioSettings`: master, music, effects (Vehicles + World), voices and crowd, ambience, menu sounds,
+0..100 % of the tuned mix (100 % leaves a bus at its layout level; lower is `linear_to_db` below;
+0 is -80 dB). Music (the loading music and the opening's score, which played on UI and World) and
+Voices (people's voices, on World) are buses added at run time at the level of the bus they came
+from, so the default sounds as before. "Sound: Off" still mutes Master by itself.
+
+## G-1206: Camera settings read by the follow camera every frame (7 Dec 2026)
+`CameraSettings`: field of view (55..100, default the tuned 60), chase distance (60..140 %),
+smoothing (the follow rate x1.4..x0.4, default x1), screen shake Off/Low/Full (multiplies the
+wiring's reduced-motion `shake_strength`). `FollowCamera` reads them each frame, so they apply live.
+
+## G-1207: Graphics choices on top of the quality level (7 Dec 2026)
+`GraphicsChoices` (src/game_engine/graphics_choices): frame cap, shadows (level/off/near/full),
+3D resolution scale, draw distance, traffic and pedestrian density, battery saver (phone: at most
+30 fps). `QualitySettings.current()` passes the level's values through it (a one-line change), so
+`PerfWiring.apply` applies them with the level; with nothing chosen the level is exactly as before
+(the benchmark and the tests measure the levels). The settings wiring re-emits
+`QualitySettings.changed` when one moves.
+
+## G-1208: Screen preferences: HUD scale, reduced motion, window mode, VSync (7 Dec 2026)
+`UiPrefs`: HUD scale 80..110 % (the window's `content_scale_factor`: the whole interface),
+Reduced motion Auto/Off/On (`TitleMenu.platform_reduces_motion()` now returns it, so every screen
+that read the platform flag reads the player's choice when it is made; the title follows at once),
+and on a desktop window mode (windowed, borderless, exclusive fullscreen) and VSync.
+
+## G-1170: Knocked out and busted play as sequences; waking at the nearest hospital (7 Dec 2026)
+Owner (6 Dec play test): "When I die I need some motion like you are died, how GTA would do ... If
+I die, I start from the hospital. If I am arrested I start from the police station." The approved
+UI prototype ("Play", screens Knocked out and Busted) and its Feedback table are the spec.
+`RespawnFlow` (`src/app/combat_wiring/`) runs both; `CombatWiring` keeps the rules
+(`_ko_blackout`, `_ko_wake`, `_on_busted`). **Knocked out**: `Engine.time_scale` 0.3 for 1.2 real
+seconds while the figure falls on its knockdown poses and the follow camera pulls up and back, a
+chilli vignette closes and KNOCKED OUT drops in (Tamil மயக்கம் under it), then a 0.6 s fade to
+black; behind the black the fight, the police and the wanted level go and health comes back; the
+player is moved to the nearest hospital (`RespawnPlaces`: the OSM `hospital` points of the tile and
+the content's own hospital, inside the world's bounds; else the spawn) and held still (body
+physics off) until the streets there are in, then put on open ground (rings round the point: a ray
+that meets the drawn ground, not a roof, and a free capsule). The panel waits for WAKE UP; then
+the ₹100 bill, the stage again, the session save and `SaveStore.autosave` (G-1163), the eyes open
+(1.5 s) with the camera rising from bed height and the figure getting up. The bill is charged on
+waking, not on falling: LOAD SAVE (shown only when a saves screen is wired) would replace the purse.
+**Busted**: the fine, weapons and stage are settled at once (unchanged); the tree is paused (the
+frozen frame), BUSTED shows; WALK OUT unpauses, moves the player outside the station the police
+chose (unchanged point) behind black and fades in with the fine's toast. **Safety**: the time scale
+is put back when the slow motion ends, when the game leaves play (title, failure) and in
+`_exit_tree`; a pause the flow made is undone the same way; during a flow the player is
+`Combat.invulnerable`, reads no devices and the touch buttons are hidden. Reduced motion: no slow
+motion, no camera moves, no drop, slam, flash or blinking bar; plain fades (Feedback spec).
+Alternatives: pausing the tree behind the knock-out's panel was rejected (streaming would stop and
+WAKE UP would then wait for the hospital's streets); a hospital bed prop was left out (the player
+lies on the forecourt: no bed model exists).
+
+## G-1171: The respawn stingers are synthesised in memory from the prototype's recipes (7 Dec 2026)
+`Stingers` renders busted (thud, two-tone siren x4, cuff clicks; 1.62 s), knocked (thump, falling
+wail, two heartbeats, the second at 0.6; 2.29 s), wake (three monitor beeps, a rising chime;
+2.60 s), walkout (gate clank, door, two `Synth.footstep`s; 1.0 s) and star (two blips; 0.21 s) with
+`Synth.osc` and `Synth.Biquad`, following the Web Audio `tone`/`noise` of the prototype exactly
+(exponential pitch slide, exponential fall to -80 dB). No asset files (nothing to license or ship);
+rendered once on a `WorkerThreadPool` task from `Sound._ready` (`Stingers.warm`), a stream not yet
+rendered when asked for is rendered on the spot. `Sound.stinger(id)` plays them on one player on
+the World bus (the Effects slider, G-1205) that runs while the tree is paused. Haptics
+(`RespawnHaptics` through `HapticsPlan.play`, so the Haptics setting and the last device apply):
+hit taken 40 ms strong, knocked out 300 ms, busted two strong buzzes 0.22 s apart, walking out and
+a new star a light tap.
+
+## G-1172: Respawn overlays draw at most one full-screen item (7 Dec 2026)
+chennai-game-design §4: the Adreno 613 failed layered full-screen fades. `VignetteRing` is one
+canvas item, one triangle list with per-vertex colours (a clear elliptical hole that is not drawn,
+a soft band, solid colour past the corners); closed it is one rectangle. The knock-out's red
+vignette, its fade to black and the wake-up's eyelids are this ring changing colour and opening;
+BUSTED's white flash is its backdrop rect changing colour (no second layer). No shader, texture or
+blur. The busted light bar's segments blink only on that panel (never while loading).
+
+## G-1173: The opening wake-up after NEW GAME (7 Dec 2026)
+`CombatWiring.new_game` arms `RespawnFlow`; on the next `Main.state_changed(&"play")` (after the
+opening film's settle, G-985) the eyes open over 1.5 s with the camera rising from bed height and
+the first objective as a toast. Any key, tap or button skips. Under reduced motion or "Opening
+film: Short" (`IntroSettings.full` false) it is a 0.6 s plain fade with the toast. CONTINUE does
+not play it.
+
+## G-1152: Sign textures in a texel format the GPU can sample (7 Dec 2026)
+The signage atlas (G-932) and each chunk's baked lettering were converted to `Image.FORMAT_RGB565`.
+Godot uploads that as Vulkan's `B5G6R5_UNORM_PACK16`, which Vulkan does not require; the Adreno 613
+(POCO M6 Pro, Forward Mobile) refuses it, so every chunk worker logged "Format 'B5G6R5_Unorm_Pack16'
+does not support usage as sampling texture", the texture RID stayed empty and the main thread then
+logged "Attempting to use an uninitialized RID": no sign drew on that phone. `SignageAtlas.lean_format()`
+asks the rendering device once (on the main thread in `CityWorld.setup`, before any chunk worker):
+RGB565 where B5G6R5 samples (desktop GPUs, and the Compatibility renderer and headless runs, which
+have no rendering device), else RGBA4444 (`B4G4R4A4`, which every Vulkan device must sample), else
+RGBA8. Still 2 bytes a texel on the phone, so the 6 MB atlas budget holds; 4 bits a channel bands
+soft gradients slightly, the flat sign colours and letter edges read the same. The texture is still
+made on the chunk worker (`ImageTexture.create_from_image` is safe there on the RD renderers).
+
+## G-1153: A few threaded loads at a time; world content loads where the player is (7 Dec 2026)
+**Root cause of the phone freeze.** After "places ready, animals loading" the POCO M6 Pro never drew
+another frame. Native stacks (release engine library swapped into the debug APK so the official
+4.7.2 debug symbols apply; `kill -3`, `adb bugreport`): the main thread was in
+`RenderingServerDefault::_draw` → `MaterialStorage::_update_queued_materials` →
+`SceneShaderForwardMobile::MaterialData::update_parameters` → `ShaderRD::_compile_version_end` →
+`WorkerThreadPool::wait_for_group_task_completion`, holding the shader version's mutex; all 8 worker
+pool threads were in `ResourceLoader::_run_load_task` → `ArrayMesh::_set_surfaces` →
+`RenderForwardMobile::mesh_generate_pipelines` → `ShaderRD::version_is_valid`, waiting for that
+mutex. The compile group task never got a thread: an engine deadlock (Forward Mobile; the same build
+on the Compatibility renderer reached the title). It needs every pool thread inside a mesh-building
+load at once; `AnimalModels.preload_all` requested all 28 animals together, parking every vehicle LOD,
+`CityLife` every traffic model, `PeoplePool` every stall seller.
+
+**Rule.** Game code never calls `ResourceLoader.load_threaded_request` for models directly: it uses
+`ThreadedLoads.request / status / take` (`src/game_engine/threaded_loads.gd`), which lets at most 2
+loads (1 on 4 cores or fewer) into the loader at once and queues the rest, so the pool always keeps
+free threads for shader compiles. Same calls as the ResourceLoader's; each request is matched by one
+take; main thread only. Audio streams, loading-screen pictures and the city scene keep the
+ResourceLoader (no meshes, so no shader version is touched).
+
+**On demand (owner, 7 Dec: load near the player, asynchronously, not all at start).**
+Owner's rule of 7 Dec (mobile-only shortcuts): the on-demand items below apply on phones
+(`OS.has_feature("mobile")`); desktops load every animal and parked-vehicle model at the start as
+before, and the throttle lets half the cores' worth of loads in there (2 on phones).
+- Animals: nothing at the start. A place's view waits for its own animals (`PlaceAnimals.ready_for`,
+  which asks `AnimalModels.ready` per id); the beach dogs and ponies load once a beach site is within
+  `BeachAnimals.NEAR` (120 m) and its sand points are found. `AnimalModels.scene` never blocks on a
+  model whose threaded load is running.
+- Parked vehicles: only the models of spots within `spawn_reach + 60 m` of the start load before
+  play; the others load when their spot comes near (`Vehicle.create` on a worker, as before).
+- Places: the home and food models (`RealHomeProps.load_all`, 0.8-2.2 s on the phone's main thread)
+  load on a worker.
+- On a phone (`OS.has_feature("mobile")`) step 3 waits only for the preset's near ring
+  (`near_distance`: 80 m on Low) instead of the full load distance; the rest streams in behind the
+  later steps. Desktop runs and the tests keep the full ring.
+- Places, transit stops, stalls, works, stations and the street dressing already build per chunk as
+  chunks are shown (`chunk_shown`) and free on `chunk_hidden`; not changed here.
+Weak: the throttle serialises loads, so a burst (the traffic models) takes longer on a fast desktop;
+the Compatibility fallback's 83 s before the first boot line was not looked into.
+
+## G-1230: Inputs as short saveable ids; button families drawn, never brand art (7 Dec 2026)
+Every physical input is an id (`InputIds`): `pad:a`…`pad:start` for buttons, `pad:lt`/`pad:rt`
+for triggers, `pad:ls`/`pad:rs` for sticks, `key:<physical keycode>` for keys. The id is what the
+layout saves and what a hint or the guide names, in three families: Xbox-style letters (A B X Y,
+LB RB LT RT, View, Start), PlayStation-style (cross, circle, square, triangle drawn as plain lines;
+L1 R1 L2 R2; Select, Start) and keyboard keycaps. Auto detection reads `Input.get_joy_name` of the
+pad used last ("xbox"/"xinput" first, then PlayStation names, "wireless controller" included;
+anything else is lettered); the player can force a family (Controller screen, "Button hints").
+No maker's logo or artwork anywhere: geometry and generic names only.
+
+## G-1231: One stick and trigger response, the old numbers as defaults (7 Dec 2026)
+`StickResponse` holds what was scattered: left dead zone 0.12 (walking's `MoveState.DEAD_ZONE`,
+DriveInput's steering), right dead zone 0.15 (look), the drift gate 0.2 (the pad wins over the keys
+and pans the map: now left dead zone + 0.08, so it follows the slider), trigger 0.15 (GAS/BRAKE's
+InputMap dead zone), trigger as a button at 0.5 (now max(0.5, threshold)), rumble 100 %. Curves:
+Linear (default), Dynamic (0.6 t below half, then steeper; the prototype's), Precise (t²). Walking
+keeps `MoveState` (its run hysteresis on raw travel): the tuned response is re-expressed in
+MoveState's input space so MoveState returns exactly the tuned length; with the defaults that is
+the raw stick, bit for bit. One deliberate change: the look stick is rescaled from its dead zone
+(it jumped from 0 to 15 % speed at the edge before); full deflection is unchanged, so the look
+tests hold. The prototype's Default (Dynamic, look V 90 %, trigger 20 %, rumble 60 %) was not
+taken as the default, so nothing changes for a player who never opens the screen; Racer and
+Precision use Dynamic and Precise.
+
+## G-1232: The player's layout, per mode, swap on conflict (7 Dec 2026)
+`InputRemap` has one row per thing to do (32 rows: on foot 16, driving 10, train cab 6), each with
+a pad action and a key action, and the modes it is read in. The defaults are read from
+`ControlActions` and `DriveInput`'s tables, so a fresh profile writes exactly the old events (a
+test compares every action's events). Rebinding gives the input to the row and the row that had
+it (read in a shared mode) takes the old input; if that would clash again it is left unbound
+rather than clash (map/jobs/phone are read on foot and while driving, so D-pad rebinds can hit
+that). The old second bindings (LB and R3 for LOOK BACK, RT/LT on the train lever, arrows, Space
+for BRAKE) stay as "alternatives" while no row takes them. Reserved: Start and Esc in every mode,
+W A S D and arrows on foot, A D and arrows while driving. Not rebindable: pause, menu
+accept/back/focus, the full map's buttons, walking and steering keys, mouse look, and the job
+board's key (none exists; adding one needs `main.gd`). Steering got its own action pair
+`pad_steer_*` so Southpaw steers with the right stick. `ControlActions.register()` adds the
+defaults then `InputRemap.apply()` writes the layout (idempotent; it replaces only the pad and key
+events of its own rows). Saved in the save file's section `chennai-input-remap-v1` with the
+tuning and hint family; a bad or clashing save is cleaned on load. Presets: Default, Southpaw,
+Racer, Precision (bindings and stick tuning; the trigger, rumble and hints stay the player's).
+Touch never reads the InputMap, so it is unaffected. Hints, the touch buttons' badges and the
+title's CONTROLS guide (now with a TRAIN CAB group for pad and keyboard) read the live layout;
+the guide's keyboard J now says Phone (it said Job board, but J opens the phone).
+
+## G-1233: Hint badges drawn per family (7 Dec 2026)
+`InputGlyphs` draws a badge for an input id in the family in use (G-1230): face buttons as
+jasmine discs with a letter or a shape, shoulders and triggers as plates (triggers rounder on
+top), sticks as rings, the D-pad with the bound arm amber, View/Start as small pills with line
+icons, keys as keycaps. `TouchButton` draws one above itself when the last device was a pad or
+keyboard (`glyph_id`), else the old text. Colours are the palette's tokens (`UiTheme.palette()`).
+
+## G-1234: The Controller screen (7 Dec 2026)
+`ControllerTuningScreen` (CanvasLayer 40, process always) follows the approved prototype: header
+with the three modes and Back; a drawn pad (the focused row's input lit), presets and hint family;
+the binding list (row = name, pad badge, key badge; press to listen; Start/Esc/Android Back or
+Cancel stop listening; B and View can be bound); the live curve, a stick tester (the real pad's
+stick moved last, or a finger/mouse over it) and six sliders. Below 760 UI units wide the left
+column folds into the tuning column; both lists scroll. Every change goes into the InputMap at
+once and is saved (about half a second later, and on close). Layout test at 915x412, 1830x824 and
+640x320 in English and Tamil for every mode and while listening. A menu opens it with
+`ControllerTuningScreen.open_over(self)` (returns the screen; `closed` fires on Back).
+
+## G-1209: Rectangles, not slanted plates; nothing scrolls, long tabs are pages (owner, 7 Dec 2026)
+After playing the Kerb Stripe build on his phone the owner turned down the slanted plates and any
+scrolling. Plates, chips, tabs and panels are plain rectangles with 6-8 unit corners (`UiTheme.
+PLATE_RADIUS`; `fit_slant` now only squares a plate's boxes, kept so callers stay valid); the amber
+edge, the amber accent and the kerb stripe stay. Nothing scrolls at 915x412 or 640x320: the
+SETTINGS tabs are cut into pages that each fit (`SettingsPanel._paginate`, measured from the real
+row heights and the chips' wrap at the real column width; two columns only when each is 390+
+units wide), with arrows and page dots in the header, LB/RB and Page Up/Down (past the last page,
+the next tab). The title's rows moved to a column on the right with the name on the left (the
+prototype's layout; the place chip went to the foot of the name's column) and their gap shrinks to
+0 at 320 tall, so six 48-unit rows fit. `TouchScroll` stays under the lists only as the fallback for
+a single row taller than the panel (very large or long Tamil text). Layout runs on events (resize,
+tab, page, a row shown or hidden), never per frame; no blur or extra full-screen layers (one flat
+ink dim behind SETTINGS). Tests: `test_settings_kerb` checks every page of every tab at 915x412,
+1830x824 and 640x320 needs no scrolling; `test_controls_marina` checks each tab's pages likewise.
+
+## G-1235: The Controller screen in pages; nothing scrolls (7 Dec 2026)
+The owner played on the phone and dislikes scrolling in menus. The Controller screen (G-1234) is
+now three pages chosen by tabs in the header (BUTTONS, STICKS, PRESETS; the title shows only at
+760 UI units wide or more) and nothing in it scrolls at 915x412, 1830x824 or 640x320:
+- BUTTONS: the mode bar (On foot, Driving, Train cab, PREV, page number, NEXT; LB/RB badges when
+  wide) and the mode's rows in two columns of as many rows as the height allows (at most 6: 4 at
+  412 tall, 3 at 320), turned with PREV/NEXT, LB/RB or Page Up/Down; listening replaces the mode
+  bar with the capture bar; a one-line status under the grid. Row names wrap to two lines.
+- STICKS: the curve and the tester (64 units square below 380 tall, 88 above), the test line, the
+  curve choice, and the six sliders in two columns of three.
+- PRESETS: the drawn pad and the hint note, the four presets as a column, the four hint families
+  as a column (columns, so a longer language never wraps a row of chips).
+Start on the screen goes back too (it is a pause-menu child and Start would otherwise resume the
+game under it). The pause menu and the title open it from UI-1's `controller_requested` with one
+line each. The driving controls' hints (`HoldButton`) now draw the same badges (G-1233).
+
+## G-1154: Tap to title sooner on a phone: setup loads in parallel, a 40 m first ring, the rest behind the title (7 Dec 2026)
+The owner's gate is tap-to-title 15 s and title-to-playable 15 s on the POCO M6 Pro; the GL
+fallback run with G-1153 reached the title 81 s after loading began (step 3 58 s: the spawn search,
+which builds the start tile's road layout, 11.8 s; the building pack 9.9 s; the near ring 18.6 s;
+traffic and people 9.7 s; step 4 10 s; step 5 7.7 s). First stage, by design rather than tuning:
+- `CityWorld.setup` starts its independent loads together (spawn and its tile layout, the building
+  pack, prop models, tree models, landmark specs, the railway corridor) and collects them in order;
+  the pool runs two low-priority tasks at once, so the two long ones overlap.
+- On a phone step 3 waits only for the ground within `Main.START_RADIUS_PHONE` (40 m: the chunk the
+  player stands in, more only near a chunk edge); the rest streams behind the title.
+- On a phone (`Main.background_steps`, also `-- --background-steps`) the title comes after step 3;
+  steps 4-5 (parking, combat, transit, places, works, stations, the trains) and the shader warm-up run
+  behind it. PLAY pressed before they finish shows the loading screen with their segments and waits
+  (`loading_finished`); systems made behind the title follow the title's state. `--start=play` and
+  desktop runs keep the old order. Test: `tests/scene/test_boot_background.gd`.
+Not done (next stages): the start tile's road layout and the spawn computed at build time and
+shipped packed (load = read); the building pack's index packed the same way; traffic and walkers
+starting with a few and growing by streaming; the warm-up per visible material on first use. A NEW
+GAME pressed before the background steps connect their `new_game` handlers reaches only the systems
+already made.
+
+## The HUD's top-right corner: PAUSE at the end, the minimap in the corner (G-1270 to G-1274, UI-5, 7 Dec 2026)
+
+### G-1270: One corner cluster, PAUSE in the very corner
+The owner, playing on the POCO M6 Pro (2460x1080, UI 938x412), 6 Dec 2026: "when I select the new
+game I see the PAUSE button in the middle. I'm expecting to move this to the END. The MAP is also in
+the middle." Causes: (1) PAUSE kept `PAUSE_RIGHT` = 112 free on its right for the driving GET OUT,
+on foot too, so on foot it stood 128 in from the edge with nothing beside it; (2) on foot
+`MissionHud._place_minimap` tried the biggest plate at every spot before a smaller one, so a 100-136
+plate went left of the ACTION/JUMP/FIRE columns, the middle of the right half; (3) driving, G-608 put
+the plate left of JOBS, left of PAUSE, left of the GET OUT room (its right edge 266 in from the
+screen's edge); (4) `MissionHud` sat outside any `SafeAreaMargin` and worked out the button layouts on
+the whole viewport, while the buttons used the safe area minus a 12 (on foot) or 16 (driving) gutter.
+Decision: `ControlsLayout.corner(area, settings, driving)` is the one place that lays out the
+top-right cluster, in the HUD's coordinates (the safe area minus `HUD_GUTTER` 16, the area
+`PauseMenu`, `DrivingControls` and `MissionHud` share). PAUSE is anchored to the safe area's very
+top-right corner. The minimap plate takes the spot nearest PAUSE (rightmost) where any plate of at
+least 84 fits with its turn strip's room under it, as big as fits there (136 down to 84); then GET
+OUT, CAMERA, LOOK (driving) and JOBS each take the rightmost free spot, the highest first, inside
+the plate's band. Every spot is 8 clear of every button of the control set for either hand, so the
+cluster is the same left- or right-handed (G-494's "never mirrors") and the mission column (left)
+keeps its room. At 915x412 (and the owner's 938x412) on foot: `[JOBS][MAP 92][PAUSE]` in the top
+row; driving: PAUSE, CAMERA under it, the plate (116) left of HORN, GET OUT / LOOK / JOBS stacked
+left of the plate. Not chosen: the prototype's PAUSE left of the map (the owner asked for the end);
+the map under the PAUSE row (HORN and JUMP leave no room for a plate and its strip on a 412-high
+screen); a bigger plate further from the corner (that is what the owner called "the middle").
+
+### G-1271: The HUD that places its own children takes the safe area too
+`SafeAreaMargin.insets_for(viewport)` gives the same insets as the margin container;
+`MissionHud` adds them (and the 16 gutter) to its column, JOBS and the minimap, so the corner
+cluster lines up with PAUSE and the driving buttons on a phone with a notch. `test_insets` stands in
+for a notch in tests (`--notch=` in `tests/tools/hud_shots.gd`). The toast, the driving mirror and
+the street banner keep clear of the whole cluster (`MissionHud.corner_rects()`), not of the plate
+alone.
+
+## G-1210: The title: name top right, rows in the free left, nothing scrolls (owner, 7 Dec 2026)
+The owner asked for the MADRAS 24/7 name compact at the top right (Tamil name, MADRAS, 24/7, the
+kerb stripe) and the menu in the freed left and centre: the first row (CONTINUE, or NEW GAME on a
+first launch) is the big one (60 units), the others follow in one column, or two when one column
+would not fit the height (`TitleMenu._fit_rows`, checked again after the rows are laid out at their
+width, so a wrapped Tamil subtitle switches to two columns). No row is under 48 units; nothing
+scrolls at 915x412, 1830x824 or 640x320 in English or Tamil (`test_settings_kerb`). The place chip
+stays bottom right (the foot of the name's column), the map credit bottom left. A SAVES row shows
+once `saves_available` is set; `SettingsWiring` connects it to `Main.open_saves` (the saves screen).
+
+## G-1300: A blow's reach forgives its aimed target a little; never through a wall (7 Dec 2026)
+The owner (7 Dec 2026): "the punch is good, but I still need an improvement" (reach, hit reaction, sound,
+hit-stop). `MeleeReach` (`src/combat/melee_reach.gd`): someone is struck when their centre is within the
+weapon's range (fists 1.9 m) and its aim cone (`aim_assist` 1.2 rad), as before (TD-27). The swing's
+**aimed** target (the locked enemy, or the adult the soft lock turned the player to when the swing began)
+keeps 0.3 m and 0.25 rad more, because it moved during the wind-up (`Combat.punch/kick(..., aim)`). Nothing
+is struck when a building, tree or vehicle stands in front of the body (`CombatWorld.solid_distance` from the
+player's centre; a wall behind the target does not count): before, a punch was never ray-checked
+(`_line_clear_2d` answers true under 1.4 m). **Soft lock**: with no fight enemy to lock on, the nearest adult
+in a 0.7 rad (40°) cone within reach + 0.9 m with a clear line becomes the aim; the player turns to them (at
+most the cone) and steps in so the blow lands at 1.0 m (a knock of at most 3.2 m/s, about 0.32 m, the old
+lunge's size, now proportional; also for locked enemies). Candidates are `FightSafety.adults_only` people:
+children are never aimed at or struck. Fight enemies keep their wider lock (`Melee.choose_lock`, G-951).
+
+## G-1301: Each blow of the chain feels its own weight (7 Dec 2026)
+`MeleeFeel` (`src/combat/melee_feel.gd`) per blow: knock-back multiplier on the rules' light/heavy knock
+(jab 1.0 about 0.12 m, cross 1.8 about 0.22 m, hook 0.65 m, uppercut, front kick 0.8 m, low kick 2.2x light),
+the struck figure's reaction strength (jab 1.0 flinch, cross 1.35 stagger, hook 1.45, uppercut 1.5, low kick
+1.3, front kick 1.6 big, finisher 1.7, counter 1.6), hit-stop seconds, camera trauma 0.18-0.42 (always
+under 0.5, the `game-feel` medium tier) and FOV kick, the puff's size and the sound's weight. Damage is
+unchanged (jab = cross 34, hook 1.4x, uppercut 1.5x): a 1.15x cross was tried and `test_combat` showed why
+not: after the one-two a 100-health thug is under `retreat_below` (30 %), backs off and the hook whiffs.
+Walkers and the crowd reel by
+the blow (`StreetReactions._reel_strength`), the player reels and is pushed by the enemy's move
+(`MeleeFeel.TAKEN`). The chain's clips were already distinct (jab, mix_cross, mix_hook, uppercut, mma_kick;
+G-950/G-954): no new animation assets. `Combat._knock_back` integrates the fading knock exactly (a coarse
+0.5 s step carried a body five times too far; at the game's 1/60 s step the distance changes by 8 %).
+
+## G-1302: Hit-stop holds the whole picture, at most 3 drawn frames (7 Dec 2026)
+`HitStop` (`src/app/combat_wiring/hit_stop.gd`, a child of `CombatWiring`, process mode ALWAYS): a landed
+blow sets `Engine.time_scale` to 0.05 of what it was for the blow's seconds (jab 0.03 … finisher 0.1) or at
+most `MeleeFeel.MAX_HIT_STOP_FRAMES` 3 drawn frames, counted after the frame it began in (a jab is 1 frame
+on a 30 fps phone, the finisher 3). It puts back the scale it found (the SLOWMO cheat's 0.3 stays), keeps a
+scale someone else set meanwhile (the knock-out's slow motion), starts no second stop during one, and ends
+on leaving the tree; the knock-out releases it before its slow motion begins. Replaces the old rules-only
+hold (the enemies' rules skipped 3-6 physics frames while the picture went on). Reduced motion keeps the
+hit-stop (it moves nothing) but turns off shake and FOV kick: `UiPrefs.reduces_motion()` is read per hit
+(before, punches on foot shook even with reduced motion: only a crash set `FollowCamera.shake_strength`).
+
+## G-1303: A blow's sound varies with its weight (7 Dec 2026)
+`MeleeSounds` + `Sound.melee_impact(kind, weight)`: the recorded punch (CC0) or the kick cue at a pitch from
+1.08 (light) to 0.86 (heavy) with a ±0.05 random spread and a gain from 0.72 to 1.0, plus, from a cross up,
+a 0.16 s body thud synthesised in memory (a falling 95-48 Hz sine under low-passed noise, 4 variations,
+peak at most 0.9). No new files and no licence rows. Also used for blows the player takes.
+
+## G-1280: Long vehicles keep to roads they fit (7 Dec 2026)
+`unit/test_npc_keep_out` failed on HEAD: vehicles 21.2 s inside a footprint of 2,760 s at George Town
+(limit 0.5 %). A per-step diagnostic of the same run found 20.7 s of it was one city `bus` (11 m, 2.6 m
+wide) wandering George Town's 3.5 m residential lanes (OSM residential streets without a width get 3.5 m;
+175 km of such stretches round that place) and sweeping the corner houses with its tail on every turn; the
+other 0.5 s were car tails on sharp turns. Not a spawn on a building, not a vehicle pushed by another, not
+a route through a footprint. Rule: a vehicle with half length at least `AgentSystem.LONG_HALF` 3.4 m (the
+buses) is put down only on stretches at least `LONG_MIN_WIDTH` 5.5 m wide and not service roads, and at a
+junction it turns only onto such a stretch while there is one (`fits`, `_fitting_next`; none fits: the
+widest way on). Route buses (`AgentRoutes`, G-214) drive their mapped routes whatever the width. After:
+George Town 0 s, the start 0 s, Mambalam 5 s of 1,800 (limit 9); the test passes unchanged.
+`AgentSystem.fit_rule` / audit `--fit=0` measure the traffic as before. Weak: 5.5 m is an estimate; a
+real 6 m lane with parked cars is still too narrow for a bus in Chennai, and lorries (7.2 m, half length
+3.6 m) count as long, goods carriers do not.
+
+## G-1281: Junction jams: look along the way taken, unjam deadlocks, pass parked cars past a box (7 Dec 2026)
+The audit (`tests/tools/ai_audit.gd`, 5 game minutes, now noting what stands ahead of every stuck vehicle) found
+traffic stuck for good at Mambalam (1,379 vehicle-seconds, 11 vehicles at once, at 18:00 on Low; 1,347 without the
+audit's police cars), the start on Low (416), George Town at 09:00 (387), the merge by the start (362) and the start at
+03:00 (144). Walkers inside vehicles were 0 in every run (G-1140, G-1162). Causes, each seen in the notes:
+- **The look across a junction went straight along the nose.** A vehicle coming up to a junction looks to its far side
+  so it does not enter a box it cannot leave; that look took anything straight ahead, so at Mambalam a turning car
+  waited for the player standing on the far kerb 12.6 m ahead (people are never driven round) for the whole run, and
+  the traffic behind it and across the junction locked round it. Now what is further than the usual reach counts only
+  when it is on the way the vehicle will take (`_exit_path`: its lane into the box, its lane on the next stretch, and a
+  length and a gap beyond; `_near_path`).
+- **Deadlocks.** A bus waiting at the gate with its nose in the path of a bike turning in the box, each stopped for the
+  other, for the whole run. Now each vehicle remembers what it stopped for (`Agent.blocker_id`); two stopped for each
+  other `DEADLOCK` 5 s: the one waiting to enter (else the one holding no junction, else the lower id) backs up
+  `PASS_BACK` 2 m, at most `DEADLOCK_TRIES` 4 times before it drives on (`_yields_to`; the rear check still stops a
+  reverse into someone behind). Nose to nose with queues behind both (no room to back: Mambalam at 18:00 on High), the
+  one that yields squeezes past on its left for `SQUEEZE_TIME` 4 s (it does not stop for that vehicle and edges left by
+  both their widths; the separation, G-992, keeps the boxes apart), as a two-wheeler or car does in a Chennai lane.
+- **A parked or police car past a junction** held the "box you cannot leave" rule for good. The rule now waits only for
+  traffic and people; the vehicle drives in and passes the car as it would anywhere (`gate_passes_parked`).
+Flags for tools: `AgentSystem.junction_look`, `unjam`, `gate_passes_parked` (audit `--look=0 --unjam=0 --gate=0`).
+Not changed: people are still never driven round, so a player standing in a lane still holds traffic (the audit's merge
+place finds no footpath and stands the player in the road); queues behind the audit's police roadblock are a roadblock.
+Regression test: `tests/unit/test_traffic_flow.gd` (the audit's stuck rule at the start, the merge and Mambalam).
+
+## G-1283: A car hit from 50 km/h kills (7 Dec 2026)
+A person struck by the player's vehicle at 45-58 km/h was knocked out (`NpcReactions.KO`), lay 6 s and
+got up, which reads as the dead coming back (owner's report of 6 Dec, item 5). `VEHICLE_KILL_FROM` is now
+50 km/h (13.9 m/s, was 16 m/s / 58 km/h): from there a fresh adult dies at once, as a gun that empties
+them does. 45-50 km/h is still a knockout (`VEHICLE_KO_FROM` 12.5 m/s stays the Three.js "killed_from"),
+below that a fall or stagger, and a second knock can still kill someone already hurt. Children are never
+hit (`StreetHits.can_be_hit`, `StreetReactions.is_minor`), unchanged. Tests changed on purpose:
+`test_npc_reactions` (54 km/h is dead, 47 km/h a knockout), `test_npc_death` (50 km/h dead, 47 km/h KO),
+`scene/test_street_reactions` (the G-750 throw-clear test is set to 48 km/h, was 54, so the person still
+gets up; the car touches a little under its set speed, so the band there may be a fall or a knockout and
+the test asserts "knocked down, not killed"; new `test_a_walker_struck_at_54_kmh_dies_and_stays_down`).
+
+## G-1320: A vehicle's blast kills by distance, for every blast (7 Dec 2026)
+Owner's play test of 7 Dec: "when the blast happens I expect the player to die and come back from the hospital; this is
+for all the blasts." `BlastRules` (pure, `src/vehicles/explosion/`): inside the vehicle or within 6 m of it a person
+takes `LETHAL` (1000, more than any health); from 6 m to 10 m the damage falls from 100 to 15 (a wound); beyond 10 m
+nothing. The player's real health is `Combat.health`: before this, the fire and blast damage went to
+`RiderLink.health`, which nothing reads, so no blast ever knocked the player out. `DrivingWiring.exploded` is connected
+by `Main._add_combat` to `CombatWiring.blast`, which calls `Combat.hurt` and passes the events to `_handle`: the
+existing `playerDied` -> `_knocked_out` -> `RespawnFlow` runs (the hospital, the bill). It runs once, because the flow
+makes the player invulnerable and `hurt` does nothing at 0 health. Fighters and officers on foot within reach die or
+reel (`Combat.blast`), officers still in a police car within 6 m die in their seats (`PoliceWiring.blast`), and walkers
+and crowd adults die or are knocked down (`StreetReactions.blast`, between AI steps; never a child). Vehicles within 5 m
+catch fire on a 1.6-3.2 s fuse (`VehicleHealth.blast_fuse`: a chain with a delay), and vehicles within 12 m are dented
+and a free body is pushed away (`DrivingWiring.blast_vehicles`, one sphere query on the vehicles' layer). Props and trees
+are not touched. The camera shake and the haptics fall with distance (no shake under reduced motion).
+
+## G-1321: The fire lasts the kind's time from the first flame; a pole dents the body like a wall (7 Dec 2026)
+The burn rate is set when the vehicle catches fire (`health / burn_seconds`), so whatever health it caught fire at, it
+blows up `burn_seconds` later: 8-12 s for the kinds that explode (car 10, coupe 9, race 8, saloon 10, SUV 11, ambulance
+12). Before, a hard crash that caught fire at 15 hp gave 6 s. The driver is warned once: the toast, plus a sound
+(`DrivingWiring.fire_warning` -> `VehicleSounds.on_fire_warning`), with no countdown. Getting out and running clear
+saves the player; standing within 6 m does not. A lamp pole that gives way still shares the driver's jolt by its mass
+(G-991), but the body takes the approach speed into it times `min(1, mass / 900 kg)` (`VehicleHealth.body_kmh`, used by
+`Driving._mark`): a hatchback hitting poles catches fire on the 4th hit at 50 km/h and the 3rd at 60 km/h. Before, at
+about 4 hp a pole, it took many poles. These numbers are game-design estimates.
+
+## G-1322: An exploded vehicle is gone at once (7 Dec 2026)
+Owner: "the car should blast and it should disappear." `VehicleHealth.fade()` is 1 from the explosion on, and `gone()`
+is true. In the same step `DrivingWiring._fade_wreck` puts a `Vehicle` away: hidden, frozen, collision layer 0, out of
+`Vehicle.GROUP`, and `Driving._blast_out` drops it, so nobody drives it. A traffic or police view is hidden with its
+boxes off (`set_shown(false)`), and its owner hands it back at the next AI step (`TrafficDamage`, `PoliceWiring`), so no
+invisible car is left on the road. The `Vehicle` node is **not** freed: parking, carjacking, missions, cheats and the
+mirror hold typed references to it, and freeing it would turn them into freed instances. `ParkedVehicles` frees parked
+ones when their cell unloads. A burned-out wreck (bikes, autos, buses: no explosion) still stands for 40 s and then sinks.
+
+## G-1323: Fire and blast drawn with pooled sprites, no particles nodes, no full-screen pass (7 Dec 2026)
+`fire_glow.gdshader` (additive: a flame tongue that narrows and wobbles, a lobed fireball, a flash, embers, a flat ring)
+and `smoke_sprite.gdshader` (alpha: lobed puffs lighter on top, a flat ragged scorch) draw camera-facing quads. The
+shapes come from the UV and a few sines, with no texture and no noise. `CrashEffects` flames and smoke now use them: a
+core flame at the engine bay plus rising tongues, growing by up to 90 % as the fire burns down; embers; black smoke from
+a fire, grey from a smoking engine. There is one OmniLight3D at most (the fire flicker, which a flash takes over), none
+on Low. `ExplosionFx` draws each blast as a flash sprite, 3-6 fireball sprites, a ground ring, embers, debris chunks on
+closed-form arcs that land and lie, a smoke column (black, thinning to grey) and a scorch mark. The scorch, debris and
+smoke stay 30 s and then fade in 3 s. It uses three multimeshes with fixed counts, written from preallocated packed
+arrays (no per-frame allocation, no per-piece state), hidden when idle, and so costs at most three draw calls while any
+blast is alive. Reduced motion: no flash and no ring. The boom (`BlastAudio`, synthesised on a worker at start, played
+in 3D by `VehicleSounds`) and the haptics stay.
+
+## G-1324: Fire and blast counts per preset (7 Dec 2026)
+New keys at the end of each `QualitySettings.TABLE` row, read through `FireBudget`:
+
+| | Low | Medium | High |
+|---|---|---|---|
+| fires drawn at once | 1 | 2 | 4 |
+| smoke puffs per fire | 4 | 8 | 12 |
+| blasts drawn at once | 1 | 2 | 3 |
+| fireball sprites | 3 | 4 | 6 |
+| debris chunks | 6 | 10 | 16 |
+| light and embers | none | yes | yes |
+
+`DrivingWiring` applies them at wiring time and again on `QualitySettings.changed`. There is no heat shimmer on any
+preset (it would need the screen texture).
+
+## G-1325: The boom and the fire warning are synthesised (7 Dec 2026)
+`BlastAudio` (in `src/audio/`, like `Stingers`) makes two sounds: `boom` (2.6 s: a crack, a sub thump sliding from 70 to
+28 Hz, low noise sweeping down, a rumble, debris rattling down) and `fire` (1.3 s: a whoomph, two falling chimes, a
+crackle). They are rendered once on a worker thread, with no asset files and so no licence row.
+
+## G-1155: Streaming by surroundings and travel mode, and chunks that are never blank (design, 7 Dec 2026; not built yet)
+Owner's direction of 7 Dec (design review). Phones only (Low/Medium or Android); desktop and High keep
+today's ring, pinned by the perf agent's test. Design, to build in stages with the perf agent
+(impostors, haze, shadows), touching `chunk_streamer.gd` (which cells, in what order, what level) and
+`chunk_builder.gd` (levels):
+1. **Wanted set by travel mode.** `ChunkStreamer.wanted(focus)` becomes `wanted(focus, motion)` where
+   `motion` = {mode: &"walk"/&"drive"/&"rail", velocity, view_dir, route}. Walking: a disc of ~70 m at
+   full detail, a 200 m disc at L1, plus one cell ahead along the camera's view. Driving/riding: a
+   capsule from the vehicle along its velocity, length clamp(speed x 7 s, 80, 450) m, width ~80 m,
+   plus the road graph ahead (the next two junctions or the set route) and a 60 m disc behind; cells
+   outside it go to L0/impostor rather than being dropped. Stopping relaxes to the walking disc
+   over ~2 s. Priority = distance along the motion minus a bonus for the road corridor the vehicle is on.
+   Unloading keeps today's hysteresis (unload_distance > load_distance) per level.
+2. **Levels.** L0 = ground and road surface with their final materials and proxy buildings (one
+   extruded box per footprint, wall colour from the palette, no windows: one MeshBuilder pass over the
+   chunk's footprints, a few ms), built first and shown alone; L1 = pack buildings / LOD1, props, trees;
+   L2 = near detail (signage, name boards, colliders for the player's ring). A road mesh is never
+   added before its material (`_add_mesh` already sets `material_override` before the node enters the
+   tree: the "white road" must come from elsewhere, see below). Upgrades swap per chunk when ready (no fade on Low).
+3. **Start.** The title's spot (tour off on phones) is the player: the L0/L1 ring round it builds
+   behind the title, so PLAY shows no pop-in (the background steps of G-1154 already run there).
+4. **Test.** A headless scene test moves a fake focus along a road at 1.4 m/s and 15 m/s and counts,
+   every frame, visible chunks within the required distance without ground+road material or without
+   building proxies; both counters must stay 0; plus a phone screenshot pass while driving fast.
+Findings feeding it (G-1153/1154 runs): the first 40 m ring took 26.6 s on the POCO with a static-memory
+jump 636 -> 1352 -> 930 MB; a first desktop trace of the chunk phases (`-- --trace-chunks`, prints
+time and static memory per phase per chunk) was started to find which phase allocates it.
+
+## G-1260: On-device render and CPU A/B (`PerfProbe`) (7 Dec 2026)
+The owner's phone is the only measurement that counts (software and desktop GPUs rank features in other
+proportions). `src/app/perf/perf_probe.gd` runs on the phone with no touch input when `user://perf_probe.txt`
+exists (pushed with `adb push` + `run-as cp`; deleted when read so a crash never loops) or with
+`--perf-probe=`. It starts play, waits for quiet streets, freezes the clock, turns vsync and the frame cap off
+(90 Hz frame times are otherwise whole vsync intervals: 33.3 / 44.4 ms), and cycles variants in interleaved
+rounds (base, `scale<x>`, `shadows`, `static_shadows`, `sun`, `post`, `adjust`, `fog`, `sky`, `pixel`, `people`,
+`hud`, `no3d`, `far<m>`, `lod<x>`, `steps<n>`, `switch:<id>`, `layer:<Name>`, `cpu:<Node>` / `cpu:*`), printing
+`[probe]` lines: real frame ms, GPU ms (Vulkan only; the GL timer is garbage), draws and primitives of the scene
+and of the shadow pass, game speed and the main thread's script ms; `paused=1` measures the picture alone;
+`shots=` saves pictures. It also dumps what the renderer really does (3D size, MSAA, environment flags, lights,
+sub-viewports, shadow casters, and `RenderBudget`'s scene estimate). Inert unless asked.
+
+## G-1261: City walls, roofs and decks out of the sun's shadow map on Low and Medium (7 Dec 2026)
+Each chunk layer is one mesh for 250 m, so any of it inside the 18 m shadow reach drew the whole chunk again
+into the shadow map. Phone (GL, Low, start spot): 198k shadow-pass primitives with them, 40k without.
+`QualitySettings` "city_shadows" (Low, Medium false; High true, as before) applied per shown chunk by
+`PerfWiring.set_city_shadows` (Decks, Near/Walls, Near/Roofs, Near/PackBuildings and Far). People, vehicles
+and props keep their shadows; buildings are still drawn (only their shadow goes). High and desktop unchanged
+(pinned by `test_desktop_quality_frozen`).
+
+## G-1262: The 3D resolution API (7 Dec 2026)
+The player's slider is `GraphicsChoices.set_res_scale` (G-1207, 0.5 to 1, 0 = the level's). `QualitySettings`
+only adds read-only `render_scale()` and `render_size(screen)` for the slider and overlay; no second store.
+
+## G-1263: Render budget counted from the scene (7 Dec 2026)
+Headless runs have no renderer to ask for draw calls, so `RenderBudget.count` sums what the scene asks for in
+the camera's view (surfaces, triangles at LOD 0, skinned figures, and shadow casters within the sun's reach).
+`tests/scene/test_render_budget.gd` will hold per-level caps; its caps are placeholders until a phone run
+calibrates them against the renderer's counts (the probe prints both).
+
+## G-1264: Physics catch-up 4 on Low and Medium: the slow motion (7 Dec 2026)
+Game time moves only by physics steps (1/60 s, G-2), and Low allowed 2 a frame: any frame over 33.3 ms ran the
+whole game slower (phone log, new mark `speed x0.64-0.75` at 45-67 ms frames: the owner's "the auto is very
+slow"; the auto's handling data is unchanged since 4 Dec). Low and Medium now allow 4 (real speed down to
+15 fps); High keeps 5. Measured cost: on the phone a physics step's scripts take about 10 ms, so at real speed
+the frame becomes CPU-bound at about 50 ms (the 3D switched off entirely still took 54 ms). A 30 Hz tick on
+Low would halve that, but the vehicle model removes a fixed share of sideways speed per step
+(`RaycastVehicle.SIDE_CONTACT_DAMPING`), so grip and drift would change: not done without tuning and a feel
+test on the phone.
+
+
+## G-1326: Bus route display: ordered "via" pages on the board and an in-bus strip (7 Dec 2026)
+Owner feedback: a bus showed only a number and a destination. `RouteBoard` (`src/transit/route_board.gd`, pure) picks up to 3
+"via" places of a route from its own stops in `route.stops` order (the direction the bus runs): named stops only, not the first
+or last, no repeats, no shop-like names (theatre, mall, hospital, mills...: no business names on a sign), the route's stops cut
+into equal runs and the stop most routes call at taken from each run. Nothing random: the same route gives the same list. The
+board (`RouteSign`) keeps the route number and flips its destination text through the pages DESTINATION, via 1, via 2, via 3,
+round again, one page per `PAGE_SECONDS` (2.5 s) of game time (`GameLoop.game_seconds`, so every bus of a route shows the same
+page); the text changes only when the page index changes. Reduced motion (`UiPrefs.reduces_motion()`) keeps page 1. Page text
+is Tamil "வழி <name>" above English "via <name>" (the Tamil name only where the OSM stop has one; no made-up Tamil). Chosen over
+an atlas/UV-scroll: a board already is two `Label3D`, drawn within 70 m only, and a text swap every 2.5 s per visible bus costs
+less than the atlas plumbing; revisit if the phone shows a hitch at the flip. `BusStrip` (`src/ui/transit_hint/bus_strip.gd`)
+is shown under the transit hint while the player rides (`TransitLayer`, from `RouteBuses.snapshot()` progress) or drives a bus
+job (`TransitJobsLayer`, the shift's next stop and the distance to it): route number, "-> destination", via line, a window of 4
+stops (3 below 360 px of screen height) with the stop the bus is at amber, the next one bright and passed ones dim, a bar for the
+way to the next stop, "m and min" to it. Names follow the language setting (Tamil first when Tamil is on, English fallback).
+Strip text is updated every 4th physics frame and only when something visible changed. Keys `transit.strip.*` (Tamil needs
+native review).

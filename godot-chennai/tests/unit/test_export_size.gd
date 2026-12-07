@@ -16,6 +16,29 @@ const LEGACY_KEPT: Array[String] = [
 const TEXT_EXTENSIONS: Array[String] = ["gd", "tscn", "tres", "json", "cfg", "godot", "gdshader"]
 ## Folders whose files never ship (so a reference from them is no reference at run time).
 const NOT_SHIPPED: Array[String] = ["tests/", "tools/", "docs/", ".godot/", "build/", "addons/"]
+const ExportFilters := preload("res://tests/support/export_filters.gd")
+
+## The phone APK budget (G-1151). The 6 Dec 2026 debug APK was 1,386 MB because the owner's raw
+## models in Asserts/ (git-ignored, never loaded) were imported and shipped. Imported files (.scn
+## models, .ctex textures) are stored uncompressed in the APK, so their size on disk is their size
+## in the APK.
+## Folders of raw sources that must never ship (every preset's exclude_filter names them; a
+## committed .gdignore keeps Godot from importing them at all).
+const RAW_SOURCE_DIRS: Array[String] = ["Asserts/"]
+## Biggest imported file one shipped source may produce, MB (6 Dec 2026: 6.6, the zebu bull; the raw
+## hatchback was 394). A model of 100k+ triangles or with 2K/4K textures goes through
+## tools/blender/real first.
+const MAX_IMPORTED_FILE_MB: float = 8.0
+## Every imported file the phone APK carries, MB (6 Dec 2026: 216).
+const MAX_IMPORTED_TOTAL_MB: float = 260.0
+## The engine in the phone APK: arm64 libgodot_android.so (stored), dex, manifest, MB (6 Dec 2026: 28.5).
+const ENGINE_MB: float = 30.0
+## The phone APK estimated from the project: imported files + every other shipped file at its
+## unpacked size (an upper bound: the APK deflates them) + the engine, MB. The owner's test phone had
+## about 1 GB of free storage; the CI step (APK_BUDGET_MB) checks the real file.
+const MAX_APK_ESTIMATE_MB: float = 400.0
+## Imported variants only desktop GPUs read (the phone presets export etc2/astc).
+const DESKTOP_ONLY_IMPORTS: Array[String] = [".s3tc.", ".bptc."]
 
 
 ## The `exclude_filter` patterns of every Android preset (all presets must agree).
@@ -195,3 +218,110 @@ func _include_patterns() -> PackedStringArray:
 		if p.strip_edges() != "":
 			pats.append(p.strip_edges())
 	return pats
+
+
+func test_raw_owner_sources_never_ship() -> bool:
+	var presets := ExportFilters.presets()
+	check(presets.size() >= 2, "export_presets.cfg lists the presets (%d)" % presets.size())
+	for dir in RAW_SOURCE_DIRS:
+		for p: Dictionary in presets:
+			check(ExportFilters.matches(dir + "any_model.glb", p["exclude"]), "the preset %s leaves %s out (exclude_filter)" % [p["name"], dir])
+		check(FileAccess.file_exists("res://" + dir + ".gdignore"), "%s has a .gdignore, so Godot never imports the raw files" % dir)
+		# Whatever this machine holds there: no preset ships it.
+		for rel in ExportFilters.files_under(dir):
+			check(ExportFilters.ships_nowhere(rel), "%s ships in a preset" % rel)
+	return true
+
+
+func test_the_phone_apk_fits_its_budget() -> bool:
+	var android := _android_preset()
+	if not check(not android.is_empty(), "export_presets.cfg has the Android preset"):
+		return true
+	var imported_total := 0
+	var imported_files := 0
+	var other_total := 0
+	var missing := 0
+	var by_dir: Dictionary[String, int] = {}
+	for rel in ExportFilters.files_under(""):
+		if rel.ends_with(".import") or ExportFilters.why_left_out(rel, android) != "":
+			continue
+		var cfg := ConfigFile.new()
+		var dests := PackedStringArray()
+		if FileAccess.file_exists("res://" + rel + ".import") and cfg.load("res://" + rel + ".import") == OK:
+			dests = _dest_files(cfg)
+		if dests.is_empty():
+			# Scripts, scenes, data and world tiles ship as they are (counted unpacked).
+			var n := _size("res://" + rel)
+			other_total += n
+			_add(by_dir, rel, n)
+			continue
+		for d in dests:
+			if _desktop_only(d):
+				continue
+			if not FileAccess.file_exists(d):
+				missing += 1
+				continue
+			var n := _size(d)
+			imported_total += n
+			imported_files += 1
+			_add(by_dir, rel, n)
+			check(n / 1e6 <= MAX_IMPORTED_FILE_MB, "%s imports to %.1f MB (%s), over the %.0f MB one shipped file may take: reduce it (tools/blender/real: decimate, 1024 px textures) or leave it out of the export" % [rel, n / 1e6, d.get_file(), MAX_IMPORTED_FILE_MB])
+	check(imported_files > 100, "the import cache was found (%d imported files; run an import first)" % imported_files)
+	var imported_mb := imported_total / 1e6
+	var estimate_mb := imported_mb + other_total / 1e6 + ENGINE_MB
+	print("    phone APK estimate %.1f MB: imported %.1f MB (%d files, %d not imported yet), other files %.1f MB unpacked, engine %.0f MB; biggest: %s" % [estimate_mb, imported_mb, imported_files, missing, other_total / 1e6, ENGINE_MB, _top(by_dir, 8)])
+	check(imported_mb <= MAX_IMPORTED_TOTAL_MB, "the APK's imported files take %.1f MB, over the %.0f MB budget; biggest folders: %s" % [imported_mb, MAX_IMPORTED_TOTAL_MB, _top(by_dir, 8)])
+	check(estimate_mb <= MAX_APK_ESTIMATE_MB, "the phone APK would be about %.1f MB, over the %.0f MB budget; biggest folders: %s" % [estimate_mb, MAX_APK_ESTIMATE_MB, _top(by_dir, 8)])
+	return true
+
+
+func _android_preset() -> Dictionary:
+	for p: Dictionary in ExportFilters.presets():
+		if String(p["name"]) == "Android":
+			return p
+	return {}
+
+
+static func _dest_files(cfg: ConfigFile) -> PackedStringArray:
+	var out := PackedStringArray()
+	var raw: Variant = cfg.get_value("deps", "dest_files", [])
+	if raw is Array:
+		for d: Variant in raw as Array:
+			out.append(str(d))
+	elif raw is PackedStringArray:
+		out = raw as PackedStringArray
+	return out
+
+
+static func _desktop_only(dest: String) -> bool:
+	for k in DESKTOP_ONLY_IMPORTS:
+		if dest.contains(k):
+			return true
+	return false
+
+
+static func _size(path: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return 0
+	var n := f.get_length()
+	f.close()
+	return n
+
+
+## Adds the bytes to the folder of the file (its first two levels).
+static func _add(by_dir: Dictionary[String, int], rel: String, n: int) -> void:
+	var parts := rel.split("/")
+	var key := "/".join(parts.slice(0, mini(2, parts.size() - 1))) if parts.size() > 1 else rel
+	by_dir[key] = int(by_dir.get(key, 0)) + n
+
+
+static func _top(by_dir: Dictionary[String, int], count: int) -> String:
+	var keys: Array[String] = []
+	for k: String in by_dir:
+		keys.append(k)
+	keys.sort_custom(func(a: String, b: String) -> bool: return by_dir[a] > by_dir[b])
+	var out := PackedStringArray()
+	for k: String in keys.slice(0, count):
+		out.append("%s %.1f MB" % [k, by_dir[k] / 1e6])
+	return ", ".join(out)

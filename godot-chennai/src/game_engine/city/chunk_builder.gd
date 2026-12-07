@@ -137,6 +137,8 @@ class Build:
 	var rural: bool = false
 	var usec: int = 0
 	var error: String = ""
+	## 2 for the full build, 0 for the quick first level of phones (`build_l0`).
+	var level: int = 2
 
 	func total_triangles(near: bool = true) -> int:
 		var n := 0
@@ -172,31 +174,48 @@ static func without_landmark_buildings(buildings: Array[Building], landmarks: Ar
 	return kept
 
 
+## `-- --trace-chunks`: each build prints its phases with the time and the engine's static memory
+## (G-1154 probe of the first ring's memory jump; off in play).
+static var trace: bool = OS.get_cmdline_user_args().has("--trace-chunks")
+
+
+static func _trace(cell: Vector2i, phase: String, started: int) -> void:
+	if trace:
+		print("[chunk] %d,%d %-16s %6d ms  static %d MB  peak %d MB  thread %d" % [cell.x, cell.y, phase, (Time.get_ticks_usec() - started) / 1000, OS.get_static_memory_usage() >> 20, OS.get_static_memory_peak_usage() >> 20, OS.get_thread_caller_id()])
+
+
 static func build(kit: Kit, cell: Vector2i) -> Build:
 	var started := Time.get_ticks_usec()
 	var out := Build.new()
 	out.cell = cell
 	out.centre = centre_of(kit.source, cell)
 	var chunk := kit.source.read_chunk(cell)
+	_trace(cell, "read_chunk", started)
 	out.chunk = chunk
 	if not chunk.ok():
 		out.error = chunk.error
 		return out
 	# Buildings other datasets add where OSM has none (G-221): the same building path below.
 	kit.source.apply_fusion(chunk)
+	_trace(cell, "fusion", started)
 	if not kit.landmarks.is_empty():
 		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
 	var layout := kit.layouts.layout_for(cell)
+	_trace(cell, "layout", started)
 	var spans := layout.spans_in(cell)
 	var size := layout.chunk_size
 	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
 	var detail := kit.source.detail_for(cell)
+	_trace(cell, "detail", started)
 	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
+	# No two footprints drawn inside each other (owner's bug list 6 Dec 2026: overlapping homes).
+	chunk.buildings = BuildingOverlap.drop_overlaps(chunk.buildings)
 	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
 	if kit.clearway != null:
 		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
 	out.furniture = StreetFurniture.for_chunk(layout, chunk, cell)
 	var near_objects := _objects_near(kit.source, cell)
+	_trace(cell, "objects_near", started)
 	use_mapped_lamps(out.furniture, near_objects, layout, square)
 	add_platform_shelters(out.furniture, near_objects, layout, chunk, square)
 	out.props = StreetProps.for_chunk(layout, chunk, cell, out.furniture)
@@ -216,6 +235,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		out.props = kit.clearway.clear_street(layout, out.furniture, out.props, out.roads)
 	# The poles are final: their lamp heads light the ground and walls built below (G-760).
 	_collect_lamps(out)
+	_trace(cell, "streets", started)
 	var lamps: LampBake.Lamps = null
 	if kit.lamp_bake:
 		lamps = LampBake.lamps_of(out.lamp_points, out.lamp_tints)
@@ -283,6 +303,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		dm.add_zones(detail.zones_in(cell), kit.models, water.polygons)
 	if lamps != null:
 		out.detail["lamp_baked_ground"] = LampBake.bake(ground.mesh, out.centre, lamps)
+	_trace(cell, "ground", started)
 	_add_mesh(out, view, "ground", ground.mesh, kit.materials.ground, false, lamps != null)
 	_add_mesh(out, view, "water", water.mesh, kit.materials.water, false)
 	_add_mesh(out, view, "decks", decks.mesh, kit.materials.decks, kit.shadows)
@@ -336,6 +357,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	_add_mesh(out, near, "kit", meshes.kit, kit.materials.kit, false)
 	_add_mesh(out, far, "far", meshes.far, kit.materials.objects, kit.shadows)
 	_add_pack_buildings(kit, out, near, far, pack_near, pack_far)
+	_trace(cell, "buildings", started)
 
 	for pole in out.furniture.poles:
 		var pv := objects.vertex_count()
@@ -385,6 +407,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
 	if kit.name_boards:
 		_add_name_boards(kit, out, near, layout, square, chunk, boxes, water.polygons, meshes.signs, objects, dm.solids)
+	_trace(cell, "objects", started)
 	if kit.signage:
 		_add_signage(kit, out, near, layout, square, chunk, boxes, water.polygons, spans, meshes.signs, pack_replaced, objects, dm.solids, decks)
 	for t in chunk.trees:
@@ -397,6 +420,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		for t in out.roads.trees:
 			t.origin = &"avenue"
 		all_trees.append_array(out.roads.trees)
+	_trace(cell, "signs", started)
 	var trees := standing_trees(all_trees, water.polygons, layout)
 	if out.roads != null and kit.road_extras >= 2:
 		var caged := RoadDetail.guarded(layout, trees)
@@ -438,8 +462,106 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	out.surface_tops.append_array(dm.tops)
 	out.surface_ys.append_array(dm.top_ys)
 	out.rural = out.roads.rural if out.roads != null else chunk.buildings.size() < RoadDetail.RURAL_BUILDINGS
+	_trace(cell, "trees_colliders", started)
 	out.usec = Time.get_ticks_usec() - started
 	return out
+
+
+## The quick first level of a chunk (G-1155 L0, G-1341; phones): the ground with the roads in their
+## final materials (carriageways, verges, lane marks, parks, water; no kerbs, footpaths or road
+## furniture), the bridges and flyovers with their colliders, and one box per building footprint (its
+## far look: walls in the palette colour and a flat roof) with the wall colliders. The same footprints
+## as the full build (fusion, landmarks, overlaps and the clear ways applied), so nothing moves when
+## the full build replaces it. `level` is 0; `ChunkStreamer` swaps in `build` when it is ready.
+static func build_l0(kit: Kit, cell: Vector2i) -> Build:
+	var started := Time.get_ticks_usec()
+	var out := Build.new()
+	out.level = 0
+	out.cell = cell
+	out.centre = centre_of(kit.source, cell)
+	var chunk := kit.source.read_chunk(cell)
+	out.chunk = chunk
+	if not chunk.ok():
+		out.error = chunk.error
+		return out
+	kit.source.apply_fusion(chunk)
+	if not kit.landmarks.is_empty():
+		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
+	var layout := kit.layouts.layout_for(cell)
+	var spans := layout.spans_in(cell)
+	var size := layout.chunk_size
+	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
+	var detail := kit.source.detail_for(cell)
+	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
+	chunk.buildings = BuildingOverlap.drop_overlaps(chunk.buildings)
+	if kit.clearway != null:
+		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
+	_trace(cell, "l0 footprints", started)
+	var view := Node3D.new()
+	view.name = "Chunk_%d_%d" % [cell.x, cell.y]
+	out.view = view
+	var water := WaterMeshes.new()
+	water.origin = out.centre
+	water.polygons = WaterMeshes.gather(chunk.areas, layout.water_in(cell), square)
+	var ground := GroundMeshes.new()
+	ground.origin = out.centre
+	ground.layout = layout
+	ground.build(spans, chunk.areas, square, [] as Array[StreetFurniture.KerbRun], water.polygons)
+	if not kit.sea.is_empty() and kit.sea_box.intersects(square):
+		ground.sea(kit.sea, square)
+	var decks := DeckMeshes.new()
+	decks.cross_cache = ground.deck_cross
+	decks.origin = out.centre
+	decks.layout = layout
+	decks.clearway = kit.clearway
+	for span: CityLayout.RoadSpan in spans:
+		decks.add_span(span)
+	water.build(square, decks, layout)
+	_trace(cell, "l0 ground", started)
+	# No lamp light baked in this level (the full build bakes it), so no UV2, like a build without lamps.
+	_add_mesh(out, view, "ground", ground.mesh, kit.materials.ground, false, false)
+	_add_mesh(out, view, "water", water.mesh, kit.materials.water, false)
+	# No city shadows at this level: it is on screen a few seconds, on phones (Low/Medium draw none, G-1261).
+	_add_mesh(out, view, "decks", decks.mesh, kit.materials.decks, false)
+	for piece in decks.faces:
+		if not piece.is_empty():
+			_body(out, "Decks", piece)
+	var meshes := BuildingMeshes.new()
+	meshes.origin = out.centre
+	meshes.table = kit.signs if kit.signs != null else SignCategories.shared()
+	for b in chunk.buildings:
+		if b.outline.size() < 3:
+			continue
+		meshes.palette = kit.palettes.at(BuildingMeshes.centre_of(b)) if kit.palettes != null else null
+		meshes.add_proxy(b)
+	_add_mesh(out, view, "proxies", meshes.far, kit.materials.objects, false)
+	_add_wall_colliders(out, chunk)
+	out.surface_tops = ground.tops
+	out.surface_ys = ground.top_ys
+	out.rural = chunk.buildings.size() < RoadDetail.RURAL_BUILDINGS
+	_trace(cell, "l0 done", started)
+	out.usec = Time.get_ticks_usec() - started
+	return out
+
+
+## Building walls as trimesh pieces (from 1 m below ground), as the full build makes them.
+static func _add_wall_colliders(out: Build, chunk: ChunkData) -> void:
+	var faces := PackedVector3Array()
+	var count := 0
+	for b in chunk.buildings:
+		var o := b.outline
+		for i in o.size():
+			var a := o[i] - out.centre
+			var c := o[(i + 1) % o.size()] - out.centre
+			var low := -1.0 if b.min_height <= 0.0 else b.min_height
+			faces.append_array([Vector3(a.x, low, a.y), Vector3(c.x, b.height, c.y), Vector3(c.x, low, c.y), Vector3(a.x, low, a.y), Vector3(a.x, b.height, a.y), Vector3(c.x, b.height, c.y)])
+		count += 1
+		if count >= PIECE_BUILDINGS:
+			_body(out, "Walls", faces)
+			faces = PackedVector3Array()
+			count = 0
+	if not faces.is_empty():
+		_body(out, "Walls", faces)
 
 
 ## Bridge name boards and public place name plates of the chunk (G-570 to G-573): frames and posts
@@ -671,26 +793,7 @@ static func _add_trees(kit: Kit, out: Build, spots: Array[TreeSpot]) -> void:
 ## Building walls (from 1 m below ground, so nothing slips under) as trimesh pieces, and closed
 ## boxes for trees, poles, shelters and props (`chunkSolids`, `furnitureSolids`, `propSolids`).
 static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot]) -> void:
-	var faces := PackedVector3Array()
-	var count := 0
-	for b in chunk.buildings:
-		var o := b.outline
-		for i in o.size():
-			var a := o[i] - out.centre
-			var c := o[(i + 1) % o.size()] - out.centre
-			var low := -1.0 if b.min_height <= 0.0 else b.min_height
-			var a0 := Vector3(a.x, low, a.y)
-			var c0 := Vector3(c.x, low, c.y)
-			var a1 := Vector3(a.x, b.height, a.y)
-			var c1 := Vector3(c.x, b.height, c.y)
-			faces.append_array([a0, c1, c0, a0, a1, c1])
-		count += 1
-		if count >= PIECE_BUILDINGS:
-			_body(out, "Walls", faces)
-			faces = PackedVector3Array()
-			count = 0
-	if not faces.is_empty():
-		_body(out, "Walls", faces)
+	_add_wall_colliders(out, chunk)
 	var solids := PackedVector3Array()
 	var tree_faces := PackedVector3Array()
 	for t in trees:

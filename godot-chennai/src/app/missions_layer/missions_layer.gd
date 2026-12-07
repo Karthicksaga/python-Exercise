@@ -20,6 +20,10 @@ const PARK_SCAN_STEP := 0.1
 const PLACE_SHOW := 90.0
 
 var session: MissionSession
+## Frames between rebuilds of the markers and HUD lines (G-1270; quality presets set it: Low 2, else 1).
+static var hud_every: int = 1
+var _hud_skip: int = 0
+var _hud_dt: float = 0.0
 var world: CityWorld = null
 var rig: PlayerRig = null
 var driving: Driving = null
@@ -152,6 +156,8 @@ func _ready() -> void:
 	session.meter_warning.connect(_on_meter_warning)
 	if _main != null:
 		_attach_main()
+		# G-1163: save slots and autosaves, in the game only.
+		SaveWiring.attach(self)
 
 
 func _attach_main() -> void:
@@ -422,6 +428,15 @@ func _process(dt: float) -> void:
 	_poll_map()
 	if not active:
 		return
+	# Low and Medium (G-1270): the markers, entrances and HUD lines are rebuilt every `hud_every`th
+	# frame with the time in between carried over (the phone measured this layer at 12.7 ms a frame).
+	_hud_dt += dt
+	_hud_skip += 1
+	if _hud_skip < hud_every:
+		return
+	_hud_skip = 0
+	dt = _hud_dt
+	_hud_dt = 0.0
 	var st := status()
 	var at := Vector2(st.x, st.z)
 	target = session.target(at, st.mode, vehicles())

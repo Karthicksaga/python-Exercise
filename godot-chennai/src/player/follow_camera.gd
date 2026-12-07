@@ -124,7 +124,7 @@ func aim_amount() -> float:
 func add_recoil(radians: float) -> void:
 	if shake_strength <= 0.0:
 		return
-	_recoil = minf(RECOIL_MAX, _recoil + maxf(0.0, radians) * clampf(shake_strength, 0.0, 1.0))
+	_recoil = minf(RECOIL_MAX, _recoil + maxf(0.0, radians) * _shake_k())
 
 
 ## Aim assist (G-1031): eases the heading towards `target_yaw` at `rate` (1/s), unless the player has
@@ -218,6 +218,9 @@ var driver_pitch_down: float = 0.55
 var driver_tilt: float = 0.07
 var driver_roll_share: float = 0.0
 var driver_near: float = 0.05
+## A two-wheeler's bank is shared from this speed, fully from the next (m/s, G-1145).
+const DRIVER_BANK_FROM := 1.0
+const DRIVER_BANK_FULL := 4.0
 ## The head turned by the look stick in the driver's view (yaw, pitch; radians), eased back ahead
 ## after LOOK_HOLD without a drag; and how far round the head is turned to look back (0..1).
 var driver_look: Vector2 = Vector2.ZERO
@@ -372,6 +375,12 @@ func add_hit_punch(degrees: float) -> void:
 	_fov_punch = clampf(_fov_punch + maxf(0.0, degrees), 0.0, 6.0)
 
 
+## How much of a shake shows: the wiring's `shake_strength` (0 with reduced motion) times the
+## player's Screen shake setting (`CameraSettings`, G-1206).
+func _shake_k() -> float:
+	return clampf(shake_strength, 0.0, 1.0) * CameraSettings.shared().shake_k()
+
+
 ## The lens offset now (metres, x right and y up): 0 at rest.
 func shake_offset() -> Vector2:
 	return Vector2(camera.h_offset, camera.v_offset)
@@ -382,7 +391,7 @@ func _shake(dt: float) -> void:
 		return
 	trauma = maxf(0.0, trauma - SHAKE_DECAY * dt)
 	_shake_clock += dt
-	var k := trauma * trauma * clampf(shake_strength, 0.0, 1.0)
+	var k := trauma * trauma * _shake_k()
 	var t := _shake_clock
 	# Three incommensurate sines per axis: noise-like, no allocation, no Noise resource.
 	camera.h_offset = SHAKE_OFFSET * k * (sin(t * 37.0) * 0.6 + sin(t * 61.0 + 1.3) * 0.4)
@@ -453,7 +462,7 @@ func update(dt: float) -> void:
 		_velocity = Vector3.ZERO
 		distance = reach
 	else:
-		var follow_k := 1.0 - exp(-FOLLOW_RATE * dt)
+		var follow_k := 1.0 - exp(-FOLLOW_RATE * CameraSettings.shared().follow_k() * dt)
 		# A vehicle's height is followed more softly, so suspension bumps don't shake the view.
 		var follow_y := 1.0 - exp(-5.0 * dt) if not chase_now.is_empty() else follow_k
 		_focus.x += (aim.x - _focus.x) * follow_k
@@ -486,10 +495,10 @@ func update(dt: float) -> void:
 	if absf(_aim_k - aim_want) < 0.002:
 		_aim_k = aim_want
 	_recoil = maxf(0.0, _recoil - _recoil * (1.0 - exp(-RECOIL_RATE * dt)) - 0.0005)
-	camera.fov = BASE_FOV + SPEED_FOV * _pace * _pace + _fov_punch * clampf(shake_strength, 0.0, 1.0) - AIM_FOV * _aim_k
+	camera.fov = CameraSettings.shared().fov + SPEED_FOV * _pace * _pace + _fov_punch * _shake_k() - AIM_FOV * _aim_k
 	if not chase_now.is_empty() and view == VIEW_DRIVER and driver_frame != null and is_instance_valid(driver_frame) and driver_frame.is_inside_tree():
 		_restore_target_figure()
-		_driver_update(dt, snapping)
+		_driver_update(dt, snapping, chase_now["velocity"] as Vector3)
 		_shake(dt)
 		return
 	_driver_off()
@@ -506,7 +515,7 @@ func update(dt: float) -> void:
 	# The rider hidden by the helmet view comes back as soon as the view is not the eye any more.
 	if _hidden_figure != null and _hidden_figure != _target_figure():
 		_restore_target_figure()
-	var want := (reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)) * zoom
+	var want := (reach + (SPEED_REACH * _pace if not chase_now.is_empty() else 0.0)) * zoom * CameraSettings.shared().distance
 	_pivot = _focus
 	if _aim_k > 0.0:
 		want = lerpf(want, AIM_REACH, _aim_k)
@@ -626,7 +635,7 @@ func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
 ## rider's head is hidden (the camera is inside it) and the near plane comes in so the hands on the
 ## wheel are drawn; the body, arms and hands stay visible. No sweep: the eye is inside the cabin
 ## (`DriverView` keeps it under the roof).
-func _driver_update(dt: float, snapping: bool) -> void:
+func _driver_update(dt: float, snapping: bool, velocity: Vector3) -> void:
 	if not _driver_on:
 		_driver_on = true
 		snapping = true
@@ -642,9 +651,12 @@ func _driver_update(dt: float, snapping: bool) -> void:
 	var fwd := -b.z
 	var heading := atan2(-fwd.x, -fwd.z)
 	var body_pitch := asin(clampf(fwd.y, -1.0, 1.0))
-	# The frame's roll about its nose: the angle from the level right to its right.
+	# The frame's roll about its nose: the angle from the level right to its right. Only a bank in
+	# motion is shared: a rider stopped on a foot keeps the head level (G-1145: the stopped
+	# motorbike's view leaned with its rest on the foot).
 	var level_right := Vector3(cos(heading), 0.0, -sin(heading))
 	var roll := atan2(level_right.cross(b.x).dot(fwd), level_right.dot(b.x))
+	roll *= smoothstep(DRIVER_BANK_FROM, DRIVER_BANK_FULL, Vector2(velocity.x, velocity.z).length())
 	if _since_look >= LOOK_HOLD:
 		driver_look = driver_look.lerp(Vector2.ZERO, 1.0 - exp(-DRIVER_RECENTRE * dt))
 	var back_want := 1.0 if rear else 0.0

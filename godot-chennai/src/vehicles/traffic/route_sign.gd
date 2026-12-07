@@ -14,6 +14,12 @@ const MAX_CHARS := 20
 
 var _ref_labels: Array[Label3D] = []
 var _dest_labels: Array[Label3D] = []
+## The destination label's pages (G-1326): the destination, then each via place, in route order.
+## One page: static. More: `_process` flips the text when `RouteBoard.page_at` changes (every
+## `PAGE_SECONDS` of game time, the same page on every bus of a route), never redrawn otherwise.
+var _pages: Array[String] = []
+var _page := -1
+var reduced_motion: bool = false
 
 
 ## `half_extents`: half the body's width and length, and in y the height of the roof above the
@@ -71,8 +77,10 @@ func _label(font: Font, size: int) -> Label3D:
 
 
 ## Route number and destination (Tamil above English; either may be empty).
-func show_route(ref: String, english: String, tamil: String) -> void:
+func show_route(ref: String, english: String, tamil: String, pages: Array[String] = [], reduced: bool = false) -> void:
 	show_raw(ref, compose(english, tamil))
+	if pages.size() > 1:
+		set_pages(pages, reduced)
 
 
 ## Sets the board's text as already composed (a route's `show_route` passes through `compose`;
@@ -80,8 +88,52 @@ func show_route(ref: String, english: String, tamil: String) -> void:
 func show_raw(ref: String, destination: String) -> void:
 	for l in _ref_labels:
 		l.text = ref
+	_pages = [destination]
+	_page = 0
+	_set_dest(destination)
+	set_process(false)
+
+
+func _set_dest(text: String) -> void:
 	for l in _dest_labels:
-		l.text = destination
+		l.text = text
+
+
+## The route's board pages (see `RouteBoard.pages`): shown in order, cycling; with reduced
+## motion (or one page) the first page stays up.
+func set_pages(pages: Array[String], reduced: bool = false) -> void:
+	_pages = pages.duplicate()
+	reduced_motion = reduced
+	_page = -1
+	_apply_page()
+	set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree())
+
+
+func pages() -> Array[String]:
+	return _pages.duplicate()
+
+
+## The page showing now (index), -1 before any.
+func page() -> int:
+	return _page
+
+
+func _ready() -> void:
+	visibility_changed.connect(func() -> void: set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree()))
+	set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree())
+
+
+func _process(_dt: float) -> void:
+	_apply_page()
+
+
+func _apply_page() -> void:
+	if _pages.is_empty():
+		return
+	var p := RouteBoard.page_at(_pages.size(), GameLoop.game_seconds, reduced_motion)
+	if p != _page:
+		_page = p
+		_set_dest(_pages[p])
 
 
 ## Tamil above English, trimmed to the board's width; either may be empty.
@@ -97,6 +149,11 @@ func ref_text() -> String:
 
 func destination_text() -> String:
 	return _dest_labels[0].text if not _dest_labels.is_empty() else ""
+
+
+## The destination page's text whatever page is up (for a copy to another sign).
+func first_page() -> String:
+	return _pages[0] if not _pages.is_empty() else destination_text()
 
 
 ## A sign sized and placed for any vehicle body (a drivable `Vehicle` or an AI `TrafficVehicleView`):

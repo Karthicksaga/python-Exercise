@@ -40,6 +40,9 @@ func _stage(ui: Vector2i, driving: bool, overlay: bool) -> Dictionary:
 		var d := DrivingControls.new()
 		vp.add_child(d)
 		d.set_mode(&"driving")
+		# As `MissionsLayer` does in the game: since G-1270 JOBS and the minimap take their place in
+		# the corner cluster for the mode (driving: beside GET OUT, CAMERA and LOOK).
+		missions.set_driving(true)
 		out["driving"] = d
 	else:
 		var t := TouchControls.new()
@@ -60,9 +63,12 @@ func _interactive(stage: Dictionary) -> Dictionary[String, Rect2]:
 	var missions := stage["missions"] as MissionHud
 	rects["Jobs"] = missions.jobs_button.get_global_rect()
 	rects["Inside"] = missions.inside_button.get_global_rect()
+	# G-1270: the minimap is a tap target too (it opens the big map), in the corner cluster.
+	if missions.minimap.visible:
+		rects["Minimap"] = missions.minimap.get_global_rect()
 	if stage.has("driving"):
 		var d := stage["driving"] as DrivingControls
-		for b: HoldButton in [d.gas, d.brake, d.horn, d.exit_button]:
+		for b: HoldButton in [d.gas, d.brake, d.horn, d.handbrake, d.exit_button, d.camera_button, d.look_button]:
 			rects[b.name] = b.get_global_rect()
 	else:
 		for b in (stage["touch"] as TouchControls).buttons():

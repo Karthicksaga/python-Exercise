@@ -51,6 +51,10 @@ var error: String = ""
 ## Landmark specs (G-181); the chunk builder leaves out OSM buildings under their footprints.
 var landmarks: Array[LandmarkSpec] = []
 
+## Called with a short line at each stage of `setup` (main sets the boot log's mark): the phone's
+## boot log then says which part of the setup takes the time.
+var progress: Callable = Callable()
+
 var _ground: StaticBody3D
 var _fixed: Node3D
 
@@ -79,13 +83,45 @@ func _ready() -> void:
 func setup(world: WorldSource) -> String:
 	source = world
 	layouts = await BackgroundTask.start(CityLayouts.create.bind(world)).finish(get_tree())
-	spawn = await BackgroundTask.start(_find_spawn).finish(get_tree())
-	models = await BackgroundTask.start(func() -> CityModels: return CityModels.create()).finish(get_tree())
+	_progress("city setup: road layouts")
+	# Materials on the main thread: a ShaderMaterial set up on a worker lost its parameters
+	# under the Compatibility renderer (G-52). Made first so the landmark models (which need them)
+	# can load beside the other tasks (G-1342).
+	materials = CityMaterials.create()
+	# The signs' texel format is asked of the GPU here, on the main thread, before any chunk worker (G-1152).
+	SignageAtlas.lean_format()
+	# The independent loads start together (G-1154): the pool runs two low-priority tasks at a time,
+	# so the start's road layout (the spawn search builds its tile, ~12 s on the POCO) and the
+	# building pack (~10 s) no longer wait for each other; each is collected below in order.
+	var spawn_task := BackgroundTask.start(_find_spawn)
+	var pack_task: BackgroundTask = null
+	if pack100_buildings and BuildingPack.available():
+		pack_task = BackgroundTask.start(func() -> BuildingPack: return BuildingPack.load_pack(true))
+	var models_task := BackgroundTask.start(func() -> CityModels: return CityModels.create())
+	var trees_task := BackgroundTask.start(TreeKit.build_models)
+	var specs_task: BackgroundTask = null
+	if show_landmarks:
+		specs_task = BackgroundTask.start(func() -> Array[LandmarkSpec]: return LandmarkSpec.load_all())
+	var clear_task: BackgroundTask = null
+	if clear_ways:
+		# The railway's corridor is needed before the first chunk is built (G-700); the railway
+		# itself loads later (`Railway.prepare`).
+		var grid_origin := world.get_grid_origin()
+		var grid_size := world.get_chunk_size()
+		clear_task = BackgroundTask.start(func() -> Clearway: return Clearway.load_default(grid_origin, grid_size))
+	# The landmark models load beside the rest as soon as their specs are read (they were the last,
+	# serial stage: 6 s on the POCO, G-1342); streaming starts without waiting for them.
+	var fixed_task: BackgroundTask = null
+	if specs_task != null:
+		landmarks = await specs_task.finish(get_tree())
+		_progress("city setup: landmark specs")
+	fixed_task = BackgroundTask.start(_build_fixed)
+	spawn = await spawn_task.finish(get_tree())
+	_progress("city setup: spawn")
+	models = await models_task.finish(get_tree())
 	if models.error != "":
 		push_warning(models.error)
-	# Materials on the main thread: a ShaderMaterial set up on a worker lost its parameters
-	# under the Compatibility renderer (G-52).
-	materials = CityMaterials.create()
+	_progress("city setup: prop models")
 	var kit := ChunkBuilder.Kit.new()
 	kit.road_detail = road_detail
 	kit.road_extras = road_extras
@@ -98,8 +134,9 @@ func setup(world: WorldSource) -> String:
 	streamer.chunk_hidden.connect(drawn_ground.remove_chunk)
 	kit.models = models
 	kit.materials = materials
-	var tree_models: TreeModels = await BackgroundTask.start(TreeKit.build_models).finish(get_tree())
+	var tree_models: TreeModels = await trees_task.finish(get_tree())
 	kit.trees = TreeKit.commit(tree_models, materials.trees)
+	_progress("city setup: trees")
 	var sea := world.get_sea()
 	if sea != null:
 		kit.sea = sea.outline
@@ -111,24 +148,25 @@ func setup(world: WorldSource) -> String:
 		kit.sea_box = Rect2(lo, hi - lo)
 	kit.signs = SignCategories.shared()
 	kit.palettes = AreaPalettes.load_file()
-	if pack100_buildings and BuildingPack.available():
-		building_pack = await BackgroundTask.start(func() -> BuildingPack: return BuildingPack.load_pack(true)).finish(get_tree())
+	if pack_task != null:
+		building_pack = await pack_task.finish(get_tree())
 		if building_pack.error != "":
 			push_warning(building_pack.error)
 		else:
 			kit.building_pack = building_pack
-	if show_landmarks:
-		landmarks = await BackgroundTask.start(func() -> Array[LandmarkSpec]: return LandmarkSpec.load_all()).finish(get_tree())
+		_progress("city setup: building pack")
 	kit.landmarks = landmarks
-	if clear_ways:
-		# The railway's corridor is needed before the first chunk is built (G-700); the railway
-		# itself loads later (`Railway.prepare`).
-		var grid_origin := world.get_grid_origin()
-		var grid_size := world.get_chunk_size()
-		kit.clearway = await BackgroundTask.start(func() -> Clearway: return Clearway.load_default(grid_origin, grid_size)).finish(get_tree())
+	if clear_task != null:
+		kit.clearway = await clear_task.finish(get_tree())
 		if kit.clearway.error != "":
 			push_warning(kit.clearway.error)
-	var fixed: Dictionary = await BackgroundTask.start(_build_fixed).finish(get_tree())
+	_progress("city setup: clearway")
+	if focus_node == null and focus == Vector2.ZERO:
+		focus = spawn["point"]
+	streamer.focus = _focus_world()
+	streamer.start(kit)
+	var fixed: Dictionary = await fixed_task.finish(get_tree())
+	_progress("city setup: landmark models")
 	var fixed_nodes: Array = fixed["nodes"]
 	for node: Node3D in fixed_nodes:
 		_fixed.add_child(node)
@@ -136,13 +174,14 @@ func setup(world: WorldSource) -> String:
 	var fixed_materials: Array = fixed["materials"]
 	for m: StandardMaterial3D in fixed_materials:
 		materials.add_hero(m)
-	if focus_node == null and focus == Vector2.ZERO:
-		focus = spawn["point"]
-	streamer.focus = _focus_world()
-	streamer.start(kit)
 	_place_preview_camera()
 	ready_to_stream.emit()
 	return ""
+
+
+func _progress(what: String) -> void:
+	if progress.is_valid():
+		progress.call(what)
 
 
 ## The railway's index arrived (G-383): chunks built from now on keep plants clear of the tracks,

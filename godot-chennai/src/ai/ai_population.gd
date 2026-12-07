@@ -30,6 +30,8 @@ const LEVELS_EVERY := 2.0
 const WALKER_RADIUS := 0.4
 ## Someone walking along a road's edge where the verge is built over (G-702): pressed to the kerb.
 const EDGE_WALKER_RADIUS := 0.2
+## A crowd person stands at least this far outside a non-traffic vehicle's box (G-1162), metres.
+const CROWD_BOX_CLEAR := 0.4
 
 var bounds: Rect2
 var traffic_settings: AgentPresets.Settings
@@ -73,6 +75,20 @@ var _until_levels: float = 0.0
 var _seed: int = 1
 ## Walkers parted from vehicles after the last step (G-1140: 0 when the paths kept them apart).
 var parted: int = 0
+## Vehicles that are not traffic agents (the player's, parked, police cars) as boxes [x, z, heading,
+## half length, half width], world metres, set before each step (G-1162): walkers still inside one
+## after the step are parted from it and the crowd stands clear of them. Their circles stay in the
+## step's `obstacles` (what the paths steer round); these catch what the paths cannot, such as a
+## police car that drives straight at the player across the verge and stops on someone.
+var solid_boxes: PackedFloat32Array = PackedFloat32Array()
+## Walkers parted from those boxes after the last step, and crowd people moved out of them.
+var parted_boxes: int = 0
+var crowd_moved: int = 0
+
+
+## For tools without the game's main thread (the audit): the boxes for the next steps.
+func set_solid_boxes(boxes: PackedFloat32Array) -> void:
+	solid_boxes = boxes
 ## The player's camera on the ground and the way it looks (`set_view`, G-1142).
 var _view_from: Vector2 = Vector2.ZERO
 var _view_dir: Vector2 = Vector2.ZERO
@@ -217,12 +233,20 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 	walkers.update(dt, for_walkers, focus)
 	# Nobody stays inside a vehicle (G-1140): what the paths missed is parted after the step.
 	parted = walkers.part_from(traffic)
+	parted_boxes = walkers.part_from_boxes(solid_boxes)
 	var t2 := Time.get_ticks_usec()
 	var avoid := obstacles.duplicate()
 	avoid.append_array(vehicles)
 	avoid.append_array(walker_obstacles)
 	crowd.density = crowd_density
 	people = crowd.people_near(focus, hour, time, avoid) if crowds_on else ([] as Array[CrowdField.Person])
+	crowd_moved = 0
+	if not solid_boxes.is_empty():
+		for person in people:
+			var out := AgentSystem.out_of_boxes(person.pos, solid_boxes, CROWD_BOX_CLEAR)
+			if out != person.pos:
+				person.pos = out
+				crowd_moved += 1
 	cost_usec = Vector3i(t1 - t0, t2 - t1, Time.get_ticks_usec() - t2)
 
 

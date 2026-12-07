@@ -20,7 +20,8 @@ func test_a_civilian_dies_by_a_gun_a_beating_or_a_fast_vehicle() -> bool:
 	var r := NpcReactions.new()
 	var shot := float(Weapons.spec("pistol")["damage"])
 	var band := r.strike(1, shot, "pistol")
-	while band == NpcReactions.KO:
+	# G-1160: a round that does not kill makes them reel (it was a knockout); only the dead fall.
+	while band == NpcReactions.STAGGER:
 		band = r.strike(1, shot, "pistol")
 	eq(band, NpcReactions.DEAD, "shot until it is empty: dead")
 	ok(NpcReactions.knocked_down(band) and NpcReactions.is_dead(band), "down for good")
@@ -31,7 +32,11 @@ func test_a_civilian_dies_by_a_gun_a_beating_or_a_fast_vehicle() -> bool:
 	while again == NpcReactions.FALL:
 		again = r.vehicle_hit(2, 10.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM)
 	eq(again, NpcReactions.DEAD, "run down again: dead")
-	eq(r.vehicle_hit(3, NpcReactions.VEHICLE_KILL_FROM + 1.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "hit at 61 km/h: dead at once")
+	eq(r.vehicle_hit(3, NpcReactions.VEHICLE_KILL_FROM + 1.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "hit at 54 km/h: dead at once")
+	# G-1283: from 50 km/h a fresh adult dies at once (a knockout got up after 6 s and read as the dead
+	# coming back); just under it they are knocked out and get up, as before.
+	eq(r.vehicle_hit(5, 50.0 / 3.6, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "hit at 50 km/h: dead at once")
+	eq(r.vehicle_hit(6, 47.0 / 3.6, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.KO, "hit at 47 km/h: knocked out, not killed")
 	eq(r.vehicle_hit(4, 0.5, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), &"", "a nudge does nothing")
 	return true
 

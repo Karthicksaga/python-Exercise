@@ -222,11 +222,12 @@ func is_ready() -> bool:
 func load_model(path: String, height: float = 0.0) -> String:
 	if not ResourceLoader.exists(path):
 		return "No model at %s." % path
-	if ResourceLoader.load_threaded_request(path) != OK:
+	# Through the throttle (G-1153).
+	if ThreadedLoads.request(path) != OK:
 		return "Could not start loading %s." % path
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
-	var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+	var scene := ThreadedLoads.take(path) as PackedScene
 	if scene == null:
 		return "Could not load %s." % path
 	var instance := scene.instantiate() as Node3D

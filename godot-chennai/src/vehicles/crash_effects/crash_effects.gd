@@ -9,6 +9,14 @@ extends Node3D
 ##
 ## Positions are local to this node; the composition root puts it in `WorldOrigin.GROUP`, so a
 ## recentre moves the pieces with the world.
+##
+## **Fire (G-1323, the owner's play test of 7 Dec 2026: "we should add some good proper fire"):**
+## flames and smoke are camera-facing sprites (`fire_glow.gdshader`, additive flame tongues that
+## narrow and wobble; `smoke_sprite.gdshader`, lobed puffs), not lit balls. A burning vehicle keeps
+## a core of flames at its engine bay and tongues rising off it, both growing as the fire burns
+## down (`ignite`'s seconds), embers drifting up and black smoke; a smoking engine gives grey
+## puffs. One OmniLight3D at most (the fire's flicker, the blast's flash), none on Low. The counts
+## follow the preset (`apply_budget`, `FireBudget`): Low draws one fire with four puffs.
 
 const SPARKS := 48
 const SHARDS := 48
@@ -29,6 +37,10 @@ const PUFF_EVERY := 0.28
 const SMOKERS := 4
 const FIRE_EVERY := 0.055
 const BURNERS := 4
+## A burning vehicle's flames grow by this share from the first flame to the end of the fire.
+const GROW := 1.2
+## Seconds between embers from a burning vehicle (none on Low).
+const EMBER_EVERY := 0.16
 
 enum Pool { SPARK, SHARD, PUFF, FIRE }
 
@@ -43,6 +55,10 @@ var _life := PackedFloat32Array()
 var _floor := PackedFloat32Array()
 ## 1 for a drop of water (pale blue), 0 for glass.
 var _water := PackedByteArray()
+## Size factor per piece (flames growing with the fire; negative: an ember of that size) and smoke
+## darkness (0 grey engine smoke, 1 black smoke from a fire).
+var _size := PackedFloat32Array()
+var _dark := PackedFloat32Array()
 var _base: PackedInt32Array = [0, SPARKS, SPARKS + SHARDS, SPARKS + SHARDS + PUFFS, SPARKS + SHARDS + PUFFS + FIRES]
 var _next: PackedInt32Array = [0, 0, 0, 0]
 ## The multimesh buffer (12 transform + 4 colour floats per instance), a member so the writes
@@ -60,6 +76,11 @@ var _burners: Array[Node3D] = []
 var _burn_at: PackedVector3Array = []
 var _burn_clock: PackedFloat32Array = []
 var _burn_left: PackedFloat32Array = []
+var _burn_total: PackedFloat32Array = []
+var _ember_clock: PackedFloat32Array = []
+var _smoke_dark: PackedFloat32Array = []
+## What the preset may draw (G-1324); High's by default (tests, tools).
+var budget: FireBudget = FireBudget.new()
 var _spot_pos: PackedVector3Array = []
 var _spot_clock: PackedFloat32Array = []
 var _spot_left: PackedFloat32Array = []
@@ -91,16 +112,16 @@ func _init() -> void:
 		node.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))
 		add_child(node)
 		_nodes.append(node)
-	for i in 2:
-		var light := OmniLight3D.new()
-		light.name = "FireLight%d" % i
-		light.light_color = Color(1.0, 0.48, 0.12)
-		light.light_energy = 0.0
-		light.omni_range = 8.0
-		light.shadow_enabled = false
-		light.visible = false
-		add_child(light)
-		_lights.append(light)
+	# One light at most (G-1323): the fire's flicker, taken over by a blast's flash; none on Low.
+	var light := OmniLight3D.new()
+	light.name = "FireLight"
+	light.light_color = Color(1.0, 0.48, 0.12)
+	light.light_energy = 0.0
+	light.omni_range = 8.0
+	light.shadow_enabled = false
+	light.visible = false
+	add_child(light)
+	_lights.append(light)
 	var total := SPARKS + SHARDS + PUFFS + FIRES
 	_pos.resize(total)
 	_vel.resize(total)
@@ -108,14 +129,19 @@ func _init() -> void:
 	_life.resize(total)
 	_floor.resize(total)
 	_water.resize(total)
+	_size.resize(total)
+	_dark.resize(total)
 	_buf.resize(INSTANCES * 16)
 	_smokers.resize(SMOKERS)
 	_smoke_at.resize(SMOKERS)
 	_smoke_clock.resize(SMOKERS)
+	_smoke_dark.resize(SMOKERS)
 	_burners.resize(BURNERS)
 	_burn_at.resize(BURNERS)
 	_burn_clock.resize(BURNERS)
 	_burn_left.resize(BURNERS)
+	_burn_total.resize(BURNERS)
+	_ember_clock.resize(BURNERS)
 	_spot_pos.resize(BURNERS)
 	_spot_clock.resize(BURNERS)
 	_spot_left.resize(BURNERS)
@@ -129,6 +155,13 @@ func _ready() -> void:
 		mm.visible_instance_count = 1
 		mm.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.01), Vector3(0, -40, 0)))
 		mm.set_instance_color(0, Color(1, 1, 1, 0))
+
+
+## The preset's counts (G-1324): fires drawn at once, puffs a fire, embers, the light.
+func apply_budget(b: FireBudget) -> void:
+	budget = b
+	if not b.fire_light and not _lights.is_empty():
+		_lights[0].visible = false
 
 
 static func _mesh(pool: int) -> Mesh:
@@ -150,28 +183,22 @@ static func _mesh(pool: int) -> Mesh:
 			shard.material = mat
 			return shard
 		Pool.FIRE:
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			var flame := SphereMesh.new()
-			flame.radius = 0.36
-			flame.height = 0.78
-			flame.radial_segments = 8
-			flame.rings = 4
-			flame.material = mat
+			# A flame tongue (G-1323): a camera-facing quad drawn by the additive fire shader.
+			var flame_mat := ShaderMaterial.new()
+			flame_mat.shader = preload("res://src/vehicles/explosion/fire_glow.gdshader")
+			flame_mat.set_shader_parameter(&"fixed_kind", 0)
+			var flame := QuadMesh.new()
+			flame.size = Vector2(1.1, 1.6)
+			flame.material = flame_mat
 			return flame
-	# Smoke: a soft grey ball, alpha-blended (few, small: little overdraw on a phone).
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
-	ball.material = mat
-	return ball
+	# Smoke: a soft lobed puff facing the camera, alpha-blended (few: little overdraw on a phone).
+	var smoke_mat := ShaderMaterial.new()
+	smoke_mat.shader = preload("res://src/vehicles/explosion/smoke_sprite.gdshader")
+	smoke_mat.set_shader_parameter(&"fixed_kind", 0)
+	var puff := QuadMesh.new()
+	puff.size = Vector2(1.25, 1.25)
+	puff.material = smoke_mat
+	return puff
 
 
 ## Throw pieces from a contact `point` (scene space) along `normal` (from the other body towards
@@ -231,18 +258,26 @@ func ignite(vehicle: Node3D, local: Vector3, seconds: float = 6.0) -> void:
 	if vehicle == null or not is_instance_valid(vehicle):
 		return
 	var slot := _burners.find(vehicle)
+	var limit := clampi(budget.fire_sets, 1, BURNERS)
 	if slot < 0:
-		for k in BURNERS:
+		for k in limit:
 			if _burners[k] == null or _burn_left[k] <= 0.0:
 				slot = k
 				break
 	if slot < 0:
+		# Every fire the preset draws is taken: the one nearest its end gives way.
 		slot = 0
+		for k in limit:
+			if _burn_left[k] < _burn_left[slot]:
+				slot = k
+	var fresh := _burners[slot] != vehicle
 	_burners[slot] = vehicle
 	_burn_at[slot] = local
 	_burn_clock[slot] = 0.0
-	_burn_left[slot] = maxf(_burn_left[slot], seconds)
-	smoke(vehicle, local + Vector3(0.0, 0.35, 0.0))
+	_burn_left[slot] = seconds if fresh else maxf(_burn_left[slot], seconds)
+	_burn_total[slot] = maxf(_burn_left[slot], 0.1)
+	_ember_clock[slot] = 0.0
+	smoke(vehicle, local + Vector3(0.0, 0.35, 0.0), true)
 
 
 ## Puts out the fire on `vehicle` (it exploded or burned out, G-990); its smoke is `stop_smoke`'s.
@@ -294,15 +329,24 @@ func burning_centre() -> Vector3:
 
 ## Smoke from a wrecked vehicle, from `local` (its own frame: the engine bay) until it is freed
 ## or `stop_smoke` is called. At most `SMOKERS` at once; the oldest gives way.
-func smoke(vehicle: Node3D, local: Vector3) -> void:
+func smoke(vehicle: Node3D, local: Vector3, black: bool = false) -> void:
 	var slot := _smokers.find(vehicle)
+	var limit := clampi(budget.fire_sets, 1, SMOKERS)
+	if slot < 0 or slot >= limit:
+		if slot >= limit:
+			_smokers[slot] = null
+		slot = -1
+		for k in limit:
+			if _smokers[k] == null or not is_instance_valid(_smokers[k]):
+				slot = k
+				break
 	if slot < 0:
-		slot = _smokers.find(null)
-	if slot < 0:
+		# The preset's smokers are taken (G-1324: one on Low): the newest takes the first.
 		slot = 0
 	_smokers[slot] = vehicle
 	_smoke_at[slot] = local
 	_smoke_clock[slot] = 0.0
+	_smoke_dark[slot] = 1.0 if black else 0.0
 
 
 func stop_smoke(vehicle: Node3D) -> void:
@@ -340,6 +384,17 @@ func attached() -> Array[Node3D]:
 	return out
 
 
+## The mean size factor of the flames alive now (tests: the fire grows as it burns down).
+func flame_size() -> float:
+	var total := 0.0
+	var n := 0
+	for i in range(_base[Pool.FIRE], _base[Pool.FIRE + 1]):
+		if _age[i] < _life[i] and _size[i] > 0.0:
+			total += _size[i]
+			n += 1
+	return total / float(n) if n > 0 else 0.0
+
+
 ## Vehicles smoking now.
 func smoking() -> int:
 	var n := 0
@@ -353,9 +408,14 @@ func _scatter(r: float) -> Vector3:
 	return Vector3(_rng.randf_range(-r, r), _rng.randf_range(-r, r), _rng.randf_range(-r, r))
 
 
+## The piece `_spawn` wrote last (its size and darkness are set after it).
+var _last: int = 0
+
+
 func _spawn(pool: int, at: Vector3, vel: Vector3, life: float, ground: float) -> void:
 	var n := _base[pool + 1] - _base[pool]
 	var i := _base[pool] + _next[pool]
+	_last = i
 	_next[pool] = (_next[pool] + 1) % n
 	_pos[i] = at
 	_vel[i] = vel
@@ -363,6 +423,8 @@ func _spawn(pool: int, at: Vector3, vel: Vector3, life: float, ground: float) ->
 	_life[i] = life * _rng.randf_range(0.7, 1.3)
 	_floor[i] = ground
 	_water[i] = 0
+	_size[i] = 1.0
+	_dark[i] = 0.0
 	_spawned[pool] += 1
 
 
@@ -395,14 +457,27 @@ func _emit_fire(dt: float) -> void:
 			else:
 				_burn_left[k] -= dt
 				_burn_clock[k] -= dt
+				# The fire grows as it burns down (G-1323): 1 at the first flame, 1 + GROW at the end.
+				var grow := 1.0 + GROW * clampf(1.0 - _burn_left[k] / maxf(_burn_total[k], 0.1), 0.0, 1.0)
+				var at := to_local(v.global_transform * _burn_at[k])
 				if _burn_clock[k] <= 0.0:
 					_burn_clock[k] = FIRE_EVERY * _rng.randf_range(0.75, 1.25)
-					var at := to_local(v.global_transform * _burn_at[k])
-					# Two tongues a tick across the bonnet's width (G-990: the fire must read from
-					# the chase camera behind the car); the pool stays `FIRES` pieces.
+					# A core flame sitting on the engine bay and two tongues a tick across the
+					# bonnet's width rising off it (G-990: the fire must read from the chase camera
+					# behind the car); the pool stays `FIRES` pieces.
+					_spawn(Pool.FIRE, at + _scatter(0.22) * Vector3(1.0, 0.2, 1.0), Vector3(0.0, 0.6, 0.0), FIRE_LIFE * 0.55, at.y - 0.1)
+					_size[_last] = 1.35 * grow
 					for t in 2:
 						var vel := Vector3(_rng.randf_range(-0.55, 0.55), _rng.randf_range(1.8, 3.0), _rng.randf_range(-0.55, 0.55))
-						_spawn(Pool.FIRE, at + _scatter(0.38) + Vector3(0, 0.15, 0), vel, FIRE_LIFE * 1.15, at.y - 0.1)
+						_spawn(Pool.FIRE, at + _scatter(0.38 * grow) + Vector3(0, 0.15, 0), vel, FIRE_LIFE * 1.15, at.y - 0.1)
+						_size[_last] = grow
+				if budget.embers:
+					_ember_clock[k] -= dt
+					if _ember_clock[k] <= 0.0:
+						_ember_clock[k] = EMBER_EVERY * _rng.randf_range(0.6, 1.4)
+						var ev := Vector3(_rng.randf_range(-0.8, 0.8), _rng.randf_range(2.2, 3.6), _rng.randf_range(-0.8, 0.8))
+						_spawn(Pool.FIRE, at + _scatter(0.4) + Vector3(0, 0.4, 0), ev, FIRE_LIFE * 2.0, at.y - 0.1)
+						_size[_last] = -0.16
 				if _burn_left[k] <= 0.0:
 					_burners[k] = null
 		if _spot_left[k] > 0.0:
@@ -415,24 +490,33 @@ func _emit_fire(dt: float) -> void:
 				_spawn(Pool.FIRE, sat + _scatter(0.18), svel, FIRE_LIFE * 0.85, sat.y - 0.1)
 
 
+## The one light (G-1323): a blast's flash while it lasts, else the nearest fire's flicker (two
+## sines in game time: no noise, no allocation); off on Low.
 func _step_lights(dt: float) -> void:
-	if _lights.size() < 2:
+	if _lights.is_empty():
 		return
-	var flash := _lights[0]
+	var light := _lights[0]
+	_flicker += dt
 	if _flash_left > 0.0:
 		_flash_left = maxf(0.0, _flash_left - dt)
-		flash.position = _flash_pos
-		flash.light_energy = 3.8 * (_flash_left / 0.42)
-		flash.visible = flash.light_energy > 0.05
+	if not budget.fire_light:
+		light.visible = false
+		return
+	if _flash_left > 0.0:
+		light.position = _flash_pos
+		light.omni_range = 14.0
+		light.light_energy = 3.8 * (_flash_left / 0.42)
+		light.visible = light.light_energy > 0.05
+	elif burning() > 0:
+		light.position = to_local(burning_centre()) + Vector3(0.0, 0.9, 0.0)
+		light.omni_range = 8.0
+		light.light_energy = 1.65 + 0.4 * sin(_flicker * 23.0) + 0.25 * sin(_flicker * 37.0 + 1.3)
+		light.visible = true
 	else:
-		flash.visible = false
-	var sustain := _lights[1]
-	if burning() > 0:
-		sustain.position = to_local(burning_centre()) + Vector3(0.0, 0.9, 0.0)
-		sustain.light_energy = 1.65 + 0.55 * sin(float(Time.get_ticks_msec()) * 0.025)
-		sustain.visible = true
-	else:
-		sustain.visible = false
+		light.visible = false
+
+
+var _flicker: float = 0.0
 
 
 func _emit_smoke(dt: float) -> void:
@@ -446,9 +530,14 @@ func _emit_smoke(dt: float) -> void:
 		_smoke_clock[k] -= dt
 		if _smoke_clock[k] > 0.0:
 			continue
-		_smoke_clock[k] = PUFF_EVERY * _rng.randf_range(0.8, 1.2)
+		# The preset's puffs alive per smoker (G-1324): fewer, bigger puffs on Low.
+		var per := clampi(budget.fire_smoke, 2, 16)
+		_smoke_clock[k] = PUFF_LIFE / float(per) * _rng.randf_range(0.85, 1.15)
 		var at := to_local(v.global_transform * _smoke_at[k])
-		_spawn(Pool.PUFF, at, Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.9, 1.4), _rng.randf_range(-0.2, 0.2)), PUFF_LIFE, at.y)
+		var black := _smoke_dark[k]
+		_spawn(Pool.PUFF, at, Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.9, 1.4) + 0.5 * black, _rng.randf_range(-0.2, 0.2)), PUFF_LIFE, at.y)
+		_size[_last] = clampf(8.0 / float(per), 1.0, 1.6) * (1.0 + 0.3 * black)
+		_dark[_last] = black
 
 
 func _step_pool(p: int, dt: float) -> void:
@@ -505,21 +594,29 @@ func _step_pool(p: int, dt: float) -> void:
 				v.x *= maxf(0.0, 1.0 - 1.5 * dt)
 				v.z *= maxf(0.0, 1.0 - 1.5 * dt)
 				x += v * dt
-				var flame_scale := lerpf(0.32, 0.96, minf(1.0, t * 3.0)) * lerpf(1.0, 0.25, maxf(0.0, (t - 0.35) / 0.65))
-				xf = Transform3D(Basis.IDENTITY.scaled(Vector3(flame_scale, flame_scale * 1.35, flame_scale)), x)
-				if t < 0.25:
-					c = Color(1.0, 0.92, 0.55, 0.85)
-				elif t < 0.65:
-					c = Color(1.0, 0.48, 0.08, 0.72)
+				var grow := _size[i]
+				if grow < 0.0:
+					# An ember (G-1323): a small spark drifting up and cooling.
+					xf = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * -grow), x)
+					c = Color(1.0, lerpf(0.7, 0.2, t), 0.08, 1.0 - t)
 				else:
-					c = Color(0.85, 0.14, 0.02, clampf((1.0 - t) * 1.6, 0.0, 0.65))
+					var flame_scale := lerpf(0.32, 0.96, minf(1.0, t * 3.0)) * lerpf(1.0, 0.25, maxf(0.0, (t - 0.35) / 0.65)) * grow
+					xf = Transform3D(Basis.IDENTITY.scaled(Vector3(flame_scale, flame_scale * 1.35, flame_scale)), x)
+					if t < 0.25:
+						c = Color(1.0, 0.92, 0.55, 0.85)
+					elif t < 0.65:
+						c = Color(1.0, 0.48, 0.08, 0.72)
+					else:
+						c = Color(0.85, 0.14, 0.02, clampf((1.0 - t) * 1.6, 0.0, 0.65))
 			_:
 				v *= 1.0 - 0.6 * dt
 				x += v * dt
-				var size := lerpf(0.35, 1.5, t)
+				var size := lerpf(0.35, 1.5, t) * _size[i]
 				xf = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), x)
 				var fade := (1.0 - t) * minf(1.0, t * 6.0)
-				c = Color(0.2, 0.2, 0.21, 0.55 * fade)
+				# Grey engine smoke, or black from a fire (G-1323) thinning to grey as it rises.
+				var shade := lerpf(0.24, lerpf(0.05, 0.16, t), _dark[i])
+				c = Color(shade, shade, shade * 1.04, lerpf(0.55, 0.78, _dark[i]) * fade)
 		_vel[i] = v
 		_pos[i] = x
 		# Live pieces are packed at the front so the draw covers only them.

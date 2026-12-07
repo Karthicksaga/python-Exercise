@@ -165,6 +165,7 @@
    "what": "driver steps out (right)"
   }
  ],
+ "seat_drop_m": 0.065,
  "pose": {
   "lean": -0.05,
   "hand": [

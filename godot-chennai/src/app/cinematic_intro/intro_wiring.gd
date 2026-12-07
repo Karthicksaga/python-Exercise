@@ -71,6 +71,9 @@ static func attach(m: Main) -> IntroWiring:
 		m.title_tour = false
 	if m.title != null:
 		m.title.add_setting(&"Opening", w.settings.label, w.settings.toggle)
+	# The Kerb Stripe settings (G-1202): chips and sliders for every real option on both menus;
+	# here because this runs after the menus and the quality wiring (it belongs in `Main._ready`).
+	SettingsWiring.attach(m, QualitySettings.shared())
 	m.add_child(w)
 	return w
 

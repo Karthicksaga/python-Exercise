@@ -262,6 +262,8 @@ func test_every_menu_row_takes_a_finger_tap_at_phone_scale() -> bool:
 		# Sound really switches from a finger (the owner: "Sound does not work anywhere").
 		var sound := title.setting_button(&"Sound")
 		title.show_settings()
+		# G-1202: SOUND is on the Audio tab of the tabbed SETTINGS page.
+		title.show_tab(title.tab_of(&"Sound"))
 		await wait_frames(3)
 		var was := Sound.enabled
 		await _reveal(sound)
@@ -280,6 +282,10 @@ func test_every_menu_row_takes_a_finger_tap_at_phone_scale() -> bool:
 		if not check(main.state == &"paused" and main.pause_menu.is_open(), "%s: a tap on PAUSE pauses (%s)" % [_setup_name, main.state]):
 			continue
 		await wait_frames(3)
+		# The owner's report of 7 Dec (PAUSE did nothing on the phone): the menu shows, the tree is paused
+		# and RESUME holds the focus, ready for a pad or a tap.
+		var resume := main.pause_menu.find_child("Resume", true, false) as Control
+		check(tree.paused and resume.is_visible_in_tree() and resume.has_focus(), "%s: paused, the menu shows, RESUME focused" % _setup_name)
 		# The settings rows live on their own page since the pause menu became plates: a finger tap on
 		# the SETTINGS plate opens it (the list on the hidden page takes no gesture, so dragging it
 		# there tested nothing), then every row, a drag, and BACK to the plates.

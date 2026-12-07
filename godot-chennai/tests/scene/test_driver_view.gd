@@ -29,14 +29,17 @@ func before_each() -> void:
 	await super.before_each()
 
 
-## The worst palm miss of `seat` on the figure, metres.
+## The worst palm miss of `seat` on the figure, metres: since G-1145 the palm holds the grip from
+## its side, its centre `grip_radius + PALM_HALF` from the grip's centre (before: on the centre,
+## the grip through the hand), so the miss is the distance from there.
 func _palm_miss(fig: HumanFigure, seat: SeatPose) -> float:
 	fig.set_seat(seat)
 	for i in 2:
 		fig.advance(1.0 / 60.0, 0.0, true)
 	var miss := 0.0
 	for side in 2:
-		miss = maxf(miss, fig.poser.palm(side).distance_to(seat.palm_target(side)))
+		var d := fig.poser.palm(side).distance_to(seat.palm_target(side))
+		miss = maxf(miss, absf(d - (seat.grip_radius + SeatPose.PALM_HALF)))
 	return miss
 
 
@@ -147,6 +150,191 @@ func test_driver_view_in_a_bus_and_on_a_bike() -> bool:
 		await wait_until(func() -> bool: return yard.driving.mode() == &"foot" and yard.driving.boarding == null, 60 * 6)
 		v.queue_free()
 		await wait_physics_frames(3)
+	return true
+
+
+## How far below the centre of the drawn frame `world_point` is, and how far off to the side,
+## both as shares of the half frame (1: on the edge), at the phone's landscape aspect.
+func _in_frame(cam: Camera3D, world_point: Vector3) -> Vector2:
+	var c := cam.global_transform.affine_inverse() * world_point
+	if c.z > -0.001:
+		return Vector2(INF, INF)
+	var half_v := tan(deg_to_rad(cam.fov) * 0.5)
+	return Vector2(absf(c.x / -c.z) / (half_v * 915.0 / 412.0), (-c.y / -c.z) / half_v)
+
+
+## G-1145, on the real player in the real vehicles: in the driver's view of a car, a bus, an auto
+## and a motorbike the camera looks along the chassis with a level horizon, both palms (and so the
+## arms) are inside the frame, the eyes are not out in front of the face, and a closed body's
+## windows are open from inside while the view is drawn (its glass cut on, then off again).
+## Before: the hatchback's palms were under the frame and its windscreen a dark wall 0.22 m ahead,
+## the bus's front cabin wall 0.79 m ahead, the motorbike's eyes 0.17 m in front of the head.
+func test_driver_view_shows_the_road_the_hands_and_a_level_horizon() -> bool:
+	await yard.load_player()
+	for id: StringName in [&"hatch_a", &"bus", &"auto", &"motorbike"]:
+		var v := await spawn(id, Vector3(0, 0, 0))
+		assert_true(await board(v), "%s: seated" % id)
+		var cam := yard.camera()
+		if cam.view != FollowCamera.VIEW_DRIVER:
+			yard.wiring.toggle_driver_view()
+		await wait_until(func() -> bool: return DriverView.closed(v.type) == (v.model.cabin_cut() != null), 60 * 3)
+		await wait_physics_frames(20)
+		var fig := yard.rig.body.figure
+		var c := cam.camera
+		var ahead := v.global_transform.basis.inverse() * -c.global_basis.z
+		assert_true(ahead.z < -0.9 and absf(ahead.x) < 0.05, "%s: looking ahead along the chassis (%s)" % [id, ahead])
+		assert_true(absf(c.global_basis.x.y) < 0.01, "%s: the horizon is level (right %s)" % [id, c.global_basis.x])
+		for side in 2:
+			var at := _in_frame(c, fig.global_transform * fig.poser.palm(side))
+			assert_true(at.x < 0.95 and at.y < 0.95, "%s: palm %d in the frame (%.2f across, %.2f down)" % [id, side, at.x, at.y])
+		var head := fig.global_transform * fig.poser.at(PoseRig.HEAD)
+		var eye_ahead := -(v.global_basis.inverse() * (c.global_position - head)).z
+		assert_true(eye_ahead < 0.14, "%s: the eyes %.2f m ahead of the head joint" % [id, eye_ahead])
+		if DriverView.closed(v.type):
+			var cut := v.model.cabin_cut()
+			assert_true(cut != null and not cut.meshes.is_empty(), "%s: the windows are open from inside" % id)
+			assert_true(v.type.cabin_roof > 0.0, "%s: the roof liner was measured" % id)
+			var local := v.model.global_transform.affine_inverse() * c.global_position
+			assert_true(local.y <= v.type.cabin_roof - v.model.position.y - 0.1, "%s: the eyes %.2f under the liner %.2f" % [id, local.y, v.type.cabin_roof - v.model.position.y])
+		yard.wiring.toggle_driver_view()
+		await wait_physics_frames(2)
+		assert_true(v.model.cabin_cut() == null, "%s: out of the view the body is whole again" % id)
+		await _leave(v)
+		v.queue_free()
+		await wait_physics_frames(3)
+	return true
+
+
+## Palms on the drawn wheel or bars (the owner, 6 Dec 2026: hands must hold them), metres.
+const HOLD_TOLERANCE := 0.015
+
+
+## How the player's hands hold the grips drawn on `v` now (metres, radians), the worst of both:
+## x how far the palm is off the grip's surface (its centre `grip_radius + PALM_HALF` from the
+## grip's line); y the angle between the knuckles' line and the grip's line; z how far the middle
+## finger's last joint is from the grip (curled round it, not pointing away). `split` gets the two
+## parts of the palm's miss: from the pose's own grip, and the pose's grip from the drawn one.
+func _hold(v: Vehicle, split: Array[float] = []) -> Vector3:
+	var fig := yard.rig.body.figure
+	var seat := fig.seat
+	var r := fig.poser
+	var worst := Vector3.ZERO
+	split.assign([0.0, 0.0])
+	for side in 2:
+		var grip := v.model.global_transform * v.model.drawn_grip(v.type, side, SeatPose.MAX_HAND_TURN)
+		var own := fig.global_transform * seat.palm_target(side)
+		var palm := fig.global_transform * r.palm(side)
+		var line := (fig.global_basis * seat.grip_axis(side, seat.palm_target(side))).normalized()
+		var off := palm - grip
+		off -= line * off.dot(line)
+		var surface := absf(off.length() - (seat.grip_radius + SeatPose.PALM_HALF))
+		worst.x = maxf(worst.x, surface)
+		split[0] = maxf(split[0], absf((palm - own).length() - (seat.grip_radius + SeatPose.PALM_HALF)))
+		split[1] = maxf(split[1], own.distance_to(grip))
+		var f := r.fingers[side]
+		if f.size() >= 12:
+			var index := fig.global_transform * (r.to_fig * r.skeleton.get_bone_global_pose(f[0]).origin)
+			var pinky := fig.global_transform * (r.to_fig * r.skeleton.get_bone_global_pose(f[9]).origin)
+			var across := (pinky - index).normalized()
+			worst.y = maxf(worst.y, acos(clampf(absf(across.dot(line)), 0.0, 1.0)))
+			var tip := fig.global_transform * (r.to_fig * r.skeleton.get_bone_global_pose(f[5]).origin)
+			var to_tip := tip - grip
+			to_tip -= line * to_tip.dot(line)
+			worst.z = maxf(worst.z, to_tip.length())
+	return worst
+
+
+## G-1145 and the owner's grip rule (6 Dec 2026: the hands did not hold the wheel or the bars): for
+## one variant of every kind, with the wheel or bars turned (0.6 of full lock; past
+## `SeatPose.MAX_HAND_TURN` a wheel's rim slides through the hands, which stay on it), in the chase
+## view and in the driver's view (where an auto's driver sits up), both hands hold the drawn grip:
+## the palm on its surface within 1.5 cm, the knuckles along it within 35°, the curled middle finger
+## within 4 cm of its line. Before: palms 1.0-9.1 cm off, the hands beside or on top of the grips.
+func test_both_hands_hold_the_wheel_or_bars_turned_in_both_views() -> bool:
+	await yard.load_player()
+	VehicleModel.split_headless = true
+	var report: Array[String] = []
+	for id: StringName in [&"hatch_a", &"sedan_b", &"police", &"taxi", &"suv", &"ambulance", &"goods_carrier", &"truck_a", &"bus", &"bus_lowfloor", &"auto", &"share_auto", &"auto_chennai", &"motorbike", &"sport_bike", &"cruiser_bike"]:
+		# Every variant spawns at the same spot: the player, left beside the last one's door, must not
+		# stand where the next one appears. With truck_a's door at its cab (6 Dec 2026) the player got
+		# out at (1.3, -2.35), inside the city bus spawned next, which the overlap pushed back at
+		# 15 m/s while it was boarded (its steering then cut by speed: the hands 9 cm off the rim).
+		yard.rider.place(Vector3(0, 0, 12), 0.0)
+		await wait_physics_frames(2)
+		var v := await spawn(id, Vector3(0, 0, 0))
+		if not check(await board(v), "%s: seated" % id):
+			continue
+		var cam := yard.camera()
+		if cam.view == FollowCamera.VIEW_DRIVER:
+			yard.wiring.toggle_driver_view()
+		yard.driving.steer = 0.6
+		await wait_physics_frames(40)
+		var parts: Array[float] = []
+		var outside := _hold(v, parts)
+		yard.wiring.toggle_driver_view()
+		await wait_until(func() -> bool: return DriverView.closed(v.type) == (v.model.cabin_cut() != null), 60 * 3)
+		await wait_physics_frames(20)
+		var inside := _hold(v)
+		report.append("%s palm %.1f/%.1f cm, knuckles %.0f/%.0f deg, finger %.1f/%.1f cm (outside: own %.1f, own-drawn %.1f)" % [id, outside.x * 100.0, inside.x * 100.0, rad_to_deg(outside.y), rad_to_deg(inside.y), outside.z * 100.0, inside.z * 100.0, parts[0] * 100.0, parts[1] * 100.0])
+		assert_true(absf(v.steering()) > 0.1, "%s: the wheel is turned (%.2f)" % [id, v.steering()])
+		for k in 2:
+			var h := outside if k == 0 else inside
+			var where := "outside" if k == 0 else "driver's view"
+			assert_true(h.x < HOLD_TOLERANCE, "%s, %s: a palm %.1f cm off the turned grip's surface" % [id, where, h.x * 100.0])
+			assert_true(h.y < deg_to_rad(35.0), "%s, %s: knuckles %.0f° off the grip's line" % [id, where, rad_to_deg(h.y)])
+			assert_true(h.z < 0.04, "%s, %s: the middle finger %.1f cm from the grip (not round it)" % [id, where, h.z * 100.0])
+		yard.driving.steer = 0.0
+		yard.wiring.toggle_driver_view()
+		await _leave(v)
+		v.queue_free()
+		await wait_physics_frames(3)
+	print("    hands on the grips (outside/driver's view): %s" % [report])
+	VehicleModel.split_headless = false
+	return true
+
+
+## Stops, gets out and waits until the player is on foot (a bus's driver walks down its steps).
+func _leave(v: Vehicle) -> void:
+	yard.driving.gas = false
+	yard.driving.brake = true
+	await wait_until(func() -> bool: return absf(v.forward_speed()) < 0.3, 60 * 8)
+	yard.driving.brake = false
+	yard.driving.exit()
+	var out := await wait_until(func() -> bool: return yard.driving.mode() == &"foot" and yard.driving.boarding == null, 60 * 15)
+	assert_true(out, "got out of the %s" % v.type.model)
+
+
+## G-1145: moving, the eyes stay where the drawn model puts them (compared after the frame's
+## physics, as drawn); a motorbike stopped on its foot keeps the horizon level while it leans.
+func test_driver_view_rides_with_the_body_and_a_stopped_bike_stays_level() -> bool:
+	await yard.load_player()
+	var car := await spawn(&"hatch_a", Vector3(0, 0, 0))
+	assert_true(await board(car), "seated")
+	var cam := yard.camera()
+	if cam.view != FollowCamera.VIEW_DRIVER:
+		yard.wiring.toggle_driver_view()
+	yard.driving.gas = true
+	await wait_until(func() -> bool: return car.forward_speed() > 10.0, 60 * 6)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var drawn := car.model.global_transform * cam.driver_eye
+	assert_true(car.forward_speed() > 10.0, "moving (%.1f m/s)" % car.forward_speed())
+	assert_true(cam.camera.global_position.distance_to(drawn) < 0.02, "the eyes ride with the model: %.3f m off at %.1f m/s" % [cam.camera.global_position.distance_to(drawn), car.forward_speed()])
+	yard.wiring.toggle_driver_view()
+	await _leave(car)
+	car.queue_free()
+	await wait_physics_frames(3)
+	VehicleModel.split_headless = true
+	var bike := await spawn(&"motorbike", Vector3(0, 0, 0))
+	assert_true(await board(bike), "on the bike")
+	if cam.view != FollowCamera.VIEW_DRIVER:
+		yard.wiring.toggle_driver_view()
+	await wait_game_seconds(1.5)
+	assert_true(bike.foot_down() > 0.8, "stopped on a foot (%.2f)" % bike.foot_down())
+	assert_true(absf(bike.model.rotation.z) > 0.04, "the bike leans onto it (%.3f)" % bike.model.rotation.z)
+	assert_true(absf(cam.camera.global_basis.x.y) < 0.01, "the view stays level (right %s)" % cam.camera.global_basis.x)
+	yard.wiring.toggle_driver_view()
+	await _leave(bike)
+	VehicleModel.split_headless = false
 	return true
 
 

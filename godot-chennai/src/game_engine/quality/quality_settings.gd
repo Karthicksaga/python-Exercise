@@ -49,51 +49,78 @@ const FSR1 := 1
 ## orthogonal / 2 cascades, "clearcoat" lacquered vehicle paint (`CarPaint`), "screen_space" SSAO,
 ## SSIL and SSR where the renderer has them (Forward+; SSAO also Compatibility; the phones' Mobile
 ## renderer has none). Low takes none of them: its frame is unchanged.
+## Fire and blasts (G-1324, `FireBudget`): "fire_sets" burning vehicles drawn with flames at once,
+## "fire_smoke" puffs per fire, "blasts" explosions drawn at once, "blast_sprites" fireball sprites
+## each, "debris" chunks each, "fire_light" the one flickering fire light (none on Low).
+## "physics_steps": physics steps a frame may run to catch up (G-1264). Game time moves only by
+## physics steps (1/60 s each), so a frame longer than steps x 16.7 ms runs the whole game in slow
+## motion: Low's 2 made the owner's phone (45-67 ms frames) run at 0.5-0.75 speed ("the auto is very
+## slow"). 4 keeps real speed down to 15 fps.
+## "physics_hz": physics steps a second (G-1266). On the owner's phone a step's scripts cost about
+## 10 ms, so 60 a second could not run in real time; Low and Medium step at 30 with physics
+## interpolation (the tyre grip is per second since G-1266, `RaycastVehicle.side_damping`). High 60.
+## "anim_near", "anim_mid_every", "anim_far_every", "swing_near": the figures' animation budget
+## (G-1267, `PersonView`): every update within anim_near, every 2nd to 30 m, every far_every-th beyond,
+## staggered; arm swing and stoop only within swing_near. A near walker's update cost 80 us on the
+## desktop (about 3x on the phone). High: off (0), as before.
+## "haze_begin", "haze_end", "fog_far" (G-1268): the owner saw "fog everywhere" on the phone: Low's
+## exponential haze (89 % at 240 m) whitened the street itself (phone pictures: haze off clear, grade off
+## still milky). On Vulkan Low and Medium use a distance haze, clear to haze_begin and full at haze_end
+## (the loaded streets' edge); OpenGL draws no depth fog and keeps the exponential haze, reaching further.
+## High as before (0: exponential, 340 m).
+## "ground_lite": the ground shader's cheap path (G-1269, Low): it was 14 ms of a 38 ms GPU frame.
+## "city_shadows": the chunks' walls, roofs, decks and sculpted buildings cast the sun's shadow
+## (G-1261). Each is one mesh for a whole 250 m chunk, so any of it near the player drew the whole
+## chunk again into the shadow map (phone, Low: 198k shadow-pass primitives, 40k without). Off on Low
+## and Medium: people, vehicles and props still cast; High as before.
 const TABLE: Array[Dictionary] = [
 	{
 		"scale": 0.65, "scale_mode": BILINEAR, "msaa": 0,
 		"shadows": true, "shadow_size": 1024, "shadow_distance": 18.0, "soft_shadows": false, "vertex_lighting": true,
 		"load_distance": 200.0, "unload_distance": 280.0, "near_distance": 80.0,
-		"fog_far": 240.0, "camera_far": 330.0,
+		"fog_far": 380.0, "camera_far": 330.0, "haze_begin": 90.0, "haze_end": 300.0, "ground_lite": true, "hud_every": 2,
 		"traffic": 18, "walkers": 16, "figures": 14, "crowd": 1.15, "driver_reach": 30.0, "rider_reach": 60.0,
 		"rain": 0.4, "title_rain_layers": 0, "water_detail": false, "ground_detail": false,
 		"lod_threshold": 4.0, "landmark_range": 0.6, "aniso": 0,
-		"max_fps": 30, "physics_steps": 2, "workers": 1, "street_lights": 0, "ai_patience": 6,
-		"animate_reach": 25.0, "npc_shadow": 0.0, "parked_reach": 100.0, "prop_shadows": false,
+		"max_fps": 30, "physics_steps": 4, "physics_hz": 30, "workers": 1, "street_lights": 0, "ai_patience": 6,
+		"animate_reach": 25.0, "anim_near": 12.0, "anim_mid_every": 2, "anim_far_every": 4, "swing_near": 15.0, "npc_shadow": 0.0, "parked_reach": 100.0, "prop_shadows": false, "city_shadows": false,
 		"fighters": 10, "crews": 1, "police_cars": 2, "police_foot": 6,
 		"tree_density": 0.55, "scrub_density": 0.3, "tree_lod0": 28.0, "tree_lod1": 85.0, "tree_far": 220.0, "tree_sway": false, "tree_shadows": false, "tree_species": 4, "under_species": 1,
 		"hit_puffs": 4, "motion_blur": false, "glow": false, "mirror": 0,
 		"clouds": 0, "lens": 0, "wide_glow": false, "sky_reflections": false, "shadow_splits": 1, "clearcoat": false, "screen_space": false,
+		"fire_sets": 1, "fire_smoke": 4, "blasts": 1, "blast_sprites": 3, "debris": 6, "fire_light": false,
 	},
 	{
 		"scale": 0.8, "scale_mode": FSR1, "msaa": 0,
 		"shadows": true, "shadow_size": 1024, "shadow_distance": 28.0, "soft_shadows": false, "vertex_lighting": false,
 		"load_distance": 240.0, "unload_distance": 320.0, "near_distance": 100.0,
-		"fog_far": 300.0, "camera_far": 480.0,
+		"fog_far": 420.0, "camera_far": 480.0, "haze_begin": 120.0, "haze_end": 420.0, "ground_lite": false, "hud_every": 1,
 		"traffic": 26, "walkers": 30, "figures": 30, "crowd": 1.4, "driver_reach": 40.0, "rider_reach": 80.0,
 		"rain": 0.7, "title_rain_layers": 1, "water_detail": true, "ground_detail": true,
 		"lod_threshold": 2.0, "landmark_range": 0.8, "aniso": 1,
-		"max_fps": 60, "physics_steps": 3, "workers": 2, "street_lights": 2, "ai_patience": 4,
-		"animate_reach": 35.0, "npc_shadow": 0.0, "parked_reach": 150.0, "prop_shadows": false,
+		"max_fps": 60, "physics_steps": 4, "physics_hz": 30, "workers": 2, "street_lights": 2, "ai_patience": 4,
+		"animate_reach": 35.0, "anim_near": 15.0, "anim_mid_every": 2, "anim_far_every": 3, "swing_near": 25.0, "npc_shadow": 0.0, "parked_reach": 150.0, "prop_shadows": false, "city_shadows": false,
 		"fighters": 14, "crews": 2, "police_cars": 4, "police_foot": 8,
 		"tree_density": 0.8, "scrub_density": 0.65, "tree_lod0": 32.0, "tree_lod1": 105.0, "tree_far": 250.0, "tree_sway": true, "tree_shadows": false, "tree_species": 5, "under_species": 2,
 		"hit_puffs": 6, "motion_blur": false, "glow": true, "mirror": 3,
 		"clouds": 1, "lens": 1, "wide_glow": false, "sky_reflections": false, "shadow_splits": 1, "clearcoat": true, "screen_space": false,
+		"fire_sets": 2, "fire_smoke": 8, "blasts": 2, "blast_sprites": 4, "debris": 10, "fire_light": true,
 	},
 	{
 		"scale": 1.0, "scale_mode": BILINEAR, "msaa": 1,
 		"shadows": true, "shadow_size": 2048, "shadow_distance": 60.0, "soft_shadows": true, "vertex_lighting": false,
 		"load_distance": 260.0, "unload_distance": 340.0, "near_distance": 120.0,
-		"fog_far": 340.0, "camera_far": 750.0,
+		"fog_far": 340.0, "camera_far": 750.0, "haze_begin": 0.0, "haze_end": 0.0, "ground_lite": false, "hud_every": 1,
 		"traffic": 34, "walkers": 44, "figures": 44, "crowd": 1.7, "driver_reach": 45.0, "rider_reach": 95.0,
 		"rain": 1.0, "title_rain_layers": 2, "water_detail": true, "ground_detail": true,
 		"lod_threshold": 1.0, "landmark_range": 1.0, "aniso": 2,
-		"max_fps": 60, "physics_steps": 5, "workers": 3, "street_lights": 6, "ai_patience": 2,
-		"animate_reach": 45.0, "npc_shadow": 18.0, "parked_reach": 200.0, "prop_shadows": true,
+		"max_fps": 60, "physics_steps": 5, "physics_hz": 60, "workers": 3, "street_lights": 6, "ai_patience": 2,
+		"animate_reach": 45.0, "anim_near": 0.0, "anim_mid_every": 1, "anim_far_every": 3, "swing_near": 1000000.0, "npc_shadow": 18.0, "parked_reach": 200.0, "prop_shadows": true, "city_shadows": true,
 		"fighters": 18, "crews": 2, "police_cars": 5, "police_foot": 10,
 		"tree_density": 1.0, "scrub_density": 1.0, "tree_lod0": 45.0, "tree_lod1": 140.0, "tree_far": 340.0, "tree_sway": true, "tree_shadows": true, "tree_species": 7, "under_species": 3,
 		"hit_puffs": 8, "motion_blur": true, "glow": true, "mirror": 2,
 		"clouds": 2, "lens": 2, "wide_glow": true, "sky_reflections": true, "shadow_splits": 2, "clearcoat": true, "screen_space": true,
+		"fire_sets": 4, "fire_smoke": 12, "blasts": 3, "blast_sprites": 6, "debris": 16, "fire_light": true,
 	},
 ]
 
@@ -147,7 +174,19 @@ static func values(p: int) -> Dictionary:
 
 
 func current() -> Dictionary:
-	return values(preset)
+	return GraphicsChoices.shared().apply_to(values(preset))  # the player's own choices (G-1207)
+
+
+## The 3D resolution in force (the level's "scale", or the player's `GraphicsChoices.res_scale`),
+## for the Settings slider and the overlay (G-1262). Set it with `GraphicsChoices.set_res_scale`.
+func render_scale() -> float:
+	return clampf(float(current()["scale"]), 0.25, 1.0)
+
+
+## The 3D picture's size in pixels on a screen of `screen` pixels (the HUD stays at `screen`).
+func render_size(screen: Vector2i) -> Vector2i:
+	var k := render_scale()
+	return Vector2i(roundi(screen.x * k), roundi(screen.y * k))
 
 
 func preset_name() -> String:

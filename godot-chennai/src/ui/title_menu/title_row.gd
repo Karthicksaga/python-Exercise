@@ -5,15 +5,27 @@ extends Button
 ## focus show a pale plate, an amber bar and a small nudge to the right. The text sits in a child
 ## control (`slide_x` moves it) so rows can slide in without fighting the container's layout.
 
-const BAR := 4
+## Kerb Stripe (G-1200): the amber edge, jasmine and sandstone text, rectangles (G-1209).
+const BAR := UiTheme.EDGE
 const TEXT_LEFT := 16.0
 const NUDGE := 4.0
-const PAPER := Color("#f4efe6")
-const MUTED := Color("#b8bcc2")
-const AMBER_TEXT := Color("#ffb400")
-const AMBER_SOFT := Color(1.0, 0.706, 0.012, 0.16)
+const PAPER := UiTheme.JASMINE
+const MUTED := UiTheme.SANDSTONE
+const AMBER_TEXT := UiTheme.AMBER
+const AMBER_SOFT := Color(1.0, 0.718, 0.012, 0.16)
 
 var primary: bool = false
+## Compact (the title's two-column grid, G-1210): the subtitle is hidden, the row 48 tall.
+var compact: bool = false:
+	set(value):
+		compact = value
+		if sub_label != null:
+			sub_label.visible = sub_label.text != "" and not compact
+## The row's least height (the big first row is taller, G-1210).
+var min_height: float = UiTheme.MIN_TARGET:
+	set(value):
+		min_height = value
+		_sync_height()
 ## The row's English title: what `TitleMenu.row` looks for, whatever the language.
 var id: String = ""
 ## Text offset to the right, in UI units: the slide-in and the focus nudge animate it.
@@ -79,7 +91,9 @@ func _init(title: String = "", subtitle: String = "", is_primary: bool = false, 
 ## The row is at least 48 tall and as tall as its two lines need: a Tamil or two-language
 ## subtitle wraps to a second line (G-445) instead of being cut short.
 func _sync_height() -> void:
-	custom_minimum_size = Vector2(0, maxf(UiTheme.MIN_TARGET, _column.get_combined_minimum_size().y + 1.0))
+	if _column == null:
+		return
+	custom_minimum_size = Vector2(0, maxf(maxf(UiTheme.MIN_TARGET, min_height), _column.get_combined_minimum_size().y + 1.0))
 
 
 func _plate(fill: Color, bar: Color) -> StyleBoxFlat:
@@ -87,26 +101,30 @@ func _plate(fill: Color, bar: Color) -> StyleBoxFlat:
 	box.bg_color = fill
 	box.border_color = bar
 	box.border_width_left = BAR
-	box.set_corner_radius_all(0)
-	box.corner_radius_top_right = 6
-	box.corner_radius_bottom_right = 6
+	box.set_corner_radius_all(UiTheme.PLATE_RADIUS)
 	return box
 
 
 func _styles() -> void:
-	var rest := AMBER_SOFT if primary else Color.TRANSPARENT
-	var bar := AMBER_TEXT if primary else Color.TRANSPARENT
-	var lit := Color(1, 1, 1, 0.09)
-	var normal := _plate(rest, bar)
+	# Kerb Stripe: every row a night plate with the amber edge (the primary one warmer), lighter on
+	# hover, amber when pressed; focus the amber ring 3 wide (G-1201).
+	var night := Color(UiTheme.NIGHT, 0.86)
+	var rest := Color(UiTheme.NIGHT.lerp(UiTheme.AMBER, 0.14), 0.92) if primary else night
+	var normal := _plate(rest, AMBER_TEXT)
 	if primary:
 		glow = normal
-		normal.shadow_color = Color(1.0, 0.706, 0.0, 0.0)
+		normal.shadow_color = Color(1.0, 0.718, 0.012, 0.0)
 		normal.shadow_size = 14
 	add_theme_stylebox_override("normal", normal)
-	add_theme_stylebox_override("hover", _plate(AMBER_SOFT.blend(lit) if primary else lit, AMBER_TEXT if primary else Color(1.0, 0.706, 0.0, 0.55)))
-	add_theme_stylebox_override("pressed", _plate(Color(1.0, 0.706, 0.0, 0.26), AMBER_TEXT))
-	add_theme_stylebox_override("focus", _plate(Color(1, 1, 1, 0.06), AMBER_TEXT if primary else Color(1.0, 0.706, 0.0, 0.8)))
-	add_theme_stylebox_override("disabled", _plate(Color(1, 1, 1, 0.03), Color.TRANSPARENT))
+	add_theme_stylebox_override("hover", _plate(UiTheme.PLATE_HOVER, AMBER_TEXT))
+	add_theme_stylebox_override("pressed", _plate(Color(UiTheme.AMBER, 0.85), UiTheme.INK))
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color.TRANSPARENT
+	ring.border_color = UiTheme.AMBER
+	ring.set_border_width_all(UiTheme.FOCUS_WIDTH)
+	ring.set_corner_radius_all(UiTheme.PLATE_RADIUS)
+	add_theme_stylebox_override("focus", ring)
+	add_theme_stylebox_override("disabled", _plate(Color(UiTheme.NIGHT, 0.4), Color.TRANSPARENT))
 
 
 ## The fonts and sizes (the menu scales them with the screen's height).
@@ -119,7 +137,7 @@ func set_sizes(title_px: int, sub_px: int) -> void:
 func set_subtitle(value: String) -> void:
 	subtitle_text = value
 	sub_label.text = value
-	sub_label.visible = value != ""
+	sub_label.visible = value != "" and not compact
 
 
 func _place() -> void:

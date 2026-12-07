@@ -66,6 +66,11 @@ func set_steer(angle: float) -> void:
 	wheel.basis = Basis(_axis, angle) * _wheel_rest
 
 
+## The column the wheel turns about (model frame).
+func axis() -> Vector3:
+	return _axis
+
+
 ## Where a point on the rim at `clock` radians (0 at the right, 3 o'clock; PI/2 at the top) is now,
 ## in the model frame (tests: the palms should be there).
 func rim_point(clock: float) -> Vector3:

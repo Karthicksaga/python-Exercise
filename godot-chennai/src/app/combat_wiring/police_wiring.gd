@@ -19,6 +19,16 @@ extends Node3D
 ## at four, carbines at five: `PoliceResponse.weapon_for`), officers already out draw theirs, only
 ## `PoliceResponse.SHOOTERS` fire at once and the rest flank or take cover (`PoliceTactics`). A
 ## roadblock car's crew gets out and holds the road. Officers left far behind are recalled.
+##
+## **The crew inside a car (G-1161, the owner's play test of 6 Dec 2026: "when I hit a police van
+## with punches or bullets, the police inside are not injured at all").** A round that hits a car
+## (`shoot_car`, from `GunPlay`'s shot ray) wears its body down (`VehicleHealth.shot`: smoke, then
+## fire) and may hit an officer inside (`PoliceFleet.shoot_cabin`); a crash that dents it hurts
+## everyone inside (`PoliceFleet.hurt_cabin`). After a few rounds, a hard crash, a blow on the car
+## (`strike_car`) or when it catches fire, everyone inside gets out at once with the health they
+## have left (`PoliceFleet.bail`): to arrest below three stars, guns out from three. An officer
+## killed in the seat is struck off the crew (counted as an officer down); an empty car is
+## abandoned. A wreck that has faded leaves its officers on foot; it never drives on unseen.
 
 signal busted(fine: int, stars: int, at: Vector2, yaw: float)
 
@@ -108,6 +118,10 @@ class Run:
 	var search_for := 0.0
 	var standing_down := 0.0
 	var roadblock := false
+	## The body health seen at the last step (G-1161: a drop that rounds did not cause was a crash).
+	var body_seen := VehicleHealth.MAX
+	## The wreck faded with officers still out: nothing left to drive.
+	var wrecked := false
 
 
 static func make(rules: Combat) -> PoliceWiring:
@@ -423,6 +437,8 @@ func _dispatch(graph: RoadGraph, at: Vector2) -> void:
 	r.search_goal = Vector2.INF
 	r.standing_down = 0.0
 	r.roadblock = false
+	r.body_seen = VehicleHealth.MAX
+	r.wrecked = false
 	if load_models:
 		r.view = _spare.pop_back() if not _spare.is_empty() else _new_view()
 		r.view.set_shown(true)
@@ -464,6 +480,8 @@ func _roadblock(graph: RoadGraph, at: Vector2, speed: float, on_foot: bool, p: D
 	r.pursuer = Pursuer.new(spot.x, spot.y, atan2(-road_dir.x, -road_dir.y) + PI / 2.0)
 	r.roadblock = true
 	r.standing_down = 0.0
+	r.body_seen = VehicleHealth.MAX
+	r.wrecked = false
 	if load_models:
 		r.view = _spare.pop_back() if not _spare.is_empty() else _new_view()
 		r.view.set_shown(true)
@@ -474,10 +492,19 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 	var stars := wanted.stars
 	var car := r.pursuer
 	var to_player := car.position().distance_to(at)
+	if r.wrecked:
+		# Its wreck has faded with officers still out (G-1161): they fight on foot; the car is gone
+		# and never drives on unseen. The run goes once they are down or the level has dropped.
+		if r.unit.group == "" or PoliceFleet.living(combat, r.unit.group) == 0 or stars == 0:
+			r.unit.group = ""
+			_put_away(r)
+		return
+	_cabin_from_crash(r)
 	if r.view != null and r.view.disabled():
-		# Set on fire by the player (G-990): it stops where it is; once the wreck has faded it is put
-		# away (its crew, if any are out, stay on foot).
+		# Set on fire by the player (G-990): it stops where it is and everyone inside gets out
+		# (G-1161); once the wreck has faded it is put away (its crew, if any are out, stay on foot).
 		car.speed = 0.0
+		_bail(r)
 		if r.view.body.fade() >= 1.0:
 			if r.unit.group == "" or PoliceFleet.living(combat, r.unit.group) == 0:
 				_put_away(r)
@@ -486,6 +513,7 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 				r.view.repair()
 				_spare.append(r.view)
 				r.view = null
+				r.wrecked = true
 		return
 	if stars == 0:
 		if r.unit.group != "":
@@ -502,7 +530,7 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 	if r.unit.state == "parked":
 		var group := r.unit.group
 		var living := PoliceFleet.living(combat, group)
-		var result := fleet.step_parked(r.unit, living, PoliceFleet.escaped(to_player, not on_foot, speed))
+		var result := fleet.step_parked(r.unit, living, PoliceFleet.escaped(to_player, not on_foot, speed), PoliceFleet.living_health(combat, group))
 		if result == "recall":
 			PoliceFleet.remove_living(combat, group)
 		car.speed = 0.0
@@ -586,6 +614,119 @@ static func car_half() -> Vector2:
 	return Vector2(h.x, h.z)
 
 
+## A round of `damage` points hit `node` (G-1161; `GunPlay` reports what its shot ray met): when it
+## is one of the police cars, its body takes the round, it may hit an officer inside and after
+## `PoliceFleet.BAIL_AFTER_ROUNDS` the crew gets out. `roll` in [0, 1) for the cabin (negative: this
+## wiring's own random). True when it was a police car.
+func shoot_car(node: Object, damage: float, roll: float = -1.0) -> bool:
+	var r := _run_of(node)
+	if r == null:
+		return false
+	if r.view != null and is_instance_valid(r.view):
+		r.view.take_shot(damage)
+		if r.view.body != null:
+			r.body_seen = r.view.body.health
+	var hit := fleet.shoot_cabin(r.unit, damage, roll if roll >= 0.0 else _rng.randf())
+	if hit == 1:
+		cabin_hits += 1
+		report("officerAssaulted")
+	elif hit == 2:
+		cabin_killed += 1
+		report("officerDown")
+	if r.unit.rounds >= PoliceFleet.BAIL_AFTER_ROUNDS:
+		_bail(r)
+	return true
+
+
+## A blow from the player on foot at world point `at`, facing `heading`, reaching `reach` metres
+## (G-1161): when a police car's side is within reach in front, the crew inside gets out at once (a
+## fist does not hurt anyone inside a car, but nobody sits still for it) and it counts as damage to
+## a police car. True when a car was struck.
+func strike_car(at: Vector2, heading: float, reach: float) -> bool:
+	var f := Vector2(-sin(heading), -cos(heading))
+	var half := car_half()
+	for id: int in _runs:
+		var r := _runs[id]
+		if not r.unit.active or r.wrecked:
+			continue
+		var c := r.pursuer.position()
+		var cf := Vector2(-sin(r.pursuer.heading), -cos(r.pursuer.heading))
+		var rel := at - c
+		var along := clampf(rel.dot(cf), -half.y, half.y)
+		var side := Vector2(cf.y, -cf.x)
+		var across := clampf(rel.dot(side), -half.x, half.x)
+		var nearest := c + cf * along + side * across
+		var gap := nearest - at
+		if gap.length() > reach or (gap.length() > 0.05 and gap.normalized().dot(f) < 0.3):
+			continue
+		report("policeCarRammed")
+		_bail(r)
+		return true
+	return false
+
+
+## Rounds that hit someone inside a car without killing them, and officers killed in their seat (tests).
+var cabin_hits := 0
+var cabin_killed := 0
+
+
+## A vehicle's blast at world point `at` (G-1320): everyone still inside a police car within
+## `reach` metres is killed in their seat (officers out on foot are `Combat.blast`'s; the car's
+## body is the blast's, `DrivingWiring.blast_vehicles`). Returns the officers killed.
+func blast(at: Vector2, reach: float) -> int:
+	var killed := 0
+	for id: int in _runs:
+		var r := _runs[id]
+		if not r.unit.active or r.wrecked or r.view == null:
+			continue
+		if r.pursuer.position().distance_to(at) > reach:
+			continue
+		var k := fleet.hurt_cabin(r.unit, BlastRules.LETHAL)
+		killed += k
+		cabin_killed += k
+	if killed > 0:
+		report("officerDown")
+	return killed
+
+
+func _run_of(node: Object) -> Run:
+	if node == null:
+		return null
+	for id: int in _runs:
+		var r := _runs[id]
+		if r.unit.active and r.view != null and r.view == node:
+			return r
+	return null
+
+
+## Everyone still inside gets out now (G-1161), if the level has the police out at all.
+func _bail(r: Run) -> void:
+	if wanted.stars <= 0 or not r.unit.active:
+		return
+	var out := fleet.bail(r.unit, wanted.stars)
+	if not out.is_empty():
+		_deploy(r, out)
+		r.roadblock = false
+
+
+## A crash dented the car (its body lost health no round explains, G-1161): everyone inside is
+## hurt a share of it, and a hard one makes them get out.
+func _cabin_from_crash(r: Run) -> void:
+	if r.view == null or r.view.body == null:
+		r.body_seen = VehicleHealth.MAX
+		return
+	var h := r.view.body.health
+	var lost := r.body_seen - h
+	r.body_seen = h
+	if lost <= 0.0 or r.view.disabled():
+		return
+	for i in fleet.hurt_cabin(r.unit, lost * PoliceFleet.CRASH_HURT_SHARE):
+		cabin_killed += 1
+		report("officerDown")
+	if lost >= PoliceFleet.BAIL_CRASH_LOSS:
+		_bail(r)
+
+
 ## Officers out beside the car's doors, straight after the player.
 func _deploy(r: Run, out: Dictionary) -> void:
 	var h := r.pursuer.heading
@@ -594,6 +735,8 @@ func _deploy(r: Run, out: Dictionary) -> void:
 	var rz := -sin(h)
 	var spots: Array = []
 	var weapons: Array = out.get("weapons", [])
+	# The health each has left (G-1161: hurt in the car, they get out hurt).
+	var health: Array = out.get("health", [])
 	var sides: Array[float] = [1.0, -1.0, 1.0]
 	for i in int(out["count"]):
 		var s: float = sides[i % sides.size()]
@@ -601,13 +744,17 @@ func _deploy(r: Run, out: Dictionary) -> void:
 		var back := 2.2 if i >= 2 else 0.0
 		var weapon := str(weapons[i]) if i < weapons.size() else ""
 		var armed := bool(out["armed"]) and Weapons.is_gun(weapon)
-		spots.append(EnemySpot.make(r.pursuer.x - rx * side * s + sin(h) * back, r.pursuer.z - rz * side * s + cos(h) * back, armed, PoliceResponse.OFFICER_HEALTH, weapon if armed else ""))
+		var hp := float(health[i]) if i < health.size() else PoliceResponse.OFFICER_HEALTH
+		spots.append(EnemySpot.make(r.pursuer.x - rx * side * s + sin(h) * back, r.pursuer.z - rz * side * s + cos(h) * back, armed, hp, weapon if armed else ""))
 	var group := str(out["group"])
 	combat.spawn_group(group, spots)
 	for e in combat.enemies:
 		if e.group == group:
 			e.alerted = true
 			e.heading = h
+			# Hurt officers keep their full health as the most they can have (the spot's health is
+			# what they have left).
+			e.max_health = PoliceResponse.OFFICER_HEALTH
 			_officer_health[e.id] = e.health
 
 
@@ -735,12 +882,24 @@ func officers() -> Array[Combat.Enemy]:
 	return _officers()
 
 
+## The cars as boxes [x, z, heading, half length, half width] per car, world metres (G-1162): walkers
+## and the crowd are parted from them after each AI step. A faded wreck has none.
+func boxes() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var half := car_half()
+	for id: int in _runs:
+		var r := _runs[id]
+		if r.unit.active and not r.wrecked:
+			out.append_array(PackedFloat32Array([r.pursuer.x, r.pursuer.z, r.pursuer.heading, half.y, half.x]))
+	return out
+
+
 ## Traffic gives way to police cars: (x, z, radius) per car, world metres.
 func obstacles() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for id: int in _runs:
 		var r := _runs[id]
-		if r.unit.active:
+		if r.unit.active and not r.wrecked:
 			# Circles along the whole car (G-992; two 1.1 m circles left its nose and tail out, and
 			# traffic drove into them), one per piece of its length as `CityLife` does for vehicles.
 			var f := Vector2(-sin(r.pursuer.heading), -cos(r.pursuer.heading))

@@ -12,7 +12,8 @@ extends RefCounted
 ##   (`NpcRules.health_of`: by age, tougher for labourers and guards); blows, bullets and vehicles
 ##   wear it down. A beating that empties it knocks them down the first time (they get up with
 ##   `NpcRules.DOWN_RECOVER_SHARE` of it and stay that hurt for `NpcRules.DOWN_MEMORY` s) and kills
-##   them the next; a gun that empties it kills at once, a round that does not wounds them (KO);
+##   them the next; a gun that empties it kills at once, a round that does not makes them reel
+##   and run, hurt (`STAGGER`: only the dead fall to a gun, G-1160);
 ##   a vehicle kills from `VEHICLE_KILL_FROM` m/s, or when its blow empties what is left. Someone
 ##   only shaken and left alone for `HEAL_AFTER` s is fresh again.
 ##   Enemies go by the fight's own heavy and counter flags (`enemy_band`).
@@ -46,9 +47,11 @@ const HEAL_AFTER := 10.0
 const LIE := 2.2
 const KO_LIE := 6.0
 ## A vehicle this fast (m/s) knocks a person out rather than down (`PedestrianHits` "killed_from":
-## the Three.js rule's worst band), and from VEHICLE_KILL_FROM (about 58 km/h) kills them (G-1010).
+## the Three.js rule's worst band), and from VEHICLE_KILL_FROM (50 km/h) kills them (G-1010; was 58
+## km/h until G-1283: a person struck at 45-58 km/h lay 6 s and got up, which the owner read as the
+## dead coming back). Below it a vehicle only kills when its blow empties what the person has left.
 const VEHICLE_KO_FROM := 12.5
-const VEHICLE_KILL_FROM := 16.0
+const VEHICLE_KILL_FROM := 50.0 / 3.6
 ## Share of a person's health a vehicle's blow takes, by band (G-1010): a second knock on someone
 ## already hurt can kill them.
 const VEHICLE_DAMAGE := {&"stagger": 0.15, &"fall": 0.45, &"ko": 0.8}
@@ -88,8 +91,10 @@ func strike(id: int, damage: float, weapon: String, move: String = "", max_healt
 		# Emptied: a gun kills; a beating knocks a person down the first time and kills the next.
 		band = DEAD if Weapons.is_gun(weapon) or _downs.has(id) else FALL
 	elif Weapons.is_gun(weapon):
-		# A round that does not kill wounds: down for a while, then up, hurt, and running.
-		band = KO
+		# A round that does not kill: they reel and run, hurt, but keep their feet (G-1160; the owner's
+		# play test of 6 Dec 2026: people shot fell with a groan, lay 6 s and got up, "they die, but
+		# after some time they are coming back"). Only the dead fall to a gun.
+		band = STAGGER
 	elif bool(Melee.hit_reaction(damage, "bat" if weapon == "bat" else move)["heavy"]):
 		# A heavy blow (a hook, a front kick, the bat) on someone still standing makes them reel.
 		band = STAGGER

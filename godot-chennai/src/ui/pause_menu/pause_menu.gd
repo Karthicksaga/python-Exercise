@@ -9,13 +9,11 @@ extends CanvasLayer
 ##
 ## G-608 (the owner's Marina controls prototype): the menu is four equal plates, RESUME (amber
 ## rim), CITY MAP, SETTINGS and TITLE, with PHONE and HERITAGE JOURNAL as two smaller plates under
-## them. SETTINGS opens a page with three tabs, Game, Graphics and Controls (`TAB_OF` sorts the
-## rows by id); every row is the same plate with its value as an amber chip (`SettingRow`). The
-## rows of a tab are laid out in as many columns (2 or 3) as keep them on screen, so nothing
-## scrolls at 915x412; the rows still sit in a `TouchScroll`, which only scrolls when text or
-## button size makes a tab taller than the screen. It runs while the tree is paused (process
-## mode ALWAYS). Keyboard and D-pad focus work; Back closes the settings page first, then the
-## menu goes up a level through the composition root (`go_back`).
+## them. SETTINGS opens the Kerb Stripe settings screen (G-1202, `SettingsPanel`, shared with the
+## title): tabs Game, Audio, Graphics, Camera, Touch, Controller and Access, chips for named values,
+## real sliders for ranges, plates for actions; a long tab scrolls in its `TouchScroll`. It runs
+## while the tree is paused (process mode ALWAYS). Keyboard and D-pad focus work; Back closes the
+## settings page first, then the menu goes up a level through the composition root (`go_back`).
 
 signal resume_requested
 signal title_requested
@@ -24,6 +22,8 @@ signal map_requested
 signal journal_requested
 ## G-596: the phone (messages, missions, checklist).
 signal phone_requested
+## SAVES (G-1163, UI-3): the saves screen, to save or load from the pause menu.
+signal saves_requested
 ## G-1083: CHARACTER, who the player is.
 signal character_requested
 ## The menu opened or closed (the map credit on the HUD steps aside while it is open, G-455).
@@ -33,41 +33,48 @@ signal closed
 ## The PAUSE button (G-290): a round glass icon, 40 to the eye, a 48 hit area.
 const PAUSE_VISUAL := 40.0
 const PAUSE_SIZE := Vector2(48, 48)
-## Right of the PAUSE button: the driving GET OUT and the gap beside it.
-const PAUSE_RIGHT := ControlsLayout.EXIT_SIZE.x + 8.0
+## Right of the PAUSE button: nothing. G-1270 (owner, 6 Dec 2026: "PAUSE in the middle, move it to
+## the END"): PAUSE is the very top-right corner of the safe area; it used to keep 112 free for the
+## driving GET OUT, on foot too. The rest of the corner cluster is `ControlsLayout.corner`.
+const PAUSE_RIGHT := 0.0
 const GUTTER := 16
 
-## The settings tabs and which rows go in each (by the id given to `add_setting`; any other id is
-## a Game row).
-const TAB_GAME := &"game"
-const TAB_GRAPHICS := &"graphics"
-const TAB_CONTROLS := &"controls"
-const TABS: Array[StringName] = [&"game", &"graphics", &"controls"]
-const TAB_KEYS := {&"game": "menu.settings.tab_game", &"graphics": "menu.settings.tab_graphics", &"controls": "menu.settings.tab_controls"}
-const TAB_OF := {
-	&"Quality": &"graphics", &"PerfOverlay": &"graphics", &"MotionBlur": &"graphics",
-	&"PerfSummary": &"graphics", &"Benchmark": &"graphics", &"NightBrightness": &"graphics",
-	&"LeftHanded": &"controls", &"LookSpeed": &"controls", &"InvertY": &"controls",
-	&"ButtonSize": &"controls", &"ButtonOpacity": &"controls", &"Haptics": &"controls",
-	&"RunMode": &"controls", &"Steering": &"controls", &"HandbrakeButton": &"controls",
-	&"ReverseMode": &"controls", &"SteerSensitivity": &"controls",
-}
-const ROW_GAP := 8
+## The settings tabs (G-1202: the Kerb Stripe settings, `SettingsPanel`). TAB_CONTROLS is the
+## Touch tab, where the touch controls' rows went when the old Controls tab split into Camera and
+## Touch.
+const TAB_GAME := SettingsPanel.TAB_GAME
+const TAB_AUDIO := SettingsPanel.TAB_AUDIO
+const TAB_GRAPHICS := SettingsPanel.TAB_GRAPHICS
+const TAB_CAMERA := SettingsPanel.TAB_CAMERA
+const TAB_CONTROLS := SettingsPanel.TAB_TOUCH
+const TAB_CONTROLLER := SettingsPanel.TAB_CONTROLLER
+const TAB_ACCESS := SettingsPanel.TAB_ACCESS
+const TABS: Array[StringName] = SettingsPanel.TABS
+const TAB_KEYS := SettingsPanel.TAB_KEYS
+const TAB_OF := SettingsPanel.TAB_OF
+const ROW_GAP := SettingsPanel.ROW_GAP
 const PLATE_GAP := 12
+## The dim over the frozen city: light behind the plates, the ink ground behind SETTINGS (the
+## prototype's settings page is on the ink ground; one flat layer either way).
+const DIM_PLATES := Color(0, 0, 0, 0.35)
+const DIM_SETTINGS := Color(0.043, 0.059, 0.102, 0.86)
+
+## G-1202: the controller tuning screen's hook (OPEN CONTROLLER TUNING on the Controller tab, shown
+## once `settings_panel.controller_available` is true).
+signal controller_requested
 
 var pause_button: Button
 var _panel: Control
 var _scroll: TouchScroll
-var _list: VBoxContainer
 var _resume: Button
 ## The plates page and the settings page (one shows at a time).
 var _plates: VBoxContainer
 var _settings_page: VBoxContainer
+var settings_panel: SettingsPanel
 var _guide_dialog: AcceptDialog
-var _tab_buttons: Dictionary[StringName, Button] = {}
-var _tab_grids: Dictionary[StringName, GridContainer] = {}
-var tab: StringName = TAB_GAME
-var _settings: Dictionary[StringName, Array] = {}  # id → [button, label: Callable, press: Callable]
+var tab: StringName:
+	get:
+		return settings_panel.tab
 var _margin: SafeAreaMargin
 var _credit: Label
 
@@ -94,11 +101,13 @@ func _init() -> void:
 	pause_button = UiTheme.icon_button(UiIcons.PAUSE, PAUSE_VISUAL, PAUSE_SIZE.x)
 	pause_button.name = "Pause"
 	Tr.bind(pause_button, "menu.pause.tip", null, false, &"tooltip_text")
+	# Anchored to the safe area's top-right corner (G-1270), so it stays at the end on any screen.
 	pause_button.anchor_left = 1.0
 	pause_button.anchor_right = 1.0
 	pause_button.offset_left = -PAUSE_RIGHT - PAUSE_SIZE.x
 	pause_button.offset_right = -PAUSE_RIGHT
 	pause_button.offset_bottom = PAUSE_SIZE.y
+	pause_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	pause_button.visible = false
 	area.add_child(pause_button)
@@ -143,10 +152,15 @@ func _build_plates(column: VBoxContainer) -> void:
 	_plates.alignment = BoxContainer.ALIGNMENT_CENTER
 	_plates.add_theme_constant_override("separation", PLATE_GAP)
 	column.add_child(_plates)
-	var heading := UiTheme.label("", UiTheme.BUTTON_SIZE + 10, UiTheme.AMBER)
+	var heading := UiTheme.heading("", UiTheme.BUTTON_SIZE + 14, UiTheme.TEXT)
 	heading.name = "Heading"
 	Tr.bind(heading, "menu.pause.title")
 	_plates.add_child(heading)
+	var stripe := UiTheme.kerb_stripe()
+	stripe.name = "Stripe"
+	stripe.custom_minimum_size.x = 220
+	stripe.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_plates.add_child(stripe)
 	var big := HBoxContainer.new()
 	big.name = "BigRow"
 	big.add_theme_constant_override("separation", PLATE_GAP)
@@ -174,14 +188,10 @@ func _build_plates(column: VBoxContainer) -> void:
 	journal.pressed.connect(func() -> void: journal_requested.emit())
 	var character := _plate(small, "menu.pause.character", "Character", UiIcons.RUN)
 	character.pressed.connect(func() -> void: character_requested.emit())
-	# Three plates under four (G-1083: CHARACTER joined PHONE and JOURNAL): each as wide as one big
-	# plate plus a third of a gap, from the left.
-	var spacer := Control.new()
-	spacer.name = "Spacer"
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.size_flags_stretch_ratio = 1.0
-	small.add_child(spacer)
+	var saves := _plate(small, "saves.title", "Saves", UiIcons.PICK_UP)
+	saves.pressed.connect(func() -> void: saves_requested.emit())
+	# Four small plates under the four big ones (SAVES joined PHONE, JOURNAL and CHARACTER): they share
+	# the row equally, so a long word (HERITAGE JOURNAL, Tamil) has the room.
 
 
 ## Room each side of a pill's word (longer Tamil words keep clear of the rounded ends).
@@ -214,7 +224,7 @@ func _plate(row: HBoxContainer, key: String, node_name: String, icon: StringName
 	return b
 
 
-## Page two: SETTINGS, the three tabs and BACK on one line, then the active tab's rows.
+## Page two: SETTINGS, the Kerb Stripe settings screen (`SettingsPanel`, G-1202).
 func _build_settings_page(column: VBoxContainer) -> void:
 	_settings_page = VBoxContainer.new()
 	_settings_page.name = "SettingsPage"
@@ -222,83 +232,38 @@ func _build_settings_page(column: VBoxContainer) -> void:
 	_settings_page.add_theme_constant_override("separation", 8)
 	_settings_page.visible = false
 	column.add_child(_settings_page)
-	var head := HBoxContainer.new()
-	head.name = "Head"
-	head.add_theme_constant_override("separation", 8)
-	_settings_page.add_child(head)
-	var heading := UiTheme.label("", UiTheme.BUTTON_SIZE + 10, UiTheme.AMBER)
-	heading.name = "Heading"
-	Tr.bind(heading, "menu.settings.title")
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(heading)
-	for t: StringName in TABS:
-		var b := UiTheme.button("")
-		b.name = "Tab" + String(t).capitalize()
-		Tr.bind(b, str(TAB_KEYS[t]))
-		b.custom_minimum_size = Vector2(96, UiTheme.MIN_TARGET)
-		b.toggle_mode = true
-		UiTheme.style_glass(b, false, 0.0, 22)
-		_pad_sides(b)
-		b.pressed.connect(show_tab.bind(t))
-		head.add_child(b)
-		_tab_buttons[t] = b
-	var back := UiTheme.button("")
-	back.name = "Back"
-	Tr.bind(back, "menu.settings.back")
-	back.custom_minimum_size = Vector2(88, UiTheme.MIN_TARGET)
-	UiTheme.wire_button_sounds(back, true)
-	UiTheme.style_glass(back, true, 0.0, 22)
-	_pad_sides(back)
-	back.pressed.connect(close_settings)
-	head.add_child(back)
-	_scroll = UiTheme.touch_scroll()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_settings_page.add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.name = "List"
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
-	for t: StringName in TABS:
-		var g := GridContainer.new()
-		g.name = String(t).capitalize() + "Tab"
-		g.columns = 2
-		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_theme_constant_override("h_separation", ROW_GAP + 4)
-		g.add_theme_constant_override("v_separation", ROW_GAP)
-		_list.add_child(g)
-		_tab_grids[t] = g
-	show_tab(TAB_GAME)
+	settings_panel = SettingsPanel.new()
+	_settings_page.add_child(settings_panel)
+	settings_panel.back_requested.connect(close_settings)
+	settings_panel.controller_requested.connect(func() -> void: controller_requested.emit())
+	controller_requested.connect(func() -> void: ControllerTuningScreen.open_over(self))  # UI-2's hook (G-1234)
+	_scroll = settings_panel.scroll()
 
 
 func _ready() -> void:
 	Tr.bus.changed.connect(_on_language)
 	get_viewport().size_changed.connect(_fit)
-	_scroll.resized.connect(_fit)
 
 
 ## A setting: a row labelled `label.call()` (e.g. "Weather: Rain"); pressing it calls `press` and
 ## relabels. Rows go in their tab (`TAB_OF`, else Game; `tab_id` overrides), in the order added.
 func add_setting(id: StringName, label: Callable, press: Callable, tab_id: StringName = &"") -> Button:
-	var b := SettingRow.new()
-	b.name = String(id)
-	b.set_line(String(label.call()))
-	var t: StringName = tab_id if TABS.has(tab_id) else StringName(TAB_OF.get(id, TAB_GAME))
-	_tab_grids[t].add_child(b)
-	_settings[id] = [b, label, press]
-	b.pressed.connect(func() -> void:
-		press.call()
-		refresh())
-	_fit.call_deferred()
-	return b
+	return settings_panel.add_setting(id, label, press, tab_id)
+
+
+## A setting with named values (chips), `SettingsPanel.add_choice`.
+func add_choice(id: StringName, tab_id: StringName, label: Callable, options: Callable, index: Callable, pick: Callable, default_index: int = -1) -> ChoiceRow:
+	return settings_panel.add_choice(id, tab_id, label, options, index, pick, default_index)
+
+
+## A setting with a range (a slider), `SettingsPanel.add_slider`.
+func add_slider(id: StringName, tab_id: StringName, label: Callable, from: float, to: float, step_size: float, read: Callable, write: Callable, default_value: float = NAN, presets: Array[float] = []) -> SliderRow:
+	return settings_panel.add_slider(id, tab_id, label, from, to, step_size, read, write, default_value, presets)
 
 
 ## The tab a row is in.
 func tab_of(id: StringName) -> StringName:
-	var b := setting_button(id)
-	for t: StringName in TABS:
-		if b != null and b.get_parent() == _tab_grids[t]:
-			return t
-	return &""
+	return settings_panel.tab_of(id)
 
 
 ## The language changed: relabel the settings and fit the panel to the new text.
@@ -309,16 +274,18 @@ func _on_language() -> void:
 
 ## Relabels every setting from its current value.
 func refresh() -> void:
-	for id: StringName in _settings:
-		var entry: Array = _settings[id]
-		(entry[0] as SettingRow).set_line(String((entry[1] as Callable).call()))
+	settings_panel.refresh()
 
 
 func setting_button(id: StringName) -> Button:
-	return _settings[id][0] if _settings.has(id) else null
+	return settings_panel.setting_button(id)
 
 
 ## PAUSE shows during play only.
+func _set_dim(c: Color) -> void:
+	(get_node(^"Root/Dim") as ColorRect).color = c
+
+
 func show_pause_button(on: bool) -> void:
 	pause_button.visible = on and not is_open()
 
@@ -334,6 +301,7 @@ func open() -> void:
 	_panel.visible = true
 	_plates.visible = true
 	_settings_page.visible = false
+	_set_dim(DIM_PLATES)
 	(get_node(^"Root/Dim") as Control).visible = true
 	pause_button.visible = false
 	_fit.call_deferred()
@@ -361,6 +329,9 @@ func show_settings() -> void:
 	refresh()
 	_plates.visible = false
 	_settings_page.visible = true
+	_set_dim(DIM_SETTINGS)
+	if not settings_panel.tab_button(tab).visible:
+		settings_panel.tab = TAB_GAME
 	show_tab(tab)
 	_fit.call_deferred()
 
@@ -394,49 +365,16 @@ func close_settings() -> bool:
 		return false
 	_settings_page.visible = false
 	_plates.visible = true
+	_set_dim(DIM_PLATES)
 	(_plates.find_child("Settings", true, false) as Control).grab_focus()
 	return true
 
 
 func show_tab(t: StringName) -> void:
-	tab = t if TABS.has(t) else TAB_GAME
-	for k: StringName in TABS:
-		_tab_grids[k].visible = k == tab
-		_tab_buttons[k].set_pressed_no_signal(k == tab)
-	var first := _first_row(tab)
-	if first != null and _settings_page.visible:
-		first.grab_focus()
-	_fit.call_deferred()
-	_scroll.scroll_vertical = 0
-	_to_top_after_layout()
+	settings_panel.show_tab(t, _settings_page.visible)
 
 
-## A tab opens at its top: following the focus while the grid is still being laid out (columns
-## change in `_fit`) scrolled a long tab down a row.
-func _to_top_after_layout() -> void:
-	if not is_inside_tree():
-		return
-	var shown := tab
-	var tree := get_tree()
-	if tree == null:
-		return
-	for i in 2:
-		await tree.process_frame
-		if not is_inside_tree():
-			return
-	if tab == shown and _settings_page.visible:
-		_scroll.scroll_vertical = 0
-
-
-func _first_row(t: StringName) -> Control:
-	for c: Node in _tab_grids[t].get_children():
-		if (c as Control).visible:
-			return c as Control
-	return null
-
-
-## Rows of the open tab in as many columns (2 or 3) as keep them on screen; the big plates as tall
-## as the screen allows.
+## The big plates as tall as the screen allows.
 func _fit() -> void:
 	if not is_inside_tree():
 		return
@@ -448,16 +386,3 @@ func _fit() -> void:
 	for c: Node in (_plates.get_node(^"SmallRow") as Node).get_children():
 		if c is MenuPlate:
 			(c as Control).custom_minimum_size.y = UiTheme.MIN_TARGET + 4.0
-	var height := _scroll.size.y
-	if height <= 0.0:
-		return
-	for t: StringName in TABS:
-		var g := _tab_grids[t]
-		var shown := 0
-		var row_h := SettingRow.HEIGHT
-		for c: Node in g.get_children():
-			if (c as Control).visible:
-				shown += 1
-				row_h = maxf(row_h, (c as Control).get_combined_minimum_size().y)
-		var rows_fit := maxi(1, int((height + ROW_GAP) / (row_h + ROW_GAP)))
-		g.columns = clampi(ceili(float(shown) / float(rows_fit)), 2, 3)

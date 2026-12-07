@@ -41,13 +41,14 @@ func prepare(ids: PackedStringArray) -> String:
 		if p == "":
 			continue
 		paths[id] = p
-		if ResourceLoader.load_threaded_request(p) != OK:
+		# A few threaded loads at a time (G-1153).
+		if ThreadedLoads.request(p) != OK:
 			return "Could not start loading %s." % p
 	for id: String in paths:
 		var p := paths[id]
-		while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		while ThreadedLoads.status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
-		var scene := ResourceLoader.load_threaded_get(p) as PackedScene
+		var scene := ThreadedLoads.take(p) as PackedScene
 		if scene == null:
 			return "Could not load %s." % p
 		_scenes[id] = scene

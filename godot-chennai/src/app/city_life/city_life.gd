@@ -121,6 +121,14 @@ var hour_override: float = -1.0
 ## Other systems' extra stop points for traffic (the railway's closed level crossings):
 ## () -> PackedVector3Array of (x, z, radius), world metres.
 var extra_obstacles: Callable = Callable()
+## More systems' obstacles (G-1162): each () -> PackedVector3Array, and the same vehicles as boxes
+## () -> PackedFloat32Array ([x, z, heading, half length, half width] per vehicle) that walkers and
+## the crowd are parted from after each step. Added with `add_obstacles`, never replaced (a later
+## system setting `extra_obstacles` cannot drop them).
+var _obstacle_sources: Array[Callable] = []
+var _box_sources: Array[Callable] = []
+## Walkers parted from non-traffic vehicles (driven, parked, police) in all (tests, the audit).
+var parted_from_boxes: int = 0
 ## Spots walkers and crowds keep clear of for a moment, world metres (x, z, radius): the car door
 ## the player is using (`Driving.keep_clear_spots`). Not given to traffic. Invalid: none.
 var clear_spots: Callable = Callable()
@@ -215,6 +223,15 @@ func focus_world() -> Vector2:
 
 
 ## Loading work: the first area round `start`, the models and every view. "" or the error.
+## Called with a short line at each stage of `prepare` (main sets the boot log's mark).
+var progress: Callable = Callable()
+
+
+func _progress(what: String) -> void:
+	if progress.is_valid():
+		progress.call(what)
+
+
 func prepare(start: Vector2) -> String:
 	_source = world.source
 	_stations = await BackgroundTask.start(AiArea.read_stations.bind(AiArea.RAIL)).finish(get_tree())
@@ -223,6 +240,7 @@ func prepare(start: Vector2) -> String:
 	var area: AiArea = await BackgroundTask.start(func() -> AiArea: return AiArea.build(source, start, stations)).finish(get_tree())
 	if area == null:
 		return Tr.t("err.traffic")
+	_progress("people: road graph and places of the start")
 	var people := PeopleManifest.open(PeoplePool.MANIFEST)
 	var entries: Array[Dictionary] = []
 	entries.assign(people.entries)
@@ -233,6 +251,7 @@ func prepare(start: Vector2) -> String:
 	var error := await pool.prepare(cast.used_ids())
 	if error != "":
 		return error
+	_progress("people: %d cast models" % cast.used_ids().size())
 	# The pool and, after it, the night's extra taxi and lorries (G-1144: out when the hour's mix
 	# wants them; the presets' caps still limit the peak).
 	population = AiPopulation.new(_source.get_bounds(), traffic_pool + AgentPresets.NIGHT_TAIL.size(), walker_pool, AgentPresets.chennai_mix(), 17)
@@ -258,6 +277,7 @@ func prepare(start: Vector2) -> String:
 	error = await _load_vehicle_models()
 	if error != "":
 		return error
+	_progress("people: vehicle models")
 	# Footprints from the models (the AI keeps gaps by them).
 	for k in population.traffic_settings.kinds:
 		var t := VehicleCatalog.variant(k.name).type
@@ -368,24 +388,54 @@ func _run_steps() -> void:
 
 
 func _load_vehicle_models() -> String:
-	var files: PackedStringArray = []
+	var names: Array[StringName] = []
 	for k in population.traffic_settings.kinds:
-		var m := VehicleCatalog.manifest_for(VehicleCatalog.variant(k.name).type)
+		names.append(k.name)
+	var files := vehicle_files(names)
+	# A few threaded loads at a time (G-1153).
+	for f in files:
+		if ThreadedLoads.request(f) != OK:
+			return Tr.t("err.start_loading", [f])
+	for f in files:
+		while ThreadedLoads.status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		if ThreadedLoads.take(f) == null:
+			return Tr.t("err.load", [f])
+	return ""
+
+
+## The model files (every LOD) of these traffic variants, each once.
+static func vehicle_files(names: Array[StringName]) -> PackedStringArray:
+	var files: PackedStringArray = []
+	for n in names:
+		var m := VehicleCatalog.manifest_for(VehicleCatalog.variant(n).type)
 		if m == null:
 			continue
 		for lod: Dictionary in m.lods():
 			var f := String(lod["file"])
 			if not files.has(f) and ResourceLoader.exists(f):
 				files.append(f)
-	for f in files:
-		if ResourceLoader.load_threaded_request(f) != OK:
-			return Tr.t("err.start_loading", [f])
-	for f in files:
-		while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
-		if ResourceLoader.load_threaded_get(f) == null:
-			return Tr.t("err.load", [f])
-	return ""
+	return files
+
+
+## The models `prepare` loads, known before it runs (the cast pick is fixed; the traffic is the
+## Chennai mix and its night tail), so loading can request them early (phones, G-1342).
+static func start_model_files() -> PackedStringArray:
+	var names: Array[StringName] = []
+	for k in AgentPresets.chennai_mix():
+		names.append(k.name)
+	names.append_array(AgentPresets.NIGHT_TAIL)
+	var files := vehicle_files(names)
+	var people := PeopleManifest.open(PeoplePool.MANIFEST)
+	var entries: Array[Dictionary] = []
+	entries.assign(people.entries)
+	var picker := CastPicker.create(entries)
+	picker.limit(WALKER_VARIETY, CROWD_VARIETY, CHILD_VARIETY)
+	for id in picker.used_ids():
+		var p := people.model_path(id)
+		if p != "" and not files.has(p):
+			files.append(p)
+	return files
 
 
 ## Every change to the agents from game code (hold, let go, scare…) must come between the AI's
@@ -528,6 +578,8 @@ func _physics_process(delta: float) -> void:
 			population.crowds_on = crowds_on
 			population.crowd_density = crowd_density
 			population.traffic_rush = traffic_rush
+			population.solid_boxes = _vehicle_boxes(focus)
+			parted_from_boxes += population.parted_boxes
 			_hand_view()
 			_stops_left -= _step_dt
 			if _stops_left <= 0.0:
@@ -607,12 +659,42 @@ func sync_parts() -> Vector4i:
 
 
 ## The player (and the vehicle they drive, and any vehicle near) as obstacles, world metres.
+## Adds a system's obstacles (`source`: () -> PackedVector3Array) and, optionally, the same vehicles
+## as boxes (`boxes`: () -> PackedFloat32Array) the walkers and the crowd are parted from (G-1162).
+func add_obstacles(source: Callable, boxes: Callable = Callable()) -> void:
+	if source.is_valid():
+		_obstacle_sources.append(source)
+	if boxes.is_valid():
+		_box_sources.append(boxes)
+
+
+## The vehicles that are not traffic agents (driven, parked, the added sources') as boxes
+## [x, z, heading, half length, half width], world metres (G-1162).
+func _vehicle_boxes(focus: Vector2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := node as Vehicle
+		if v == null or not v.is_inside_tree():
+			continue
+		var at := WorldOrigin.to_world(v.global_position)
+		if at.distance_to(focus) > VEHICLE_REACH:
+			continue
+		var h := v.type.spec.half_extents
+		var fwd3 := -v.global_basis.z
+		out.append_array(PackedFloat32Array([at.x, at.y, atan2(-fwd3.x, -fwd3.z), h.z, h.x]))
+	for source in _box_sources:
+		out.append_array(source.call() as PackedFloat32Array)
+	return out
+
+
 func _obstacles(focus: Vector2) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if focus_node != null and focus_node.is_visible_in_tree():
 		out.append(Vector3(focus.x, focus.y, PLAYER_RADIUS))
 	if extra_obstacles.is_valid():
 		out.append_array(extra_obstacles.call() as PackedVector3Array)
+	for source in _obstacle_sources:
+		out.append_array(source.call() as PackedVector3Array)
 	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
 		var v := node as Vehicle
 		if v == null or not v.is_inside_tree():

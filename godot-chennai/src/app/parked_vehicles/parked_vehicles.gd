@@ -19,6 +19,9 @@ extends Node
 @export var resolve_reach: float = 560.0
 ## Spots this close to the focus get their vehicle (inside the load distance, in the haze).
 @export var spawn_reach: float = 200.0
+## Spots this much beyond `spawn_reach` of the start also have their models loaded before play
+## (their kerb point can lie a little off their first estimate), metres.
+const START_MARGIN := 60.0
 ## Vehicles this far from the focus are freed (below the streamer's unload distance).
 @export var free_reach: float = 310.0
 ## Ground round a spot that must be loaded before its vehicle appears (metres).
@@ -71,6 +74,10 @@ func _ready() -> void:
 func prepare(point: Vector2) -> String:
 	var files: PackedStringArray = []
 	for s in spots:
+		# On a phone only the models parked round the start (G-1153): every other one loads when its
+		# spot comes near (`Vehicle.create` on a worker). Elsewhere all of them, as before.
+		if OS.has_feature("mobile") and s.near.distance_to(point) > spawn_reach + START_MARGIN:
+			continue
 		var m := VehicleCatalog.manifest_for(VehicleCatalog.variant(s.variant).type)
 		if m == null:
 			continue
@@ -78,13 +85,14 @@ func prepare(point: Vector2) -> String:
 			var f := String(lod["file"])
 			if not files.has(f) and ResourceLoader.exists(f):
 				files.append(f)
+	# A few threaded loads at a time (G-1153: many at once deadlocked the Vulkan start on a phone).
 	for f in files:
-		if ResourceLoader.load_threaded_request(f) != OK:
+		if ThreadedLoads.request(f) != OK:
 			return Tr.t("err.start_loading", [f])
 	for f in files:
-		while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		while ThreadedLoads.status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
-		var r := ResourceLoader.load_threaded_get(f)
+		var r := ThreadedLoads.take(f)
 		if r == null:
 			return Tr.t("err.load", [f])
 		_models.append(r)

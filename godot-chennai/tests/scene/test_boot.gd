@@ -37,6 +37,11 @@ func test_loads_then_title_then_play() -> bool:
 	assert_eq(main.state, &"title", "Back from SETTINGS stays on the title")
 	assert_true(main.title.page == TitleMenu.PAGE_MENU, "and returns to the menu")
 	primary.pressed.emit()
+	# G-1083: with no save (each run has its own empty user folder) the primary row is NEW GAME, which
+	# goes through CHARACTER first; its START plays (the same flow a player takes).
+	if main.character != null and main.character.screen != null and main.character.screen.is_open():
+		main.character.screen.confirm()
+		await wait_until(func() -> bool: return main.state == &"play", 60 * 60)
 	assert_eq(main.state, &"play", "PLAY starts play")
 	assert_true(main.hud.visible and not main.title.visible, "HUD shown")
 	await wait_frames(2)

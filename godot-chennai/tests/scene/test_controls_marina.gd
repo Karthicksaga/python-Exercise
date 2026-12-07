@@ -2,7 +2,8 @@ extends TestCase
 ## The leftovers of the owner's Marina controls prototype (G-605..G-608) and the desktop fixes
 ## from the Windows test build (G-606, G-609, G-610): the driving camera views and the CAMERA
 ## button, the wheel and arrow steering schemes and the other Controls-tab settings, the pause menu
-## as plates with a tabbed settings page that never scrolls at phone sizes, the minimap's rounded
+## as plates with a tabbed settings page that never scrolls (since G-1209 a long tab is pages that
+## each fit), the minimap's rounded
 ## plate and turn strip, the full map's chips, N and SET ROUTE, and the next-turn maths.
 
 const UI_SIZES: Array[Vector2i] = [Vector2i(915, 412), Vector2i(915, 457), Vector2i(1098, 412)]
@@ -166,7 +167,10 @@ func test_reversing_in_the_chase_view_rises_and_looks_behind_without_swinging() 
 	return true
 
 
-func test_the_camera_button_sits_under_get_out_and_asks_for_the_next_view() -> bool:
+## CAMERA (G-605) in the top-right corner cluster (G-1270, the owner's 6 Dec report: PAUSE takes
+## the very corner now, so CAMERA is no longer "under GET OUT at the edge"): where
+## `ControlsLayout.camera` puts it, in the top-right quarter, 8 clear of PAUSE and every button.
+func test_the_camera_button_sits_in_the_corner_cluster_and_asks_for_the_next_view() -> bool:
 	for size in UI_SIZES:
 		for left: bool in [false, true]:
 			var s := _settings()
@@ -179,8 +183,12 @@ func test_the_camera_button_sits_under_get_out_and_asks_for_the_next_view() -> b
 			check(c.camera_button.is_visible_in_tree(), "%s: CAMERA shows while driving" % what)
 			check(screen.encloses(cam), "%s: on screen %s" % [what, cam])
 			check(cam.size.x >= 48.0 and cam.size.y >= 48.0, "%s: a 48 target" % what)
-			var exit := c.exit_button.get_global_rect()
-			check(absf(cam.end.x - exit.end.x) < 1.0 and cam.position.y >= exit.end.y + 4.0, "%s: under GET OUT at the right edge (%s, %s)" % [what, cam, exit])
+			var at := Vector2.ONE * DrivingControls.GUTTER
+			var want := ControlsLayout.camera(Vector2(size) - at * 2.0, s)
+			check(cam.is_equal_approx(Rect2(want.position + at, want.size)), "%s: where the corner cluster puts it (%s, %s)" % [what, cam, want])
+			check(cam.position.x > size.x * 0.5 and cam.end.y <= size.y * 0.5, "%s: in the top-right quarter (%s)" % [what, cam])
+			var pause := Rect2(size.x - at.x - 48.0, at.y, 48.0, 48.0)
+			check(not cam.grow(4.0).intersects(pause.grow(4.0)), "%s: 8 clear of PAUSE" % what)
 			for b: Control in [c.gas, c.brake, c.horn, c.handbrake, c.gear_pill, c.exit_button]:
 				check(not cam.grow(4.0).intersects(b.get_global_rect().grow(4.0)), "%s: 8 clear of %s" % [what, b.name])
 			var asked := [0]
@@ -308,24 +316,33 @@ func test_the_pause_menu_is_equal_plates_and_settings_tabs_that_never_scroll() -
 			menu.show_tab(t)
 			await wait_frames(3)
 			var sc := menu.find_child("Scroll", true, false) as TouchScroll
-			check(sc.max_scroll() <= 0.5, "%s %s: nothing scrolls (%.0f)" % [size, t, sc.max_scroll()])
-			var rows: Array[Control] = []
-			for id: StringName in [&"Time", &"Weather", &"Sound", &"Language", &"MinimapMode", &"Quality", &"PerfOverlay", &"MotionBlur", &"PerfSummary", &"Benchmark", &"LeftHanded", &"LookSpeed", &"InvertY", &"ButtonSize", &"ButtonOpacity", &"Haptics", &"RunMode", &"Steering", &"HandbrakeButton", &"ReverseMode", &"SteerSensitivity"]:
-				var b := menu.setting_button(id)
+			# G-1209 (owner): nothing scrolls; a tab taller than the screen is pages that each fit.
+			var ids: Array[StringName] = [&"Time", &"Weather", &"Sound", &"Language", &"MinimapMode", &"Quality", &"PerfOverlay", &"MotionBlur", &"PerfSummary", &"Benchmark", &"LeftHanded", &"LookSpeed", &"InvertY", &"ButtonSize", &"ButtonOpacity", &"Haptics", &"RunMode", &"Steering", &"HandbrakeButton", &"ReverseMode", &"SteerSensitivity"]
+			var seen: Dictionary[StringName, bool] = {}
+			for pg in menu.settings_panel.page_count():
+				menu.settings_panel.show_page(pg)
+				await wait_frames(3)
+				check(sc.max_scroll() <= 0.5, "%s %s page %d: nothing scrolls (%.0f)" % [size, t, pg + 1, sc.max_scroll()])
+				var rows: Array[Control] = []
+				for id: StringName in ids:
+					var b := menu.setting_button(id)
+					if menu.tab_of(id) != t:
+						check(not b.is_visible_in_tree(), "%s %s: %s is on another tab" % [size, t, id])
+					elif b.is_visible_in_tree():
+						rows.append(b)
+						seen[id] = true
+				for i in rows.size():
+					var a := rows[i].get_global_rect()
+					check(screen.encloses(a) and sc.get_global_rect().grow(0.5).encloses(a), "%s %s: %s in view %s" % [size, t, rows[i].name, a])
+					check(a.size.y >= UiTheme.MIN_TARGET, "%s %s: %s a 48 row" % [size, t, rows[i].name])
+					var row := rows[i] as SettingRow
+					if row.chip.visible:
+						check(a.encloses(row.chip.get_global_rect()), "%s %s: %s keeps its chip inside" % [size, t, row.name])
+					for j in range(i + 1, rows.size()):
+						check(not a.intersects(rows[j].get_global_rect()), "%s %s: %s and %s apart" % [size, t, rows[i].name, rows[j].name])
+			for id: StringName in ids:
 				if menu.tab_of(id) == t:
-					rows.append(b)
-					check(b.is_visible_in_tree(), "%s %s: %s shows" % [size, t, id])
-				else:
-					check(not b.is_visible_in_tree(), "%s %s: %s is on another tab" % [size, t, id])
-			for i in rows.size():
-				var a := rows[i].get_global_rect()
-				check(screen.encloses(a) and sc.get_global_rect().grow(0.5).encloses(a), "%s %s: %s in view %s" % [size, t, rows[i].name, a])
-				check(a.size.y >= UiTheme.MIN_TARGET, "%s %s: %s a 48 row" % [size, t, rows[i].name])
-				var row := rows[i] as SettingRow
-				if row.chip.visible:
-					check(a.encloses(row.chip.get_global_rect()), "%s %s: %s keeps its chip inside" % [size, t, row.name])
-				for j in range(i + 1, rows.size()):
-					check(not a.intersects(rows[j].get_global_rect()), "%s %s: %s and %s apart" % [size, t, rows[i].name, rows[j].name])
+					check(seen.has(id), "%s %s: %s is on one of the tab's pages" % [size, t, id])
 		# Every row is one plate: the name, the value as a chip.
 		var weather := menu.setting_button(&"Weather") as SettingRow
 		check(weather.key_label.text == "Weather" and weather.chip.text == "Clear" and weather.text == "Weather: Clear", "%s: Weather | Clear (%s | %s)" % [size, weather.key_label.text, weather.chip.text])
@@ -445,29 +462,45 @@ func test_the_minimap_is_a_rounded_square_with_a_turn_strip_and_moves_up_while_d
 		check(m.turn_strip.visible and m.strip_text().begins_with("120 m"), "%s: the strip shows the turn" % size)
 		var strip := m.turn_strip.get_global_rect()
 		var map_r := m.get_global_rect()
+		var map_r_foot := map_r
 		check(strip.position.y >= map_r.end.y and absf(strip.size.x - map_r.size.x) < 1.0, "%s: under the plate, as wide" % size)
-		var area := Vector2(size)
 		var s := ControlSettings.shared()
-		for key: Variant in ControlsLayout.buttons_of(ControlsLayout.foot(area, s)):
-			check(not strip.intersects(ControlsLayout.foot(area, s)[key] as Rect2), "%s: the strip clear of %s on foot" % [size, key])
-		# Driving: up into the top row, left of JOBS; clear of every driving button and CAMERA.
+		# The HUD's area (16 gutter) and the walking controls' own (12 gutter).
+		var g := MissionHud.GUTTER
+		var area := Vector2(size) - Vector2.ONE * g * 2.0
+		var tg := ControlsLayout.TOUCH_GUTTER
+		var foot := ControlsLayout.foot(Vector2(size) - Vector2.ONE * tg * 2.0, s)
+		var pause_r := pause.pause_button.get_global_rect()
+		for key: Variant in ControlsLayout.buttons_of(foot):
+			var fr: Rect2 = foot[key]
+			check(not map_r.merge(strip).intersects(Rect2(fr.position + Vector2.ONE * tg, fr.size)), "%s: plate and strip clear of %s on foot" % [size, key])
+		# G-1270 (owner, 6 Dec 2026: "the MAP is in the middle"): on foot the plate is in the top
+		# row right next to PAUSE, which has the very corner.
+		check(map_r.position.y <= g + 0.5 and absf(map_r.end.x - (pause_r.position.x - 8.0)) < 0.6, "%s: on foot the plate is next to PAUSE in the top row (%s, PAUSE %s)" % [size, map_r, pause_r])
+		check(absf(pause_r.end.x - (size.x - g)) < 0.6 and absf(pause_r.position.y - g) < 0.6, "%s: PAUSE in the top-right corner (%s)" % [size, pause_r])
+		check(not map_r.merge(strip).intersects(hud.jobs_button.get_global_rect()), "%s: clear of JOBS on foot" % size)
+		# Driving: still in the top row, in the corner cluster; clear of every driving button and CAMERA.
 		hud.set_driving(true)
 		await wait_frames(2)
 		map_r = m.get_global_rect()
 		strip = m.turn_strip.get_global_rect()
 		var both := map_r.merge(strip)
 		check(m.visible and map_r.position.y <= MissionHud.GUTTER + 0.5, "%s: the plate is in the top row while driving %s" % [size, map_r])
-		check(map_r.end.x <= hud.jobs_button.get_global_rect().position.x, "%s: left of JOBS" % size)
+		check(map_r.get_center().x > size.x * 0.7, "%s: in the top-right corner, not the middle (%s)" % [size, map_r])
+		check(not both.intersects(hud.jobs_button.get_global_rect()), "%s: clear of JOBS" % size)
 		check(not both.intersects(pause.pause_button.get_global_rect()), "%s: clear of PAUSE" % size)
 		var drive := ControlsLayout.driving(area, s)
+		var at := Vector2.ONE * g
 		for key: Variant in ControlsLayout.buttons_of(drive):
-			check(not both.intersects(drive[key] as Rect2), "%s: plate and strip clear of %s" % [size, key])
-		check(not both.intersects(ControlsLayout.camera(area, s)), "%s: and of CAMERA" % size)
+			var dr: Rect2 = drive[key]
+			check(not both.intersects(Rect2(dr.position + at, dr.size)), "%s: plate and strip clear of %s" % [size, key])
+		for cr: Rect2 in [ControlsLayout.camera(area, s), ControlsLayout.look(area, s)]:
+			check(not both.intersects(Rect2(cr.position + at, cr.size)), "%s: and of CAMERA and LOOK" % size)
 		check(not both.intersects(hud.street_banner.get_global_rect()), "%s: the street banner moves under it" % size)
 		m.clear_turn()
 		hud.set_driving(false)
 		await wait_frames(2)
-		check(m.get_global_rect().position.y > MissionHud.GUTTER + 1.0, "%s: back under the row on foot" % size)
+		check(m.get_global_rect().is_equal_approx(map_r_foot), "%s: back to its place on foot (%s)" % [size, m.get_global_rect()])
 		vp.queue_free()
 		await wait_frames(1)
 	return true
@@ -713,9 +746,10 @@ func test_the_reverse_hint_only_where_holding_brake_reverses() -> bool:
 	return true
 
 
-## LOOK (the owner's bug report, 1 Dec 2026: no touch way to hold LOOK BACK): a round button
-## directly under CAMERA, clear of every other control, that reports held while pressed.
-func test_the_look_button_sits_under_camera_and_holds_look_back() -> bool:
+## LOOK (the owner's bug report, 1 Dec 2026: no touch way to hold LOOK BACK): a round button in the
+## corner cluster (G-1270; it was "directly under CAMERA", but PAUSE takes the corner and HORN the
+## room under CAMERA), clear of every other control, that reports held while pressed.
+func test_the_look_button_sits_in_the_corner_cluster_and_holds_look_back() -> bool:
 	for size in UI_SIZES:
 		for left: bool in [false, true]:
 			var s := _settings()
@@ -729,9 +763,10 @@ func test_the_look_button_sits_under_camera_and_holds_look_back() -> bool:
 			check(c.look_button.is_visible_in_tree(), "%s: LOOK shows while driving" % what)
 			check(screen.encloses(look), "%s: on screen %s" % [what, look])
 			check(look.size.x >= 48.0 and look.size.y >= 48.0, "%s: a 48 target" % what)
-			# Below CAMERA; may shift further left to clear HORN (the same rule CAMERA itself
-			# uses to clear HORN on a short screen), so its right edge need not match CAMERA's.
-			check(look.position.y >= cam.end.y + 4.0, "%s: under CAMERA (%s, %s)" % [what, look, cam])
+			var at := Vector2.ONE * DrivingControls.GUTTER
+			var want := ControlsLayout.look(Vector2(size) - at * 2.0, s)
+			check(look.is_equal_approx(Rect2(want.position + at, want.size)), "%s: where the corner cluster puts it (%s, %s)" % [what, look, want])
+			check(look.position.x > size.x * 0.5 and look.end.y <= size.y * 0.5, "%s: in the top-right quarter (%s, CAMERA %s)" % [what, look, cam])
 			for b: Control in [c.gas, c.brake, c.horn, c.handbrake, c.gear_pill, c.exit_button, c.camera_button]:
 				check(not look.grow(4.0).intersects(b.get_global_rect().grow(4.0)), "%s: LOOK clear of %s" % [what, b.name])
 			check(not c.look_held(), "%s: not held at first" % what)

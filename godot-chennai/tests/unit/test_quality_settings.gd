@@ -34,8 +34,18 @@ func test_every_preset_has_every_value_and_low_is_lightest() -> bool:
 	assert_eq(float(low["npc_shadow"]), 0.0, "no shadows from walkers on Low")
 	assert_eq(float(mid["npc_shadow"]), 0.0, "nor on Medium")
 	assert_eq(int(low["aniso"]), 0, "no anisotropic filtering on Low")
+	# G-1261: the chunks' walls and roofs drew the whole chunk again into the shadow map.
+	assert_false(bool(low["city_shadows"]) or bool(mid["city_shadows"]), "Low and Medium: city walls and roofs cast no sun shadow")
+	assert_true(bool(high["city_shadows"]), "High as before")
+	assert_true(int(low["physics_steps"]) >= 4, "Low may catch up four physics steps: real game speed down to 15 fps (G-1264)")
 	assert_false(bool(low["ground_detail"]) or bool(low["water_detail"]), "light ground and water shaders on Low")
-	for k: String in ["load_distance", "near_distance", "fog_far", "camera_far", "traffic", "walkers", "figures", "rain", "title_rain_layers", "workers", "street_lights", "physics_steps", "shadow_distance", "animate_reach", "parked_reach"]:
+	# fog_far left this list on purpose (G-1268): the haze is no longer pulled in on weak phones; it made
+	# their streets milky. Low and Medium use a distance haze on Vulkan and a longer one on OpenGL.
+	assert_true(float(low["haze_begin"]) > 0.0 and float(low["haze_end"]) <= float(low["camera_far"]), "Low: a distance haze, full by the far plane")
+	assert_true(float(mid["haze_end"]) <= float(mid["camera_far"]), "Medium too")
+	assert_eq(float(high["haze_end"]), 0.0, "High keeps the exponential haze")
+	assert_true(bool(low["ground_lite"]) and not bool(high["ground_lite"]), "the cheap ground on Low only")
+	for k: String in ["load_distance", "near_distance", "camera_far", "traffic", "walkers", "figures", "rain", "title_rain_layers", "workers", "street_lights", "physics_steps", "shadow_distance", "animate_reach", "parked_reach"]:
 		assert_true(float(low[k]) <= float(mid[k]) and float(mid[k]) <= float(high[k]), "%s rises Low → Medium → High" % k)
 	assert_true(float(low["unload_distance"]) > float(low["load_distance"]), "Low unloads beyond its load distance")
 	# High is the game as it was before presets (tests and tools measure it).

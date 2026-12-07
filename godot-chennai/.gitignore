@@ -15,4 +15,6 @@ __pycache__/
 tools/audio/cache/
 
 # Owner-supplied raw models (untouched sources, never committed; built through tools/blender/real).
-Asserts/
+# Its .gdignore is committed: Godot never imports or exports the raw files (G-1151).
+Asserts/*
+!Asserts/.gdignore

@@ -119,6 +119,9 @@ var camera_distance: float = 8.0
 var driver: Vector3 = Vector3.ZERO
 ## The drawn model's top (its roof) relative to the chassis centre; 0: unknown (G-1100).
 var roof: float = 0.0
+## The roof liner straight over the driver's eyes, measured on the drawn model (`CabinCut`,
+## G-1145), relative to the chassis centre; 0: not measured yet.
+var cabin_roof: float = 0.0
 var pose: RidePose = RidePose.new()
 ## The rider can be seen (two-wheelers, the auto); closed bodies hide the driver.
 var open_seat: bool = false

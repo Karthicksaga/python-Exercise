@@ -24,13 +24,26 @@ func apply() -> void:
 
 ## Left, top, right, bottom insets in UI units.
 func _insets() -> Array[int]:
-	if DisplayServer.get_name() == "headless" or not OS.has_feature("mobile"):
+	return insets_for(get_viewport())
+
+
+## The same insets for any HUD that positions its children itself (`MissionHud`, G-1270): the
+## mission column, JOBS and the minimap must move with a notch exactly as PAUSE and the driving
+## buttons (inside a `SafeAreaMargin`) do, or the corner cluster comes apart on a phone with a
+## cut-out. Tests may set `test_insets` (UI units, left/top/right/bottom) to stand in for a notch.
+static var test_insets: Array[int] = []
+
+
+static func insets_for(viewport: Viewport) -> Array[int]:
+	if test_insets.size() == 4:
+		return test_insets.duplicate()
+	if viewport == null or DisplayServer.get_name() == "headless" or not OS.has_feature("mobile"):
 		return [0, 0, 0, 0]
 	var win := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
 	var safe := Rect2(DisplayServer.get_display_safe_area()).intersection(win)
 	if win.size.x <= 0.0 or safe.size.x <= 0.0:
 		return [0, 0, 0, 0]
-	var to_ui := get_viewport_rect().size / win.size
+	var to_ui := viewport.get_visible_rect().size / win.size
 	return [
 		int((safe.position.x - win.position.x) * to_ui.x),
 		int((safe.position.y - win.position.y) * to_ui.y),

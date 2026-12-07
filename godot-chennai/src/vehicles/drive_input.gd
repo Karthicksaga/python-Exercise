@@ -16,40 +16,38 @@ extends RefCounted
 ## | drive_handbrake | X | X |
 ##
 ## The P / R / D gear keys and D-pad gears are gone (G-175): the D-pad is for menu focus.
+##
+## The tables below are the defaults; the player's layout (`InputRemap`, G-1232) is written over
+## them, and the stick and trigger numbers come from `StickResponse` (G-1231).
 
-const DEADZONE := 0.15
+## The InputMap dead zone the driving actions are created with; GAS and BRAKE then take the
+## player's trigger threshold (`StickResponse.trigger_threshold`, default the same 0.15).
+const DEADZONE := StickResponse.TRIGGER
+const KEYS := {
+	&"drive_gas": [KEY_W, KEY_UP],
+	&"drive_brake": [KEY_S, KEY_DOWN, KEY_SPACE],
+	&"drive_left": [KEY_A, KEY_LEFT],
+	&"drive_right": [KEY_D, KEY_RIGHT],
+	&"drive_exit": [KEY_E, KEY_ENTER],
+	&"drive_horn": [KEY_H],
+	&"drive_handbrake": [KEY_X],
+}
+const BUTTONS := {
+	&"drive_exit": [JOY_BUTTON_B],
+	&"drive_horn": [JOY_BUTTON_Y],
+	&"drive_handbrake": [JOY_BUTTON_X],
+}
+## Analogue triggers: how far they are pulled is the gas or brake.
+const TRIGGERS := {
+	&"drive_gas": JOY_AXIS_TRIGGER_RIGHT,
+	&"drive_brake": JOY_AXIS_TRIGGER_LEFT,
+}
 
 var _was: Dictionary = {}
 
 
 func register_actions() -> void:
 	ControlActions.register()
-	_add(&"drive_gas", [KEY_W, KEY_UP], [], JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	_add(&"drive_brake", [KEY_S, KEY_DOWN, KEY_SPACE], [], JOY_AXIS_TRIGGER_LEFT, 1.0)
-	_add(&"drive_left", [KEY_A, KEY_LEFT], [])
-	_add(&"drive_right", [KEY_D, KEY_RIGHT], [])
-	_add(&"drive_exit", [KEY_E, KEY_ENTER], [JOY_BUTTON_B])
-	_add(&"drive_horn", [KEY_H], [JOY_BUTTON_Y])
-	_add(&"drive_handbrake", [KEY_X], [JOY_BUTTON_X])
-
-
-func _add(action: StringName, keys: Array[int], buttons: Array[int], axis: int = -1, axis_sign: float = 0.0) -> void:
-	if InputMap.has_action(action):
-		return
-	InputMap.add_action(action, DEADZONE)
-	for k in keys:
-		var e := InputEventKey.new()
-		e.physical_keycode = k as Key
-		InputMap.action_add_event(action, e)
-	for b in buttons:
-		var j := InputEventJoypadButton.new()
-		j.button_index = b as JoyButton
-		InputMap.action_add_event(action, j)
-	if axis >= 0:
-		var m := InputEventJoypadMotion.new()
-		m.axis = axis as JoyAxis
-		m.axis_value = axis_sign
-		InputMap.action_add_event(action, m)
 
 
 ## Reads the held keys, pad and touch controls into `driving` (only what changed, so tests that
@@ -64,7 +62,7 @@ func read(driving: Driving) -> void:
 	driving.gas_amount = Input.get_action_strength(&"drive_gas") if gas_key and not driving.touch_gas else 1.0
 	driving.brake_amount = Input.get_action_strength(&"drive_brake") if brake_key and not driving.touch_brake else 1.0
 	var keys := Input.get_axis(&"drive_left", &"drive_right")
-	var analog := clampf(driving.touch_steer + _dead(ControlActions.pad_move().x), -1.0, 1.0)
+	var analog := clampf(driving.touch_steer + _dead(ControlActions.pad_steer()), -1.0, 1.0)
 	var share := 0.0
 	if driving.vehicle != null:
 		share = absf(driving.vehicle.forward_speed()) / maxf(0.1, driving.vehicle.type.spec.max_speed)
@@ -79,10 +77,10 @@ func read(driving: Driving) -> void:
 		driving.press_horn()
 
 
-## The stick's dead zone, the same as walking's (0.12), rescaled so it starts from zero.
+## The steering stick through the player's dead zone and curve (`StickResponse`; by default the
+## walking dead zone 0.12, linear, rescaled so it starts from zero).
 static func _dead(x: float) -> float:
-	var a := absf(x)
-	return 0.0 if a < MoveState.DEAD_ZONE else signf(x) * (a - MoveState.DEAD_ZONE) / (1.0 - MoveState.DEAD_ZONE)
+	return InputRemap.shared().stick.steer(x)
 
 
 func _apply(driving: Driving, what: StringName, held: bool) -> void:

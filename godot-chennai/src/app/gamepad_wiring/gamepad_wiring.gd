@@ -21,8 +21,12 @@ extends Node
 ## - Hot-plug: the last pad unplugged in play pauses the game and hands the hints to the keyboard.
 ## Pure glue (the composition root's): the rules stay in their modules.
 
-## Stick travel ignored when panning the map (drift).
-const STICK_DEAD := 0.2
+## Stick travel ignored when panning the map (drift): the player's left dead zone plus the drift
+## margin (`StickResponse.left_gate`, G-1231; 0.2 by default, the old fixed number).
+static func stick_dead() -> float:
+	return InputRemap.shared().stick.left_gate()
+
+
 ## Map pan speed: screen heights per second at full stick.
 const MAP_PAN := 0.6
 ## Actions that do something in the game; a pad press a menu took releases them.
@@ -229,7 +233,7 @@ func _process(dt: float) -> void:
 	var map := open_map()
 	if map != null:
 		var s := ControlActions.pad_move()
-		if s.length() > STICK_DEAD:
+		if s.length() > stick_dead():
 			map.pad_pan(Vector2(s.x, -s.y), dt, MAP_PAN)
 	_show_map_aids(map)
 	var rail := rail_hud()

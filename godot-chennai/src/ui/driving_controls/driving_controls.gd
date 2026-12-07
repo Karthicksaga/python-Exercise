@@ -266,6 +266,10 @@ func _on_device(device: DeviceTracker.Device) -> void:
 	exit_button.hint = DeviceTracker.glyph(&"exit", device)
 	camera_button.hint = DeviceTracker.glyph(&"camera", device)
 	look_button.hint = DeviceTracker.glyph(&"look_back", device)
+	# Drawn button badges in the pad's family or keycaps (G-1233), from the player's layout.
+	var fam := DeviceTracker.shared().family(device)
+	for pair: Array in [[handbrake, &"handbrake"], [gas, &"gas"], [brake, &"brake"], [horn, &"horn"], [exit_button, &"exit"], [camera_button, &"camera"], [look_button, &"look_back"]]:
+		(pair[0] as HoldButton).set_hint_glyph(DeviceTracker.glyph_id(pair[1] as StringName, device), fam)
 
 
 func _button(key: String, node_name: String, font: int) -> HoldButton:

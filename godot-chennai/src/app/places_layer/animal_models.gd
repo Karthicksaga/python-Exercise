@@ -38,6 +38,8 @@ static var _scenes: Dictionary[String, PackedScene] = {}
 static var _parts: Dictionary[String, Array] = {}
 static var _feet: Dictionary[String, float] = {}
 static var _info: Dictionary = {}
+## Models whose threaded load failed (left out like a missing file).
+static var _failed: Dictionary[String, bool] = {}
 
 
 static func ids() -> PackedStringArray:
@@ -49,7 +51,7 @@ static func path(id: String) -> String:
 
 
 static func available(id: String) -> bool:
-	return ResourceLoader.exists(path(id), "PackedScene")
+	return not _failed.has(id) and ResourceLoader.exists(path(id), "PackedScene")
 
 
 ## The manifest entry of an animal, or an empty dictionary.
@@ -80,9 +82,14 @@ static func clip_speed(id: String, clip: String, fallback: float) -> float:
 	return speed
 
 
+## The model's scene, loading it now on the calling thread when nobody asked for it before (tools and
+## tests). In the game the places and the beach ask `ready(id)` first (G-1153: on demand, a few
+## threaded loads at a time), so this never waits there; while a threaded load of it runs, null.
 static func scene(id: String) -> PackedScene:
 	if not _scenes.has(id):
 		if not available(id):
+			return null
+		if ThreadedLoads.status(path(id)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return null
 		var s := load(path(id)) as PackedScene
 		if s == null:
@@ -91,18 +98,47 @@ static func scene(id: String) -> PackedScene:
 	return _scenes[id]
 
 
-## Loads every model on worker threads, so no place stops the game to load one.
-static func preload_all(tree: SceneTree) -> void:
-	var wanted := PackedStringArray()
-	for id in ids():
-		if not _scenes.has(id) and available(id) and ResourceLoader.load_threaded_request(path(id)) == OK:
-			wanted.append(id)
+## Starts loading a model in the background (G-1153); nothing when it is loaded or has no file.
+static func request(id: String) -> void:
+	if not _scenes.has(id) and available(id):
+		ThreadedLoads.request(path(id))
+
+
+## True once the model can be instanced without loading (or has no file: then it is simply left
+## out). Asks for the load when nobody has; takes a finished one in. Main thread, once a frame or so.
+static func ready(id: String) -> bool:
+	if _scenes.has(id) or not available(id):
+		return true
+	var p := path(id)
+	var st := ThreadedLoads.status(p)
+	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ThreadedLoads.request(p)
+		return false
+	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	var s := ThreadedLoads.take(p) as PackedScene
+	if s != null:
+		_scenes[id] = s
+		return true
+	# A failed load is not tried again: the animal is left out like a missing file.
+	_failed[id] = true
+	return true
+
+
+## True when every model of `wanted` is ready (`ready` for each; all are asked for at once, the
+## throttle lets a few load at a time).
+static func all_ready(wanted: PackedStringArray) -> bool:
+	var out := true
 	for id in wanted:
-		while ResourceLoader.load_threaded_get_status(path(id)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await tree.process_frame
-		var s := ResourceLoader.load_threaded_get(path(id)) as PackedScene
-		if s != null:
-			_scenes[id] = s
+		if not ready(id):
+			out = false
+	return out
+
+
+## Loads every model on worker threads, a few at a time (tools; the game loads on demand).
+static func preload_all(tree: SceneTree) -> void:
+	while not all_ready(ids()):
+		await tree.process_frame
 
 
 ## A model instance facing glTF +Z, with its draw distance and shadows set. Null when missing.

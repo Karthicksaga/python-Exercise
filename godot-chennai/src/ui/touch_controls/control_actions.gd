@@ -110,10 +110,39 @@ const AXES := {
 	&"pad_look_right": [JOY_AXIS_RIGHT_X, 1.0],
 	&"pad_look_up": [JOY_AXIS_RIGHT_Y, -1.0],
 	&"pad_look_down": [JOY_AXIS_RIGHT_Y, 1.0],
+	# The steering stick (G-1232): its own pair so Southpaw can steer with the other stick.
+	&"pad_steer_left": [JOY_AXIS_LEFT_X, -1.0],
+	&"pad_steer_right": [JOY_AXIS_LEFT_X, 1.0],
 }
 
 
+## Adds every action with its default events when missing, the driving ones too (`DriveInput`'s
+## tables), then writes the player's layout over them (`InputRemap.apply`, G-1232). Safe to call
+## again: the layout replaces only the events it owns.
 static func register() -> void:
+	_register_defaults()
+	for action: StringName in DriveInput.KEYS:
+		_ensure(action, DriveInput.DEADZONE)
+		for key: Key in DriveInput.KEYS[action]:
+			var e := InputEventKey.new()
+			e.physical_keycode = key
+			_add_once(action, e)
+	for action: StringName in DriveInput.BUTTONS:
+		_ensure(action, DriveInput.DEADZONE)
+		for b: JoyButton in DriveInput.BUTTONS[action]:
+			var j := InputEventJoypadButton.new()
+			j.button_index = b
+			_add_once(action, j)
+	for action: StringName in DriveInput.TRIGGERS:
+		_ensure(action, DriveInput.DEADZONE)
+		var t := InputEventJoypadMotion.new()
+		t.axis = DriveInput.TRIGGERS[action] as JoyAxis
+		t.axis_value = 1.0
+		_add_once(action, t)
+	InputRemap.shared().apply()
+
+
+static func _register_defaults() -> void:
 	for action: StringName in KEYS:
 		_ensure(action, 0.2)
 		for key: Key in KEYS[action]:
@@ -165,3 +194,10 @@ static func pad_move() -> Vector2:
 ## The right stick: x right, y down (like a screen drag), raw.
 static func pad_look() -> Vector2:
 	return Input.get_vector(&"pad_look_left", &"pad_look_right", &"pad_look_up", &"pad_look_down", 0.0)
+
+
+## The steering stick's x (the left stick unless the layout moved it), raw.
+static func pad_steer() -> float:
+	if not InputMap.has_action(&"pad_steer_left"):
+		return pad_move().x
+	return Input.get_axis(&"pad_steer_left", &"pad_steer_right")

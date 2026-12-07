@@ -174,9 +174,28 @@ func test_the_corner_map_keeps_clear_of_the_buttons_at_every_phone_size() -> boo
 			assert_false(hud.jobs_button.get_global_rect().intersects(menu.pause_button.get_global_rect()), "JOBS is not under PAUSE at %s" % where)
 			assert_false(map_rect.intersects(hud.jobs_button.get_global_rect()), "the map is not under JOBS at %s" % where)
 			assert_false(map_rect.intersects(menu.pause_button.get_global_rect()), "nor under PAUSE at %s" % where)
-			for layout: Dictionary in [ControlsLayout.foot(area, settings), ControlsLayout.driving(area, settings)]:
-				for key: Variant in ControlsLayout.buttons_of(layout):
-					assert_false(map_rect.intersects(layout[key] as Rect2), "the map is clear of %s at %s" % [key, where])
+			# In the real coordinates of each control set: the walking controls inside their 12 gutter,
+			# the driving ones (and the HUD) inside 16. Since G-1270 the plate has a place per mode
+			# (on foot next to PAUSE; driving where HORN leaves room), so each mode is checked there.
+			var tg := ControlsLayout.TOUCH_GUTTER
+			var foot := ControlsLayout.foot(area - Vector2.ONE * tg * 2.0, settings)
+			for key: Variant in ControlsLayout.buttons_of(foot):
+				var fr: Rect2 = foot[key]
+				assert_false(map_rect.intersects(Rect2(fr.position + Vector2.ONE * tg, fr.size)), "the map is clear of %s at %s" % [key, where])
+			hud.set_driving(true)
+			await wait_frames(2)
+			map_rect = hud.minimap.get_global_rect() if hud.minimap.visible else Rect2(-100, -100, 1, 1)
+			assert_true(Rect2(Vector2.ZERO, area).encloses(map_rect) or not hud.minimap.visible, "driving, the minimap is on screen at %s: %s" % [where, map_rect])
+			assert_false(map_rect.intersects(menu.pause_button.get_global_rect()), "driving, nor under PAUSE at %s" % where)
+			var g := MissionHud.GUTTER
+			var hud_area := area - Vector2.ONE * g * 2.0
+			var drive := ControlsLayout.driving(hud_area, settings)
+			var others: Array[Rect2] = [ControlsLayout.camera(hud_area, settings), ControlsLayout.look(hud_area, settings)]
+			for key: Variant in ControlsLayout.buttons_of(drive):
+				others.append(drive[key] as Rect2)
+			for r in others:
+				assert_false(map_rect.intersects(Rect2(r.position + Vector2.ONE * g, r.size)), "driving, the map is clear of %s at %s" % [r, where])
+			assert_false(map_rect.intersects(hud.jobs_button.get_global_rect()), "driving, the map is not under JOBS at %s" % where)
 			settings.set_left_handed(was)
 			vp.queue_free()
 			await wait_frames(1)

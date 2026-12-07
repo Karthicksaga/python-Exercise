@@ -204,6 +204,7 @@
    "what": "floor between the benches"
   }
  ],
+ "seat_drop_m": 0.035,
  "pose": {
   "lean": 0.4,
   "hand": [

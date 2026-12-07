@@ -31,6 +31,8 @@ var pool: PeoplePool
 var walkers: PackedStringArray = PackedStringArray()
 var catalog: PlaceCatalog
 var active: bool = true
+## Load the models only when a beach is near (phones, G-1153); false loads them in `prepare`. Tests set it.
+var on_demand: bool = OS.has_feature("mobile")
 var stats: Dictionary = {"patches": 0, "dogs": 0, "horses": 0}
 
 var _scenes: Dictionary[String, PackedScene] = {}
@@ -77,21 +79,48 @@ static func model_path(horse: bool) -> String:
 	return HORSE_FALLBACK if horse else DOG_FALLBACK
 
 
-## Loads the animals on worker threads (those of the places too). "" or the error.
+## On a phone nothing loads at the start (G-1153): the dog and the pony load in the background, a
+## few files at a time, once a beach is near (`_models_ready`). Elsewhere every animal model loads
+## behind the loading screen as before 7 Dec (owner's rule: mobile-only shortcuts), through the
+## throttle. Always "".
 func prepare() -> String:
+	if on_demand:
+		return ""
 	await AnimalModels.preload_all(get_tree())
-	var wanted: PackedStringArray = [model_path(false), model_path(true)]
-	for path in wanted:
-		if ResourceLoader.load_threaded_request(path) != OK:
-			return "Could not start loading %s." % path
-	for path in wanted:
-		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
-		var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-		if scene == null:
-			return "Could not load %s." % path
-		_scenes[path] = scene
+	while not _models_ready():
+		await get_tree().process_frame
 	return ""
+
+
+## True once the dog's and the pony's scenes are in `_scenes`; asks for them (a threaded load
+## through `ThreadedLoads`) when they are not. Main thread.
+func _models_ready() -> bool:
+	var out := true
+	for horse: bool in [false, true]:
+		var path := model_path(horse)
+		if _scenes.has(path):
+			continue
+		var id := HORSE_ID if horse else DOG_ID
+		if path == AnimalModels.path(id):
+			if AnimalModels.ready(id) and AnimalModels.scene(id) != null:
+				_scenes[path] = AnimalModels.scene(id)
+			else:
+				out = false
+			continue
+		# A stand-in (the real file is missing).
+		var st := ThreadedLoads.status(path)
+		if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ThreadedLoads.request(path)
+			out = false
+		elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			out = false
+		else:
+			var scene := ThreadedLoads.take(path) as PackedScene
+			if scene != null:
+				_scenes[path] = scene
+			else:
+				out = false
+	return out
 
 
 func _here() -> Vector2:
@@ -99,7 +128,7 @@ func _here() -> Vector2:
 
 
 func _physics_process(dt: float) -> void:
-	if not active or focus == null or catalog == null or _scenes.is_empty():
+	if not active or focus == null or catalog == null:
 		return
 	var here := _here()
 	_check += dt
@@ -132,6 +161,9 @@ func _stream(here: Vector2) -> void:
 					_tasks[s.id] = BackgroundTask.start(func() -> PackedVector2Array: return SandWalk.sand_points(source, centre))
 			continue
 		if not _tasks[s.id].is_done():
+			continue
+		# The models load once a beach is near, never at the start (G-1153).
+		if not _models_ready():
 			continue
 		var points := _tasks[s.id].result() as PackedVector2Array
 		_tasks.erase(s.id)

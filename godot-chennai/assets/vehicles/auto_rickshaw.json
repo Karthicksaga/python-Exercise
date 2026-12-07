@@ -181,8 +181,9 @@
    "what": "luggage shelf behind the bench"
   }
  ],
+ "seat_drop_m": 0.045,
  "pose": {
-  "lean": 0.45,
+  "lean": 0.55,
   "hand": [
    0.335,
    0.25,

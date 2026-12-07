@@ -12,11 +12,19 @@ extends Node
 ## test waits for "[boot] play".
 
 signal state_changed(state: StringName)
+## Every loading step and the warm-up are done (on a phone some finish behind the title, G-1154).
+signal loading_finished
+## Parking, driving, combat and transit are in: with `early_play`, PLAY needs no more (G-1343).
+signal essentials_ready
 
 const CITY := "res://src/game_world/city/city_world.tscn"
 const STEPS: PackedStringArray = ["Reading the map of Chennai", "Reading the streets", "Building the streets around you", "Parking the vehicles", "Running the trains"]
 ## Longest wait for the ground's collider, in physics frames (game time, not wall clock).
 const GROUND_WAIT_FRAMES := 120
+## On a phone, step 3 waits only for the streets within this of the start, metres (G-1154).
+const START_RADIUS_PHONE := 40.0
+## With `background_steps`, the title shows after this many steps and the rest run behind it.
+const FIRST_BACKGROUND_STEP := 3
 
 ## &"loading", &"failed", &"title", &"play" or &"paused".
 var state: StringName = &"loading"
@@ -69,6 +77,14 @@ var stations: PoliceStationLayer = null
 var dressing: StreetDressingLayer = null
 ## Dogs and ponies on the beaches (G-556).
 var animals: BeachAnimals = null
+## The SAVES screen opened for loading (`open_saves`, G-1163); made on first use.
+var saves: SavesScreen = null
+## The slot CONTINUE must load first (-1: none, it plays the live file), from `title_summary`.
+var _continue_slot: int = -1
+## Starts the game again from the live save after a LOAD (the whole scene reloads); tests replace it.
+var reload_game: Callable = func() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 ## Cheat codes: the console, the pause menu's CHEAT CODES row and the handlers (G-940).
 var cheats: CheatsWiring = null
 ## Who the player is: CHARACTER from NEW GAME and the pause menu, the LOOK cheat, the save (G-1080…G-1084).
@@ -85,6 +101,16 @@ var boot: BootGuard = null
 ## The guard changes this start only on phones (or with `--boot-guard`): a desktop run killed while
 ## loading must not turn other tools' next run into a safe one. Tests set it before `_ready`.
 var boot_guard_enabled: bool = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--boot-guard")
+## The later loading steps run behind the title (G-1154): on phones, or with `-- --background-steps`.
+## Ignored with `--start=play`. Tests set it before `_ready`.
+var background_steps: bool = phone_start() or OS.get_cmdline_user_args().has("--background-steps")
+## True once every step and the warm-up are done (`loading_finished`).
+var loading_done: bool = false
+## Phones (G-1343): PLAY pressed behind the title waits only for the essentials (`essentials_ready`:
+## parking, driving, combat, transit); places, road works, stations, the trains and the shader
+## warm-up finish during play, each following the state it is made in. Tests set it before `_ready`.
+var early_play: bool = phone_start()
+var essentials_done: bool = false
 ## Seconds from the process start to the first title or play (0 until then), for the Settings row.
 var boot_seconds: float = 0.0
 ## The heartbeat of the step running now (`_beat`); a new step or the end of loading stops it.
@@ -121,10 +147,19 @@ func _ready() -> void:
 	hud.visible = false
 	loading.retry_requested.connect(_load)
 	loading.close_requested.connect(quit)
-	title.play_requested.connect(play)
+	# CONTINUE loads the latest slot first when the live file holds no game (G-1163); NEW GAME never does.
+	title.new_game_requested.connect(func() -> void: _continue_slot = -1)
+	title.play_requested.connect(_on_title_play)
 	title.quit_requested.connect(quit)
 	print("[boot] %s, renderer %s" % [Engine.get_version_info().string, RenderingServer.get_current_rendering_method()])
 	_load.call_deferred()
+
+
+## The phone's way to start (G-1154, G-1341): title after step 3, a 40 m first ring, chunks shown at
+## their quick level first. On phones (`mobile` feature), or on a desktop with `-- --phone-start` to
+## measure it there; desktops otherwise start as on 6 Dec (owner's rule of 7 Dec).
+static func phone_start() -> bool:
+	return OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--phone-start")
 
 
 static func _default_source() -> WorldSource:
@@ -154,12 +189,47 @@ func _set_state(next: StringName) -> void:
 
 func _load() -> void:
 	_set_state(&"loading")
+	loading_done = false
 	Sound.set_loading_music(true, 0.44)
 	loading.visible = true
 	loading.set_steps(STEPS)
 	var started := Time.get_ticks_msec()
 	_start_watchdog()
-	for i in STEPS.size():
+	var to_play := OS.get_cmdline_user_args().has("--start=play")
+	# On a phone the title comes after the streets, the player and the people (G-1154); parking,
+	# combat, transit, places, works, stations, the trains and the shader warm-up finish behind it.
+	var early := background_steps and not to_play
+	var first_late := FIRST_BACKGROUND_STEP if early else STEPS.size()
+	if not await _run_steps(0, first_late, started):
+		return
+	if early:
+		_mark("title before the rest of loading (steps %d-%d in the background)" % [first_late + 1, STEPS.size()])
+		await _show_first_title()
+		if not await _run_steps(first_late, STEPS.size(), started):
+			return
+		await _warm_up()
+		# Systems made behind the title follow the state they were made in.
+		_set_controls(state == &"play")
+		_finish_loading()
+		return
+	await _warm_up()
+	if not to_play:
+		_mark("title spot begins (tour %s)" % title_tour)
+		await _prepare_title()
+		_mark("title spot ready")
+	_finish_loading()
+	loading.visible = false
+	_set_credits()
+	if to_play:
+		play()
+	else:
+		show_title()
+
+
+## Runs loading steps `from` up to (not including) `to`; false when one failed (the failure screen
+## is up and the state is &"failed").
+func _run_steps(from: int, to: int, started: int) -> bool:
+	for i in range(from, to):
 		loading.begin_step(i)
 		_mark("step %d/%d begins: %s" % [i + 1, STEPS.size(), STEPS[i]])
 		if boot != null:
@@ -171,38 +241,52 @@ func _load() -> void:
 		if error != "":
 			_mark("step %d failed: %s" % [i + 1, error])
 			printerr("[boot] step %d failed: %s" % [i + 1, error])
+			loading.visible = true
 			loading.fail(i, error)
 			_stop_watchdog()
 			_set_state(&"failed")
-			return
+			return false
 		loading.finish_step(i)
 		_mark("step %d/%d done" % [i + 1, STEPS.size()])
 		print("[boot] step %d/%d done: %s (%d ms since start)" % [i + 1, STEPS.size(), STEPS[i], Time.get_ticks_msec() - started])
 		await get_tree().process_frame
-	# The warm-up and the title spot keep the heartbeat too: with every segment lit, a phone that
-	# compiles pipelines for a minute must not look stuck (G-1020).
+	return true
+
+
+## First-use shader compiles (G-346), with the heartbeat: with every segment lit, a phone that
+## compiles pipelines for a minute must not look stuck (G-1020).
+func _warm_up() -> void:
 	_beat(STEPS.size())
-	# First-use shader compiles happen now, behind the loading screen (G-346).
 	if perf != null:
 		_mark("shader warm-up begins")
 		await perf.warm_up()
 		_mark("shader warm-up done: %s" % str(perf.warmup))
-	if not OS.get_cmdline_user_args().has("--start=play"):
-		_mark("title spot begins (tour %s)" % title_tour)
-		await _prepare_title()
-		_mark("title spot ready")
-	_beat_token += 1
-	_stop_watchdog()
+
+
+## The title over the streets built so far, while the later steps still run (G-1154).
+func _show_first_title() -> void:
+	_mark("title spot begins (tour %s)" % title_tour)
+	await _prepare_title()
+	_mark("title spot ready")
 	loading.visible = false
+	_set_credits()
+	show_title()
+
+
+func _set_credits() -> void:
 	var roads := source.loaded_roads()
 	hud.set_world_text(Tr.line("hud.world_text", [_thousands(roads.size()), _thousands(source.chunk_count())]))
 	hud.set_credit(source.get_attribution())
 	pause_menu.set_credit(source.get_attribution())
 	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library, source.get_data_credits())
-	if OS.get_cmdline_user_args().has("--start=play"):
-		play()
-	else:
-		show_title()
+
+
+func _finish_loading() -> void:
+	_beat_token += 1
+	_stop_watchdog()
+	loading_done = true
+	_mark("loading done")
+	loading_finished.emit()
 
 
 ## Chooses the title's spot and (with `title_tour`) streams it in, still behind the loading screen.
@@ -264,6 +348,10 @@ func _beat(i: int) -> void:
 func _add_city() -> String:
 	if world != null:
 		return ""
+	# Phones ask for the traffic and cast models now, so they load while the city is set up and its
+	# first streets build (G-1342); CityLife takes them when it gets there.
+	if phone_start():
+		_prefetch_models()
 	if ResourceLoader.load_threaded_request(CITY) != OK:
 		return Tr.t("err.start_loading", [CITY])
 	while ResourceLoader.load_threaded_get_status(CITY) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -276,13 +364,19 @@ func _add_city() -> String:
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	move_child(world, 0)
+	world.progress = _mark
+	# Phones show every chunk's quick level first (ground, roads, building boxes), the full build after (G-1341).
+	world.streamer.quick_first = phone_start() and not OS.get_cmdline_user_args().has("--no-quick-first")
 	var error := await world.setup(source)
 	if error != "":
 		return error
 	_mark("city set up, streets round the start building")
 	# The streets round the spawn are built in the background; wait in game time until they and
-	# their colliders are in (the streamer's gating, G-54).
-	if not await world.wait_ready_around(world.spawn["point"], -1.0, GROUND_WAIT_FRAMES * 60):
+	# their colliders are in (the streamer's gating, G-54). On a phone only the ground within
+	# START_RADIUS_PHONE (the chunk the player stands in, two to four where the start is near a chunk's
+	# edge) before going on; the rest streams in behind the next steps and the title (G-1153, G-1154).
+	var start_radius := minf(world.streamer.near_distance, START_RADIUS_PHONE) if phone_start() else -1.0
+	if not await world.wait_ready_around(world.spawn["point"], start_radius, GROUND_WAIT_FRAMES * 60):
 		return Tr.t("err.streets_start")
 	_mark("streets round the start built")
 	for f in GROUND_WAIT_FRAMES:
@@ -345,6 +439,9 @@ func _add_play() -> String:
 	if error == "":
 		error = await _add_transit()
 		_mark("transit ready")
+		if error == "":
+			essentials_done = true
+			essentials_ready.emit()
 	if error == "":
 		error = await _add_places()
 		_mark("places and animals ready")
@@ -452,6 +549,8 @@ func _add_combat() -> String:
 	world.add_child(combat)
 	var error := await combat.prepare(street_reactions, carjacking)
 	title.new_game_requested.connect(combat.new_game)
+	# Every vehicle blast reaches the player, the fight, the police and the street (G-1320).
+	play_wiring.wiring.exploded.connect(combat.blast)
 	if perf != null:
 		perf.apply()
 	return error
@@ -559,6 +658,10 @@ func _add_pause_menu() -> void:
 		Sound.cue("click")
 		_open_phone())
 	pause_menu.journal_requested.connect(_open_journal)
+	# SAVES on the pause menu (UI-3, G-1163): the saves screen over the paused game.
+	pause_menu.saves_requested.connect(func() -> void:
+		pause_menu.close()
+		open_saves())
 	# The map's one option, on the pause menu and on the title's SETTINGS page like the others (G-281).
 	var map_settings := MapSettings.shared()
 	for host: Object in [pause_menu, title]:
@@ -573,10 +676,44 @@ func _add_life() -> String:
 	if life != null:
 		return ""
 	life = CityLife.make(world, rig.body)
+	life.progress = _mark
 	world.add_child(life)
 	var error := await life.prepare(world.spawn["point"])
 	_mark("traffic and people ready")
+	_release_prefetched()
 	return error
+
+
+## Models asked for early (`_prefetch_models`), each taken once more after CityLife took its own.
+var _prefetched: PackedStringArray = []
+
+
+## Requests `CityLife.start_model_files()` through `ThreadedLoads` (still a few at a time, G-1153)
+## and polls them once a frame (the throttle lets the next ones in only when polled) until all ran.
+func _prefetch_models() -> void:
+	for f in CityLife.start_model_files():
+		if ThreadedLoads.request(f) == OK:
+			_prefetched.append(f)
+	_mark("models asked for early: %d" % _prefetched.size())
+	var waiting := _prefetched.duplicate()
+	while not waiting.is_empty() and is_inside_tree():
+		for i in range(waiting.size() - 1, -1, -1):
+			if ThreadedLoads.is_done(waiting[i]):
+				waiting.remove_at(i)
+		await get_tree().process_frame
+
+
+## Lets go of the early requests once their loads finished (never blocks on one still loading).
+func _release_prefetched() -> void:
+	var left := _prefetched
+	_prefetched = PackedStringArray()
+	while not left.is_empty() and is_inside_tree():
+		for i in range(left.size() - 1, -1, -1):
+			if ThreadedLoads.is_done(left[i]):
+				ThreadedLoads.take(left[i])
+				left.remove_at(i)
+		if not left.is_empty():
+			await get_tree().process_frame
 
 
 ## A stage of loading in the boot log (G-1020).
@@ -682,13 +819,24 @@ func title_summary() -> Dictionary:
 	var session := layer.session
 	if not session.content.missions.is_empty():
 		out["new_game_line"] = Tr.line("title.sub.new_game_named", [Tr.srcref(session.content.missions[0].title)])
-	if SaveStore.new(session.store.path).read().progress().is_empty():
-		return out
-	var m := session.runner.mission()
-	var where := Tr.ref("title.stage", [m.stage]) if m != null else Tr.ref("title.free_roam")
-	out["has_save"] = true
-	out["continue_line"] = Tr.line("title.continue_line", [where, MissionSession.rupees(session.runner.balance()), session.runner.stages_done(), session.runner.stage_count()])
+	# The live game, or the latest slot when the live file holds none (UI-3, G-1163).
+	var c := SaveStore.continue_summary(session.content, session.store.path)
+	out["has_save"] = c["has_save"]
+	out["continue_line"] = c["continue_line"]
+	_continue_slot = int(c["load_slot"])
 	return out
+
+
+## CONTINUE (or NEW GAME's play): a slot to load first goes into the live file and the game starts
+## again from it, as after LOAD; otherwise play.
+func _on_title_play() -> void:
+	if _continue_slot >= 0:
+		var slot := _continue_slot
+		_continue_slot = -1
+		if SaveSlots.new().load_into_live(slot) == OK:
+			reload_game.call()
+			return
+	play()
 
 
 func show_title() -> void:
@@ -709,6 +857,23 @@ func show_title() -> void:
 func play() -> void:
 	_unpause()
 	title.visible = false
+	# PLAY before the later steps have finished behind the title (G-1154): their segments on the
+	# loading screen until they are done.
+	if early_play and not loading_done and state != &"loading":
+		# Phones: the essentials only; the rest of loading goes on in play (G-1343).
+		if not essentials_done:
+			loading.visible = true
+			await essentials_ready
+			if state == &"failed":
+				return
+			loading.visible = false
+		_mark("play before the rest of loading")
+	elif not loading_done and state != &"loading":
+		loading.visible = true
+		await loading_finished
+		if state == &"failed":
+			return
+		loading.visible = false
 	Sound.set_loading_music(false)
 	if title_wiring != null and title_wiring.release():
 		_wait_for_ground()
@@ -832,7 +997,32 @@ var pad_back: bool = false
 
 ## Android Back and Escape: one level up (chennai-game-design §3): play → pause menu → title,
 ## ABOUT → menu, then quit.
+## The SAVES screen for loading a game (G-1163), asked for by the KNOCKED OUT panel's LOAD SAVE
+## (`RespawnFlow.open_saves`). LOAD writes the slot into the live save; the game then starts again
+## from it (the whole scene reloads: a full load, minutes on a slow phone). BACK closes it.
+func open_saves() -> void:
+	if saves == null:
+		saves = SavesScreen.new()
+		saves.name = "SavesScreen"
+		saves.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(saves)
+		saves.game_loaded.connect(func(_slot: int) -> void:
+			saves.close()
+			reload_game.call())
+		# Closing the screen opened from the pause menu goes back to the pause menu (UI-3).
+		saves.closed.connect(func() -> void:
+			if state == &"paused":
+				pause_menu.open())
+		saves.new_game_requested.connect(func(_slot: int) -> void:
+			saves.close()
+			title.start_new_game())
+	saves.open(SavesScreen.MODE_PAUSE if state == &"paused" else SavesScreen.MODE_TITLE)
+
+
 func go_back() -> void:
+	# The SAVES screen is the top level while it is open (G-1163).
+	if saves != null and saves.go_back():
+		return
 	# During the opening film's settle Back ends the settle; it never quits from inside it (G-985).
 	if intro != null and intro.consume_back():
 		return

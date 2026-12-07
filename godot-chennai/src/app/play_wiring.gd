@@ -52,6 +52,7 @@ static func make(city: CityWorld, player: PlayerRig, content: GameContent) -> Pl
 	p.wiring.fire_started.connect(p.vehicle_sounds.on_fire_burst)
 	p.wiring.fire_loop_state.connect(p.vehicle_sounds.on_fire_loop)
 	p.wiring.exploded.connect(p.vehicle_sounds.on_explosion)
+	p.wiring.fire_warning.connect(p.vehicle_sounds.on_fire_warning)
 	p.wiring.impact_voice.connect(p.vehicle_sounds.on_npc_voice)
 	# Poles, bollards and crates a vehicle knocks over (G-991).
 	p.knocks = StreetKnocks.make(p.driving, city, p.wiring.effects)

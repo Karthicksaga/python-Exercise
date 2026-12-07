@@ -53,9 +53,11 @@ var handbrake_button: bool = true
 var reverse_mode: StringName = REVERSE_BOTH
 var steer_sensitivity: float = 1.0
 var camera_views: Dictionary = {}
-## The driving mirror (owner, 30 Nov 2026): on by default, independent of the graphics quality
-## preset (which otherwise turns it off on Low) so a player on a weaker phone can still choose it.
-var mirror_on: bool = true
+## The driving mirror (owner, 30 Nov 2026: on by default, independent of the graphics quality preset).
+## Owner 7 Dec 2026: the rear camera costs a second render of the scene and the phone lags, so on ANDROID it is
+## OFF by default (turn it on in Settings, Controls); desktop keeps it on. A saved choice (`mirrorChosen`) always wins.
+var mirror_on: bool = default_mirror()
+var mirror_chosen: bool = false
 ## Where it is saved; tests give their own.
 var path: String = SaveStore.DEFAULT_PATH
 
@@ -95,6 +97,7 @@ func to_dict() -> Dictionary:
 		"steerSensitivity": steer_sensitivity,
 		"cameraViews": camera_views.duplicate(),
 		"mirrorOn": mirror_on,
+		"mirrorChosen": mirror_chosen,
 	}
 
 
@@ -121,7 +124,8 @@ func from_dict(d: Dictionary) -> void:
 			var view: Variant = (cv as Dictionary)[k]
 			if view is String:
 				camera_views[str(k)] = String(view)
-	mirror_on = _bool(d, "mirrorOn", true)
+	mirror_chosen = _bool(d, "mirrorChosen", false)
+	mirror_on = _bool(d, "mirrorOn", default_mirror()) if mirror_chosen else default_mirror()
 	changed.emit()
 
 
@@ -205,7 +209,13 @@ func set_steer_sensitivity(v: float) -> void:
 
 func set_mirror_on(on: bool) -> void:
 	mirror_on = on
+	mirror_chosen = true
 	_commit()
+
+
+## The rear camera's default: off on Android (frame cost, owner 7 Dec), on elsewhere.
+static func default_mirror() -> bool:
+	return not OS.has_feature("android")
 
 
 ## The next of a list of names (wrapping), for the one-button rows.

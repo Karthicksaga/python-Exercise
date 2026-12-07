@@ -11,6 +11,16 @@ act.take_over,TAKE OVER
 brand.clock,24/7
 brand.name,MADRAS
 brand.tagline,"CHENNAI, DAY AND NIGHT"
+busted.fine,Fine
+busted.no_money,No money for the fine
+busted.released,You are released outside {0}.
+busted.station,the police station
+busted.station_at,{0} police station
+busted.taken,Taken by police
+busted.title,Busted
+busted.walk_out,WALK OUT
+busted.wanted,Wanted level
+busted.weapons,Weapons
 cab.doors_green,Doors closed. Signal green. Proceed.
 cab.doors_wait,Doors closed. Wait for the signal.
 cab.end_map,End of the line on the map. Score {0}.
@@ -589,6 +599,7 @@ guide.get_out,Get out
 guide.group.anywhere,ANYWHERE
 guide.group.driving,DRIVING
 guide.group.foot,ON FOOT
+guide.group.train,TRAIN CAB
 guide.horn,Horn
 guide.horn_pad,Horn (siren on an ambulance or police car)
 guide.horn_touch,Horn (SIREN on an ambulance or police car)
@@ -596,6 +607,14 @@ guide.jobs,The job board and your stages
 guide.jump,Jump
 guide.look,Look round
 guide.mouse_drag,Mouse drag
+guide.or,{0} or {1}
+guide.pad.circle,Circle
+guide.pad.cross,Cross
+guide.pad.select,Select
+guide.pad.square,Square
+guide.pad.start,Start
+guide.pad.triangle,Triangle
+guide.pad.view,View
 guide.pause,Pause
 guide.pause_menu,"Pause: resume, change the time, weather, sound or the controls, or go to the title"
 guide.run,Run
@@ -690,6 +709,17 @@ job.note.shift_up,Shift time up
 job.note.smooth,Smooth ride: +20%
 job.note.time_left,{0}% of the time left
 job.offered_only,Offered {0} only
+ko.bill,Hospital bill
+ko.bill_amount,₹{0}
+ko.hospital,Nearest hospital
+ko.hospital_at,Nearest hospital · {0}
+ko.keep,You keep
+ko.keep_list,"Weapons · cash · the stage, from its start"
+ko.load_save,LOAD SAVE
+ko.title,Knocked out
+ko.wake_at,You wake up at
+ko.wake_up,WAKE UP
+ko.waking,Waking up…
 life.change_clothes,You change into the {0}. Your mother says it needs ironing.
 life.escalator,The escalator is jammed with families taking a group photo on every step. Ten minutes to go up one floor.
 life.film.filter-coffee-kadhal.genre,Romance
@@ -801,6 +831,14 @@ menu.pause.phone,PHONE
 menu.pause.resume,RESUME
 menu.pause.tip,Pause
 menu.pause.title,PAUSED
+menu.settings.instant,Changes apply instantly
+menu.settings.open_controller,OPEN CONTROLLER TUNING
+menu.settings.reset_tab,RESET THIS TAB
+menu.settings.tab_access,ACCESS
+menu.settings.tab_audio,AUDIO
+menu.settings.tab_camera,CAMERA
+menu.settings.tab_controller,CONTROLLER
+menu.settings.tab_touch,TOUCH
 msn.aboard,{0}/{1} aboard
 msn.all_complete,All stages complete
 msn.all_complete_detail,Free roam: the city is yours.
@@ -1432,6 +1470,137 @@ place.toast.played,"Six shots, four balloons: {0}"
 place.toast.poor,Not enough money: ₹{0}
 place.toast.ride,Enjoy the ride: {0}
 place.toast.ride_full,Every seat is taken: wait for the next turn
+remap.action,Action / enter
+remap.block,Block
+remap.brake,Brake / reverse
+remap.camera,Camera view
+remap.crouch,Crouch
+remap.dodge,Dodge
+remap.doors,Bus doors
+remap.driver_view,Driver view
+remap.emergency,Emergency brake
+remap.exit,Exit vehicle
+remap.fire,Fire
+remap.gas,Gas
+remap.handbrake,Handbrake
+remap.handle,Vigilance handle
+remap.hit,Hit
+remap.horn,Horn
+remap.jobs,Jobs
+remap.jump,Jump
+remap.kick,Kick
+remap.leave,Leave cab
+remap.lock,Lock-on switch
+remap.look,Look
+remap.look_back,Look back
+remap.map,City map
+remap.move,Move
+remap.notch_down,Notch down
+remap.notch_up,Notch up
+remap.phone,Phone
+remap.run,Run
+remap.steer,Steer
+remap.weapon,Weapon
+saves.empty,Empty
+saves.empty_auto,Saved after every job
+saves.empty_title,Start a new game here
+saves.hours_ago,{0} h ago
+saves.hours_minutes,{0} h {1} min
+saves.just_now,Just now
+saves.load,LOAD
+saves.minutes_ago,{0} min ago
+saves.no_place,Chennai
+saves.overwrite,OVERWRITE
+saves.played_line,{0} played · {1}
+saves.save_here,SAVE HERE
+saves.slot,SLOT {0}
+saves.stage_line,{0} · ₹{1}
+saves.sure,SURE?
+saves.toast_deleted,Slot {0} deleted
+saves.toast_failed,Could not save
+saves.toast_load_failed,Could not load this save
+saves.toast_loaded,Loaded slot {0}
+saves.toast_loaded_auto,Loaded the autosave
+saves.toast_new,New game in slot {0}
+saves.toast_saved,Saved to slot {0}
+saves.too_new,Newer save
+saves.too_new_detail,Saved by a newer version of the game
+saves.yesterday,Yesterday
+set.auto,Auto
+set.battery,Battery saver: {0}
+set.chase_distance,Chase distance: {0}%
+set.display,Display: {0}
+set.display.borderless,Borderless
+set.display.fullscreen,Fullscreen
+set.display.windowed,Windowed
+set.draw_distance,Draw distance: {0}%
+set.fov,Field of view: {0}°
+set.fps.auto,Auto ({0})
+set.fps.unlimited,Unlimited
+set.fps_cap,Frame-rate cap: {0}
+set.hud_scale,HUD scale: {0}%
+set.motion_blur,Motion blur: {0}
+set.reduced_motion,Reduced motion: {0}
+set.res_scale,Resolution scale: {0}%
+set.shadows,Shadows: {0}
+set.shadows.full,Full
+set.shadows.near,Near
+set.shake,Screen shake: {0}
+set.shake.full,Full
+set.shake.low,Low
+set.smoothing,Camera smoothing: {0}%
+set.traffic,Traffic density: {0}%
+set.vol.ambience,City ambience: {0}%
+set.vol.effects,Effects: {0}%
+set.vol.master,Master volume: {0}%
+set.vol.music,Music: {0}%
+set.vol.ui,Menu sounds: {0}%
+set.vol.voices,Voices and crowd: {0}%
+set.vsync,VSync: {0}
+set.walkers,Pedestrian density: {0}%
+title.row.saves,SAVES
+title.sub.saves,Load a saved game
+toast.busted_detail,{0} · {1} · weapons taken. Released outside {2}.
+toast.ko_woke,Woke up at {0}. Hospital bill ₹{1}. The stage starts again.
+toast.ko_woke_free,Woke up at {0}. The stage starts again.
+tune.curve,Response curve
+tune.curve.dynamic,Dynamic
+tune.curve.linear,Linear
+tune.curve.precise,Precise
+tune.fixed,This key cannot be changed; the stick can.
+tune.hints,Button hints
+tune.hints.keyboard,Keyboard
+tune.hints.playstation,PlayStation
+tune.hints.xbox,Xbox
+tune.hints_note,Auto follows the pad or keyboard you pressed last.
+tune.kind_button,Press a button for this one.
+tune.kind_stick,Push a stick for this one.
+tune.left_dead,Left stick deadzone
+tune.look_h,"Look speed, horizontal"
+tune.look_v,"Look speed, vertical"
+tune.mode.drive,Driving
+tune.mode.foot,On foot
+tune.mode.train,Train cab
+tune.next,Next
+tune.page.buttons,Buttons
+tune.page.setup,Presets
+tune.page.sticks,Sticks
+tune.page_of,{0}/{1}
+tune.percent,{0}%
+tune.preset.default,Default
+tune.preset.racer,Racer
+tune.preset.southpaw,Southpaw
+tune.preset_set,Preset: {0}
+tune.presets,Presets
+tune.prev,Prev
+tune.reserved,{0} is kept for pause or walking.
+tune.right_dead,Right stick deadzone
+tune.rumble,Rumble strength
+tune.test_dead,Push {0}%: inside the dead zone.
+tune.test_idle,"Move a stick, or drag over the circle."
+tune.test_text,Push {0}% → move {1}%
+tune.title,Controller
+tune.trigger,Trigger threshold
 unit.bunch,bunch
 unit.cup,cup
 unit.glass,glass
@@ -1456,7 +1625,6 @@ menu.pause.title_screen,TITLE
 menu.settings.title,SETTINGS
 menu.settings.tab_game,GAME
 menu.settings.tab_graphics,GRAPHICS
-menu.settings.tab_controls,CONTROLS
 menu.settings.back,BACK
 menu.settings.guide,HOW TO PLAY
 set.steering,Steering: {0}
@@ -1520,6 +1688,17 @@ bjob.note.points,{0}{1} {2}
 bjob.note.skipped,skipped {0}
 bjob.note.too_soon,doors shut {0} s too soon
 bjob.note.wrong_side,pole on the wrong side
+saves.autosave,AUTOSAVE
+saves.autosave_note,Autosave after every job
+saves.back,BACK
+saves.damaged,Damaged save
+saves.damaged_detail,This file could not be read
+saves.days_ago,{0} days ago
+saves.delete,DELETE
+saves.empty_pause,Save your game here
+saves.new_game,NEW GAME
+saves.title,SAVES
+saves.toast_saving,Saving…
 set.opening,Opening film: {0}
 set.opening.full,Full
 set.opening.short,Short
@@ -1587,6 +1766,12 @@ guide.look_back,Look back (hold)
 guide.doors,Bus doors (bus job)
 pad.map_hint,Left stick move · X pick · A press · LB/RB zoom · Y centre · B close
 transit.out_of_service,OUT OF SERVICE
+transit.strip.at,At stop
+transit.strip.eta,{0} m · {1} min
+transit.strip.last,Last stop
+transit.strip.next,Next stop
+transit.strip.now,arriving
+transit.strip.via,via
 signage.stop.header,Bus Stop
 signage.brand.kadalalai_silks.name,Kadalalai Silks
 signage.brand.kadalalai_silks.slogan,"Wedding silks, woven by hand"
@@ -1629,3 +1814,14 @@ signage.shop.raja_tailors,Raja Tailors
 signage.shop.vetri_mobiles,Vetri Mobiles
 signage.shop.annai_fancy,Annai Fancy Stores
 signage.shop.gomathi_tiffin,Gomathi Tiffin Centre
+tune.back,Back
+tune.bound,Set to {0}.
+tune.cancel,Cancel
+tune.capture,Press a button or key for “{0}”. Start or Esc cancels.
+tune.capture_stick,Push the stick for “{0}”. Start or Esc cancels.
+tune.cleared,Set to {0}; {1} now has no button.
+tune.hints.auto,Auto
+tune.listening,Listening…
+tune.preset.precision,Precision
+tune.swapped,Set to {0}; swapped with {1}.
+wake.opening_title,You wake up in Chennai

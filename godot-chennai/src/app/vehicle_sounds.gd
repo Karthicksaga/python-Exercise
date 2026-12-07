@@ -35,6 +35,32 @@ func _ready() -> void:
 	if sound == null:
 		sound = get_node_or_null(^"/root/Sound") as SoundSystem
 	process_physics_priority = 10  # after `Driving` and the vehicle step
+	# The blast's boom and the fire warning (G-1325): synthesised once, off the main thread.
+	BlastAudio.warm()
+	for i in 2:
+		var p := AudioStreamPlayer3D.new()
+		p.name = "Boom%d" % i
+		p.bus = &"Vehicles"
+		p.unit_size = 22.0
+		p.max_distance = 260.0
+		p.max_db = 6.0
+		p.attenuation_filter_cutoff_hz = 9000.0
+		add_child(p)
+		_booms.append(p)
+	_warning = AudioStreamPlayer.new()
+	_warning.name = "FireWarning"
+	_warning.bus = &"Vehicles"
+	add_child(_warning)
+
+
+func _exit_tree() -> void:
+	BlastAudio.settle()
+
+
+var _booms: Array[AudioStreamPlayer3D] = []
+var _warning: AudioStreamPlayer = null
+## Booms and warnings played (tests: a headless run hears nothing).
+var played: Dictionary[StringName, int] = {&"boom": 0, &"fire": 0}
 
 
 ## The `SoundProfiles` name of a vehicle (variant ids, with the race car's kind).
@@ -116,10 +142,31 @@ func on_fire_burst(at: Vector3, strength: float) -> void:
 		sound.fire_burst(at, strength)
 
 
-## A vehicle blew up (G-990): the heavy crash recording on top of the fire's whoosh.
-func on_explosion(_node: Node3D, _at: Vector3) -> void:
-	if sound != null and sound.active:
-		sound.crash(12.0)
+## A vehicle blew up (G-990, G-1325): the synthesised boom where it was (heard far off), with the
+## heavy crash recording on top of the fire's whoosh.
+func on_explosion(_node: Node3D, at: Vector3) -> void:
+	if sound == null or not sound.active or not sound.enabled:
+		return
+	sound.crash(12.0)
+	var p := _booms[0]
+	for b in _booms:
+		if not b.playing:
+			p = b
+			break
+	p.stream = BlastAudio.stream("boom")
+	p.global_position = at
+	p.pitch_scale = 0.93 + 0.1 * randf()
+	p.play()
+	played[&"boom"] += 1
+
+
+## The driven vehicle caught fire (G-1321): a warning heard in the cabin (no countdown).
+func on_fire_warning(_at: Vector3) -> void:
+	if sound == null or not sound.active or not sound.enabled or _warning == null:
+		return
+	_warning.stream = BlastAudio.stream("fire")
+	_warning.play()
+	played[&"fire"] += 1
 
 
 func on_fire_loop(on: bool, at: Vector3) -> void:

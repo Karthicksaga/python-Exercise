@@ -305,7 +305,9 @@ func _swap(id: int) -> void:
 ## is never the one on the street with a blank board.
 func _apply_taken_bus_sign(v: Vehicle, view: TrafficVehicleView) -> void:
 	if view.route_sign != null and view.route_sign.visible:
-		v.set_route_sign_raw(view.route_sign.ref_text(), view.route_sign.destination_text(), _font)
+		v.set_route_sign_raw(view.route_sign.ref_text(), view.route_sign.first_page(), _font)
+		if view.route_sign.pages().size() > 1:
+			v.route_sign.set_pages(view.route_sign.pages(), UiPrefs.shared().reduces_motion())
 	else:
 		v.set_route_sign("–", Tr.raw("transit.out_of_service", "en"), Tr.raw("transit.out_of_service", "ta"), _font)
 
@@ -656,7 +658,12 @@ func _run_away(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	for i in range(_fleeing.size() - 1, -1, -1):
 		var f: Array = _fleeing[i]
-		var view: PersonView = f[0]
+		# A runner can be freed from outside (culling, a scene change): drop him, never touch him.
+		var raw: Variant = f[0]
+		if not is_instance_valid(raw):
+			_fleeing.remove_at(i)
+			continue
+		var view: PersonView = raw
 		var left: float = f[1] - dt
 		f[1] = left
 		var dir: Vector3 = f[2]

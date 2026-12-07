@@ -320,18 +320,22 @@ func test_a_fast_car_into_a_traffic_bike_carries_on_and_the_bike_gives_way() -> 
 	return true
 
 
-## G-750: a walker struck at 54 km/h by a driver who does not brake is thrown clear and off the
-## car's line; the body is never inside the car (it read as a body on the bonnet), and they get up
-## beside, never inside, any vehicle.
+## G-750: a walker struck at 48 km/h (was 54 until G-1283 made that lethal; 48 is the knockout band
+## that still gets up) by a driver who does not brake is thrown clear and off the car's line; the body
+## is never inside the car (it read as a body on the bonnet), and they get up beside, never inside,
+## any vehicle.
 func test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear() -> bool:
 	if not await _start():
 		return false
 	var v := await _ride(&"hatchback")
 	assert_true(await wait_until(func() -> bool: return _walker() != null, 60 * 20), "a walker is out")
 	var a := _walker()
-	var reacted := await _run_at(v, a, 15.0, 60 * 3)
+	var reacted := await _run_at(v, a, 13.3, 60 * 3)
 	if not assert_true(reacted, "the walker reacted to the car"):
 		return true
+	# Set to 48 km/h, the car touches at a little less (the hatchback has not reached it): a fall or a
+	# knockout, both get up; what this test is about is the throw and getting up clear (G-750).
+	assert_true(NpcReactions.knocked_down(events[0][0] as StringName) and not NpcReactions.is_dead(events[0][0] as StringName), "struck at about 48 km/h: knocked down, not killed (%s)" % events[0][0])
 	var fig: PersonView = null
 	for d in reactions._downs:
 		fig = d.fig
@@ -339,7 +343,7 @@ func test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear() -> bool
 		return true
 	var inside := 0
 	for i in 90:
-		v.set_speed(15.0 * 0.9)
+		v.set_speed(13.3 * 0.9)
 		await wait_physics_frames(1)
 		if i > 2 and _inside_footprint(v, v.type.spec, Vector2(fig.global_position.x, fig.global_position.z), 0.15):
 			inside += 1
@@ -362,6 +366,37 @@ func test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear() -> bool
 		return not life.downed.has(a.id), 60 * 12)
 	assert_true(up and bool(seen["stood"]), "up again")
 	assert_true(bool(seen["clear"]), "standing up clear of every vehicle")
+	return true
+
+
+## G-1283: a walker struck at 54 km/h is killed and never gets up (a knockout band there lay 6 s and
+## stood up, which the owner read as the dead coming back); the body stays while the player is near.
+func test_a_walker_struck_at_54_kmh_dies_and_stays_down() -> bool:
+	if not await _start():
+		return false
+	var v := await _ride(&"hatchback")
+	assert_true(await wait_until(func() -> bool: return _walker() != null, 60 * 20), "a walker is out")
+	var a := _walker()
+	var reacted := await _run_at(v, a, 15.0, 60 * 3)
+	if not assert_true(reacted, "the walker reacted to the car"):
+		return true
+	assert_eq(events[0][0], NpcReactions.DEAD, "struck at 54 km/h: dead")
+	v.set_speed(0.0)
+	driving.brake = true
+	var fig: PersonView = null
+	for d in reactions._downs:
+		fig = d.fig
+	if not assert_true(fig != null, "a body lies there"):
+		return true
+	var seen: Dictionary[StringName, bool] = {}
+	# Twice the knockout's 6 s: a knockout would have stood up by then.
+	for i in 60 * 12:
+		if is_instance_valid(fig):
+			seen[fig.knockdown_state()] = true
+		await wait_physics_frames(1)
+	assert_false(seen.has(&"rising"), "never got up (%s)" % [seen.keys()])
+	assert_true(life.downed.has(a.id), "still down after 12 s")
+	assert_true(life.population.walkers.is_held(life.population.walkers.agents[a.id]), "the AI still holds them")
 	return true
 
 
@@ -404,9 +439,10 @@ func test_a_walker_punched_flinches_then_is_knocked_down_and_is_heard() -> bool:
 
 ## G-1010, G-1011 (the owner's playtest of 4 Dec 2026: "a pedestrian I hit gets up after a couple of
 ## minutes"): a walker shot dies, lies still where they fell (never gets up), everyone near runs, a
-## bystander who saw it calls the police; the body fades after its stay and the agent comes back far
-## off as someone new.
-func test_a_walker_shot_dies_lies_still_then_fades_and_is_put_back() -> bool:
+## bystander who saw it calls the police; the body stays while the player is near (G-1160: it used
+## to fade after 45 s) and, once the player is far away, is cleared and the agent comes back far off
+## as someone new.
+func test_a_walker_shot_dies_lies_still_until_the_player_is_far_and_is_put_back() -> bool:
 	if not await _start():
 		return false
 	var reports: Array[Array] = []
@@ -435,8 +471,12 @@ func test_a_walker_shot_dies_lies_still_then_fades_and_is_put_back() -> bool:
 	assert_true(life.downed.has(id), "still down after ten seconds more: never gets up")
 	assert_true(fig.global_position.distance_to(lying_at) < 0.01, "lying still where they fell")
 	assert_true(fig.is_lying(), "and not getting up")
-	var gone := await wait_until(func() -> bool: return not life.downed.has(id), roundi(60 * (NpcRules.BODY_STAY + NpcRules.BODY_FADE + 5.0)))
-	assert_true(gone, "the body faded and was taken away")
+	var stayed := not await wait_until(func() -> bool: return not life.downed.has(id), roundi(60 * (NpcRules.BODY_STAY + NpcRules.BODY_FADE + 5.0)))
+	assert_true(stayed, "the body is still there past the old 45 s stay, the player near (G-1160)")
+	var far := WorldOrigin.to_world(body.global_position) + Vector2(NpcRules.BODY_GONE_BEYOND + 60.0, 0.0)
+	body.global_position = WorldOrigin.to_scene(far, 0.1)
+	var gone := await wait_until(func() -> bool: return not life.downed.has(id), 60 * 20)
+	assert_true(gone, "the body faded and was taken away once the player was far")
 	await wait_physics_frames(4)
 	var back := life.population.walkers.agents[id]
 	assert_false(life.population.walkers.is_held(back), "the agent is walking again")

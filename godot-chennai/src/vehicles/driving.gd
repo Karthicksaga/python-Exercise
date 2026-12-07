@@ -434,7 +434,8 @@ func _read_ground(v: Vehicle, dt: float, speed: float) -> void:
 ## physics itself; traffic is the AI's, G-270).
 func _mark(v: Vehicle, outcome: CrashRules.Outcome) -> void:
 	v.wobble(outcome.wobble)
-	v.add_damage(outcome.impact_kmh)
+	# A pole that gives way still meets the body head on (G-1321, `VehicleHealth.body_kmh`).
+	v.add_damage(VehicleHealth.body_kmh(outcome.hit, outcome.impact_kmh))
 	var other := outcome.hit.other as Vehicle if outcome.hit != null else null
 	if other != null and is_instance_valid(other):
 		# Equal and opposite: the other's severity is ours scaled by the mass ratio.

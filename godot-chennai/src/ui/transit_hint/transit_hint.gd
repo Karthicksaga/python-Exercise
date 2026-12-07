@@ -22,6 +22,9 @@ var english_label: Label
 var detail_label: Label
 var fast_button: Button
 var _kind: StringName = &""
+## On a short screen with the in-bus strip under it (G-1326) the hint keeps only its main line
+## and the button, so both stay clear of the thumbs.
+var compact := false
 
 
 func _init() -> void:
@@ -90,11 +93,11 @@ func kind() -> StringName:
 func _show(k: StringName, tamil: String, english: String, detail: String, fast: bool) -> void:
 	_kind = k
 	tamil_label.text = tamil
-	tamil_label.visible = tamil != ""
+	tamil_label.visible = tamil != "" and not compact
 	english_label.text = english
 	english_label.visible = english != ""
 	detail_label.text = detail
-	detail_label.visible = detail != ""
+	detail_label.visible = detail != "" and not compact
 	fast_button.visible = fast
 	visible = true
 	panel.visible = true

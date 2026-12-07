@@ -289,13 +289,13 @@ func mirror_door_leaf() -> int:
 ## Shows (or with an empty `ref`, hides) the destination sign: route number, Tamil and English
 ## destination, sized and placed as the traffic bus of the same variant shows it
 ## (`RouteSign.for_vehicle`). `font` should carry a Tamil fallback.
-func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> void:
+func set_route_sign(ref: String, english: String, tamil: String, font: Font, pages: Array[String] = []) -> void:
 	if ref == "":
 		if route_sign != null:
 			route_sign.visible = false
 		return
 	_ensure_route_sign(font)
-	route_sign.show_route(ref, english, tamil)
+	route_sign.show_route(ref, english, tamil, pages, UiPrefs.shared().reduces_motion())
 	route_sign.visible = true
 
 

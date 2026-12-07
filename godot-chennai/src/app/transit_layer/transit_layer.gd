@@ -57,6 +57,9 @@ var trains: TrainService = null
 var places: Array[StationPlace] = []
 var ride: BusRide = null
 var hint: TransitHint
+## The in-bus strip (G-1326): route, via, the stops in order, the next stop and how far.
+var strip: BusStrip
+var _strip_tick := 0
 ## 0 while nobody wants the player (Phase 5's `Wanted` replaces it).
 var wanted_level: Callable = func() -> int: return 0
 ## Set by `Main` once the railway (G-320…G-334) is wired. It runs the real trains and shows its own
@@ -133,6 +136,8 @@ func prepare() -> String:
 	hint = TransitHint.new()
 	_canvas.add_child(hint)
 	hint.fast_travel_pressed.connect(fast_travel)
+	strip = BusStrip.new()
+	_canvas.add_child(strip)
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -205,7 +210,10 @@ func _physics_process(dt: float) -> void:
 	_draw_buses()
 	if ride.riding():
 		_step_ride(dt)
+		_update_strip(_snap.get(ride.agent_id, {}))
 	else:
+		if strip.showing():
+			strip.hide_strip()
 		_step_on_foot(dt)
 	# A mission toast sits where the hint's lower lines are: the hint steps aside meanwhile.
 	if missions != null and missions.hud != null and hint.kind() != &"":
@@ -226,7 +234,7 @@ func _draw_buses() -> void:
 		var ri := int(st["route"])
 		if _signed.get(id, -1) != ri:
 			var r := network.routes[ri]
-			v.set_route_sign(r.ref, r.to_name, r.to_ta, _font)
+			v.set_route_sign(r.ref, r.to_name, r.to_ta, _font, RouteBoard.pages(network, r))
 			_signed[id] = ri
 	for id: int in _signed.keys():
 		if not _snap.has(id) and id < life.views.size():
@@ -601,6 +609,22 @@ func _step_ride(dt: float) -> void:
 		hint.show_ride(detail, r.to_ta, "", _can_fast_travel(st))
 	else:
 		hint.show_ride(String(_announce["en"]), String(_announce["ta"]), detail, _can_fast_travel(st))
+
+
+## The in-bus strip from the bus's state (`RouteBuses.snapshot()`); hidden while boarding or when
+## the bus is gone.
+func _update_strip(st: Dictionary) -> void:
+	var r := ride.route
+	if r == null or st.is_empty() or _boarding != null or _jumping:
+		strip.hide_strip()
+		return
+	_strip_tick += 1
+	if strip.showing() and _strip_tick % 4 != 0:
+		return
+	var standing := int(st["state"]) != RouteBuses.DRIVING
+	hint.compact = strip.window_size() < RouteBoard.WINDOW
+	strip.place_below(hint.panel.position.y + hint.panel.size.y + BusStrip.GAP if hint.visible and hint.panel.visible else BusStrip.TOP)
+	strip.show_state(RouteBoard.strip_from_progress(network, r, float(st["progress"]), int(st["next"]), standing, strip.window_size()))
 
 
 func _job_on() -> bool:

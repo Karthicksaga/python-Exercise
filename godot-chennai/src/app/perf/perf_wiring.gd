@@ -33,6 +33,9 @@ var _overlay_clock: float = 0.0
 var _window_sum: float = 0.0
 var _window_n: int = 0
 var _window_worst: float = 0.0
+## Physics steps and the fastest driven speed (m/s of game time) in the log window (G-1264).
+var _window_steps: int = 0
+var _window_drive: float = 0.0
 ## Averages per log window, for the thermal drift line.
 var _window_avgs := PackedFloat32Array()
 var _started_usec: int = 0
@@ -148,6 +151,8 @@ func _ready() -> void:
 	_add_rows()
 	_set_viewport_measure(true)
 	_add_probes()
+	# The on-device render A/B (G-1260): only when `user://perf_probe.txt` or `--perf-probe=` asks.
+	PerfProbe.attach_if_asked(main)
 	apply()
 	_show_overlay(DebugSettings.shared().perf_overlay)
 	if settings.auto:
@@ -246,6 +251,7 @@ func apply() -> void:
 	var v := settings.current()
 	QualityApplier.apply_viewport(get_viewport(), v)
 	QualityApplier.apply_engine(v)
+	_pause_economy()
 	TreeQuality.apply(v)
 	get_tree().call_group(TreeBatch.GROUP, &"apply_shadows")
 	if main.world != null and main.world.streamer != null and main.world.streamer.kit != null:
@@ -271,6 +277,11 @@ func apply() -> void:
 	CarPaint.set_enabled(bool(v["clearcoat"]))  # G-970
 	PersonView.animate_reach = float(v["animate_reach"])
 	PersonView.shadow_near = float(v["npc_shadow"])
+	PersonView.anim_near = float(v.get("anim_near", 0.0))
+	MissionsLayer.hud_every = int(v.get("hud_every", 1))
+	PersonView.anim_mid_every = int(v.get("anim_mid_every", 1))
+	PersonView.anim_far_every = int(v.get("anim_far_every", PersonView.FAR_EVERY))
+	PersonView.swing_near = float(v.get("swing_near", 1000000.0))
 	var pw := main.play_wiring
 	if pw != null and pw.parked != null:
 		pw.parked.spawn_reach = float(v["parked_reach"])
@@ -309,6 +320,24 @@ func apply() -> void:
 	_apply_motion_blur(v)
 
 
+## Paused on Low and Medium (G-1265): nothing moves behind the pause menu, but the phone drew the city
+## at full cost (the same 45 ms a frame as play) and heated up for nothing. The dimmed backdrop is
+## drawn at PAUSED_SCALE and at most PAUSED_FPS; play gets the level's values back on resume. High and
+## desktop unchanged. `PerfProbe` turns it off to measure the play picture while paused.
+const PAUSED_SCALE := 0.4
+const PAUSED_FPS := 30
+static var pause_economy: bool = true
+
+
+func _pause_economy() -> void:
+	if not pause_economy or main == null or main.state != &"paused" or settings.preset >= QualitySettings.HIGH:
+		return
+	var vp := get_viewport()
+	vp.scaling_3d_scale = minf(vp.scaling_3d_scale, PAUSED_SCALE)
+	if Engine.max_fps == 0 or Engine.max_fps > PAUSED_FPS:
+		Engine.max_fps = PAUSED_FPS
+
+
 ## Optional road detail follows the preset (G-317 on agent/godot-roads: 0 Low, 1 Medium, 2 High,
 ## the same numbers as the presets): on the city before it sets up, and on the streamer's chunk kit
 ## for chunks built from now on (chunks already built keep theirs). Set by name so this branch
@@ -339,6 +368,26 @@ func _on_chunk_shown(cell: Vector2i) -> void:
 			var g := holder.get_node_or_null(NodePath(n)) as GeometryInstance3D
 			if g != null:
 				g.cast_shadow = mode
+	set_city_shadows(b.view, bool(settings.current().get("city_shadows", true)))
+
+
+## The chunk's static city (walls, roofs, decks, sculpted buildings, far blocks) in the sun's shadow
+## map or not (G-1261). Each layer is one mesh for the whole 250 m chunk, so a few metres of it inside
+## the shadow's reach drew the whole chunk again into the map; off, only people, vehicles and props
+## near the player cast.
+const CITY_SHADOW_LAYERS: PackedStringArray = ["Decks", "Near/Walls", "Near/Roofs", "Near/PackBuildings", "Far/Far", "Far/PackFar"]
+
+
+static func set_city_shadows(view: Node3D, on: bool) -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for path in CITY_SHADOW_LAYERS:
+		var n := view.get_node_or_null(NodePath(path))
+		if n == null:
+			continue
+		if n is GeometryInstance3D:
+			(n as GeometryInstance3D).cast_shadow = mode
+		for c in n.find_children("*", "GeometryInstance3D", true, false):
+			(c as GeometryInstance3D).cast_shadow = mode
 
 
 ## Landmark LOD ranges scaled from their built values (kept in metadata the first time).
@@ -470,6 +519,12 @@ func _process(_delta: float) -> void:
 	_window_sum += ms
 	_window_n += 1
 	_window_worst = maxf(_window_worst, ms)
+	# Game speed (G-1264): game time only moves by physics steps, at most `physics_steps` a frame;
+	# a frame longer than that many steps runs the whole game in slow motion.
+	_window_steps += steps
+	var v := absf(_driven_speed())
+	if v > _window_drive:
+		_window_drive = v
 	_watch_auto(dt, ms)
 	if switches.measuring():
 		switches.sample(dt, ms)
@@ -759,7 +814,7 @@ func _log_header() -> String:
 	lines.append("switched off: %s" % (", ".join(off) if not off.is_empty() else "none"))
 	if not switches.costs.is_empty():
 		lines.append(switches.ranked())
-	lines.append("time state | fps avg-ms worst-ms | cpu: scripts render-cpu steps | gpu | verdict | draws prims | ai-ms traffic walkers | chunks building/adding/jobs")
+	lines.append("time state | fps avg-ms worst-ms | cpu: scripts render-cpu steps | gpu | verdict | draws prims | ai-ms traffic walkers | chunks building/adding/jobs | game speed, fastest drive")
 	return "\n".join(lines)
 
 
@@ -774,7 +829,20 @@ func _log_line() -> String:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		c.get("ai_ms", 0.0), c.get("vehicles", "-"), c.get("walkers", "-"),
-		c.get("chunks_building", "-"), c.get("chunks_adding", "-"), c.get("worker_jobs", "-")]
+		c.get("chunks_building", "-"), c.get("chunks_adding", "-"), c.get("worker_jobs", "-")] + speed_mark()
+
+
+## "| speed x0.67 drive 8.1 m/s (5.4 real)": game seconds per real second in the window (1.00: the game
+## runs at real speed; under 1 it is in slow motion because frames need more physics steps than
+## `physics_steps` allows) and the fastest driven speed, in game time and as seen on the screen.
+func speed_mark() -> String:
+	var real := _window_sum / 1000.0
+	var game := float(_window_steps) / float(Engine.physics_ticks_per_second)
+	var k := game / real if real > 0.0 else 1.0
+	var out := " | speed x%.2f" % k
+	if _window_drive > 0.1:
+		out += " drive %.1f m/s (%.1f real)" % [_window_drive, _window_drive * k]
+	return out
 
 
 ## Frame-time drift over the run (the platform exposes no thermal state to the game): the first
@@ -803,6 +871,8 @@ func write_log() -> void:
 	_window_sum = 0.0
 	_window_n = 0
 	_window_worst = 0.0
+	_window_steps = 0
+	_window_drive = 0.0
 	print("[perf] " + line)
 	var f := FileAccess.open(LOG_PATH, FileAccess.WRITE)
 	if f != null:

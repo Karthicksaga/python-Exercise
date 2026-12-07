@@ -2173,7 +2173,7 @@ Prompts for nine parallel cloud tasks are in `suggestions/2026-12-04-godot-cloud
 
 ## 6 Dec 2026 handoff: second 4 Dec session (branch `feat/godot-chennai`, local only, not pushed)
 
-Read this first in the new session. First commit of the day is `88c0ec20`; everything below was committed after it in one WIP commit ("6 Dec WIP"). Several agents died on a network error (ENOTFOUND) mid-work, so **their output is unreviewed and mostly untested**. One Godot or Blender at a time (8 GB RAM); the lock is `mkdir D:/tmp-build/slot-game` / `rmdir` (stale lock removed on 6 Dec; check `tasklist` first).
+Read this first in the new session. First commit of the day is `88c0ec20`; everything below was committed after it in one WIP commit ("6 Dec WIP"). Several agents died on a network error (ENOTFOUND) mid-work, so **their output is unreviewed and mostly untested**. Godot and Blender runs are limited by RAM (7.8 GB): see **"Godot slots (rule of 7 Dec 2026)"** at the end of this file (up to 3 runs at once; was 1).
 
 ### Built and tested
 - **Vehicles pass 3**: `compact_coupe`, `widebody_coupe` (cars, rare) and `auto_chennai` (auto, traffic 0.05). Cheats 1-555-0194..0196. Pipeline: `tools/blender/real/owner_models.py`, `promote_real.py`.
@@ -2186,6 +2186,7 @@ Read this first in the new session. First commit of the day is `88c0ec20`; every
 1. **Railway overhead wires + pantographs** (`rail_geometry.gd` `_ohe`, `pantograph.gd`, `rail_tracks_view.gd`, `trains_view.gd`). `test_rail_overhead` 8/8 pass. TODO: day and night screenshots, `test_rail` scene run (it segfaulted, exit 139, probably memory: run alone), `test_railway`, flyover clearance, Metro pantograph size, cost on Low, write G-n decisions.
 2. **Character selection** (`src/player/player_cast/`, `src/ui/character_screen/`, `src/app/character_wiring/`, cheat LOOK 1-555-0197, decisions G-1080..1084). Hero Vetri + 60 adults; never children. `test_character_screen` 4/4; `test_player_characters` 5/7: feet lift or sink 2.1-3.7 cm on 6 models (young-man, doctor-f, college-student-m, jogger, tourist, cyclist) and the 3 shortest women (elderly-woman-blue, elderly-woman, retired-woman) miss pedals or wheel by up to 6.4 cm. Fix per model, do not widen tolerance; short drivers need limited pelvis slide in SeatPose or a 1.65 m minimum. No screenshots yet (en and ta; 915x412, 1830x824, 640x320).
 3. **Driver's view (cockpit) and bike stand** (owner's newest request). Agent a69528d56e6f36a86 died partway. Left in the tree, unreviewed: `src/vehicles/driver_view/{driver_view,cockpit_prop}.gd`, `src/vehicles/data/driver_views.json`, `src/vehicles/two_wheeler/two_wheeler_parts.gd`, `src/app/railway/cab_driver.gd`, `tests/scene/test_driver_view.gd`, `tests/unit/test_driver_view.gd`, `tests/tools/driver_view_shots.gd`, `tests/unit/test_pedestrian_safety.gd`. Requirements: camera at the driver's eye inside the vehicle for car, bus, train cab, bike, auto; the player's own arms with hands exactly on the wheel or handlebar; wheel turns; head hidden; look-around; mirrors; generic dashboard prop where no interior; HUD button and view-cycle entry; bike stand retracted while riding, bike leans, feet on pegs. First: compile (`--import`), run the two driver_view tests, see what exists.
+   **Update 6 Dec (reviewed, fixed, decision G-1145, not committed):** the pictures were wrong for four root causes: opaque glass on every closed model (new `src/vehicles/driver_view/cabin_cut.gd` cuts it from the driven model while the view is on), eyes judged against the manifest's roof (liner now measured), hands below the frame (rest tilt from the palms, autos sit up in this view), a stopped bike's lean tipping the view. Owner's grip rule: `SeatPose` now turns the hand round the grip (knuckles along it, wrist straight within 0.6 rad, palm on its surface, fingers curled), clamps a wheel's hand turn at 1.4 rad, solves the arm iteratively, turns a rider's shoulders with the bars. `tests/unit` + `tests/scene/test_driver_view.gd`: 16 tests pass (8 + 8, incl. a hands-on-the-grips test on 16 variants: palm on the grip's surface within 0.1 cm, both views, turned); 27 test files touching seats, cameras and vehicles pass one by one. `unit/test_npc_keep_out` fails the same on HEAD (bus_lowfloor inside a building, pre-existing). Screenshots looked at: hatch_a, sedan_b, police, taxi, bus, auto, share_auto, goods_carrier, motorbike, hand close-ups (`driver_view_shots.gd --only=hands`), bike side, train cab. Still weak: ragged window-frame slivers when looking sideways in the owner's cars; the cut's cost on a phone (1-3 s of 3 ms slices after boarding, not measured on a phone); truck_a/truck_b seats outside the cab (item 1 below; truck_b's cab-height section is at its +z end, the model may face backwards).
 4. **Walkers inside vehicles and buildings** (agent ae7a03347dd5f52ba died): after G-1060/1061 there are 8-46 steps per run inside vehicles (was 0), 3-5 s inside buildings, 3-5 stuck vehicles at Mambalam. Bisect G-1060/1061, fix root cause, buses follow the hour, more night lorries and taxis, regression tests, before/after audit.
 
 ### Known failing or open
@@ -2196,7 +2197,7 @@ Read this first in the new session. First commit of the day is `88c0ec20`; every
 - Mobile "does not load": needs the owner's symptom, APK, phone RAM and Android version.
 - GTA-level look: real route is building and prop detail (agent not started).
 - Unwired cheats: ARMOR, STORM, BACKUP, RIOT, LOWGRAV, SUPERPUNCH, TRAIN, KILLALL. Touch buttons for block, dodge, lock, crouch. NEW GAME should clear the "cheats used" flag. Missing assets: WAG locomotive, station shop, mini_hatch, green_bike.
-- Decisions G-966..971, G-1060/1061, G-1080..1084 exist in `technical-decisions.md`; rail wires and cockpit have none yet.
+- Decisions G-966..971, G-1060/1061, G-1080..1084 and G-1145 (the cockpit, covering G-1100..1103 that were only in code comments) exist in `technical-decisions.md`; rail wires have none yet.
 
 ### Owner chores
 - Push is blocked for me: run yourself `git push -u origin feat/godot-chennai:agent/godot-checkpoint-2026-12-04` (cloud credits expire 5 Dec, may already be gone).
@@ -2205,3 +2206,447 @@ Read this first in the new session. First commit of the day is `88c0ec20`; every
 
 ### Suggested order for the new session
 compile check, then driver view + bike stand, walkers fix, character feet, rail screenshots and tests, per-file test sweep, mesh brand removal, update decisions, commit.
+
+### Owner play-test bug list, 6 Dec 2026 evening (screenshots in `D:\python-Exercise\BugScreenShot\`, 5 files 19:22-19:26)
+Status is written next to each item; nothing is done until it ran and was looked at.
+1. **Stolen flatbed truck (`truck_a`): the driver sits on the flatbed behind the cab.** Cause found: `assets/vehicles/truck_a.json` seat `hip` is `[0.36, 0.75, -0.23]` (mid-truck; the file says "seat is estimated"), steering hub z -1.447, front axle z -2.3, length 7.2 m. Needs the cab measured in the mesh, then seat, steering hub, grips, entry and the driver-view eye moved into the cab. Check every other raw-model vehicle for the same (`notes` containing "estimated"). **DONE 6 Dec (G-1146, uncommitted):** cabs measured by ray probes through the meshes; `tools/blender/real/cab_fix.py` (also run by `promote_real.py`) moves truck_a's hips into the cab (0.39, 1.08, -2.30) with hub, grips, foot and entry; truck_b was modelled facing backwards and is turned 180° in place (GLB and LOD1), its seat in the cab and its scanned windows and interior painted dark glass. The audit of all 24 "estimated" manifests found three more drivers with the head outside the cabin (sport_coupe, super_gt, sport_coupe_b: hips under the sloping windscreen), moved back under the roof. Verified: `unit/test_driver_view` 9/9 (known-defect list removed; new head-room test fails on the old data), `scene/test_driver_view` 8/8, test_vehicle_models, test_vehicle_catalog, test_export_size, test_asset_budget, test_vehicle_health, test_poses, test_get_out, test_boarding_safety pass; screenshots from outside, x-ray and driver's view of truck_a, truck_b, goods_carrier looked at (`tests/tools/driver_view_shots.gd --only=seated`). Weak: truck_a is ~0.75 of real size (head inside the roof shell); the van dashboard prop pokes out of the windscreen while the driver's view is on.
+2. **Land / ground not properly added along roads** (screens 2-3: brown flat plots with seams beside the road, pavement tiles floating, ground patches). Needs a ground audit (`tests/tools/ground_audit.gd`) and a look at chunk ground meshes next to roads. **DONE 6 Dec (G-1148, uncommitted):** root cause: beside town arterials only a fixed-width footpath and laterite strip were drawn, the rest up to the buildings was the chunk's bare-earth quad. Paved forecourts now fill footpath-to-wall gaps within 10 m. Verified: `unit/test_forecourts` 3/3 (99.8 % of frontage points round the start paved, 0 before), test_ground_layers, test_ground_surface, test_road_detail, test_city_meshes pass; `ground_audit.gd` at the start: walkers 0.1 cm, player 0.0 cm off the drawn ground; pictures before/after at the start (`tests/tools/ground_flicker_shots.gd`). Weak: forecourts stop at chunk edges when the wall is in the next chunk; small laterite patches remain where a run breaks.
+3. **Overlapping homes / buildings**: audit footprints for overlap in the world data and in the placed meshes, fix all. Also home labels overlap ("H · Home" over "Amma and Paati", screens 4-5). **DONE 6 Dec (G-1147, G-1150, uncommitted):** `tests/tools/building_overlap_audit.gd`: 91 overlapping pairs round the start and 939 in an 80-chunk sample, nearly all fused datasets (Google/Microsoft/Overture) over OSM and each other; `BuildingOverlap.drop_overlaps` in `ChunkBuilder.build` leaves 10 and 3 (the rest straddle chunk edges). Entrances within 6 m share one label ("Home" / "H · Amma and Paati" on two lines). Verified: unit tests test_building_overlap 6/6, test_entrance_labels 3/3; labels looked at in the start pictures. Not done: cross-chunk pairs; the beacon's "Vehicle" label can still cross an entrance label from overhead.
+4. **Flickering during play**: undiagnosed (z-fighting on road/ground/pavement layers is the first suspect). **PARTLY DONE 6 Dec (G-1149, uncommitted):** found 209.7 m² round the start where one texture lay twice in one plane with different pictures (footpath slab tops of overlapping runs, kerb blocks): overlapping runs now stand 2 mm apart; 0.3 m² left (`unit/test_ground_flicker`). Duplicate building footprints (coplanar walls and roofs) removed by G-1147. Pictures at 1830x824 and 915x412 looked at; nothing ran on a phone, shadow acne and LOD switching were not measured, so the owner's flicker may have other causes still.
+5. **Shot NPCs and police die, then come back after a while**: check death/despawn/respawn pool. **Hits on a police van do not injure police**; **NPCs walk into police cars**. **FIXED 7 Dec (G-1160, G-1161, G-1162, uncommitted); see the notes below for what was verified and what was not.**
+   - Progress 7 Dec, step 1 (measure): causes found by reading the code: (a) a pistol round that does not empty a civilian's health is `NpcReactions.KO` (G-1010): they fall with a groan, lie 6 s and get up, which reads as "dead and back"; (b) bodies (street `StreetReactions`, fighters `Fighters`) fade after `NpcRules.BODY_STAY` 45 s even with the player standing there, the walker agent is then put back and a dead crowd adult's spot fills again after `CROWD_GONE_FOR` 600 s with the same person; the officers' cast has two faces, so the next wave looks like the dead coming back; (c) police cars: bullets and punches never reach `VehicleHealth` or the crew (only a crash does), and a burning car's crew vanishes with the car; (d) suspect for "NPCs walk into police cars": `CombatWiring._hook_obstacles` wraps `CityLife.extra_obstacles` in `_process`, and `RailwayWiring.wire` (loading step 4, after combat in step 3) assigns `extra_obstacles` again, dropping the police cars from the walkers' and traffic's obstacles; also no walker is ever parted from a non-traffic vehicle (`AgentSystem.part_from` only knows traffic) and `Pursuer` drives straight at the player within 40 m (onto the verge). New: `tests/scene/test_dead_stay_dead.gd` (written before the fix), `tests/scene/test_combat_main.gd` asserts the police car is in `CityLife._obstacles`, `tests/tools/ai_audit.gd` counts walkers and crowd inside parked and police cars (`--police=3`: kerb car, roadblock, a car pulling up each minute). Audit before (5 min, 18:00, start; and 11:00 at 1200,-800): 0 walkers or crowd inside parked or police cars in the pure AI (so the AI itself keeps clear of obstacles it is given).
+   - Progress 7 Dec, step 2 (before numbers): `test_dead_stay_dead` FAILED on the old code as expected: street, 3 walkers shot with pistol rounds all went down and stood up again (879 walker-seconds up in 300 s, none had died); officers, 3 killed, 0 bodies left after 300 s (no officer's health came back, no figure reused: the "return" is the fade plus look-alike reinforcements).
+   - Progress 7 Dec, step 3 (fixes written, G-1160/1161/1162 in `technical-decisions.md`): `NpcReactions` (non-lethal round = stagger), `NpcRules.BODY_GONE_BEYOND`, `StreetReactions` and `Fighters` bodies stay until the player/camera is 90 m off, crowd spot empty for good; `PoliceFleet.Unit.inside`, `shoot_cabin`, `hurt_cabin`, `bail`, `PoliceWiring.shoot_car`/`strike_car`/`boxes`, `VehicleHealth.shot`, `TrafficVehicleView.take_shot`, `GunPlay` reports vehicles its ray met; `CityLife.add_obstacles` (sources no assignment can drop), `AiPopulation.solid_boxes`, `AgentSystem.part_from_boxes`/`out_of_boxes`. Unit tests pass one by one: test_police_crew 5/5 (new), test_npc_reactions 9/9, test_npc_death 7/7, test_police_fleet 8/8, test_police_wiring 8/8, test_police_reinforcements 5/5, test_police_wiring_light_bar 2/2, test_close_combat 18/18, test_vehicle_health 5/5 (the run reports other agents' broken UI scripts, not these files).
+   - Progress 7 Dec, step 4 (after): `test_dead_stay_dead` street part after the fix: 3 walkers shot, all 3 died (a first round now staggers them, the next kills), 2 crowd adults killed; 0 walker-seconds back up, 0 crowd back on their spot, 0 seconds a body stood, 0 bodies moved in 300 s (that run had other agents' stale class cache errors in the log, so it is re-run, see step 5). Audit at the start, 18:00, 5 min, `--police=3`: police cars not obstacles and no boxes (the game before G-1162) 341 walker-steps inside a police car in 7 meetings; boxes only 3 steps (1 meeting, a walker at the nose of the car pulling up, parted in 3 steps); the fix (obstacles + boxes) 0; parked cars 0 in every run; crowd 0 in every run; walkers parted from boxes 265 (passing within 0.15 m), 0 walkers in buildings, 0 bad spawns. Not reproduced in a game run: the railway dropping the police obstacles (found by reading `main.gd`: the tree is not paused while loading, so `CombatWiring._process` hooks after step 3 and `RailwayWiring.wire` replaces `extra_obstacles` in step 4); `test_combat_main` now asserts the circles are there.
+   - Progress 7 Dec, step 5 (verified after an `--import` refreshed the class cache other agents' new classes had left stale): `scene/test_dead_stay_dead` both pass (street 19 assertions: 0 revived, bodies cleared once the player is 90+ m away, the dead crowd spot still empty; officers 17: 3 bodies still lying after 300 s with waves 1 -> 2 and 10 officers out, cleared once the camera is far), `scene/test_fighter_bodies` 1/1 (18), `scene/test_street_reactions` 9/9 (129), unit: test_police_crew 5/5, test_ai_population 8/8, test_pedestrian_safety 7/7, test_combat 12/12, test_gun_aim 4/4 (and the list in step 3). `unit/test_npc_keep_out` fails (bus_lowfloor inside a building), the same as on HEAD before this work (noted 6 Dec above). NOT RUN: `scene/test_combat_main` (main.tscn needs the heavy slot, held by the phone install while this was finished), so the police-obstacle assertion there has not run yet; no screenshots taken (nothing new drawn: bodies stay, officers get out; a look in play is still wanted). `python3 tools/sync_from_threejs.py --check` reports 2 files different (`assets/people/legacy/people.json`, `assets/fonts/OFL.txt`), not touched here.
+   - Weak / not done: officers inside a car are not drawn (a death in the seat is only a count), wounded officers do not limp, AI traffic cars do not take rounds (only police cars), the box parting nudges walkers passing within 0.15 m of a parked or police car (265 times in 5 audit minutes, up to 0.25 m a step), station passengers still fade after 45 s (`Railway`), a vehicle hit of 45-58 km/h still knocks a person out to get up 6 s later (owner may read that as a return too).
+6. **Punch**: good, wants improvement (reach, hit reaction, sound, hit-stop). TODO.
+7. **Death scene**: GTA-like wasted sequence (slow motion, camera, text), and **respawn at a hospital after a knock-out, at a police station after arrest, each with a wake-up animation**; also an opening animation at the start of a game. Today (`combat_wiring.gd` `_on_knocked_out`, `_on_busted`): knocked out restarts the stage at the start; busted already releases outside a station. **BUILT 7 Dec (UI-4, G-1170…G-1173, uncommitted); verified headless and in Compatibility screenshots on a flat test ground, NOT in the real city or on a phone.** Knocked out: 1.2 s slow motion (time scale 0.3, put back on every exit path), the figure falls, camera pulls up, chilli vignette, KNOCKED OUT / மயக்கம், fade to black, panel (hospital, ₹100, what you keep), WAKE UP; wakes at the nearest hospital (OSM points + the content's hospital), eyes open, camera rises from bed height, the figure gets up; bill, stage again, save + autosave, not wanted. Busted: frozen frame, BUSTED panel, WALK OUT outside the police's station. Opening: eyes open after NEW GAME. Stingers synthesised (no files), haptics. Tests: `unit/test_stingers` 4/4, `unit/test_respawn_places` 4/4, `scene/test_respawn_flow` 4/4, `scene/test_respawn_layout` 5/5, `scene/test_combat_play` 15/15 (its knock-out and busted tests updated on purpose). See the UI-4 section at the end.
+8. **Crash fixed 6 Dec**: `Carjacking._run_away` assigned a freed `PersonView` every step (log spam "Trying to assign invalid previously freed instance"); freed runners are now dropped. Not yet run in game.
+9. **Mobile "does not load": root cause found 6 Dec, install on the POCO M6 Pro (Android 15, 5.5 GB RAM, ~2 GB free, storage 1.0 GB free of 108 GB) failed with "not enough space".** The debug APK is **1.39 GB**: `assets/.godot/imported/*.scn` is 1.22 GB, almost all raw owner vehicle models (celerio 376 MB, harley 253 MB, bike_green 78 MB, dzire 66 MB, mercedes gt3 45 MB, locomotives ~30 MB each, skoda 28 MB, sports bike 26 MB, station shop 24 MB, police suv 21 MB). Plan: decimate/LOD mobile copies (tools/blender/real/promote_real.py), exclude the full-detail sources from the Android preset, add a size budget to `tests/unit/test_export_size.gd` (target APK under 400 MB), then rerun `tools/phone_install.ps1` (waits for the Godot lock; `-NoLog` to finish, `-LogOnly` to watch the phone log). Also needs the owner to free phone storage. **APK SIZE DONE 6 Dec (G-1151, uncommitted); install and phone RAM not verified.** The raw files were never loaded by the game: they shipped only because `Asserts/` sits inside the project, so Godot imported it and `export_filter="all_resources"` exported it (1,092.8 MB of the APK; the game draws the reduced copies in `assets/vehicles/`, 11-12k triangles, 512 px). No decimation was needed: `Asserts/*` is now in every preset's `exclude_filter` and a committed `Asserts/.gdignore` stops the import. Headless `--export-debug Android`: **1,385.75 MB to 292.99 MB**. New tests in `test_export_size` (raw sources never ship; no imported file over 8 MB, imported total at most 260 MB, APK estimate at most 400 MB). Next: the owner frees ~0.5 GB more on the phone (293 MB APK, plus the installed copy), then `tools/phone_install.ps1`, then check the boot log and RAM on the phone. The stale 1.1 GB import cache of the raw files in `.godot/imported/` can be deleted by hand.
+   **Phone freeze, 7 Dec (in progress, uncommitted; agent notes as it goes):** APK 279 MB installs and runs on the POCO M6 Pro. Boot log of 10:53 and a repeat at 11:00: step 3 takes 72 s (world.setup 32 s of worker tasks, first ring 21 s with a transient memory peak of 1.33 GB, CityLife 14 s), then after "places ready, animals loading" the main loop never draws another frame (frame counter constant, memory flat 997 MB). Thread states read with `run-as`: the main loop thread (`VkThread`) and every worker sleep in futex waits, CPU time not moving: a deadlock, not slowness. Signage: RGB565 uploads as B5G6R5, which Adreno 613 cannot sample; G-1152 picks RGBA4444 (B4G4R4A4, Vulkan-mandatory) there (`SignageAtlas.lean_format`).
+
+
+## Godot slots (rule of 7 Dec 2026, owner decision: up to 3 runs at once, was 1)
+Replaces every earlier "one Godot or Blender at a time" sentence in this repository (AGENTS.md, CONTINUE_MADRAS247.md, older handoffs, briefs).
+- **Helper:** `source tools/godot_slot.sh; SLOT=$(slot_acquire light|heavy); ...run...; slot_release "$SLOT"`. Slots are folders in `D:/tmp-build` made with `mkdir` (atomic); the owner of a folder removes it right after the run. Take the slot PER RUN, not for a whole session, so agents interleave.
+- **Slots:** `slot-game` is the **heavy** slot (the old single lock; older agents still take it for everything). `slot-light-1` and `slot-light-2` are **light** slots. At most 3 runs at once: 1 heavy + 2 light.
+- **Heavy** = anything that renders or is big: screenshots and shot tools, `main.tscn` or full-game runs, exports, `--import`, `tools/phone_install.ps1`, Blender. Only one at a time, only in `slot-game`.
+- **Light** = headless tests (`./run_tests.sh --filter=...`, `--headless` scripts), compile checks, audits without rendering. A light run may use `slot-light-1`, `slot-light-2` or (if free) `slot-game`.
+- **RAM guard:** a run starts only when the *available* memory (Windows "Available MBytes", counts the reclaimable file cache) is at least 700 MB for light, 1500 MB for heavy. The PC has 7.8 GB and Chrome/Edge take about 1.5 GB: closing the browser is the biggest speed-up for many agents.
+- **Stale slots** (older than 90 min and no Godot/Blender process) may be deleted by anyone; never delete a live one.
+- `--import` also serialises through `D:/tmp-build/godot-import.lock` (a new `class_name` file needs one import before other agents compile).
+
+## Phone frame rate (G-1260…), 7 Dec 2026, in progress (perf agent; uncommitted). Notes as it goes
+- **Finding 1 (11:25):** the owner's 11:22 log ran the **Compatibility renderer (OpenGL ES 3.2), not Vulkan**: BootGuard (G-1022) wrote `user://renderer.cfg` after two unfinished starts (the step-4 deadlock), `boot_state.cfg` says `auto_gl=true`, and it never switches back. The perf log's GPU column on GL is garbage (3197811556352.0), so its "GPU-bound" verdict means nothing there. Frame times are whole 90 Hz vsync intervals (44.4 ms = 4 intervals): a frame just over 33.3 ms shows as 22 fps.
+- Low already renders 3D at 65 % (1599x702), MSAA off, 30 fps cap (checked in `QualitySettings.TABLE`).
+- New tool `src/app/perf/perf_probe.gd` (`PerfProbe`, hooked in `PerfWiring._ready`): on-device interleaved render A/B, triggered by `user://perf_probe.txt` (push with `adb push x /data/local/tmp/` then `adb shell run-as com.chennaiopenworld.godot cp /data/local/tmp/x files/perf_probe.txt`) or `--perf-probe=`. Prints `[probe]` lines in logcat. Files owned by this work: `src/app/perf/*`, `src/game_engine/quality/*`, `src/game_engine/environment/*`, `src/game_engine/city/city_materials.gd`, `project.godot` rendering keys, `export_presets.cfg` (rendering only).
+   **Root cause of the freeze found 7 Dec 11:30 (native stacks):** reproduced on the phone with the release engine library swapped into the debug APK (same PCK, re-signed with the debug key) so the official `Godot_native_debug_symbols.4.7.2.stable.template_release.android.zip` symbolizes `kill -3` traces (pulled with `adb bugreport`, `FS/data/anr/trace_01`). Main thread: `RenderingServerDefault::_draw` → `MaterialStorage::_update_queued_materials` → `SceneShaderForwardMobile::MaterialData::update_parameters` → `ShaderRD::_compile_version_end` → `WorkerThreadPool::wait_for_group_task_completion` (holds the shader version's mutex). All 8 pool threads: `ResourceLoader::_run_load_task` → `ArrayMesh::_set_surfaces` → `RenderForwardMobile::mesh_generate_pipelines` → `ShaderData::is_valid` → `ShaderRD::version_is_valid` (waiting for that mutex). The compile group never gets a thread: an engine deadlock, triggered by `AnimalModels.preload_all` requesting 28 GLBs at once (parking requests every vehicle LOD at once too). Vulkan only: the same build on the GL Compatibility fallback reached the title (step 3 48 s, loading 78 s, but 83 s before the first boot line). After two hung starts the boot guard switches the phone to GL (`files/renderer.cfg`); reset with `adb shell run-as com.chennaiopenworld.godot rm files/renderer.cfg files/boot_state.cfg`. Fix: `ThreadedLoads` (G-1153) caps threaded loads at 2 in flight.
+
+## Kerb Stripe look and the SETTINGS screen (UI-1), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/ui/ui_theme.gd`, `src/ui/ui_palette.gd`, `src/ui/plate_style.gd`, `src/ui/ui_prefs.gd`,
+  `src/ui/pause_menu/*` (new `settings_panel.gd`, `choice_row.gd`, `slider_row.gd`), the title's SETTINGS page,
+  `src/audio/audio_settings.gd`, `src/player/camera_settings.gd`, `src/game_engine/graphics_choices/`,
+  `src/app/settings_wiring/`. One-line or anchored edits in others' files: `QualitySettings.current()`
+  (G-1207), `IntroWiring.attach` (the `SettingsWiring.attach` call; move it to `Main._ready`), `Sound._ready`
+  and its music/voice buses, `IntroScore` bed bus, `FollowCamera` (fov, distance, smoothing, shake).
+- **Step 1 (theme, G-1200/G-1201):** tokens as `UiPalette`, constants keep their names with Kerb Stripe
+  values, shared Button = chip, plates slanted (`style_plate`), amber 3-unit focus ring, kerb stripe control,
+  Barlow Condensed ExtraBold Italic downloaded (Google Fonts repo, sha256 `331783da…68c9`).
+- **Step 2 (settings, G-1202…G-1208):** `SettingsPanel` on both menus; rows in `SettingsWiring`.
+- **For UI-3 (save slots):** add `chennai-audio-v1`, `chennai-camera-v1`, `chennai-ui-v1` and
+  `chennai-graphics-v1` to `SaveSlots.SETTINGS_KEYS`, or loading a slot deletes the new settings.
+- **Owner feedback (7 Dec, G-1209):** rectangles (6-unit corners) instead of slanted plates; nothing scrolls:
+  long settings tabs are pages (arrows, dots, LB/RB, Page Up/Down), title rows on the right. `SIREN_BLUE` token
+  added for UI-4. `test_boot` failed because a fresh user folder has no save, so the primary row is NEW GAME,
+  which opens CHARACTER first (G-1083, 6 Dec); the test now confirms CHARACTER's START (same flow as a player).
+- **For UI-2 (controller tuning):** set `pause_menu.settings_panel.controller_available = true` (and the
+  title's) and connect `controller_requested` on `PauseMenu`/`TitleMenu` to open your screen.
+- **Status 7 Dec, 16:45 (UI-1):**
+  - Rectangles everywhere (G-1209): `UiTheme.style_plate`/`plate_box` 6-unit corners, no skew (`fit_slant` only squares
+    boxes; knocked-out/busted use `style_plate`, so they follow); `UiTheme.SIREN_BLUE` added.
+  - No scrolling (G-1209): settings tabs are pages measured at the real size (arrows, dots, LB/RB, PgUp/PgDn; past the
+    last page the next tab); `TouchScroll` only as the fallback. Title rows (G-1210): brand top right, CONTINUE/NEW GAME
+    big, others one column or two (compact, subtitle hidden) so nothing scrolls at 915x412, 1830x824, 640x320 in
+    English and Tamil (`test_settings_kerb`). Pause plates fit (Tamil small plates in the body face at 16).
+  - PAUSE button: my code did not change `pause_button.pressed -> pause_requested -> Main.pause`; UI-5 moved it to the
+    corner (`PAUSE_RIGHT = 0`). Added to `test_menu_touch`: after the tap, tree paused, menu shown, RESUME focused.
+    That main-scene run was waiting for the heavy slot at the time of writing (see the final report).
+  - `test_boot`: fresh user folder has no save, so the primary row is NEW GAME, which opens CHARACTER (G-1083); the
+    test now confirms CHARACTER's START. The run after that still failed on "player in the city / missions run /
+    mission HUD hidden on the title" while main.gd's PLAY-before-loading-done path (G-1154) and others' edits were in
+    flight: not traced to UI files.
+  - Tests passing (light slots, 16:00-16:40): test_settings_kerb, test_title_screen, test_ui_layout,
+    test_settings_scroll, test_controls_marina, test_controls_layout, test_touch_scroll, test_hud_glass,
+    test_respawn_layout, test_asset_licences, test_quality_settings, test_ui_theme_tokens, unit test_i18n (0 failed;
+    one other agent's script broken at the time). test_i18n_layout: pause-in-Tamil fixed after; the HUD toast
+    ("ToastDetail off-screen" in both languages) is mission_hud, not UI-1.
+  - **Update 17:45:** UI-3's hooks wired: pause SAVES plate (`PauseMenu.saves_requested` -> `Main.open_saves`, the pause
+    menu closes first and reopens when the saves screen closes), `open_saves` opens MODE_PAUSE while paused,
+    `new_game_requested` -> `title.start_new_game`, `title_summary` uses `SaveStore.continue_summary` and CONTINUE loads
+    `load_slot` first (`Main._on_title_play`, NEW GAME clears it). Title SAVES row via `SettingsWiring`. Settings tabs
+    now pick one or two columns per tab by fewer pages (Graphics one column, Audio two). Small pause plates share the
+    row (four under four). Passing: test_settings_kerb (21,534 assertions), test_controls_marina, test_menu_touch
+    (526, incl. the pause tap: paused, menu shown, RESUME focused), test_save_wiring_game, test_ui_layout. Main-scene
+    runs end with exit code 139 at shutdown after "0 failed" (an engine teardown crash; the runner reports it as a
+    failure). test_boot: only the rig/missions-after-play checks still fail (not UI files).
+  - Needs a system (left out of SETTINGS): speed units, difficulty, subtitles and subtitle size, text size, colour-blind
+    mode, high contrast, aim assist, invert X (UI-2 owns LookState), "in the background" muting, default car view.
+
+
+## Knocked out, busted and the wake-ups (UI-4, G-1170…G-1173), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/app/combat_wiring/respawn_flow.gd`, `respawn_places.gd`, `src/ui/knocked_out/*`, `src/ui/busted/*`,
+  `src/ui/cinematic_intro/wake_overlay.gd`, `src/audio/stingers.gd`; in `combat_wiring.gd` only `_knocked_out`,
+  `_on_busted`, the new helpers beside them, one line at the end of `prepare` (makes the flow) and one in
+  `new_game` (arms the opening); `Sound.stinger` + `Stingers.warm()` in `sound.gd`. Tests: `unit/test_stingers`,
+  `unit/test_respawn_places`, `scene/test_respawn_layout`, `scene/test_respawn_flow`; `scene/test_combat_play`'s
+  knock-out and busted tests updated (hospital, not the start; WALK OUT before the toast). Tool `tests/tools/death_shots.gd`.
+- **Step 1 (11:50):** built (see G-1170…G-1173). `test_stingers` 4/4 and `test_respawn_places` 4/4 (after fixing the
+  test's own wrong expectation) ran in a light slot with the class cache patched by hand (`.godot/global_script_class_cache.cfg`
+  gained the 32 new `class_name`s of UI-1…UI-4; an `--import` was not possible: under 2 GB free).
+  The screens and the flow could not run yet: `src/ui/ui_theme.gd` (UI-1, mid-edit) does not parse
+  ("already a variable named track", line 278), so everything using `UiTheme` fails to compile.
+- **Step 2 (12:40):** `UiTheme` did not parse for ~15 min (UI-1's `_fill` declared `track` twice; nothing changed it after
+  11:34): renamed the inner one to `bar_track` (`ui_theme.gd` line ~277, nothing else touched) so every UI script compiled
+  again. All four new test files pass, and `test_combat_play` 15/15 (the knock-out test now wakes at the hospital, the busted
+  test presses WALK OUT before the toast check; both intended, G-1170). The HUD hides during a flow (it crowded the title).
+  Screenshots (`tests/tools/death_shots.gd`, flat test ground with the hero, 915x412, 1830x824, 640x320, en + ta) looked at:
+  fall (top view, red vignette, title), panels, Tamil wraps inside, busted with the light bar, wake-up eyelids, the
+  player standing at the hospital after, the opening. Stinger render cost on this PC: 141 ms for all five on a worker at
+  boot (knocked 48 ms, busted 45 ms, wake 27 ms, walkout 16 ms, star 6 ms); a phone not measured.
+- **Weak / not done:** not run in `main.tscn` (no heavy slot with 2 GB free for the 3-minute game load) nor on a phone; the
+  safe-spot search and the hospital pick are tested on flat ground only (roof rejection, capsule clearance and
+  `world_ready_around` waiting not exercised against real chunks); no bed prop (the player lies on the forecourt); pad
+  glyph badges (A / X) not drawn on the buttons (focus + A/Enter work; X opens LOAD SAVE); LOAD SAVE hidden until
+  `Main.open_saves` exists; the knock-out camera at bed height shows little of the body; busted's release point is still
+  the police's `station + (0, 6)` (now moved to open ground by the ring search).
+- **For main.gd's owner:** a `Main.open_saves()` (opens `SavesScreen` to load) makes LOAD SAVE appear on the KNOCKED OUT
+  panel by itself (`RespawnFlow._hook_main`); without it the button is hidden (no placeholder).
+
+## Controller remapping and tuning (UI-2), 7 Dec 2026 (uncommitted, on `feat/godot-chennai`)
+Decisions G-1230…G-1234. Every action and binding, and what cannot be rebound: `docs/controls.md`.
+- **Task 1, logic (done, unit-tested):** `src/input_remap/` — `InputIds` (input ids, events,
+  labels per family), `StickResponse` (dead zones, Linear/Dynamic/Precise, look speeds, trigger
+  threshold, rumble; defaults = the old numbers), `InputRemap` (32 rows in three modes, defaults
+  read from `ControlActions`/`DriveInput`, swap on conflict, reserved inputs, presets, saving in
+  section `chennai-input-remap-v1`, `apply()` into the InputMap for keys and pad; touch untouched).
+  Wired: `ControlActions.register()` adds the defaults (the driving ones too, from new
+  `DriveInput.KEYS/BUTTONS/TRIGGERS`) then applies the layout; `pad_steer_*` actions and
+  `ControlActions.pad_steer()`; `DriveInput` steering, `GamepadWiring` map pan (`stick_dead()`),
+  `PlayerRig` look and walk (small anchored edit), `HapticsPlan` rumble strength.
+- **Task 2, glyphs (done):** `src/ui/controller_tuning/input_glyphs.gd` draws Xbox-style letters,
+  PlayStation-style shapes, plates, sticks, D-pad, View/Start icons and keycaps; `DeviceTracker`
+  has `family()` (Auto via `Input.get_joy_name`, or the "Button hints" override), `glyph()` and
+  `glyph_id()` from the live layout; `TouchButton` draws the badge (`glyph_id`, `glyph_family`).
+  Not done: `DrivingControls`' hints (`src/ui/driving_controls/`, not this agent's) still draw
+  their text hint, which now follows the layout but is not a drawn badge.
+- **Task 3, screen (done):** `ControllerTuningScreen` (`src/ui/controller_tuning/`). Hook for UI-1's
+  `controller_requested` signal (pause menu and title): one line where those signals are handled,
+  `ControllerTuningScreen.open_over(self)` (returns the screen; `closed` on Back). Not wired into
+  `main.gd` by this agent (not its file). `ControlsGuide` (title and pause CONTROLS pages) reads
+  the live layout and has a TRAIN CAB group for pad and keyboard.
+- **Task 4, tests and shots:** `tests/unit/test_input_remap.gd`, `tests/scene/test_controller_tuning.gd`,
+  `tests/tools/controller_shots.gd`.
+- **Status 12:30 (done, uncommitted):** `test_input_remap` 14/14, `test_controller_tuning` 6/6 (every
+  size, mode, both languages, while listening). Existing tests run one by one, all pass:
+  `test_gamepad` 8, `test_gamepad_controls` 8, `test_control_settings` 7, `test_control_logic` 14,
+  `test_desktop_input` 7, `test_title_screen` 11, `test_touch_foot` 5, `test_touch_layout` 1,
+  `test_controls_layout` 5, `test_driving` 12, `test_get_out` 3, `test_overlay_release` 2,
+  `test_driving_controls_layout` 6. Failing, not from this work: `test_gamepad_game` (A on the title's
+  first row does not reach play: NEW GAME opens the character screen since the 6 Dec checkpoint, likely
+  older than this), `test_menu_touch` (the pause menu's SOUND row, UI-1's rework in progress),
+  `test_i18n::test_no_key_is_left_unused` (`saves.menu_row`, `set.vol.*`, `menu.settings.tab_controls`,
+  other agents' keys). Screenshots `tests/tools/controller_shots.gd` (+ `_runner.gd`), Compatibility,
+  915x412, 1830x824 and 640x320 (window; at 640x320 the stretch shows the 3-column layout at 0.7 scale,
+  the folded 2-column layout is what a 640-unit UI gets and is only layout-tested).
+- **No-scroll rework, 7 Dec afternoon (owner: no scrolling in menus; G-1235, done, uncommitted):** the
+  Controller screen is three tabbed pages (BUTTONS, STICKS, PRESETS) and contains no ScrollContainer.
+  BUTTONS: mode bar plus two columns of rows (4 a column at 915x412, 3 at 640x320, at most 6; rows 8 apart,
+  up to 60 tall), turned with PREV/NEXT, LB/RB or Page Up/Down; listening swaps the mode bar for the
+  capture bar. STICKS: curve and tester (56-140 square from the height), curve choice, six sliders in two
+  columns. PRESETS: drawn pad, presets and hint families as columns. Start on the screen goes back.
+  `DrivingControls`' hold buttons now draw the glyph badges (`HoldButton.set_hint_glyph`; one anchored
+  edit in `driving_controls.gd`'s `_on_device`, UI-5's file). **Hook added (UI-1's files, one line each):**
+  `pause_menu.gd` line after `settings_panel.controller_requested.connect(...)` and the same in
+  `title_menu.gd`: `controller_requested.connect(func() -> void: ControllerTuningScreen.open_over(self))`.
+  UI-1: do not also open it from `main.gd`, or it opens twice. Tests at 16:05, one by one: test_controller_tuning
+  6/6 (every page, mode, binding page; 915x412, 1830x824, 640x320; English and Tamil; asserts no
+  ScrollContainer, nothing off-screen, buttons >= 48, no overlaps, no row name cut short; LB/RB paging),
+  test_input_remap 14/14, test_driving_controls_layout 6/6, test_title_screen 11/11, test_controls_layout 6/6,
+  test_gamepad 8/8, test_gamepad_controls 8/8, test_i18n 19/19. Screenshots (scratch, looked at):
+  `foot`, `foot2`, `capture`, `sticks`, `setup` at 915x412, 640x320 and 1830x824: no scrollbars, nothing
+  clipped. At a 640x320 *window* the stretch shows the 915-unit layout at 0.7 scale (small text); the
+  640-unit layout is layout-tested only.
+- **Weak / not done:** no real gamepad was available: auto family detection, rumble scaling, trigger
+  thresholds and capture were tested with synthetic events only. The touch badges sit on the top edge of
+  small buttons (GUN, FIRE) and touch their labels. `DrivingControls` hints are still text. The
+  Controller screen is not yet opened from any menu (UI-1's `controller_requested` needs the one line
+  above). Tamil strings need native review. Pressing A/B/X/Y on the title is unaffected, but B and View
+  can be bound to play actions, so B on foot can stop being HIT (it still closes menus and overlays).
+   **Fix written 7 Dec (uncommitted, G-1152, G-1153):** `src/game_engine/threaded_loads.gd` (max 2 threaded loads in flight) used by AnimalModels, BeachAnimals, PlaceModels, ParkedVehicles, CityLife, PeoplePool, HumanFigure, police stations, road works, street dressing, character preview; animals load on demand (no `preload_all` at boot), parking preloads only the start's spots, `RealHomeProps.load_all` on a worker, phones wait only for the near ring in step 3, `CityWorld.progress` marks each setup stage in the boot log. New test `tests/unit/test_threaded_loads.gd`; tool `tests/tools/signage_format_shot.gd`. Next: import, tests one by one, debug APK, phone run.
+
+## Save slots and the Saves screen (UI-3, G-1163), 7 Dec 2026, done for this session (uncommitted). Notes as it goes
+- **Owns:** `src/missions/save_store.gd` (additions only), new `src/missions/save_slots.gd`, `save_backend.gd`,
+  `src/ui/saves/` (`saves_screen.gd`, `save_thumbnail.gd`), `src/app/save_wiring/save_wiring.gd`; small anchored
+  edits: `MissionSession` (`play_seconds`, `compose()`), one line in `MissionsLayer._ready` (`SaveWiring.attach`),
+  `saves.*` keys in `assets/i18n/`. Tests `tests/unit/test_save_slots.gd`, `tests/scene/test_saves_screen.gd`;
+  tool `tests/tools/saves_shots.gd`.
+- **Model:** the live save (`user://chennai-save-v1.json`) stays the game being played plus the settings; slots
+  1-3 and the rolling AUTOSAVE (slot 0) are copies of its game sections in `user://saves/` (JSON + JPEG
+  thumbnail <= 40 KB, `.bak` of the previous version, `index.json`). LOAD writes a slot's sections back into the
+  live save (settings stay) and **the game must then reload** (every system reads its section at start; a
+  soft reload would let PlaceShop, the journal etc. write their stale copies back over the loaded game).
+  Settings sections are listed in `SaveSlots.SETTINGS_KEYS` (now also UI-1's audio/camera/ui/graphics and
+  UI-2's input-remap): **a new settings section must be added there**, else loading a slot deletes it.
+- **Step 1 (logic, 12:00):** `test_save_slots` 12/12 (migration, atomic write and `.bak` fallback, damaged and
+  newer slots, LOAD keeps settings, DELETE, thumbnails <= 40 KB, autosave on a worker with queueing, describe
+  vs the session, play time, CONTINUE summary, settings list); `test_save_store`, `test_mission_session`,
+  `test_mission_systems` still pass. Autosave main-thread cost measured 0.49 ms headless (collect + hand-off,
+  no GPU read-back in that number; the frame read is measured separately below).
+- **Hook lines for UI-1 / main.gd's owner** (`SavesScreen.open(mode)`, signals `closed`, `game_loaded(slot)`,
+  `new_game_requested(slot)`, `saved(slot, error)`; `go_back() -> bool`):
+  ```gdscript
+  # main.gd, where the pause menu is made:
+  saves = SavesScreen.new(); add_child(saves)
+  saves.game_loaded.connect(func(_slot: int) -> void: get_tree().reload_current_scene())
+  saves.new_game_requested.connect(func(_slot: int) -> void: saves.close(); title.start_new_game())
+  saves.closed.connect(func() -> void:
+  	if state == &"paused":
+  		pause_menu.open())
+  func open_saves() -> void: saves.open(SavesScreen.MODE_PAUSE if state == &"paused" else SavesScreen.MODE_TITLE)  # UI-4's LOAD SAVE uses it
+  # title row (title_menu._build_rows, after NEW GAME, label key "saves.title") and a pause plate, both calling main.open_saves();
+  # the pause menu closes first (pause_menu.close()), the screen is layer 9 over it.
+  # main.go_back(), first thing after the intro check:
+  if saves != null and saves.go_back(): return
+  # main.title_summary(): replace the CONTINUE part with
+  var c := SaveStore.continue_summary(session.content)
+  out["has_save"] = c["has_save"]; out["continue_line"] = c["continue_line"]
+  # (c["load_slot"] >= 0 only when the live save lost its game: CONTINUE then calls
+  #  SaveSlots.new().load_into_live(c["load_slot"]) and reloads, like LOAD.)
+  ```
+  UI-4: call `SaveStore.autosave("respawn")` after the wake-up; it returns at once (the write is on a worker).
+- **Steps 2-4 (16:30):** Saves screen built and checked; tests `test_saves_screen` 5/5 (1911 assertions: 915x412,
+  1830x824, 640x320 raw and 915x458 in English and Tamil, title and pause: everything inside, buttons >= 48 tall with
+  their whole text, no overlaps, LOAD spans the card, OVERWRITE/DELETE equal halves side by side, info lines never cut
+  off, **no scrolling and four cards in a row at every size the game lays out**; behaviour: what each mode offers,
+  DELETE twice, Back disarms first, LOAD/NEW GAME/SAVE HERE/OVERWRITE, toasts). `test_save_slots` 13/13 (135).
+  New `tests/scene/test_save_wiring_game.gd` (main.tscn, heavy slot) 1/1 (23): old save into slot 1 at start,
+  providers registered, play time counts, `SaveStore.autosave("respawn")` and a job result write the autosave with
+  the session's money and stages, SAVE from the pause menu, unregistered on exit.
+  `test_missions_layer` 8/8, `test_save_store`, `test_mission_session`, `test_mission_systems`, `test_culture`,
+  `test_cheats` pass. `test_i18n`: only UI-1's unused `set.vol.*` keys fail (no `saves.*` key).
+- **Measured (main thread of one autosave):** in the game (headless, main.tscn) 1.06 ms: compose 0.2-0.36, place
+  0.14, live file read 0.7-0.9, hand-off 0.02. Frame read: Mobile renderer (Vulkan, desktop RTX 3050) async
+  read-back 0.07 ms at 915x412 and 0.36 ms at 1830x824 (a plain `get_image` there: 16.3 and 23.9 ms);
+  Compatibility (sync only) 0.8-2.8 ms at 915x412 and 5-11 ms at 3660x1648. Fixes from measuring: headless no
+  longer reads the frame (it cost 31.7 ms for nothing); in play a sync read is skipped above 1 megapixel
+  (`SaveThumbnail.SYNC_MAX_PIXELS`: the autosave then has no picture rather than a stall); the async frame is
+  turned into an image on the worker. Phone numbers: not measured (no phone run).
+- **Screens looked at** (scratch, not committed): 915x412 title and pause (Tamil, DELETE armed, toast), 1830x824
+  pause and title (Tamil), 640x320, and the async-thumbnail check on the Mobile renderer. Fixed from them: the
+  OVERWRITE/DELETE row had no side padding, Tamil info lines were cut off (now wrap, a test checks), Tamil
+  OVERWRITE was too wide for half a card (now "மாற்று", needs native review).
+- **Already wired by others:** `main.open_saves()` (always `MODE_TITLE`), the title's SAVES row (G-1210),
+  `main.go_back()` routing, LOAD -> `reload_game`, UI-4's `CombatWiring._autosave` after a respawn.
+  **Still to wire (main.gd / pause menu owners):** a SAVES plate on the pause menu opening
+  `saves.open(SavesScreen.MODE_PAUSE)` (OVERWRITE and SAVE HERE exist only there; `open_saves` could pick the mode:
+  `MODE_PAUSE if state == &"paused" else MODE_TITLE`); `saves.closed` -> `pause_menu.open()` when paused;
+  `saves.new_game_requested` -> `saves.close(); title.start_new_game()` (NEW GAME on an empty slot does nothing
+  until then); CONTINUE via `SaveStore.continue_summary(session.content)` in `main.title_summary()`.
+- **Weak / not done:** NEW GAME on an empty slot does not reserve that slot (it fills when saved there); the
+  autosave card's place is the nearest landmark or district name (data), may be empty far from any; Tamil text
+  needs native review; LOAD reloads the whole scene (a full load); nothing tested on a phone; CI not run (no push).
+- **Phone slot (7 Dec):** the phone is one shared device. Before any `adb install`, app launch, `adb kill-server`/`reconnect` or log reading session: `source tools/godot_slot.sh; phone_acquire`, and `phone_release` when finished (folder `D:/tmp-build/slot-phone`, stale after 60 min). Never restart the adb daemon while another agent holds it. Note: BootGuard (G-1022) silently switches the phone to the GL Compatibility renderer after unfinished starts (`user://renderer.cfg`, log line "gl_compatibility opengl3"); check the renderer line in the log before trusting any perf number, and clear the fallback (`adb shell run-as` is unavailable: uninstall/reinstall or the app's reset) when you want Vulkan numbers.
+- 11:50: decisions renumbered to **G-1260…** (G-1160 belongs to combat). Added (uncommitted): `src/app/perf/render_budget.gd` (`RenderBudget`, G-1263: scene-side count of draws, triangles, shadow casters, skinned figures in view), `tests/scene/test_render_budget.gd` (caps are PLACEHOLDERS until the phone run; heavy test, boots main), `PerfWiring.set_city_shadows` + preset key `city_shadows` (G-1261; key not yet in the TABLE, default on: no behaviour change yet), `QualitySettings.render_scale()` / `render_size()` (read-only; the slider API is the UI agent's `GraphicsChoices.set_res_scale`, G-1207). A Vulkan start at 11:34 stalled at "combat ready" (the G-1153 deadlock); GL numbers and Vulkan numbers must be reported separately.
+   **Tests 7 Dec 12:15 (one by one, SKIP_IMPORT=1):** test_threaded_loads 5/5 (new), test_signage 8/8, test_animal_models 9/9 (`test_the_beach_animals_are_the_real_ones` now waits for the on-demand load: prepare loads nothing since G-1153, expectation unchanged), test_places 16/16, test_places_layer 4/4, test_police_stations 12/12, test_street_dressing 6/6, test_road_works 13/13, test_human_figure 6/6. Debug APK exported 12:05 (293.3 MB). Phone run waiting for the phone slot (perf agent holds it). Desktop: `-- --signs-4444` forces the phone's sign format for review shots.
+
+## HUD layout: PAUSE at the end, minimap in the corner (UI-5), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/ui/touch_controls/controls_layout.gd`, placement in `src/ui/minimap/`, `src/ui/mission_hud/mission_hud.gd`,
+  `src/ui/combat_hud/`, `src/ui/driving_controls/` (placement), `src/ui/safe_area_margin.gd`; one anchored edit for the
+  PAUSE button's place in `src/ui/pause_menu/pause_menu.gd` (UI-1's file; placement lines only). Decisions G-1270…G-1274.
+- **Owner's report (6 Dec, phone 2460x1080 = UI 938x412):** "PAUSE in the middle, MAP also in the middle".
+  Causes found (12:15): (1) PAUSE sits `PAUSE_RIGHT` = 112 in from the edge on foot too, room kept for the driving
+  GET OUT that is not there on foot; (2) on foot `MissionHud._place_minimap` tries the biggest plate at every
+  spot before a smaller one, so a 136/112/100 plate lands left of the ACTION/JUMP/FIRE columns (the middle)
+  rather than a smaller one in the corner; (3) driving, G-608 puts the plate left of JOBS, left of PAUSE, left of
+  the GET OUT room (right edge 266 in from the screen's edge); (4) `MissionHud` is not inside a `SafeAreaMargin`
+  (fixed 16 gutter) while PAUSE and the driving controls are, and the minimap computes the button layouts on the
+  whole viewport while the buttons use the safe area minus a 12 (foot) or 16 (driving) gutter.
+   **12:25:** also test_city_life 18/18, test_title_places 3/3, test_character_screen 4/4, test_main_saves 1/1 (new: `Main.open_saves()` for the KNOCKED OUT panel's LOAD SAVE, asked by UI-3/UI-4; LOAD reloads the scene from the live save). test_boot fails at "PLAY starts play" (title/save/intro work of other agents; the UI agent is looking). Sign formats compared in `D:/tmp-build/chennai-freeze/shots/signage_formats.png` (RGBA8 / RGB565 / RGBA4444); a desktop Mobile-renderer play shot with `--signs-4444` had no texture errors (no sign in that view). Phone Vulkan check still waiting for the phone slot.
+
+## Street AI: keep-out, walkers in vehicles, jams, lethal car hits (G-1280…), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/ai/*`, traffic/pedestrian logic in `src/app/city_life/*`, `tests/tools/ai_audit.gd`, `tests/unit/test_npc_keep_out.gd`,
+  the vehicle-hit band in `src/combat/npc_reactions.gd` (`VEHICLE_KILL_FROM`) and its tests. Decisions G-1280…G-1289.
+- **Tasks:** (1) `unit/test_npc_keep_out` (bus_lowfloor inside a building, fails on HEAD too); (2) audit walkers in vehicles and
+  buildings after G-1060/1061 and G-1162; (3) stuck vehicles at Mambalam, the start junction (12.9, 22.2) and the merge (10, -59);
+  (4) a car hit from about 50 km/h kills (the 45-58 km/h knockout got up after 6 s).
+- **12:30:** reproducing `test_npc_keep_out` on the tree as it is (scratch logs in the session scratchpad).
+- 12:35: **slow motion found and fixed in the tree (G-1264):** game time moves only by physics steps; Low allowed 2 a frame, so at 45-67 ms frames the whole game (the auto too) ran at x0.64-0.75 speed (phone log `speed x0.67`, new mark at the end of every `[perf] t=` line). Low and Medium now allow 4 (`QualitySettings.TABLE` "physics_steps"; `test_perf_wiring` expectation 2 → 4 on purpose). The auto's handling data is unchanged since 4 Dec (only `durability` added). Phone gotchas: Git Bash rewrites `/data/local/tmp` (use `MSYS_NO_PATHCONV=1`); the screen sleeping pauses the game (set `adb shell svc power stayon usb` during a session, `svc power stayon false` after; the phone has a PIN lock, the owner must unlock).
+
+## Punch feel: reach, hit reaction, sound, hit-stop, combo (G-1300…), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/combat/melee*` (new `melee_feel.gd`, `melee_reach.gd`), the punch/kick parts of `src/app/combat_wiring/combat_wiring.gd`
+  (`_begin_swing`, `_land_blow`, `_face_target`, `_lunge_toward_lock`, the hit feedback in `_handle`), new `src/app/combat_wiring/hit_stop.gd`,
+  `src/audio/melee_sounds.gd` and one additive `Sound.melee_impact`, the blow's reel strength in `StreetReactions` (one anchored edit),
+  `tests/tools/punch_shots.gd`. Decisions G-1300…G-1306. Owner (7 Dec): "the punch is good, but I still need an improvement" (evening list item 6).
+- 12:30: read the code. Found: the "hit-stop" holds only the enemies' rules for 3-6 physics frames (not the picture; up to 6 frames, over the
+  3-frame budget); punch shake ignores reduced motion on foot (`FollowCamera.shake_strength` is set only by `DrivingWiring` on a crash);
+  jab and cross land the same (damage 34, light knock 0.125 m, flinch 1.0); the punch cue plays the same recording at pitch 1.0 every time;
+  no soft lock or step-in toward pedestrians (only fight enemies are locked); a punch is never stopped by a wall (`_line_clear_2d` is true
+  under 1.4 m). The chain's clips already differ (jab, mix_cross, mix_hook, uppercut, mma_kick) and presses are buffered 0.4 s (G-950).
+- **12:35:** `ControlsLayout.corner(area, s, driving)` (G-1270) places the whole top-right cluster: PAUSE at the
+  safe area's very corner (anchored, `PAUSE_RIGHT` = 0), the minimap plate at the spot nearest PAUSE where any
+  plate >= 84 fits with its turn strip under it (on foot at 915x412: 92 next to PAUSE; driving: left of the
+  HORN, 116), then GET OUT, CAMERA, LOOK, JOBS packed rightmost-first, highest-first, inside the plate's band,
+  clear of every button of either hand (so the cluster is the same left- or right-handed). `driving()` takes
+  GET OUT from it; `camera()`/`look()` read it. `MissionHud` adds the safe-area insets itself
+  (`SafeAreaMargin.insets_for`, `test_insets` for tests). `test_controls_layout` 6/6 (new cluster test at
+  915x412, 1830x824, 640x320 and 2460x1080).
+
+## Vehicle fire, the blast that kills, chain explosions (G-1320…), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- **Owns:** `src/vehicles/vehicle_health.gd`, `src/vehicles/crash_effects/*`, new `src/vehicles/explosion/*`, new `src/audio/blast_audio.gd`;
+  small anchored edits: a "Vehicle blasts" section at the end of `combat_wiring.gd` (calls the existing knock-out, no new flow),
+  `driving_wiring.gd` (blast event), `vehicle_sounds.gd` (boom), one `Combat.blast` and one `StreetReactions.blast` / `PoliceWiring.blast`
+  (additive), one line in `main.gd` `_add_combat`, preset keys at the end of each `QualitySettings.TABLE` row. Decisions G-1320…G-1329.
+- **Owner (7 Dec play test):** a car hit into props/street lights smokes, burns, then blasts; the blast must kill the player (knocked out,
+  hospital) for every blast, the car must blow up and disappear, and fire should look good.
+- 12:40: read the code. Found: (a) rider damage from the fire and the blast goes to `RiderLink.health`, a counter nothing reads: the
+  player never dies from a blast (combat health is `Combat.health`); (b) an exploded car stands 40 s as a charred wreck then sinks;
+  (c) the burn time counts from health 25 to 0, so a hard hit that ignites at 15 leaves 6 s, not the kind's `burn_seconds`;
+  (d) a lamp pole that gives way shares the hit by mass (900 kg), so a car at 50 km/h loses ~4 hp a pole: many poles to fire.
+- **12:45, task 1 root cause found and fixed (G-1280):** reproduced (George Town (8434, -2080): vehicles 21.2 s inside of
+  2760 s). A per-step diagnostic showed 20.7 s of it was ONE `bus` (11 m) wandering the 3.5 m residential lanes (OSM residential
+  streets without a width; 175 km of them in that area) and sweeping the corner houses with its tail on every turn; the rest
+  0.5 s were cars' tails on sharp turns. Not a spawn on a building, not separation pushes. Fix: `AgentSystem.fits` /
+  `_fitting_next` / `_place`: vehicles with half length >= 3.4 m keep to stretches >= 5.5 m wide and off service roads (route
+  buses exempt). After: George Town 0 s, start 0 s, Mambalam 5 s (limit 9) -> `test_npc_keep_out` passes (the run reports 4
+  broken scripts of other agents: `MeleeSounds`, `ExplosionFx` not in the class cache yet). Audit flag `--fit=0` = before.
+- Task 4 written (G-1283): `NpcReactions.VEHICLE_KILL_FROM` 16 -> 13.9 m/s (50 km/h); tests updated on purpose
+  (`test_npc_reactions`, `test_npc_death`, `scene/test_street_reactions`: G-750 throw-clear now at 48 km/h, new
+  `test_a_walker_struck_at_54_kmh_dies_and_stays_down`). Not run yet.
+- 12:45: written (uncommitted, not yet compiled): `src/combat/melee_reach.gd` (`MeleeReach`, G-1300: the swing's aimed target keeps
+  +0.3 m and +0.25 rad, nobody through a wall or vehicle, the soft lock on adults in a 40° cone up to 0.9 m beyond reach, step-in to
+  1.0 m), `src/combat/melee_feel.gd` (`MeleeFeel`, G-1301: knock, reaction, hit-stop, trauma, FOV kick, puff, sound weight per blow; the
+  cross 1.15x damage), `src/app/combat_wiring/hit_stop.gd` (`HitStop`, G-1302: `Engine.time_scale` x0.05 for at most 3 drawn frames,
+  puts back the scale it found), `src/audio/melee_sounds.gd` + `Sound.melee_impact` (G-1303: pitch/gain by weight with a spread, a
+  synthesised body thud under heavy blows, no files). `Combat.punch/kick` take an `aim`; `Combat._hit_enemy` scales knock by blow.
+  Wiring: reduced motion read per hit (`_camera_trauma`), the old rules-only `_hitstop` removed, the KO releases the hit-stop first.
+  `StreetReactions._reel_strength` scales a walker's reel by the blow. Tests: `tests/unit/rules/test_melee_feel.gd`,
+  `tests/scene/test_punch_feel.gd`; tool `tests/tools/punch_shots.gd`. `test_melee` expectation for the cross changed on purpose (34 to 39.1).
+   **PHONE RESULT 7 Dec 12:42 (Vulkan, renderer mobile, APK of 12:37, guard files removed): the freeze is gone; title and play reached; no B5G6R5 / uninitialized-RID errors.** [boot] from process start: engine 15.0 s; step 1 0.8 s; step 2 1.7 s; step 3 71 s (setup 24 s of which the spawn search building the start tile's road layout 13.6 s, landmark models 6 s; 40 m first ring 26.6 s with a static-memory transient 636 -> 1352 -> 930 MB; player 5.2 s; traffic and people 15 s); title at +91 s (75 s after loading began); behind the title step 4 33 s, step 5 10 s, warm-up 2 s, loading done +136.7 s; play +139 s. meminfo after: TOTAL RSS 1234 MB, Native Heap 770 MB PSS, Graphics 85 MB, swap PSS 1875 MB. Picture in play: `D:/tmp-build/chennai-freeze/run2/screen_later.png` (buildings and roads drawn). Still over the owner's gate (tap-to-title 15 s): next, the start tile's road layout and spawn at build time, the first ring's 26 s and its 700 MB transient (not profiled), traffic and people 15 s.
+   **Owner's rule of 7 Dec (mobile-only shortcuts) applied:** desktops load every animal (`BeachAnimals.on_demand` false) and every parked-vehicle model at the start as before; `ThreadedLoads` lets half the cores in on desktops, 2 on phones; the 40 m first ring and the title-before-steps-4-5 flow are phone-only (`OS.has_feature("mobile")`). Parallel setup and `RealHomeProps` on a worker give identical results on both.
+- **15:58, PAUSE bug (owner, 7 Dec: "PAUSE does not work"):** new heavy test `tests/scene/test_pause_tap.gd` boots
+  `main.tscn`, plays, and taps PAUSE's centre through the phone path (`Input.parse_input_event` ScreenTouch in
+  window pixels, so the engine emulates the mouse) on foot and driving, right- and left-handed, windows
+  915x412 / 1830x824 / 640x320 / 2460x1080 (UI 915x412 base), with no notch and a 36-unit notch left or right
+  (`SafeAreaMargin.test_insets`). Per case it checks PAUSE inside the safe area, >= 48, in the top-right corner,
+  no visible STOP control at its centre on layer >= 8, the pointer finds PAUSE (`gui_get_hovered_control`),
+  and the tap gives state `paused` with the menu open; plus pad Start and Android Back. **Result: 2/2 pass
+  (393 assertions) on the current tree.** Not reproduced on the desktop: which tree the owner's
+  build came from is not known here (the 12:05 debug APK predates this layout work); the phone failure's cause
+  is still unknown and needs the current tree on the phone (tap PAUSE, `adb logcat -s godot:V`).
+- 12:53 (before the pause): built G-1320…G-1325 (see `technical-decisions.md`). Import clean, compile check 0 broken.
+- 16:00 (resumed): unit tests one by one (light slot, SKIP_IMPORT=1): `test_vehicle_blast_rules` (new) 7/7 after I fixed my own
+  test (a bus needs more than a 110 km/h crash to catch fire at once), `test_explosion_fx` (new) 5/5, `test_vehicle_health` 5/5 (the
+  stand-and-fade test now uses a burned-out bike on purpose: an exploded car is gone at once, G-1322), `test_crash_effects` 7/7 (the
+  embers' life was cut to `FIRE_LIFE * 2` so every flame is still gone within 2 s, as that test expects).
+   **State 7 Dec 16:05 (resumed after the rate limit):** done and tested: G-1152 (signs), G-1153 (ThreadedLoads, root cause), G-1154 (parallel setup, 40 m phone ring, title before steps 4-5 on phones; `tests/scene/test_boot_background.gd` written, its one run failed only because other agents' classes MeleeSounds/ExplosionFx were missing from the class cache at the time: RE-RUN it), `Main.open_saves()` with `tests/unit/test_main_saves.gd` 1/1. The mobile-only scoping edits (BeachAnimals.on_demand, parking start filter, ThreadedLoads desktop limit) were made after the last test batch: re-run test_threaded_loads, test_animal_models, test_places_layer, test_main_saves, test_boot_background one by one. Design for streaming by travel mode and never-blank chunks written as G-1155 (not built). New probe: `-- --trace-chunks` prints each chunk build's phases with time and static memory (to find the first ring's 636 -> 1352 MB jump; desktop shows it too: 811 -> 1556 MB in test_boot). Next steps in order: (1) read the trace, cut the phase that allocates the 700 MB; (2) build-time packed start-tile road layout + spawn (13.6 s on the POCO) and building-pack index; (3) traffic/people start with a few (15 s); (4) G-1155 stages; (5) phone run of the current tree under `phone_acquire` with the guard files removed, report the [boot] timeline.
+- **Export guard (7 Dec):** the debug APK installed on the phone at about 12:37 was exported while the punch agent was mid-edit, so `combat_wiring.gd` did not compile (`melee_impact` not on SoundSystem, `_hitstop`, `PARRY_HIT_STOP_FRAMES` undeclared, `_aim_swing` missing) and `Main._add_combat` failed ("Nonexistent function 'make' in base 'GDScript'"): combat was never wired, so HIT did nothing on the phone. `tools/phone_install.ps1` now compile-checks before every export (stops unless "broken: 0"). Never export from a tree where another agent is mid-edit: if the check fails, wait and retry. The phone log also showed play at 10 FPS, 0.3-0.8x speed, 500k-1.4M primitives at 16:06.
+- **16:15 (resumed after the rate limit):** decisions G-1280 (long vehicles keep to roads they fit) and G-1283 (car hit
+  from 50 km/h kills) written in `technical-decisions.md`. New test (thresholds still to be set from the measured runs):
+  `tests/unit/test_traffic_flow.gd` (the audit's stuck rule at the start, the merge (10, -59) and Mambalam, 18:00, 3 min).
+  Baseline audits re-running (`--fit=0`); an earlier batch was lost because another agent overwrote a helper in the shared
+  session scratchpad (my helpers now live in `scratchpad/streetai_own/`).
+- 12:52: stopped for the owner's usage limit (slot released). 15:55: resumed.
+- 16:20 **status (uncommitted; headless and desktop Compatibility screenshots only, NOT run on the phone):**
+  - Decisions G-1300 (reach + soft lock + walls), G-1301 (feel per blow; exact knock-back integral in `Combat._knock_back`),
+    G-1302 (`HitStop`), G-1303 (impact sound) are in `technical-decisions.md`. The cross stays 34 damage: a 1.15x cross left a
+    100-health thug under `retreat_below` after the one-two and the hook whiffed (`test_combat` caught it); `test_melee` unchanged.
+  - Tests (light slot, one file at a time, SKIP_IMPORT=1): unit/rules test_melee_feel 8/8 (217 assertions, new), test_melee 21/21,
+    test_close_combat 18/18, test_combat 12/12, test_npc_reactions 9/9, test_strikes 5/5, test_hit_puffs 7/7; scene test_punch_feel
+    4/4 (40, new), test_close_combat_visuals 3/3, test_combat_visuals 11/11, test_gun_play 3/3, test_respawn_flow 4/4,
+    test_combat_play 15/15 (265). `scene/test_street_reactions` 9/10: `test_a_walker_struck_by_a_car_that_does_not_brake_is_thrown_clear`
+    expects &"ko" at 48 km/h and gets &"fall"; vehicle-hit bands are the street-AI agent's G-1283 work (`VEHICLE_KILL_FROM`,
+    `StreetHits`), not the punch code (my edit there only scales the reel of a player's blow). Left for that agent.
+  - Screenshots `tests/tools/punch_shots.gd` (heavy slot, 915x412) looked at: the fist and the kick meet the chest at contact,
+    puffs show, the finisher floors the thug and he is up 3.4 s later. Printed: hit-stop held 1 frame (jab), 3 (cross, hook,
+    uppercut, front kick), time scale back to 1.000 after each; push after 8 frames 0.07 / 0.11 / 0.32 / 0.35 / 0.51 m.
+  - Weak / not done: the jab and cross reactions on a fighter read faintly 8 frames after the blow (the flinch clip is short; the
+    stagger band changes the clip's rate, not its size); the screenshot stage is a flat ground with the stage's mission card over
+    the middle for the first shots; nothing measured on the POCO (the hit-stop's feel at 30 fps, the thud's loudness, the cost);
+    shake still freezes for the ≤3 frames of a stop (it decays with the camera's scaled step); no 1830x824 or Tamil pass (no UI added).
+- 16:25 (perf agent, resumed): in the tree, uncommitted: G-1261 "city_shadows" in `QualitySettings.TABLE` (Low/Medium false, High true), G-1265 paused backdrop at 40 % / 30 fps on Low and Medium (`PerfWiring._pause_economy`), `tests/unit/test_desktop_quality_frozen.gd` (passes; pins High as at 8fc58a8d plus the fire keys of G-1324), test expectations in `test_quality_settings` (passes) and `test_perf_wiring` (scene, heavy: not run yet), decisions G-1260…G-1264 in technical-decisions.md, phone findings in performance.md "Phone frame rate, 7 Dec". Probe gained `paused=1`, `cpu:*`, `fogfar<m>`, `tone<n>` and pictures without the 2D layers. Next: export (waiting for slot-game), phone passes `probe_render.txt` (paused) and `probe_cpu.txt` (play) from the scratchpad, then the haze fix and the top CPU system. The ground's blocky near look is ETC2 4x4 artefacts on the noisy asphalt (`compress/high_quality=false`); ASTC via high_quality would also change desktop (BPTC), so not done.
+- 16:27: after reverting the cross damage, rerun: test_combat 12/12, test_melee 21/21, test_melee_feel 8/8, test_punch_feel 4/4,
+  test_close_combat (filter `.gd`) 15/15, test_carjack_fight 10/10, scene test_dead_stay_dead 2/2 (G-1160 still holds), test_fighter_bodies
+  1/1. No slot held. `sync_from_threejs.py --check`: the same 2 files as before (people.json, OFL.txt; not touched here). Full
+  `./run_tests.sh` not run in one process (it has never finished in one; see 6 Dec notes). Nothing committed.
+
+## Bus route display: via pages on the board and the in-bus strip (G-1326), 7 Dec 2026, in progress (uncommitted). Notes as it goes
+- Built: `src/transit/route_board.gd` (via picking, page clock, strip state), `RouteSign.set_pages`/`_process` page flip,
+  `src/ui/transit_hint/bus_strip.gd` (the strip), wiring in `TransitLayer` (passenger) and `TransitJobsLayer` (bus job);
+  carjacked buses keep the pages. Tests `tests/unit/test_route_board.gd`, `tests/scene/test_bus_strip_layout.gd`.
+- Status of runs: see the last lines of this section (the Godot slots were all taken for a long time).
+- **16:35, baseline audits (5 game min, `--fit=0`, i.e. the tree before this work; logs in the session scratchpad
+  `streetai_own/audit/before_*`):** walkers inside traffic vehicles 0 in every run (G-1140/G-1162 already fixed that; the
+  6 Dec "8-46 steps" no longer reproduce), walkers in buildings 0-1.8 s, walkers in parked/police cars 0. **Stuck vehicles are
+  the real problem:** Mambalam Low 1,379 vehicle-s (11 at once), High 894; start Low 416; George Town 09:00 387; merge 362;
+  start 03:00 144; start High 0. Without police cars (`--police=0`) Mambalam is as bad (1,347), so it is not the roadblock.
+  Causes read from the new stuck notes (`ai_audit` now prints what stands ahead): (a) **the junction look-through** (a vehicle
+  coming up to a junction looks to its far side, straight along its nose: the player standing on the far kerb, 12.6 m ahead,
+  held a turning car at the Mambalam junction for the whole run, and everyone behind and across it); (b) **deadlocks**: a bus
+  waiting at the gate with its nose in the path of a bike turning in the box, each stopped for the other (start Low);
+  (c) a parked/police car past a junction held the "don't enter a box you can't leave" rule for good (merge). Fixes (G-1281,
+  flags `--look=0 --unjam=0 --gate=0` give the old behaviour): the look across a junction counts only what is on the way the
+  vehicle takes (`_exit_path`, `_near_path`); deadlocked pairs: the one waiting to enter backs up 2 m (up to 4 times,
+  `DEADLOCK` 5 s); the box rule ignores vehicle-sized static obstacles (the car drives in and passes them). After-runs started.
+- Task 4: `unit/rules/test_npc_death` and `test_npc_reactions` pass 16/16. The punch agent reported the G-750 throw-clear scene
+  test got a fall at a set 48 km/h (the car touches a little under its set speed): the test now asserts "knocked down, not killed",
+  said in the test and G-1283.
+   **16:47 hand-off (freeze agent):** my export + `--trace-chunks` + phone run chain (`D:/tmp-build/chennai-freeze/chain2.sh`: build.sh, then a heavy-slot desktop `main.tscn -- --start=play --trace-chunks` into `trace1.log`, then `phone_run.sh run3` with the guard files removed) never got the heavy slot (held 15:59-16:22 stale, then 16:21 and 16:30 onwards by the perf agent's export cycle) and was stopped so nothing relaunches the phone unattended. Next agent: run `bash D:/tmp-build/chennai-freeze/chain2.sh` when slot-game is free (it takes slot-game twice and the phone slot once), then read `trace1.log` (`[chunk]` lines: phase, ms, static and peak MB per chunk) to find the first ring's 700 MB jump, and `run3/boot.log` for 'combat ready' with no SCRIPT ERROR before it. I hold no slot.
+- 16:50: scene tests (light slot): `scene/test_vehicle_blast` (new) 7/7 passed. The driver inside is knocked out once (the
+  `RespawnFlow` starts; `playerDied` counted once over 2 s more). The blast came 8-12 s after the fire started (asserted; the hatchback's `burn_seconds` is 10). The car is hidden,
+  collision layer 0, out of `Vehicle.GROUP`, and `Driving.vehicle` is null. Got out and stood 12 m off: unhurt, no knock-out, the
+  car still gone. 4 m off: knocked out. 8 m off: hurt but alive (asserted between 20 and 70; the rule gives 42.5). A car 3.5 m away caught fire and went up after its fuse (asserted at least 1.4 s later; the rule gives 2.7 s at 3.5 m);
+  one 25 m away stayed clean. A traffic view is hidden with its boxes off. Reduced motion: no flash, no ring, no shake.
+  `scene/test_vehicle_fire` 3/3 (it now also checks the car is gone at once), `unit/test_quality_settings` 8/8.
+  Screenshots (`tests/tools/blast_shots.gd`, heavy slot): waiting for the slot (another agent holds it; the first try timed out after 45 min).
+- **17:02:** first after-runs (no police): Mambalam Low stuck 1,347 -> 3 vehicle-s (11 -> 1 at once), start High 4 -> 0; Mambalam
+  High still 796: nose-to-nose gridlock in the junction with queues behind both (no room to back) -> added the squeeze (the
+  yielding one edges past on its left for 4 s, G-1281). Merge stays ~370: the audit's merge place finds no footpath and stands
+  the player in the lane; people are never driven round (`PASSABLE_MIN`), so that queue is the rule, not a jam (left as is).
+  Final after-runs and `unit/test_traffic_flow` (new) running.
+- 17:30: screenshots (`tests/tools/blast_shots.gd`, Compatibility renderer, 915x412, heavy slot; in the session scratchpad, not the repo):
+  High, Low and High at "night", nine stages each. Looked at: the first pass's fire and fireball went pale white against the bright yard
+  sky (plain additive), and debris landed up to about 15 m away, next to the player. Fixed: `fire_glow.gdshader` is now premultiplied
+  alpha (the flames cover what is behind them and add glow on top), the flames are bigger (quad 1.1x1.6, growing by up to 120 %), and
+  debris is thrown 3-8 m. Second pass: orange flames with black smoke from the bonnet, growing before the blast; a bright fireball with
+  dark and paint-coloured chunks, the ground ring and the scorch; then a black column thinning to grey, the scorch and debris on the road.
+  Low has fewer sprites and chunks and still reads. Weak: the 0.2 s flash hardly shows in a still; at "night" only the lights were dimmed
+  (the yard's sky stays bright) and the fire light barely lights the ground in Compatibility; not seen in the real city or on a phone.
+  Cost: the frame's draw calls in the yard were 153 before, 155 burning (+2: the flame and smoke pools) and 123-128 after the blast (the
+  car's own draws gone; at most +3 for the blast's pools).
+- **17:20:** `unit/test_traffic_flow` (new) passes: 0 stuck vehicle-s at the start, the merge and Mambalam; run with the G-1280/G-1281
+  rules off (scratch runner) it fails at Mambalam (191 vehicle-s, 4 at once), so it catches the jam. `unit/test_npc_keep_out` passes
+  with every rule on (start 0 s, George Town 1 s, Mambalam 5 s). `test_ai_traffic` 16/16, `test_ai_population` 8/8. Final audits:
+  start High 18:00 0 -> 7 vehicle-s (1 at once; police cars in, a car briefly behind the one pulling up), start Low 416 -> 0,
+  Mambalam Low with the audit's police 1,379 -> 810: what is left is the queue behind the audit's roadblock (a police car across
+  the road 25 m behind the player), which is a roadblock doing its job, not a jam.
+- 18:10: re-run after the look fixes: `test_explosion_fx` 5/5, `test_crash_effects` 7/7. Regression runs (light slot) all passed:
+  `test_combat_play` 15/15, `test_respawn_flow` 4/4, `test_street_reactions` 10/10, `test_police_wiring` 10/10, `test_police_crew` 5/5,
+  `scene/test_driving` 12/12, `test_sound_system` 13/13; no SCRIPT ERROR in any log.
+  `sync_from_threejs.py --check` reports 2 files that are not this work's: `assets/people/legacy/people.json` and `assets/fonts/OFL.txt`.
+  **Not done:** the full `./run_tests.sh` (it does not finish in one process on this PC), CI (nothing pushed, by instruction), any phone or
+  Mobile-renderer measurement, the real city (the blast was tested in the yard and on the flat fight ground only).
+  Still open:
+  - crews of traffic cars vanish at ignition (`CityLife.taken`) instead of bailing out;
+  - a burning player's seat damage (`DRIVER_BURN`) still goes only to `RiderLink.health`;
+  - an exploded `Vehicle` node is hidden, not freed (G-1322);
+  - burning props: none exist in the code, so none were added.
+- 17:40 (perf agent): **phone, Vulkan, Low, probe-5 APK (17:25):** game speed x1.00-1.02 at 23-26 fps (frame 38-43 ms), GPU-bound at 36 ms GPU, 150-160 draws, 200-226k primitives, shadow pass 13 draws / 4-27k. D1 A/B: 60 Hz = frame 48-72 ms, scripts 34.5-52.6 ms, speed x0.78-0.93; 30 Hz = frame 38-43, scripts 22-27, x1.01. CPU per system (scripts ms saved, base 26.6): MissionsLayer 12.7, CityWorld 11.0 (Chunks 3.6), CityLife 8.7, Player 5.4, CombatWiring 3.5, TrafficDamage 2.1, GunFx 2.0, StreetDressing 2.0. New in the tree since: G-1266 30 Hz physics on Low/Medium ("physics_hz") with per-second tyre grip and brakes (`RaycastVehicle.side_damping`, `step_share`; exactly as before at 60 Hz), G-1267 figure animation budget (`PersonView.anim_*`, preset keys), tests `unit/test_physics_rate.gd`, `scene/test_handling_at_30hz.gd` (found the brake bug: stop 9.3 → 17.2 m at 30 Hz before `step_share`). The probe-5 APK on the phone still has the brake bug: ship the next APK.
+- **17:43:** Mambalam High with the audit's police 894 -> 801: again only the queue behind the audit's roadblock. Weak, seen in the
+  after-runs: once traffic flows at Mambalam the vehicle-in-building seconds rise (no police, Low: 13.6 -> 26.1 of ~5,000 vehicle-s;
+  a bus on >= 5.5 m roads still swings its tail over corner plots, and cars' tails on sharp turns): long-vehicle off-tracking at
+  corners is not modelled (the carrot steering cuts the inside of a turn). `python3 tools/sync_from_threejs.py --check`: the same 2
+  files as before (`people.json`, `OFL.txt`), not touched here. Waiting for: merge/George Town/03:00 after-runs, the other AI unit
+  tests one by one, `scene/test_street_reactions`.
+
+**7 Dec 2026 21:30: the current handoff is `docs/handoff_next_session.md`.**

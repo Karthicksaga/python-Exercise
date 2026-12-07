@@ -73,8 +73,71 @@ static func load_pack(load_meshes: bool = true) -> BuildingPack:
 		return pack
 	pack._bytes = raw
 	if load_meshes:
-		pack._load_glbs()
+		# The meshes as the build tools baked them (G-1340): one read instead of 100 GLB scenes
+		# walked vertex by vertex (~10 s on the phone). Missing or stale: computed from the GLBs.
+		if RegionalWorldSource.NO_BOOT_PACK or not pack.use_baked(BootPackScript.read_record(BAKED_PATH)):
+			pack._load_glbs()
 	return pack
+
+
+## Build-time packed meshes (G-1340), written by `tools/boot_pack/boot_pack_build.gd`.
+const BAKED_PATH := DIR + "/baked_meshes.bin"
+const BootPackScript := preload("res://src/game_world/boot_pack.gd")
+
+
+## The baked record of this pack's meshes, computed from the GLBs (the tool's and the tests' way):
+## {"ids": asset ids, "lod0"/"lod1": surface arrays per asset, "lod2": MeshBuilder arrays; null where the
+## GLB has no such LOD}.
+func bake_record() -> Dictionary:
+	var lod0: Array = []
+	var lod1: Array = []
+	var lod2: Array = []
+	for i in asset_ids.size():
+		var b := _glb_builders(i)
+		# null: the GLB has no such LOD; [] (an empty mesh) or the surface arrays otherwise.
+		lod0.append((b[0] as MeshBuilder).arrays(false) if b[0] != null else null)
+		lod1.append((b[1] as MeshBuilder).arrays(false) if b[1] != null else null)
+		var far: MeshBuilder = b[2]
+		lod2.append([far.positions, far.normals, far.uvs, far.uv2s, far.colors, far.indices] if far != null else null)
+	return {"ids": asset_ids, "lod0": lod0, "lod1": lod1, "lod2": lod2}
+
+
+## Takes the meshes from a baked record; false (nothing taken) when it is empty or for other assets.
+func use_baked(record: Dictionary) -> bool:
+	if record.is_empty() or not (record.get("ids") is PackedStringArray) or (record["ids"] as PackedStringArray) != asset_ids:
+		return false
+	var lod0: Array = record.get("lod0", [])
+	var lod1: Array = record.get("lod1", [])
+	var lod2: Array = record.get("lod2", [])
+	if lod0.size() != asset_ids.size() or lod1.size() != asset_ids.size() or lod2.size() != asset_ids.size():
+		return false
+	lod0_meshes.resize(asset_ids.size())
+	lod1_meshes.resize(asset_ids.size())
+	lod2_builders.resize(asset_ids.size())
+	for i in asset_ids.size():
+		lod0_meshes[i] = _mesh_of(lod0[i])
+		lod1_meshes[i] = _mesh_of(lod1[i])
+		if lod2[i] is Array and (lod2[i] as Array).size() == 6:
+			var far: Array = lod2[i]
+			var mb := MeshBuilder.new()
+			mb.positions = far[0]
+			mb.normals = far[1]
+			mb.uvs = far[2]
+			mb.uv2s = far[3]
+			mb.colors = far[4]
+			mb.indices = far[5]
+			lod2_builders[i] = mb
+	return true
+
+
+## null for null; otherwise the mesh `_to_vertex_coloured_mesh_from` makes (empty for []).
+static func _mesh_of(arrays: Variant) -> ArrayMesh:
+	if not (arrays is Array):
+		return null
+	var out := ArrayMesh.new()
+	if not (arrays as Array).is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays as Array)
+	return out
 
 
 func is_protected(source_id: int) -> bool:
@@ -118,21 +181,38 @@ func _load_glbs() -> void:
 	lod1_meshes.resize(asset_ids.size())
 	lod2_builders.resize(asset_ids.size())
 	for i in asset_ids.size():
-		var path := "%s/%s.glb" % [DIR, asset_ids[i]]
-		var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
-		if scene == null:
-			continue
-		var root := scene.instantiate()
-		var lod0_node := root.find_child("LOD0", true, false) as MeshInstance3D
-		var lod1_node := root.find_child("LOD1", true, false) as MeshInstance3D
-		var lod2_node := root.find_child("LOD2", true, false) as MeshInstance3D
-		if lod0_node != null and lod0_node.mesh != null:
-			lod0_meshes[i] = _to_vertex_coloured_mesh(lod0_node.mesh)
-		if lod1_node != null and lod1_node.mesh != null:
-			lod1_meshes[i] = _to_vertex_coloured_mesh(lod1_node.mesh)
-		if lod2_node != null and lod2_node.mesh != null:
-			lod2_builders[i] = _bake_builder(lod2_node.mesh)
-		root.free()
+		var b := _glb_builders(i)
+		if b[0] != null:
+			lod0_meshes[i] = _to_vertex_coloured_mesh_from(b[0] as MeshBuilder)
+		if b[1] != null:
+			lod1_meshes[i] = _to_vertex_coloured_mesh_from(b[1] as MeshBuilder)
+		lod2_builders[i] = b[2]
+
+
+## One asset's LOD0, LOD1 and LOD2 as builders (null where the GLB has none), from its GLB.
+func _glb_builders(i: int) -> Array:
+	var out: Array = [null, null, null]
+	var path := "%s/%s.glb" % [DIR, asset_ids[i]]
+	var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
+	if scene == null:
+		return out
+	var root := scene.instantiate()
+	var k := 0
+	for lod: String in ["LOD0", "LOD1", "LOD2"]:
+		var node := root.find_child(lod, true, false) as MeshInstance3D
+		if node != null and node.mesh != null:
+			out[k] = _bake_builder(node.mesh)
+		k += 1
+	root.free()
+	return out
+
+
+static func _to_vertex_coloured_mesh_from(mb: MeshBuilder) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var arr := mb.arrays(false)
+	if not arr.is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
 
 
 ## Strips embedded glTF material references so all pack buildings render cleanly with the shared

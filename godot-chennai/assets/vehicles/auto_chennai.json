@@ -79,8 +79,8 @@
    "node": "seat_driver",
    "hip": [
     0.0,
-    0.9,
-    -0.4
+    0.81,
+    -0.12
    ],
    "role": "driver",
    "door": null

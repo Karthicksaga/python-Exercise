@@ -11,6 +11,16 @@ act.take_over,வண்டியைப் பிடி,needs native review
 brand.clock,24/7,needs native review
 brand.name,மெட்ராஸ்,needs native review
 brand.tagline,"சென்னை, இரவும் பகலும்",needs native review
+busted.fine,அபராதம்,needs native review
+busted.no_money,அபராதத்துக்குப் பணம் இல்லை,needs native review
+busted.released,{0} வெளியே விடுவிக்கப்படுகிறீர்கள்.,needs native review
+busted.station,காவல் நிலையம்,needs native review
+busted.station_at,{0} காவல் நிலையம்,needs native review
+busted.taken,காவல்துறை எடுத்துக்கொண்டது,needs native review
+busted.title,கைது,needs native review
+busted.walk_out,வெளியே செல்,needs native review
+busted.wanted,தேடப்படும் நிலை,needs native review
+busted.weapons,ஆயுதங்கள்,needs native review
 cab.doors_green,கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம்.,needs native review
 cab.doors_wait,கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள்.,needs native review
 cab.end_map,வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}.,needs native review
@@ -589,6 +599,7 @@ guide.get_out,இறங்குங்கள்,needs native review
 guide.group.anywhere,எப்போதும்,needs native review
 guide.group.driving,ஓட்டும்போது,needs native review
 guide.group.foot,நடக்கும்போது,needs native review
+guide.group.train,ரயில் கேபின்,needs native review
 guide.horn,ஹாரன்,needs native review
 guide.horn_pad,ஹாரன் (ஆம்புலன்ஸ் அல்லது போலீஸ் காரில் சைரன்),needs native review
 guide.horn_touch,ஹாரன் (ஆம்புலன்ஸ் அல்லது போலீஸ் காரில் சைரன்),needs native review
@@ -596,6 +607,14 @@ guide.jobs,வேலைப் பலகையும் உங்கள் நி
 guide.jump,குதியுங்கள்,needs native review
 guide.look,சுற்றிப் பாருங்கள்,needs native review
 guide.mouse_drag,மவுஸை இழுக்கவும்,needs native review
+guide.or,{0} அல்லது {1},needs native review
+guide.pad.circle,வட்டம்,needs native review
+guide.pad.cross,குறுக்கு,needs native review
+guide.pad.select,Select,needs native review
+guide.pad.square,சதுரம்,needs native review
+guide.pad.start,Start,needs native review
+guide.pad.triangle,முக்கோணம்,needs native review
+guide.pad.view,View,needs native review
 guide.pause,இடைநிறுத்தம்,needs native review
 guide.pause_menu,"இடைநிறுத்தம்: தொடரலாம்; நேரம், வானிலை, ஒலி, கட்டுப்பாடுகளை மாற்றலாம்; அல்லது தலைப்புத் திரைக்குச் செல்லலாம்",needs native review
 guide.run,ஓட,needs native review
@@ -690,6 +709,17 @@ job.note.shift_up,ஷிஃப்ட் நேரம் முடிந்தத
 job.note.smooth,சுமுகமான பயணம்: +20%,needs native review
 job.note.time_left,{0}% நேரம் மீதம்,needs native review
 job.offered_only,{0} மட்டும் கிடைக்கும்,needs native review
+ko.bill,மருத்துவமனைக் கட்டணம்,needs native review
+ko.bill_amount,₹{0},needs native review
+ko.hospital,அருகிலுள்ள மருத்துவமனை,needs native review
+ko.hospital_at,அருகிலுள்ள மருத்துவமனை · {0},needs native review
+ko.keep,உங்களிடம் இருப்பவை,needs native review
+ko.keep_list,"ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
+ko.load_save,சேமிப்பைத் திற,needs native review
+ko.title,மயக்கம்,needs native review
+ko.wake_at,நீங்கள் கண் விழிக்கும் இடம்,needs native review
+ko.wake_up,கண் விழி,needs native review
+ko.waking,கண் விழிக்கிறீர்கள்…,needs native review
 life.change_clothes,"நீங்கள் {0} அணிகிறீர்கள். அம்மா, ""அயன் பண்ணனும்"" என்கிறார்.",needs native review
 life.escalator,நகரும் படிக்கட்டின் ஒவ்வொரு படியிலும் குடும்பங்கள் குரூப் ஃபோட்டோ எடுப்பதால் நெரிசல். ஒரு மாடி ஏறப் பத்து நிமிடம் ஆகிறது.,needs native review
 life.film.filter-coffee-kadhal.genre,காதல்,needs native review
@@ -801,6 +831,14 @@ menu.pause.phone,ஃபோன்,needs native review
 menu.pause.resume,தொடர்,needs native review
 menu.pause.tip,இடைநிறுத்து,needs native review
 menu.pause.title,இடைநிறுத்தம்,needs native review
+menu.settings.instant,மாற்றங்கள் உடனே பொருந்தும்,needs native review
+menu.settings.open_controller,கன்ட்ரோலர் அமைப்பைத் திற,needs native review
+menu.settings.reset_tab,இந்தப் பகுதியை மீட்டமை,needs native review
+menu.settings.tab_access,அணுகல்,needs native review
+menu.settings.tab_audio,ஒலி,needs native review
+menu.settings.tab_camera,கேமரா,needs native review
+menu.settings.tab_controller,கன்ட்ரோலர்,needs native review
+menu.settings.tab_touch,தொடு,needs native review
 msn.aboard,{0}/{1} பேர் உள்ளே,needs native review
 msn.all_complete,எல்லா நிலைகளும் முடிந்தன,needs native review
 msn.all_complete_detail,சுதந்திரமாகச் சுற்றுங்கள்: நகரம் உங்களுடையது.,needs native review
@@ -1432,6 +1470,137 @@ place.toast.played,"ஆறு சுடல், நான்கு பலூன�
 place.toast.poor,பணம் போதாது: ₹{0},needs native review
 place.toast.ride,சவாரி மகிழுங்கள்: {0},needs native review
 place.toast.ride_full,இடம் இல்லை: அடுத்த சுற்றுக்குக் காத்திருங்கள்,needs native review
+remap.action,செயல் / ஏறு,needs native review
+remap.block,தடு,needs native review
+remap.brake,பிரேக் / பின்னோக்கி,needs native review
+remap.camera,கேமரா பார்வை,needs native review
+remap.crouch,குனி,needs native review
+remap.dodge,விலகு,needs native review
+remap.doors,பேருந்துக் கதவுகள்,needs native review
+remap.driver_view,ஓட்டுநர் பார்வை,needs native review
+remap.emergency,அவசரப் பிரேக்,needs native review
+remap.exit,வாகனத்திலிருந்து இறங்கு,needs native review
+remap.fire,சுடு,needs native review
+remap.gas,வேகம்,needs native review
+remap.handbrake,கைப் பிரேக்,needs native review
+remap.handle,விழிப்புக் கைப்பிடி,needs native review
+remap.hit,அடி,needs native review
+remap.horn,ஹாரன்,needs native review
+remap.jobs,வேலைகள்,needs native review
+remap.jump,குதி,needs native review
+remap.kick,உதை,needs native review
+remap.leave,கேபினை விட்டு வெளியேறு,needs native review
+remap.lock,இலக்கை மாற்று,needs native review
+remap.look,சுற்றிப் பார்,needs native review
+remap.look_back,பின்னால் பார்,needs native review
+remap.map,நகர வரைபடம்,needs native review
+remap.move,நகர்வு,needs native review
+remap.notch_down,வேகப் படி கீழே,needs native review
+remap.notch_up,வேகப் படி மேலே,needs native review
+remap.phone,தொலைபேசி,needs native review
+remap.run,ஓடு,needs native review
+remap.steer,திருப்பு,needs native review
+remap.weapon,ஆயுதம்,needs native review
+saves.empty,காலி,needs native review
+saves.empty_auto,ஒவ்வொரு வேலைக்குப் பிறகும் சேமிக்கப்படும்,needs native review
+saves.empty_title,இங்கே புதிய ஆட்டம் தொடங்கலாம்,needs native review
+saves.hours_ago,{0} மணி நேரம் முன்,needs native review
+saves.hours_minutes,{0} மணி {1} நிமி,needs native review
+saves.just_now,இப்போதுதான்,needs native review
+saves.load,ஏற்று,needs native review
+saves.minutes_ago,{0} நிமிடம் முன்,needs native review
+saves.no_place,சென்னை,needs native review
+saves.overwrite,மாற்று,needs native review
+saves.played_line,{0} ஆடியது · {1},needs native review
+saves.save_here,இங்கே சேமி,needs native review
+saves.slot,இடம் {0},needs native review
+saves.stage_line,{0} · ₹{1},needs native review
+saves.sure,உறுதியா?,needs native review
+saves.toast_deleted,இடம் {0} நீக்கப்பட்டது,needs native review
+saves.toast_failed,சேமிக்க முடியவில்லை,needs native review
+saves.toast_load_failed,இந்தச் சேமிப்பை ஏற்ற முடியவில்லை,needs native review
+saves.toast_loaded,இடம் {0} ஏற்றப்பட்டது,needs native review
+saves.toast_loaded_auto,தானியங்கிச் சேமிப்பு ஏற்றப்பட்டது,needs native review
+saves.toast_new,இடம் {0}-இல் புதிய ஆட்டம்,needs native review
+saves.toast_saved,இடம் {0}-இல் சேமிக்கப்பட்டது,needs native review
+saves.too_new,புதிய பதிப்புச் சேமிப்பு,needs native review
+saves.too_new_detail,ஆட்டத்தின் புதிய பதிப்பில் சேமித்தது,needs native review
+saves.yesterday,நேற்று,needs native review
+set.auto,தானியங்கு,needs native review
+set.battery,பேட்டரி சேமிப்பு: {0},needs native review
+set.chase_distance,பின்தொடர் தூரம்: {0}%,needs native review
+set.display,திரை: {0},needs native review
+set.display.borderless,எல்லையற்றது,needs native review
+set.display.fullscreen,முழுத்திரை,needs native review
+set.display.windowed,சாளரம்,needs native review
+set.draw_distance,காட்சி தூரம்: {0}%,needs native review
+set.fov,பார்வைக் கோணம்: {0}°,needs native review
+set.fps.auto,தானியங்கு ({0}),needs native review
+set.fps.unlimited,வரம்பில்லை,needs native review
+set.fps_cap,பிரேம் வரம்பு: {0},needs native review
+set.hud_scale,திரை அளவு: {0}%,needs native review
+set.motion_blur,இயக்க மங்கல்: {0},needs native review
+set.reduced_motion,குறைந்த அசைவு: {0},needs native review
+set.res_scale,தெளிவுத்திறன்: {0}%,needs native review
+set.shadows,நிழல்கள்: {0},needs native review
+set.shadows.full,முழு,needs native review
+set.shadows.near,அருகில்,needs native review
+set.shake,திரை அதிர்வு: {0},needs native review
+set.shake.full,முழு,needs native review
+set.shake.low,குறைவு,needs native review
+set.smoothing,கேமரா மென்மை: {0}%,needs native review
+set.traffic,போக்குவரத்து அடர்த்தி: {0}%,needs native review
+set.vol.ambience,நகரச் சூழல் ஒலி: {0}%,needs native review
+set.vol.effects,விளைவுகள்: {0}%,needs native review
+set.vol.master,மொத்த ஒலி: {0}%,needs native review
+set.vol.music,இசை: {0}%,needs native review
+set.vol.ui,மெனு ஒலிகள்: {0}%,needs native review
+set.vol.voices,"குரல்கள், கூட்டம்: {0}%",needs native review
+set.vsync,VSync: {0},needs native review
+set.walkers,பாதசாரிகள் அடர்த்தி: {0}%,needs native review
+title.row.saves,சேமிப்புகள்,needs native review
+title.sub.saves,சேமித்த ஆட்டத்தை ஏற்று,needs native review
+toast.busted_detail,{0} · {1} · ஆயுதங்கள் பறிமுதல். {2} வெளியே விடுவிக்கப்பட்டீர்கள்.,needs native review
+toast.ko_woke,{0}-இல் கண் விழித்தீர்கள். மருத்துவமனைக் கட்டணம் ₹{1}. கட்டம் மீண்டும் தொடங்குகிறது.,needs native review
+toast.ko_woke_free,{0}-இல் கண் விழித்தீர்கள். கட்டம் மீண்டும் தொடங்குகிறது.,needs native review
+tune.curve,பதில் வளைவு,needs native review
+tune.curve.dynamic,இயக்க,needs native review
+tune.curve.linear,நேர்,needs native review
+tune.curve.precise,துல்லிய,needs native review
+tune.fixed,இந்த விசையை மாற்ற முடியாது; ஸ்டிக்கை மாற்றலாம்.,needs native review
+tune.hints,பொத்தான் குறிப்புகள்,needs native review
+tune.hints.keyboard,விசைப்பலகை,needs native review
+tune.hints.playstation,PlayStation,needs native review
+tune.hints.xbox,Xbox,needs native review
+tune.hints_note,தானாக: கடைசியாக அழுத்திய கேம்பேட் அல்லது விசைப்பலகையைப் பின்பற்றும்.,needs native review
+tune.kind_button,இதற்கு ஒரு பொத்தானை அழுத்துங்கள்.,needs native review
+tune.kind_stick,இதற்கு ஒரு ஸ்டிக்கைத் தள்ளுங்கள்.,needs native review
+tune.left_dead,இடது ஸ்டிக் செயலற்ற பகுதி,needs native review
+tune.look_h,"பார்வை வேகம், கிடைமட்டம்",needs native review
+tune.look_v,"பார்வை வேகம், செங்குத்து",needs native review
+tune.mode.drive,ஓட்டுதல்,needs native review
+tune.mode.foot,நடந்து,needs native review
+tune.mode.train,ரயில் கேபின்,needs native review
+tune.next,அடுத்த,needs native review
+tune.page.buttons,பொத்தான்கள்,needs native review
+tune.page.setup,முன்னமைவுகள்,needs native review
+tune.page.sticks,ஸ்டிக்குகள்,needs native review
+tune.page_of,{0}/{1},needs native review
+tune.percent,{0}%,needs native review
+tune.preset.default,இயல்பு,needs native review
+tune.preset.racer,பந்தயம்,needs native review
+tune.preset.southpaw,இடக்கை,needs native review
+tune.preset_set,முன்னமைவு: {0},needs native review
+tune.presets,முன்னமைவுகள்,needs native review
+tune.prev,முந்தைய,needs native review
+tune.reserved,{0} இடைநிறுத்தம் அல்லது நடப்பதற்காக வைக்கப்பட்டுள்ளது.,needs native review
+tune.right_dead,வலது ஸ்டிக் செயலற்ற பகுதி,needs native review
+tune.rumble,அதிர்வு வலிமை,needs native review
+tune.test_dead,தள்ளல் {0}%: செயலற்ற பகுதிக்குள்.,needs native review
+tune.test_idle,"ஒரு ஸ்டிக்கை நகர்த்துங்கள், அல்லது வட்டத்தின் மேல் இழுங்கள்.",needs native review
+tune.test_text,தள்ளல் {0}% → நகர்வு {1}%,needs native review
+tune.title,கட்டுப்பாடு,needs native review
+tune.trigger,டிரிகர் வரம்பு,needs native review
 unit.bunch,கட்டு,needs native review
 unit.cup,கப்,needs native review
 unit.glass,கிளாஸ்,needs native review
@@ -1456,7 +1625,6 @@ menu.pause.title_screen,தொடக்கத் திரை,needs native revie
 menu.settings.title,அமைப்புகள்,needs native review
 menu.settings.tab_game,விளையாட்டு,needs native review
 menu.settings.tab_graphics,கிராஃபிக்ஸ்,needs native review
-menu.settings.tab_controls,கட்டுப்பாடுகள்,needs native review
 menu.settings.back,பின்செல்,needs native review
 menu.settings.guide,எப்படி விளையாடுவது,needs native review
 set.steering,திசைமாற்றி: {0},needs native review
@@ -1520,6 +1688,17 @@ bjob.note.points,{0}{1} {2},needs native review
 bjob.note.skipped,{0} தவறவிடப்பட்டது,needs native review
 bjob.note.too_soon,கதவு {0} வி முன்பே மூடியது,needs native review
 bjob.note.wrong_side,கம்பம் தவறான பக்கம்,needs native review
+saves.autosave,தானியங்கி,needs native review
+saves.autosave_note,ஒவ்வொரு வேலைக்குப் பிறகும் தானாகச் சேமிக்கும்,needs native review
+saves.back,பின்செல்,needs native review
+saves.damaged,சேதமான சேமிப்பு,needs native review
+saves.damaged_detail,இந்தக் கோப்பைப் படிக்க முடியவில்லை,needs native review
+saves.days_ago,{0} நாள் முன்,needs native review
+saves.delete,நீக்கு,needs native review
+saves.empty_pause,உங்கள் ஆட்டத்தை இங்கே சேமிக்கலாம்,needs native review
+saves.new_game,புதிய ஆட்டம்,needs native review
+saves.title,சேமிப்புகள்,needs native review
+saves.toast_saving,சேமிக்கிறது…,needs native review
 set.opening,தொடக்கப் படம்: {0},needs native review
 set.opening.full,முழுமையாக,needs native review
 set.opening.short,சுருக்கமாக,needs native review
@@ -1587,6 +1766,12 @@ guide.look_back,பின்னால் பார் (அழுத்திப�
 guide.doors,பேருந்துக் கதவுகள் (பேருந்து வேலை),needs native review
 pad.map_hint,இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு,needs native review
 transit.out_of_service,சேவையில் இல்லை,needs native review
+transit.strip.at,நிறுத்தத்தில்,needs native review
+transit.strip.eta,{0} மீ · {1} நிமி,needs native review
+transit.strip.last,கடைசி நிறுத்தம்,needs native review
+transit.strip.next,அடுத்த நிறுத்தம்,needs native review
+transit.strip.now,வந்துவிட்டது,needs native review
+transit.strip.via,வழி,needs native review
 signage.stop.header,பேருந்து நிறுத்தம்,needs native review
 signage.brand.kadalalai_silks.name,கடலலை சில்க்ஸ்,needs native review
 signage.brand.kadalalai_silks.slogan,"கல்யாணப் பட்டு, கைத்தறி அழகு",needs native review
@@ -1629,3 +1814,14 @@ signage.shop.raja_tailors,ராஜா டெய்லர்ஸ்,needs native 
 signage.shop.vetri_mobiles,வெற்றி மொபைல்ஸ்,needs native review
 signage.shop.annai_fancy,அன்னை ஃபேன்சி ஸ்டோர்ஸ்,needs native review
 signage.shop.gomathi_tiffin,கோமதி டிபன் சென்டர்,needs native review
+tune.back,பின்,needs native review
+tune.bound,{0} அமைக்கப்பட்டது.,needs native review
+tune.cancel,ரத்து,needs native review
+tune.capture,“{0}” க்கு ஒரு பொத்தான் அல்லது விசையை அழுத்துங்கள். Start அல்லது Esc ரத்து செய்யும்.,needs native review
+tune.capture_stick,“{0}” க்கு ஸ்டிக்கைத் தள்ளுங்கள். Start அல்லது Esc ரத்து செய்யும்.,needs native review
+tune.cleared,{0} அமைக்கப்பட்டது; {1} க்கு இப்போது பொத்தான் இல்லை.,needs native review
+tune.hints.auto,தானாக,needs native review
+tune.listening,காத்திருக்கிறது…,needs native review
+tune.preset.precision,துல்லியம்,needs native review
+tune.swapped,{0} அமைக்கப்பட்டது; {1} உடன் மாற்றப்பட்டது.,needs native review
+wake.opening_title,சென்னையில் கண் விழிக்கிறீர்கள்,needs native review

@@ -119,6 +119,8 @@ const WARY_MOVING := 0.3
 const PART_SIDE := 0.3
 const PART_END := 0.2
 const PART_STEP := 0.25
+## A walker is parted from a non-traffic vehicle's box when nearer than this to it (half a body), m.
+const BOX_CLEAR := 0.15
 ## Walkers' "in a building" answers are remembered on a grid of this side (metres) and forgotten
 ## with the verges' (`EDGE_FORGET`).
 const SOLID_GRID := 0.5
@@ -133,6 +135,20 @@ const BUMP_TURN := 1.0
 const VIEW_COS := 0.5
 const VIEW_TRIES := 30
 const VIEW_FAR := 60.0
+## Long vehicles (half length at least LONG_HALF m: the buses, 11-12 m) keep to stretches at least
+## LONG_MIN_WIDTH m wide and off service roads (G-1280): put down only there, and at a junction
+## they turn only onto such a stretch while there is one. On the 3.5 m lanes (OSM's residential
+## streets without a width) an 11 m bus swept the corner houses with its tail on every turn
+## (`test_npc_keep_out`, George Town: 20.7 of 21.2 vehicle-seconds inside a footprint). Route buses
+## (`routes`) drive their mapped routes whatever the width.
+const LONG_HALF := 3.4
+const LONG_MIN_WIDTH := 5.5
+## Two vehicles each stopped for the other this long are a deadlock: one backs up (G-1281), at most
+## DEADLOCK_TRIES times before it has driven on, seconds.
+const DEADLOCK := 5.0
+const DEADLOCK_TRIES := 4
+## Nose to nose with no room to back, the one that yields squeezes past for this long, seconds.
+const SQUEEZE_TIME := 4.0
 
 
 class Agent:
@@ -191,6 +207,13 @@ class Agent:
 	var wary: bool = false
 	## Walkers: seconds in a row their step was turned back at a building's wall (G-1141).
 	var bumped: float = 0.0
+	## Vehicles: the agent it stopped for at the last step (-1: none or not an agent), and the
+	## times it has backed up out of a deadlock since it last drove (G-1281).
+	var blocker_id: int = -1
+	var unjam_backs: int = 0
+	## Vehicles: squeezing past the agent `squeeze_from` nose to nose for `squeeze_left` s more (G-1281).
+	var squeeze_from: int = -1
+	var squeeze_left: float = 0.0
 
 
 class Fear:
@@ -217,6 +240,15 @@ static var edge_walk: bool = true
 ## Vehicles are parted after every step (G-992). Off only in tests and tools that measure the
 ## overlaps as they were.
 static var separation: bool = true
+## Long vehicles keep to stretches they fit (G-1280, `fits`). Off only in tools that measure the
+## traffic as it was.
+static var fit_rule: bool = true
+## A parked or police car beyond a junction does not hold traffic at the junction, and two vehicles
+## standing in each other's way are unjammed (G-1281). Off only in tools that measure the traffic as
+## it was.
+static var gate_passes_parked: bool = true
+static var unjam: bool = true
+static var junction_look: bool = true
 ## `_verge_shut`'s answers and the steps since they were last forgotten.
 var _verge_memo: Dictionary[int, bool] = {}
 var _verge_memo_age: int = 0
@@ -759,6 +791,8 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 		var s := length * t
 		if s < _radius[graph.edge_from[e]] + 2.0 or length - s < _radius[graph.edge_to[e]] + 2.0:
 			continue
+		if not fits(a.kind, e):
+			continue
 		var crowded := false
 		for other in agents:
 			if other != a and other.active and other.pos.distance_to(m) < 12.0:
@@ -816,6 +850,9 @@ func put_on(a: Agent, e: int, along: float) -> void:
 	a.backing = 0.0
 	a.backed = 0
 	a.edging = false
+	a.blocker_id = -1
+	a.unjam_backs = 0
+	a.squeeze_left = 0.0
 	a.edge = e
 	a.next = e
 	a.side = 0.0
@@ -846,6 +883,8 @@ func _next_of(a: Agent) -> int:
 		if e != -2:
 			return e
 	if settings.vehicles:
+		if fit_rule and kinds[a.kind].half_length >= LONG_HALF:
+			return _fitting_next(a)
 		if turn_bias > 0.0 and not _weights.is_empty():
 			return _weighted_next(a.edge)
 		return graph.next_edge(a.edge, rng)
@@ -867,17 +906,49 @@ func _next_of(a: Agent) -> int:
 	return options[start]
 
 
+## Whether a vehicle of kind `kind` fits stretch `e` (G-1280): everything fits except a long vehicle
+## (LONG_HALF) on a stretch narrower than LONG_MIN_WIDTH or on a service road. Walkers fit anywhere.
+func fits(kind: int, e: int) -> bool:
+	if not settings.vehicles or not fit_rule or kinds[kind].half_length < LONG_HALF:
+		return true
+	return graph.edge_width[e] >= LONG_MIN_WIDTH and graph.kind(e) != &"service"
+
+
+## A long vehicle's way on at a junction (G-1280): among the ways on it fits (`fits`), as the usual
+## choice would pick (weighted by `turn_bias`, or at random); none fits: the widest way on (it is
+## already where it does not fit, or the map leaves no other way); a U-turn only at a dead end.
+func _fitting_next(a: Agent) -> int:
+	var at := graph.edge_to[a.edge]
+	var back := graph.edge_from[a.edge]
+	var options := PackedInt32Array()
+	var widest := -1
+	for e in graph.node_out[at]:
+		if graph.edge_to[e] == back:
+			continue
+		if fits(a.kind, e):
+			options.append(e)
+		elif widest < 0 or graph.edge_width[e] > graph.edge_width[widest]:
+			widest = e
+	if options.is_empty():
+		return widest if widest >= 0 else graph.next_edge(a.edge, rng)
+	return _weighted_next(a.edge, options)
+
+
 ## The stretch after `edge` at a junction, chosen with odds by the spawn weights raised to
-## `turn_bias` (G-1060); a U-turn only at a dead end, as `RoadGraph.next_edge`.
-func _weighted_next(edge: int) -> int:
+## `turn_bias` (G-1060); a U-turn only at a dead end, as `RoadGraph.next_edge`. `among`: the ways
+## on to choose from (empty: every way on but back).
+func _weighted_next(edge: int, among: PackedInt32Array = PackedInt32Array()) -> int:
 	var at := graph.edge_to[edge]
 	var back := graph.edge_from[edge]
-	var options := PackedInt32Array()
-	for e in graph.node_out[at]:
-		if graph.edge_to[e] != back:
-			options.append(e)
+	var options := among
+	if options.is_empty():
+		for e in graph.node_out[at]:
+			if graph.edge_to[e] != back:
+				options.append(e)
 	if options.is_empty():
 		return graph.next_edge(edge, rng)
+	if turn_bias <= 0.0 or _weights.is_empty():
+		return options[mini(options.size() - 1, floori(rng.next() * options.size()))]
 	var odds := PackedFloat32Array()
 	odds.resize(options.size())
 	var total := 0.0
@@ -1114,6 +1185,31 @@ func _release_passed(a: Agent, k: AgentPresets.Kind) -> void:
 			_release(a, n)
 
 
+## The way agent `a` will drive through junction `n` and out (G-1281): its lane where the box begins
+## on its stretch, its lane on the next stretch where the box ends, and on to a length and a gap
+## beyond (the room the "do not enter a box you cannot leave" rule needs), as a polyline.
+func _exit_path(a: Agent, k: AgentPresets.Kind, n: int) -> PackedVector2Array:
+	var e := a.edge
+	var nx := a.next
+	var r := _radius[n]
+	var in_at := maxf(0.0, graph.edge_length[e] - r)
+	var out_at := minf(r, graph.edge_length[nx])
+	var far := minf(graph.edge_length[nx], r + 2.0 * k.half_length + k.gap + 2.0)
+	return PackedVector2Array([
+		graph.point_on(e, in_at, lane_offset(a, e, in_at)),
+		graph.point_on(nx, out_at, lane_offset(a, nx, out_at)),
+		graph.point_on(nx, far, lane_offset(a, nx, far)),
+	])
+
+
+## True when `p` is within `room` metres of the polyline `path`.
+static func _near_path(p: Vector2, path: PackedVector2Array, room: float) -> bool:
+	for i in path.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(p, path[i], path[i + 1]).distance_squared_to(p) < room * room:
+			return true
+	return false
+
+
 ## Distance from the front to a junction it must wait at, or INF; claims it when free. `clear`:
 ## metres to whatever is in the path ahead (INF: nothing): a vehicle does not enter a junction it
 ## could not leave (a queue past it would leave it standing in the box, across the zebra, and
@@ -1202,6 +1298,10 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var before := a.pos
 		# The nearest thing in the path: distance from the front to its near side.
 		var reach := k.gap + a.speed * 1.1 + 2.0 + k.half_length
+		# What is further than the usual reach is seen only because of the junction look below: it
+		# counts only on the way the vehicle will take through and out of the junction (G-1281).
+		var base_reach := reach
+		var exit_path := PackedVector2Array()
 		if settings.takes_turns and a.next != e:
 			# Coming up to a junction, look to the far side of it and a length beyond: a vehicle
 			# does not enter a box it could not leave (`_junction_gate`).
@@ -1210,6 +1310,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				var to_box := graph.edge_length[e] - (a.pos - from).dot(graph.edge_dir[e]) - _radius[n_ahead] - k.half_length
 				if to_box < 1.5 + a.speed * a.speed / settings.braking + 4.0:
 					reach = maxf(reach, to_box + 2.0 * _radius[n_ahead] + 2.0 * k.half_length + k.gap + 1.0)
+					if junction_look and reach > base_reach:
+						exit_path = _exit_path(a, k, n_ahead)
 		var clear := INF
 		var blocker: Agent = null
 		var by_obstacle := false
@@ -1254,6 +1356,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				continue
 			if absf(lateral) >= k.half_width + o.z or ahead - o.z - k.half_length >= clear:
 				continue
+			if ahead > base_reach + o.z and not exit_path.is_empty() and not _near_path(Vector2(o.x, o.y), exit_path, k.half_width + o.z + 0.3):
+				continue
 			clear = ahead - o.z - k.half_length
 			by_obstacle = true
 			pass_lateral = lateral
@@ -1272,6 +1376,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				var ahead := r.dot(fa)
 				var lateral := r.x * fa.y - r.y * fa.x
 				if ahead <= 0.0 or ahead > reach + o.z or absf(lateral) >= k.half_width + o.z or ahead - o.z - k.half_length >= clear:
+					continue
+				if ahead > base_reach + o.z and not exit_path.is_empty() and not _near_path(Vector2(o.x, o.y), exit_path, k.half_width + o.z + 0.3):
 					continue
 				clear = ahead - o.z - k.half_length
 				by_obstacle = true
@@ -1298,6 +1404,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var near_sq := (reach + _longest + DODGE_AHEAD) * (reach + _longest + DODGE_AHEAD)
 		for other in near_agents:
 			if other == a or not other.active or other.pos.distance_squared_to(a.pos) > near_sq:
+				continue
+			if a.squeeze_left > 0.0 and other.id == a.squeeze_from:
 				continue
 			var c := cos(other.heading - a.heading)
 			if not walker and c < -0.3:
@@ -1336,6 +1444,8 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				continue
 			var offset := absf(r.x * f.y - r.y * f.x)
 			if offset >= k.half_width + side or ahead - depth - k.half_length >= clear:
+				continue
+			if ahead > base_reach + depth and not exit_path.is_empty() and not _near_path(other.pos, exit_path, k.half_width + theirs.half_width + 0.5):
 				continue
 			clear = ahead - depth - k.half_length
 			blocker = other
@@ -1401,7 +1511,11 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		if settings.takes_turns:
 			if not _holding[a.id].is_empty():
 				_release_passed(a, k)
-			var box := _junction_gate(a, k, along, line == INF, clear) if _radius[graph.edge_to[e]] > 0.0 else INF
+			# A parked or police car beyond the junction is never going to clear: the "do not enter a box
+			# you cannot leave" rule waits only for traffic and people, and the vehicle drives in and
+			# passes the car as anywhere else (G-1281; it waited for good, on the zebra before the box).
+			var box_clear := INF if gate_passes_parked and by_obstacle and not person_block else clear
+			var box := _junction_gate(a, k, along, line == INF, box_clear) if _radius[graph.edge_to[e]] > 0.0 else INF
 			a.giving_way = box < INF
 			if a.giving_way:
 				target = minf(target, _stop_speed(box))
@@ -1457,6 +1571,30 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				a.wary = way.z > 0.5
 			if a.wary:
 				target = 0.0
+		if not walker:
+			a.blocker_id = blocker.id if blocker != null else -1
+			if a.speed > 1.0:
+				a.unjam_backs = 0
+			# Two vehicles each standing in the other's way (a bus whose nose is in the path of a bike
+			# turning in the junction, which it waits for: the start at 18:00 on Low, G-1281): after
+			# DEADLOCK s the one that is waiting to enter (else the lower id) backs up PASS_BACK m, up to
+			# DEADLOCK_TRIES times, so the other can go. Before, both stood for the whole run.
+			# Nose to nose with queues behind both (no room to back: Mambalam at 18:00 on High), the one
+			# that yields squeezes past on its left instead (as a two-wheeler or a car does in a
+			# Chennai lane): for SQUEEZE_TIME s it does not stop for that vehicle and edges left by
+			# both their widths; the separation (G-992) keeps the two boxes apart while they pass.
+			a.squeeze_left = maxf(0.0, a.squeeze_left - dt)
+			if unjam and blocker != null and a.backing <= 0.0 and a.squeeze_left <= 0.0 and a.still > DEADLOCK and blocker.still > DEADLOCK and blocker.blocker_id == a.id and _yields_to(a, blocker):
+				if a.unjam_backs < DEADLOCK_TRIES and not _blocked_behind(a, k, near_agents):
+					a.backing = PASS_BACK
+					a.unjam_backs += 1
+				elif cos(blocker.heading - a.heading) < -0.5:
+					var kb := kinds[blocker.kind]
+					a.squeeze_from = blocker.id
+					a.squeeze_left = SQUEEZE_TIME
+					a.pass_dodge = clampf(a.dodge + k.half_width + kb.half_width + PASSING_ROOM, -PASS_MAX, PASS_MAX)
+					a.pass_left = 2.0 * (k.half_length + kb.half_length) + 3.0
+					a.blocked_for = 0.0
 		if a.backing > 0.0 and _blocked_behind(a, k, near_agents):
 			# Someone queued close behind (suggestion 2026-11-27 item 5): no reversing into them.
 			a.backing = 0.0
@@ -1534,6 +1672,19 @@ func _blocked_behind(a: Agent, k: AgentPresets.Kind, near: Array[Agent]) -> bool
 		if behind - depth - k.half_length < 1.0 and absf(r.x * f.y - r.y * f.x) < k.half_width + side:
 			return true
 	return false
+
+
+## In a deadlock of `a` and `b` (each stopped for the other), whether `a` is the one to back up: the
+## one waiting to enter a junction rather than the one inside it, else the one holding no junction,
+## else the lower id (G-1281).
+func _yields_to(a: Agent, b: Agent) -> bool:
+	if a.giving_way != b.giving_way:
+		return a.giving_way
+	var a_holds := not _holding[a.id].is_empty()
+	var b_holds := not _holding[b.id].is_empty()
+	if a_holds != b_holds:
+		return b_holds
+	return a.id < b.id
 
 
 ## True when two vehicles' boxes (centre, heading, half length and width) overlap, with `gap`
@@ -1935,6 +2086,79 @@ func part_from(vehicles: AgentSystem) -> int:
 			parted_pairs.append(w.id)
 			parted_pairs.append(v.id)
 	return parted
+
+
+## After a step: every walker inside one of `boxes` (vehicles that are not traffic agents: the
+## player's, parked ones, police cars; [x, z, heading, half length, half width] records, world
+## metres), widened by BOX_CLEAR (half a body), is moved out by the shorter way, at most PART_STEP a
+## step; where that is a building, the other side (G-1162: these vehicles never move for a walker).
+## Only walkers really inside are moved: the paths keep the others clear already (the audit: a
+## margin as wide as `part_from`'s nudged walkers passing close 741 times in 5 minutes and pushed
+## some towards walls). Returns how many were parted.
+func part_from_boxes(boxes: PackedFloat32Array) -> int:
+	if settings.vehicles or boxes.size() < 5:
+		return 0
+	var parted := 0
+	for w in agents:
+		if not w.active or _held.has(w.id):
+			continue
+		for i in range(0, boxes.size() - 4, 5):
+			var c := Vector2(boxes[i], boxes[i + 1])
+			var hl := boxes[i + 3]
+			var hw := boxes[i + 4]
+			var r := w.pos - c
+			var reach := hl + hw + 2.0 * BOX_CLEAR
+			if r.length_squared() > reach * reach:
+				continue
+			var f := Vector2(-sin(boxes[i + 2]), -cos(boxes[i + 2]))
+			var side := Vector2(f.y, -f.x)
+			var along := r.dot(f)
+			var lateral := r.dot(side)
+			var end_room := hl + BOX_CLEAR - absf(along)
+			var side_room := hw + BOX_CLEAR - absf(lateral)
+			if end_room <= 0.0 or side_room <= 0.0:
+				continue
+			var way := side * signf(lateral if absf(lateral) > 0.01 else 1.0)
+			var depth := side_room
+			if end_room < side_room:
+				way = f * signf(along if absf(along) > 0.01 else 1.0)
+				depth = end_room
+			var to := w.pos + way * minf(depth, PART_STEP)
+			if _solid_at(to):
+				# A wall that way: out by the other side (further, but never into the building).
+				var back := w.pos - way * minf(2.0 * (hw if end_room >= side_room else hl) - depth + 0.4, PART_STEP)
+				if _solid_at(back):
+					continue
+				to = back
+			w.pos = to
+			parted += 1
+	return parted
+
+
+## `p` moved out of every box of `boxes` (records as `part_from_boxes`) to `clear` metres outside,
+## by the shorter way (one pass; for the crowd, G-1162).
+static func out_of_boxes(p: Vector2, boxes: PackedFloat32Array, clear: float) -> Vector2:
+	var out := p
+	for i in range(0, boxes.size() - 4, 5):
+		var c := Vector2(boxes[i], boxes[i + 1])
+		var r := out - c
+		var hl := boxes[i + 3] + clear
+		var hw := boxes[i + 4] + clear
+		if r.length_squared() > (hl + hw) * (hl + hw):
+			continue
+		var f := Vector2(-sin(boxes[i + 2]), -cos(boxes[i + 2]))
+		var side := Vector2(f.y, -f.x)
+		var along := r.dot(f)
+		var lateral := r.dot(side)
+		var end_room := hl - absf(along)
+		var side_room := hw - absf(lateral)
+		if end_room <= 0.0 or side_room <= 0.0:
+			continue
+		if side_room <= end_room:
+			out += side * signf(lateral if absf(lateral) > 0.01 else 1.0) * side_room
+		else:
+			out += f * signf(along if absf(along) > 0.01 else 1.0) * end_room
+	return out
 
 
 ## Positions of the active walkers that count as crossing a street: those moving, or still for

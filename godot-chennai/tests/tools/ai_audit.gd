@@ -22,6 +22,9 @@ const STUCK_AFTER := 20.0
 const BLOCK_AFTER := 6.0
 ## A walker further than this from a junction node or crossing while on a carriageway jaywalks.
 const CROSSING_REACH := 9.0
+## The police car that pulls up at the player (`--police=3`): every this many seconds, standing this long.
+const PULL_UP_EVERY := 60.0
+const PULL_UP_STAY := 45.0
 
 var _solid_cache: Dictionary[Vector2i, Array] = {}
 var _source: WorldSource
@@ -49,6 +52,17 @@ func _run() -> void:
 	var pools := _arg("pools", "34,34").split(",")
 	var verbose := OS.get_cmdline_user_args().has("--verbose")
 	AgentSystem.separation = not OS.get_cmdline_user_args().has("--no-separation")
+	# `--fit=0`: long vehicles drive any stretch, as before G-1280.
+	AgentSystem.fit_rule = _arg("fit", "1") != "0"
+	# `--gate=0`: a parked or police car beyond a junction holds traffic at it, as before G-1281.
+	if _arg("gate", "") != "":
+		AgentSystem.gate_passes_parked = _arg("gate", "") != "0"
+	# `--unjam=0`: two vehicles in each other's way stand there, as before G-1281.
+	if _arg("unjam", "") != "":
+		AgentSystem.unjam = _arg("unjam", "") != "0"
+	# `--look=0`: the look across a junction stops for anything straight ahead, as before G-1281.
+	if _arg("look", "") != "":
+		AgentSystem.junction_look = _arg("look", "") != "0"
 	var source: WorldSource = FileWorldSource.new()
 	if RegionalWorldSource.available() and _arg("world", "v2") != "v1":
 		source = RegionalWorldSource.new()
@@ -142,6 +156,13 @@ func _run() -> void:
 	var crossing_points := PackedVector2Array()
 	for ap in area.signals.approaches:
 		crossing_points.append(ap.crossing)
+	# Vehicles that are not traffic agents, as boxes [x, z, heading, half length, half width] (the
+	# owner's report of 6 Dec 2026: "NPCs walk into cars, like police cars"): the parked ones round
+	# the start and, with `--police=N` (default 3), police cars standing as in a chase: one pulled
+	# up in the kerb lane 9 m from the player (`PoliceWiring.STOP_SHORT`), one across the road 25 m
+	# behind (a roadblock), and with 3 one that pulls up at the player each minute. They are the walkers' obstacles as `PoliceWiring.obstacles` makes them.
+	var parked_boxes := PackedFloat32Array()
+	var police_boxes := PackedFloat32Array()
 	var content := GameContent.load_file()
 	for s in ParkingSpots.load_all(content):
 		if s.near.distance_to(spawn) > 200.0:
@@ -164,10 +185,41 @@ func _run() -> void:
 			var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
 			var q := p + fwd * (half.z - r) * t
 			obstacles.append(Vector3(q.x, q.y, r))
+		parked_boxes.append_array(PackedFloat32Array([p.x, p.y, yaw, half.z, half.x]))
 		var dj := _nearest(p, junction_points)
 		var dc := _nearest(p, crossing_points)
 		var road := layout.roads[int(h["road_index"])]
 		print("ai_audit parked %s (%s) at %s on %s (%s, %.1f m wide) %.1f m from the spawn, %.1f m from a junction, %.1f m from a zebra" % [s.id, s.variant, p, road.name, road.kind, road.width, p.distance_to(spawn), dj, dc])
+	var police_n := int(_arg("police", "3"))
+	# `--police-obstacles=0`: the police cars are not the walkers' and traffic's obstacles, as in the
+	# game before G-1162 (the railway's level crossings replaced them in `CityLife.extra_obstacles`).
+	var police_obstacles := _arg("police-obstacles", "1") != "0"
+	if police_n > 0 and not hit.is_empty():
+		var ph := VehicleCatalog.variant(&"police").type.spec.half_extents
+		var hd := float(hit["heading"])
+		var fwd := Vector2(-sin(hd), -cos(hd))
+		var across := Vector2(-cos(hd), sin(hd))
+		var road_half := layout.roads[int(hit["road_index"])].width / 2.0
+		var kerb_side := signf((spawn - (hit["point"] as Vector2)).dot(across))
+		if kerb_side == 0.0:
+			kerb_side = 1.0
+		var cars: Array[Vector3] = []
+		var c0 := (hit["point"] as Vector2) + fwd * 9.0 + across * kerb_side * maxf(0.0, road_half - ph.x - 0.3)
+		cars.append(Vector3(c0.x, c0.y, hd))
+		if police_n > 1:
+			var c1 := (hit["point"] as Vector2) - fwd * 25.0
+			cars.append(Vector3(c1.x, c1.y, hd + PI / 2.0))
+		for c in cars:
+			police_boxes.append_array(PackedFloat32Array([c.x, c.y, c.z, ph.z, ph.x]))
+			if police_obstacles:
+				obstacles.append_array(_car_circles(Vector2(c.x, c.y), c.z, ph))
+			print("ai_audit police car standing at %s heading %.2f" % [Vector2(c.x, c.y), c.z])
+		if police_n > 2:
+			print("ai_audit a police car pulls up straight at the player every %.0f s (Pursuer's direct mode)" % PULL_UP_EVERY)
+	# `--box-part=0`: the walkers and the crowd are not given the boxes (as before the fix of 7 Dec).
+	var give_boxes := _arg("box-part", "1") != "0"
+	var solid_boxes := parked_boxes.duplicate()
+	solid_boxes.append_array(police_boxes)
 	# The camera: 4 m behind the player, looking along the road (G-1142); `--view=0`: no camera.
 	var look_dir := Vector2.ZERO
 	if not hit.is_empty() and _arg("view", "1") != "0":
@@ -201,6 +253,8 @@ func _run() -> void:
 		"vehicle_in_building_seconds": 0.0, "vehicle_seconds": 0.0, "walker_seconds": 0.0,
 		"walker_spawns_in_view": 0, "walker_spawns_near": 0, "walkers_parted": 0, "crowd_in_vehicle_steps": 0,
 		"crowd_in_building_seconds": 0.0, "crowd_seconds": 0.0,
+		"walker_in_parked_steps": 0, "walker_in_police_steps": 0, "crowd_in_parked_steps": 0, "crowd_in_police_steps": 0,
+		"walker_in_parked_meetings": 0, "walker_in_police_meetings": 0,
 	}
 	var worst: Dictionary = {}
 	# Walker id * 1000 + vehicle id -> the last step the walker was inside that vehicle.
@@ -238,7 +292,35 @@ func _run() -> void:
 	var roles: Dictionary[StringName, int] = {}
 	var out_sum := Vector3.ZERO
 	var started := Time.get_ticks_msec()
+	# Walker id -> the last step it was inside a parked or police car (meetings, not steps).
+	var in_box: Dictionary[int, int] = {}
+	var base_obstacles := obstacles.duplicate()
+	var static_police := police_boxes.duplicate()
+	var pull_heading := float(hit.get("heading", 0.0))
+	var ph3 := VehicleCatalog.variant(&"police").type.spec.half_extents
 	for step in steps:
+		# The car that pulls up (`--police=3` and more): every PULL_UP_EVERY s it comes from 40 m off,
+		# by turns along the road either way and 25 degrees off it (across the verge), straight at the
+		# player at 10 m/s, stops 9 m short (`PoliceWiring.STOP_SHORT`), stands PULL_UP_STAY s, goes.
+		obstacles = base_obstacles
+		police_boxes = static_police
+		if police_n > 2:
+			var t_in := fmod(step * DT, PULL_UP_EVERY)
+			var cycle := int(step * DT / PULL_UP_EVERY)
+			if t_in < PULL_UP_STAY:
+				var from_dir := pull_heading + (PI if cycle % 2 == 1 else 0.0) + (0.44 if cycle % 4 < 2 else -0.44)
+				var away := Vector2(-sin(from_dir), -cos(from_dir))
+				var dist := maxf(9.0, 40.0 - 10.0 * t_in)
+				var cp := spawn + away * dist
+				var ch := atan2(away.x, away.y)
+				obstacles = base_obstacles.duplicate()
+				if police_obstacles:
+					obstacles.append_array(_car_circles(cp, ch, ph3))
+				police_boxes = static_police.duplicate()
+				police_boxes.append_array(PackedFloat32Array([cp.x, cp.y, ch, ph3.z, ph3.x]))
+		solid_boxes = parked_boxes.duplicate()
+		solid_boxes.append_array(police_boxes)
+		population.set_solid_boxes(solid_boxes if give_boxes else PackedFloat32Array())
 		population.step(DT, spawn, hour, obstacles, null)
 		counts["steps"] = step + 1
 		cost += population.cost_usec
@@ -297,7 +379,18 @@ func _run() -> void:
 					for claim: Array in traffic._claims.get(node, []):
 						var ca: AgentSystem.Agent = claim[0]
 						holders.append("v%d %s v%.1f still %.0f obstacle %s giving_way %s at %s" % [ca.id, traffic.kinds[ca.kind].name, ca.speed, ca.still, ca.blocked_by_obstacle, ca.giving_way, ca.pos])
-					_note(worst, "stuck_vehicle", "vehicle %d (%s) still %.0f s at %s (%.0f m from the spawn, heading %.2f) giving_way=%s obstacle=%s; walkers near: %s; junction held by: %s" % [a.id, traffic.kinds[a.kind].name, still_v[a.id], a.pos, a.pos.distance_to(spawn), a.heading, a.giving_way, a.blocked_by_obstacle, ", ".join(near_w), ", ".join(holders)])
+					# What stands ahead within 20 m and 4 m aside: obstacles (ahead, aside, radius) and vehicles.
+					var fa2 := Vector2(-sin(a.heading), -cos(a.heading))
+					var ahead_of := PackedStringArray()
+					for ob in obstacles:
+						var ro := Vector2(ob.x, ob.y) - a.pos
+						if ro.dot(fa2) > 0.0 and ro.dot(fa2) < 20.0 and absf(ro.x * fa2.y - ro.y * fa2.x) < 4.0:
+							ahead_of.append("o(%.1f,%.1f,r%.2f)" % [ro.dot(fa2), ro.x * fa2.y - ro.y * fa2.x, ob.z])
+					for o2 in traffic.agents:
+						var rv := o2.pos - a.pos
+						if o2 != a and o2.active and rv.dot(fa2) > 0.0 and rv.dot(fa2) < 20.0 and absf(rv.x * fa2.y - rv.y * fa2.x) < 4.0:
+							ahead_of.append("v%d(%.1f,%.1f,v%.1f,gw %s)" % [o2.id, rv.dot(fa2), rv.x * fa2.y - rv.y * fa2.x, o2.speed, o2.giving_way])
+					_note(worst, "stuck_vehicle", "vehicle %d (%s) still %.0f s at %s (%.0f m from the spawn, heading %.2f, edge %d next %d) giving_way=%s obstacle=%s at_signal=%s; ahead: %s; walkers near: %s; junction held by: %s" % [a.id, traffic.kinds[a.kind].name, still_v[a.id], a.pos, a.pos.distance_to(spawn), a.heading, a.edge, a.next, a.giving_way, a.blocked_by_obstacle, a.at_signal, " ".join(ahead_of), ", ".join(near_w), ", ".join(holders)])
 			var dj := _nearest(a.pos, junction_points)
 			if a.speed < 0.3 and dj < 7.0 and not _at_stop_line(a, traffic.kinds[a.kind].half_length, area.signals):
 				in_junction[a.id] += DT
@@ -365,6 +458,21 @@ func _run() -> void:
 				if step > 0 and moved_far and w.pos.distance_to(spawn) < ws.spawn_min:
 					counts["walker_spawns_near"] = int(counts["walker_spawns_near"]) + 1
 			last_w[w.id] = w.pos
+			for which: int in 2:
+				var boxes := parked_boxes if which == 0 else police_boxes
+				var bi := _box_at(w.pos, boxes, 0.1)
+				if bi < 0:
+					continue
+				var box_kind := "parked" if which == 0 else "police"
+				counts["walker_in_%s_steps" % box_kind] = int(counts["walker_in_%s_steps" % box_kind]) + 1
+				var mkey := w.id * 2 + which
+				if not in_box.has(mkey) or step - in_box[mkey] > 30:
+					counts["walker_in_%s_meetings" % box_kind] = int(counts["walker_in_%s_meetings" % box_kind]) + 1
+					var bc := Vector2(boxes[bi], boxes[bi + 1])
+					var bf := Vector2(-sin(boxes[bi + 2]), -cos(boxes[bi + 2]))
+					var rb := w.pos - bc
+					_note(worst, "walker_in_%s" % box_kind, "walker %d (speed %.1f, side %.0f, road_edge %s, %d steps since placed) inside the %s car at %s: %.2f ahead %.2f aside of its middle, %.0f m from the player" % [w.id, w.speed, w.side, w.road_edge, step - int(placed_at.get(w.id, -1)), box_kind, bc, rb.dot(bf), rb.x * bf.y - rb.y * bf.x, w.pos.distance_to(spawn)])
+				in_box[mkey] = step
 			if w.speed < 0.1 and not walkers.is_scared(w):
 				still_w[w.id] += DT
 			else:
@@ -420,6 +528,8 @@ func _run() -> void:
 					if int(counts["walker_overlap_steps"]) % 300 == 1:
 						_note(worst, "walker_overlap", "walkers %d and %d on top of each other at %s" % [walking[i].id, walking[j].id, walking[i].pos])
 		counts["walkers_parted"] = int(counts["walkers_parted"]) + population.parted
+		counts["walkers_parted_from_boxes"] = int(counts.get("walkers_parted_from_boxes", 0)) + population.parted_boxes
+		counts["crowd_moved_from_boxes"] = int(counts.get("crowd_moved_from_boxes", 0)) + population.crowd_moved
 		for i in range(0, walkers.parted_pairs.size(), 2):
 			var pw := walkers.agents[walkers.parted_pairs[i]]
 			var pv := traffic.agents[walkers.parted_pairs[i + 1]]
@@ -433,6 +543,14 @@ func _run() -> void:
 		var crowd_in := false
 		for person in population.people:
 			counts["crowd_seconds"] = float(counts["crowd_seconds"]) + DT
+			if _box_at(person.pos, parked_boxes, 0.1) >= 0:
+				counts["crowd_in_parked_steps"] = int(counts["crowd_in_parked_steps"]) + 1
+				if int(counts["crowd_in_parked_steps"]) % 100 == 1:
+					_note(worst, "crowd_in_parked", "crowd person %d (%s) inside a parked car at %s" % [person.key, person.kind, person.pos])
+			if _box_at(person.pos, police_boxes, 0.1) >= 0:
+				counts["crowd_in_police_steps"] = int(counts["crowd_in_police_steps"]) + 1
+				if int(counts["crowd_in_police_steps"]) % 100 == 1:
+					_note(worst, "crowd_in_police", "crowd person %d (%s) inside a police car at %s" % [person.key, person.kind, person.pos])
 			if _in_vehicle(person.pos, vehicles):
 				crowd_in = true
 				if int(counts["crowd_in_vehicle_steps"]) % 100 == 0:
@@ -527,6 +645,32 @@ static func _vehicle_at(p: Vector2, traffic: AgentSystem) -> AgentSystem.Agent:
 			if q.distance_squared_to(p) < (r - 0.1) * (r - 0.1):
 				return a
 	return null
+
+
+## Circles along a car (as `PoliceWiring.obstacles` and `CityLife._obstacles` make them).
+static func _car_circles(c: Vector2, heading: float, half: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var f := Vector2(-sin(heading), -cos(heading))
+	var rad := maxf(half.x, 0.4) + 0.15
+	var pieces := maxi(1, ceili(half.z / rad))
+	for i in pieces:
+		var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
+		var q := c + f * (half.z - rad) * t
+		out.append(Vector3(q.x, q.y, rad))
+	return out
+
+
+## The first box of `boxes` ([x, z, heading, half length, half width] records) that holds `p` more
+## than `depth` metres inside, as the record's index; -1 for none.
+static func _box_at(p: Vector2, boxes: PackedFloat32Array, depth: float) -> int:
+	for i in range(0, boxes.size() - 4, 5):
+		var r := p - Vector2(boxes[i], boxes[i + 1])
+		if r.length_squared() > 49.0:
+			continue
+		var f := Vector2(-sin(boxes[i + 2]), -cos(boxes[i + 2]))
+		if absf(r.dot(f)) < boxes[i + 3] - depth and absf(r.x * f.y - r.y * f.x) < boxes[i + 4] - depth:
+			return i
+	return -1
 
 
 static func _in_vehicle(p: Vector2, vehicles: PackedVector3Array) -> bool:

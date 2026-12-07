@@ -19,10 +19,8 @@ extends Node3D
 
 ## Gamepad look speed at full right stick, UI units a second (about 2.4 rad/s).
 const PAD_LOOK_RATE := 440.0
-## The right stick's dead zone (the radial rescale is `LookState`'s sensitivity's job).
-const PAD_LOOK_DEAD := 0.15
-## Left-stick resting drift ignored before falling back to keyboard (`GamepadWiring.STICK_DEAD`).
-const PAD_MOVE_DEAD := 0.2
+## The sticks' dead zones, curve and look speeds are the player's (`StickResponse`, G-1231): by
+## default the right stick ignores 0.15 and the left stick takes over from the keys past 0.2.
 
 var body: PlayerController
 var camera: FollowCamera
@@ -99,8 +97,9 @@ func _physics_process(dt: float) -> void:
 	move_state.run_toggle = settings.run_toggle
 	# Look: a touch drag and the right stick, both through the same sensitivity and glide.
 	look_state.push(controls.consume_look())
-	var look_stick := ControlActions.pad_look()
-	if look_stick.length() > PAD_LOOK_DEAD:
+	var tuning := InputRemap.shared().stick
+	var look_stick := tuning.look(ControlActions.pad_look())
+	if look_stick != Vector2.ZERO:
 		look_state.push(look_stick * PAD_LOOK_RATE * dt)
 	var look := look_state.step(dt)
 	camera.look(look.x, look.y)
@@ -109,8 +108,8 @@ func _physics_process(dt: float) -> void:
 	var raw := controls.move
 	if raw == Vector2.ZERO:
 		var pad_stick := ControlActions.pad_move()
-		if pad_stick.length() > PAD_MOVE_DEAD:
-			raw = pad_stick
+		if tuning.takes_over(pad_stick):
+			raw = tuning.move_for_walk(pad_stick)
 	if raw == Vector2.ZERO:
 		raw = keys * 0.8
 	if controls.consume_run_press() or Input.is_action_just_pressed(&"player_run_toggle"):

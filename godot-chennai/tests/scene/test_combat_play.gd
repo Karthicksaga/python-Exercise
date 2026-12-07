@@ -212,14 +212,19 @@ func test_knocked_out_costs_a_hospital_bill_and_restarts_the_stage() -> bool:
 	g.put(guard.x + 6.0, guard.z + 6.0)
 	var bills: Array[int] = []
 	_cw().knocked_out.connect(func(b: int) -> void: bills.append(b))
-	assert_true(await wait_until(func() -> bool: return not bills.is_empty(), 60 * 180), "knocked out standing among armed guards")
+	# G-1170 (owner, 6 Dec 2026; intended change): a knock-out now plays KNOCKED OUT and waits on its
+	# panel for WAKE UP, and the player wakes at the nearest hospital, not at the start.
+	var flow := _cw()._respawn_flow()
+	assert_true(await wait_until(func() -> bool: return flow.state == &"ko_panel", 60 * 180), "knocked out standing among armed guards")
+	flow.ko_screen.wake_button.pressed.emit()
+	assert_true(await wait_until(func() -> bool: return not bills.is_empty() and flow.state == &"", 60 * 20), "woken up")
 	await wait_physics_frames(3)
 	assert_eq(_session().runner.balance(), 4200, "the ₹100 bill")
 	assert_near(_cw().combat.health, 100.0, 0.01, "health back")
 	assert_contains(_objective(), "Get to the godown", "the stage starts again")
-	var s := _session().content.spawn
-	var at := Vector2(g.rig.body.global_position.x, g.rig.body.global_position.z)
-	assert_true(at.distance_to(Vector2(float(s["x"]), float(s["z"]))) < 3.0, "back at the start")
+	var h := _session().content.place("hospital")
+	var at := WorldOrigin.to_world(g.rig.body.global_position)
+	assert_true(at.distance_to(Vector2(float(h["x"]), float(h["z"]))) < 3.0, "at the hospital (%s)" % at)
 	assert_eq(_standing().size(), 0, "nobody there")
 	assert_contains(g.layer.hud.toast_title.text, "Knocked out", "the toast")
 	return true
@@ -444,6 +449,14 @@ func test_firing_in_the_street_gives_a_star_a_car_comes_and_standing_still_gets_
 	assert_eq(_cw().police.wanted.stars, 0, "not wanted")
 	assert_eq(_cw().police.cars().size(), 0, "no cars")
 	assert_eq(_cw().police.officers().size(), 0, "no officers")
+	# G-1170 (intended change): BUSTED shows over the frozen frame; WALK OUT lets the player go
+	# outside the station and the fine's toast comes then.
+	var flow := _cw()._respawn_flow()
+	assert_eq(flow.state, &"busted_panel", "the BUSTED panel")
+	flow.busted_screen.walk_button.pressed.emit()
+	assert_true(await wait_until(func() -> bool: return flow.state == &"", 60 * 20), "walked out")
+	var out := Vector2(float(_cw().police.last_bust["x"]), float(_cw().police.last_bust["z"]))
+	assert_true(WorldOrigin.to_world(g.rig.body.global_position).distance_to(out) < 3.0, "let go where the police said")
 	assert_contains(g.layer.hud.toast_title.text, "Busted", "the toast")
 	return true
 

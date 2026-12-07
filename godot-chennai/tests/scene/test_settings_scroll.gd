@@ -57,6 +57,8 @@ func test_pause_menu_settings_scroll_to_the_last_row() -> bool:
 			if b == null:
 				continue
 			menu.show_tab(menu.tab_of(id))
+			# G-1209: a long tab is pages (nothing scrolls); open the page the row is on.
+			menu.settings_panel.show_row(b as SettingRow)
 			await wait_frames(2)
 			b.grab_focus()
 			await wait_frames(2)
@@ -79,6 +81,8 @@ func test_title_settings_scroll_to_the_last_row() -> bool:
 		title.reduced_motion = true
 		_rows(title, st[0] as ControlSettings, st[1] as DebugSettings)
 		title.show_settings()
+		# G-1202: the title's SETTINGS page has the pause menu's tabs; the last row is on Graphics.
+		title.show_tab(title.tab_of(&"PerfOverlay"))
 		await wait_frames(4)
 		var page := title.find_child("List", true, false) as Control
 		var sc := page.get_parent() as ScrollContainer

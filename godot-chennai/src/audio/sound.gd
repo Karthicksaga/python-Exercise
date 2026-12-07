@@ -94,6 +94,8 @@ var step_gain: float = 1.0
 
 func _ready() -> void:
 	rng.seed = 4242
+	# The volume sliders' buses (Music, Voices) exist before any player names them (G-1205).
+	AudioSettings.shared().apply()
 	library = SoundLibrary.new()
 	if library.error != "":
 		push_warning("[sound] %s Playing silently." % library.error)
@@ -111,7 +113,7 @@ func _ready() -> void:
 	_siren = _loop_player("siren.ambulance", &"Vehicles")
 	_police = _loop_player("siren.police", &"Vehicles")
 	_beeper = _loop_player("vehicle.reverse_beep", &"Vehicles")
-	_music = _loop_player("music.loading", &"UI")
+	_music = _loop_player("music.loading", &"Music")
 	_music.process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in STEP_POOL:
 		_world_pool.append(_pool_player(&"World"))
@@ -136,7 +138,7 @@ func _ready() -> void:
 		_fire_burst_3d.append(fb)
 	for i in VOICE_PLAYERS:
 		var vp := AudioStreamPlayer3D.new()
-		vp.bus = &"World"
+		vp.bus = &"Voices"
 		vp.unit_size = 5.5
 		vp.max_distance = 58.0
 		vp.attenuation_filter_cutoff_hz = 6000.0
@@ -151,9 +153,12 @@ func _ready() -> void:
 	_fire_loop.attenuation_filter_cutoff_hz = 5500.0
 	add_child(_fire_loop)
 	_load_settings()
+	# The respawn stingers (G-1171) are synthesised once, off the main thread.
+	Stingers.warm()
 
 
 func _exit_tree() -> void:
+	Stingers.settle()
 	# Tests and tools end here: collect the loads nobody asked for so they are not reported as
 	# leaks at exit (G-456). On a phone the process just ends; nothing waits.
 	if library != null and DisplayServer.get_name() == "headless":
@@ -415,6 +420,48 @@ func cue(name: String) -> void:
 	var gain := 0.55 if name == "hover" else (0.78 if name == "reveal" else 1.0)
 	var pitch := (0.98 + rng.randf() * 0.05) if name == "hover" else 1.0
 	_one_shot(_ui_pool if is_ui else _world_pool, "cue.%s" % name, gain, pitch)
+
+
+## A blow meeting a body (G-1303, `MeleeSounds`): the recorded punch or kick (`kind` "punch",
+## "kick") at a pitch and gain by the blow's `weight` 0..1 with a small random spread, and a
+## synthesised body thud under the heavier ones. Counted as the cue (`cue.<kind>`) and the thud.
+func melee_impact(kind: String, weight: float) -> void:
+	var plan := MeleeSounds.plan(weight, rng.randf(), rng.randf())
+	_counts["cue.%s" % kind] = int(_counts.get("cue.%s" % kind, 0)) + 1
+	_one_shot(_world_pool, "cue.%s" % kind, float(plan["gain"]), float(plan["pitch"]))
+	var thud := int(plan["thud"])
+	if thud < 0 or _world_pool.is_empty():
+		return
+	_counts["melee_thud"] = int(_counts.get("melee_thud", 0)) + 1
+	var player := _world_pool[0]
+	for p in _world_pool:
+		if not p.playing:
+			player = p
+			break
+	player.stream = MeleeSounds.thud(thud)
+	player.volume_linear = float(plan["thud_gain"])
+	player.pitch_scale = float(plan["thud_pitch"])
+	player.play()
+
+
+## A respawn stinger (G-1171, `Stingers.IDS`: busted, knocked, wake, walkout, star) on the World
+## bus (the Effects slider, G-1205), heard while the game is paused behind a panel. A new stinger
+## cuts the one playing.
+func stinger(id: String) -> void:
+	var s := Stingers.stream(id)
+	if s == null:
+		return
+	if _stinger == null:
+		_stinger = _pool_player(&"World")
+		_stinger.name = "Stinger"
+		_stinger.process_mode = Node.PROCESS_MODE_ALWAYS
+	_counts["stinger.%s" % id] = int(_counts.get("stinger.%s" % id, 0)) + 1
+	_stinger.stream = s
+	_stinger.volume_linear = 1.0
+	_stinger.play()
+
+
+var _stinger: AudioStreamPlayer = null
 
 
 ## Loading & title theme music: fades smoothly in or out on the UI bus.

@@ -8,6 +8,9 @@
 ##   "cow-weather-v1"   "clear" | "rain"
 ##   "chennai-heritage-v1" {order, count, done}                        (HeritageJournal, G-482)
 ##   "madras-world-v1"  {trust, messages: {read}, street_declined}      (the open world, G-594)
+##   "madras-play-v1"   {seconds}: time played (MissionSession, G-1163)
+## Slots (three by hand and a rolling autosave, G-1163) are copies of this file's game sections:
+## `SaveSlots`; `autosave(reason)` and `continue_summary()` below are their entry points for the game.
 ## Writes go to a temporary file first and are then renamed, so a crash mid-write keeps the old
 ## save. A missing or damaged file loads as a new game. The path is injected (tests use their own).
 class_name SaveStore
@@ -25,9 +28,12 @@ const HERITAGE := "chennai-heritage-v1"
 ## The open-world section (G-594, mission redesign): contact trust, messages read, the Street
 ## strand declined. Mission completion stays in `cow-progress-v1` (ids unchanged).
 const WORLD := "madras-world-v1"
+## Time played in seconds (G-1163): counted by `MissionSession.step` while a game runs, shown on the
+## Saves screen.
+const PLAY := "madras-play-v1"
 ## The sections the game's progress owns (NEW GAME clears them). Any other section on disk (the
 ## settings, the journal) is kept when this store writes, even if it was read before they were saved.
-const PROGRESS_KEYS: Array[String] = [PROGRESS, JOBS, WEAPONS, DISTRICTS, HOUR, WEATHER, WORLD]
+const PROGRESS_KEYS: Array[String] = [PROGRESS, JOBS, WEAPONS, DISTRICTS, HOUR, WEATHER, WORLD, PLAY]
 ## The save format version (G-142). 1: the Three.js keys only. 2: adds `medals`, `flags` and
 ## `extrasDone` inside `cow-progress-v1` for the medals, choices and extra missions. A file without
 ## the key is version 1 and is migrated when read (nothing is lost; the old keys are untouched).
@@ -44,6 +50,8 @@ var read_version := 0
 var too_new := false
 ## Sections this store set itself (`set_section`): they win over the file's copy when writing.
 var _set_here: Dictionary[String, bool] = {}
+## Sections this store removed (`remove_section`): they stay out of the file when writing.
+var _removed: Dictionary[String, bool] = {}
 
 
 func _init(file_path: String = DEFAULT_PATH) -> void:
@@ -149,7 +157,7 @@ func _keep_other_sections() -> void:
 	var on_disk: Dictionary = json.data
 	for key: Variant in on_disk:
 		var k := str(key)
-		if k == VERSION_KEY or _set_here.has(k) or PROGRESS_KEYS.has(k):
+		if k == VERSION_KEY or _set_here.has(k) or _removed.has(k) or PROGRESS_KEYS.has(k):
 			continue
 		data[k] = on_disk[key]
 
@@ -160,7 +168,65 @@ func section(key: String, fallback: Variant = null) -> Variant:
 
 func set_section(key: String, value: Variant) -> void:
 	_set_here[key] = true
+	_removed.erase(key)
 	data[key] = value
+
+
+## The sections this store owns and would write over the file's copy (the progress sections and
+## those it set): what an autosave takes from memory, the rest it reads from the file (G-1163).
+func own_sections() -> Dictionary:
+	var out: Dictionary = {}
+	for k: Variant in data:
+		var key := str(k)
+		if PROGRESS_KEYS.has(key) or _set_here.has(key):
+			out[key] = data[k]
+	return out
+
+
+## Take a section out of the file at the next write (loading a slot that never had it, G-1163).
+func remove_section(key: String) -> void:
+	_removed[key] = true
+	_set_here.erase(key)
+	data.erase(key)
+
+
+## Autosave (G-1163): copy the live game into the rolling AUTOSAVE slot, off the main thread
+## (`SaveSlots.write_async`). The game calls it after every job, on leaving a vehicle and after a
+## respawn; `reason` says which ("job", "vehicle", "respawn", ...) and is kept in the slot's meta.
+## Returns false only when it could not be started.
+static func autosave(reason: String) -> bool:
+	return SaveSlots.write_async(SaveSlots.AUTOSAVE, reason)
+
+
+## What the title's CONTINUE row says (G-1163): the game CONTINUE resumes, which is the live file
+## (it is at least as new as any slot, since every slot is a copy of it); when the live file holds no
+## game but a slot does (the file was lost or damaged), the latest slot, which CONTINUE must load
+## first: `load_slot` is that slot (0 is the autosave), -1 when CONTINUE just plays the live file.
+## {has_save, continue_line, stage, money, stages_done, stage_count, slot (the slot the live game came
+## from or was last saved to, 0 none), load_slot (-1: nothing to load)}. `game`: the content when the
+## caller has it (else it is loaded once). Main thread (it translates).
+static func continue_summary(game: GameContent = null, live_file: String = DEFAULT_PATH, slots_dir: String = SaveSlots.DEFAULT_DIR) -> Dictionary:
+	var slots := SaveSlots.new(live_file, SaveBackend.new(slots_dir))
+	var out := {"has_save": false, "continue_line": "", "stage": 0, "money": 0, "stages_done": 0, "stage_count": 0, "slot": 0, "load_slot": -1}
+	var c := game if game != null else SaveSlots.content()
+	var live := SaveStore.new(live_file).read()
+	var d: Dictionary = {}
+	if not live.progress().is_empty():
+		d = SaveSlots.describe(SaveSlots.game_sections(live.data), c)
+		out["slot"] = slots.current()
+	else:
+		var latest := slots.latest()
+		if latest.is_empty():
+			return out
+		d = latest["meta"]
+		out["slot"] = int(latest["slot"])
+		out["load_slot"] = int(latest["slot"])
+	out["has_save"] = true
+	for k: String in ["stage", "money", "stages_done", "stage_count"]:
+		out[k] = int(d.get(k, 0))
+	var where: Variant = Tr.ref("title.stage", [out["stage"]]) if int(out["stage"]) > 0 else Tr.ref("title.free_roam")
+	out["continue_line"] = Tr.line("title.continue_line", [where, MissionSession.rupees(int(out["money"])), out["stages_done"], out["stage_count"]])
+	return out
 
 
 ## The stage progress {completed, money} as MissionRunner takes it, or {} for a new game

@@ -66,10 +66,135 @@ func test_closed_cabins_leave_head_room_under_the_roof() -> bool:
 	return true
 
 
+## The phone's landscape frame (915 x 412) for the frame checks below.
+const ASPECT := 915.0 / 412.0
+
+
+## G-1145: at the resting view (straight ahead, `tilt` down) both palms on the wheel or bars are
+## inside the frame, and so is the road ahead (the ground 15 m ahead below the centre's top half,
+## the horizon under the top edge). Measured with each model's own grips. Before: the hatchback's
+## palms were 2° below a 70° frame, the motorbike's 24°.
+func test_both_palms_and_the_road_ahead_are_in_the_resting_frame() -> bool:
+	for id in VehicleCatalog.variant_ids():
+		var variant := VehicleCatalog.variant(id)
+		var t := variant.type
+		var m := VehicleModel.build(t, variant)
+		DriverView.clear_cache()
+		var v := DriverView.of(t)
+		var half_v := deg_to_rad(v.fov) * 0.5
+		var tan_h := tan(half_v) * ASPECT
+		var view := Basis.from_euler(Vector3(-v.tilt, 0.0, 0.0))
+		for p in DriverView.palms(t):
+			var c := view.inverse() * (p - v.eye)
+			if not check(c.z < -0.01, "%s: the palm %s is ahead of the eyes %s" % [id, p, v.eye]):
+				continue
+			var down := atan2(-c.y, -c.z)
+			assert_true(down < half_v * 0.92, "%s: a palm %.0f° under the centre of a %.0f° frame" % [id, rad_to_deg(down), v.fov])
+			assert_true(absf(c.x / -c.z) < tan_h * 0.95, "%s: a palm off the side of the frame" % id)
+		assert_true(v.tilt < half_v * 0.8, "%s: the horizon (%.0f° up) is in the frame" % [id, rad_to_deg(v.tilt)])
+		var ground := VehicleModel.settled_ground(t.spec)
+		var road := view.inverse() * (Vector3(v.eye.x, ground, v.eye.z - 15.0) - v.eye)
+		assert_true(atan2(-road.y, -road.z) < half_v * 0.9, "%s: the road 15 m ahead is in the frame" % id)
+		m.free()
+	DriverView.clear_cache()
+	return true
+
+
 func test_views_cycle_includes_the_driver_view() -> bool:
 	assert_true(FollowCamera.views_for(false).has(FollowCamera.VIEW_DRIVER), "four wheels offer the driver's view")
 	assert_true(FollowCamera.views_for(true).has(FollowCamera.VIEW_DRIVER), "two wheels offer it too")
 	assert_eq(FollowCamera.views_for(false)[1], FollowCamera.VIEW_DRIVER, "right after the chase view")
+	return true
+
+
+## G-1145, screenshot-free: from the eyes of every closed vehicle the driver can take, with the
+## glass cut on, sight lines straight ahead and a little down and to either side (within 0.2 rad; out at 0.4
+## the A-pillar may be in the way) meet nothing of
+## the vehicle's own body within its length (the road ahead is seen), and the eyes keep
+## `roof_clear` under the roof liner measured on the model. Without the cut the hatchback's sight
+## ahead hit its windscreen 0.22 m away and the city bus's its cabin wall 0.79 m away; its eyes
+## were 0.08 m under the liner.
+func test_the_road_ahead_is_seen_through_every_closed_body() -> bool:
+	CabinCut.clear_cache()
+	for id in VehicleCatalog.variant_ids():
+		var variant := VehicleCatalog.variant(id)
+		var t := variant.type
+		if not DriverView.closed(t):
+			continue
+		var m := VehicleModel.build(t, variant)
+		t.cabin_roof = 0.0
+		DriverView.clear_cache()
+		var v := DriverView.of(t)
+		var cut := await CabinCut.build(m, t, v.eye - m.position, v.belt, INF, v.inside_width)
+		DriverView.fit_to_cabin(t, cut, m.position.y)
+		DriverView.clear_cache()
+		v = DriverView.of(t)
+		var eye := v.eye - m.position
+		var tris := await CabinCut.body_triangles(m)
+		cut.mark(m, tris)
+		var reach := t.spec.extent().size.z
+		var blocked: Array[String] = []
+		for pitch: float in [0.0, -0.1]:
+			for yaw: float in [-0.4, -0.2, 0.0, 0.2, 0.4]:
+				var dir := Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3.FORWARD
+				var d := CabinCut.first_hit(tris, eye, dir, reach)
+				# Out at 0.4 rad a right-hand driver may look at the A-pillar: allowed.
+				if d >= 0.0 and absf(yaw) < 0.3:
+					blocked.append("%.1f/%.1f at %.2f m" % [yaw, pitch, d])
+		assert_true(blocked.is_empty(), "%s (%s): the sight ahead is blocked by its own body: %s" % [id, t.model, blocked])
+		if cut.liner < INF:
+			var room := CabinCut.first_hit(tris, eye, Vector3.UP, 5.0)
+			var clear := float(DriverView.settings(t.kind, t.model).get("roof_clear", 0.14))
+			assert_true(room < 0.0 or room >= clear - 0.01, "%s: the eyes %.2f m under the roof (want %.2f)" % [id, room, clear])
+		t.cabin_roof = 0.0
+		m.free()
+	DriverView.clear_cache()
+	CabinCut.clear_cache()
+	return true
+
+
+## 6 Dec 2026 bug list item 1: the stolen flatbed's (truck_a) estimated seat put the driver on the flat
+## bed 2.1 m behind the cab (hips 0.1 m under the bed's top), and truck_b was built facing backwards
+## (its seat in the cargo box, 0.36 m under the load floor). For every closed vehicle, with the glass
+## cut as the driver's view draws it (a scan's interior blobs gone): the line from the driver's hips up
+## to the eyes (where the torso and head are) meets nothing of the body; there is a roof over the eyes
+## within 1.2 m (glass the view opens counts: the coupes' rear window starts over the driver; an open
+## bed has none); a seat or floor is under the hips within 0.8 m (the owner's cars have their seats
+## deleted: the floor is 0.5-0.66 m down); the steering wheel's hub is 0.2-0.7 m ahead of the hips.
+func test_the_driver_sits_in_the_cab_under_its_roof() -> bool:
+	CabinCut.clear_cache()
+	var rooms: Array[String] = []
+	for id in VehicleCatalog.variant_ids():
+		var variant := VehicleCatalog.variant(id)
+		var t := variant.type
+		if not DriverView.closed(t):
+			continue
+		var m := VehicleModel.build(t, variant)
+		t.cabin_roof = 0.0
+		DriverView.clear_cache()
+		var v := DriverView.of(t)
+		var cut := await CabinCut.build(m, t, v.eye - m.position, v.belt, INF, v.inside_width)
+		DriverView.fit_to_cabin(t, cut, m.position.y)
+		v = DriverView.of(t)
+		var tris := await CabinCut.body_triangles(m)
+		cut.mark(m, tris)
+		var hip := t.driver - m.position
+		var eye := v.eye - m.position
+		var torso := CabinCut.first_hit(tris, hip, (eye - hip).normalized(), (eye - hip).length())
+		assert_true(torso < 0.0, "%s (%s): the body between the driver's hips %s and eyes %s, %.2f m up" % [id, t.model, hip, eye, torso])
+		var roof := CabinCut.first_hit(tris, eye, Vector3.UP, 3.0)
+		if roof < 0.0:
+			roof = CabinCut.first_hit(await CabinCut.body_triangles(m), eye, Vector3.UP, 3.0)
+		assert_true(roof >= 0.0 and roof < 1.2, "%s (%s): a roof over the eyes (hit at %.2f m)" % [id, t.model, roof])
+		var down := CabinCut.first_hit(tris, hip, Vector3.DOWN, 3.0)
+		assert_true(down >= 0.0 and down < 0.8, "%s (%s): a seat under the hips (hit at %.2f m)" % [id, t.model, down])
+		assert_true(-t.pose.hub.z > 0.2 and -t.pose.hub.z < 0.7, "%s (%s): the wheel's hub %.2f m ahead of the hips" % [id, t.model, -t.pose.hub.z])
+		rooms.append("%s %.2f/%.2f" % [t.model, roof, down])
+		t.cabin_roof = 0.0
+		m.free()
+	print("    roof over the eyes / seat under the hips: %s" % [rooms])
+	DriverView.clear_cache()
+	CabinCut.clear_cache()
 	return true
 
 

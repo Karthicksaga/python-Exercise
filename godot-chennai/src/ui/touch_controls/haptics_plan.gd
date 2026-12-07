@@ -33,6 +33,10 @@ static func play(plan: Dictionary, settings: ControlSettings, device: DeviceTrac
 	if plan.is_empty() or not settings.haptics:
 		return
 	if device == DeviceTracker.Device.PAD:
+		# The rumble strength of the Controller screen (G-1231): 0 is no rumble at all.
+		plan = InputRemap.shared().stick.scale_rumble(plan)
+		if plan.is_empty():
+			return
 		# The pad used last (G-727), not always the first one.
 		var pad := DeviceTracker.shared().pad_id
 		last_pad_rumble = {"device": pad, "weak": float(plan["weak"]), "strong": float(plan["strong"]), "seconds": float(plan["seconds"])}

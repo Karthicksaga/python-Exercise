@@ -1,7 +1,10 @@
 # Continue the Madras 24/7 overnight work (handoff, 28 Nov 2026)
 
+> **7 Dec 2026: start at `docs/handoff_next_session.md`** (newer than everything below).
+
+
 ## Update 4 Dec 2026 (local session): READ THE LAST SECTION OF `docs/handoff.md` FIRST
-Nine workstreams landed in the working tree, all UNCOMMITTED (door logic, NPC reactions and deaths, police waves, guns, combat and postures, car damage and fire, police stations and lanes, signage, 12 new vehicles, cheat phone, opening film, Android boot log). The graphics upgrade is unreported. Start with: git status, compile check, per-file tests (one Godot at a time), then commit locally on `feat/godot-chennai`. Never push or touch master without the owner.
+Nine workstreams landed in the working tree, all UNCOMMITTED (door logic, NPC reactions and deaths, police waves, guns, combat and postures, car damage and fire, police stations and lanes, signage, 12 new vehicles, cheat phone, opening film, Android boot log). The graphics upgrade is unreported. Start with: git status, compile check, per-file tests (Godot runs: see the slot rule of 7 Dec in docs/handoff.md), then commit locally on `feat/godot-chennai`. Never push or touch master without the owner.
 
 ## Update 1 Dec 2026 (cloud session): "fix the sounds" - 99 stand-ins replaced by real CC0 recordings (G-883)
 Done: horns (9), doors (4), sirens (2), crashes, gear clunk, skid loop, rail sounds (8), city traffic bed, fanfare, shot, landing,

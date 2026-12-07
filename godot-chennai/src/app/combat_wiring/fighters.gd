@@ -11,13 +11,16 @@ extends Node3D
 ## more fighters are out than were warmed. At most `cap` figures are drawn (the nearest); the rest
 ## of the rules' enemies still fight (quality presets lower it: Low draws fewer).
 ##
-## **The dead stay dead (G-1011).** A fighter whose health reaches 0 falls (`play_fall`) and lies;
-## when the rules drop it (`Combat.DOWN_TIME`, a recalled crew, a cleared group) its figure stays
-## as a body where it fell for `NpcRules.BODY_STAY` s, is held still (no skeleton updates once
-## settled), fades over `NpcRules.BODY_FADE` and only then goes back to the free views, reset
-## (`PersonView.reset_body`): before, the lying view went straight back and the next officer was
-## drawn with it, lying and sliding along ("police I kill sleep on the ground and move"). At most
-## `NpcRules.BODIES_MAX` bodies are kept; the oldest fades first. A body never gets up.
+## **The dead stay dead (G-1011, G-1160).** A fighter whose health reaches 0 falls (`play_fall`) and
+## lies; when the rules drop it (`Combat.DOWN_TIME`, a recalled crew, a cleared group) its figure
+## stays as a body where it fell for as long as the camera is within `NpcRules.BODY_GONE_BEYOND`,
+## is held still (no skeleton updates once settled), and only once the camera is further away fades
+## over `NpcRules.BODY_FADE` and goes back to the free views, reset (`PersonView.reset_body`):
+## before G-1011 the lying view went straight back and the next officer was drawn with it, lying
+## and sliding along ("police I kill sleep on the ground and move"); before G-1160 a body faded
+## after 45 s with the player standing by, and the next officer (two faces in the police cast)
+## read as the dead one back. At most `NpcRules.BODIES_MAX` bodies are kept; past it the one
+## furthest from the camera goes first. A body never gets up.
 ## Civilians who fight back (G-1015) are drawn as themselves (`set_person`), on their platform's
 ## floor at a station (`set_floor`).
 
@@ -68,6 +71,8 @@ var _floor_of: Dictionary[int, float] = {}
 var _bodies: Array[Body] = []
 ## Bodies made in all (tests).
 var bodies_made := 0
+## Where the camera was at the last frame (world metres): bodies past the cap go furthest first.
+var _eye_world := Vector2.ZERO
 
 
 class Body:
@@ -80,6 +85,8 @@ class Body:
 	var heading := 0.0
 	var t := 0.0
 	var scale := 1.0
+	## Seconds fading out, or -1 while it lies there (G-1160).
+	var fading := -1.0
 
 
 static func make(rules: Combat, people: PeoplePool) -> Fighters:
@@ -233,13 +240,24 @@ func _keep_body(v: PersonView, x: float, z: float, heading: float, floor_y: floa
 	b.y = floor_y if not is_nan(floor_y) else (float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0)
 	_bodies.append(b)
 	bodies_made += 1
-	if _bodies.size() > NpcRules.BODIES_MAX:
-		var oldest := _bodies[0]
-		oldest.t = maxf(oldest.t, NpcRules.BODY_STAY)
+	var lying := 0
+	var furthest: Body = null
+	var best := -1.0
+	for o in _bodies:
+		if o.fading < 0.0:
+			lying += 1
+			var gap := Vector2(o.x, o.z).distance_to(_eye_world)
+			if gap > best:
+				best = gap
+				furthest = o
+	if lying > NpcRules.BODIES_MAX and furthest != null:
+		furthest.fading = 0.0
 
 
-## The bodies lie still where they fell, then fade and go back to the free views.
+## The bodies lie still where they fell while the camera is near; once it is further than
+## `NpcRules.BODY_GONE_BEYOND` they fade and go back to the free views (G-1160).
 func _bodies_step(dt: float, eye: Vector3) -> void:
+	_eye_world = WorldOrigin.to_world(eye)
 	for i in range(_bodies.size() - 1, -1, -1):
 		var b := _bodies[i]
 		b.t += dt
@@ -248,11 +266,14 @@ func _bodies_step(dt: float, eye: Vector3) -> void:
 		if b.t < NpcRules.BODY_SETTLE:
 			# Still settling from the fall; then held as it lies (no skeleton cost).
 			v.advance(0.0 if frozen else dt, eye.distance_to(v.global_position), true)
-		if b.t >= NpcRules.BODY_STAY:
-			v.set_fade(1.0 - (b.t - NpcRules.BODY_STAY) / NpcRules.BODY_FADE)
-		if b.t >= NpcRules.BODY_STAY + NpcRules.BODY_FADE:
-			_bodies.remove_at(i)
-			_give_back(v)
+		if b.fading < 0.0 and Vector2(b.x, b.z).distance_to(_eye_world) > NpcRules.BODY_GONE_BEYOND:
+			b.fading = 0.0
+		if b.fading >= 0.0:
+			b.fading += dt
+			v.set_fade(1.0 - b.fading / NpcRules.BODY_FADE)
+			if b.fading >= NpcRules.BODY_FADE:
+				_bodies.remove_at(i)
+				_give_back(v)
 
 
 ## Bodies lying now (tests): [{x, z, person, lying, fade}].

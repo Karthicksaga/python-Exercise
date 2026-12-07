@@ -249,6 +249,30 @@ func revive() -> void:
 	_since_hurt = 99.0
 
 
+## A blast at world point (x, z) (a vehicle exploding, G-1320): every enemy within `reach` metres
+## takes `damage_at.call(distance) -> float` (police officers on foot and people lent to the fight
+## included): enough to kill them dies on the spot (`enemyDown`, a body), less staggers them away
+## from the blast. The player is hurt separately (`hurt`). Children are never enemies.
+func blast(x: float, z: float, reach: float, damage_at: Callable) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	for e in enemies:
+		if e.health <= 0.0:
+			continue
+		var d := RulesMath.hypot(e.x - x, e.z - z)
+		if d > reach:
+			continue
+		var amount := float(damage_at.call(d))
+		if amount <= 0.0:
+			continue
+		if amount >= e.health:
+			e.stun = 0.0
+			e.windup = -1.0
+			_damage_enemy(e, amount, events)
+		else:
+			_hit_enemy(e, amount, events, x, z, "blast")
+	return _emit(events)
+
+
 func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, fz: float, weapon: String, move: String = "", finisher: bool = false) -> void:
 	if e.health <= 0.0 or e.floored > 0.0:
 		return
@@ -271,9 +295,11 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		var nz := (e.z - fz) / away
 		e.hit_dx = nx
 		e.hit_dz = nz
-		# Knock-back travels over about a fifth of a second.
-		e.knock_x = nx * float(reaction["knock"]) * 5.0
-		e.knock_z = nz * float(reaction["knock"]) * 5.0
+		# Knock-back travels over about a fifth of a second; each blow of the chain pushes its own
+		# distance (G-1301, `MeleeFeel.knock_scale`: a jab rocks, a cross pushes a step).
+		var knock := float(reaction["knock"]) * 5.0 * MeleeFeel.knock_scale(move)
+		e.knock_x = nx * knock
+		e.knock_z = nz * knock
 	# The chain's finisher takes a standing enemy off their feet (G-950): they fall back, lie a
 	# moment and get up, out of the fight meanwhile.
 	var floors := finisher and e.health - amount > 0.0
@@ -307,21 +333,22 @@ func _damage_enemy(e: Enemy, amount: float, events: Array[Dictionary]) -> void:
 ## (or a pedestrian hit, reported as `civilianHit`); `false` when still recovering or unable.
 ## `civilians`: [{id, x, z}, optional source: who owns the person, copied into `civilianHit`].
 ## `move`: the chain's blow (`ComboChain`: "jab", "cross", "hook", "uppercut"); "" keeps the
-## rules' own jab-cross-hook.
-func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = [], move: String = "") -> Variant:
-	return _melee_strike(p, "", events, civilians, move)
+## rules' own jab-cross-hook. `aim` (G-1300): the swing's aimed target, {enemy: id} or {civilian: id,
+## source}, which keeps a little grace (`MeleeReach`); {} none.
+func punch(p: PlayerState, events: Array[Dictionary], civilians: Array = [], move: String = "", aim: Dictionary = {}) -> Variant:
+	return _melee_strike(p, "", events, civilians, move, false, aim)
 
 
 ## Throw a kick (`"front_kick"` or `"low_kick"`). Shares cooldown and lock-on target selection
 ## with `punch()` (`false` when unable/recovering, `Enemy` on hit, `null` on miss or civilianHit).
 ## `finisher`: the kick ends the chain (`ComboChain.finisher`): harder, and it floors a standing enemy.
-func kick(p: PlayerState, kind: String, events: Array[Dictionary], civilians: Array = [], finisher: bool = false) -> Variant:
+func kick(p: PlayerState, kind: String, events: Array[Dictionary], civilians: Array = [], finisher: bool = false, aim: Dictionary = {}) -> Variant:
 	var kicks: Dictionary = FEEL["kicks"]
 	var chosen := kind if kicks.has(kind) else "front_kick"
-	return _melee_strike(p, chosen, events, civilians, "", finisher)
+	return _melee_strike(p, chosen, events, civilians, "", finisher, aim)
 
 
-func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary], civilians: Array, chain_move: String = "", finisher: bool = false) -> Variant:
+func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary], civilians: Array, chain_move: String = "", finisher: bool = false, aim: Dictionary = {}) -> Variant:
 	if p.in_vehicle or p.blocking:
 		return false
 	var start := events.size()
@@ -353,19 +380,38 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 	var best: Enemy = null
 	var best_civilian: Dictionary = {}
 	var assist: float = melee["aim_assist"]
-	for e in enemies:
-		if e.health <= 0.0 or e.floored > 0.0:
-			continue
-		var d := _in_front(p, e.x, e.z, best_distance, assist)
-		if d >= 0.0:
-			best = e
-			best_distance = d
-	for c: Dictionary in civilians:
-		var d := _in_front(p, c["x"], c["z"], best_distance, assist)
-		if d >= 0.0:
-			best = null
-			best_civilian = c
-			best_distance = d
+	# The swing's aimed target (G-1300, `MeleeReach`): the one the player was turned to when it began
+	# keeps a little more reach and arc (it moved during the wind-up); never through a wall.
+	var aimed_found := false
+	if aim.has("enemy"):
+		for e in enemies:
+			if e.id == int(aim["enemy"]) and e.health > 0.0 and e.floored <= 0.0:
+				var d := _reach(p, e.x, e.z, best_distance, assist, true)
+				if d >= 0.0:
+					best = e
+					aimed_found = true
+				break
+	elif aim.has("civilian"):
+		for c: Dictionary in civilians:
+			if int(c["id"]) == int(aim["civilian"]) and str(c.get("source", "")) == str(aim.get("source", "")):
+				if _reach(p, float(c["x"]), float(c["z"]), best_distance, assist, true) >= 0.0:
+					best_civilian = c
+					aimed_found = true
+				break
+	if not aimed_found:
+		for e in enemies:
+			if e.health <= 0.0 or e.floored > 0.0:
+				continue
+			var d := _reach(p, e.x, e.z, best_distance, assist)
+			if d >= 0.0:
+				best = e
+				best_distance = d
+		for c: Dictionary in civilians:
+			var d := _reach(p, c["x"], c["z"], best_distance, assist)
+			if d >= 0.0:
+				best = null
+				best_civilian = c
+				best_distance = d
 	if best != null:
 		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move, finisher)
 	elif not best_civilian.is_empty():
@@ -374,11 +420,19 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 	return best
 
 
-## The distance to (x, z) when closer than `within` and roughly in front, else -1.
-func _in_front(p: PlayerState, x: float, z: float, within: float, assist: float) -> float:
-	var distance := RulesMath.hypot(x - p.x, z - p.z)
-	var bearing := atan2(-(x - p.x), -(z - p.z))
-	return distance if distance < within and RulesMath.angle_between(bearing, p.heading) < assist else -1.0
+## A blow's reach (G-1300, `MeleeReach.in_reach`): the distance to (x, z) when the blow gets there
+## (`aimed`: the swing's own target, with a little grace) and no building, tree or vehicle stands in
+## front of the body; -1 otherwise.
+func _reach(p: PlayerState, x: float, z: float, within: float, assist: float, aimed: bool = false) -> float:
+	var d := MeleeReach.in_reach(p.x, p.z, p.heading, x, z, within, assist, aimed)
+	if d < 0.0:
+		return -1.0
+	if d > MeleeReach.BODY_RADIUS + 0.05:
+		var dx := (x - p.x) / d
+		var dz := (z - p.z) / d
+		if MeleeReach.blocked(_world.solid_distance(p.x, p.z, dx, dz, d), d):
+			return -1.0
+	return d
 
 
 ## Dodge: a moment untouchable. False while the last dodge is recovering.
@@ -899,11 +953,14 @@ func _knock_back(e: Enemy, dt: float) -> void:
 		e.knock_x = 0.0
 		e.knock_z = 0.0
 		return
-	var step := speed * dt
-	if _world.solid_distance(e.x, e.z, e.knock_x / speed, e.knock_z / speed, WALL_LOOKAHEAD + step) == null:
-		e.x += e.knock_x * dt
-		e.z += e.knock_z * dt
+	# The speed fades at 10/s; the step is its exact integral over dt (G-1301), so a blow carries a
+	# body knock / 10 metres whatever the step length (a coarse 0.5 s step carried it 5x too far).
 	var fade := exp(-dt * 10.0)
+	var carry := (1.0 - fade) / 10.0
+	var step := speed * carry
+	if _world.solid_distance(e.x, e.z, e.knock_x / speed, e.knock_z / speed, WALL_LOOKAHEAD + step) == null:
+		e.x += e.knock_x * carry
+		e.z += e.knock_z * carry
 	e.knock_x *= fade
 	e.knock_z *= fade
 

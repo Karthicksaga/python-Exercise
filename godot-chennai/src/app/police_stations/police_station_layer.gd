@@ -132,12 +132,12 @@ func _ready() -> void:
 		for kind: StringName in PROP_KINDS:
 			for f: String in RoadWorksLayer.PROP_FILES[kind]:
 				var path := RoadWorksLayer.PROP_DIR + f
-				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+				if ResourceLoader.exists(path) and ThreadedLoads.request(path, "PackedScene") == OK:
 					_prop_loads.append(path)
 		for id in MODEL_IDS:
 			model_ends[id] = model_lod_ends(id)
 			for path in model_files(id):
-				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+				if ResourceLoader.exists(path) and ThreadedLoads.request(path, "PackedScene") == OK:
 					_prop_loads.append(path)
 	_props_ready = _prop_loads.is_empty()
 	world.streamer.chunk_shown.connect(_on_chunk_shown)
@@ -250,15 +250,15 @@ func _collect() -> void:
 
 func _collect_props() -> void:
 	for path in _prop_loads:
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
 	for kind: StringName in PROP_KINDS:
 		var meshes: Array[Mesh] = []
 		for f: String in RoadWorksLayer.PROP_FILES[kind]:
 			var path := RoadWorksLayer.PROP_DIR + f
 			var mesh: Mesh = null
-			if _prop_loads.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-				mesh = RoadWorksLayer.mesh_of(ResourceLoader.load_threaded_get(path) as PackedScene)
+			if _prop_loads.has(path) and ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+				mesh = RoadWorksLayer.mesh_of(ThreadedLoads.take(path) as PackedScene)
 			if mesh == null:
 				meshes.clear()
 				break
@@ -268,10 +268,10 @@ func _collect_props() -> void:
 	for id in MODEL_IDS:
 		var levels: Array[Mesh] = []
 		for path in model_files(id):
-			if not _prop_loads.has(path) or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
+			if not _prop_loads.has(path) or ThreadedLoads.status(path) != ResourceLoader.THREAD_LOAD_LOADED:
 				levels.clear()
 				break
-			var mesh := RoadWorksLayer.mesh_of(ResourceLoader.load_threaded_get(path) as PackedScene)
+			var mesh := RoadWorksLayer.mesh_of(ThreadedLoads.take(path) as PackedScene)
 			if mesh == null:
 				levels.clear()
 				break

@@ -40,7 +40,7 @@ func _ready() -> void:
 	_rng.seed = 2477
 	_bed = AudioStreamPlayer.new()
 	_bed.name = "Bed"
-	_bed.bus = &"World"
+	_bed.bus = &"Music"  # the opening's score follows the Music slider (G-1205)
 	add_child(_bed)
 	for i in 3:
 		var p := AudioStreamPlayer.new()

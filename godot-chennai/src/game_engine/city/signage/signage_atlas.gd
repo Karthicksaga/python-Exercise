@@ -30,6 +30,11 @@ var usec: int = 0
 
 static var _shared: SignageAtlas = null
 static var _lock := Mutex.new()
+## The texel format chosen by `lean_format` (-1 until asked); `force_format` (tests, shot tools)
+## replaces the choice when set before the first ask.
+static var _format: int = -1
+static var _lock_format := Mutex.new()
+static var force_format: int = -1
 
 
 static func shared() -> SignageAtlas:
@@ -38,6 +43,31 @@ static func shared() -> SignageAtlas:
 		_shared = build(SignageCatalog.shared())
 	var out := _shared
 	_lock.unlock()
+	return out
+
+
+## The 16-bit texel format the GPU can sample (G-1152). Godot uploads RGB565 as Vulkan's B5G6R5,
+## which Vulkan does not require: the Adreno 613 (POCO M6 Pro) refuses it ("Format
+## 'B5G6R5_Unorm_Pack16' does not support usage as sampling texture") and every sign drew from
+## an empty RID. RGBA4444 goes up as B4G4R4A4, which every Vulkan GPU must sample; the
+## Compatibility renderer (OpenGL ES 3) and headless runs keep RGB565. Safe on worker threads
+## (the device query takes the device's own lock); asked once.
+static func lean_format() -> Image.Format:
+	_lock_format.lock()
+	if _format < 0:
+		_format = Image.FORMAT_RGB565
+		var rd := RenderingServer.get_rendering_device()
+		if rd != null and not rd.texture_is_format_supported_for_usage(RenderingDevice.DATA_FORMAT_B5G6R5_UNORM_PACK16, RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT):
+			_format = Image.FORMAT_RGBA4444
+			if not rd.texture_is_format_supported_for_usage(RenderingDevice.DATA_FORMAT_B4G4R4A4_UNORM_PACK16, RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT):
+				_format = Image.FORMAT_RGBA8
+		# `-- --signs-4444` shows a desktop run what the Adreno phones get.
+		if OS.get_cmdline_user_args().has("--signs-4444"):
+			_format = Image.FORMAT_RGBA4444
+		if force_format >= 0:
+			_format = force_format
+	var out := _format as Image.Format
+	_lock_format.unlock()
 	return out
 
 
@@ -60,7 +90,7 @@ static func build(cat: SignageCatalog) -> SignageAtlas:
 	a.header_en = Tr.raw("signage.stop.header", "en")
 	var img := paint_image(cat)
 	# 16 bits a texel: flat painted colours and anti-aliased letters lose nothing visible.
-	img.convert(Image.FORMAT_RGB565)
+	img.convert(lean_format())
 	img.generate_mipmaps()
 	a.image_size = img.get_size()
 	a.texture = ImageTexture.create_from_image(img)
@@ -116,6 +146,7 @@ func uv_of(i: int) -> Rect2:
 	return Rect2((Vector2(r.position) + Vector2.ONE * INSET) / size, (Vector2(r.size) - Vector2.ONE * INSET * 2.0) / size)
 
 
-## Bytes of the texture with its mipmaps (RGB565).
+## Bytes of the texture with its mipmaps (`lean_format`: 2 a texel, 4 where only RGBA8 samples).
 func bytes() -> int:
-	return roundi(image_size.x * image_size.y * 2 * 4.0 / 3.0)
+	var per := 4 if lean_format() == Image.FORMAT_RGBA8 else 2
+	return roundi(image_size.x * image_size.y * per * 4.0 / 3.0)

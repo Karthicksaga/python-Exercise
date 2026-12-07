@@ -71,7 +71,7 @@ func _ready() -> void:
 	if use_models:
 		for kind: StringName in FILES:
 			for path: String in FILES[kind]:
-				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+				if ResourceLoader.exists(path) and ThreadedLoads.request(path, "PackedScene") == OK:
 					_loads.append(path)
 	_ready_models = _loads.is_empty()
 	for kind: StringName in StreetDressing.KINDS:
@@ -155,14 +155,14 @@ func _collect() -> void:
 
 func _collect_models() -> void:
 	for path in _loads:
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
 	for kind: StringName in FILES:
 		var list: Array = []
 		for path: String in FILES[kind]:
 			var mesh: Mesh = null
-			if _loads.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-				mesh = RoadWorksLayer.mesh_of(ResourceLoader.load_threaded_get(path) as PackedScene)
+			if _loads.has(path) and ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+				mesh = RoadWorksLayer.mesh_of(ThreadedLoads.take(path) as PackedScene)
 			if mesh == null:
 				list.clear()
 				break

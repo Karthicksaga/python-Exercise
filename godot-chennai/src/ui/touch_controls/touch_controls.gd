@@ -123,6 +123,7 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility)
 	settings.changed.connect(_place)
 	DeviceTracker.shared().changed.connect(_on_device)
+	InputRemap.shared().changed.connect(_on_remap)
 	mouse_look.held_changed.connect(_on_mouse_held)
 	_place()
 
@@ -133,6 +134,8 @@ func _exit_tree() -> void:
 	var tracker := DeviceTracker.shared()
 	if tracker.changed.is_connected(_on_device):
 		tracker.changed.disconnect(_on_device)
+	if InputRemap.shared().changed.is_connected(_on_remap):
+		InputRemap.shared().changed.disconnect(_on_remap)
 	mouse_look.release()
 
 
@@ -162,16 +165,22 @@ func _put(button: TouchButton, key: StringName) -> void:
 	button.place(r.position, r.size.x)
 
 
+## The layout or the hint family changed (the Controller screen): the badges follow.
+func _on_remap() -> void:
+	_on_device(DeviceTracker.shared().current)
+
+
 func _on_device(device: DeviceTracker.Device) -> void:
 	if _action_button == null:
 		return
-	_action_button.glyph = DeviceTracker.glyph(&"action", device)
-	_jump_button.glyph = DeviceTracker.glyph(&"jump", device)
-	_run_button.glyph = DeviceTracker.glyph(&"run", device)
-	# The fight's buttons name their key or pad button too (ControlActions: F / R / Q, B / RB / Y).
-	_hit_button.glyph = DeviceTracker.glyph(&"hit", device)
-	_fire_button.glyph = DeviceTracker.glyph(&"fire", device)
-	_weapon_button.glyph = DeviceTracker.glyph(&"weapon", device)
+	# Each button names its key or pad button as the player bound it (G-1232), drawn as a badge of
+	# the pad's family or a keycap (G-1233); the fight's too (F / R / Q, B / RB / Y by default).
+	var fam := DeviceTracker.shared().family(device)
+	for pair: Array in [[_action_button, &"action"], [_jump_button, &"jump"], [_run_button, &"run"], [_hit_button, &"hit"], [_fire_button, &"fire"], [_weapon_button, &"weapon"]]:
+		var b := pair[0] as TouchButton
+		b.glyph = DeviceTracker.glyph(pair[1] as StringName, device)
+		b.glyph_id = DeviceTracker.glyph_id(pair[1] as StringName, device)
+		b.glyph_family = fam
 
 
 func _process(_delta: float) -> void:

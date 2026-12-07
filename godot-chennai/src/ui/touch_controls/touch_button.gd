@@ -5,7 +5,8 @@ extends Control
 ## translucent, a raised bottom edge, a rim that is amber for "go" (`primary`, the ACTION button)
 ## and white otherwise; held it sinks and glows. `lit` shows it held or switched on; `dim` shows it
 ## has nothing to do right now (the ACTION button with nothing near; the prototype's 32 % opacity);
-## `glyph` is the gamepad or key hint shown above it when the last device used was not touch.
+## `glyph` is the gamepad or key hint shown above it when the last device used was not touch
+## (drawn as a button badge when `glyph_id` names the input).
 
 var text: String = "":
 	set(value):
@@ -22,6 +23,16 @@ var dim: bool = false:
 var glyph: String = "":
 	set(value):
 		glyph = value
+		queue_redraw()
+## The bound input behind `glyph` (`InputIds`, G-1233): with one, the hint is a drawn badge (a
+## lettered or shaped face button, a shoulder plate, a keycap) in `glyph_family`; without, the text.
+var glyph_id: String = "":
+	set(value):
+		glyph_id = value
+		queue_redraw()
+var glyph_family: InputIds.Family = InputIds.Family.XBOX:
+	set(value):
+		glyph_family = value
 		queue_redraw()
 var accent: Color = UiTheme.AMBER
 var font_size: int = UiTheme.BUTTON_SIZE
@@ -48,6 +59,8 @@ const MIN_FONT := 9
 const DIM_ALPHA := 0.4
 ## The label under an icon.
 const LABEL_FONT := 13
+## Height of the drawn button badge above the plate.
+const GLYPH_HEIGHT := 24.0
 
 
 func _init(label: String = "", diameter: float = 76.0) -> void:
@@ -157,7 +170,10 @@ func _draw() -> void:
 			var at := Vector2(c.x - w * 0.5, y)
 			draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 			y += fs * 1.1
-	if glyph != "":
+	if glyph_id != "":
+		var h := GLYPH_HEIGHT
+		InputGlyphs.draw(self, glyph_id, glyph_family, Vector2(c.x, h * 0.5), h)
+	elif glyph != "":
 		var gs := 12
 		var gw := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, gs).x
 		var badge := Rect2(c.x - gw * 0.5 - 6.0, 0.0, gw + 12.0, 18.0)

@@ -35,6 +35,23 @@ const SIDE_CONTACT_DAMPING := 0.2
 ## Share of the forward impulse counted against the friction circle (Bullet's `fwdFactor`).
 const FORWARD_FACTOR := 0.5
 
+
+## How many 60 Hz steps one step of `dt` stands for: exactly 1 at the game's 60 Hz (G-1266), 2 at 30 Hz.
+static func step_share(dt: float) -> float:
+	var steps := dt * 60.0
+	return 1.0 if is_equal_approx(steps, 1.0) else steps
+
+
+## The share of sideways speed one step removes, for a step of `dt` seconds (G-1266): the same grip
+## per second at any physics rate. Exactly SIDE_CONTACT_DAMPING at the game's 60 Hz (desktop and
+## High unchanged); at 30 Hz (Low, Medium) one step removes what two 60 Hz steps did (0.36).
+static func side_damping(dt: float) -> float:
+	var steps := dt * 60.0
+	if is_equal_approx(steps, 1.0):
+		return SIDE_CONTACT_DAMPING
+	return 1.0 - pow(1.0 - SIDE_CONTACT_DAMPING, steps)
+
+
 ## Drift tuning (same constants as `VehicleBody.ts`).
 const DRIFT_FROM := 0.52
 const DRIFT_FULL := 0.72
@@ -371,7 +388,7 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 		fwds[i] = normal.cross(axle).normalized()
 		var r := contact_point[i] - com
 		var rel := (v + w.cross(r)).dot(axle)
-		side_imp[i] = -SIDE_CONTACT_DAMPING * rel / _denominator(r, axle) * _side_stiffness[i] * ground.grip
+		side_imp[i] = -side_damping(dt) * rel / _denominator(r, axle) * _side_stiffness[i] * ground.grip
 	var sliding := false
 	var skid := PackedFloat32Array()
 	skid.resize(n)
@@ -390,6 +407,8 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 			var max_imp := brake_total / n
 			if locked:
 				max_imp += spec.brake_force * HANDBRAKE_SHARE / float(maxi(1, rear_wheels))
+			# The brake is an impulse cap per step (Bullet): per second at any physics rate (G-1266).
+			max_imp *= step_share(dt)
 			var vrel := (v + w.cross(r)).dot(fwds[i])
 			rolling = clampf(-vrel / _denominator(r, fwds[i]) / on_ground, -max_imp, max_imp)
 		fwd_imp[i] = rolling

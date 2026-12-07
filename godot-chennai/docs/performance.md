@@ -464,3 +464,44 @@ walkers and crowd).
 - Vehicles "stuck" at Mambalam: 3 to 5 at a time (was 1), all within 9 m of the spawn with an obstacle ahead,
   i.e. queued behind the audit's player who stands in the carriageway; the same with the junction lean off.
   Walkers inside buildings: 3 to 5 s per run at the start (was about 2 s) with a quarter more walkers.
+
+## Phone frame rate, 7 Dec 2026: what the POCO M6 Pro really runs (G-1260…G-1264)
+
+**Measured on the phone itself** (POCO M6 Pro 5G, Adreno 613, 2460x1080, 90 Hz display, Low), with the
+on-device probe (`PerfProbe`, G-1260) and the perf log. No desktop or software GPU numbers in this section.
+
+**1. The renderer was not Vulkan.** After two hung starts (the loading deadlock, G-1153) BootGuard (G-1022)
+switched the phone to the Compatibility renderer (OpenGL ES 3.2) for good (`user://renderer.cfg`). Every number
+the owner saw on 7 Dec morning is GL. On GL the GPU timer returns garbage (3197811556352.0), so the log's
+"GPU-bound" verdict means nothing there. Vulkan starts at 11:34 stalled at "combat ready" (the deadlock), so no
+Vulkan play numbers exist yet: GL and Vulkan must be measured and reported separately once G-1153 lands.
+
+**2. The game ran in slow motion (fixed, G-1264).** Game time moves only by physics steps (1/60 s) and Low
+allowed 2 a frame; at 45-67 ms frames the game ran at x0.64-0.75 (new log mark `speed xN`). That is the
+owner's "the auto is very slow"; the auto's own data is unchanged. Low and Medium now allow 4 steps.
+
+**3. Then the main thread is the limit.** With real-speed physics (4 steps at about 50 ms frames), scripts take
+33-57 ms a frame: about 10 ms per physics step plus about 5 ms per frame. With the 3D world switched off entirely
+(`no3d`) a frame still took 54 ms. So 30 fps at real speed needs the per-step script cost roughly halved
+(per-system profile: the probe's `cpu:*` pass, pending), or a 30 Hz tick on Low (not done: it changes the vehicle
+grip, `RaycastVehicle.SIDE_CONTACT_DAMPING` is per step).
+
+**4. What the frame draws at the start spot (GL, Low, probe dump):** 3D really at 1598x701 (65 %, bilinear),
+MSAA off, aniso off, mesh LOD 4, ACES tone map + colour grade + fog + sky, sun shadow 18 m. Renderer: 120-180
+draws and 250-390k primitives in view, plus up to 198k primitives in the shadow pass. Scene estimate
+(`RenderBudget`): 126 draws, 293k triangles in view, 31 draws / 149k triangles into the shadow map. The casters
+were whole-chunk walls and roofs and the sculpted buildings: off on Low and Medium now (G-1261; the probe measured
+198k → 40k shadow-pass primitives).
+
+**5. The washed-out look.** On GL Low at 10:30 the picture is milky white (the owner's "fog everywhere" and pale
+roads); the probe's `post` variant (no grade, linear tone map, no haze) is clear and saturated. Which of the
+three causes it is the next paused probe (`fog`, `adjust`, `post` pictures).
+
+| Change (phone, GL, Low) | Before | After | How measured |
+|---|---|---|---|
+| Physics catch-up 2 → 4 (G-1264) | game speed x0.58-0.75 | x0.85-0.94 (real speed needs frames under 67 ms) | probe `steps2` vs base; log `speed` |
+| City shadow casters off (G-1261) | 198k shadow primitives | 40k | probe `static_shadows` (frame time not separable: CPU-bound) |
+| 3D at 50 % | 50.5 ms | 49.1 ms | probe `scale0.5` in play: no gain while CPU-bound |
+
+Still to measure: the paused render pass (GPU costs without the scripts), the per-system CPU pass, and
+everything on Vulkan.

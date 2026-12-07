@@ -32,6 +32,9 @@ func _viewport(size: Vector2i) -> SubViewport:
 func _pause(vp: SubViewport) -> PauseMenu:
 	var menu := PauseMenu.new()
 	vp.add_child(menu)
+	# G-1209: the settings tabs are pages that fit (nothing scrolls); the TouchScroll stays as the
+	# fallback for a row taller than the panel, and that scroll is what these tests drive.
+	menu.settings_panel.paged = false
 	_rows(menu)
 	for i in FILLERS:
 		menu.add_setting(StringName("Filler%d" % i), func() -> String: return "Filler %d" % i, func() -> void: pass, PauseMenu.TAB_GAME)

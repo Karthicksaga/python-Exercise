@@ -42,13 +42,17 @@ func test_heavy_blows_stagger_and_the_bat_then_drops() -> bool:
 	return true
 
 
-func test_a_gun_knocks_out_and_people_heal_when_left_alone() -> bool:
+func test_only_the_dead_fall_to_a_gun_and_people_heal_when_left_alone() -> bool:
 	var r := NpcReactions.new()
 	var shot := float(Weapons.spec("pistol")["damage"])
-	# Changed on purpose (G-1010, the owner: "adults must be able to die, health through hits, guns
-	# and vehicles"): a round that does not kill puts a person down wounded (no longer a flinch), and
-	# the round that empties them kills (no longer a knockout). Nothing graphic: they lie still.
-	eq(r.strike(5, shot, "pistol"), NpcReactions.KO, "a first round: down, wounded")
+	# Changed on purpose twice. G-1010 (the owner: "adults must be able to die, health through hits,
+	# guns and vehicles"): the round that empties a person kills. G-1160 (the owner's play test of
+	# 6 Dec 2026: "they die, but after some time they are coming back"): a round that does not kill
+	# no longer puts them down wounded to get up 6 s later (it read as the dead getting up); they
+	# reel and run, hurt. Only the dead fall to a gun. Nothing graphic: they lie still.
+	eq(r.strike(5, shot, "pistol"), NpcReactions.STAGGER, "a first round: hit, they reel and keep their feet")
+	ok(not NpcReactions.knocked_down(NpcReactions.STAGGER), "not off their feet")
+	ok(r.health_of(5) < NpcReactions.HEALTH, "and hurt")
 	eq(r.strike(5, shot, "pistol"), NpcReactions.DEAD, "a second: dead, nothing graphic")
 	eq(r.strike(6, 34.0, "fists", "jab"), NpcReactions.FLINCH, "someone else")
 	r.advance(NpcReactions.HEAL_AFTER + 0.5)
@@ -70,8 +74,12 @@ func test_vehicles_go_by_speed_and_fighters_by_the_fights_flags() -> bool:
 	eq(NpcReactions.vehicle_band(0.5, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), &"", "too slow to count")
 	eq(NpcReactions.vehicle_band(2.5, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.STAGGER, "9 km/h")
 	eq(NpcReactions.vehicle_band(9.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.FALL, "32 km/h")
-	eq(NpcReactions.vehicle_band(15.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.KO, "54 km/h")
-	eq(NpcReactions.vehicle_band(NpcReactions.VEHICLE_KILL_FROM, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "58 km/h and over kills (G-1010)")
+	# G-1283: 54 km/h kills (it was a knockout that got up after 6 s, read as the dead coming back);
+	# 45-50 km/h is still a knockout.
+	eq(NpcReactions.vehicle_band(13.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.KO, "47 km/h")
+	eq(NpcReactions.vehicle_band(15.0, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "54 km/h")
+	eq(NpcReactions.vehicle_band(NpcReactions.VEHICLE_KILL_FROM, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.DEAD, "50 km/h and over kills (G-1010, G-1283)")
+	eq(NpcReactions.vehicle_band(NpcReactions.VEHICLE_KILL_FROM - 0.05, StreetHits.STAGGER_FROM, StreetHits.FALL_FROM), NpcReactions.KO, "just under 50 km/h does not")
 	eq(NpcReactions.enemy_band(false, false, false), NpcReactions.FLINCH, "a light blow on a fighter")
 	eq(NpcReactions.enemy_band(true, false, false), NpcReactions.STAGGER, "a heavy one")
 	eq(NpcReactions.enemy_band(false, true, false), NpcReactions.STAGGER, "a counter")

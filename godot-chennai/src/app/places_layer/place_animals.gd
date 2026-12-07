@@ -145,6 +145,28 @@ static func spots(site_id: int, kind: String) -> Array:
 	return out
 
 
+## The animals one site shows (its spots, trays and catch).
+static func ids_for(site: PlaceCatalog.Site) -> PackedStringArray:
+	var kind := String(site.kind.id)
+	var out := PackedStringArray()
+	for s: Array in spots(site.id, kind):
+		if not out.has(str(s[0])):
+			out.append(str(s[0]))
+	var trays: Array = TRAYS.get(kind, [])
+	for t: Array in trays:
+		if not out.has(str(t[0])):
+			out.append(str(t[0]))
+	if CATCH.has(kind):
+		out.append("fish_swim")
+	return out
+
+
+## True once the site's animals can be placed without loading on the main thread (G-1153): their
+## models are asked for here and load a few at a time while the player comes near.
+static func ready_for(site: PlaceCatalog.Site) -> bool:
+	return AnimalModels.all_ready(ids_for(site))
+
+
 ## Every animal some place shows.
 static func placed_ids() -> PackedStringArray:
 	var out := PackedStringArray()

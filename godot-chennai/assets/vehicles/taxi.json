@@ -210,6 +210,7 @@
    "what": "boot floor"
   }
  ],
+ "seat_drop_m": 0.03,
  "pose": {
   "lean": -0.1,
   "hand": [

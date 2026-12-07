@@ -19,6 +19,9 @@ const Y_PARK := 0.02
 const Y_VERGE := 0.035
 ## Separately mapped footways (paving) often run along an arterial's own dust verge (laterite).
 const Y_FOOTWAY := 0.043
+## Paved forecourts between a footpath and the building fronts behind it (`RoadDetail.forecourts_for`):
+## over the dust verge and the footways, under every carriageway.
+const Y_FORECOURT := 0.05
 ## The lowest carriageway; `road_y` lifts the others above it, `ROAD_STEP` apart.
 const Y_ROAD := 0.06
 const ROAD_STEP := 0.002
@@ -649,16 +652,55 @@ const FOOT_H := 0.12
 const SLAB_TILE := 2.4
 
 
+## Overlapping runs of one call stand this far apart in height (metres): their tops were one plane
+## with each run's own texture coordinates, so where two met or crossed (footpaths round a corner,
+## 207 m² of slab round the game's start) the depth test showed one or the other per pixel and frame
+## (owner's bug list 6 Dec 2026, item 4, `test_ground_flicker.gd`). 2 mm is far above the 24-bit
+## depth step at street distances (a grazing view turns it into ~8 cm along the ray at 100 m).
+const RUN_LIFT := 0.002
+const RUN_LIFTS := 4
+
+
+## A height step (0, RUN_LIFT, 2 RUN_LIFT …) per run, the lowest one not taken by an earlier run whose
+## box overlaps it, so no two overlapping runs share a plane (up to RUN_LIFTS runs at one spot).
+static func run_lifts(runs: Array[StreetFurniture.KerbRun]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var boxes: Array[Rect2] = []
+	for run in runs:
+		var box := Rect2(run.inner[0], Vector2.ZERO) if not run.inner.is_empty() else Rect2()
+		for p in run.inner:
+			box = box.expand(p)
+		for p in run.outer:
+			box = box.expand(p)
+		var taken: Array[int] = []
+		for j in boxes.size():
+			if boxes[j].grow(0.01).intersects(box):
+				taken.append(roundi(out[j] / RUN_LIFT))
+		var step := 0
+		while taken.has(step) and step < RUN_LIFTS - 1:
+			step += 1
+		out.append(float(step) * RUN_LIFT)
+		boxes.append(box)
+	return out
+
+
 ## Kerbs: a low edge along the carriageway, painted in 1 m bands (yellow-black or black-white, per
 ## run). With `top_layer` >= 0 the top face takes that layer instead and repeats every `top_tile`
 ## metres both ways (footpath slabs, median soil); the sides stay in `layer`.
-func kerbs(runs: Array[StreetFurniture.KerbRun], layer: int = CityAtlas.GROUND_KERB, h: float = StreetFurniture.KERB_HEIGHT, top_layer: int = -1, top_tile: float = 2.0) -> void:
-	for run in runs:
+func kerbs(runs: Array[StreetFurniture.KerbRun], layer: int = CityAtlas.GROUND_KERB, h0: float = StreetFurniture.KERB_HEIGHT, top_layer: int = -1, top_tile: float = 2.0) -> void:
+	var lifts := run_lifts(runs)
+	for ri in runs.size():
+		var run := runs[ri]
+		var h_run := h0 + lifts[ri]
 		_layer(run.paint if run.paint >= 0 else layer)
 		var side_layer := _layer_index
 		var n := run.inner.size()
 		var run_base := floorf(run.along[0] / 2.0)
 		for i in n - 1:
+			# A textured top's neighbouring pieces overlap on the inside of a bend, each with its own
+			# texture coordinates: every other piece stands half a step higher (odd millimetres, so
+			# never another run's height; the slabs stay under the park kerb, FOOT_H + 7 mm < PARK_KERB).
+			var h := h_run + (float(i % 2) * RUN_LIFT * 0.5 if top_layer >= 0 else 0.0)
 			var a0 := run.inner[i] - origin
 			var a1 := run.inner[i + 1] - origin
 			var b0 := run.outer[i] - origin
@@ -702,6 +744,27 @@ func _kerb_face(verts: Array[Vector3], us: Array, k: Array, normal: Vector3, vs:
 		mesh.quad(ids[0], ids[1], ids[2], ids[3])
 	else:
 		mesh.quad(ids[0], ids[3], ids[2], ids[1])
+
+
+## Paved forecourts (`RoadDetail.forecourts_for`): flat paving at `Y_FORECOURT` from a footpath's
+## back edge to the building front, textured in world space like the footways. Their top faces join
+## `tops` so people stand on them.
+func forecourts(runs: Array[StreetFurniture.KerbRun]) -> void:
+	_layer(CityAtlas.GROUND_PAVING)
+	for run in runs:
+		for i in run.inner.size() - 1:
+			var quad := PackedVector2Array([run.inner[i], run.inner[i + 1], run.outer[i + 1], run.outer[i]])
+			tops.append(quad)
+			top_ys.append(Y_FORECOURT)
+			var ids: Array[int] = []
+			for w in quad:
+				var l := w - origin
+				ids.append(mesh.vertex(Vector3(l.x, Y_FORECOURT, l.y), Vector3.UP, _uv(w, 3.0)))
+			var p0 := mesh.positions[ids[0]]
+			if (mesh.positions[ids[1]] - p0).cross(mesh.positions[ids[2]] - p0).y >= 0.0:
+				mesh.quad(ids[0], ids[1], ids[2], ids[3])
+			else:
+				mesh.quad(ids[0], ids[3], ids[2], ids[1])
 
 
 ## Flat strips (open drains) just above the earth, in one layer.
@@ -839,6 +902,7 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 	if plan != null:
 		kerbs(plan.blocks, CityAtlas.GROUND_KERB_BW, 0.22)
 		kerbs(plan.footpaths, CityAtlas.GROUND_SLAB, FOOT_H, CityAtlas.GROUND_SLAB, SLAB_TILE)
+		forecourts(plan.forecourts)
 		flat_runs(plan.drains, CityAtlas.GROUND_DARK, Y_ROAD - 0.012)
 		flat_runs(plan.lips, CityAtlas.GROUND_MUD, Y_LIP)
 		# Tar tracks (a damaged road) and mud ruts (an unpaved one) cross at junctions.

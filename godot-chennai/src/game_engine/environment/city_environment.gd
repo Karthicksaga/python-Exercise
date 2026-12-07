@@ -43,6 +43,17 @@ var fog_far: float = FOG_FAR:
 		fog_far = clampf(value, 60.0, 2000.0)
 		_applied_haze = -1.0
 
+## A distance haze instead of the exponential one (G-1268; Low and Medium on Vulkan): none nearer than
+## x metres, full at y metres (the edge of the streets loaded round the player), so the street is clear
+## and the streaming edge is hidden. Zero: the exponential haze, as before (High, desktop, OpenGL).
+var depth_haze: Vector2 = Vector2.ZERO:
+	set(value):
+		depth_haze = value
+		_applied_haze = -1.0
+## The distance haze's curve (above 1: thin for longer, then quickly full) and its full strength.
+const DEPTH_HAZE_CURVE := 1.6
+const DEPTH_HAZE_MAX := 1.0
+
 var look: Lighting.Look = Lighting.at(Lighting.DEFAULT_HOUR)
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
@@ -365,7 +376,16 @@ func _apply(force: bool) -> void:
 	var haze := look.haze * place_haze
 	# Exponential haze (depth fog draws nothing on the Compatibility renderer): about 89 % at the
 	# far edge, so the streaming edge melts into the horizon; thicker at golden hour and in rain.
-	environment.fog_density = FOG_EDGE / (fog_far / (1.0 + (haze - 1.0) * 0.6))
+	if depth_haze.y > depth_haze.x:
+		# Thicker haze (golden hour, rain, the coast) begins nearer, like the exponential one.
+		environment.fog_mode = Environment.FOG_MODE_DEPTH
+		environment.fog_depth_begin = depth_haze.x / (1.0 + (haze - 1.0) * 0.6)
+		environment.fog_depth_end = depth_haze.y
+		environment.fog_depth_curve = DEPTH_HAZE_CURVE
+		environment.fog_density = DEPTH_HAZE_MAX
+	else:
+		environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		environment.fog_density = FOG_EDGE / (fog_far / (1.0 + (haze - 1.0) * 0.6))
 	_sky_material.set_shader_parameter(&"zenith", look.zenith)
 	_sky_material.set_shader_parameter(&"horizon", look.horizon)
 	_sky_material.set_shader_parameter(&"ground", look.hemi_ground)

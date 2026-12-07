@@ -191,6 +191,8 @@ func _show_shot(shot: Dictionary, gid: String) -> void:
 	if barrel == Vector3.ZERO:
 		barrel = (aim_point - from).normalized()
 	var ends := PackedVector3Array()
+	# Vehicles the misses met, with each round's damage there (G-1161: a police car's body and crew).
+	var vehicle_hits: Array[Array] = []
 	var feet := rig.body.global_position.y
 	# The aim's slope from the muzzle: misses fly along it.
 	var to_aim := aim_point - from
@@ -226,6 +228,10 @@ func _show_shot(shot: Dictionary, gid: String) -> void:
 				end = ray["position"] as Vector3
 				normal = ray["normal"] as Vector3
 				puff = true
+				var met: Object = ray.get("collider") as Object
+				if met is TrafficVehicleView:
+					var run := Vector2(end.x - from.x, end.z - from.z).length()
+					vehicle_hits.append([met, float(Weapons.hit_damage(Weapons.spec(gid), run))])
 		ends.append(end)
 		if fx != null:
 			fx.tracer(from, end)
@@ -237,8 +243,9 @@ func _show_shot(shot: Dictionary, gid: String) -> void:
 		fig.gun_kick()
 	rig.camera.add_recoil(float(RECOIL.get(gid, 0.03)))
 	rig.camera.add_trauma(float(TRAUMA.get(gid, 0.1)))
+	shot["vehicles"] = vehicle_hits
 	last_shot = {"muzzle": from, "barrel": barrel, "ends": ends, "target": target.id if target != null else -1,
-		"aim_point": aim_point, "weapon": gid, "origin": rig.body.global_position}
+		"aim_point": aim_point, "weapon": gid, "origin": rig.body.global_position, "vehicles": vehicle_hits.size()}
 
 
 func _ray(a: Vector3, b: Vector3, mask: int) -> Dictionary:

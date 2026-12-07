@@ -67,7 +67,8 @@ func test_presets_apply_live() -> bool:
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_DISABLED, "no FXAA on Low")
 	assert_eq(vp.anisotropic_filtering_level, Viewport.ANISOTROPY_DISABLED, "no anisotropic filtering")
 	assert_eq(Engine.max_fps, 30, "a 30 fps cap")
-	assert_eq(Engine.max_physics_steps_per_frame, 2, "at most two catch-up physics steps")
+	# 4 since G-1264 (was 2): two steps made a 45-67 ms phone frame run the game at 0.5-0.75 speed.
+	assert_eq(Engine.max_physics_steps_per_frame, 4, "up to four catch-up physics steps: real speed down to 15 fps")
 	assert_true(env.sun.shadow_enabled and env.sun.directional_shadow_max_distance == 18.0, "short sun shadows")
 	assert_eq(PersonView.shadow_near, 0.0, "walkers cast no shadow")
 	assert_eq(QualityApplier._soft_quality, RenderingServer.SHADOW_QUALITY_HARD, "hard shadows on Low")
@@ -75,13 +76,18 @@ func test_presets_apply_live() -> bool:
 	# change (each set recompiled the scene's pipelines: a 2 s frame under software Vulkan, G-346).
 	var calls_before := QualityApplier._shadow_size
 	main.pause()
+	# G-1265: behind the pause menu the still city is drawn cheaply on Low and Medium.
+	assert_near(vp.scaling_3d_scale, PerfWiring.PAUSED_SCALE, 0.001, "paused on Low: the backdrop at 40 %")
 	main.resume()
+	assert_near(vp.scaling_3d_scale, 0.65, 0.001, "play gets Low's 65 % back")
 	assert_eq(QualityApplier._shadow_size, calls_before, "pause and resume leave the shadow atlas alone")
 	assert_eq(PersonView.animate_reach, 25.0, "figures animate only near")
 	assert_eq(main.play_wiring.parked.spawn_reach, 100.0, "parked vehicles only near")
 	var cell: Vector2i = main.world.streamer.shown_cells()[0]
 	var trees := main.world.streamer.build_of(cell).view.get_node_or_null(^"Trees") as GeometryInstance3D
 	assert_true(trees == null or trees.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "trees cast no shadow on Low")
+	var walls := main.world.streamer.build_of(cell).view.get_node_or_null(^"Near/Walls") as GeometryInstance3D
+	assert_true(walls == null or walls.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the chunk's walls cast no sun shadow on Low (G-1261)")
 	# The tree kit (G-386): no wind, no tree shadows, fewer plants on Low.
 	assert_false(TreeQuality.sway, "no tree sway on Low")
 	assert_false(TreeQuality.shadows, "no tree shadows on Low")
@@ -93,7 +99,11 @@ func test_presets_apply_live() -> bool:
 			assert_eq(g.nodes[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "LOD 0 casts no shadow on Low (%s)" % g.species)
 	assert_eq(main.world.streamer.load_distance, 200.0, "a shorter view")
 	assert_eq(main.world.streamer.in_flight, 1, "one chunk build at a time")
-	assert_eq(env.fog_far, 240.0, "the haze pulled in with it")
+	# G-1268: no longer pulled in (it whitened the street); the distance haze where the renderer has it.
+	assert_eq(env.fog_far, 380.0, "Low's exponential haze reaches further")
+	if QualityApplier.method() != "gl_compatibility":
+		assert_eq(env.depth_haze, Vector2(90.0, 300.0), "Low: the distance haze, clear to 90 m, full at 300 m")
+	assert_eq(main.world.materials.ground.get_shader_parameter(&"lite"), true, "Low: the cheap ground (G-1269)")
 	assert_eq(env.rain.drawn(), roundi(CityEnvironment.RAIN_DROPS * 0.4), "fewer rain drops")
 	assert_eq(env.street_lights.pool, 0, "no real street lights on Low (the lamp heads still glow)")
 	# 14 since G-1061 (more people everywhere; Low gains the least, was 12).
@@ -110,7 +120,11 @@ func test_presets_apply_live() -> bool:
 	assert_true(env.sun.shadow_enabled and env.sun.directional_shadow_max_distance == 28.0, "Medium: short shadows")
 	s.set_preset(QualitySettings.HIGH)
 	assert_true(vp.scaling_3d_scale == 1.0 and vp.msaa_3d == Viewport.MSAA_2X and env.sun.shadow_enabled, "back to High")
+	var walls_high := main.world.streamer.build_of(cell).view.get_node_or_null(^"Near/Walls") as GeometryInstance3D
+	assert_true(walls_high == null or walls_high.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "High: the walls cast the sun's shadow again, as before")
 	assert_true(not main.world.materials.flat and main.world.materials.ground.shader == CityMaterials.GROUND_SHADER, "lit per pixel again")
+	assert_eq(env.depth_haze, Vector2.ZERO, "High: the exponential haze as before")
+	assert_eq(main.world.materials.ground.get_shader_parameter(&"lite"), false, "High: the full ground shader")
 	assert_eq(main.world.streamer.load_distance, 260.0, "with the full view")
 	assert_eq(PersonView.shadow_near, PersonView.SHADOW_NEAR, "and near walkers' shadows")
 	assert_eq(env.rain.drawn(), CityEnvironment.RAIN_DROPS, "and all the rain")

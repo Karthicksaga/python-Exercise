@@ -77,6 +77,8 @@ var _card_buttons: HBoxContainer
 var _card_depot: TransitJobs.Depot = null
 var _action_source: Callable = Callable()
 var _hud_tick := 0
+## The in-bus strip: route, via, stops in order and the next stop, while driving a job bus.
+var strip: BusStrip
 ## The train job's whole stretch (for a retry from a station on the way) and the points carried.
 var _train_to := -1
 
@@ -214,6 +216,9 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.add_child(root)
+	# The in-bus strip (G-1326) while the player drives a bus job.
+	strip = BusStrip.new()
+	root.add_child(strip)
 	# The job panel: plates, top left (moved into the mission column's stats once it is there).
 	var p := PlateBack.card(10, 14.0)
 	panel = p["card"]
@@ -462,7 +467,7 @@ func _apply_bus_sign(v: Vehicle) -> void:
 	if route == null or v == null:
 		return
 	_signed_bus = v
-	v.set_route_sign(route.ref, route.to_name, route.to_ta, _font)
+	v.set_route_sign(route.ref, route.to_name, route.to_ta, _font, RouteBoard.pages(transit.network if transit != null else null, route))
 
 
 func _physics_process(dt: float) -> void:
@@ -730,18 +735,44 @@ func _refresh_hud() -> void:
 			lines.append_array(shift.hud_lines(_player_world()))
 		else:
 			lines = shift.hud_lines(front_door(v))
+		_update_strip(v)
 		doors_button.visible = v != null and not card.visible
 		if doors_button.visible:
 			doors_button.text = Tr.t("tjob.doors_close" if shift.doors_open else "tjob.doors")
 	elif train != null:
+		strip.hide_strip()
 		lines = train.hud_lines(railway.cab if railway != null else null)
 		doors_button.visible = false
 	else:
+		strip.hide_strip()
 		panel.visible = false
 		doors_button.visible = false
 		return
 	panel.visible = true
 	_set_lines(lines)
+
+
+## The strip for the job's bus: the route's stop that is the shift's next stop (the nearest route
+## stop to it, within 80 m) and the straight distance from the front door to it.
+func _update_strip(v: Vehicle) -> void:
+	if v == null or route == null or transit == null or transit.network == null or shift.done or shift.failed:
+		strip.hide_strip()
+		return
+	var net := transit.network
+	var at := shift.stop().position()
+	var best := -1
+	var best_d := 80.0
+	for k in route.stops.size():
+		var d := net.stops[route.stops[k]].position.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = k
+	if best < 0:
+		strip.hide_strip()
+		return
+	var dist := front_door(v).distance_to(at)
+	strip.place_below(BusStrip.TOP)
+	strip.show_state(RouteBoard.strip_from_distance(net, route, best, dist, shift.serving, strip.window_size()))
 
 
 func _set_lines(lines: PackedStringArray) -> void:

@@ -125,7 +125,9 @@ func prepare() -> String:
 	shop = PlaceShop.load_from(SaveStore.new(save_path).read())
 	# The approved home and food models the places and homes wear (G-680): once, behind the loading screen.
 	BootLog.mark("places: catalog read, home and food models loading")
-	RealHomeProps.load_all()
+	# On a worker (G-1153): 0.8-2.2 s of loading and mesh merging held the phone's main thread here.
+	# Nothing asks `RealHomeProps.find` before play (the places draw nothing while loading).
+	await BackgroundTask.start(RealHomeProps.load_all).finish(get_tree())
 	BootLog.mark("places: home and food models loaded")
 	if pool != null:
 		var ids := PackedStringArray()
@@ -219,6 +221,9 @@ func _stream(here: Vector2) -> void:
 		if views.has(s.id):
 			continue
 		if not models.ready(s.kind):
+			continue
+		# Its animals load on demand too (G-1153): the view waits for them rather than load them here.
+		if not PlaceAnimals.ready_for(s):
 			continue
 		if added:
 			continue

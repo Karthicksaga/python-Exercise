@@ -15,6 +15,12 @@ extends Node
 ## then flames come out of it (a toast tells the driver to get out), then it explodes (a fireball,
 ## a shake, people near by hurt) or burns out, smoulders, and the wreck fades away. The HUD's
 ## health bar shows the driven vehicle's body.
+## The blast (G-1320…G-1324, the owner's play test of 7 Dec 2026): the vehicle is gone at once
+## (hidden, out of the physics and the groups; a traffic or police view is handed back by its
+## owner), `ExplosionFx` draws the flash, fireball, ring, debris, smoke and scorch, vehicles near
+## by are dented and set alight on a short fuse (`BlastRules`: a chain with a delay), the camera
+## shakes and the pad buzzes by distance, and `exploded` tells the composition root, which hands
+## it to `CombatWiring.blast` (the player knocked out, people and officers killed).
 
 var driving: Driving
 var controls: DrivingControls
@@ -25,6 +31,10 @@ var _followed: Node3D = null
 var _settings: ControlSettings = null
 ## Sparks, glass and smoke (one per wiring, in `WorldOrigin.GROUP`).
 var effects: CrashEffects = null
+## The blasts' fireball, debris, smoke column and scorch (G-1323; in `WorldOrigin.GROUP`).
+var explosions: ExplosionFx = null
+## The driven vehicle caught fire (G-1321): the composition root plays the warning sound.
+signal fire_warning(at: Vector3)
 ## Peace zones: no crash effects or camera shake inside, no GET IN (G-481); null: none.
 var peace: PeaceZones = null
 ## No camera shake (the platform's reduced-motion flag by default).
@@ -47,6 +57,24 @@ var _fire_was_active := false
 ## GET OUT was pressed while moving (G-494): BRAKE is held for the player until the vehicle is
 ## slow enough to leave, then the rider gets out. GAS, a crash or leaving the seat cancels it.
 var stopping_to_exit := false
+
+
+func _ready() -> void:
+	var q := QualitySettings.shared()
+	if not q.changed.is_connected(_on_quality):
+		q.changed.connect(_on_quality)
+
+
+func _on_quality() -> void:
+	apply_fire_budget(FireBudget.from_values(QualitySettings.shared().current()))
+
+
+## The preset's fire and blast counts (G-1324) for the crash effects and the blasts.
+func apply_fire_budget(b: FireBudget) -> void:
+	if effects != null:
+		effects.apply_budget(b)
+	if explosions != null:
+		explosions.apply_budget(b)
 
 
 ## GET OUT: out now when slow enough, else stop first and get out then.
@@ -170,12 +198,16 @@ func _on_body_event(node: Node3D, t: VehicleType, body: VehicleHealth, e: String
 				controls.show_toast(Tr.t("ctl.vehicle_smoking"))
 		&"ignited":
 			if effects != null:
-				effects.smoke(node, engine + Vector3(0, 0.3, 0))
-				effects.ignite(node, engine, t.durability.burn_seconds + 1.0)
+				effects.smoke(node, engine + Vector3(0, 0.3, 0), true)
+				# As long as the body's fire lasts (a chain blast's fuse is shorter, G-1320).
+				effects.ignite(node, engine, minf(body.burn_left(), t.durability.burn_seconds) + 1.0)
 				effects.fire_burst(at, Vector3.UP, 0.4)
 			fire_started.emit(at, 0.4)
-			if driven and controls != null:
-				controls.show_toast(Tr.t("ctl.vehicle_fire"))
+			if driven:
+				# Get out now (G-1321): the toast and a warning sound, no countdown.
+				if controls != null:
+					controls.show_toast(Tr.t("ctl.vehicle_fire"))
+				fire_warning.emit(at)
 		&"exploded", &"burned_out":
 			var blast := e == &"exploded"
 			if effects != null:
@@ -183,30 +215,111 @@ func _on_body_event(node: Node3D, t: VehicleType, body: VehicleHealth, e: String
 				if blast:
 					effects.fire_burst(at + Vector3(0, 0.3, 0), Vector3.UP, 1.0)
 					effects.burst(at, Vector3.UP, 1.0, 30, 24)
-				effects.smoke(node, engine)
+					effects.stop_smoke(node)
+				else:
+					effects.smoke(node, engine)
 			if blast:
+				# The vehicle is gone (G-1322): the fireball, debris, smoke and scorch are the blast's.
+				var centre := node.global_position
+				if explosions != null:
+					explosions.reduced_motion = reduced_motion
+					explosions.explode(centre + Vector3(0, 0.2, 0), _ground_under(node), _paint_of(node), 1.0)
 				fire_started.emit(at, 1.0)
-				exploded.emit(node, at)
-				var v := node as Vehicle
-				if v != null:
-					# The blast lifts the wreck a little (a free body; traffic views are kinematic).
-					v.apply_central_impulse(Vector3.UP * v.mass * 2.5)
-				_blast_near(at)
+				blast_vehicles(node, centre)
+				exploded.emit(node, centre)
+				_blast_near(centre)
 			if driven and controls != null:
 				controls.show_toast(Tr.t("ctl.vehicle_burned"))
 
 
-## The explosion hurts the player on foot near it (the driver still inside is `Driving`'s) and
-## shakes the camera by distance.
+## The explosion shakes the camera and buzzes the phone or pad by distance (G-1320; none of the
+## shake under reduced motion) and marks the rider's own count (`RiderLink.health`) on foot; the
+## player's real health, the knock-out, is `CombatWiring.blast`'s (the composition root connects
+## `exploded`). The driver still inside is thrown clear by `Driving`.
 func _blast_near(at: Vector3) -> void:
 	if driving == null or driving.rider == null:
 		return
 	var d := driving.rider.position().distance_to(at)
-	if camera != null and d < 30.0:
+	if driving.mode() == &"driving" and driving.vehicle != null:
+		d = driving.vehicle.global_position.distance_to(at)
+	if camera != null and d < BlastRules.SHAKE_REACH:
 		camera.shake_strength = 0.0 if reduced_motion else 1.0
-		camera.add_trauma(clampf(1.0 - d / 30.0, 0.0, 1.0) * 0.9)
-	if driving.mode() == &"foot" and d < VehicleHealth.EXPLOSION_REACH:
-		driving.rider.hurt(VehicleHealth.EXPLOSION_NEAR * (1.0 - d / VehicleHealth.EXPLOSION_REACH))
+		camera.add_trauma(BlastRules.shake(d))
+	var plan := BlastRules.haptics(d)
+	if not plan.is_empty():
+		HapticsPlan.play(plan, _control_settings(), DeviceTracker.shared().current)
+	if driving.mode() == &"foot":
+		driving.rider.hurt(minf(BlastRules.person_damage(d), driving.rider.health))
+
+
+## Every vehicle near a blast at `centre` (scene) but `source` itself (G-1320, `BlastRules`): dented
+## by distance, set alight on a short fuse within `CHAIN_REACH` (it goes up a moment later: a chain
+## with a delay), a free body pushed away. Found with one sphere query on the vehicles' layer.
+## Returns how many were set alight.
+func blast_vehicles(source: Node3D, centre: Vector3) -> int:
+	if not is_inside_tree():
+		return 0
+	var space := get_viewport().get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = BlastRules.DENT_REACH
+	q.shape = sphere
+	q.transform = Transform3D(Basis.IDENTITY, centre)
+	q.collision_mask = PhysicsLayers.VEHICLES
+	q.collide_with_areas = false
+	var lit := 0
+	var seen: Dictionary[Node3D, bool] = {}
+	for hit: Dictionary in space.intersect_shape(q, 32):
+		var node := hit["collider"] as Node3D
+		if node == null or node == source or seen.has(node) or not node.is_inside_tree():
+			continue
+		seen[node] = true
+		var d := node.global_position.distance_to(centre)
+		var dent := BlastRules.dent_kmh(d)
+		var fuse := BlastRules.chain_fuse(d)
+		var v := node as Vehicle
+		var view := node as TrafficVehicleView
+		if v != null:
+			if v.body.gone():
+				continue
+			v.add_damage(dent)
+			if fuse > 0.0 and v.body.blast_fuse(fuse):
+				lit += 1
+			v.step_body(0.0)
+			if not v.freeze:
+				var away := (v.global_position - centre)
+				away.y = 0.0
+				var push := maxf(0.0, 1.0 - d / BlastRules.DENT_REACH) * 4.0
+				v.apply_central_impulse((away.normalized() * push + Vector3.UP * push * 0.4) * v.mass)
+		elif view != null:
+			if view.body != null and view.body.gone():
+				continue
+			if dent < VehicleHealth.FELT_FROM and fuse <= 0.0:
+				continue
+			view.take_hit(maxf(dent, VehicleHealth.FELT_FROM + 1.0) if fuse > 0.0 else dent)
+			if fuse > 0.0 and view.body.blast_fuse(fuse):
+				lit += 1
+			view.step_body(0.0)
+	return lit
+
+
+## The ground under a vehicle (scene height), for the scorch and the debris.
+static func _ground_under(node: Node3D) -> float:
+	var v := node as Vehicle
+	if v != null:
+		return v.global_position.y + v.model.position.y
+	var view := node as TrafficVehicleView
+	if view != null:
+		return view.global_position.y - view.ride_height()
+	return node.global_position.y
+
+
+static func _paint_of(node: Node3D) -> Color:
+	var v := node as Vehicle
+	if v != null:
+		return v.variant.paint
+	var view := node as TrafficVehicleView
+	return view.paint if view != null else Color(0.3, 0.3, 0.32)
 
 
 ## A wreck sinks out of sight as it fades, then is put away: a `Vehicle` hidden, out of the physics
@@ -216,6 +329,14 @@ func _fade_wreck(node: Node3D, f: float) -> void:
 	if f <= 0.0:
 		return
 	var v := node as Vehicle
+	var body := body_of(node)
+	if body != null and body.gone():
+		# Blown up (G-1322): gone at once, not sinking. A traffic or police view is hidden now and
+		# handed back by its owner at the AI's next step (no invisible car stays on the road).
+		if v == null:
+			(node as TrafficVehicleView).set_shown(false)
+			return
+		f = 1.0
 	var model: VehicleModel = v.model if v != null else (node as TrafficVehicleView).model
 	if not model.has_meta(&"rest_y"):
 		model.set_meta(&"rest_y", model.position.y)
@@ -274,6 +395,10 @@ static func wire(d: Driving, c: DrivingControls, player_rig: PlayerRig) -> Drivi
 	w.effects = CrashEffects.new()
 	w.effects.add_to_group(WorldOrigin.GROUP)
 	w.add_child(w.effects)
+	w.explosions = ExplosionFx.new()
+	w.explosions.add_to_group(WorldOrigin.GROUP)
+	w.add_child(w.explosions)
+	w.apply_fire_budget(FireBudget.from_values(QualitySettings.shared().current()))
 	d.mode_changed.connect(w._on_mode)
 	return w
 
@@ -347,7 +472,14 @@ func _set_vehicle_view(v: Vehicle) -> void:
 	camera.body_box = v.type.spec.extent()
 	var link := driving.rider as PlayerRiderLink
 	camera.rider_figure = link.player.figure if link != null else null
-	# The driver's view (G-1100): the eyes in the model's frame (`DriverView`), lens and reach.
+	_apply_driver_view(v)
+	camera.set_view(_control_settings().camera_view(v.type.kind))
+	if DriverView.closed(v.type):
+		_prepare_cut(v)
+
+
+## The driver's view (G-1100): the eyes in the model's frame (`DriverView`), lens and reach.
+func _apply_driver_view(v: Vehicle) -> void:
 	var dv := DriverView.of(v.type)
 	camera.driver_frame = v.model
 	camera.driver_eye = dv.eye - v.model.position
@@ -358,7 +490,6 @@ func _set_vehicle_view(v: Vehicle) -> void:
 	camera.driver_tilt = dv.tilt
 	camera.driver_roll_share = dv.roll_share
 	camera.driver_near = dv.near
-	camera.set_view(_control_settings().camera_view(v.type.kind))
 
 
 ## The generic cockpit (G-1101) on the driven vehicle while the driver's view is drawn, off
@@ -369,12 +500,27 @@ func _step_cockpit() -> void:
 	var want: Vehicle = null
 	if camera != null and v != null and driving.mode() == &"driving" and camera.view == FollowCamera.VIEW_DRIVER:
 		want = v
+	var link := driving.rider as PlayerRiderLink
 	if _cockpit_on != null and is_instance_valid(_cockpit_on) and _cockpit_on != want:
 		_cockpit_on.model.attach_cockpit(null)
+		_cockpit_on.model.set_cabin_cut(null)
+		if link != null:
+			link.set_view_lean(NAN)
 		_cockpit_on = null
 	if want == null or _cockpit_on == want:
 		return
 	_cockpit_on = want
+	# An auto driver sits up in this view to see the bars (G-1145).
+	if link != null and DriverView.of(want.type).upright:
+		link.set_view_lean(DriverView.of(want.type).lean)
+	# The windows open from inside (G-1145: every closed model's glass is opaque), and the eyes kept
+	# under the roof liner measured on the model. Built over a few frames from boarding on
+	# (`_prepare_cut`), so it is normally ready here; else it is put on when it is.
+	if DriverView.closed(want.type):
+		if CabinCut.ready_for(want.model, want.type):
+			_take_cut(want, CabinCut.cached(want.model, want.type))
+		else:
+			_prepare_cut(want)
 	var dv := DriverView.of(want.type)
 	if dv.cockpit == "" or want.model.cockpit() != null:
 		return
@@ -384,6 +530,43 @@ func _step_cockpit() -> void:
 
 
 var _cockpit_on: Vehicle = null
+## Vehicles whose glass cut is being built (`_prepare_cut`).
+var _cutting: Dictionary[Vehicle, bool] = {}
+## Work per frame while building a glass cut, milliseconds (G-1145).
+const CUT_BUDGET_MS := 3.0
+
+
+## Builds `v`'s glass cut over frames (G-1145), once per model and type, and puts it on if the
+## driver's view of `v` is drawn by then.
+func _prepare_cut(v: Vehicle) -> void:
+	if _cutting.has(v) or v.model.cabin_cut() != null or CabinCut.ready_for(v.model, v.type):
+		return
+	_cutting[v] = true
+	var dv := DriverView.of(v.type)
+	var cut := await CabinCut.build(v.model, v.type, dv.eye - v.model.position, dv.belt, CUT_BUDGET_MS, dv.inside_width)
+	_cutting.erase(v)
+	if cut == null or not is_instance_valid(v):
+		return
+	print("[driver view] %s: glass cut %d of %d triangles, %.1f ms of work over frames, roof liner %.2f m" % [v.type.model, cut.cut, cut.triangles, cut.build_ms, cut.liner])
+	if _cockpit_on == v:
+		_take_cut(v, cut)
+	elif v.type.cabin_roof == 0.0:
+		_measured_roof(v, cut)
+
+
+## Puts `cut` on `v`'s model and takes its roof liner for the eyes.
+func _take_cut(v: Vehicle, cut: CabinCut) -> void:
+	if cut == null or not is_instance_valid(v):
+		return
+	if v.type.cabin_roof == 0.0:
+		_measured_roof(v, cut)
+	v.model.set_cabin_cut(cut)
+
+
+func _measured_roof(v: Vehicle, cut: CabinCut) -> void:
+	DriverView.fit_to_cabin(v.type, cut, v.model.position.y)
+	if camera != null and camera.driver_frame == v.model:
+		_apply_driver_view(v)
 
 
 ## The toast words of each driving view (G-605, G-1100).

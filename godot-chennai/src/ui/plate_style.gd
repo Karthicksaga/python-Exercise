@@ -12,13 +12,14 @@ extends RefCounted
 enum Tone { NEUTRAL, GO, STOP }
 
 const EM := 12.8
-const PLATE := Color(0.047, 0.059, 0.086, 0.72)
-const HIGHLIGHT := Color(1, 1, 1, 0.18)
-const RIM := Color(1, 1, 1, 0.22)
+## Kerb Stripe (G-1200): the plate is the ink ground, translucent; the rim jasmine; "stop" is chilli.
+const PLATE := Color(0.043, 0.059, 0.102, 0.72)
+const HIGHLIGHT := Color(1.0, 0.965, 0.898, 0.18)
+const RIM := Color(1.0, 0.965, 0.898, 0.24)
 const EDGE := Color(0, 0, 0, 0.35)
-const CORAL := Color("#ff5a4a")
-## Dark letters on amber (the prototype's #1a1200).
-const INK := Color("#1a1200")
+const CORAL := UiTheme.CHILLI
+## Dark letters on amber: the Kerb Stripe ink.
+const INK := UiTheme.INK
 const TREAD_ALPHA: Array[float] = [0.35, 0.22, 0.12]
 
 

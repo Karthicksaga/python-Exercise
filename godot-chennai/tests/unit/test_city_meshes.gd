@@ -71,7 +71,9 @@ func test_ground_layers() -> bool:
 	var top := 0.0
 	for p in g.mesh.positions:
 		top = maxf(top, p.y)
-	assert_near(top, StreetFurniture.KERB_HEIGHT, 0.001, "kerbs are the highest ground layer")
+	# Overlapping kerb runs stand up to (RUN_LIFTS - 1) RUN_LIFT apart so their tops never share a plane
+	# (6 Dec 2026, flicker): the highest layer is the kerb at KERB_HEIGHT plus at most that.
+	assert_true(top >= StreetFurniture.KERB_HEIGHT - 0.001 and top <= StreetFurniture.KERB_HEIGHT + GroundMeshes.RUN_LIFT * (GroundMeshes.RUN_LIFTS - 1) + 0.001, "kerbs are the highest ground layer (%.3f)" % top)
 	assert_eq(GroundMeshes.lane_lines(_road(&"primary", 14.0, -1, false)).size(), 5, "two-way primary: centre, two lane lines, two edges")
 	assert_eq(GroundMeshes.lane_lines(_road(&"residential", 7.0, -1, false)).size(), 0, "no paint on residential streets")
 	return true

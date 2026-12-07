@@ -35,6 +35,10 @@ static var _soft_quality: int = -1
 static func apply_engine(v: Dictionary) -> void:
 	Engine.max_fps = int(v["max_fps"])
 	Engine.max_physics_steps_per_frame = int(v["physics_steps"])
+	# 30 Hz on Low and Medium (G-1266); set only when it changes (physics interpolation covers it).
+	var hz := int(v.get("physics_hz", 60))
+	if hz != Engine.physics_ticks_per_second:
+		Engine.physics_ticks_per_second = hz
 	# Only when they change: `apply` runs at every state change, and these two rebuild the shadow
 	# atlas or change a shader specialization (pipelines compiled again), G-346.
 	var size := int(v["shadow_size"])
@@ -54,6 +58,7 @@ static func apply_materials(m: CityMaterials, v: Dictionary) -> void:
 		m.set_flat(bool(v["vertex_lighting"]))
 		# Road grain (G-971) with the ground detail: Medium and High.
 		m.set_road_grain(bool(v["ground_detail"]))
+		m.set_ground_lite(bool(v.get("ground_lite", false)))
 
 
 static func apply_sun(sun: DirectionalLight3D, v: Dictionary, switched_on: bool = true) -> void:
@@ -87,6 +92,10 @@ static func apply_environment(env: CityEnvironment, v: Dictionary) -> void:
 	if env == null:
 		return
 	env.fog_far = float(v["fog_far"])
+	# Low and Medium on Vulkan (G-1268): a distance haze, clear near the player and full at the edge
+	# of the view; the Compatibility renderer draws no depth fog, so it keeps the exponential haze.
+	var depth := method() != "gl_compatibility" and float(v.get("haze_end", 0.0)) > float(v.get("haze_begin", 0.0))
+	env.depth_haze = Vector2(float(v.get("haze_begin", 0.0)), float(v.get("haze_end", 0.0))) if depth else Vector2.ZERO
 	env.rain.density = float(v["rain"])
 	env.street_lights.pool = int(v["street_lights"])
 	# Bloom costs an extra blur pass a frame (G-871): off on Low, where the owner's own Adreno 613

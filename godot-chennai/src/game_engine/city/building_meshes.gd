@@ -489,6 +489,28 @@ func add(b: Building, plan: Plan) -> void:
 		_add_tank(centre, roof_y)
 
 
+## Adds one building's far look only, into `far`: one quad per wall and the flat roof, the same as
+## `add` puts there (the proxy of a chunk's first, quick level on phones, G-1155/G-1341).
+func add_proxy(b: Building) -> void:
+	var base := wall_colour(b)
+	var outline := PackedVector2Array()
+	for p in b.outline:
+		outline.append(p - origin)
+	var y_base := maxf(0.0, b.min_height)
+	var n := outline.size()
+	for i in n:
+		var p := outline[i]
+		var q := outline[(i + 1) % n]
+		var dv := q - p
+		var length := dv.length()
+		if length < 0.05:
+			continue
+		var normal := Vector2(dv.y, -dv.x) / length
+		var shade := 0.92 + 0.08 * CityHash.unit(b.id, i)
+		_add_far_wall(p, q, Vector3(normal.x, 0.0, normal.y), b.height, Color(base.r * shade, base.g * shade, base.b * shade), y_base)
+	_add_flat(far, outline, b.height, Color(base.r * 0.8, base.g * 0.8, base.b * 0.8), CityAtlas.ROOF_PLAIN)
+
+
 func _lit(b: Building, wall: int, bay: int, floor_i: int) -> int:
 	return CityAtlas.LIT if CityHash.unit(b.id, wall * 7919 + bay * 61 + floor_i * 13 + 5) < LIT_WINDOWS else 0
 

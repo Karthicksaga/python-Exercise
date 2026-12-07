@@ -95,14 +95,14 @@
  "steering": {
   "node": "steering",
   "hub": [
-   0.378,
-   1.0,
-   -1.447
+   0.387,
+   1.31,
+   -2.7
   ],
   "axis": [
    0.0,
-   0.42,
-   0.91
+   0.841,
+   0.541
   ],
   "kind": "wheel",
   "mesh": false
@@ -112,9 +112,9 @@
   {
    "node": "seat_driver",
    "hip": [
-    0.36,
-    0.75,
-    -0.23
+    0.39,
+    1.08,
+    -2.3
    ],
    "role": "driver",
    "door": null
@@ -149,8 +149,8 @@
   ],
   "foot": [
    0.12,
-   -0.42,
-   -0.6
+   -0.38,
+   -0.45
   ]
  },
  "entry": {
@@ -158,7 +158,7 @@
   "point": [
    1.3,
    0.0,
-   -0.95
+   -2.35
   ],
   "door": "hinged",
   "style": "door"
@@ -243,5 +243,5 @@
   ],
   "rideHeight": 0.95
  },
- "notes": "Handling numbers are the donor type's (goods_carrier); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated."
+ "notes": "Handling numbers are the donor type's (goods_carrier); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the cab (seat, steering wheel, grips, entry) is measured on the mesh by tools/blender/real/cab_fix.py."
 }

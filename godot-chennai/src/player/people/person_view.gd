@@ -42,6 +42,15 @@ const SHADOW_NEAR := 18.0
 static var animate_reach: float = 45.0
 ## Figures nearer than this cast a shadow; 0: none do (Low and Medium, G-258).
 static var shadow_near: float = SHADOW_NEAR
+## The animation budget (G-1267; quality presets set these, High keeps the old behaviour): figures
+## nearer than `anim_near` animate at every call; from there to LOD_DISTANCE every `anim_mid_every`th;
+## beyond, every `anim_far_every`th, staggered by figure so the work spreads over frames. The walk's
+## arm swing and an old person's stoop (procedural, the costliest part) only within `swing_near`.
+## anim_near 0: off (every call within LOD_DISTANCE, as before).
+static var anim_near: float = 0.0
+static var anim_mid_every: int = 1
+static var anim_far_every: int = FAR_EVERY
+static var swing_near: float = 1000000.0
 
 var person_id: String = ""
 var player: AnimationPlayer = null
@@ -53,6 +62,9 @@ var seat_height: float = 0.45
 var walk_clip_speed: float = WALK_CLIP_SPEED
 var _far: bool = false
 var _skip: int = 0
+## The procedural arm swing and stoop run this update (within `swing_near`, G-1267).
+var _swing_here: bool = true
+var _staggered: bool = false
 var _pending: float = 0.0
 var _body_mesh: MeshInstance3D = null
 var _shadow := true
@@ -183,11 +195,21 @@ func advance(dt: float, distance: float, in_view: bool = true) -> void:
 			# Unseen, a blow still runs its clock so it lands (and signals) on time.
 			combat_after_clip(dt, false)
 		return
+	var every := 1
 	if _far:
+		every = anim_far_every
+	elif anim_near > 0.0 and distance > anim_near:
+		every = anim_mid_every
+	if every > 1:
+		if not _staggered and anim_near > 0.0:
+			# Each figure starts at its own place in the cycle, so the updates spread over frames.
+			_staggered = true
+			_skip = get_instance_id() % every
 		_skip += 1
-		if _skip < FAR_EVERY:
+		if _skip < every:
 			return
 		_skip = 0
+	_swing_here = distance <= swing_near
 	player.advance(_pending)
 	if action != &"" and (player.current_animation != "%s/%s" % [ACTIONS_LIBRARY, action] or player.current_animation_position >= _action_end - 0.0001):
 		_end_action()
@@ -216,12 +238,12 @@ func _after_clip(dt: float) -> void:
 			poser.restore(_seat_rots, _seat_hips)
 		return
 	var styled := gait_style != GaitStyle.RELAXED or injury > 0.05
-	if swing_enabled and action == &"" and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
+	if swing_enabled and _swing_here and action == &"" and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
 		if styled:
 			GaitSwing.apply_styled(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0, _style, limp_amount())
 		else:
 			GaitSwing.apply(poser, 1.0 if clip == &"walk" else 0.0, 1.0 if clip == &"run" else 0.0)
-	if styled and action == &"" and clip != &"run" and clip != &"sit":
+	if styled and _swing_here and action == &"" and clip != &"run" and clip != &"sit":
 		# An old person's (or a hurt one's) stoop, walking and standing.
 		GaitSwing.stoop(poser, _style.stoop + 0.1 * injury, _style.head_down + 0.04 * injury)
 	combat_after_clip(dt)

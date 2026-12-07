@@ -258,6 +258,10 @@ def main() -> None:
                 lift_wheel(GAME / l["file"], *LIFT_WHEEL[mid])
         m = convert(mid)
         (GAME / f"{mid}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        # the lorries' cabs are measured, not estimated (and truck_b is turned to face -Z): cab_fix.py
+        import cab_fix
+        if mid in cab_fix.CABS:
+            cab_fix.fix(mid)
         print("promoted", mid, [l["triangles"] for l in real["lods"]])
 
 

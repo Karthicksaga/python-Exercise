@@ -38,6 +38,7 @@ func _init() -> void:
 	var left_knob := knob(-1.0, TILT_HANDLE)
 	seat = SeatPose.driver(PlayerRiderLink.HIP_HEIGHT, LEAN, Vector3(-left_knob.x, left_knob.y, left_knob.z), FOOT, 0.0)
 	seat.steer_ratio = 0.0
+	seat.grip_radius = KNOB
 
 
 ## A lever knob's centre relative to the hips: `side` +1 right (the controller), -1 left; `tilt`

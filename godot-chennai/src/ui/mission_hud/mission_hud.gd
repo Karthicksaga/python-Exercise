@@ -26,15 +26,9 @@ const COLUMN_WIDTH := 330.0
 ## The column starts at the corner now that the FPS line is off by default (G-290); the
 ## performance overlay sits top-centre instead.
 const COLUMN_TOP := 16.0
-const GUTTER := 16.0
-const JOBS_SIZE := Vector2(72, 48)
-## Room right of JOBS: the PAUSE button (48, 12 off the edge gutter) and the driving EXIT beside
-## it (`PauseMenu`, `DrivingControls`), plus a gap. JOBS used to sit exactly under PAUSE.
-const EXIT_ROOM := PauseMenu.PAUSE_RIGHT + 48.0 + 10.0
-## The corner map never gets smaller than this (px); under it, it moves left of the buttons.
-const MIN_PLATE := 84.0
-## Room the minimap and the JOBS and PAUSE buttons take on the right, for the toast beside the column.
-const MAP_ROOM := 170.0
+## The HUD's gutter inside the safe area, the same as `PauseMenu` and `DrivingControls` use.
+const GUTTER := ControlsLayout.HUD_GUTTER
+const JOBS_SIZE := ControlsLayout.JOBS_SIZE
 const URGENT := 10.0
 ## A dialog row's height and what the rest of a dialog takes (title, buttons, gaps, margins).
 const ROW_HEIGHT := 56.0
@@ -127,14 +121,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_column()
+	# JOBS, like the minimap, takes its place in the corner cluster (`_place_minimap`, G-1270).
 	jobs_button = _button("hud.jobs", "Jobs", 15, false)
-	jobs_button.anchor_left = 1.0
-	jobs_button.anchor_right = 1.0
-	jobs_button.offset_left = -GUTTER - EXIT_ROOM - JOBS_SIZE.x
-	jobs_button.offset_right = -GUTTER - EXIT_ROOM
-	jobs_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	jobs_button.offset_top = GUTTER
-	jobs_button.offset_bottom = GUTTER + JOBS_SIZE.y
 	jobs_button.pressed.connect(func() -> void: jobs_pressed.emit())
 	add_child(jobs_button)
 	minimap = Minimap.new()
@@ -144,6 +132,8 @@ func _ready() -> void:
 	add_child(rear_mirror)
 	_place_minimap()
 	get_viewport().size_changed.connect(_place_minimap)
+	# A longer word on JOBS (Tamil) re-packs the cluster.
+	jobs_button.minimum_size_changed.connect(_place_minimap)
 	ControlSettings.shared().changed.connect(_place_minimap)
 	_build_toast()
 	_build_street_banner()
@@ -522,30 +512,37 @@ func toast(title: String, detail: String = "", seconds: float = 3.2) -> void:
 	toast_detail.text = detail
 	toast_detail.visible = detail != ""
 	# Width: the text's, up to 60 % of the screen and never wider than the gap between the mission
-	# column (left) and the minimap (right): Tamil and both-language texts are long (G-445). The
-	# panel grows both ways from the middle of that gap.
+	# column (left) and the corner cluster (right: JOBS, the minimap and its strip, the driving
+	# buttons up there, G-1270): Tamil and both-language texts are long (G-445). The panel grows
+	# both ways from the middle of that gap.
 	var screen_w := size.x if size.x > 0.0 else 915.0
 	var col_w := maxf(COLUMN_WIDTH, maxf(column.size.x, column.get_combined_minimum_size().x))
-	var gap_left := GUTTER + col_w + 12.0
-	var gap_right := screen_w - (GUTTER + MAP_ROOM + 24.0)
+	var gap_left := column.position.x + col_w + 12.0
+	var gap_right := _origin.x + _area.x
 	var screen_h := size.y if size.y > 0.0 else 412.0
+	var cluster_bottom := 0.0
+	var rects := corner_rects()
+	for key: Variant in rects:
+		var r: Rect2 = rects[key]
+		if key == &"pause" or key == &"map" and not minimap.visible or key == &"map_room" and not minimap.visible:
+			continue
+		cluster_bottom = maxf(cluster_bottom, r.end.y)
+		# Only what reaches down to the toast's height narrows it (JOBS in the top row does not).
+		if r.end.y > screen_h * 0.24:
+			gap_right = minf(gap_right, r.position.x - 8.0)
 	var top_y := -1.0
 	var floor_w := 240.0
-	# While driving the minimap is in the top row (G-608): the toast keeps left of it, or, where
-	# that leaves too little, goes under its turn strip, between the column and the pedals.
-	if driving and minimap != null and minimap.visible:
-		var left_of_map := minimap.offset_left - 8.0
-		if left_of_map - gap_left >= floor_w:
-			gap_right = minf(gap_right, left_of_map)
-		else:
-			top_y = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
-			var settings := ControlSettings.shared()
-			gap_right = screen_w - GUTTER
-			if not settings.left_handed:
-				var pedals := ControlsLayout.driving(Vector2(screen_w, screen_h) - Vector2.ONE * GUTTER * 2.0, settings)
-				for key: Variant in [&"handbrake", &"brake", &"gear", &"horn"]:
-					gap_right = minf(gap_right, GUTTER + (pedals[key] as Rect2).position.x - 8.0)
-			floor_w = minf(floor_w, gap_right - gap_left)
+	# While driving the cluster is wide: the toast keeps left of it, or, where that leaves too
+	# little, goes under it, between the column and the pedals.
+	if driving and gap_right - gap_left < floor_w:
+		top_y = cluster_bottom + 6.0
+		var settings := ControlSettings.shared()
+		gap_right = _origin.x + _area.x
+		if not settings.left_handed:
+			var pedals := ControlsLayout.driving(_area, settings)
+			for key: Variant in [&"handbrake", &"brake", &"gear", &"horn"]:
+				gap_right = minf(gap_right, _origin.x + (pedals[key] as Rect2).position.x - 8.0)
+		floor_w = minf(floor_w, gap_right - gap_left)
 	toast_panel.anchor_top = 0.24 if top_y < 0.0 else 0.0
 	toast_panel.anchor_bottom = toast_panel.anchor_top
 	toast_panel.offset_top = maxf(top_y, 0.0)
@@ -802,54 +799,69 @@ static func _thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + s + out
 
 
-## The corner minimap goes under the PAUSE row on the right, as large as fits without covering any
-## button of either control set (on foot: JUMP, ACTION, RUN; driving: GAS, BRAKE, HORN, EXIT), JOBS
-## or PAUSE (`ControlsLayout`): tried at the right edge first, then left of the button columns. On a
-## screen too short for any spot of at least `MIN_PLATE` it is hidden (the pause menu's MAP opens the
-## big one). Left-handed layouts mirror the buttons, so it stays at the edge (G-281).
+## The corner cluster (G-1270, the owner's report of 6 Dec 2026: "PAUSE in the middle, the MAP
+## also in the middle"): `ControlsLayout.corner` decides where PAUSE (the very corner), the minimap
+## plate (as near to PAUSE as fits, its turn strip under it), JOBS and the driving GET OUT, CAMERA
+## and LOOK go, clear of every button of either hand. This HUD is not inside a `SafeAreaMargin` (its
+## dialog dims the whole screen), so it adds the same safe-area insets and gutter itself: the cluster
+## lines up with PAUSE and the driving buttons on a phone with a notch too. Where no plate of the
+## smallest size fits the minimap is hidden (the pause menu's MAP opens the big one).
 func _place_minimap() -> void:
 	if minimap == null:
 		return
-	if map_hidden:
+	var view := get_viewport_rect().size
+	var inset := SafeAreaMargin.insets_for(get_viewport())
+	_origin = Vector2(inset[0], inset[1]) + Vector2.ONE * GUTTER
+	_area = view - Vector2(inset[0] + inset[2], inset[1] + inset[3]) - Vector2.ONE * GUTTER * 2.0
+	var jobs_w := jobs_button.get_combined_minimum_size().x if jobs_button != null else JOBS_SIZE.x
+	corner = ControlsLayout.corner(_area, ControlSettings.shared(), driving, jobs_w)
+	column.position = Vector2(_origin.x, COLUMN_TOP + inset[1])
+	if jobs_button != null:
+		_put(jobs_button, corner[&"jobs"] as Rect2)
+	var plate: Rect2 = corner[&"map"]
+	if map_hidden or not plate.has_area():
 		minimap.visible = false
-		return
-	var area := get_viewport_rect().size
-	var settings := ControlSettings.shared()
-	var top := GUTTER + JOBS_SIZE.y + 4.0
-	var foot := ControlsLayout.foot(area, settings)
-	var drive := ControlsLayout.driving(area, settings)
-	var blocked: Array[Rect2] = []
-	for layout: Dictionary in [foot, drive]:
-		for key: Variant in ControlsLayout.buttons_of(layout):
-			blocked.append((layout[key] as Rect2).grow(4.0))
-	var edges: Array[float] = [area.x - GUTTER]
-	for key: Variant in [&"action", &"jump", &"brake", &"horn"]:
-		var r: Rect2 = (foot if foot.has(key) else drive)[key]
-		edges.append(r.position.x - 8.0)
-	edges.sort()
-	edges.reverse()
-	# The turn strip under the plate (G-608) needs its room too.
-	var strip := Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT
-	if driving and _place_minimap_driving(area, settings, strip):
-		_place_mirror(area, settings)
-		return
-	_place_mirror(area, settings)
-	for plate: float in [Minimap.PLATE, 112.0, 100.0, 92.0, MIN_PLATE]:
-		for right in edges:
-			var rect := Rect2(right - plate, top, plate, plate)
-			var room := Rect2(rect.position, rect.size + Vector2(0.0, strip))
-			if rect.position.x < COLUMN_WIDTH + GUTTER * 2.0 or room.end.y > area.y - GUTTER:
-				continue
-			if not blocked.any(func(b: Rect2) -> bool: return b.intersects(room)):
-				_put_minimap(rect)
-				return
-	minimap.visible = false
+	else:
+		_put_minimap(Rect2(plate.position + _origin, plate.size))
+	_place_mirror()
+	_dodge_minimap()
 
 
-## The mirror goes in the top row while driving, right of the mission column and left of the minimap
-## (or of JOBS when the map is not up there), as wide as fits up to MIRROR_MAX, clear of every
-## driving button, CAMERA and the readout; where no MIRROR_MIN fits it has no place (hidden).
-func _place_mirror(area: Vector2, settings: ControlSettings) -> void:
+## A control at a rect of the corner cluster (HUD coordinates), anchored top-left; it grows to the
+## left if its words need more room (towards the middle, never over the corner).
+func _put(c: Control, rect: Rect2) -> void:
+	c.anchor_left = 0.0
+	c.anchor_right = 0.0
+	c.anchor_top = 0.0
+	c.anchor_bottom = 0.0
+	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	c.offset_left = _origin.x + rect.position.x
+	c.offset_right = _origin.x + rect.end.x
+	c.offset_top = _origin.y + rect.position.y
+	c.offset_bottom = _origin.y + rect.end.y
+
+
+## The corner cluster in HUD coordinates (`ControlsLayout.corner`), where that area starts on
+## screen and its size.
+var corner: Dictionary = {}
+var _origin := Vector2.ONE * GUTTER
+var _area := Vector2(915, 412) - Vector2.ONE * GUTTER * 2.0
+
+
+## The cluster's rects on screen (tests, the toast, the mirror).
+func corner_rects() -> Dictionary:
+	var out := {}
+	for key: Variant in corner:
+		var r: Rect2 = corner[key]
+		if r.has_area():
+			out[key] = Rect2(r.position + _origin, r.size)
+	return out
+
+
+## The mirror goes in the top row while driving, right of the mission column and left of the corner
+## cluster, as wide as fits up to MIRROR_MAX, clear of every driving button and the readout; where no
+## MIRROR_MIN fits it has no place (hidden).
+func _place_mirror() -> void:
 	if rear_mirror == null:
 		return
 	mirror_rect = Rect2()
@@ -857,20 +869,25 @@ func _place_mirror(area: Vector2, settings: ControlSettings) -> void:
 		rear_mirror.size = Vector2.ZERO
 		rear_mirror.visible = false
 		return
-	var drive := ControlsLayout.driving(area, settings)
-	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0), ControlsLayout.look(area, settings).grow(4.0)]
+	var drive := ControlsLayout.driving(_area, ControlSettings.shared())
+	var blocked: Array[Rect2] = []
 	for key: Variant in ControlsLayout.buttons_of(drive):
-		blocked.append((drive[key] as Rect2).grow(4.0))
-	blocked.append((drive[&"readout"] as Rect2).grow(4.0))
-	var right := area.x - GUTTER - EXIT_ROOM - JOBS_SIZE.x - 8.0
-	if minimap.visible and minimap.offset_top < GUTTER + 1.0:
-		right = minimap.offset_left - 12.0
-	var left := COLUMN_WIDTH + GUTTER * 2.0
+		blocked.append(Rect2((drive[key] as Rect2).position + _origin, (drive[key] as Rect2).size).grow(4.0))
+	blocked.append(Rect2((drive[&"readout"] as Rect2).position + _origin, (drive[&"readout"] as Rect2).size).grow(4.0))
+	var rects := corner_rects()
+	var right := _origin.x + _area.x
+	for key: Variant in rects:
+		var r: Rect2 = rects[key]
+		blocked.append(r.grow(4.0))
+		if r.position.y < _origin.y + MIRROR_MAX * MIRROR_ASPECT + 8.0:
+			right = minf(right, r.position.x - 12.0)
+	var left := column.position.x + COLUMN_WIDTH + GUTTER
 	var w := minf(MIRROR_MAX, right - left)
 	while w >= MIRROR_MIN:
 		# Centred in the gap, so it reads as the windscreen's mirror.
-		var x := left + (right - left - w) / 2.0
-		var rect := Rect2(x, GUTTER, w, roundf(w * MIRROR_ASPECT))
+		# Whole pixels: a crisp frame, and the node's position reads back exactly.
+		var x := roundf(left + (right - left - w) / 2.0)
+		var rect := Rect2(x, roundf(_origin.y), w, roundf(w * MIRROR_ASPECT))
 		if not blocked.any(func(b: Rect2) -> bool: return b.intersects(rect)):
 			mirror_rect = rect
 			break
@@ -881,27 +898,6 @@ func _place_mirror(area: Vector2, settings: ControlSettings) -> void:
 
 ## Where the mirror stands while driving (empty: no room), for tests and the street banner.
 var mirror_rect: Rect2 = Rect2()
-
-
-## G-608 (the Marina prototype): while driving the plate moves up into the top-right row, left of
-## JOBS, so the pedals, the D/R pill and HORN keep their space; it must clear the driving buttons,
-## CAMERA, the readout and the mission column. False when no spot there fits (the usual place).
-func _place_minimap_driving(area: Vector2, settings: ControlSettings, strip: float) -> bool:
-	var drive := ControlsLayout.driving(area, settings)
-	var blocked: Array[Rect2] = [ControlsLayout.camera(area, settings).grow(4.0), ControlsLayout.look(area, settings).grow(4.0)]
-	for key: Variant in ControlsLayout.buttons_of(drive):
-		blocked.append((drive[key] as Rect2).grow(4.0))
-	blocked.append((drive[&"readout"] as Rect2).grow(4.0))
-	var right := area.x - GUTTER - EXIT_ROOM - JOBS_SIZE.x - 8.0
-	for plate: float in [Minimap.PLATE, 120.0, 112.0, 100.0, 92.0, MIN_PLATE]:
-		var rect := Rect2(right - plate, GUTTER, plate, plate)
-		var room := Rect2(rect.position, rect.size + Vector2(0.0, strip))
-		if rect.position.x < COLUMN_WIDTH + GUTTER * 2.0 or room.end.y > area.y - GUTTER:
-			continue
-		if not blocked.any(func(b: Rect2) -> bool: return b.intersects(room)):
-			_put_minimap(rect)
-			return true
-	return false
 
 
 ## Driving or on foot (the missions layer says each step): the minimap's place follows (G-608).
@@ -947,7 +943,17 @@ func _dodge_minimap() -> void:
 		below = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
 	if driving and mirror_rect.has_area():
 		below = maxf(below, mirror_rect.end.y + 6.0)
-	street_banner.offset_top = maxf(14.0, below)
+	# On foot it stays top-centre unless the corner cluster reaches it (a narrow screen): then under.
+	var w := size.x if size.x > 0.0 else 915.0
+	var top := Rect2(w * 0.5 + street_banner.offset_left, _origin.y - GUTTER + 14.0, street_banner.offset_right - street_banner.offset_left, 58.0)
+	var rects := corner_rects()
+	for key: Variant in rects:
+		var r: Rect2 = rects[key]
+		if (key == &"map" or key == &"map_room") and not minimap.visible:
+			continue
+		if r.grow(4.0).intersects(top):
+			below = maxf(below, r.end.y + 6.0)
+	street_banner.offset_top = maxf(_origin.y - GUTTER + 14.0, below)
 	street_banner.offset_bottom = street_banner.offset_top + 58.0
 
 

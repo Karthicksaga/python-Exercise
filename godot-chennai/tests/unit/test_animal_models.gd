@@ -203,6 +203,8 @@ func test_the_beach_animals_are_the_real_ones() -> bool:
 	root.add_child(beach)
 	var error: String = await beach.prepare()
 	ok = assert_eq(error, "", "the beach animals load") and ok
+	# Since G-1153 the models load on demand (a beach near), in the background: wait for them.
+	ok = assert_true(await wait_until(func() -> bool: return beach._models_ready(), 60 * 30), "the dog and the pony load on demand") and ok
 	var points := PackedVector2Array()
 	for i in 12:
 		points.append(Vector2(float(i) * 3.0, float(i % 3) * 2.0))

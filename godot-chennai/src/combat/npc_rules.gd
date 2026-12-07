@@ -55,15 +55,22 @@ const DEFENDERS_MAX := 2
 const GIVE_UP_BEYOND := 28.0
 const GIVE_UP_AFTER := 25.0
 
-## A body lies this long (game seconds) and then fades out over BODY_FADE; at most BODIES_MAX are
-## kept per owner (the oldest fades first). Non-graphic: a person lying still, then gone.
+## Bodies (G-1160, the owner's play test of 6 Dec 2026: "they die, but after some time they are
+## coming back"): on the street and in a fight a body lies where it fell for as long as the player
+## is near; it is cleared (faded over BODY_FADE, out of sight) only once the player is further than
+## BODY_GONE_BEYOND from it. At most BODIES_MAX are kept per owner: past it the one furthest from the
+## player goes first. Non-graphic: a person lying still, then gone. BODY_STAY is the platform
+## passengers' stay (`Railway`, a station's own clean-up), no longer the street's.
 const BODY_STAY := 45.0
 const BODY_FADE := 2.5
 const BODIES_MAX := 10
 ## The body is posed for this long after the fall; then its skeleton is held (no update cost).
 const BODY_SETTLE := 3.0
-## A crowd spot whose person died stays empty this long (its person does not stand up again).
-const CROWD_GONE_FOR := 600.0
+## A body is cleared only once the player (the camera) is further than this from it, metres:
+## beyond the people's drawn reach (`CityLife.PEOPLE_REACH`, 85 m), so nobody sees it go.
+const BODY_GONE_BEYOND := 90.0
+# A crowd spot whose person died stays empty for the rest of the session (G-1160: before, after
+# 600 s the same person stood on the same spot again); `StreetReactions` keeps its key.
 
 
 static func _is_minor(entry: Dictionary) -> bool:

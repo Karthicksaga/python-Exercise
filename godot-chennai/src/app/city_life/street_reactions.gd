@@ -31,10 +31,11 @@ extends Node
 ##   struck is heard (`npc_voice`, pitched for who they are), and a bystander shouts at the attacker.
 ## - **Death (G-1010, G-1011; the owner's playtest of 4 Dec 2026).** People have their own health
 ##   (`NpcRules.health_of`); blows, bullets and vehicles wear it down (`NpcReactions`). Someone
-##   killed lies still where they fell, stays `NpcRules.BODY_STAY` s, fades and is gone: a walker's
-##   agent is then put back far off out of sight (a new person), a crowd spot stays empty for
-##   `NpcRules.CROWD_GONE_FOR` s. Everyone within `NpcReactions.DEATH_PANIC_REACH` runs, and the
-##   killing is reported (`pedestrianKilled`, seen when a bystander was near). Nothing graphic.
+##   killed lies still where they fell for as long as the player is near (G-1160); once the player
+##   is further than `NpcRules.BODY_GONE_BEYOND` the body fades and is gone: a walker's agent is then
+##   put back far off out of sight (a new person); a dead crowd adult's spot stays empty for good.
+##   Everyone within `NpcReactions.DEATH_PANIC_REACH` runs, and the killing is reported
+##   (`pedestrianKilled`, seen when a bystander was near). Nothing graphic.
 ## - **Fighting back (G-1015).** A grown person struck on their feet who has the courage
 ##   (`NpcRules.fights_back`: shopkeepers, guards, labourers more often, never a minor) or a brave
 ##   bystander near someone knocked down (`NpcRules.intervenes`) is lent to the fight (`lend_to`,
@@ -152,6 +153,8 @@ var _riders: Array[Array] = []
 ## Blows from the player on foot (G-416), applied at the next step: [id, from, heavy, damage,
 ## weapon, move].
 var _strikes: Array[Array] = []
+## The player's blow being applied now (`_apply_strikes`): its move scales the reel (G-1301); "" none.
+var _blow_move := ""
 var _honk_in := -1.0
 var _honk_kind: StringName = &""
 var _honk_at := Vector3.ZERO
@@ -159,10 +162,9 @@ var _honk_at := Vector3.ZERO
 ## at the next step: [id, &"back" or &"dead", at: Vector2, heading].
 var _lent: Dictionary[int, bool] = {}
 var _lent_changes: Array[Array] = []
-## Walkers killed while lent (their body is the fighters'): id -> seconds until they are put back.
-var _lent_gone: Dictionary[int, float] = {}
-## Crowd spots whose person died: key -> seconds the spot stays empty.
-var _gone_crowd: Dictionary[int, float] = {}
+## Walkers killed while lent (their body is the fighters'): id -> where they fell; the agent is put
+## back far off once the player is further than `NpcRules.BODY_GONE_BEYOND` from there (G-1160).
+var _lent_gone: Dictionary[int, Vector2] = {}
 ## Gunfire and the like near the street, to scare people at the next step: [at, radius, seconds].
 var _scares: Array[Array] = []
 
@@ -254,6 +256,7 @@ func _apply_strikes() -> void:
 		var id: int = s[0]
 		var from: Vector2 = s[1]
 		var damage: float = s[3]
+		_blow_move = str(s[5])
 		if id >= 0:
 			if id >= walkers.agents.size():
 				continue
@@ -276,6 +279,7 @@ func _apply_strikes() -> void:
 					_crowd_hit(p, band, from, (p.pos - from).normalized() * 3.0, null)
 					break
 	_strikes.clear()
+	_blow_move = ""
 
 
 ## The band of a queued blow on person `id` (cast `who`): `NpcReactions` with their own health
@@ -341,7 +345,46 @@ func scare_at(at: Vector2, radius: float, seconds: float) -> void:
 	_scares.append([at, radius, seconds])
 
 
-func _apply_lent(dt: float) -> void:
+## A vehicle's blast at world point `at` (G-1320, `BlastRules`): walkers and crowd adults within
+## `lethal` metres are killed (they lie as bodies, G-1160), those within `wound` are knocked off
+## their feet, and everyone near by runs. Applied between the AI's steps; never a child (children
+## and crowd spots at play are skipped, the cast's minors checked again).
+func blast(at: Vector2, lethal: float, wound: float) -> void:
+	_blasts.append([at, lethal, wound])
+
+
+## Blasts waiting for the next step: [at, lethal, wound].
+var _blasts: Array[Array] = []
+
+
+func _apply_blasts() -> void:
+	if life.population == null:
+		_blasts.clear()
+		return
+	var walkers := life.population.walkers
+	for b in _blasts:
+		var at: Vector2 = b[0]
+		var lethal: float = b[1]
+		var wound: float = b[2]
+		for a in walkers.agents:
+			if not a.active or walkers.is_held(a) or life.downed.has(a.id):
+				continue
+			var d := a.pos.distance_to(at)
+			if d > wound or is_minor(life.cast.walker(a.id)):
+				continue
+			_walker_hit(a, NpcReactions.DEAD if d <= lethal else NpcReactions.FALL, at, Vector2.ZERO, null)
+		for p in life.population.people:
+			if not StreetHits.can_be_hit(p.child, p.play) or life.downed_crowd.has(p.key):
+				continue
+			var d := p.pos.distance_to(at)
+			if d > wound:
+				continue
+			_crowd_hit(p, NpcReactions.DEAD if d <= lethal else NpcReactions.FALL, at, Vector2.ZERO, null)
+		walkers.scare(at, NpcReactions.DEATH_PANIC_REACH, NpcReactions.DEATH_PANIC_SECONDS)
+	_blasts.clear()
+
+
+func _apply_lent(_dt: float) -> void:
 	var walkers := life.population.walkers
 	for c in _lent_changes:
 		var id: int = c[0]
@@ -359,28 +402,24 @@ func _apply_lent(dt: float) -> void:
 		else:
 			stats["dead"] = int(stats["dead"]) + 1
 			if id >= 0:
-				_lent_gone[id] = NpcRules.BODY_STAY + NpcRules.BODY_FADE
-			else:
-				_gone_crowd[-1 - id] = NpcRules.CROWD_GONE_FOR
+				_lent_gone[id] = c[2] as Vector2
+			# A dead crowd adult's spot stays in `downed_crowd` for good (G-1160).
 	_lent_changes.clear()
+	var focus := life.focus_world()
 	for id: int in _lent_gone.keys():
-		_lent_gone[id] -= dt
-		if _lent_gone[id] <= 0.0:
+		if _lent_gone[id].distance_to(focus) > NpcRules.BODY_GONE_BEYOND:
 			_lent_gone.erase(id)
-			# The body has faded: the agent comes back far off, out of sight, as someone new.
-			walkers.let_go(walkers.agents[id], true, life.focus_world())
+			# The player is far from the body: the agent comes back far off, out of sight, as someone new.
+			walkers.let_go(walkers.agents[id], true, focus)
 			life.downed.erase(id)
-	for key: int in _gone_crowd.keys():
-		_gone_crowd[key] -= dt
-		if _gone_crowd[key] <= 0.0:
-			_gone_crowd.erase(key)
-			life.downed_crowd.erase(key)
 
 
 func _step(dt: float) -> void:
 	rules.advance(dt)
 	if not _strikes.is_empty():
 		_apply_strikes()
+	if not _blasts.is_empty():
+		_apply_blasts()
 	if life.population != null:
 		_apply_lent(dt)
 		for sc in _scares:
@@ -456,7 +495,7 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 		life.stagger[a.id] = StreetHits.STAGGER_TIME * (0.5 if flinch else 1.0)
 		if v == null and not is_minor(who):
 			# City life's key for walker agent `id`'s view.
-			_reel(-100000 - a.id, centre, 0.7 if flinch else 1.3)
+			_reel(-100000 - a.id, centre, _reel_strength(flinch))
 		_emit_impact_fx(a.pos, a.y, v != null, band, who, a.id)
 		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"walker", a.pos, v != null, a.id)
 		return
@@ -486,7 +525,7 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	var who := life.cast.crowd_person(p.look, p.child, p.play)
 	if not NpcReactions.knocked_down(band) or who == "" or is_minor(who):
 		if v == null and who != "" and not is_minor(who):
-			_reel(p.key, centre, 0.7 if band == NpcReactions.FLINCH else 1.3)
+			_reel(p.key, centre, _reel_strength(band == NpcReactions.FLINCH))
 		_emit_impact_fx(p.pos, 0.0, v != null, band if who != "" and not is_minor(who) else NpcReactions.FLINCH, who, -1 - p.key)
 		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"crowd", p.pos, v != null, -1 - p.key)
 		return
@@ -513,6 +552,15 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 
 ## A person punched by the player who stays on their feet reels (G-632): the hit clips when
 ## standing, the posed bend over a walk (`PersonView`); the first blow asks for the clips.
+## How hard someone struck on foot reels: 0.7 a flinch, 1.3 a stagger, times the player's blow
+## (`MeleeFeel`, G-1301: a jab rocks, a cross harder, a kick reels), at most a big hit's 1.75.
+func _reel_strength(flinch: bool) -> float:
+	var base := 0.7 if flinch else 1.3
+	if not MeleeFeel.BLOWS.has(_blow_move):
+		return base
+	return minf(1.75, base * float(MeleeFeel.blow(_blow_move)["react"]))
+
+
 func _reel(key: int, centre: Vector2, strength: float = 1.0) -> void:
 	var fig := life.pool.view_for(key) if life.pool != null else null
 	if fig == null:
@@ -587,16 +635,24 @@ func _fall(d: Down, launch: Vector3) -> void:
 		_cap_bodies()
 
 
-## At most `NpcRules.BODIES_MAX` bodies lie at once: past it the oldest fades now.
+## At most `NpcRules.BODIES_MAX` bodies lie at once: past it the one furthest from the player fades
+## now (G-1160; before, the oldest, wherever it lay).
 func _cap_bodies() -> void:
 	var lying: Array[Down] = []
 	for d in _downs:
 		if d.dead and d.phase in [&"flying", &"sliding", &"lying"]:
 			lying.append(d)
 	if lying.size() > NpcRules.BODIES_MAX:
-		var oldest := lying[0]
-		oldest.phase = &"fading"
-		oldest.t = 0.0
+		var focus := life.focus_world()
+		var furthest := lying[0]
+		var best := -1.0
+		for d in lying:
+			var gap := WorldOrigin.to_world(d.fig.global_position).distance_to(focus) if d.fig != null else INF
+			if gap > best:
+				best = gap
+				furthest = d
+		furthest.phase = &"fading"
+		furthest.t = 0.0
 
 
 ## The reaction around an incident: counted, bystanders, the crowd looks, a honk, the crime.
@@ -716,13 +772,11 @@ func _honk_from_near(at: Vector2) -> void:
 ## A walker lying in the road is where the AI sees them; up again, handed back there.
 func _settle(d: Down) -> void:
 	if d.phase == &"gone":
-		# A body that has faded (G-1011): a walker's agent comes back far off, out of sight, as
-		# someone new; a crowd spot stays empty a while.
+		# A body that has been cleared (G-1011, G-1160): a walker's agent comes back far off, out of
+		# sight, as someone new; a crowd spot stays empty for good (`downed_crowd` keeps its key).
 		if d.who == &"walker":
 			life.population.walkers.let_go(life.population.walkers.agents[d.id], true, life.focus_world())
 			life.downed.erase(d.id)
-		elif d.who == &"crowd":
-			_gone_crowd[d.id] = NpcRules.CROWD_GONE_FOR
 		d.phase = &"done"
 		return
 	if d.who == &"walker":
@@ -805,8 +859,9 @@ func _animate(d: Down, dt: float) -> void:
 				d.t = 0.0
 		&"lying":
 			if d.dead:
-				# A body (G-1011): lies still, then fades.
-				if d.t >= NpcRules.BODY_STAY:
+				# A body (G-1011, G-1160): lies still for as long as the player is near; cleared only
+				# once the player is further than `NpcRules.BODY_GONE_BEYOND` (nobody sees it go).
+				if fig == null or WorldOrigin.to_world(fig.global_position).distance_to(life.focus_world()) > NpcRules.BODY_GONE_BEYOND:
 					d.phase = &"fading"
 					d.t = 0.0
 			elif d.t >= (StreetHits.RIDER_LIE if d.who == &"rider" else d.lie):

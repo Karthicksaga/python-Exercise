@@ -29,8 +29,16 @@ const PARAPET := 0.9
 
 var tile: Vector2i = Vector2i.ZERO
 var minor: int = 0
-## Cell -> the buildings added in that square.
-var cells: Dictionary[Vector2i, Array] = {}
+## Cell -> the buildings added in that square. A tile opened with `open` (the game's way, G-1340)
+## decodes its squares one at a time when a chunk asks (`buildings_in`); reading `cells` decodes
+## them all, as `decode` does.
+var cells: Dictionary[Vector2i, Array]:
+	get:
+		if _lazy and not _all_decoded:
+			_decode_all()
+		return _cells
+	set(value):
+		_cells = value
 ## OSM building id -> Vector3(height, floors, heightFrom index).
 var heights: Dictionary[int, Vector3] = {}
 ## Format 2.4 (G-770): cell -> {OSM building id -> Array of `TrimPiece`}. The first piece replaces
@@ -39,6 +47,16 @@ var trims: Dictionary[Vector2i, Dictionary] = {}
 var trimmed: int = 0
 var buildings: int = 0
 var error: String = ""
+
+var _cells: Dictionary[Vector2i, Array] = {}
+## Lazy tiles (`open`): the file's bytes and where each square's record starts (G-1340).
+var _lazy: bool = false
+var _all_decoded: bool = false
+var _bytes := PackedByteArray()
+var _at: Dictionary[Vector2i, int] = {}
+var _grid_origin := Vector2.ZERO
+var _chunk_size: float = 250.0
+var _mutex := Mutex.new()
 
 
 ## One piece of a trimmed OSM building: outline anticlockwise from above, courtyards clockwise.
@@ -79,9 +97,154 @@ func apply(chunk: ChunkData, cell: Vector2i) -> void:
 				if k > 0:
 					extra.append(target)
 		chunk.buildings.append_array(extra)
-	var added: Array = cells.get(cell, [])
+	var added: Array = buildings_in(cell)
 	for b: Building in added:
 		chunk.buildings.append(b)
+
+
+## The buildings added in one square. A lazy tile decodes that square's record now (fresh objects
+## each time, so a chunk's edits never reach the next build of it); a decoded tile hands out its own.
+func buildings_in(cell: Vector2i) -> Array:
+	if not _lazy or _all_decoded:
+		return _cells.get(cell, [])
+	if not _at.has(cell):
+		return []
+	var r := WorldCodec.ByteReader.new(_bytes)
+	r.at = _at[cell]
+	return _cell_record(r, _grid_origin, _chunk_size)[1]
+
+
+## The game's way in (G-1340): the header, the height fixes and where each square's record starts
+## are read now; the added buildings of a square only when a chunk asks for them (`buildings_in`).
+## A tile's whole BLDG section decoded at once made ~107k `Building` objects (the start tile's first
+## chunk took most of the first ring's time and a few hundred MB on the phone). `index` is the
+## build-time table of `scan_index` (`tools/boot_pack/`); empty or stale, the scan runs here.
+static func open(bytes: PackedByteArray, grid_origin: Vector2, chunk_size: float, index: PackedInt32Array = PackedInt32Array()) -> FusionTile:
+	var out := FusionTile.new()
+	out._lazy = true
+	out._bytes = bytes
+	out._grid_origin = grid_origin
+	out._chunk_size = chunk_size
+	var r := WorldCodec.ByteReader.new(bytes)
+	if r.u32() != MAGIC:
+		out.error = "Not a fusion file."
+		return out
+	var fmt := r.u16()
+	if fmt != FORMAT:
+		out.error = "Fusion file format %d, expected %d." % [fmt, FORMAT]
+		return out
+	out.minor = r.u16()
+	out.tile = Vector2i(r.i16(), r.i16())
+	var sections := r.u16()
+	for s in sections:
+		var tag := r.u32()
+		var length := r.u32()
+		var end := r.at + length
+		if r.overrun or end > bytes.size():
+			out.error = "Fusion file is truncated."
+			return out
+		if tag == HGHT:
+			_read_heights(r, out)
+		if r.overrun:
+			out.error = "Fusion file is truncated."
+			return out
+		r.at = end
+	if r.at != bytes.size():
+		out.error = "Trailing bytes in the fusion file."
+		return out
+	if not _index_fits(bytes, index):
+		index = scan_index(bytes)
+	for k in range(0, index.size(), 4):
+		out._at[Vector2i(index[k], index[k + 1])] = index[k + 2]
+		out.buildings += index[k + 3]
+	return out
+
+
+## Where every square's record of the BLDG section starts: [col, row, byte offset, buildings] per
+## square, walking the records without making objects. The build-time pack stores this table.
+static func scan_index(bytes: PackedByteArray) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if bytes.size() < 14 or bytes.decode_u32(0) != MAGIC:
+		return out
+	var at := 12
+	var sections := bytes.decode_u16(at)
+	at += 2
+	for s in sections:
+		if at + 8 > bytes.size():
+			return PackedInt32Array()
+		var tag := bytes.decode_u32(at)
+		var end := at + 8 + bytes.decode_u32(at + 4)
+		at += 8
+		if tag == BLDG:
+			var count := bytes.decode_u32(at)
+			at += 4
+			for k in count:
+				var start := at
+				var col := bytes.decode_s16(at)
+				var row := bytes.decode_s16(at + 2)
+				var n := bytes.decode_u16(at + 9)
+				at += 11
+				for i in n:
+					var head := bytes[at]
+					at += 4 + (1 if head & H_FROM else 0) + (2 if head & H_HEIGHT else 0)
+					while bytes[at] & 0x80:
+						at += 1
+					at += 1
+					at += 1 + 4 * bytes[at] if head & H_POLYGON else 7
+				out.append_array(PackedInt32Array([col, row, start, n]))
+		at = end
+	return out
+
+
+## True when a stored index fits these bytes: every listed record starts where it says, with its
+## square's coordinates and count, and the last one ends at its section's end.
+static func _index_fits(bytes: PackedByteArray, index: PackedInt32Array) -> bool:
+	if index.is_empty() or index.size() % 4 != 0:
+		return false
+	for k in range(0, index.size(), 4):
+		var at := index[k + 2]
+		if at < 0 or at + 11 > bytes.size():
+			return false
+		if bytes.decode_s16(at) != index[k] or bytes.decode_s16(at + 2) != index[k + 1] or bytes.decode_u16(at + 9) != index[k + 3]:
+			return false
+	return true
+
+
+static func _read_heights(r: WorldCodec.ByteReader, out: FusionTile) -> void:
+	for k in r.u32():
+		var id := r.u32()
+		var h := r.u16() / 10.0
+		var floors := r.u8()
+		var from := r.u8()
+		r.u8()  # source
+		out.heights[id] = Vector3(h, floors, from)
+
+
+## One square's record at the reader: [cell, Array[Building]].
+static func _cell_record(r: WorldCodec.ByteReader, grid_origin: Vector2, chunk_size: float) -> Array:
+	var cell := Vector2i(r.i16(), r.i16())
+	r.u8()  # ring
+	var first := r.u32()
+	var n := r.u16()
+	var centre := WorldCodec.chunk_centre(Rect2(grid_origin, Vector2.ONE), chunk_size, cell.x, cell.y)
+	var list: Array[Building] = []
+	var last: Array[int] = [0, 0, 0, 0]
+	for i in n:
+		list.append(_building(r, centre, first + i, last))
+		if r.overrun:
+			break
+	return [cell, list]
+
+
+func _decode_all() -> void:
+	_mutex.lock()
+	if not _all_decoded:
+		var r := WorldCodec.ByteReader.new(_bytes)
+		for cell: Vector2i in _at:
+			r.at = _at[cell]
+			_cells[cell] = _cell_record(r, _grid_origin, _chunk_size)[1]
+		_all_decoded = true
+	_mutex.unlock()
 
 
 static func decode(bytes: PackedByteArray, grid_origin: Vector2, chunk_size: float) -> FusionTile:
@@ -106,27 +269,12 @@ static func decode(bytes: PackedByteArray, grid_origin: Vector2, chunk_size: flo
 			return out
 		match tag:
 			HGHT:
-				for k in r.u32():
-					var id := r.u32()
-					var h := r.u16() / 10.0
-					var floors := r.u8()
-					var from := r.u8()
-					r.u8()  # source
-					out.heights[id] = Vector3(h, floors, from)
+				_read_heights(r, out)
 			BLDG:
 				for k in r.u32():
-					var cell := Vector2i(r.i16(), r.i16())
-					r.u8()  # ring
-					var first := r.u32()
-					var n := r.u16()
-					var centre := WorldCodec.chunk_centre(Rect2(grid_origin, Vector2.ONE), chunk_size, cell.x, cell.y)
-					var list: Array[Building] = []
-					var last: Array[int] = [0, 0, 0, 0]
-					for i in n:
-						list.append(_building(r, centre, first + i, last))
-						if r.overrun:
-							break
-					out.cells[cell] = list
+					var rec := _cell_record(r, grid_origin, chunk_size)
+					var list: Array = rec[1]
+					out._cells[rec[0] as Vector2i] = list
 					out.buildings += list.size()
 		if r.overrun:
 			out.error = "Fusion file is truncated."

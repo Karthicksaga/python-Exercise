@@ -16,8 +16,9 @@ extends Node
 ## - **HIT** starts a punch or bat swing; the blow lands at the end of its wind-up (`SwingClock`),
 ##   when the figure's strike is drawn landing. **FIRE** shoots while held. Blows turn the player to
 ##   the locked enemy (`Melee.choose_lock`), so a thumb on HIT is enough on a phone.
-## - **Knocked out**: a ₹100 hospital bill, the stage starts again, back at the start. **Busted**:
-##   the fine, every weapon taken, let go outside the nearest police station.
+## - **Knocked out**: a ₹100 hospital bill, the stage starts again, waking at the nearest hospital.
+##   **Busted**: the fine, every weapon taken, let go outside the nearest police station. Both
+##   play as GTA-like sequences in `RespawnFlow` (G-1170).
 ## - **Children are never in a fight** (`FightSafety`): only adults are civilians the rules may hit,
 ##   and the crowd's children are kept out of the ring round any fight (`CityLife.fight_points`).
 ## - **Thread safety**: walkers are read only in `CityLife.between_steps`; blows on them are queued
@@ -46,15 +47,12 @@ const RAIL_SOURCE := "rail"
 ## Speaker ids for the voices (`Sound.npc_react`): fighters from FIGHTER_SPEAKER + id, the witness.
 const FIGHTER_SPEAKER := 3_000_000
 const WITNESS_SPEAKER := 2_999_999
-## Hit-stop on a landed blow: physics frames the struck enemies hold still (game-feel: a few).
-const HIT_STOP_FRAMES := 3
-const HEAVY_HIT_STOP_FRAMES := 5
-## The chain's finisher and a parried blow hold the struck a little longer (G-950, G-951).
-const FINISHER_HIT_STOP_FRAMES := 6
-const PARRY_HIT_STOP_FRAMES := 4
-## Camera trauma: a punch, kick, bat, a blow taken, a bullet taken, or a blocked blow; the finisher
-## and a parry (game-feel: shake kept small, the finisher the strongest the player deals).
-const TRAUMA := {"punch": 0.25, "bat": 0.4, "front_kick": 0.36, "low_kick": 0.24, "taken": 0.45, "taken_bat": 0.6, "shot": 0.2, "blocked": 0.16, "finisher": 0.42, "parried": 0.2}
+## A landed blow's hit-stop, shake, puff and sound come from `MeleeFeel` by blow (G-1301), the stop
+## itself from `HitStop` (G-1302: the whole picture, at most 3 drawn frames). A parried blow's stop:
+const PARRY_HIT_STOP := 0.06
+## Camera trauma of a blow taken, a bullet taken, a blocked blow and a parry (game-feel: kept small;
+## the player's own blows are `MeleeFeel.BLOWS`). None with reduced motion (`_camera_trauma`).
+const TRAUMA := {"taken": 0.45, "taken_bat": 0.6, "shot": 0.2, "blocked": 0.16, "parried": 0.2}
 ## A manual lock (the switch, G-951) is kept this long before the automatic choice takes over again.
 const MANUAL_LOCK_FOR := 4.0
 ## The player faces the locked enemy while walking (strafing, G-951) within this distance, metres.
@@ -85,6 +83,8 @@ var gunplay: GunPlay
 var dropped: DroppedWeapons
 var defenders: CivilianDefenders
 var puffs: HitPuffs = null
+## The hit-stop of landed blows (G-1302), a child of this node.
+var hit_stop: HitStop = null
 var swing := SwingClock.new()
 ## Enemy groups beaten during the current stage (the missions' `cleared`).
 var cleared: Dictionary = {}
@@ -99,7 +99,6 @@ var _witnesses := PackedVector2Array()
 var _minors: Dictionary = {}
 var _shots := PackedVector3Array()
 var _shown := ""
-var _hitstop := 0
 var _down_now := false
 var _respawn_pending := Vector3.INF
 var _lock := -1
@@ -110,6 +109,10 @@ var chain := ComboChain.new()
 ## The swing winding up: its move and whether it finishes the chain.
 var _swing_move := ""
 var _swing_finisher := false
+## The swing's aimed target (G-1300, `MeleeReach`): {enemy: id} or {civilian: id, source}, or {}.
+var _swing_aim: Dictionary = {}
+## The adult the soft lock turned the player to for this swing (G-1300), or {}.
+var _soft_civilian: Dictionary = {}
 var _counter_ready := 0.0
 var _blocking := false
 ## Seconds BLOCK has been held (the timed block, G-951).
@@ -151,6 +154,8 @@ static func make(city: CityWorld, player: PlayerRig, drive: Driving, missions: M
 	w.gunplay = GunPlay.make(player, w.combat, w.fighters)
 	w.dropped = DroppedWeapons.make(w.combat)
 	w.defenders = CivilianDefenders.make(w.combat, w.fighters)
+	w.hit_stop = HitStop.new()
+	w.add_child(w.hit_stop)
 	# After the player, Driving (-10) and the rig, before the missions (10) read `cleared`.
 	w.process_physics_priority = 5
 	w.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -233,6 +238,8 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 			for e in life.cast.entries:
 				if CastPicker.is_minor(e):
 					_minors[str(e["id"])] = true
+	# The knock-out, arrest and wake-up screens, the hit buzz and the star stinger (G-1170).
+	_respawn_flow()
 	return ""
 
 
@@ -461,14 +468,15 @@ func _physics_process(dt: float) -> void:
 		Sound.cue("shot")
 		_shots.append(Vector3(at.x, at.y, 0.0))
 		police.gunfire(at, Vector2(float(shot["to_x"]), float(shot["to_z"])))
+		# Rounds that met a police car hit its body and maybe someone inside (G-1161).
+		for vh: Array in shot.get("vehicles", []) as Array:
+			police.shoot_car(vh[0] as Object, float(vh[1]))
 		if railway != null:
 			railway.disturb_near(at, 24.0)
 	_strafe_and_injury(at, on_foot)
 	gunplay.after_strafe()
-	# Hit-stop: the struck hold still a few frames; otherwise the enemies take their turn.
-	if _hitstop > 0:
-		_hitstop -= 1
-	elif ground:
+	# The enemies take their turn (a landed blow's hit-stop holds the whole picture instead, G-1302).
+	if ground:
 		events.append_array(combat.update(dt, state))
 	_handle(events, at)
 	police.step(dt, _police_view(at, state.speed, v, on_foot))
@@ -542,7 +550,7 @@ func _begin_swing(input: String, melee_id: String, state: Combat.PlayerState) ->
 	swing.consume()
 	_swing_move = move
 	_swing_finisher = finisher
-	_lunge_toward_lock(_player_at())
+	_aim_swing(_player_at())
 	var fig := rig.body.figure
 	if kind == "front_kick" or kind == "low_kick":
 		CombatFx.kick(fig, StringName(kind), 0 if kind == "front_kick" else 1)
@@ -566,30 +574,57 @@ static func _shown_move(move: String, fig: HumanFigure) -> String:
 	return move
 
 
-## The blow of the swing that just finished its wind-up meets whoever is in front.
+## The blow of the swing that just finished its wind-up meets whoever is in front: the swing's aimed
+## target first (G-1300). What it feels like comes from the blow (`MeleeFeel`, G-1301): the puff,
+## the shake, the hit-stop (G-1302) and the body's sound (G-1303).
 func _land_blow(landed: String, state: Combat.PlayerState, events: Array[Dictionary], at: Vector2) -> void:
 	var ev_before := events.size()
 	var is_kick := landed in ["front_kick", "low_kick"]
-	var got: Variant = combat.kick(state, landed, events, _civilians, _swing_finisher) if is_kick else combat.punch(state, events, _civilians, "" if _swing_move == "bat" else _swing_move)
+	var aim := _swing_aim
+	_swing_aim = {}
+	var got: Variant = combat.kick(state, landed, events, _civilians, _swing_finisher, aim) if is_kick else combat.punch(state, events, _civilians, "" if _swing_move == "bat" else _swing_move, aim)
 	var civ_hit := _has_event_since(events, ev_before, "civilianHit")
+	var move := _swing_move if _swing_move != "" else landed
+	var sound := "kick" if is_kick else "punch"
 	if got is Combat.Enemy:
 		var e := got as Combat.Enemy
 		var counter := _last_event_flag(events, ev_before, "enemyHit", "counter")
 		var finisher := _last_event_flag(events, ev_before, "enemyHit", "finisher")
-		var heavy := e.heavy_hit or landed in ["bat", "front_kick"] or _swing_move in ["hook", "uppercut"]
-		_blow_lands(Vector2(e.x, e.z), at, "bat" if landed == "bat" else "punch", 1.6 if finisher else (1.45 if (heavy or counter) else 1.0))
-		var trauma := float(TRAUMA["finisher"]) if finisher else float(TRAUMA.get(landed, TRAUMA["punch"])) * (1.3 if counter else 1.0)
-		rig.camera.add_trauma(trauma)
-		if heavy or counter or finisher:
-			rig.camera.add_hit_punch(3.6 if (counter or finisher) else 2.4)
-		_hitstop = FINISHER_HIT_STOP_FRAMES if finisher else (HEAVY_HIT_STOP_FRAMES if (heavy or counter) else HIT_STOP_FRAMES)
-		Sound.cue("kick" if is_kick else "punch")
+		var feel := MeleeFeel.blow(move, finisher, counter)
+		_blow_lands(Vector2(e.x, e.z), at, "bat" if landed == "bat" else "punch", float(feel["puff"]))
+		_blow_felt(feel, 1.0)
+		Sound.melee_impact(sound, float(feel["weight"]))
 	elif civ_hit:
-		_hitstop = HIT_STOP_FRAMES
-		rig.camera.add_trauma(0.22)
-		Sound.cue("kick" if is_kick else "punch")
+		var cfeel := MeleeFeel.blow(move)
+		_blow_felt(cfeel, MeleeFeel.CIVILIAN_TRAUMA_MULT)
+		Sound.melee_impact(sound, float(cfeel["weight"]))
 	elif got == null:
-		Sound.cue("whiff")
+		# A blow on a police car's side brings its crew out (G-1161); otherwise a whiff.
+		if _on_foot() and police.strike_car(at, state.heading, float(combat.arsenal.melee()["range"]) + 0.3):
+			Sound.cue(sound)
+			_camera_trauma(0.15)
+		else:
+			Sound.cue("whiff")
+
+
+## A landed blow felt: the camera's shake and FOV kick (none with reduced motion) and the hit-stop.
+func _blow_felt(feel: Dictionary, trauma_mult: float) -> void:
+	_camera_trauma(float(feel["trauma"]) * trauma_mult, float(feel["fov"]))
+	if hit_stop != null:
+		hit_stop.stop(float(feel["hit_stop"]))
+
+
+## Camera trauma and an optional FOV kick (degrees) from a hit, given or taken: nothing with reduced
+## motion (`UiPrefs`, read per hit: the setting can change in the pause menu). The camera's own Screen
+## shake setting (G-1206) scales what is left.
+func _camera_trauma(amount: float, fov: float = 0.0) -> void:
+	var calm := UiPrefs.shared().reduces_motion()
+	rig.camera.shake_strength = 0.0 if calm else 1.0
+	if calm:
+		return
+	rig.camera.add_trauma(amount)
+	if fov > 0.0:
+		rig.camera.add_hit_punch(fov)
 
 
 ## A dodge the way the stick points (G-951): to either side, or back when the stick is pulled back;
@@ -694,8 +729,10 @@ func _strafe_and_injury(at: Vector2, on_foot: bool) -> void:
 
 ## Turn the player to the enemy their blows lock on to (the nearest in front, kept while near).
 ## Someone already in reach in front is hit as they are: the player is not turned. A lock chosen
-## with the switch is kept while it lasts (G-951).
+## with the switch is kept while it lasts (G-951). With no enemy to lock on, the soft lock turns the
+## player a little to an adult in front (G-1300, `_soft_lock_civilian`).
 func _face_target(at: Vector2) -> void:
+	_soft_civilian = {}
 	var manual: Combat.Enemy = _live_lock(at, float(Melee.COMBAT_FEEL["lock_keep"])) if _manual_lock_for > 0.0 else null
 	if manual != null:
 		var md := Vector2(manual.x, manual.z) - at
@@ -713,6 +750,7 @@ func _face_target(at: Vector2) -> void:
 				return
 	_lock = Melee.choose_lock(at.x, at.y, rig.body.yaw, candidates, _lock, func(c: Dictionary) -> bool: return _line_clear_2d(at, Vector2(float(c["x"]), float(c["z"]))))
 	if _lock < 0:
+		_soft_lock_civilian(at)
 		return
 	for c: Dictionary in candidates:
 		if int(c["id"]) == _lock:
@@ -782,18 +820,47 @@ func _last_event_flag(events: Array[Dictionary], from_idx: int, ev_type: String,
 	return false
 
 
-## Slight step-in toward a nearby locked enemy on strike/kick start so blows connect solidly.
-func _lunge_toward_lock(at: Vector2) -> void:
-	if _lock < 0:
+## With no fight enemy to lock on (G-1300): the nearest adult in a small cone in front, a little
+## beyond reach and with nothing solid between, becomes the swing's aim and the player turns to them
+## (at most `MeleeReach.SOFT_CONE`). `_civilians` holds adults only (`FightSafety.adults_only`).
+func _soft_lock_civilian(at: Vector2) -> void:
+	var reach := float(combat.arsenal.melee()["range"])
+	var i := MeleeReach.soft_target(at.x, at.y, rig.body.yaw, _civilians, reach, func(k: int) -> bool:
+		return _reach_clear(at, Vector2(float(_civilians[k]["x"]), float(_civilians[k]["z"]))))
+	if i < 0:
 		return
-	for e in combat.enemies:
-		if e.id == _lock and e.health > 0.0:
-			var d := Vector2(e.x, e.z) - at
-			var dist := d.length()
-			if dist > 1.05 and dist < 2.6:
-				var dir := d / dist
-				rig.body.knock(Vector3(dir.x, 0.0, dir.y) * 3.2)
-			return
+	_soft_civilian = _civilians[i]
+	rig.body.yaw = MeleeReach.facing(at.x, at.y, float(_soft_civilian["x"]), float(_soft_civilian["z"]))
+
+
+## Nothing solid (a building, tree or vehicle) between the player and the front of a body at `to`.
+func _reach_clear(at: Vector2, to: Vector2) -> bool:
+	var d := at.distance_to(to)
+	if d <= MeleeReach.BODY_RADIUS + 0.05:
+		return true
+	return not MeleeReach.blocked(_ray(at, (to - at) / d, d), d)
+
+
+## The swing's aim (G-1300): the locked enemy, else the soft-locked adult; the player steps in so the
+## blow lands at `MeleeReach.CONTACT` (a nudge of at most 0.32 m), not on the air in front of them.
+func _aim_swing(at: Vector2) -> void:
+	_swing_aim = {}
+	var target := Vector2.INF
+	var e: Combat.Enemy = _enemy(_lock) if _lock >= 0 else null
+	if e != null and e.health > 0.0 and e.floored <= 0.0:
+		_swing_aim = {"enemy": e.id}
+		target = Vector2(e.x, e.z)
+	elif not _soft_civilian.is_empty():
+		_swing_aim = {"civilian": int(_soft_civilian["id"]), "source": str(_soft_civilian.get("source", ""))}
+		target = Vector2(float(_soft_civilian["x"]), float(_soft_civilian["z"]))
+	if target == Vector2.INF:
+		return
+	var d := target - at
+	var dist := d.length()
+	if dist < 2.6:
+		var v := MeleeReach.step_in_speed(dist)
+		if v > 0.0:
+			rig.body.knock(Vector3(d.x / dist, 0.0, d.y / dist) * v)
 
 
 ## A voice at world point `at` (G-884), pitched for `person` (a cast id, "" unknown): through
@@ -841,7 +908,8 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				# fighters' (`Fighters._floor_step`), the knockout's comes with enemyDown.
 				# A light blow traded (G-952) leaves the enemy's own blow under way: no flinch clip.
 				if not NpcReactions.knocked_down(band) and not bool(ev.get("trades", false)):
-					CombatFx.flinch(fighters.view_of(he), WorldOrigin.to_scene_xz(at.x, at.y, 1.2), 1.6 if counter else (1.4 if heavy else 1.0))
+					# Scaled by the blow (G-1301): a jab rocks, a cross staggers, a kick or the finisher reels.
+					CombatFx.flinch(fighters.view_of(he), WorldOrigin.to_scene_xz(at.x, at.y, 1.2), MeleeFeel.reaction_strength(str(ev.get("move", "")), heavy, counter, bool(ev.get("finisher", false))))
 				# Every blow or bullet that lands is heard; the last one's groan comes with enemyDown.
 				if he.health > 0.0:
 					_fighter_voice(he, NpcReactions.voice(band))
@@ -859,8 +927,9 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				CombatFx.parry(rig.body.figure)
 				CombatFx.flinch(fighters.view_of(pe), WorldOrigin.to_scene_xz(at.x, at.y, 1.2), 1.6)
 				_counter_ready = float(Melee.COMBAT_FEEL["parry_counter_window"])
-				rig.camera.add_trauma(float(TRAUMA["parried"]))
-				_hitstop = maxi(_hitstop, PARRY_HIT_STOP_FRAMES)
+				_camera_trauma(float(TRAUMA["parried"]))
+				if hit_stop != null:
+					hit_stop.stop(PARRY_HIT_STOP)
 				Sound.cue("block")
 			"enemyDown":
 				# A dead fighter's gun (or bat) lies where they fell (G-1014).
@@ -881,7 +950,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				_blow_lands(at + fwd * 0.45, at, "punch", 0.9)
 				CombatFx.parry(rig.body.figure)
 				_counter_ready = 0.9
-				rig.camera.add_trauma(float(TRAUMA["blocked"]))
+				_camera_trauma(float(TRAUMA["blocked"]))
 				Sound.cue("block")
 				if _on_foot():
 					rig.body.knock(Vector3(-fwd.x, 0.0, -fwd.y) * 1.4)
@@ -896,18 +965,20 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				_enemy_shot_fx(ev)
 				_shots.append(Vector3(float(ev["fromX"]), float(ev["fromZ"]), 0.0))
 				if bool(ev["hit"]):
-					rig.camera.add_trauma(float(TRAUMA["shot"]))
+					_camera_trauma(float(TRAUMA["shot"]))
 			"enemyPunch":
 				var e := ev["enemy"] as Combat.Enemy
 				var bat := e.weapon == "bat"
 				if _blocking or combat.dodging_now():
 					continue
-				Sound.cue("punch")
+				# The player reels by the enemy's blow (G-1301): a jab rocks, a hook staggers, a kick shoves.
+				var took := MeleeFeel.taken(str(ev.get("move", "")), bat)
+				Sound.melee_impact("punch", 0.85 if bat else 0.5)
 				_blow_lands(at, Vector2(e.x, e.z), "bat" if bat else "punch")
-				rig.camera.add_trauma(float(TRAUMA["taken_bat" if bat else "taken"]))
-				CombatFx.flinch(rig.body.figure, WorldOrigin.to_scene_xz(e.x, e.z, 1.2), 1.4 if bat else 1.0)
+				_camera_trauma(float(TRAUMA["taken_bat" if bat else "taken"]))
+				CombatFx.flinch(rig.body.figure, WorldOrigin.to_scene_xz(e.x, e.z, 1.2), float(took["react"]))
 				if _on_foot():
-					var push := (at - Vector2(e.x, e.z)).normalized() * (2.2 if bat else 1.5)
+					var push := (at - Vector2(e.x, e.z)).normalized() * float(took["push"])
 					rig.body.knock(Vector3(push.x, 0.0, push.y))
 			"playerHurt":
 				hud.flash_hurt()
@@ -917,7 +988,9 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 			"civilianHit":
 				var from := Vector2(float(ev["fromX"]), float(ev["fromZ"]))
 				if ev.has("toX") and ev.has("toZ"):
-					_blow_lands(Vector2(float(ev["toX"]), float(ev["toZ"])), from, "punch", 1.2 if bool(ev["heavy"]) else 0.95)
+					var hit_by := str(ev.get("move", ""))
+					var puff := float(MeleeFeel.blow(hit_by)["puff"]) if MeleeFeel.BLOWS.has(hit_by) else (1.2 if bool(ev["heavy"]) else 0.95)
+					_blow_lands(Vector2(float(ev["toX"]), float(ev["toZ"])), from, "punch", puff)
 				var cid := int(ev["id"])
 				var damage := float(ev.get("damage", 0.0))
 				var weapon := str(ev.get("weapon", "fists"))
@@ -929,6 +1002,9 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 					street_reactions.strike_person(cid, from, bool(ev["heavy"]), damage, weapon, move)
 				police.report("pedestrianAssaulted")
 			"playerDied":
+				# No hit-stop under the knock-out's slow motion (it keeps the scale it finds, G-1302).
+				if hit_stop != null:
+					hit_stop.release()
 				_knocked_out()
 
 
@@ -990,27 +1066,59 @@ func _on_stage_completed(m: MissionData.Mission) -> void:
 		layer.hud.toast("Weapons", line, 3.0)
 
 
-## Out of health: a hospital bill, the stage starts again, back at the start.
+## Out of health (owner, 6 Dec 2026; G-1170): the GTA-like knock-out of `RespawnFlow` (slow
+## motion, the fall, KNOCKED OUT, black), then the panel; behind the black `_ko_blackout`, on WAKE
+## UP `_ko_wake` (the bill, the stage again, an autosave) at the nearest hospital.
 func _knocked_out() -> void:
 	swing.cancel()
 	chain.reset()
 	_down_now = true
-	var session := layer.session
-	var bill := session.runner.charge(HOSPITAL_BILL)
-	session.runner.restart_stage()
-	session.save()
+	_respawn_flow().knocked_out(_hospital())
+
+
+## The nearest hospital to the player (`RespawnPlaces`): {x, z, name, source}.
+func _hospital() -> Dictionary:
+	var at := _player_at()
+	var index: WorldIndex = null
+	var bounds := Rect2()
+	if world != null and world.source != null:
+		index = world.source.index_at(at)
+		bounds = world.source.get_bounds()
+	return RespawnPlaces.hospital_for(index, content.places, content.spawn, at, bounds)
+
+
+## Behind the knock-out's black: the fight, the police and the wanted level are gone, health back.
+func _ko_blackout() -> void:
+	swing.cancel()
+	chain.reset()
 	cleared.clear()
 	combat.keep_only([])
 	combat.revive()
 	police.clear()
-	var s := content.spawn
-	_go_to(Vector2(float(s.get("x", 0.0)), float(s.get("z", 0.0))), float(s.get("yaw", 0.0)))
-	Sound.cue("fail")
-	layer.hud.toast("Knocked out", "Hospital bill ₹%d. The stage starts again." % bill if bill > 0 else "The stage starts again.", 4.5)
+
+
+## WAKE UP (or LOAD SAVE): the hospital bill, the stage starts again, saved; the toast (`toast`
+## false when another screen takes over) and `knocked_out`.
+func _ko_wake(place: String, toast: bool) -> void:
+	var session := layer.session
+	var bill := session.runner.charge(HOSPITAL_BILL)
+	session.runner.restart_stage()
+	session.save()
+	_autosave("knocked_out")
+	police.clear()
+	if toast:
+		layer.hud.toast(Tr.t("ko.title"), Tr.t("toast.ko_woke", [place, MissionSession.rupees(bill)]) if bill > 0 else Tr.t("toast.ko_woke_free", [place]), 4.5)
 	knocked_out.emit(bill)
 
 
-## Busted (the police decided): the fine, the weapons, released outside the station.
+## The save slots' rolling autosave after a respawn (G-1163, `SaveStore.autosave`); the session's
+## own save is written just before.
+func _autosave(reason: String) -> void:
+	SaveStore.autosave(reason)
+
+
+## Busted (the police decided): the fine, the weapons and the stage at once; `RespawnFlow` shows
+## BUSTED over the frozen frame and WALK OUT lets the player go outside the station (G-1170).
 func _on_busted(fine: int, stars: int, at: Vector2, yaw: float) -> void:
 	swing.cancel()
 	var session := layer.session
@@ -1018,13 +1126,42 @@ func _on_busted(fine: int, stars: int, at: Vector2, yaw: float) -> void:
 	arms.confiscate()
 	session.runner.restart_stage()
 	session.save()
+	_autosave("busted")
 	cleared.clear()
 	combat.keep_only([])
 	combat.revive()
-	_go_to(at, yaw)
-	Sound.cue("fail")
-	layer.hud.toast("Busted", "%s · %s · weapons taken. Released at the police station." % ["★".repeat(stars), "Fine ₹%s" % MissionSession.rupees(paid) if paid > 0 else "No money for the fine"], 5.0)
+	var index: WorldIndex = world.source.index_at(at) if world != null and world.source != null else null
+	var district := RespawnPlaces.district(index, at)
+	var station := Tr.t("busted.station_at", [district]) if district != "" else Tr.t("busted.station")
+	var fine_text := Tr.t("ko.bill_amount", [MissionSession.rupees(paid)]) if paid > 0 else Tr.t("busted.no_money")
+	_bust_toast = [Tr.t("busted.title"), Tr.t("toast.busted_detail", ["★".repeat(stars), fine_text, station])]
+	_respawn_flow().busted(stars, fine_text, at, yaw, station)
 	busted.emit(paid, stars)
+
+
+var _bust_toast: Array[String] = []
+var _flow: RespawnFlow = null
+
+
+## The respawn flow (G-1170), made on first use.
+func _respawn_flow() -> RespawnFlow:
+	if _flow == null:
+		_flow = RespawnFlow.make(self)
+		add_child(_flow)
+	return _flow
+
+
+## WALK OUT: outside the station, the arrest's toast.
+func _walk_out_toast() -> void:
+	if _bust_toast.size() == 2:
+		layer.hud.toast(_bust_toast[0], _bust_toast[1], 5.0)
+	_bust_toast = []
+
+
+## The first message of a NEW GAME, as the eyes open: the first objective.
+func _opening_toast() -> void:
+	var o := layer.session.objective()
+	layer.hud.toast(Tr.t("wake.opening_title"), Tr.src(o.label) if o != null else "", 4.0)
 
 
 func _go_to(at: Vector2, yaw: float) -> void:
@@ -1044,6 +1181,8 @@ func new_game() -> void:
 	combat.revive()
 	police.clear()
 	arms.reset()
+	# The first frame of play opens with the wake-up (G-1170).
+	_respawn_flow().arm_opening()
 
 
 # --- Each frame -----------------------------------------------------------------------------
@@ -1071,7 +1210,7 @@ func _process(dt: float) -> void:
 	if show != _shown:
 		_shown = show
 		CombatFx.hold(rig.body.figure, StringName(show))
-	fighters.frozen = _hitstop > 0
+	fighters.frozen = hit_stop != null and hit_stop.active()
 	# The crosshair where the shot will go, while aiming (G-1031).
 	var aim := gunplay.crosshair(hud.crosshair.get_viewport_rect().size.y) if hud.crosshair.is_inside_tree() else {}
 	if aim.is_empty():
@@ -1083,19 +1222,19 @@ func _process(dt: float) -> void:
 		hud.crosshair.show_at(aim["point"] as Vector2, float(aim["gap"]), bool(aim["on_enemy"]))
 
 
-## Traffic stops for the police cars: they join the street life's extra obstacles (after the
-## railway has set its level crossings there, so both count).
+## Traffic and walkers keep clear of the police cars: they are added to the street life's obstacle
+## sources (G-1162). Before, they were wrapped round `CityLife.extra_obstacles` here, and the railway,
+## wired in a later loading step, set `extra_obstacles` to its level crossings and dropped them: in
+## the game as loaded walkers and traffic did not see police cars at all (the owner's play test of
+## 6 Dec 2026: "NPCs walk into cars, like police cars"). The cars' boxes also part walkers and the
+## crowd from them after each AI step (`AgentSystem.part_from_boxes`).
 func _hook_obstacles() -> void:
 	if _obstacles_hooked or life == null:
 		return
 	_obstacles_hooked = true
 	# Police cars brake for AI traffic and never stand inside it (G-992).
 	police.traffic_ahead = life.traffic_clear_ahead
-	var before := life.extra_obstacles
-	life.extra_obstacles = func() -> PackedVector3Array:
-		var out := (before.call() as PackedVector3Array) if before.is_valid() else PackedVector3Array()
-		out.append_array(police.obstacles())
-		return out
+	life.add_obstacles(police.obstacles, police.boxes)
 
 
 ## For tests and the debug panel: the fight as the Three.js snapshot showed it.
@@ -1117,3 +1256,45 @@ func snapshot() -> Dictionary:
 	return {"health": combat.health, "ammo": combat.ammo, "enemies": enemies, "crews": crews, "weapon": str(combat.arsenal.gun()["id"]),
 		"weapons": owned, "weapon_ammo": ammo, "shown": _shown, "stars": police.wanted.stars, "seen": police.wanted.seen,
 		"cars": police.cars(), "officers": police.officers().size(), "last_bust": police.last_bust, "last_crime": police.last_crime}
+
+
+# --- Vehicle blasts (G-1320) -------------------------------------------------------------------
+
+## The last blast as it was applied (tests): {inside, distance, damage, killed}.
+var last_blast: Dictionary = {}
+
+
+## A vehicle exploded at scene point `at` (`DrivingWiring.exploded`, connected by the composition
+## root; the owner's play test of 7 Dec 2026: "when the blast happens I expect the player to die and
+## come back from the hospital; this is for all the blasts"). `BlastRules` decides: the player
+## inside it or within `LETHAL_REACH` takes more than any health, so the existing knock-out runs
+## (`_handle`'s `playerDied` -> `_knocked_out` -> `RespawnFlow`, once: the flow makes the player
+## invulnerable); further out a wound falling to nothing at `WOUND_REACH`. Fighters and officers on
+## foot (`Combat.blast`), officers still in a police car (`PoliceWiring.blast`) and the street's
+## walkers and crowd adults (`StreetReactions.blast`) within reach die or are knocked down; children
+## are never where anything can hurt them.
+func blast(node: Node3D, at: Vector3) -> void:
+	if combat == null or rig == null:
+		return
+	var inside := false
+	var player := rig.body.global_position
+	if driving != null:
+		if driving.mode() == &"driving" and driving.vehicle != null:
+			player = driving.vehicle.global_position
+			inside = driving.vehicle == node
+		elif driving.mode() == &"boarding" and driving.boarding_vehicle == node:
+			inside = true
+	var d := Vector2(player.x - at.x, player.z - at.z).length()
+	var damage := BlastRules.person_damage(d, inside)
+	var events: Array[Dictionary] = []
+	if damage > 0.0:
+		events.append_array(combat.hurt(damage))
+	var w := WorldOrigin.to_world(at)
+	events.append_array(combat.blast(w.x, w.y, BlastRules.WOUND_REACH, func(m: float) -> float: return BlastRules.person_damage(m)))
+	var killed := police.blast(w, BlastRules.LETHAL_REACH)
+	if street_reactions != null:
+		street_reactions.blast(w, BlastRules.LETHAL_REACH, BlastRules.WOUND_REACH)
+	if railway != null:
+		railway.disturb_near(w, 30.0)
+	last_blast = {"inside": inside, "distance": d, "damage": damage, "killed": killed}
+	_handle(events, w)

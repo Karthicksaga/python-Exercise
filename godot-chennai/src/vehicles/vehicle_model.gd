@@ -317,6 +317,11 @@ static func measure_ride_pose(t: VehicleType, body: Node3D) -> void:
 	t.pose.wheel_drawn = wheel is MeshInstance3D
 	if grips.size() == 2 and not t.pose.wheel_drawn:
 		t.pose.hub = (grips[0] + grips[1]) * 0.5 - hip
+	# A handlebar drawn as part of the body (auto_chennai: its `steering` node is a marker with no
+	# mesh, so nothing turns): the palms stay on the fixed grips instead of turning off them (16 cm
+	# off at 0.6 rad of bar, 7 Dec 2026), as on the owner's two-wheelers (G-1102).
+	if wheel != null and t.pose.steer_ratio <= 1.0 and not (wheel is MeshInstance3D) and wheel.find_children("*", "MeshInstance3D", true, false).is_empty():
+		t.pose.steer_ratio = 0.0
 
 
 ## A node's origin in `root`'s frame.
@@ -334,6 +339,7 @@ static func _in(root: Node3D, node: Node3D) -> Vector3:
 ## Turns the handlebar or steering wheel by `angle` radians about its column (+ left), and the
 ## driver's-view wheel when one is fitted (`attach_cockpit`).
 func set_steering(angle: float) -> void:
+	_steer_angle = angle
 	if _steering != null:
 		_steering.basis = Basis(_steering_axis, angle) * _steering_rest
 	if _cockpit != null and is_instance_valid(_cockpit):
@@ -465,6 +471,76 @@ func attach_cockpit(prop: CockpitProp) -> void:
 
 func cockpit() -> CockpitProp:
 	return _cockpit if _cockpit != null and is_instance_valid(_cockpit) else null
+
+
+## The driver's-view glass cut (G-1145): with a `CabinCut` the near meshes are drawn without their
+## windows; null puts the whole meshes back.
+func set_cabin_cut(cut: CabinCut) -> void:
+	for mi: MeshInstance3D in _uncut:
+		if is_instance_valid(mi):
+			mi.mesh = _uncut[mi]
+	_uncut.clear()
+	_cabin_cut = cut
+	if cut == null:
+		return
+	for mi: MeshInstance3D in cut.meshes:
+		if is_instance_valid(mi) and is_ancestor_of(mi):
+			_uncut[mi] = mi.mesh
+			mi.mesh = cut.meshes[mi]
+
+
+func cabin_cut() -> CabinCut:
+	return _cabin_cut
+
+
+var _cabin_cut: CabinCut = null
+var _uncut: Dictionary[MeshInstance3D, Mesh] = {}
+
+
+## How the drawn steering of `t` is turned now, model frame: maps a point on the wheel or bar at
+## rest to where it is drawn, a turn about its pivot (the driver's-view wheel when fitted, else the
+## model's own wheel or handlebar node, else, a marker with nothing drawn, the pose's hub). With
+## `max_turn` the turn is clamped to it (where hands that stop following the wheel hold its rim).
+func steering_turn(t: VehicleType, max_turn: float = INF) -> Transform3D:
+	var pivot := t.driver - position + t.pose.hub
+	var axis := t.pose.steer_axis.normalized()
+	var angle := _steer_angle
+	var prop := cockpit()
+	if prop != null:
+		pivot = prop.wheel.position
+		axis = prop.axis()
+		angle = prop.steer
+	elif _steering != null and is_instance_valid(_steering) and t.pose.wheel_drawn:
+		var parent := _relative_to_self(_steering.get_parent() as Node3D)
+		pivot = parent * _steering.position
+		axis = (parent.basis * _steering_axis).normalized()
+	angle = clampf(angle, -max_turn, max_turn)
+	var at := Transform3D(Basis.IDENTITY, pivot)
+	return at * Transform3D(Basis(axis, angle), Vector3.ZERO) * at.affine_inverse()
+
+
+## Where the palm of `side` (0 left, 1 right) should be on the drawn wheel or bar of `t` now, model
+## frame: the ride pose's grip carried round by `steering_turn` (G-1145, the grip tests).
+func drawn_grip(t: VehicleType, side: int, max_turn: float = INF) -> Vector3:
+	var hip := t.driver - position
+	var h := t.pose.hand if side == 1 else Vector3(2.0 * t.pose.hub.x - t.pose.hand.x, t.pose.hand.y, t.pose.hand.z)
+	return steering_turn(t, max_turn) * (hip + h)
+
+
+var _steer_angle: float = 0.0
+
+
+## True when surface `s` of `mi` carries the body paint (never cut as glass, G-1145).
+func is_paint_surface(mi: MeshInstance3D, s: int) -> bool:
+	for i in _paint_meshes.size():
+		if _paint_meshes[i] == mi and _paint_surfaces[i] == s:
+			return true
+	return false
+
+
+## A node's transform in this model's frame.
+func relative(node: Node3D) -> Transform3D:
+	return _relative_to_self(node)
 
 
 ## A node's transform in this model's frame.

@@ -302,11 +302,11 @@ func _hero_preview(c: PlayerCast.Choice, token: int) -> Node3D:
 
 
 func _cast_preview(c: PlayerCast.Choice, token: int) -> Node3D:
-	if ResourceLoader.load_threaded_request(c.path) != OK:
+	if ThreadedLoads.request(c.path) != OK:
 		return null
-	while ResourceLoader.load_threaded_get_status(c.path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while ThreadedLoads.status(c.path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
-	var scene := ResourceLoader.load_threaded_get(c.path) as PackedScene
+	var scene := ThreadedLoads.take(c.path) as PackedScene
 	if scene == null or token != _preview_token:
 		return null
 	return preview_instance(scene, c.height)

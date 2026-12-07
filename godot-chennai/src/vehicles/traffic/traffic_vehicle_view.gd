@@ -81,6 +81,16 @@ func take_hit(severity_kmh: float, generation: int = -1) -> float:
 	return lost
 
 
+## A round of `damage` points hit this vehicle's body (G-1161): dents, smoke, fire as rounds add up.
+func take_shot(damage: float) -> float:
+	if body == null:
+		body = VehicleHealth.new(variant.type.durability)
+	var lost := body.shot(damage)
+	if lost > 0.0:
+		_show_body()
+	return lost
+
+
 ## Advance the fire and the wreck (the wiring calls it for views in `VehicleHealth.GROUP`).
 func step_body(dt: float) -> void:
 	if body == null:
@@ -442,7 +452,7 @@ func doors_open() -> float:
 
 ## Shows (or with an empty `ref`, hides) the destination sign: route number, Tamil and English
 ## destination. `font` should carry a Tamil fallback.
-func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> void:
+func set_route_sign(ref: String, english: String, tamil: String, font: Font, pages: Array[String] = []) -> void:
 	if ref == "":
 		if route_sign != null:
 			route_sign.visible = false
@@ -450,7 +460,7 @@ func set_route_sign(ref: String, english: String, tamil: String, font: Font) -> 
 	if route_sign == null:
 		route_sign = RouteSign.for_vehicle(variant, model, font)
 		add_child(route_sign)
-	route_sign.show_route(ref, english, tamil)
+	route_sign.show_route(ref, english, tamil, pages, UiPrefs.shared().reduces_motion())
 	route_sign.visible = true
 
 

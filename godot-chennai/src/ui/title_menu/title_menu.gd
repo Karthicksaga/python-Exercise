@@ -2,13 +2,14 @@ class_name TitleMenu
 extends CanvasLayer
 ## The title menu over the live city (TD-25; the landing-page design, decisions G-160…G-164):
 ## the Tamil name in amber over a big condensed MADRAS with an amber 24/7 and the spaced line
-## CHENNAI, DAY AND NIGHT (the game's name, G-577), then the rows
+## CHENNAI, DAY AND NIGHT (the game's name, G-577) on the left, and on the right the rows (G-1209,
+## the Kerb Stripe prototype's layout: nothing scrolls, even at 640x320)
 ## CONTINUE (only when there is a save: it shows the real stage, money and stages done), NEW GAME,
 ## SETTINGS, CONTROLS, ABOUT and QUIT (only where an app can quit), each with a one-line subtitle.
 ## A dark gradient on the left carries the text and leaves the middle of the city clear; the map
 ## credit (with the extract date) is bottom left and a chip with the real place, the time and the
-## weather bottom right. Only real options: SETTINGS holds the pause menu's settings (the
-## composition root adds them with `add_setting`), CONTROLS lists `ControlsGuide`.
+## weather at the foot of the name's column. Only real options: SETTINGS is the pause menu's
+## settings screen (`SettingsPanel`, G-1202), CONTROLS lists `ControlsGuide`.
 ##
 ## Rows are at least 48 tall and slide in one by one; keyboard and D-pad focus work on every
 ## page; Back goes from a page to the menu, then asks the composition root to quit. With reduced
@@ -24,6 +25,11 @@ signal quit_requested
 signal character_requested
 ## A setting on the SETTINGS page was pressed (the chip shows the time and weather).
 signal settings_changed
+## G-1202: OPEN CONTROLLER TUNING on the Controller tab (shown once
+## `settings_panel.controller_available` is true): the controller tuning screen's hook.
+signal controller_requested
+## SAVES (G-1210): shown once `saves_available` is set by whoever opens the saves screen.
+signal saves_requested
 
 const PAGE_MENU := &"menu"
 const PAGE_ABOUT := &"about"
@@ -38,6 +44,8 @@ const ROW_STEP := 0.08
 const ROW_TIME := 0.6
 const ROW_SLIDE := 14.0
 const BRAND_DELAYS: Array[float] = [0.05, 0.15, 0.3]
+## The big first row (CONTINUE, or NEW GAME on a first launch).
+const PRIMARY_HEIGHT := 60.0
 const CHIP_DELAY := 0.9
 
 ## The platform's reduced-motion flag (read when the menu is made); tests and a settings screen
@@ -46,6 +54,12 @@ var reduced_motion: bool = platform_reduces_motion()
 var page: StringName = PAGE_MENU
 ## NEW GAME goes through CHARACTER first (`character_requested`); off, it starts at once.
 var pick_character_on_new_game: bool = false
+## True once something opens the saves screen: the SAVES row shows (only real options).
+var saves_available: bool = false:
+	set(value):
+		saves_available = value
+		if _rows_box != null:
+			set_save(_save)
 
 var _frame: VBoxContainer
 var _pages: Dictionary[StringName, Control] = {}
@@ -57,13 +71,17 @@ var _name: Label
 var _clock: Label
 var _sub: Label
 var _rows_box: VBoxContainer
+## The rows after the big one, in one or two columns.
+var _grid: GridContainer
+## The menu page's right column: the name, the kerb stripe and (at its foot) the place chip.
+var _right: VBoxContainer
 var _scroll: TouchScroll
 var _rows: Array[TitleRow] = []
 var _about_text: Label
 var _about_back: Button
-var _settings_list: VBoxContainer
-var _settings: Dictionary[StringName, Array] = {}
-var _settings_back: Button
+## The SETTINGS page (G-1202): the same tabbed screen as the pause menu's.
+var settings_panel: SettingsPanel
+var _settings_backdrop: ColorRect
 var _controls_back: Button
 var _credit: Label
 var _controls_columns: HBoxContainer
@@ -91,6 +109,15 @@ func _ready() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
+	# Behind the SETTINGS page only: the ink ground over the whole city, so the tabs and rows read
+	# on the right half too (one flat layer, shown only on that page).
+	_settings_backdrop = ColorRect.new()
+	_settings_backdrop.name = "SettingsBackdrop"
+	_settings_backdrop.color = Color(UiTheme.INK, 0.86)
+	_settings_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_settings_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_backdrop.visible = false
+	_root.add_child(_settings_backdrop)
 	var margin := SafeAreaMargin.new()
 	margin.gutter = 6
 	_root.add_child(margin)
@@ -129,10 +156,11 @@ func _on_language() -> void:
 	_fit()
 
 
-## The platform's reduced-motion preference: Godot answers 1 (on), 0 (off) or -1 (it cannot say, as
-## on headless and many Linux desktops), and only 1 turns the motion off.
+## The reduced-motion preference: the player's Reduced motion setting (`UiPrefs`, G-1208), which on
+## Auto is the platform's: Godot answers 1 (on), 0 (off) or -1 (it cannot say, as on headless and
+## many Linux desktops), and only 1 turns the motion off. Every screen reads it when it is made.
 static func platform_reduces_motion() -> bool:
-	return DisplayServer.accessibility_should_reduce_animation() == 1
+	return UiPrefs.shared().reduces_motion()
 
 
 ## Desktop and Android apps can quit; a web page cannot.
@@ -175,9 +203,10 @@ static func _side_alpha(u: float) -> float:
 func _fit() -> void:
 	var h := _root.get_viewport_rect().size.y
 	var w := _root.get_viewport_rect().size.x
-	var tamil_px := clampi(roundi(h * 0.042), 16, 26)
-	var name_px := clampi(roundi(h * 0.128), 52, 92)
-	var sub_px := clampi(roundi(h * 0.029), 11, 17)
+	# Compact (G-1210): the name is a corner mark now, the rows are the screen.
+	var tamil_px := clampi(roundi(h * 0.036), 13, 22)
+	var name_px := clampi(roundi(h * 0.1), 34, 70)
+	var sub_px := clampi(roundi(h * 0.027), 10, 15)
 	_tamil.add_theme_font_override("font", TitleFonts.tamil())
 	_tamil.add_theme_font_size_override("font_size", tamil_px)
 	_name.add_theme_font_override("font", TitleFonts.display(true, name_px * 0.005))
@@ -197,8 +226,28 @@ func _fit() -> void:
 	for r in _rows:
 		r.set_sizes(row_title, row_sub)
 	var width := clampf(w * 0.46, 300.0, 420.0)
+	var clock_w := _clock.get_theme_font("font").get_string_size(_clock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_px).x
+	var brand_w := ceilf(name_w + roundf(name_px * 0.2) + clock_w + 4.0)
+	# The tagline (both languages is long) may widen the column to 45 % of the screen; past that its
+	# letters get smaller until it fits.
+	var tag_font := _sub.get_theme_font("font")
+	var tag_w := tag_font.get_string_size(_sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px).x
+	var right_w := maxf(brand_w, minf(ceilf(tag_w) + 4.0, w * 0.45))
+	if tag_w + 4.0 > right_w and tag_w > 0.0:
+		sub_px = maxi(9, floori(float(sub_px) * (right_w - 4.0) / tag_w))
+		_sub.add_theme_font_size_override("font_size", sub_px)
+		_set_slot(_sub, sub_px, 1.15)
+	_right.custom_minimum_size.x = right_w
+	for r in _rows:
+		if r.primary:
+			r.set_sizes(row_title + 6, row_sub)
+			r.min_height = PRIMARY_HEIGHT
+	_fit_rows(w, h)
 	for id: StringName in _pages:
 		var p := _pages[id]
+		if id == PAGE_SETTINGS or id == PAGE_MENU:
+			p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			continue
 		p.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 		p.offset_left = 0.0
 		p.offset_top = 0.0
@@ -215,6 +264,62 @@ func _fit() -> void:
 
 ## A label in a box as tall as its letters need, not as its font's line (Tamil and Latin faces
 ## carry a lot of empty line height; the title has 412 units to share with six rows).
+## One column of rows where they fit the height, else two; the rows' block as wide as reads well.
+func _fit_rows(w: float, h: float) -> void:
+	var room := _scroll.size.y if _scroll.size.y > 1.0 else h - 40.0
+	var free_w := w - _right.custom_minimum_size.x - 16.0 - 20.0
+	var others := maxi(0, _rows.size() - 1)
+	var one_col := PRIMARY_HEIGHT + 6.0 + float(others) * (UiTheme.MIN_TARGET + 6.0)
+	for r in _rows:
+		if not r.primary:
+			one_col += maxf(0.0, r.get_combined_minimum_size().y - UiTheme.MIN_TARGET)
+	var cols := 1 if one_col <= room else 2
+	_set_columns(cols, free_w)
+	_fit_tries = 0
+	_check_rows_fit.call_deferred()
+
+
+var _fit_tries: int = 0
+
+
+## One column (full rows with their subtitles) or two (compact rows: the subtitle hidden, so every
+## row is 48 tall and six of them fit 320 units of height).
+func _set_columns(cols: int, free_w: float) -> void:
+	_grid.columns = cols
+	# Room for the fallback scrollbar too, so the rows never push the name off the screen.
+	_rows_box.custom_minimum_size.x = minf(free_w - float(TouchScroll.BAR_WIDTH), 440.0 if cols == 1 else 600.0)
+	for r in _rows:
+		if not r.primary:
+			r.compact = cols == 2
+
+
+## After the rows are laid out at their width (a Tamil subtitle wraps to two lines): two columns if
+## one is too tall. Waits (a frame at a time, a few at most) until the rows have their width.
+func _check_rows_fit() -> void:
+	if not is_inside_tree() or _grid.columns == 2:
+		return
+	for r in _rows:
+		if r.size.x < _rows_box.custom_minimum_size.x - 2.0 and _fit_tries < 6:
+			_fit_tries += 1
+			await get_tree().process_frame
+			_check_rows_fit()
+			return
+	# The first row stays the biggest when a full row's subtitle wrapped to two lines.
+	var tallest := 0.0
+	for r in _rows:
+		if not r.primary:
+			tallest = maxf(tallest, r.get_combined_minimum_size().y)
+	for r in _rows:
+		if r.primary:
+			r.min_height = maxf(PRIMARY_HEIGHT, tallest + 6.0)
+	if _rows_box.get_combined_minimum_size().y > _scroll.size.y + 0.5 and _scroll.size.y > 1.0:
+		var w := _root.get_viewport_rect().size.x
+		_set_columns(2, w - _right.custom_minimum_size.x - 36.0)
+		for r in _rows:
+			if r.primary:
+				r.min_height = PRIMARY_HEIGHT
+
+
 func _slot(label: Label) -> Control:
 	var box := Control.new()
 	box.name = label.name + "Slot"
@@ -247,10 +352,40 @@ func _build_menu_page() -> void:
 	var page_box := VBoxContainer.new()
 	_page(PAGE_MENU, page_box)
 	page_box.name = "Menu"
+	# Owner, 7 Dec 2026 (G-1210): the name compact at the top right, the rows in the free left and
+	# centre, nothing scrolls. CONTINUE (or NEW GAME on a first launch) is the big row on top; the
+	# others follow in one column, or two where the height asks (`_fit`).
+	var split := HBoxContainer.new()
+	split.name = "Split"
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	page_box.add_child(split)
+	# The rows sit in a TouchScroll only as the fallback (very long Tamil subtitles); they fit as designed.
+	_scroll = UiTheme.touch_scroll()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(_scroll)
+	_rows_box = VBoxContainer.new()
+	_rows_box.name = "Rows"
+	_rows_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_rows_box.add_theme_constant_override("separation", 6)
+	_scroll.add_child(_rows_box)
+	_grid = GridContainer.new()
+	_grid.name = "Grid"
+	_grid.columns = 1
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 6)
+	_rows_box.add_child(_grid)
+	_right = VBoxContainer.new()
+	_right.name = "Right"
+	_right.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_right.add_theme_constant_override("separation", 6)
+	split.add_child(_right)
 	_brand = VBoxContainer.new()
 	_brand.name = "Brand"
 	_brand.add_theme_constant_override("separation", 0)
-	page_box.add_child(_brand)
+	_right.add_child(_brand)
 	_tamil = UiTheme.label(Tr.raw("brand.name", "ta") + " " + Tr.raw("brand.clock", "ta"), 18, AMBER)
 	_tamil.name = "Tamil"
 	_slots[_tamil] = _slot(_tamil)
@@ -268,24 +403,14 @@ func _build_menu_page() -> void:
 	Tr.bind(_sub, "brand.tagline", null, true)
 	_sub.name = "Tagline"
 	_slots[_sub] = _slot(_sub)
-	_scroll = UiTheme.touch_scroll()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_box.add_child(_scroll)
-	_rows_box = VBoxContainer.new()
-	_rows_box.name = "Rows"
-	_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows_box.add_theme_constant_override("separation", 0)
-	_scroll.add_child(_rows_box)
-
-
-## A dark translucent plate: buttons on a page stay readable over a bright sky.
-static func _plate_box() -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.06, 0.07, 0.09, 0.7)
-	box.border_color = Color(1, 1, 1, 0.2)
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(10)
-	return box
+	var stripe := UiTheme.kerb_stripe()
+	stripe.name = "Stripe"
+	_right.add_child(stripe)
+	var spacer := Control.new()
+	spacer.name = "Spacer"
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right.add_child(spacer)
 
 
 ## The header of a page: its name, and BACK at the right end (at least 48 tall).
@@ -294,9 +419,8 @@ func _page_head(box: VBoxContainer, key: String) -> Button:
 	head.name = "Head"
 	head.add_theme_constant_override("separation", 12)
 	box.add_child(head)
-	var t := UiTheme.label("", 28, AMBER)
+	var t := UiTheme.heading("", 30, UiTheme.TEXT)
 	Tr.bind(t, key)
-	t.add_theme_font_override("font", TitleFonts.display(true, 3.0))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(t)
@@ -304,7 +428,7 @@ func _page_head(box: VBoxContainer, key: String) -> Button:
 	Tr.bind(b, "title.back")
 	b.name = "Back"
 	b.custom_minimum_size = Vector2(120, UiTheme.MIN_TARGET)
-	b.add_theme_stylebox_override("normal", _plate_box())
+	UiTheme.style_chip(b)
 	UiTheme.wire_button_sounds(b, true)
 	b.pressed.connect(show_menu)
 	head.add_child(b)
@@ -327,15 +451,12 @@ func _build_about_page() -> void:
 func _build_settings_page() -> void:
 	var box := VBoxContainer.new()
 	_page(PAGE_SETTINGS, box)
-	_settings_back = _page_head(box, "title.row.settings")
-	var scroll := UiTheme.touch_scroll()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(scroll)
-	_settings_list = VBoxContainer.new()
-	_settings_list.name = "List"
-	_settings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_settings_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_settings_list)
+	settings_panel = SettingsPanel.new()
+	box.add_child(settings_panel)
+	settings_panel.back_requested.connect(show_menu)
+	settings_panel.changed.connect(func() -> void: settings_changed.emit())
+	settings_panel.controller_requested.connect(func() -> void: controller_requested.emit())
+	controller_requested.connect(func() -> void: ControllerTuningScreen.open_over(self))  # UI-2's hook (G-1234)
 
 
 ## CONTROLS: read-only, one column per group of `ControlsGuide`, on a dark plate.
@@ -383,8 +504,7 @@ func _fill_controls() -> void:
 
 
 func _build_foot() -> void:
-	# Only the credit's height counts in the layout: the chip rises from the bottom right corner
-	# (it never meets the menu column, which is on the left).
+	# The credit's line along the bottom (the place chip is in the name's column since G-1210).
 	var foot := Control.new()
 	_foot = foot
 	foot.name = "Foot"
@@ -397,13 +517,12 @@ func _build_foot() -> void:
 	_credit.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_credit.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	foot.add_child(_credit)
+	# The place chip: bottom right, at the foot of the name's column (G-1210).
 	var chip := HBoxContainer.new()
 	chip.name = "Chip"
 	chip.add_theme_constant_override("separation", 10)
-	chip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	foot.add_child(chip)
+	chip.alignment = BoxContainer.ALIGNMENT_END
+	_right.add_child(chip)
 	_chip = chip
 	var text := VBoxContainer.new()
 	text.add_theme_constant_override("separation", 0)
@@ -470,6 +589,8 @@ func _build_rows() -> void:
 			character_requested.emit()
 		else:
 			start_new_game())
+	if saves_available:
+		_add_row("SAVES", "title.row.saves", "", "title.sub.saves", false, func() -> void: saves_requested.emit())
 	_add_row("SETTINGS", "title.row.settings", "", "title.sub.settings", false, show_settings)
 	_add_row("CONTROLS", "title.row.controls", "", "title.sub.controls", false, show_controls)
 	_add_row("ABOUT", "title.row.about", "", "title.sub.about", false, show_about)
@@ -497,7 +618,11 @@ func _add_row(title: String, title_key: String, subtitle: String, sub_key: Strin
 	var row := TitleRow.new(title, subtitle, primary, title_key, sub_key)
 	row.set_animated(not reduced_motion)
 	row.pressed.connect(action)
-	_rows_box.add_child(row)
+	if primary:
+		_rows_box.add_child(row)
+		_rows_box.move_child(row, 0)
+	else:
+		_grid.add_child(row)
 	_rows.append(row)
 	if primary:
 		if reduced_motion:
@@ -508,37 +633,41 @@ func _add_row(title: String, title_key: String, subtitle: String, sub_key: Strin
 
 ## A setting for the SETTINGS page: a button showing its current value; pressing it calls `press`
 ## and relabels. The composition root passes the same label and press functions as the pause menu.
-func add_setting(id: StringName, label: Callable, press: Callable) -> Button:
-	var b := UiTheme.button(String(label.call()))
-	b.name = String(id)
-	b.custom_minimum_size = Vector2(300, UiTheme.MIN_TARGET)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.add_theme_stylebox_override("normal", _plate_box())
-	UiTheme.wire_button_sounds(b)
-	_settings_list.add_child(b)
-	_settings[id] = [b, label, press]
-	b.pressed.connect(func() -> void:
-		press.call()
-		refresh_settings()
-		settings_changed.emit())
-	return b
+func add_setting(id: StringName, label: Callable, press: Callable, tab_id: StringName = &"") -> Button:
+	return settings_panel.add_setting(id, label, press, tab_id)
+
+
+## A setting with named values (chips), `SettingsPanel.add_choice`.
+func add_choice(id: StringName, tab_id: StringName, label: Callable, options: Callable, index: Callable, pick: Callable, default_index: int = -1) -> ChoiceRow:
+	return settings_panel.add_choice(id, tab_id, label, options, index, pick, default_index)
+
+
+## A setting with a range (a slider), `SettingsPanel.add_slider`.
+func add_slider(id: StringName, tab_id: StringName, label: Callable, from: float, to: float, step_size: float, read: Callable, write: Callable, default_value: float = NAN, presets: Array[float] = []) -> SliderRow:
+	return settings_panel.add_slider(id, tab_id, label, from, to, step_size, read, write, default_value, presets)
 
 
 func refresh_settings() -> void:
-	for id: StringName in _settings:
-		var entry: Array = _settings[id]
-		(entry[0] as Button).text = String((entry[1] as Callable).call())
+	settings_panel.refresh()
 
 
 func setting_button(id: StringName) -> Button:
-	return _settings[id][0] if _settings.has(id) else null
+	return settings_panel.setting_button(id)
+
+
+func tab_of(id: StringName) -> StringName:
+	return settings_panel.tab_of(id)
+
+
+func show_tab(t: StringName) -> void:
+	settings_panel.show_tab(t, page == PAGE_SETTINGS)
 
 
 ## The chip bottom right: the real place near the camera, then "Evening · 17:45 · Rain".
 func set_place(place_name: String, status: String) -> void:
 	_chip_place.text = place_name.to_upper()
 	_chip_status.text = status
-	_chip.visible = place_name != ""
+	_chip.visible = place_name != "" and page != PAGE_SETTINGS
 
 
 func chip_text() -> String:
@@ -578,6 +707,10 @@ func _show(id: StringName) -> void:
 	page = id
 	for key: StringName in _pages:
 		_pages[key].visible = key == id
+	# The full-width SETTINGS page has the ink ground; the place chip (bottom right) steps aside.
+	_settings_backdrop.visible = id == PAGE_SETTINGS
+	_shade.visible = id != PAGE_SETTINGS
+	_chip.visible = _chip_place.text != "" and id != PAGE_SETTINGS
 
 
 func show_menu() -> void:
@@ -595,8 +728,9 @@ func show_about() -> void:
 func show_settings() -> void:
 	refresh_settings()
 	_show(PAGE_SETTINGS)
-	var first := _settings_list.get_child(0) as Button if _settings_list.get_child_count() > 0 else _settings_back
-	first.grab_focus()
+	if not settings_panel.tab_button(settings_panel.tab).visible:
+		settings_panel.tab = SettingsPanel.TAB_GAME
+	settings_panel.show_tab(settings_panel.tab, true)
 
 
 func show_controls() -> void:

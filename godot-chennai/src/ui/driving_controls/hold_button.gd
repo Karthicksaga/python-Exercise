@@ -17,6 +17,12 @@ var hint: String = "":
 	set(value):
 		hint = value
 		queue_redraw()
+## The bound input behind `hint` (`InputIds`, G-1233): with one, the hint is a drawn badge (a
+## lettered or shaped face button, a trigger plate, a keycap); without, the text.
+var hint_id: String = ""
+var hint_family: InputIds.Family = InputIds.Family.XBOX
+## Height of the drawn badge.
+const HINT_HEIGHT := 24.0
 ## The plate's shape, tone and icon (see `dress`).
 var look: Look = Look.ROUND
 var tone: int = PlateStyle.Tone.NEUTRAL
@@ -150,7 +156,17 @@ func _notification(what: int) -> void:
 		_plate.queue_redraw()
 
 
+## Sets the drawn badge's input and family (G-1233).
+func set_hint_glyph(id: String, family: InputIds.Family) -> void:
+	hint_id = id
+	hint_family = family
+	queue_redraw()
+
+
 func _draw_hint() -> void:
+	if hint_id != "":
+		InputGlyphs.draw(self, hint_id, hint_family, Vector2(size.x * 0.5, HINT_HEIGHT * 0.5 - 2.0), HINT_HEIGHT)
+		return
 	if hint == "":
 		return
 	var font := get_theme_default_font()

@@ -154,6 +154,11 @@ func set_road_grain(on: bool) -> void:
 	ground.set_shader_parameter(&"normal_strength", ROAD_NORMAL_STRENGTH if on and has_road_normal else 0.0)
 
 
+## The ground's lite path on or off (G-1269, Low): cheaper atlas read, no road-tone noise.
+func set_ground_lite(on: bool) -> void:
+	ground.set_shader_parameter(&"lite", on)
+
+
 ## A hero landmark's material joins the set: it takes the lighting mode in force now (main
 ## thread; the worker that built it knows nothing of the preset).
 func add_hero(m: StandardMaterial3D) -> void:

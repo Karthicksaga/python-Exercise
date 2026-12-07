@@ -92,6 +92,16 @@ func test_combat_in_the_real_game() -> bool:
 	assert_true(Vector2(float(car["x"]), float(car["z"])).distance_to(me) > 60.0, "it appears away from the player")
 	await wait_physics_frames(60)
 	assert_eq(str(cw.police.cars()[0]["mode"]), "route", "it drives the road graph")
+	# The owner's play test of 6 Dec 2026 ("NPCs walk into cars, like police cars"): the police car is
+	# one of the street's obstacles, for walkers and traffic alike, in the game as loaded (the railway
+	# is wired after the fight; its level crossings must not replace the police cars there).
+	car = cw.police.cars()[0]
+	var car_at := Vector2(float(car["x"]), float(car["z"]))
+	var near_car := 0
+	for o in main.life._obstacles(WorldOrigin.to_world(main.rig.body.global_position)):
+		if Vector2(o.x, o.y).distance_to(car_at) < 3.0:
+			near_car += 1
+	assert_true(near_car >= 2, "the police car stands in the walkers' and traffic's way (%d circles on it)" % near_car)
 	main.queue_free()
 	await wait_physics_frames(2)
 	_restore()

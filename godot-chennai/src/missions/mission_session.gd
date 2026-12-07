@@ -67,6 +67,9 @@ var _clock := 0.0
 var _last_objective: MissionData.Objective = null
 ## G-594: the open-world save section (`SaveStore.world()`): trust, messages read.
 var world: Dictionary = SaveStore.empty_world()
+## G-1163: seconds of play (counted by `step`, which runs only while a game is played), saved in
+## `SaveStore.PLAY` and shown on the Saves screen.
+var play_seconds := 0.0
 ## How far from a contact's spot (beyond its radius) TALK is offered, in metres.
 const TALK_REACH := 2.5
 ## Trust a contact can reach (G-594; perks come in phase 3).
@@ -96,12 +99,23 @@ func reload() -> void:
 	if content.graph != null and content.graph.ok():
 		runner.use_graph(content.graph)
 	world = store.world()
+	var play: Variant = store.section(SaveStore.PLAY, {})
+	play_seconds = maxf(0.0, float((play as Dictionary).get("seconds", 0.0))) if play is Dictionary else 0.0
 	_later.clear()
 	_last_objective = null
 
 
 ## Write the stage progress (with the life state), the job record and the hour.
 func save(hour: float = -1.0) -> Error:
+	compose(hour)
+	var error := store.write()
+	saved.emit()
+	return error
+
+
+## Put the session's state into the store without writing the file (G-1163: an autosave copies it
+## into a slot from here). Returns the store's data.
+func compose(hour: float = -1.0) -> Dictionary:
 	store.save_progress(runner.progress())
 	store.save_extras(runner.extras_state())
 	var progress: Variant = store.section(SaveStore.PROGRESS, {})
@@ -111,9 +125,8 @@ func save(hour: float = -1.0) -> Error:
 		store.save_world(world)
 	if hour >= 0.0:
 		store.set_section(SaveStore.HOUR, hour)
-	var error := store.write()
-	saved.emit()
-	return error
+	store.set_section(SaveStore.PLAY, {"seconds": snappedf(play_seconds, 0.1)})
+	return store.data
 
 
 ## Forget all progress (NEW GAME): stages, money, reputation, life and stories.
@@ -125,6 +138,7 @@ func new_game() -> void:
 	_later.clear()
 	_last_objective = null
 	world = SaveStore.empty_world()
+	play_seconds = 0.0
 	store.data = {}
 	save()
 
@@ -162,6 +176,7 @@ func _label(id: String) -> Dictionary:
 ## One fixed step. `impact`: a crash of the player's vehicle this step (> 0), for job bumps.
 func step(dt: float, p: MissionData.PlayerStatus, impact: float = 0.0) -> void:
 	_clock += dt
+	play_seconds += dt
 	_step_events(dt, p)
 	_flush_later()
 	# A story or a city job puts the stage on hold until it is finished or quit (`Game.fixedUpdate`).

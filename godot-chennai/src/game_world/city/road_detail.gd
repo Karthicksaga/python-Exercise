@@ -72,6 +72,8 @@ class Plan:
 	var trees: Array[WorldTree] = []
 	var poles: Array[StreetFurniture.Pole] = []
 	var footpaths: Array[StreetFurniture.KerbRun] = []
+	## Paved forecourts from a footpath's back edge to the building front behind it (6 Dec 2026).
+	var forecourts: Array[StreetFurniture.KerbRun] = []
 	var drains: Array[StreetFurniture.KerbRun] = []
 	## Wheel ruts and the soil lip at the edge of damaged and unpaved roads (G-315).
 	var ruts: Array[StreetFurniture.KerbRun] = []
@@ -118,7 +120,70 @@ static func for_chunk(layout: CityLayout, chunk: ChunkData, cell: Vector2i, squa
 		if style.klass == RoadStyle.ARTERIAL and not out.rural:
 			masts_on(out, layout, span, chunk, boxes, square, masts)
 	out.poles.append_array(twin_poles(furniture.medians, square))
+	out.forecourts = forecourts_for(out.footpaths, chunk.buildings, boxes)
 	return out
+
+
+## The ground between a footpath and the buildings behind it (owner's bug list 6 Dec 2026, item 2:
+## "the lands are not properly added"): the town arterials' footpath was a fixed width, then the dust
+## verge's strip with a hard edge, then the chunk's bare earth up to the shop and house fronts, a flat
+## brown plot 2-10 m deep in front of every frontage. Where a building's wall stands within
+## `FORECOURT_MAX` behind a footpath, the gap is paved up to `FORECOURT_GAP` short of the wall. The
+## footpath's back edge is sampled every `FORECOURT_STEP` metres; the depth at each sample is the
+## distance along the footpath's outward normal to the first wall (this chunk's footprints only).
+## A run is broken where there is no wall within reach. `outer` may equal `inner` nowhere: pieces
+## narrower than `FORECOURT_MIN` are left out.
+const FORECOURT_MAX := 10.0
+const FORECOURT_GAP := 0.05
+const FORECOURT_STEP := 1.0
+const FORECOURT_MIN := 0.3
+
+
+static func forecourts_for(footpaths: Array[StreetFurniture.KerbRun], buildings: Array[Building], boxes: Array[Rect2]) -> Array[StreetFurniture.KerbRun]:
+	var out: Array[StreetFurniture.KerbRun] = []
+	for fp in footpaths:
+		var run: StreetFurniture.KerbRun = null
+		for i in fp.outer.size() - 1:
+			var a := fp.outer[i]
+			var b := fp.outer[i + 1]
+			var na := (fp.outer[i] - fp.inner[i]).normalized()
+			var nb := (fp.outer[i + 1] - fp.inner[i + 1]).normalized()
+			var length := a.distance_to(b)
+			var steps := maxi(1, ceili(length / FORECOURT_STEP))
+			for k in steps + (1 if i == fp.outer.size() - 2 else 0):
+				var t := float(k) / float(steps)
+				var p := a.lerp(b, t)
+				var n := na.lerp(nb, t).normalized()
+				var depth := wall_behind(p, n, buildings, boxes, FORECOURT_MAX) - FORECOURT_GAP
+				if depth < FORECOURT_MIN:
+					if run != null and run.inner.size() >= 2:
+						out.append(run)
+					run = null
+					continue
+				if run == null:
+					run = StreetFurniture.KerbRun.new()
+				run.inner.append(p)
+				run.outer.append(p + n * depth)
+				run.along.append(fp.along[i] + (fp.along[i + 1] - fp.along[i]) * t)
+		if run != null and run.inner.size() >= 2:
+			out.append(run)
+	return out
+
+
+## Distance from `p` along `dir` (unit) to the first footprint edge within `reach`, else -1.
+static func wall_behind(p: Vector2, dir: Vector2, buildings: Array[Building], boxes: Array[Rect2], reach: float) -> float:
+	var q := p + dir * reach
+	var ray := Rect2(p, Vector2.ZERO).expand(q)
+	var best := INF
+	for bi in buildings.size():
+		if not ray.intersects(boxes[bi]):
+			continue
+		var o := buildings[bi].outline
+		for j in o.size():
+			var hit: Variant = Geometry2D.segment_intersects_segment(p, q, o[j], o[(j + 1) % o.size()])
+			if hit != null:
+				best = minf(best, p.distance_to(hit as Vector2))
+	return best if best < INF else -1.0
 
 
 ## Bends of a road piece: dictionaries with i0, i1 (vertex range), side (+1 or -1, the outer side

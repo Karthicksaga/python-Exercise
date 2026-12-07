@@ -38,6 +38,10 @@ signal area_ready(point: Vector2)
 @export var near_distance: float = 120.0
 ## Main-thread time for adding and freeing chunk parts per frame, microseconds.
 @export var budget_usec: int = 2500
+## Phones (G-1155 L0, G-1341): every chunk shows its quick level first (`ChunkBuilder.build_l0`:
+## ground, roads, decks, one box per building, their colliders), and the full build replaces it
+## when ready, nearest first, once every wanted chunk has its quick level. Off: full builds only.
+@export var quick_first: bool = false
 
 var kit: ChunkBuilder.Kit
 ## The point (world metres) the streamer keeps loaded round; set it every frame.
@@ -55,6 +59,11 @@ class Slot:
 	var added: int = 0
 	## Physics frame when the last part joined the scene.
 	var shown_frame: int = -1
+	## `quick_first`: the full build replacing a shown quick level (a Slot of its own: building, then
+	## adding its bodies), null when none runs; whether `chunk_shown` was emitted for this cell.
+	var upgrade: Slot = null
+	var announced: bool = false
+	var upgrade_failed: bool = false
 
 var _slots: Dictionary[Vector2i, Slot] = {}
 var _workers := ChunkWorkers.new()
@@ -188,15 +197,32 @@ func _drop_far() -> void:
 		if slot.state == &"building":
 			_orphans.append(slot)
 			continue
+		_drop_upgrade(slot)
 		if slot.bodies_root != null:
 			_doomed.append(slot.bodies_root)
 		if slot.state == &"shown":
 			if slot.build.view != null:
 				_doomed.append(slot.build.view)
-			chunk_hidden.emit(cell)
+			if slot.announced:
+				chunk_hidden.emit(cell)
 		else:
 			_discard_unadded(slot)
 		_release_later(slot)
+
+
+## Lets go of a slot's running or half-added full build (its chunk was dropped).
+func _drop_upgrade(slot: Slot) -> void:
+	var up := slot.upgrade
+	if up == null:
+		return
+	slot.upgrade = null
+	if up.state == &"building":
+		_orphans.append(up)
+		return
+	if up.bodies_root != null:
+		_doomed.append(up.bodies_root)
+	_discard_unadded(up)
+	_release_later(up)
 
 
 ## Lets go of a dropped chunk's build on a worker thread, once its nodes are queued for freeing:
@@ -250,6 +276,21 @@ func _collect() -> void:
 	for slot: Slot in _slots.values():
 		if slot.state == &"building" and _workers.take_done(slot.task):
 			_finish(slot)
+		var up := slot.upgrade
+		if up != null and up.state == &"building" and _workers.take_done(up.task):
+			up.task = -1
+			if up.build.error != "":
+				# The quick level stays; no second try for this cell while it is kept.
+				push_warning("Chunk %s: %s" % [slot.cell, up.build.error])
+				slot.upgrade_failed = true
+				slot.upgrade = null
+				_discard_unadded(up)
+				_release_later(up)
+				continue
+			stats["upgraded"] = int(stats.get("upgraded", 0)) + 1
+			stats["max_build_usec"] = maxi(stats["max_build_usec"], up.build.usec)
+			stats["total_build_usec"] += up.build.usec
+			up.state = &"adding"
 	for i in range(_orphans.size() - 1, -1, -1):
 		var o := _orphans[i]
 		if _workers.take_done(o.task):
@@ -265,6 +306,8 @@ func _finish(slot: Slot) -> void:
 		last_error = slot.build.error
 		push_warning("Chunk %s: %s" % [slot.cell, slot.build.error])
 	stats["built"] += 1
+	if slot.build.level == 0:
+		stats["built_l0"] = int(stats.get("built_l0", 0)) + 1
 	stats["max_build_usec"] = maxi(stats["max_build_usec"], slot.build.usec)
 	stats["total_build_usec"] += slot.build.usec
 	slot.state = &"adding"
@@ -275,24 +318,46 @@ func _running() -> int:
 	for slot: Slot in _slots.values():
 		if slot.state == &"building":
 			n += 1
+		if slot.upgrade != null and slot.upgrade.state == &"building":
+			n += 1
 	return n
 
 
-func _start_builds() -> void:
+## `full_only`: full builds even with `quick_first` (`fill_now`).
+func _start_builds(full_only: bool = false) -> void:
+	var quick := quick_first and not full_only
 	var running := _running()
 	if running >= in_flight:
 		return
-	for cell in wanted(focus):
+	var cells := wanted(focus)
+	for cell in cells:
 		if running >= in_flight:
-			break
+			return
 		if _slots.has(cell):
 			continue
 		var slot := Slot.new()
 		slot.cell = cell
 		var k := kit
 		k.focus = focus  # the trees sort themselves to a LOD for it on the worker (G-385)
-		slot.task = _workers.push(func() -> void: slot.build = ChunkBuilder.build(k, cell))
+		if quick:
+			slot.task = _workers.push(func() -> void: slot.build = ChunkBuilder.build_l0(k, cell))
+		else:
+			slot.task = _workers.push(func() -> void: slot.build = ChunkBuilder.build(k, cell))
 		_slots[cell] = slot
+		running += 1
+	# Every wanted chunk has a slot: full builds replace the quick levels, nearest first.
+	for cell in cells:
+		if running >= in_flight:
+			return
+		var slot: Slot = _slots[cell]
+		if slot.state != &"shown" or slot.build == null or slot.build.level != 0 or slot.upgrade != null or slot.upgrade_failed:
+			continue
+		var up := Slot.new()
+		up.cell = cell
+		var k := kit
+		k.focus = focus
+		up.task = _workers.push(func() -> void: up.build = ChunkBuilder.build(k, cell))
+		slot.upgrade = up
 		running += 1
 
 
@@ -307,7 +372,7 @@ func _one_main_step() -> bool:
 	var next: Slot = null
 	var best := INF
 	for slot: Slot in _slots.values():
-		if slot.state != &"adding":
+		if slot.state != &"adding" and (slot.upgrade == null or slot.upgrade.state != &"adding"):
 			continue
 		var d := distance_to_cell(slot.cell, focus)
 		if d < best:
@@ -315,6 +380,8 @@ func _one_main_step() -> bool:
 			next = slot
 	if next == null:
 		return false
+	if next.state == &"shown":
+		return _upgrade_step(next)
 	var b := next.build
 	if b.error != "":
 		next.state = &"shown"
@@ -341,7 +408,53 @@ func _one_main_step() -> bool:
 	_note(&"view", t0)
 	next.state = &"shown"
 	next.shown_frame = _physics_frames
-	chunk_shown.emit(next.cell)
+	# A quick level is announced with its full build (`_upgrade_step`): the layers that dress a
+	# shown chunk (places, stalls, the drawn ground's kerbs) wait for it.
+	if b.level != 0:
+		next.announced = true
+		chunk_shown.emit(next.cell)
+	return true
+
+
+## One step of a full build replacing a shown quick level: its collider root, one body, then the
+## swap in one step (the full view in, the quick view out of the tree at once, its bodies freed a
+## piece a step), so the chunk is never blank and never drawn twice.
+func _upgrade_step(slot: Slot) -> bool:
+	var up := slot.upgrade
+	var b := up.build
+	if up.bodies_root == null:
+		up.bodies_root = Node3D.new()
+		up.bodies_root.name = "Solids_%d_%d" % [slot.cell.x, slot.cell.y]
+		up.bodies_root.position = WorldOrigin.to_scene(b.centre)
+		up.bodies_root.add_to_group(WorldOrigin.GROUP)
+		add_child(up.bodies_root)
+		return true
+	if up.added < b.bodies.size():
+		var t := Time.get_ticks_usec()
+		up.bodies_root.add_child(b.bodies[up.added])
+		up.added += 1
+		_note(&"body", t)
+		return true
+	var t0 := Time.get_ticks_usec()
+	var old := slot.build
+	if old.view != null and old.view.is_inside_tree():
+		old.view.get_parent().remove_child(old.view)
+		_doomed.append(old.view)
+	if slot.bodies_root != null:
+		_doomed.append(slot.bodies_root)
+	_release_later(slot)
+	slot.build = b
+	slot.bodies_root = up.bodies_root
+	slot.added = up.added
+	slot.upgrade = null
+	_set_look(slot)
+	b.view.position = WorldOrigin.to_scene(b.centre)
+	b.view.add_to_group(WorldOrigin.GROUP)
+	add_child(b.view)
+	_note(&"view", t0)
+	# `shown_frame` stays: the quick level's colliders stood here until now, so the area stays ready.
+	slot.announced = true
+	chunk_shown.emit(slot.cell)
 	return true
 
 
@@ -450,7 +563,7 @@ func fill_now() -> void:
 	while not world_ready_around(focus) and guard < 100000:
 		guard += 1
 		_drop_far()
-		_start_builds()
+		_start_builds(true)
 		for slot: Slot in _slots.values():
 			if slot.state == &"building":
 				_workers.wait(slot.task)
@@ -515,6 +628,11 @@ func queue_counts() -> Vector3i:
 			building += 1
 		elif slot.state == &"adding":
 			adding += 1
+		if slot.upgrade != null:
+			if slot.upgrade.state == &"building":
+				building += 1
+			else:
+				adding += 1
 	return Vector3i(building, adding, _workers.pending())
 
 
@@ -526,6 +644,13 @@ func orphan_count() -> int:
 func clear() -> void:
 	active = false
 	for slot: Slot in _slots.values():
+		if slot.upgrade != null:
+			if slot.upgrade.task >= 0:
+				_workers.wait(slot.upgrade.task)
+			if slot.upgrade.bodies_root != null:
+				slot.upgrade.bodies_root.queue_free()
+			_discard_unadded(slot.upgrade)
+			slot.upgrade = null
 		if slot.task >= 0:
 			_workers.wait(slot.task)
 		if slot.bodies_root != null:

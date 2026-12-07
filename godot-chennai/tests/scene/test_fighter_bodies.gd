@@ -3,20 +3,24 @@ extends TestCase
 ## they just sleep on the ground and move"). The cause was a pooled figure handed back still lying:
 ## the next officer was drawn on the ground, sliding as it walked. Now an officer killed falls and
 ## lies still where they fell as a body, does not move or get up when the rules take the fighter off
-## the field, fades after `NpcRules.BODY_STAY` s, and the figure handed on afterwards stands. The
-## rules and the figures are stepped here frame by frame in game time (no city).
+## the field, stays while the camera is near (G-1160: it used to fade after 45 s with the player
+## standing by) and fades once the camera is further than `NpcRules.BODY_GONE_BEYOND`, and the figure
+## handed on afterwards stands. The rules and the figures are stepped here frame by frame in game
+## time (no city).
 
 const STEP := 1.0 / 60.0
 
 var combat: Combat
 var fighters: Fighters
 var player: Combat.PlayerState
+var _cam: Camera3D
 
 
 func _setup() -> String:
 	combat = Combat.new(CombatWorld.new())
 	fighters = Fighters.make(combat, null)
 	var cam := Camera3D.new()
+	_cam = cam
 	root.add_child(cam)
 	cam.global_position = Vector3(0.0, 6.0, 12.0)
 	cam.current = true
@@ -41,7 +45,7 @@ func _officer(x: float, z: float) -> Combat.Enemy:
 	return e
 
 
-func test_an_officer_killed_lies_still_as_a_body_then_fades_and_the_figure_stands_again() -> bool:
+func test_an_officer_killed_lies_still_as_a_body_until_the_player_is_far_and_the_figure_stands_again() -> bool:
 	var err := await _setup()
 	if not assert_eq(err, "", "the fighters' cast loads"):
 		return true
@@ -75,10 +79,17 @@ func test_an_officer_killed_lies_still_as_a_body_then_fades_and_the_figure_stand
 		assert_true(ov != v, "with a figure of their own")
 		assert_false(ov.is_lying(), "standing, not drawn lying and sliding (the old bug)")
 	combat.remove_group(other.group)
-	# The body fades after its stay and is gone.
-	var stay := roundi((NpcRules.BODY_STAY + NpcRules.BODY_FADE - Combat.DOWN_TIME) / STEP)
+	# Changed on purpose (G-1160): with the camera near, the body is still there long after the old
+	# 45 s stay; it fades only once the camera is far away.
+	var stay := roundi((NpcRules.BODY_STAY + NpcRules.BODY_FADE + 5.0) / STEP)
 	await _tick(stay)
-	assert_eq(fighters.bodies().size(), 0, "faded and taken away")
+	assert_eq(fighters.bodies().size(), 1, "still lying there with the camera near")
+	assert_true(v.is_lying(), "and still lying")
+	var cam := _cam
+	cam.global_position = Vector3(NpcRules.BODY_GONE_BEYOND + 30.0, 6.0, 12.0)
+	await _tick(roundi((NpcRules.BODY_FADE + 0.5) / STEP))
+	assert_eq(fighters.bodies().size(), 0, "faded and taken away once the camera is far")
+	cam.global_position = Vector3(0.0, 6.0, 12.0)
 	# The figure handed on after the body: standing and solid.
 	var next := _officer(1.0, 0.0)
 	await _tick(10)

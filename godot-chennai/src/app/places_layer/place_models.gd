@@ -31,8 +31,9 @@ func request(kind: PlaceCatalog.Kind) -> void:
 	if _loaded.has(kind.id) or _pending.has(kind.id):
 		return
 	_pending[kind.id] = true
-	ResourceLoader.load_threaded_request(kind.glb_path())
-	ResourceLoader.load_threaded_request(kind.atlas_path())
+	# Through the throttle (G-1153): a few threaded loads at a time.
+	ThreadedLoads.request(kind.glb_path())
+	ThreadedLoads.request(kind.atlas_path())
 
 
 ## True once the kind's model can be instanced (collects a finished load).
@@ -43,10 +44,10 @@ func ready(kind: PlaceCatalog.Kind) -> bool:
 		request(kind)
 		return false
 	for path: String in [kind.glb_path(), kind.atlas_path()]:
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if ThreadedLoads.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return false
 	_pending.erase(kind.id)
-	_loaded[kind.id] = _collect(kind, ResourceLoader.load_threaded_get(kind.glb_path()) as PackedScene, ResourceLoader.load_threaded_get(kind.atlas_path()) as Texture2D)
+	_loaded[kind.id] = _collect(kind, ThreadedLoads.take(kind.glb_path()) as PackedScene, ThreadedLoads.take(kind.atlas_path()) as Texture2D)
 	return true
 
 

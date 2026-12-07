@@ -80,11 +80,15 @@ func test_fire_burns_down_then_explodes_or_burns_out() -> bool:
 	return true
 
 
+## A burned-out wreck (a motorbike's: it does not explode) smoulders, stands and fades. Until G-1322
+## this was a car's; an exploded car is now gone at once (the owner, 7 Dec 2026: "the car should blast
+## and it should disappear"), tested in `test_vehicle_blast_rules`, so the stand-and-fade is the bike's.
 func test_wreck_smoulders_stays_then_fades_once() -> bool:
-	var h := VehicleHealth.new(VehicleCatalog.type(&"car").durability)
+	var h := VehicleHealth.new(VehicleCatalog.type(&"bike").durability)
 	h.hit(200.0)
 	h.hit(200.0)
 	assert_eq(h.stage(), VehicleHealth.Stage.WRECK, "two huge hits finish it")
+	assert_false(h.exploded, "burned out, not blown up")
 	h.consume_events()
 	assert_eq(h.hit(50.0), 0.0, "a wreck takes nothing more")
 	var t := 0.0

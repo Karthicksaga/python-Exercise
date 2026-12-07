@@ -7,6 +7,9 @@ extends RefCounted
 
 const COMBAT_FEEL := {
 	"combo_window": 0.7,
+	# The jab and cross do the same damage on purpose (G-1301): a harder cross (1.15 was tried) leaves a
+	# 100-health thug under `retreat_below` after the one-two, so they back off and the hook whiffs. The
+	# cross is told apart by its push, reaction, hit-stop, shake and sound (`MeleeFeel`).
 	"combo": {"jab": 1.0, "cross": 1.0, "hook": 1.4, "uppercut": 1.5},
 	"kicks": {
 		"front_kick": {"damage": 1.15, "range": 2.15},

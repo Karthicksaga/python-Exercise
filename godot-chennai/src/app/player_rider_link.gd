@@ -84,6 +84,7 @@ func hold(seat: Transform3D) -> void:
 func set_seated(type: VehicleType, amount: float) -> void:
 	_sit = amount if type != null else 0.0
 	if type == null:
+		set_view_lean(NAN)
 		_seat = null
 		player.figure.set_seat(null)
 		return
@@ -98,6 +99,23 @@ func seat_for(type: VehicleType) -> SeatPose:
 	if not _seats.has(id):
 		_seats[id] = RidePoses.driver(type, HIP_HEIGHT)
 	return _seats[id]
+
+
+## The driver's view's own lean (G-1145) on the seat now; NAN puts the vehicle's ride pose back.
+func set_view_lean(radians: float) -> void:
+	if _seat == null:
+		return
+	if is_nan(radians):
+		if not is_nan(_ride_lean):
+			_seat.set_lean(_ride_lean)
+		_ride_lean = NAN
+		return
+	if is_nan(_ride_lean):
+		_ride_lean = _seat.lean
+	_seat.set_lean(radians)
+
+
+var _ride_lean: float = NAN
 
 
 func steer(angle: float) -> void:

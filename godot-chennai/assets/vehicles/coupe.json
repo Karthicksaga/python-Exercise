@@ -278,6 +278,7 @@
   "drift": 0.7
  },
  "notes": "Handling numbers are proposed starting values for Phase 2 tuning (estimated), not measured.",
+ "seat_drop_m": 0.14,
  "pose": {
   "lean": -0.1,
   "hand": [

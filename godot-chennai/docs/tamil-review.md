@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1630 Tamil strings, 1630 still need native review, 0 reviewed.**
+**1826 Tamil strings, 1826 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -31,6 +31,16 @@ English only.
 | `brand.clock` | 24/7 | 24/7 | needs native review |
 | `brand.name` | MADRAS | மெட்ராஸ் | needs native review |
 | `brand.tagline` | CHENNAI, DAY AND NIGHT | சென்னை, இரவும் பகலும் | needs native review |
+| `busted.fine` | Fine | அபராதம் | needs native review |
+| `busted.no_money` | No money for the fine | அபராதத்துக்குப் பணம் இல்லை | needs native review |
+| `busted.released` | You are released outside {0}. | {0} வெளியே விடுவிக்கப்படுகிறீர்கள். | needs native review |
+| `busted.station` | the police station | காவல் நிலையம் | needs native review |
+| `busted.station_at` | {0} police station | {0} காவல் நிலையம் | needs native review |
+| `busted.taken` | Taken by police | காவல்துறை எடுத்துக்கொண்டது | needs native review |
+| `busted.title` | Busted | கைது | needs native review |
+| `busted.walk_out` | WALK OUT | வெளியே செல் | needs native review |
+| `busted.wanted` | Wanted level | தேடப்படும் நிலை | needs native review |
+| `busted.weapons` | Weapons | ஆயுதங்கள் | needs native review |
 | `cab.doors_green` | Doors closed. Signal green. Proceed. | கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம். | needs native review |
 | `cab.doors_wait` | Doors closed. Wait for the signal. | கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள். | needs native review |
 | `cab.end_map` | End of the line on the map. Score {0}. | வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}. | needs native review |
@@ -609,6 +619,7 @@ English only.
 | `guide.group.anywhere` | ANYWHERE | எப்போதும் | needs native review |
 | `guide.group.driving` | DRIVING | ஓட்டும்போது | needs native review |
 | `guide.group.foot` | ON FOOT | நடக்கும்போது | needs native review |
+| `guide.group.train` | TRAIN CAB | ரயில் கேபின் | needs native review |
 | `guide.horn` | Horn | ஹாரன் | needs native review |
 | `guide.horn_pad` | Horn (siren on an ambulance or police car) | ஹாரன் (ஆம்புலன்ஸ் அல்லது போலீஸ் காரில் சைரன்) | needs native review |
 | `guide.horn_touch` | Horn (SIREN on an ambulance or police car) | ஹாரன் (ஆம்புலன்ஸ் அல்லது போலீஸ் காரில் சைரன்) | needs native review |
@@ -616,6 +627,14 @@ English only.
 | `guide.jump` | Jump | குதியுங்கள் | needs native review |
 | `guide.look` | Look round | சுற்றிப் பாருங்கள் | needs native review |
 | `guide.mouse_drag` | Mouse drag | மவுஸை இழுக்கவும் | needs native review |
+| `guide.or` | {0} or {1} | {0} அல்லது {1} | needs native review |
+| `guide.pad.circle` | Circle | வட்டம் | needs native review |
+| `guide.pad.cross` | Cross | குறுக்கு | needs native review |
+| `guide.pad.select` | Select | Select | needs native review |
+| `guide.pad.square` | Square | சதுரம் | needs native review |
+| `guide.pad.start` | Start | Start | needs native review |
+| `guide.pad.triangle` | Triangle | முக்கோணம் | needs native review |
+| `guide.pad.view` | View | View | needs native review |
 | `guide.pause` | Pause | இடைநிறுத்தம் | needs native review |
 | `guide.pause_menu` | Pause: resume, change the time, weather, sound or the controls, or go to the title | இடைநிறுத்தம்: தொடரலாம்; நேரம், வானிலை, ஒலி, கட்டுப்பாடுகளை மாற்றலாம்; அல்லது தலைப்புத் திரைக்குச் செல்லலாம் | needs native review |
 | `guide.run` | Run | ஓட | needs native review |
@@ -710,6 +729,17 @@ English only.
 | `job.note.smooth` | Smooth ride: +20% | சுமுகமான பயணம்: +20% | needs native review |
 | `job.note.time_left` | {0}% of the time left | {0}% நேரம் மீதம் | needs native review |
 | `job.offered_only` | Offered {0} only | {0} மட்டும் கிடைக்கும் | needs native review |
+| `ko.bill` | Hospital bill | மருத்துவமனைக் கட்டணம் | needs native review |
+| `ko.bill_amount` | ₹{0} | ₹{0} | needs native review |
+| `ko.hospital` | Nearest hospital | அருகிலுள்ள மருத்துவமனை | needs native review |
+| `ko.hospital_at` | Nearest hospital · {0} | அருகிலுள்ள மருத்துவமனை · {0} | needs native review |
+| `ko.keep` | You keep | உங்களிடம் இருப்பவை | needs native review |
+| `ko.keep_list` | Weapons · cash · the stage, from its start | ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
+| `ko.load_save` | LOAD SAVE | சேமிப்பைத் திற | needs native review |
+| `ko.title` | Knocked out | மயக்கம் | needs native review |
+| `ko.wake_at` | You wake up at | நீங்கள் கண் விழிக்கும் இடம் | needs native review |
+| `ko.wake_up` | WAKE UP | கண் விழி | needs native review |
+| `ko.waking` | Waking up… | கண் விழிக்கிறீர்கள்… | needs native review |
 | `life.change_clothes` | You change into the {0}. Your mother says it needs ironing. | நீங்கள் {0} அணிகிறீர்கள். அம்மா, "அயன் பண்ணனும்" என்கிறார். | needs native review |
 | `life.escalator` | The escalator is jammed with families taking a group photo on every step. Ten minutes to go up one floor. | நகரும் படிக்கட்டின் ஒவ்வொரு படியிலும் குடும்பங்கள் குரூப் ஃபோட்டோ எடுப்பதால் நெரிசல். ஒரு மாடி ஏறப் பத்து நிமிடம் ஆகிறது. | needs native review |
 | `life.film.filter-coffee-kadhal.genre` | Romance | காதல் | needs native review |
@@ -821,6 +851,14 @@ English only.
 | `menu.pause.resume` | RESUME | தொடர் | needs native review |
 | `menu.pause.tip` | Pause | இடைநிறுத்து | needs native review |
 | `menu.pause.title` | PAUSED | இடைநிறுத்தம் | needs native review |
+| `menu.settings.instant` | Changes apply instantly | மாற்றங்கள் உடனே பொருந்தும் | needs native review |
+| `menu.settings.open_controller` | OPEN CONTROLLER TUNING | கன்ட்ரோலர் அமைப்பைத் திற | needs native review |
+| `menu.settings.reset_tab` | RESET THIS TAB | இந்தப் பகுதியை மீட்டமை | needs native review |
+| `menu.settings.tab_access` | ACCESS | அணுகல் | needs native review |
+| `menu.settings.tab_audio` | AUDIO | ஒலி | needs native review |
+| `menu.settings.tab_camera` | CAMERA | கேமரா | needs native review |
+| `menu.settings.tab_controller` | CONTROLLER | கன்ட்ரோலர் | needs native review |
+| `menu.settings.tab_touch` | TOUCH | தொடு | needs native review |
 | `msn.aboard` | {0}/{1} aboard | {0}/{1} பேர் உள்ளே | needs native review |
 | `msn.all_complete` | All stages complete | எல்லா நிலைகளும் முடிந்தன | needs native review |
 | `msn.all_complete_detail` | Free roam: the city is yours. | சுதந்திரமாகச் சுற்றுங்கள்: நகரம் உங்களுடையது. | needs native review |
@@ -1452,6 +1490,137 @@ English only.
 | `place.toast.poor` | Not enough money: ₹{0} | பணம் போதாது: ₹{0} | needs native review |
 | `place.toast.ride` | Enjoy the ride: {0} | சவாரி மகிழுங்கள்: {0} | needs native review |
 | `place.toast.ride_full` | Every seat is taken: wait for the next turn | இடம் இல்லை: அடுத்த சுற்றுக்குக் காத்திருங்கள் | needs native review |
+| `remap.action` | Action / enter | செயல் / ஏறு | needs native review |
+| `remap.block` | Block | தடு | needs native review |
+| `remap.brake` | Brake / reverse | பிரேக் / பின்னோக்கி | needs native review |
+| `remap.camera` | Camera view | கேமரா பார்வை | needs native review |
+| `remap.crouch` | Crouch | குனி | needs native review |
+| `remap.dodge` | Dodge | விலகு | needs native review |
+| `remap.doors` | Bus doors | பேருந்துக் கதவுகள் | needs native review |
+| `remap.driver_view` | Driver view | ஓட்டுநர் பார்வை | needs native review |
+| `remap.emergency` | Emergency brake | அவசரப் பிரேக் | needs native review |
+| `remap.exit` | Exit vehicle | வாகனத்திலிருந்து இறங்கு | needs native review |
+| `remap.fire` | Fire | சுடு | needs native review |
+| `remap.gas` | Gas | வேகம் | needs native review |
+| `remap.handbrake` | Handbrake | கைப் பிரேக் | needs native review |
+| `remap.handle` | Vigilance handle | விழிப்புக் கைப்பிடி | needs native review |
+| `remap.hit` | Hit | அடி | needs native review |
+| `remap.horn` | Horn | ஹாரன் | needs native review |
+| `remap.jobs` | Jobs | வேலைகள் | needs native review |
+| `remap.jump` | Jump | குதி | needs native review |
+| `remap.kick` | Kick | உதை | needs native review |
+| `remap.leave` | Leave cab | கேபினை விட்டு வெளியேறு | needs native review |
+| `remap.lock` | Lock-on switch | இலக்கை மாற்று | needs native review |
+| `remap.look` | Look | சுற்றிப் பார் | needs native review |
+| `remap.look_back` | Look back | பின்னால் பார் | needs native review |
+| `remap.map` | City map | நகர வரைபடம் | needs native review |
+| `remap.move` | Move | நகர்வு | needs native review |
+| `remap.notch_down` | Notch down | வேகப் படி கீழே | needs native review |
+| `remap.notch_up` | Notch up | வேகப் படி மேலே | needs native review |
+| `remap.phone` | Phone | தொலைபேசி | needs native review |
+| `remap.run` | Run | ஓடு | needs native review |
+| `remap.steer` | Steer | திருப்பு | needs native review |
+| `remap.weapon` | Weapon | ஆயுதம் | needs native review |
+| `saves.empty` | Empty | காலி | needs native review |
+| `saves.empty_auto` | Saved after every job | ஒவ்வொரு வேலைக்குப் பிறகும் சேமிக்கப்படும் | needs native review |
+| `saves.empty_title` | Start a new game here | இங்கே புதிய ஆட்டம் தொடங்கலாம் | needs native review |
+| `saves.hours_ago` | {0} h ago | {0} மணி நேரம் முன் | needs native review |
+| `saves.hours_minutes` | {0} h {1} min | {0} மணி {1} நிமி | needs native review |
+| `saves.just_now` | Just now | இப்போதுதான் | needs native review |
+| `saves.load` | LOAD | ஏற்று | needs native review |
+| `saves.minutes_ago` | {0} min ago | {0} நிமிடம் முன் | needs native review |
+| `saves.no_place` | Chennai | சென்னை | needs native review |
+| `saves.overwrite` | OVERWRITE | மாற்று | needs native review |
+| `saves.played_line` | {0} played · {1} | {0} ஆடியது · {1} | needs native review |
+| `saves.save_here` | SAVE HERE | இங்கே சேமி | needs native review |
+| `saves.slot` | SLOT {0} | இடம் {0} | needs native review |
+| `saves.stage_line` | {0} · ₹{1} | {0} · ₹{1} | needs native review |
+| `saves.sure` | SURE? | உறுதியா? | needs native review |
+| `saves.toast_deleted` | Slot {0} deleted | இடம் {0} நீக்கப்பட்டது | needs native review |
+| `saves.toast_failed` | Could not save | சேமிக்க முடியவில்லை | needs native review |
+| `saves.toast_load_failed` | Could not load this save | இந்தச் சேமிப்பை ஏற்ற முடியவில்லை | needs native review |
+| `saves.toast_loaded` | Loaded slot {0} | இடம் {0} ஏற்றப்பட்டது | needs native review |
+| `saves.toast_loaded_auto` | Loaded the autosave | தானியங்கிச் சேமிப்பு ஏற்றப்பட்டது | needs native review |
+| `saves.toast_new` | New game in slot {0} | இடம் {0}-இல் புதிய ஆட்டம் | needs native review |
+| `saves.toast_saved` | Saved to slot {0} | இடம் {0}-இல் சேமிக்கப்பட்டது | needs native review |
+| `saves.too_new` | Newer save | புதிய பதிப்புச் சேமிப்பு | needs native review |
+| `saves.too_new_detail` | Saved by a newer version of the game | ஆட்டத்தின் புதிய பதிப்பில் சேமித்தது | needs native review |
+| `saves.yesterday` | Yesterday | நேற்று | needs native review |
+| `set.auto` | Auto | தானியங்கு | needs native review |
+| `set.battery` | Battery saver: {0} | பேட்டரி சேமிப்பு: {0} | needs native review |
+| `set.chase_distance` | Chase distance: {0}% | பின்தொடர் தூரம்: {0}% | needs native review |
+| `set.display` | Display: {0} | திரை: {0} | needs native review |
+| `set.display.borderless` | Borderless | எல்லையற்றது | needs native review |
+| `set.display.fullscreen` | Fullscreen | முழுத்திரை | needs native review |
+| `set.display.windowed` | Windowed | சாளரம் | needs native review |
+| `set.draw_distance` | Draw distance: {0}% | காட்சி தூரம்: {0}% | needs native review |
+| `set.fov` | Field of view: {0}° | பார்வைக் கோணம்: {0}° | needs native review |
+| `set.fps.auto` | Auto ({0}) | தானியங்கு ({0}) | needs native review |
+| `set.fps.unlimited` | Unlimited | வரம்பில்லை | needs native review |
+| `set.fps_cap` | Frame-rate cap: {0} | பிரேம் வரம்பு: {0} | needs native review |
+| `set.hud_scale` | HUD scale: {0}% | திரை அளவு: {0}% | needs native review |
+| `set.motion_blur` | Motion blur: {0} | இயக்க மங்கல்: {0} | needs native review |
+| `set.reduced_motion` | Reduced motion: {0} | குறைந்த அசைவு: {0} | needs native review |
+| `set.res_scale` | Resolution scale: {0}% | தெளிவுத்திறன்: {0}% | needs native review |
+| `set.shadows` | Shadows: {0} | நிழல்கள்: {0} | needs native review |
+| `set.shadows.full` | Full | முழு | needs native review |
+| `set.shadows.near` | Near | அருகில் | needs native review |
+| `set.shake` | Screen shake: {0} | திரை அதிர்வு: {0} | needs native review |
+| `set.shake.full` | Full | முழு | needs native review |
+| `set.shake.low` | Low | குறைவு | needs native review |
+| `set.smoothing` | Camera smoothing: {0}% | கேமரா மென்மை: {0}% | needs native review |
+| `set.traffic` | Traffic density: {0}% | போக்குவரத்து அடர்த்தி: {0}% | needs native review |
+| `set.vol.ambience` | City ambience: {0}% | நகரச் சூழல் ஒலி: {0}% | needs native review |
+| `set.vol.effects` | Effects: {0}% | விளைவுகள்: {0}% | needs native review |
+| `set.vol.master` | Master volume: {0}% | மொத்த ஒலி: {0}% | needs native review |
+| `set.vol.music` | Music: {0}% | இசை: {0}% | needs native review |
+| `set.vol.ui` | Menu sounds: {0}% | மெனு ஒலிகள்: {0}% | needs native review |
+| `set.vol.voices` | Voices and crowd: {0}% | குரல்கள், கூட்டம்: {0}% | needs native review |
+| `set.vsync` | VSync: {0} | VSync: {0} | needs native review |
+| `set.walkers` | Pedestrian density: {0}% | பாதசாரிகள் அடர்த்தி: {0}% | needs native review |
+| `title.row.saves` | SAVES | சேமிப்புகள் | needs native review |
+| `title.sub.saves` | Load a saved game | சேமித்த ஆட்டத்தை ஏற்று | needs native review |
+| `toast.busted_detail` | {0} · {1} · weapons taken. Released outside {2}. | {0} · {1} · ஆயுதங்கள் பறிமுதல். {2} வெளியே விடுவிக்கப்பட்டீர்கள். | needs native review |
+| `toast.ko_woke` | Woke up at {0}. Hospital bill ₹{1}. The stage starts again. | {0}-இல் கண் விழித்தீர்கள். மருத்துவமனைக் கட்டணம் ₹{1}. கட்டம் மீண்டும் தொடங்குகிறது. | needs native review |
+| `toast.ko_woke_free` | Woke up at {0}. The stage starts again. | {0}-இல் கண் விழித்தீர்கள். கட்டம் மீண்டும் தொடங்குகிறது. | needs native review |
+| `tune.curve` | Response curve | பதில் வளைவு | needs native review |
+| `tune.curve.dynamic` | Dynamic | இயக்க | needs native review |
+| `tune.curve.linear` | Linear | நேர் | needs native review |
+| `tune.curve.precise` | Precise | துல்லிய | needs native review |
+| `tune.fixed` | This key cannot be changed; the stick can. | இந்த விசையை மாற்ற முடியாது; ஸ்டிக்கை மாற்றலாம். | needs native review |
+| `tune.hints` | Button hints | பொத்தான் குறிப்புகள் | needs native review |
+| `tune.hints.keyboard` | Keyboard | விசைப்பலகை | needs native review |
+| `tune.hints.playstation` | PlayStation | PlayStation | needs native review |
+| `tune.hints.xbox` | Xbox | Xbox | needs native review |
+| `tune.hints_note` | Auto follows the pad or keyboard you pressed last. | தானாக: கடைசியாக அழுத்திய கேம்பேட் அல்லது விசைப்பலகையைப் பின்பற்றும். | needs native review |
+| `tune.kind_button` | Press a button for this one. | இதற்கு ஒரு பொத்தானை அழுத்துங்கள். | needs native review |
+| `tune.kind_stick` | Push a stick for this one. | இதற்கு ஒரு ஸ்டிக்கைத் தள்ளுங்கள். | needs native review |
+| `tune.left_dead` | Left stick deadzone | இடது ஸ்டிக் செயலற்ற பகுதி | needs native review |
+| `tune.look_h` | Look speed, horizontal | பார்வை வேகம், கிடைமட்டம் | needs native review |
+| `tune.look_v` | Look speed, vertical | பார்வை வேகம், செங்குத்து | needs native review |
+| `tune.mode.drive` | Driving | ஓட்டுதல் | needs native review |
+| `tune.mode.foot` | On foot | நடந்து | needs native review |
+| `tune.mode.train` | Train cab | ரயில் கேபின் | needs native review |
+| `tune.next` | Next | அடுத்த | needs native review |
+| `tune.page.buttons` | Buttons | பொத்தான்கள் | needs native review |
+| `tune.page.setup` | Presets | முன்னமைவுகள் | needs native review |
+| `tune.page.sticks` | Sticks | ஸ்டிக்குகள் | needs native review |
+| `tune.page_of` | {0}/{1} | {0}/{1} | needs native review |
+| `tune.percent` | {0}% | {0}% | needs native review |
+| `tune.preset.default` | Default | இயல்பு | needs native review |
+| `tune.preset.racer` | Racer | பந்தயம் | needs native review |
+| `tune.preset.southpaw` | Southpaw | இடக்கை | needs native review |
+| `tune.preset_set` | Preset: {0} | முன்னமைவு: {0} | needs native review |
+| `tune.presets` | Presets | முன்னமைவுகள் | needs native review |
+| `tune.prev` | Prev | முந்தைய | needs native review |
+| `tune.reserved` | {0} is kept for pause or walking. | {0} இடைநிறுத்தம் அல்லது நடப்பதற்காக வைக்கப்பட்டுள்ளது. | needs native review |
+| `tune.right_dead` | Right stick deadzone | வலது ஸ்டிக் செயலற்ற பகுதி | needs native review |
+| `tune.rumble` | Rumble strength | அதிர்வு வலிமை | needs native review |
+| `tune.test_dead` | Push {0}%: inside the dead zone. | தள்ளல் {0}%: செயலற்ற பகுதிக்குள். | needs native review |
+| `tune.test_idle` | Move a stick, or drag over the circle. | ஒரு ஸ்டிக்கை நகர்த்துங்கள், அல்லது வட்டத்தின் மேல் இழுங்கள். | needs native review |
+| `tune.test_text` | Push {0}% → move {1}% | தள்ளல் {0}% → நகர்வு {1}% | needs native review |
+| `tune.title` | Controller | கட்டுப்பாடு | needs native review |
+| `tune.trigger` | Trigger threshold | டிரிகர் வரம்பு | needs native review |
 | `unit.bunch` | bunch | கட்டு | needs native review |
 | `unit.cup` | cup | கப் | needs native review |
 | `unit.glass` | glass | கிளாஸ் | needs native review |
@@ -1476,7 +1645,6 @@ English only.
 | `menu.settings.title` | SETTINGS | அமைப்புகள் | needs native review |
 | `menu.settings.tab_game` | GAME | விளையாட்டு | needs native review |
 | `menu.settings.tab_graphics` | GRAPHICS | கிராஃபிக்ஸ் | needs native review |
-| `menu.settings.tab_controls` | CONTROLS | கட்டுப்பாடுகள் | needs native review |
 | `menu.settings.back` | BACK | பின்செல் | needs native review |
 | `menu.settings.guide` | HOW TO PLAY | எப்படி விளையாடுவது | needs native review |
 | `set.steering` | Steering: {0} | திசைமாற்றி: {0} | needs native review |
@@ -1540,6 +1708,17 @@ English only.
 | `bjob.note.skipped` | skipped {0} | {0} தவறவிடப்பட்டது | needs native review |
 | `bjob.note.too_soon` | doors shut {0} s too soon | கதவு {0} வி முன்பே மூடியது | needs native review |
 | `bjob.note.wrong_side` | pole on the wrong side | கம்பம் தவறான பக்கம் | needs native review |
+| `saves.autosave` | AUTOSAVE | தானியங்கி | needs native review |
+| `saves.autosave_note` | Autosave after every job | ஒவ்வொரு வேலைக்குப் பிறகும் தானாகச் சேமிக்கும் | needs native review |
+| `saves.back` | BACK | பின்செல் | needs native review |
+| `saves.damaged` | Damaged save | சேதமான சேமிப்பு | needs native review |
+| `saves.damaged_detail` | This file could not be read | இந்தக் கோப்பைப் படிக்க முடியவில்லை | needs native review |
+| `saves.days_ago` | {0} days ago | {0} நாள் முன் | needs native review |
+| `saves.delete` | DELETE | நீக்கு | needs native review |
+| `saves.empty_pause` | Save your game here | உங்கள் ஆட்டத்தை இங்கே சேமிக்கலாம் | needs native review |
+| `saves.new_game` | NEW GAME | புதிய ஆட்டம் | needs native review |
+| `saves.title` | SAVES | சேமிப்புகள் | needs native review |
+| `saves.toast_saving` | Saving… | சேமிக்கிறது… | needs native review |
 | `set.opening` | Opening film: {0} | தொடக்கப் படம்: {0} | needs native review |
 | `set.opening.full` | Full | முழுமையாக | needs native review |
 | `set.opening.short` | Short | சுருக்கமாக | needs native review |
@@ -1607,6 +1786,12 @@ English only.
 | `guide.doors` | Bus doors (bus job) | பேருந்துக் கதவுகள் (பேருந்து வேலை) | needs native review |
 | `pad.map_hint` | Left stick move · X pick · A press · LB/RB zoom · Y centre · B close | இடது ஸ்டிக் நகர்த்து · X தேர்வு · A அழுத்து · LB/RB பெரிதாக்கு · Y மையம் · B மூடு | needs native review |
 | `transit.out_of_service` | OUT OF SERVICE | சேவையில் இல்லை | needs native review |
+| `transit.strip.at` | At stop | நிறுத்தத்தில் | needs native review |
+| `transit.strip.eta` | {0} m · {1} min | {0} மீ · {1} நிமி | needs native review |
+| `transit.strip.last` | Last stop | கடைசி நிறுத்தம் | needs native review |
+| `transit.strip.next` | Next stop | அடுத்த நிறுத்தம் | needs native review |
+| `transit.strip.now` | arriving | வந்துவிட்டது | needs native review |
+| `transit.strip.via` | via | வழி | needs native review |
 | `signage.stop.header` | Bus Stop | பேருந்து நிறுத்தம் | needs native review |
 | `signage.brand.kadalalai_silks.name` | Kadalalai Silks | கடலலை சில்க்ஸ் | needs native review |
 | `signage.brand.kadalalai_silks.slogan` | Wedding silks, woven by hand | கல்யாணப் பட்டு, கைத்தறி அழகு | needs native review |
@@ -1649,3 +1834,14 @@ English only.
 | `signage.shop.vetri_mobiles` | Vetri Mobiles | வெற்றி மொபைல்ஸ் | needs native review |
 | `signage.shop.annai_fancy` | Annai Fancy Stores | அன்னை ஃபேன்சி ஸ்டோர்ஸ் | needs native review |
 | `signage.shop.gomathi_tiffin` | Gomathi Tiffin Centre | கோமதி டிபன் சென்டர் | needs native review |
+| `tune.back` | Back | பின் | needs native review |
+| `tune.bound` | Set to {0}. | {0} அமைக்கப்பட்டது. | needs native review |
+| `tune.cancel` | Cancel | ரத்து | needs native review |
+| `tune.capture` | Press a button or key for “{0}”. Start or Esc cancels. | “{0}” க்கு ஒரு பொத்தான் அல்லது விசையை அழுத்துங்கள். Start அல்லது Esc ரத்து செய்யும். | needs native review |
+| `tune.capture_stick` | Push the stick for “{0}”. Start or Esc cancels. | “{0}” க்கு ஸ்டிக்கைத் தள்ளுங்கள். Start அல்லது Esc ரத்து செய்யும். | needs native review |
+| `tune.cleared` | Set to {0}; {1} now has no button. | {0} அமைக்கப்பட்டது; {1} க்கு இப்போது பொத்தான் இல்லை. | needs native review |
+| `tune.hints.auto` | Auto | தானாக | needs native review |
+| `tune.listening` | Listening… | காத்திருக்கிறது… | needs native review |
+| `tune.preset.precision` | Precision | துல்லியம் | needs native review |
+| `tune.swapped` | Set to {0}; swapped with {1}. | {0} அமைக்கப்பட்டது; {1} உடன் மாற்றப்பட்டது. | needs native review |
+| `wake.opening_title` | You wake up in Chennai | சென்னையில் கண் விழிக்கிறீர்கள் | needs native review |

@@ -274,8 +274,40 @@ func _follow_camera() -> void:
 		_ring_material.albedo_color.a = (0.45 + 0.35 * pulse) * fade
 
 
+## Entrances closer than this (metres, across the ground) share one label: the labels are fixed-size
+## billboards at the same height, so two near anchors drew their words over each other ("H · Amma
+## and Paati" over "Home" at the family home, owner's screenshots 6 Dec 2026).
+const LABEL_SHARE := 6.0
+
+
+## The label text of each entrance in `points` (`{position, name}`): an entrance within
+## `LABEL_SHARE` of an earlier one that shows a label adds its name there, on its own line, and
+## shows none itself (""). Names already in that label are not repeated.
+static func entrance_labels(points: Array[Dictionary]) -> PackedStringArray:
+	var texts := PackedStringArray()
+	var owners: Array[int] = []
+	for i in points.size():
+		var p: Vector3 = points[i]["position"]
+		var name_i := str(points[i].get("name", ""))
+		texts.append(name_i)
+		var host := -1
+		for j: int in owners:
+			var q: Vector3 = points[j]["position"]
+			if Vector2(p.x - q.x, p.z - q.z).length() < LABEL_SHARE:
+				host = j
+				break
+		if host < 0:
+			if name_i != "":
+				owners.append(i)
+			continue
+		texts[i] = ""
+		if name_i != "" and not texts[host].split("\n").has(name_i):
+			texts[host] = texts[host] + "\n" + name_i
+	return texts
+
+
 ## Places you can enter, each `{position, radius, name}` (scene position at ground height): a
-## label and a small ring, and only the ones near enough to matter (the caller filters by
+## label and a small ring (entrances within `LABEL_SHARE` share one label, `entrance_labels`), and only the ones near enough to matter (the caller filters by
 ## distance; a label never shows from afar).
 func set_entrances(points: Array[Dictionary]) -> void:
 	# One mesh and material for every entrance ring (G-257): a ring each built a torus and a
@@ -298,6 +330,7 @@ func set_entrances(points: Array[Dictionary]) -> void:
 		n.add_child(l)
 		add_child(n)
 		_entrances.append(n)
+	var texts := entrance_labels(points)
 	for i in _entrances.size():
 		var n := _entrances[i]
 		n.visible = i < points.size()
@@ -306,8 +339,9 @@ func set_entrances(points: Array[Dictionary]) -> void:
 			var radius: float = maxf(1.2, minf(float(points[i]["radius"]), 3.0))
 			n.global_position = p + Vector3(0, 0.12, 0)
 			(n.get_node(^"Ring") as Node3D).scale = Vector3(radius, 1.0, radius)
-			var text := str(points[i].get("name", ""))
+			var text := texts[i]
 			var l := n.get_node(^"Label") as Label3D
+			l.visible = text != ""
 			if l.text != text:
 				l.text = text
 

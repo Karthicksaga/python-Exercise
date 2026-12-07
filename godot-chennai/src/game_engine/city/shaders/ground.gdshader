@@ -19,6 +19,10 @@ uniform bool detail = true;
 // the sun's glint and the wet shine break up; 0 strength (no texture, or Low) skips it.
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float normal_strength = 0.0;
+// Lite (G-1269, Low on phones): the atlas read with an explicit mip level (textureLod) instead of
+// explicit gradients (textureGrad is slow on Adreno 6xx) and no road-tone noise (four sin hashes a
+// pixel); the ground was 14 ms of the owner's 38 ms GPU frame. Off: the shader as before.
+uniform bool lite = false;
 // Lamp light baked into UV2 at chunk build (LampBake, G-760): x sodium, y white; added as
 // albedo x light x night. On a wet road at night the pools shine more (G-764).
 uniform vec3 lamp_sodium : source_color = vec3(1.0, 0.651, 0.302);
@@ -91,7 +95,13 @@ void fragment() {
 	float cap = min(1.0, (1.0 / 32.0) / max(g, 1e-6));
 	vec2 dx = gx * cap / vec2(tiles, 1.0);
 	vec2 dy = gy * cap / vec2(tiles, 1.0);
-	vec4 c = textureGrad(atlas, coord, dx, dy);
+	vec4 c;
+	if (lite) {
+		// The same capped footprint as textureGrad's, as a mip level of the 256-texel tile.
+		c = textureLod(atlas, coord, max(0.0, log2(max(g * cap, 1e-6) * 256.0)));
+	} else {
+		c = textureGrad(atlas, coord, dx, dy);
+	}
 	vec3 rgb = c.rgb;
 	if (cover >= 0 && cover < COVERS) {
 		float n = 0.5;
@@ -103,7 +113,7 @@ void fragment() {
 	}
 	// Road surfaces drift in tone over nine metres or so (wear, dust, old patching): one octave of
 	// the continuous noise, only on asphalt, worn asphalt and concrete (road detail, G-311).
-	if (l < 0.5 || (l > 19.5 && l < 21.5)) {
+	if (!lite && (l < 0.5 || (l > 19.5 && l < 21.5))) {
 		rgb *= 0.88 + 0.24 * vnoise(uv);
 	}
 	float paved = (l < 1.5 || l > 19.5) ? 1.0 : 0.0;

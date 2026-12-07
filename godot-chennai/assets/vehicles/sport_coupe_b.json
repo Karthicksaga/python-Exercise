@@ -74,8 +74,8 @@
   "node": "steering",
   "hub": [
    0.435,
-   0.777,
-   -0.466
+   0.62,
+   0.02
   ],
   "axis": [
    0.0,
@@ -91,8 +91,8 @@
    "node": "seat_driver",
    "hip": [
     0.415,
-    0.564,
-    -0.132
+    0.41,
+    0.38
    ],
    "role": "driver",
    "door": null
@@ -118,6 +118,7 @@
    ]
   }
  ],
+ "seat_drop_m": 0.1,
  "pose": {
   "lean": -0.1,
   "hand": [
@@ -200,5 +201,5 @@
   ],
   "rideHeight": 0.66
  },
- "notes": "Handling numbers are the donor type's (coupe); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated."
+ "notes": "Handling numbers are the donor type's (coupe); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the cab (seat, steering wheel, grips, entry) is measured on the mesh by tools/blender/real/cab_fix.py."
 }
