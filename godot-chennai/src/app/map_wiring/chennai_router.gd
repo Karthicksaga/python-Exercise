@@ -169,7 +169,58 @@ static func _build_graph(roads: Array[Road], route_mode: String = "fastest") -> 
 			g.add_edge(a, b, dist, cost, t_sec, road.bridge, road.name, road.kind)
 			if not road.oneway:
 				g.add_edge(b, a, dist, cost, t_sec, road.bridge, road.name, road.kind)
+	_link_extra_roads(g, roads, shortest)
 	return g
+
+
+## The game's own roads (G-898) meet the mapped network where their ends come near it: each linked
+## end joins the nearest point of another road's edge within `ExtraRoads.LINK_REACH` (a node is made
+## there, splitting that edge, since mapped vertices can be hundreds of metres apart on a straight).
+static func _link_extra_roads(g: _Graph, roads: Array[Road], shortest: bool) -> void:
+	for road: Road in roads:
+		if road.points.size() < 2 or not ExtraRoads.is_linked(road):
+			continue
+		for end: Vector2 in [road.points[0], road.points[road.points.size() - 1]]:
+			var e := g.node_at(end)
+			var best := -1
+			var best_d := ExtraRoads.LINK_REACH
+			var best_p := Vector2.ZERO
+			for ei in g.edge_from.size():
+				if g.edge_name[ei] == road.name:
+					continue
+				var a := g.node_pos[g.edge_from[ei]]
+				var b := g.node_pos[g.edge_to[ei]]
+				var q := Geometry2D.get_closest_point_to_segment(end, a, b)
+				var d := q.distance_to(end)
+				if d < best_d:
+					best_d = d
+					best = ei
+					best_p = q
+			if best < 0:
+				continue
+			var na := g.edge_from[best]
+			var nb := g.edge_to[best]
+			var m := g.node_at(best_p)
+			var spd := float(SPEED_MPS.get(g.edge_kind[best], 6.0))
+			var kind := g.edge_kind[best]
+			var rname := g.edge_name[best]
+			# The split edge's halves, both ways when the road runs both ways.
+			var back := false
+			for oe in g.node_out[nb]:
+				if g.edge_to[oe] == na:
+					back = true
+			for pair: Array in [[na, m], [m, nb]]:
+				var pa := g.node_pos[int(pair[0])]
+				var pb := g.node_pos[int(pair[1])]
+				var dd := pa.distance_to(pb)
+				var tt := dd / spd
+				g.add_edge(int(pair[0]), int(pair[1]), dd, dd if shortest else tt, tt, false, rname, kind)
+				if back:
+					g.add_edge(int(pair[1]), int(pair[0]), dd, dd if shortest else tt, tt, false, rname, kind)
+			var t_sec := best_d / float(SPEED_MPS.get(road.kind, 6.0))
+			var cost := best_d if shortest else t_sec
+			g.add_edge(e, m, best_d, cost, t_sec, false, road.name, road.kind)
+			g.add_edge(m, e, best_d, cost, t_sec, false, road.name, road.kind)
 
 
 static func _astar(g: _Graph, start: int, goal: int, h_scale: float) -> PackedInt32Array:

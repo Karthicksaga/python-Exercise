@@ -391,6 +391,7 @@ func _add_hill() -> void:
 	if hill != null:
 		return
 	hill = HillWiring.make(world, rig.body)
+	hill.register_on_maps()
 	hill.driving = play_wiring.driving if play_wiring != null else null
 	hill.toast = func(title: String, detail: String, seconds: float) -> void:
 		var layer := find_child("MissionsLayer", false, false) as MissionsLayer

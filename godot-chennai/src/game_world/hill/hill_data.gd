@@ -192,6 +192,29 @@ func view_dir() -> Vector3:
 	return Vector3(d.x, 0.0, d.y).normalized() if d.length() > 0.01 else Vector3.BACK
 
 
+## The ghat road for the maps and the router (G-898): world metres from the junction on the mapped
+## road to the view point, a point every `spacing` metres. Named `road_name` (the caller translates).
+func map_road(road_name: String, spacing: float = 20.0) -> Road:
+	var r := Road.new()
+	r.kind = &"secondary"
+	r.highway = &"secondary"
+	r.name = road_name
+	r.lanes = 2
+	r.width = lane_width * 2.0
+	var pts := PackedVector2Array()
+	var s := 0.0
+	var total := length()
+	while s < total:
+		var p := point_at(s)
+		pts.append(to_world(Vector2(p.x, p.z)))
+		s += spacing
+	var end := point_at(total)
+	pts.append(to_world(Vector2(end.x, end.z)))
+	r.points = pts
+	r.total_length = total
+	return r
+
+
 ## Length of the ghat road from the junction to the view point, metres.
 func length() -> float:
 	return along[along.size() - 1] if along.size() > 0 else 0.0

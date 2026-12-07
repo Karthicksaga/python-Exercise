@@ -19,27 +19,40 @@ func nearby(at: Vector2, radius: float) -> MapRoads:
 	var out := MapRoads.new()
 	out.centre = at
 	out.radius = radius
-	if world == null or world.layouts == null or world.source == null:
-		return out
-	var layout := world.layouts.layout_for(world.source.cell_at(at))
-	var r2 := radius * radius
 	var major := out.major
 	var minor := out.minor
-	layout.segments_near(at, radius, func(ri: int, i: int) -> bool:
-		var road := layout.roads[ri]
-		if road.kind == &"footway":
-			return false
-		var a := road.points[i]
-		var b := road.points[i + 1]
-		if a.distance_squared_to(at) > r2 and b.distance_squared_to(at) > r2:
-			return false
-		var into := major if Road.MAIN_KINDS.has(road.kind) else minor
-		if (major.size() + minor.size()) / 2 < MAX_NEAR_SEGMENTS:
-			into.append(a)
-			into.append(b)
-		return false)
+	var r2 := radius * radius
+	var layout: CityLayout = null
+	if world != null and world.layouts != null and world.source != null:
+		layout = world.layouts.layout_for(world.source.cell_at(at))
+	if layout != null:
+		layout.segments_near(at, radius, func(ri: int, i: int) -> bool:
+			var road := layout.roads[ri]
+			if road.kind == &"footway":
+				return false
+			var a := road.points[i]
+			var b := road.points[i + 1]
+			if a.distance_squared_to(at) > r2 and b.distance_squared_to(at) > r2:
+				return false
+			var into := major if Road.MAIN_KINDS.has(road.kind) else minor
+			if (major.size() + minor.size()) / 2 < MAX_NEAR_SEGMENTS:
+				into.append(a)
+				into.append(b)
+			return false)
+	# The game's own roads (Kurinji Hill's ghat road, G-898).
+	for road in ExtraRoads.near(at, radius):
+		for i in road.points.size() - 1:
+			major.append(road.points[i])
+			major.append(road.points[i + 1])
 	out.major = major
 	out.minor = minor
+	return out
+
+
+## The world's roads near `centre` and the game's own (G-898).
+static func _roads(source: WorldSource, centre: Vector2, radius: float) -> Array[Road]:
+	var out: Array[Road] = source.roads_near(centre, radius)
+	out.append_array(ExtraRoads.near(centre, radius))
 	return out
 
 
@@ -63,7 +76,7 @@ func wide_task(centre: Vector2) -> void:
 		var wide := MapRoads.new()
 		wide.centre = centre
 		wide.radius = WIDE_RADIUS
-		for road in source.roads_near(centre, WIDE_RADIUS):
+		for road in _roads(source, centre, WIDE_RADIUS):
 			if road.kind == &"footway" or road.tunnel:
 				continue
 			var main := Road.MAIN_KINDS.has(road.kind)
@@ -114,7 +127,7 @@ func near_task(centre: Vector2) -> void:
 		var near := MapRoads.new()
 		near.centre = centre
 		near.radius = NEAR_RADIUS
-		for road in source.roads_near(centre, NEAR_RADIUS):
+		for road in _roads(source, centre, NEAR_RADIUS):
 			if road.kind == &"footway" or road.tunnel:
 				continue
 			var main := Road.MAIN_KINDS.has(road.kind)

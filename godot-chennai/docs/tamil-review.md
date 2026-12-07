@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1187 Tamil strings, 1187 still need native review, 0 reviewed.**
+**1190 Tamil strings, 1190 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -1206,3 +1206,6 @@ English only.
 | `hill.falls.relax` | Stand still by the water a while and listen. | சற்று நேரம் நீரருகே அமைதியாக நின்று கேளுங்கள். | needs native review |
 | `hill.falls.rested` | Calm and rested. | அமைதியாக, ஓய்வாக. | needs native review |
 | `hill.falls.trickle` | Only a thin flow now: the falls run full from November to January. | இப்போது மெல்லிய ஓட்டம் மட்டுமே: நவம்பர் முதல் ஜனவரி வரை அருவி நிறைந்து ஓடும். | needs native review |
+| `hill.road` | Kurinji Ghat Road | குறிஞ்சி மலைப் பாதை | needs native review |
+| `hill.place.viewpoint` | View point | காட்சி முனை | needs native review |
+| `hill.place.falls` | Waterfall | அருவி | needs native review |

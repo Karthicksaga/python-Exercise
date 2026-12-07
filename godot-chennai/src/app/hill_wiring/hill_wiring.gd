@@ -229,3 +229,18 @@ func _open_view(outside: float) -> void:
 			return
 	var height := view.to_local(player.global_position).y
 	_environment.view_reach = ViewPointRules.reach(height, outside, data.top)
+
+
+## Puts the ghat road on the maps and the router, and the view point and the falls in the search
+## (G-898): the OSM data the maps read does not have them.
+func register_on_maps() -> void:
+	if data == null:
+		return
+	var road_name := Tr.t("hill.road")
+	ExtraRoads.add_road(data.map_road(road_name), true)
+	var hill_name := Tr.t("hill.name")
+	var top := data.to_world(Vector2(data.summit.x, data.summit.z))
+	ExtraRoads.add_place("%s %s" % [hill_name, Tr.t("hill.viewpoint")], Tr.lang("hill.name", "ta"), Tr.t("hill.place.viewpoint"), top)
+	if data.has_falls:
+		var falls := data.to_world(Vector2(data.falls_board.x, data.falls_board.z))
+		ExtraRoads.add_place(Tr.t("hill.falls"), Tr.lang("hill.falls", "ta"), Tr.t("hill.place.falls"), falls)
