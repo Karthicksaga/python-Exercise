@@ -53,7 +53,7 @@ const VEHICLE_REACH := 80.0
 const SEAT_HIP := 0.92
 ## A figure's drawn-ground height is asked again once it has moved this far, metres (G-530).
 const GROUND_CACHE_STEP := 0.2
-const GROUND_CACHE_MAX := 600
+const GROUND_CACHE_MAX := 1200
 
 ## Live limits (quality presets, G-252; feature switches, G-254). `figure_cap`, the reaches and
 ## the caps take effect within a step; `traffic_on` false hides every vehicle, walker, driver and
@@ -159,6 +159,9 @@ var _stations := PackedVector2Array()
 var _ready_cells: Dictionary[Vector2i, bool] = {}
 var _ready_next: Dictionary[Vector2i, bool] = {}
 var _cells_changed := true
+var _cells_added := false
+var _sync_drawn_frame: int = -1
+var _sync_pending_dt: float = 0.0
 var _source: WorldSource
 var _prepared := false
 var _frame: int = 0
@@ -201,6 +204,7 @@ static func make(city: CityWorld, focus: Node3D) -> CityLife:
 func _ready() -> void:
 	world.streamer.chunk_shown.connect(func(cell: Vector2i) -> void:
 		_ready_next[cell] = true
+		_cells_added = true
 		_cells_changed = true)
 	world.streamer.chunk_hidden.connect(func(cell: Vector2i) -> void:
 		_ready_next.erase(cell)
@@ -562,8 +566,10 @@ func _physics_process(delta: float) -> void:
 		if _cells_changed:
 			_ready_cells = _ready_next.duplicate()
 			_solid_cells = _snapshot_solid()
-			_ground_cache.clear()
-			_lift_cache.clear()
+			if _cells_added:
+				_ground_cache.clear()
+				_lift_cache.clear()
+				_cells_added = false
 			_cells_changed = false
 		if world.world_ready_around(focus):
 			var obstacles := _obstacles(focus)
@@ -800,6 +806,15 @@ func _camera_point() -> Vector3:
 ## since the step, so motion stays smooth at 60 Hz.
 func _sync(dt: float, focus: Vector2) -> void:
 	_sync_start = Time.get_ticks_usec()
+	var pframe := Engine.get_process_frames()
+	var animate_now := pframe != _sync_drawn_frame
+	if animate_now:
+		_sync_drawn_frame = pframe
+	var anim_dt := _sync_pending_dt + dt
+	if animate_now:
+		_sync_pending_dt = 0.0
+	else:
+		_sync_pending_dt = anim_dt
 	var cam := _camera_point()
 	var cam_world := WorldOrigin.to_world(cam)
 	var reach_sq := _people_reach * _people_reach
@@ -807,6 +822,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 	var ahead := _since
 	pool.begin_frame()
 	var traffic := population.traffic
+	var want_sounds := Sound.active and animate_now
 	var sounds: Array[Dictionary] = []
 	var vs: PackedVector4Array = _vehicle_state[0]
 	var vy: PackedFloat32Array = _vehicle_state[1]
@@ -833,8 +849,12 @@ func _sync(dt: float, focus: Vector2) -> void:
 				fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * SEAT_HIP)
 				fig.play(&"sit", 0.0, traffic.agents[i].variation * 4.0)
 				fig.set_seat(driver_seat(v.variant.type, v.stopped_foot()))
-				fig.advance(dt, d, camera == null or camera.is_position_in_frustum(seat.origin))
-		sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
+				if animate_now:
+					fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(seat.origin))
+				else:
+					fig.defer_advance(dt)
+		if want_sounds:
+			sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
 	var tv := Time.get_ticks_usec()
 	var ws: PackedVector4Array = _walker_state[0]
 	var wy: PackedFloat32Array = _walker_state[1]
@@ -873,7 +893,10 @@ func _sync(dt: float, focus: Vector2) -> void:
 			# Rocked back on the heels, easing upright again (G-362).
 			var u := clampf(stagger[i] / StreetHits.STAGGER_TIME, 0.0, 1.0)
 			fig.rotate_object_local(Vector3.RIGHT, 0.32 * sin(u * PI))
-		fig.advance(dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+		if animate_now:
+			fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+		else:
+			fig.defer_advance(dt)
 	var tw := Time.get_ticks_usec()
 	var watching := _watch_left > 0.0
 	if watching:
@@ -915,7 +938,10 @@ func _sync(dt: float, focus: Vector2) -> void:
 			_:
 				# Sitting on the sand has no clip (the cast's `sit` is on a seat): they stand.
 				fig.play(&"idle", 0.0, float(p.look) * 0.01)
-		fig.advance(dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+		if animate_now:
+			fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+		else:
+			fig.defer_advance(dt)
 	if extra_people.is_valid():
 		for e: Array in extra_people.call(cam) as Array:
 			var who := cast.crowd_person(int(e[4]), false, false)
@@ -935,13 +961,17 @@ func _sync(dt: float, focus: Vector2) -> void:
 				fig.play(&"talk", 0.0, float(int(e[4])) * 0.01)
 			else:
 				fig.play(&"walk" if pace > 0.05 else &"idle", pace, float(int(e[4])) * 0.01)
-			fig.advance(dt, at.distance_to(cam), camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+			if animate_now:
+				fig.advance(anim_dt, at.distance_to(cam), camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
+			else:
+				fig.defer_advance(dt)
 	var tc := Time.get_ticks_usec()
 	pool.end_frame()
-	heads.refresh(focus)
-	if Sound.active:
-		Sound.set_traffic(sounds, dt, hour())
-		Sound.set_street(population.levels.get("place", &"") as StringName)
+	if animate_now:
+		heads.refresh(focus)
+		if Sound.active:
+			Sound.set_traffic(sounds, anim_dt, hour())
+			Sound.set_street(population.levels.get("place", &"") as StringName)
 	_parts += Vector4i(tv - _sync_start, tw - tv, tc - tw, Time.get_ticks_usec() - tc)
 
 

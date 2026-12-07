@@ -117,6 +117,14 @@ var _susp_length: PackedFloat32Array = []
 var _contact: Array[bool] = []
 var _side_stiffness: PackedFloat32Array = []
 var _friction_slip: PackedFloat32Array = []
+var _work_contact_point: Array[Vector3] = []
+var _work_contact_normal: Array[Vector3] = []
+var _work_susp_force: PackedFloat32Array = []
+var _work_side_imp: PackedFloat32Array = []
+var _work_fwd_imp: PackedFloat32Array = []
+var _work_axles: Array[Vector3] = []
+var _work_fwds: Array[Vector3] = []
+var _work_skid: PackedFloat32Array = []
 var _halt_requested := false
 var _teleport_to: Transform3D
 var _teleport_requested := false
@@ -181,11 +189,24 @@ func setup(vehicle_spec: VehicleSpec) -> void:
 	_ray.exclude = [get_rid()]
 
 
+func _ensure_work(n: int) -> void:
+	if _work_susp_force.size() == n:
+		return
+	_work_contact_point.resize(n)
+	_work_contact_normal.resize(n)
+	_work_susp_force.resize(n)
+	_work_side_imp.resize(n)
+	_work_fwd_imp.resize(n)
+	_work_axles.resize(n)
+	_work_fwds.resize(n)
+	_work_skid.resize(n)
+
+
 func set_controls(new_throttle: float, new_steer: float, new_brake: float) -> void:
 	throttle = clampf(new_throttle, -1.0, 1.0)
 	steer = clampf(new_steer, -1.0, 1.0)
 	brake = clampf(new_brake, 0.0, 1.0)
-	if throttle != 0.0 or brake > 0.0:
+	if throttle != 0.0 or (brake > 0.0 and (not sleeping or linear_velocity.length_squared() > 0.01 or angular_velocity.length_squared() > 0.01)):
 		sleeping = false
 
 
@@ -314,15 +335,13 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 	_steer_angle += clampf(wanted - _steer_angle, -step, step)
 
 	var n := spec.wheels.size()
+	_ensure_work(n)
 	var driven := spec.driven_count()
 	var down := -xf.basis.y
 	var space := state.get_space_state()
-	var contact_point: Array[Vector3] = []
-	var contact_normal: Array[Vector3] = []
-	var susp_force := PackedFloat32Array()
-	contact_point.resize(n)
-	contact_normal.resize(n)
-	susp_force.resize(n)
+	var contact_point := _work_contact_point
+	var contact_normal := _work_contact_normal
+	var susp_force := _work_susp_force
 	var com := xf.origin
 	var max_len := SUSPENSION_REST + MAX_TRAVEL
 	var min_len := SUSPENSION_REST - MAX_TRAVEL
@@ -368,14 +387,10 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 		w.y += _inv_yaw_inertia * (contact_point[i] - com).cross(j).y
 
 	# 2. Tyres: sideways grip (a bilateral constraint), then rolling/engine/brake along the wheel.
-	var side_imp := PackedFloat32Array()
-	var fwd_imp := PackedFloat32Array()
-	var axles: Array[Vector3] = []
-	var fwds: Array[Vector3] = []
-	side_imp.resize(n)
-	fwd_imp.resize(n)
-	axles.resize(n)
-	fwds.resize(n)
+	var side_imp := _work_side_imp
+	var fwd_imp := _work_fwd_imp
+	var axles := _work_axles
+	var fwds := _work_fwds
 	for i in n:
 		side_imp[i] = 0.0
 		if not _contact[i]:
@@ -390,8 +405,7 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 		var rel := (v + w.cross(r)).dot(axle)
 		side_imp[i] = -side_damping(dt) * rel / _denominator(r, axle) * _side_stiffness[i] * ground.grip
 	var sliding := false
-	var skid := PackedFloat32Array()
-	skid.resize(n)
+	var skid := _work_skid
 	for i in n:
 		skid[i] = 1.0
 		fwd_imp[i] = 0.0

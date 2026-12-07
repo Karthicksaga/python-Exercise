@@ -6,7 +6,7 @@
 // emission x the city's night (`city_night`), so signs light up after dusk with no light node and
 // no CPU work.
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_disabled;
+render_mode cull_back, diffuse_lambert, specular_disabled;
 
 uniform sampler2D sign_texture : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D text_texture : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -14,12 +14,14 @@ uniform float glow = 0.75;
 global uniform float city_night;
 
 void fragment() {
-	float lettering = step(1.5, UV.x);
-	vec2 uv = UV - vec2(2.0 * lettering, 0.0);
-	vec3 art = texture(sign_texture, uv).rgb;
-	vec3 text = texture(text_texture, uv).rgb;
-	vec3 albedo = mix(art, text, lettering) * COLOR.rgb;
+	vec3 tex;
+	if (UV.x >= 1.5) {
+		tex = texture(text_texture, UV - vec2(2.0, 0.0)).rgb;
+	} else {
+		tex = texture(sign_texture, UV).rgb;
+	}
+	vec3 albedo = tex * COLOR.rgb;
 	ALBEDO = albedo;
 	ROUGHNESS = 0.85;
-	EMISSION = albedo * (COLOR.a * city_night * glow);
+	EMISSION = city_night > 0.001 ? albedo * (COLOR.a * city_night * glow) : vec3(0.0);
 }

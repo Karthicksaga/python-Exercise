@@ -50,6 +50,7 @@ static func create() -> RailMaterials:
 	m.track.roughness = 0.9
 	m.track.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.ohe = m.track.duplicate() as StandardMaterial3D
+	m.ohe.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.ohe.emission_enabled = true
 	m.ohe.emission = Color(0.30, 0.29, 0.28)
 	m.ohe.emission_energy_multiplier = 0.45

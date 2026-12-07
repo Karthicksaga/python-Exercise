@@ -145,16 +145,18 @@ func _show(built: Built) -> void:
 		mi.visibility_range_end = load_distance + 40.0
 		holder.add_child(mi)
 	if not built.faces.is_empty():
-		var body := StaticBody3D.new()
-		body.name = "Solid"
-		body.collision_layer = 1  # LAYER_WORLD (G-64)
-		var shape := ConcavePolygonShape3D.new()
-		shape.backface_collision = true
-		shape.set_faces(built.faces)
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		body.add_child(cs)
-		holder.add_child(body)
+		const MAX_VERTS := 1200 * 3
+		for off in range(0, built.faces.size(), MAX_VERTS):
+			var body := StaticBody3D.new()
+			body.name = "Solid" if off == 0 else "Solid_%d" % (off / MAX_VERTS)
+			body.collision_layer = 1  # LAYER_WORLD (G-64)
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(built.faces.slice(off, mini(off + MAX_VERTS, built.faces.size())))
+			var cs := CollisionShape3D.new()
+			cs.shape = shape
+			body.add_child(cs)
+			holder.add_child(body)
 	var name_text := "%s\n%s" % [p.station.name_ta, p.station.name.to_upper()] if p.station.name_ta != "" else p.station.name.to_upper()
 	var boards: Array = [[], []]
 	for s in built.signs:

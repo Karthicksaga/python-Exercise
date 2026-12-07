@@ -96,6 +96,7 @@ var _failed: bool = false
 ## Stills that have arrived, in film order: {tex: Texture2D, shot: int}.
 var _reel: Array[Dictionary] = []
 var _pending: Array[int] = []
+var _reel_queue: Array[int] = []
 var _t: float = 0.0
 ## Reduced motion: the still shown (changes when a step begins).
 var _still: int = 0
@@ -443,15 +444,26 @@ static func _shade_texture() -> ImageTexture:
 
 # --- The film --------------------------------------------------------------------------------
 
-## Asks the loader's threads for every still; each joins the reel when it has arrived.
+const REEL_IN_FLIGHT := 2
+
+
+## Queues the reel stills so only `REEL_IN_FLIGHT` decode on worker threads at once.
 func _load_reel() -> void:
+	_reel_queue.clear()
 	for i in SHOTS.size():
 		var path: String = SHOTS[i]["path"]
-		if not ResourceLoader.exists(path):
-			continue
+		if ResourceLoader.exists(path):
+			_reel_queue.append(i)
+	_pump_reel()
+	_collect()
+
+
+func _pump_reel() -> void:
+	while not _reel_queue.is_empty() and _pending.size() < REEL_IN_FLIGHT:
+		var i: int = _reel_queue.pop_front()
+		var path: String = SHOTS[i]["path"]
 		if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
 			_pending.append(i)
-	_collect()
 
 
 ## Moves the stills that finished loading into the reel, in film order. Returns true if one came.
@@ -472,12 +484,14 @@ func _collect() -> bool:
 			at += 1
 		_reel.insert(at, {"tex": tex, "shot": i})
 		came = true
+	_pump_reel()
 	if came:
 		_film.queue_redraw()
 	return came
 
 
 func _exit_tree() -> void:
+	_reel_queue.clear()
 	# Hand back any still the loader is still decoding (a request left behind leaks).
 	for i in _pending:
 		ResourceLoader.load_threaded_get(str(SHOTS[i]["path"]))

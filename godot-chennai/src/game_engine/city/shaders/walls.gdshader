@@ -23,6 +23,7 @@ void fragment() {
 	// otherwise-identical walls don't all catch the sun the same way — a cheap break from the
 	// uniform "plastic" look the owner compared unfavourably to Project Madras.
 	ROUGHNESS = clamp(roughness_value + (COLOR.r - 0.96) * 0.3, 0.75, 1.0);
-	vec3 lamp = (UV2.x * lamp_sodium + UV2.y * lamp_white) * (lamp_gain * city_night / (1.0 + 0.2 * (UV2.x + UV2.y)));
-	EMISSION = texture(glow_tex, UV).rgb * glow_energy + albedo * lamp;
+	vec3 lamp = city_night > 0.001 ? (UV2.x * lamp_sodium + UV2.y * lamp_white) * (lamp_gain * city_night / (1.0 + 0.2 * (UV2.x + UV2.y))) : vec3(0.0);
+	vec3 window_glow = glow_energy > 0.001 ? texture(glow_tex, UV).rgb * glow_energy : vec3(0.0);
+	EMISSION = window_glow + albedo * lamp;
 }

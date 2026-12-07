@@ -181,7 +181,7 @@ func _set_state(next: StringName) -> void:
 	GameLoop.clock_running = next != &"loading" and next != &"title" and next != &"failed"
 	print("[boot] %s" % next)
 	BootLog.mark("state %s" % next)
-	if boot != null:
+	if boot != null and (next == &"failed" or loading_done):
 		boot.reached(next)
 	if boot_seconds == 0.0 and (next == &"title" or next == &"play"):
 		boot_seconds = Time.get_ticks_msec() / 1000.0
@@ -289,6 +289,8 @@ func _finish_loading() -> void:
 	_beat_token += 1
 	_stop_watchdog()
 	loading_done = true
+	if boot != null and (state == &"title" or state == &"play"):
+		boot.reached(state)
 	_mark("loading done")
 	loading_finished.emit()
 
@@ -297,7 +299,7 @@ func _finish_loading() -> void:
 func _prepare_title() -> void:
 	if title_wiring == null:
 		title_wiring = TitleWiring.make(world, rig, life, title)
-		title_wiring.tour = title_tour
+		title_wiring.tour = title_tour and not phone_start()
 		add_child(title_wiring)
 	var seed_value := title_seed if title_seed >= 0 else int(Time.get_unix_time_from_system())
 	await title_wiring.prepare(seed_value, title_spot)
@@ -973,13 +975,31 @@ func _wait_for_ground() -> void:
 
 ## Pauses play: game time, physics and the world stop (the tree pauses), sound goes quiet.
 func pause() -> void:
-	if state != &"play" or _is_map_open():
+	if state != &"play" or _has_modal_open():
 		return
 	get_tree().paused = true
 	_set_controls(false)
 	Sound.suspend()
 	pause_menu.open()
 	_set_state(&"paused")
+
+
+func _has_modal_open() -> bool:
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer != null:
+		if layer.full_map != null and layer.full_map.is_open():
+			return true
+		if layer.phone != null and layer.phone.is_open():
+			return true
+		if layer.briefing != null and layer.briefing.is_open():
+			return true
+		if layer.hud != null and layer.hud.dialog_open():
+			return true
+	if transit_jobs != null and transit_jobs.card != null and transit_jobs.card.visible:
+		return true
+	if railway != null and railway.hud != null and railway.hud.sheet != null and railway.hud.sheet.visible:
+		return true
+	return false
 
 
 func _is_map_open() -> bool:
@@ -1106,9 +1126,22 @@ func go_back() -> void:
 	# CHARACTER is a level above the title and the pause menu (G-1083).
 	if character != null and character.go_back():
 		return
-	# The full map is a level above the pause menu: Back closes it first (G-281).
+	# The full map, phone, briefing, mission dialogs, transit job card and station sheet close before pause/quit (G-281).
 	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
-	if layer != null and layer.close_map():
+	if layer != null:
+		if layer.phone != null and layer.phone.is_open():
+			layer.phone.close()
+			return
+		if (layer.briefing != null and layer.briefing.is_open()) or (layer.hud != null and layer.hud.dialog_open()):
+			layer.close_dialog()
+			return
+		if layer.close_map():
+			return
+	if transit_jobs != null and transit_jobs.card != null and transit_jobs.card.visible:
+		transit_jobs.close_card()
+		return
+	if railway != null and railway.hud != null and railway.hud.sheet != null and railway.hud.sheet.visible:
+		railway.hud.sheet.visible = false
 		return
 	if culture != null and culture.close_journal():
 		return

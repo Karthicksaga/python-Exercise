@@ -253,9 +253,7 @@ func _physics_process(dt: float) -> void:
 			# the quality preset still sets how often it redraws (a floor of every 3 frames so it is
 			# never free on a weak phone).
 			var mirror_every := int(QualitySettings.shared().current().get("mirror", 0))
-			if ControlSettings.shared().mirror_on and mirror_every <= 0:
-				mirror_every = 3
-			elif not ControlSettings.shared().mirror_on:
+			if not ControlSettings.shared().mirror_on:
 				mirror_every = 0
 			hud.rear_mirror.follow(driven(), mirror_every)
 	_apply_hazards(st)
@@ -584,6 +582,14 @@ func _bearing(spot: Vector3) -> float:
 func _hold() -> void:
 	held = true
 	get_tree().paused = true
+	if rig != null and rig.controls != null:
+		rig.controls.release_all()
+	if _main != null:
+		var pw := _main.get(&"play_wiring") as Object
+		if pw != null:
+			var dc := pw.get(&"driving_controls") as Object
+			if dc != null and dc.has_method(&"release_all"):
+				dc.call(&"release_all")
 
 
 func _release() -> void:

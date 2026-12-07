@@ -103,7 +103,7 @@ const TABLE: Array[Dictionary] = [
 		"fighters": 14, "crews": 2, "police_cars": 4, "police_foot": 8,
 		"tree_density": 0.8, "scrub_density": 0.65, "tree_lod0": 32.0, "tree_lod1": 105.0, "tree_far": 250.0, "tree_sway": true, "tree_shadows": false, "tree_species": 5, "under_species": 2,
 		"hit_puffs": 6, "motion_blur": false, "glow": true, "mirror": 3,
-		"clouds": 1, "lens": 1, "wide_glow": false, "sky_reflections": false, "shadow_splits": 1, "clearcoat": true, "screen_space": false,
+		"clouds": 1, "lens": 1, "wide_glow": false, "sky_reflections": false, "shadow_splits": 1, "clearcoat": false, "screen_space": false,
 		"fire_sets": 2, "fire_smoke": 8, "blasts": 2, "blast_sprites": 4, "debris": 10, "fire_light": true,
 	},
 	{

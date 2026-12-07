@@ -39,7 +39,7 @@ const PARKED_FAR := 300.0
 ## Quality presets (as `QualitySettings` LOW/MEDIUM/HIGH, G-334): trains drawn and how far, the
 ## overhead line, crowd people.
 const PRESETS: Array[Dictionary] = [
-	{"trains": 4, "draw": 520.0, "solid": 250.0, "lod": 0.6, "ohe": true, "ohe_lite": true, "ohe_distance": 220.0, "tracks": 450.0, "people": 8},
+	{"trains": 4, "draw": 330.0, "solid": 250.0, "lod": 0.6, "ohe": false, "ohe_lite": true, "ohe_distance": 0.0, "tracks": 330.0, "people": 8},
 	{"trains": 6, "draw": 700.0, "solid": 320.0, "lod": 0.8, "ohe": true, "ohe_lite": false, "ohe_distance": 320.0, "tracks": 520.0, "people": 12},
 	{"trains": 8, "draw": 900.0, "solid": 400.0, "lod": 1.0, "ohe": true, "ohe_lite": false, "ohe_distance": 450.0, "tracks": 600.0, "people": PEOPLE_MAX},
 ]

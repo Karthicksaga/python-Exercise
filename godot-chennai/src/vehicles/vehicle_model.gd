@@ -35,6 +35,10 @@ var _steering_rest: Basis = Basis.IDENTITY
 var _steering_axis: Vector3 = Vector3.UP
 
 static var _paint_cache: Dictionary = {}
+static var _paint_mutex := Mutex.new()
+static var _pose_mutex := Mutex.new()
+static var _box_wheel_mat: StandardMaterial3D = null
+static var _roof_sign_mat: StandardMaterial3D = null
 
 ## Per damage stage (G-272): the paint darkens by this share (soot, scuffs), the body sags at
 ## the front (pitch, radians) and leans (roll, radians), as a bent frame would.
@@ -193,13 +197,16 @@ func _style_meshes(root: Node, paint_names: Array[String], beacons: Dictionary, 
 ## One shared material per base material and colour.
 static func _painted(base: StandardMaterial3D, paint: Color) -> StandardMaterial3D:
 	var key := "%s:%s" % [base.get_instance_id(), paint.to_html()]
+	_paint_mutex.lock()
 	if not _paint_cache.has(key):
 		var m := base.duplicate() as StandardMaterial3D
 		m.albedo_color = paint
 		m.albedo_texture = null if base.albedo_texture == null else base.albedo_texture
 		CarPaint.finish(m)  # the clear coat by quality level (G-970)
 		_paint_cache[key] = m
-	return _paint_cache[key]
+	var res: StandardMaterial3D = _paint_cache[key]
+	_paint_mutex.unlock()
+	return res
 
 
 ## No GLB yet: a plain painted box the size of the chassis with four wheels (a placeholder).
@@ -225,9 +232,10 @@ func _build_box(t: VehicleType, variant: VehicleCatalog.VariantInfo) -> void:
 		cyl.top_radius = w.radius
 		cyl.bottom_radius = w.radius
 		cyl.height = 0.2
-		var dark := StandardMaterial3D.new()
-		dark.albedo_color = Color(0.08, 0.08, 0.08)
-		cyl.material = dark
+		if _box_wheel_mat == null:
+			_box_wheel_mat = StandardMaterial3D.new()
+			_box_wheel_mat.albedo_color = Color(0.08, 0.08, 0.08)
+		cyl.material = _box_wheel_mat
 		var holder := Node3D.new()
 		wheel.mesh = cyl
 		wheel.rotation = Vector3(0, 0, PI / 2)
@@ -264,12 +272,13 @@ func _build_extras(variant: VehicleCatalog.VariantInfo, roof_height: float) -> v
 		var sign := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(0.55, 0.16, 0.22)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("#ffb703")
-		mat.emission_enabled = true
-		mat.emission = Color("#ffb703")
-		mat.emission_energy_multiplier = 0.4
-		box.material = mat
+		if _roof_sign_mat == null:
+			_roof_sign_mat = StandardMaterial3D.new()
+			_roof_sign_mat.albedo_color = Color("#ffb703")
+			_roof_sign_mat.emission_enabled = true
+			_roof_sign_mat.emission = Color("#ffb703")
+			_roof_sign_mat.emission_energy_multiplier = 0.4
+		box.material = _roof_sign_mat
 		sign.mesh = box
 		sign.name = "RoofSign"
 		sign.position = Vector3(0, roof, 0.2)
@@ -282,6 +291,15 @@ func _build_extras(variant: VehicleCatalog.VariantInfo, roof_height: float) -> v
 ## The `foot_*` anchors mark the sole on the footboard; the pose wants the ankle, a little above
 ## and behind it. Once per type (the first model built).
 static func measure_ride_pose(t: VehicleType, body: Node3D) -> void:
+	_pose_mutex.lock()
+	if t.pose.measured:
+		_pose_mutex.unlock()
+		return
+	_measure_ride_pose_locked(t, body)
+	_pose_mutex.unlock()
+
+
+static func _measure_ride_pose_locked(t: VehicleType, body: Node3D) -> void:
 	if t.pose.measured:
 		return
 	t.pose.measured = true

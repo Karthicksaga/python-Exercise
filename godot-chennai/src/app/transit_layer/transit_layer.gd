@@ -94,6 +94,8 @@ var _jumping := false
 var _ending := false
 var _station_check := 0.0
 var _station: StationPlace = null
+var _stop_check := 0.0
+var _stop_pos := Vector2(INF, INF)
 var _action_source: Callable = Callable()
 ## Getting on or off (`BusBoarding`), the time into it, where the player rides and whether seated,
 ## the conductor's seat, the seats the other passengers took, and the ticket bought.
@@ -258,29 +260,36 @@ func _step_on_foot(dt: float) -> void:
 		hint.hide_hint()
 		return
 	var at := player_world()
-	var stop := network.nearest_served_stop(at, HINT_REACH)
-	if stop != null:
-		var nb := network.next_bus(stop, life.hour())
-		var line := ""
-		var coming := _coming_to(stop)
-		if not coming.is_empty():
-			var r := network.routes[int(coming["route"])]
-			line = "%s to %s · %s" % [r.ref, r.to_name, "at the stop" if int(coming["stop"]) == stop.index else "coming"]
-		elif not nb.is_empty():
-			var r := nb["route"] as TransitNetwork.Route
-			line = "Next bus %s to %s · %d min" % [r.ref, r.to_name, maxi(1, ceili(float(nb["minutes"])))]
-		else:
-			line = "No bus now"
-		hint.show_stop(stop.label(), stop.name_ta, line)
-		if at.distance_to(stop.position) <= SEND_REACH and _requested_stop != stop.index and not nb.is_empty():
-			_requested_stop = stop.index
-			var r := nb["route"] as TransitNetwork.Route
-			var k := r.stop_number(stop.index)
-			_queue(func(_t: AgentSystem) -> void: buses.request(r, k))
+	_stop_check -= dt
+	var moved := at.distance_squared_to(_stop_pos) > 4.0
+	if _stop_check <= 0.0 or moved:
+		_stop_check = 0.25
+		_stop_pos = at
+		var stop := network.nearest_served_stop(at, HINT_REACH)
+		if stop != null:
+			var nb := network.next_bus(stop, life.hour())
+			var line := ""
+			var coming := _coming_to(stop)
+			if not coming.is_empty():
+				var r := network.routes[int(coming["route"])]
+				line = "%s to %s · %s" % [r.ref, r.to_name, "at the stop" if int(coming["stop"]) == stop.index else "coming"]
+			elif not nb.is_empty():
+				var r := nb["route"] as TransitNetwork.Route
+				line = "Next bus %s to %s · %d min" % [r.ref, r.to_name, maxi(1, ceili(float(nb["minutes"])))]
+			else:
+				line = "No bus now"
+			hint.show_stop(stop.label(), stop.name_ta, line)
+			if at.distance_to(stop.position) <= SEND_REACH and _requested_stop != stop.index and not nb.is_empty():
+				_requested_stop = stop.index
+				var r := nb["route"] as TransitNetwork.Route
+				var k := r.stop_number(stop.index)
+				_queue(func(_t: AgentSystem) -> void: buses.request(r, k))
+			return
+		if _requested_stop >= 0 and at.distance_to(network.stops[_requested_stop].position) > CANCEL_REACH:
+			_requested_stop = -1
+			_queue(func(_t: AgentSystem) -> void: buses.cancel_request())
+	elif hint.kind() == &"stop":
 		return
-	if _requested_stop >= 0 and at.distance_to(network.stops[_requested_stop].position) > CANCEL_REACH:
-		_requested_stop = -1
-		_queue(func(_t: AgentSystem) -> void: buses.cancel_request())
 	_station_check -= dt
 	if _station_check <= 0.0:
 		_station_check = 0.5

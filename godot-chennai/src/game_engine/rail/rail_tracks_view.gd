@@ -73,20 +73,22 @@ func _process(_delta: float) -> void:
 
 func step() -> void:
 	# Start builds for chunks in reach, nearest first, a few at a time.
-	var wanted := index.cells_near(focus, load_distance)
-	wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return index.cell_centre(a).distance_squared_to(focus) < index.cell_centre(b).distance_squared_to(focus))
-	for cell in wanted:
-		if _nodes.has(cell) or _tasks.has(cell):
-			continue
-		if _tasks.size() >= 2:
-			break
-		var mat := materials.track
-		var ohe := _with_ohe
-		var lite := _ohe_lite
-		var ohe_mat := materials.ohe
-		var idx := index
-		var with_real := real != null
-		_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe, with_real, lite, ohe_mat))
+	if _tasks.size() < 2:
+		var wanted := index.cells_near(focus, load_distance)
+		if wanted.size() > 1:
+			wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return index.cell_centre(a).distance_squared_to(focus) < index.cell_centre(b).distance_squared_to(focus))
+		for cell in wanted:
+			if _nodes.has(cell) or _tasks.has(cell):
+				continue
+			if _tasks.size() >= 2:
+				break
+			var mat := materials.track
+			var ohe := _with_ohe
+			var lite := _ohe_lite
+			var ohe_mat := materials.ohe
+			var idx := index
+			var with_real := real != null
+			_tasks[cell] = BackgroundTask.start(func() -> RailGeometry.Built: return RailGeometry.build(idx, cell, mat, ohe, with_real, lite, ohe_mat))
 	for cell: Vector2i in _tasks.keys():
 		var task := _tasks[cell]
 		if task.is_done():
@@ -132,14 +134,16 @@ func _show(built: RailGeometry.Built) -> void:
 		wires.visibility_range_end = ohe_distance + index.chunk_size * 0.7
 		holder.add_child(wires)
 	if not built.faces.is_empty():
-		var body := StaticBody3D.new()
-		var shape := ConcavePolygonShape3D.new()
-		shape.backface_collision = true
-		shape.set_faces(built.faces)
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		body.add_child(cs)
-		holder.add_child(body)
+		const MAX_VERTS := 1200 * 3
+		for off in range(0, built.faces.size(), MAX_VERTS):
+			var body := StaticBody3D.new()
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(built.faces.slice(off, mini(off + MAX_VERTS, built.faces.size())))
+			var cs := CollisionShape3D.new()
+			cs.shape = shape
+			body.add_child(cs)
+			holder.add_child(body)
 	add_child(holder)
 	_nodes[built.cell] = holder
 	_slabs[built.cell] = built.slabs

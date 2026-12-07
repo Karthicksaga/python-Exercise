@@ -53,12 +53,12 @@ func _gui_input(event: InputEvent) -> void:
 			_end()
 	elif sd != null and sd.index == _finger:
 		_drag(sd.position)
-	elif mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+	elif mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.device != InputEvent.DEVICE_ID_EMULATION:
 		if mb.pressed and _finger == -2:
 			_begin(-1, mb.position)
 		elif not mb.pressed and _finger == -1:
 			_end()
-	elif mm != null and _finger == -1:
+	elif mm != null and _finger == -1 and mm.device != InputEvent.DEVICE_ID_EMULATION:
 		_drag(mm.position)
 	else:
 		return

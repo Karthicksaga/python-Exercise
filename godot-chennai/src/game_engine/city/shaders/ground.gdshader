@@ -115,7 +115,7 @@ void fragment() {
 	}
 	// Road surfaces drift in tone over nine metres or so (wear, dust, old patching): one octave of
 	// the continuous noise, only on asphalt, worn asphalt and concrete (road detail, G-311).
-	if (!lite && (l < 0.5 || (l > 19.5 && l < 21.5))) {
+	if (detail && !lite && (l < 0.5 || (l > 19.5 && l < 21.5))) {
 		rgb *= 0.88 + 0.24 * vnoise(uv);
 	}
 	float paved = (l < 1.5 || l > 19.5) ? 1.0 : 0.0;

@@ -39,14 +39,19 @@ class Split:
 
 
 static var _cache: Dictionary = {}
+static var _cache_mutex := Mutex.new()
 
 
 ## Splits `mesh` (drawn at `xf` in the model frame). `grip`: the right grip in the model frame
 ## (Vector3.ZERO: no bar search); `span`: the z range strictly between the wheels.
 static func split(mesh: Mesh, xf: Transform3D, grip: Vector3, span: Vector2) -> Split:
 	var key := "%d" % mesh.get_instance_id()
+	_cache_mutex.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var cached: Split = _cache[key]
+		_cache_mutex.unlock()
+		return cached
+	_cache_mutex.unlock()
 	var out := Split.new()
 	var parts: Array[Array] = []  # per surface: [arrays, rest, stand, bar] index lists
 	var found_stand := false
@@ -87,7 +92,9 @@ static func split(mesh: Mesh, xf: Transform3D, grip: Vector3, span: Vector2) -> 
 				_add(out.stand, arrays, lists[1], mat)
 			if out.bar != null:
 				_add(out.bar, arrays, lists[2], mat)
+	_cache_mutex.lock()
 	_cache[key] = out
+	_cache_mutex.unlock()
 	return out
 
 

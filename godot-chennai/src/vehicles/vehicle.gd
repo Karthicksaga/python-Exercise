@@ -65,6 +65,7 @@ var _roll := 0.0
 ## Toppled to this side (1 right, -1 left), 0 upright; and how far over it is drawn (0 to 1).
 var _toppled := 0
 var _topple_amount := 0.0
+var _wheels_settled := false
 var _driven := false
 ## The last hit measured (consumed by `consume_hit`).
 var _hit: CrashRules.Impact = null
@@ -131,6 +132,7 @@ func place(where: Vector3, heading: float) -> void:
 ## Nobody at the controls: the handbrake holds it.
 func park() -> void:
 	_driven = false
+	_wheels_settled = false
 	handbrake = false
 	set_ground(null)
 	contact_monitor = false
@@ -152,6 +154,7 @@ func lean() -> float:
 ## Someone is driving: `set_controls` each step.
 func take_controls() -> void:
 	_driven = true
+	_wheels_settled = false
 	# Contacts tell a hit's other body (a traffic vehicle's mass, the world), point and normal.
 	max_contacts_reported = CONTACTS
 	contact_monitor = true
@@ -463,6 +466,8 @@ func _after_wheels(state: PhysicsDirectBodyState3D) -> void:
 func _process(delta: float) -> void:
 	if spec == null:
 		return
+	if not _driven and not _siren_on and _wobble <= 0.001 and _toppled == 0 and sleeping and absf(_lean) < 0.001 and _foot < 0.001 and _wheels_settled:
+		return
 	if _siren_on:
 		# Red and blue take turns, about three flashes a second.
 		_siren_clock += delta
@@ -495,3 +500,5 @@ func _process(delta: float) -> void:
 	_roll += forward_speed() / r0 * delta
 	for i in spec.wheels.size():
 		model.set_wheel(i, spec.wheels[i].at.y - suspension_length(i), steering() if spec.wheels[i].steers else 0.0, _roll)
+	if not _driven and sleeping and _wobble <= 0.001 and _toppled == 0 and absf(_lean) < 0.001 and _foot < 0.001:
+		_wheels_settled = true

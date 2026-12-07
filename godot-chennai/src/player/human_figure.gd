@@ -180,6 +180,7 @@ var _knock: Knockdown = null
 var _run_share: float = 0.0
 var _cycle_offset: float = 0.0
 var _seat_cache: Array[Quaternion] = []
+var _pose_buf: Array[Transform3D] = []
 var _seat_cache_hips: Vector3 = Vector3.ZERO
 var _seat_cache_id: int = 0
 var _seat_cache_version: int = -1
@@ -1135,8 +1136,14 @@ func _hands_on_clip() -> bool:
 ## Model-space bone poses in rig order.
 func poses() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	out.resize(rig.count())
-	for i in rig.count():
+	return poses_into(out)
+
+
+func poses_into(out: Array[Transform3D]) -> Array[Transform3D]:
+	var count := rig.count()
+	if out.size() != count:
+		out.resize(count)
+	for i in count:
 		out[i] = rig.to_model * skeleton.get_bone_global_pose(rig.skeleton_index[i])
 	return out
 
@@ -1169,8 +1176,8 @@ func _settle_arms(share: float = 1.0) -> void:
 	want *= share
 	if want <= 0.0:
 		return
+	var p := poses_into(_pose_buf)
 	for side: String in ["Left", "Right"]:
-		var p := poses()
 		var arm := _arms[side][0]
 		var by := minf(want, maxf(0.0, arm_out(side, p) - ARM_MIN_OUT))
 		if by <= 0.0 or arm < 0:
@@ -1184,14 +1191,15 @@ func _settle_arms(share: float = 1.0) -> void:
 
 
 func _plant() -> void:
-	var low := _candidates.lowest(poses())
+	var p := poses_into(_pose_buf)
+	var low := _candidates.lowest(p)
 	var dy := _rest_low - low
 	last_plant = dy
 	if absf(dy) < 0.0002:
 		return
 	var bone := rig.skeleton_index[_hips]
 	var parent := rig.parents[_hips]
-	var parent_basis := rig.to_model.basis if parent < 0 else poses()[parent].basis
+	var parent_basis := rig.to_model.basis if parent < 0 else p[parent].basis
 	skeleton.set_bone_pose_position(bone, skeleton.get_bone_pose_position(bone) + parent_basis.inverse() * Vector3(0.0, dy, 0.0))
 
 

@@ -961,9 +961,13 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 			if e.calm:
 				continue
 		if not e.alerted:
-			if distance < ENEMY_NOTICE and _world.line_of_sight(e.x, e.z, p.x, p.z):
-				e.alerted = true
-			else:
+			e.look_in -= dt
+			if distance < ENEMY_NOTICE:
+				if e.look_in <= 0.0:
+					e.look_in = 0.25
+					if _world.line_of_sight(e.x, e.z, p.x, p.z):
+						e.alerted = true
+			if not e.alerted:
 				continue
 		if health <= 0.0 or distance < 0.01:
 			continue

@@ -17,6 +17,8 @@ static var far: float = 340.0
 static var sway: bool = true
 ## Only LOD 0 casts a shadow, and only on High.
 static var shadows: bool = true
+## Owner-approved GLB trees/plants (`RealPlants`, High only on mobile presets).
+static var allow_real: bool = true
 static var generation: int = 0
 
 ## Metres a tree must cross a threshold by before it changes LOD again (no flicker at the edge).
@@ -53,4 +55,5 @@ static func reset() -> void:
 	far = 340.0
 	sway = true
 	shadows = true
+	allow_real = true
 	generation += 1

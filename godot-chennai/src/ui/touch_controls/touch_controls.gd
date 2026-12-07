@@ -62,6 +62,11 @@ var _fire_button: TouchButton
 var _weapon_button: TouchButton
 var _hit: bool = false
 var _weapon: bool = false
+var _action_finger: int = -1
+var _jump_finger: int = -1
+var _run_finger: int = -1
+var _hit_finger: int = -1
+var _weapon_finger: int = -1
 var _fire_finger: int = -1
 ## FIRE is held down now.
 var fire_held: bool = false
@@ -355,9 +360,20 @@ func press_action() -> bool:
 func release_all() -> void:
 	_move_finger = -1
 	_look_finger = -1
+	_action_finger = -1
+	_jump_finger = -1
+	_run_finger = -1
+	_hit_finger = -1
+	_weapon_finger = -1
 	_fire_finger = -1
 	_fire_tap = false
 	fire_held = false
+	_action_button.lit = false
+	_jump_button.lit = false
+	_run_button.lit = false
+	_hit_button.lit = false
+	_fire_button.lit = false
+	_weapon_button.lit = false
 	move = Vector2.ZERO
 	mouse_look.release()
 	if _layout.has(&"stick") and _layer != null:
@@ -399,9 +415,11 @@ func _input(event: InputEvent) -> void:
 		if touch.pressed and CornerTaps.in_corner(touch.position):
 			return
 		if touch.pressed:
-			_press(touch.index, touch.position)
+			if not _press(touch.index, touch.position):
+				return
 		else:
-			_release(touch.index)
+			if not _release(touch.index):
+				return
 		get_viewport().set_input_as_handled()
 		return
 	var drag := event as InputEventScreenDrag
@@ -415,68 +433,134 @@ func _input(event: InputEvent) -> void:
 			# The other thumb is on the stick: the one on FIRE aims (not in the duel, where it blocks).
 			_look += drag.position - _fire_last
 			_fire_last = drag.position
+		elif not _owns_finger(drag.index):
+			return
 		get_viewport().set_input_as_handled()
 
 
-func _press(index: int, at: Vector2) -> void:
+func _owns_finger(index: int) -> bool:
+	return index == _move_finger or index == _look_finger or index == _fire_finger or index == _action_finger or index == _jump_finger or index == _run_finger or index == _hit_finger or index == _weapon_finger
+
+
+func _over_upper_ui(at: Vector2) -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var tree_root := get_tree().root if get_tree() != null else null
+	if tree_root == null:
+		return false
+	return _node_blocks_at(tree_root, at, layer)
+
+
+func _node_blocks_at(node: Node, at: Vector2, min_layer: int) -> bool:
+	if node == self:
+		return false
+	if node is CanvasLayer:
+		var cl := node as CanvasLayer
+		if not cl.visible or cl.layer < min_layer:
+			return false
+	elif node is Control:
+		var c := node as Control
+		if not c.is_visible_in_tree():
+			return false
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP and c.get_global_rect().has_point(at):
+			if c is BaseButton or c.has_method(&"is_open"):
+				return true
+	for child in node.get_children():
+		if _node_blocks_at(child, at, min_layer):
+			return true
+	return false
+
+
+func _press(index: int, at: Vector2) -> bool:
 	if _action_button.hit(at):
+		_action_finger = index
 		press_action()
 		_action_button.lit = true
-		return
+		return true
 	if _jump_button.hit(at):
+		_jump_finger = index
 		_jump = true
 		_jump_button.lit = true
-		return
+		return true
 	if _run_button.visible and _run_button.hit(at):
+		_run_finger = index
 		_run_press = true
 		_run_button.lit = true
-		return
+		return true
 	if _hit_button.hit(at):
+		_hit_finger = index
 		_hit = true
 		_hit_button.lit = true
-		return
+		return true
 	if _fire_button.visible and _fire_button.hit(at):
 		_fire_finger = index
 		fire_held = true
 		_fire_tap = true
 		_fire_last = at
 		_fire_button.lit = true
-		return
+		return true
 	if _weapon_button.visible and _weapon_button.hit(at):
+		_weapon_finger = index
 		_weapon = true
 		_weapon_button.lit = true
-		return
+		return true
+	if _over_upper_ui(at):
+		return false
 	if zone(&"move_zone").has_point(at):
 		if _move_finger >= 0:
-			return
+			return true
 		_move_finger = index
 		# The stick starts under the thumb, kept whole on the screen.
 		var lo := _layer.get_global_rect().position + Vector2.ONE * STICK_RADIUS
 		var hi := _layer.get_global_rect().end - Vector2.ONE * STICK_RADIUS
 		_base = at.clamp(lo, hi)
 		_steer(at)
+		return true
 	elif _look_finger < 0:
 		_look_finger = index
 		_look_last = at
+		return true
+	return true
 
 
-func _release(index: int) -> void:
+func _release(index: int) -> bool:
+	var handled := false
 	if index == _move_finger:
 		_move_finger = -1
 		move = Vector2.ZERO
 		_base = _rest()
 		_stick.show_at(_base, Vector2.ZERO, false)
+		handled = true
 	elif index == _look_finger:
 		_look_finger = -1
+		handled = true
 	if index == _fire_finger:
 		_fire_finger = -1
 		fire_held = false
 		_fire_button.lit = false
-	_hit_button.lit = false
-	_weapon_button.lit = false
-	_jump_button.lit = false
-	_action_button.lit = false
-	_run_button.lit = false
+		handled = true
+	if index == _hit_finger:
+		_hit_finger = -1
+		_hit_button.lit = false
+		handled = true
+	if index == _weapon_finger:
+		_weapon_finger = -1
+		_weapon_button.lit = false
+		handled = true
+	if index == _jump_finger:
+		_jump_finger = -1
+		_jump_button.lit = false
+		handled = true
+	if index == _action_finger:
+		_action_finger = -1
+		_action_button.lit = false
+		handled = true
+	if index == _run_finger:
+		_run_finger = -1
+		_run_button.lit = false
+		handled = true
+	return handled
 
 
 func _steer(at: Vector2) -> void:

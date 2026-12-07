@@ -17,6 +17,7 @@ extends AnimatableBody3D
 
 ## Wheels are turned only this close to the camera (the near model has them), metres.
 const WHEELS_NEAR := VehicleModel.LOD_DISTANCE
+static var shadows_enabled: bool = true
 ## A pose further than this (metres) beyond what its speed covers in the step is a jump.
 const JUMP := 1.5
 
@@ -226,7 +227,7 @@ func _merge_far_lods(look: String) -> void:
 		merged.mesh = mesh
 		merged.visibility_range_begin = first.visibility_range_begin
 		merged.visibility_range_end = first.visibility_range_end
-		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod.name == &"Lod0" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (shadows_enabled and lod.name == &"Lod0") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for n in lod.get_children():
 			lod.remove_child(n)
 			n.queue_free()
@@ -255,10 +256,24 @@ func _merge_around_doors(look: String, lod: Node3D) -> void:
 	merged.mesh = mesh
 	merged.visibility_range_begin = first.visibility_range_begin
 	merged.visibility_range_end = first.visibility_range_end
-	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for n in fixed:
 		(n as MeshInstance3D).mesh = null
 	lod.add_child(merged)
+
+
+## Live-updates Lod0 shadow casting when the quality preset changes.
+func apply_shadows() -> void:
+	if model == null:
+		return
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lod0 := model.get_node_or_null(^"Lod0")
+	if lod0 == null:
+		return
+	for n in lod0.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).cast_shadow = mode
+	if lod0 is GeometryInstance3D:
+		(lod0 as GeometryInstance3D).cast_shadow = mode
 
 
 static var _merged: Dictionary = {}

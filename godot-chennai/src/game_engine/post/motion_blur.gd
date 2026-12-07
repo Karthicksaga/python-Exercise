@@ -22,7 +22,7 @@ const FOLLOW := 4.0
 const MIN_DRAWN := 0.02
 ## Screen share the farthest edge smears over at full strength (radial blur).
 const SMEAR := 0.16
-const LAYER := 90
+const LAYER := -1
 
 const SHADER_CODE := """shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;

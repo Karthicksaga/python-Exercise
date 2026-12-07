@@ -108,6 +108,25 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 	# Signal countdown boxes, lamp glows and pole bands (G-1441): three shaders; the start may show no junction.
 	if life != null and life.heads != null:
 		things.append_array(life.heads.warm_copies())
+	# First-use VFX & rain shaders (fire, smoke, rain streaks, road-works lamp) so mid-play events do not hitch.
+	for sh_path: String in [
+		"res://src/vehicles/explosion/fire_glow.gdshader",
+		"res://src/vehicles/explosion/smoke_sprite.gdshader",
+		"res://src/game_engine/environment/rain.gdshader",
+		"res://src/game_engine/road_works/works_lamp.gdshader",
+	]:
+		if ResourceLoader.exists(sh_path):
+			var sh := load(sh_path) as Shader
+			if sh != null:
+				var qm := QuadMesh.new()
+				qm.size = Vector2(0.02, 0.02)
+				var mat := ShaderMaterial.new()
+				mat.shader = sh
+				var mi := MeshInstance3D.new()
+				mi.mesh = qm
+				mi.material_override = mat
+				mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+				things.append(mi)
 	if life != null and life.pool != null and life.cast != null:
 		var ids := life.cast.used_ids()
 		if not ids.is_empty():

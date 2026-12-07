@@ -90,7 +90,13 @@ func current_window_mode() -> int:
 ## Puts the choices on `window` (the root): the scale always, the window mode and VSync on a desktop.
 func apply(window: Window) -> void:
 	if window != null:
-		window.content_scale_factor = hud_scale
+		var applied_scale := hud_scale
+		if is_phone():
+			var base_w := window.get_visible_rect().size.x * maxf(window.content_scale_factor, 0.5)
+			if base_w > 1.0:
+				var max_safe := base_w / (ControlsLayout.COLUMN_ROOM + 260.0)
+				applied_scale = clampf(minf(hud_scale, max_safe), SCALE_MIN, SCALE_MAX)
+		window.content_scale_factor = applied_scale
 	if not is_desktop():
 		return
 	if window_mode >= 0 and DisplayServer.window_get_mode() != WINDOW_MODES[window_mode]:

@@ -570,20 +570,18 @@ static func _portal(mb: MeshBuilder, f: Frame, c: Vector2, index: RailIndex, lit
 
 static func _strip(mb: MeshBuilder, a: Vector2, b: Vector2, ya: float, yb: float, c: Vector2, la: Vector2, lb: Vector2, w: float = 0.045) -> void:
 	var white := Vector2(RailMaterials.WHITE_U, 0.5)
-	# Flat strip seen from below and a thin upright one seen from the side.
+	# Flat strip seen from below/above and a thin upright one seen from the side (rendered double-sided via ohe.cull_mode = CULL_DISABLED).
 	var f0 := mb.vertex(_v3(a + la * w, ya, c), Vector3.DOWN, white, WIRE)
 	var f1 := mb.vertex(_v3(a - la * w, ya, c), Vector3.DOWN, white, WIRE)
 	var f2 := mb.vertex(_v3(b - lb * w, yb, c), Vector3.DOWN, white, WIRE)
 	var f3 := mb.vertex(_v3(b + lb * w, yb, c), Vector3.DOWN, white, WIRE)
 	mb.quad(f0, f1, f2, f3)
-	mb.quad(f0, f3, f2, f1)
 	var n := Vector3(la.x, 0, la.y)
 	var g0 := mb.vertex(_v3(a, ya + w, c), n, white, WIRE)
 	var g1 := mb.vertex(_v3(a, ya - w, c), n, white, WIRE)
 	var g2 := mb.vertex(_v3(b, yb - w, c), n, white, WIRE)
 	var g3 := mb.vertex(_v3(b, yb + w, c), n, white, WIRE)
 	mb.quad(g0, g1, g2, g3)
-	mb.quad(g0, g3, g2, g1)
 
 
 ## An upright box at `centre` (local), half extents `half` (x across, y up, z along), turned by

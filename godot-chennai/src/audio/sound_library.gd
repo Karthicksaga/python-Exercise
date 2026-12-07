@@ -25,6 +25,8 @@ var _streams: Dictionary = {}
 var _requested: Dictionary = {}
 ## Paths requested for a threaded load and not taken yet.
 var _pending: Dictionary = {}
+var _queue: Array[String] = []
+var _path_to_id: Dictionary = {}
 
 
 func _init(path: String = MANIFEST) -> void:
@@ -63,10 +65,50 @@ func request_all() -> void:
 				_pending[path] = true
 
 
+## Queues every file so at most a few load at once on worker threads (G-1153 mobile safety).
+func request_throttled() -> void:
+	for id: String in entries:
+		var path := path_of(id)
+		if path == "" or _requested.has(path) or not ResourceLoader.exists(path):
+			continue
+		if not _path_to_id.has(path):
+			_path_to_id[path] = id
+		_queue.append(path)
+	pump()
+
+
+## Advances bounded background audio loads without flooding WorkerThreadPool.
+func pump() -> void:
+	for path: String in _pending.keys():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		_pending.erase(path)
+		var s := ResourceLoader.load_threaded_get(path) as AudioStream
+		var id := str(_path_to_id.get(path, ""))
+		if s != null and id != "":
+			if bool(entry(id).get("loop", false)):
+				_set_loop(s)
+			_streams[id] = s
+	var limit := ThreadedLoads.in_flight_limit()
+	while not _queue.is_empty() and _pending.size() < limit:
+		var next_path: String = _queue.pop_front()
+		if _requested.has(next_path):
+			continue
+		if ResourceLoader.load_threaded_request(next_path, "AudioStream") == OK:
+			_requested[next_path] = true
+			_pending[next_path] = true
+
+
+func has_pending() -> bool:
+	return not _queue.is_empty() or not _pending.is_empty()
+
+
 ## Takes every load still pending and lets go of it (G-456): a threaded request nobody collects stays in
 ## the loader to the end of the run and shows up as a leaked object at exit, one for each of the
 ## library's files. Waits for loads still under way, so only a run that is about to end calls it.
 func drain() -> void:
+	_queue.clear()
 	for path: String in _pending.keys():
 		ResourceLoader.load_threaded_get(path)
 	_pending.clear()
@@ -79,6 +121,9 @@ func stream(id: String) -> AudioStream:
 	var path := path_of(id)
 	if path == "":
 		return null
+	var q_idx := _queue.find(path)
+	if q_idx >= 0:
+		_queue.remove_at(q_idx)
 	var s: AudioStream = null
 	if _pending.has(path):
 		_pending.erase(path)

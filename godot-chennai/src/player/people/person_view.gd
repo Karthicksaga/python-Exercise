@@ -20,6 +20,7 @@ signal got_up
 const GAIT_BLEND := 0.22
 ## The switch to the low-detail body, metres (brief §7: figures at 30 m).
 const LOD_DISTANCE := 30.0
+static var lod_distance: float = LOD_DISTANCE
 ## Speed of the walk clip's feet at speed_scale 1, m/s, for a person whose manifest entry gives
 ## none; each of the cast has their own (`clipSpeedsMps`, G-105, G-540).
 const WALK_CLIP_SPEED := 1.3
@@ -269,12 +270,19 @@ func use_gaits(res: Retarget.Result) -> void:
 			player.speed_scale = _gait_scale
 
 
+## Accumulate time on catch-up physics ticks without evaluating AnimationPlayer/skeleton poses.
+func defer_advance(dt: float) -> void:
+	if player == null:
+		return
+	_pending = fmod(_pending + dt, 4.0)
+
+
 ## Advance the clip by `dt` (called every frame by the owner); `distance` to the camera decides
 ## whether this frame's update can be skipped.
 func advance(dt: float, distance: float, in_view: bool = true) -> void:
 	if player == null:
 		return
-	_far = distance > LOD_DISTANCE
+	_far = distance > lod_distance
 	var shadow := distance < shadow_near and in_view
 	if shadow != _shadow and _body_mesh != null:
 		_shadow = shadow

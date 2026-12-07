@@ -69,7 +69,6 @@ static func create() -> CityMaterials:
 	c.walls.set_shader_parameter(&"lamp_white", RoadLamps.WARM)
 	c.roofs = _vertex_coloured(1.0)
 	c.roofs.albedo_texture = _texture("roof_tiles.png", c.loaded)
-	c.roofs.cull_mode = BaseMaterial3D.CULL_DISABLED
 	c.kit = _vertex_coloured(0.8)
 	c.kit.albedo_texture = _texture("kit.png", c.loaded)
 	c.kit.texture_repeat = false
@@ -172,7 +171,7 @@ func add_hero(m: StandardMaterial3D) -> void:
 static func vertex_lit(shader: Shader) -> Shader:
 	if not _vertex_shaders.has(shader):
 		var copy := Shader.new()
-		copy.code = shader.code.replace("render_mode ", "render_mode vertex_lighting, ").replace("specular_schlick_ggx", "specular_disabled")
+		copy.code = shader.code.replace("render_mode ", "render_mode vertex_lighting, ").replace("specular_schlick_ggx", "specular_disabled").replace("diffuse_burley", "diffuse_lambert")
 		_vertex_shaders[shader] = copy
 	return _vertex_shaders[shader]
 

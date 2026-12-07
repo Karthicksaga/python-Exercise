@@ -21,7 +21,7 @@ static func apply_viewport(vp: Viewport, v: Dictionary) -> void:
 	var fsr := int(v["scale_mode"]) == QualitySettings.FSR1 and method() == "forward_plus" and scale < 0.999
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.msaa_3d = Viewport.MSAA_2X if int(v["msaa"]) >= 1 else Viewport.MSAA_DISABLED
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if int(v["aniso"]) >= 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if int(v["aniso"]) >= 2 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X][clampi(int(v["aniso"]), 0, 2)]
 	vp.mesh_lod_threshold = float(v["lod_threshold"])
 	# No light in the game casts positional shadows: the atlas is memory and a clear for nothing.
@@ -91,10 +91,14 @@ static func apply_streamer(s: ChunkStreamer, v: Dictionary) -> void:
 static func apply_environment(env: CityEnvironment, v: Dictionary) -> void:
 	if env == null:
 		return
-	env.fog_far = float(v["fog_far"])
+	var depth := method() != "gl_compatibility" and float(v.get("haze_end", 0.0)) > float(v.get("haze_begin", 0.0))
+	# On OpenGL fallback where depth fog draws nothing, extend exponential fog far so streets stay clear.
+	var fog_dist := float(v["fog_far"])
+	if method() == "gl_compatibility" and float(v.get("haze_end", 0.0)) > 0.0:
+		fog_dist *= 1.65
+	env.fog_far = fog_dist
 	# Low and Medium on Vulkan (G-1268): a distance haze, clear near the player and full at the edge
 	# of the view; the Compatibility renderer draws no depth fog, so it keeps the exponential haze.
-	var depth := method() != "gl_compatibility" and float(v.get("haze_end", 0.0)) > float(v.get("haze_begin", 0.0))
 	env.depth_haze = Vector2(float(v.get("haze_begin", 0.0)), float(v.get("haze_end", 0.0))) if depth else Vector2.ZERO
 	env.rain.density = float(v["rain"])
 	env.street_lights.pool = int(v["street_lights"])
@@ -113,7 +117,7 @@ static func apply_environment(env: CityEnvironment, v: Dictionary) -> void:
 ## none of the three (the flags would do nothing there); Compatibility has SSAO only.
 static func apply_screen_space(env: Environment, on: bool) -> void:
 	var m := method()
-	env.ssao_enabled = on and (m == "forward_plus" or m == "gl_compatibility")
+	env.ssao_enabled = on and m == "forward_plus"
 	env.ssao_intensity = 1.6
 	env.ssao_radius = 1.2
 	env.ssil_enabled = on and m == "forward_plus"

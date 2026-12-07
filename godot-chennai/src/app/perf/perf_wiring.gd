@@ -223,21 +223,25 @@ func warm_up() -> void:
 		return
 	# Play's HUD, controls and mission HUD draw for those frames too (under the loading screen):
 	# their canvas pipelines were the rest of the compiles at the first play frame.
+	# Only unhide HUD/controls behind the loading screen when not already showing the live Title Screen.
+	var behind_loading := main.state != &"title"
 	var hud_was := main.hud.visible
 	var ui_was := main.play_wiring != null and main.play_wiring.ui.visible
 	var ml := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	var ml_hud_was := ml != null and ml.hud != null and ml.hud.visible
-	main.hud.visible = true
-	if main.play_wiring != null:
-		main.play_wiring.ui.visible = true
-	if ml != null and ml.hud != null:
-		ml.hud.visible = true
+	if behind_loading:
+		main.hud.visible = true
+		if main.play_wiring != null:
+			main.play_wiring.ui.visible = true
+		if ml != null and ml.hud != null:
+			ml.hud.visible = true
 	warmup = await ShaderWarmup.run(main.world, main.life)
-	main.hud.visible = hud_was
-	if main.play_wiring != null:
-		main.play_wiring.ui.visible = ui_was
-	if ml != null and ml.hud != null:
-		ml.hud.visible = ml_hud_was
+	if behind_loading:
+		main.hud.visible = hud_was
+		if main.play_wiring != null:
+			main.play_wiring.ui.visible = ui_was
+		if ml != null and ml.hud != null:
+			ml.hud.visible = ml_hud_was
 	print("[perf] shader warm-up: %d meshes, %d pipelines compiled, %.0f ms" % [int(warmup["meshes"]), int(warmup["pipelines"]), int(warmup["usec"]) / 1000.0])
 
 
@@ -253,6 +257,12 @@ func apply() -> void:
 	QualityApplier.apply_engine(v)
 	_pause_economy()
 	TreeQuality.apply(v)
+	TreeQuality.allow_real = settings.preset >= QualitySettings.HIGH
+	BuildingPack.Batch.lod0_reach = 28.0 if settings.preset == QualitySettings.LOW else (40.0 if settings.preset == QualitySettings.MEDIUM else BuildingPack.Batch.LOD0_REACH)
+	PersonView.lod_distance = 18.0 if settings.preset == QualitySettings.LOW else (24.0 if settings.preset == QualitySettings.MEDIUM else PersonView.LOD_DISTANCE)
+	TrafficVehicleView.shadows_enabled = settings.preset >= QualitySettings.MEDIUM
+	if main.railway != null and main.railway.trains_view != null:
+		main.railway.trains_view.set_shadows(settings.preset >= QualitySettings.MEDIUM)
 	get_tree().call_group(TreeBatch.GROUP, &"apply_shadows")
 	if main.world != null and main.world.streamer != null and main.world.streamer.kit != null:
 		# Chunks built from now on (draw-call caps are chosen when a chunk is planned).
@@ -303,6 +313,8 @@ func apply() -> void:
 		life.crowd_density = float(v["crowd"])
 		life.ai_patience = int(v["ai_patience"])
 		life.refresh_caps()
+		for tv in life.views:
+			tv.apply_shadows()
 	# The fight's caps (G-420): figures drawn, gang crews out, police cars on the street.
 	var cw := main.combat
 	if cw != null:
@@ -489,9 +501,10 @@ func _frame_closed() -> void:
 	for i in now.size():
 		frame_delta[i] = now[i] - _counters[i]
 	_counters = now
-	if thread_clock != null:
+	var hitching := timeline.frames > 0 and timeline.last_total > int(HITCH_MS * 1000.0) and main != null and main.state == &"play"
+	if thread_clock != null and (overlay.visible or hitching):
 		frame_core = thread_clock.since_last()
-	if timeline.frames > 0 and timeline.last_total > int(HITCH_MS * 1000.0) and main != null and main.state == &"play":
+	if hitching:
 		_note_hitch()
 
 
@@ -533,7 +546,7 @@ func _process(_delta: float) -> void:
 	_log_clock += dt
 	if _log_clock >= LOG_EVERY:
 		_log_clock = 0.0
-		write_log()
+		write_log(true)
 	if _overlay_wanted:
 		overlay.visible = not _modal_open()
 	if overlay.visible:
@@ -561,7 +574,11 @@ const AUTO_SPIKE_MS := 250.0
 ## that slowly counts them (capped), so it still steps down.
 const AUTO_SPIKE_RUN := 40
 var _spike_run: int = 0
-var settle_after_load: float = AUTO_SETTLE_PC if OS.has_feature("pc") else 0.0
+var settle_after_load: float = AUTO_SETTLE_PC if OS.has_feature("pc") else 0.0:
+	set(value):
+		if value < settle_after_load and not _settled:
+			_auto_play = 0.0
+		settle_after_load = value
 var _settled: bool = false
 var _auto_first: bool = true
 var _auto_clock: float = 0.0
@@ -860,7 +877,17 @@ func drift_line() -> String:
 	return "drift: first minute %.1f ms, last minute %.1f ms (%+.0f%%)%s" % [first, last, change, ": possibly thermal throttling" if change > 25.0 else ""]
 
 
-func write_log() -> void:
+var _log_task: int = -1
+
+
+func _wait_log_task() -> void:
+	if _log_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_log_task)
+		_log_task = -1
+
+
+func write_log(async_write: bool = false) -> void:
+	_wait_log_task()
 	var avg := _window_sum / maxf(1.0, float(_window_n))
 	_window_avgs.append(avg)
 	var line := _log_line()
@@ -874,10 +901,18 @@ func write_log() -> void:
 	_window_steps = 0
 	_window_drive = 0.0
 	print("[perf] " + line)
-	var f := FileAccess.open(LOG_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(log_text())
-		f.close()
+	var payload := log_text()
+	if async_write:
+		_log_task = WorkerThreadPool.add_task(func() -> void:
+			var f := FileAccess.open(LOG_PATH, FileAccess.WRITE)
+			if f != null:
+				f.store_string(payload)
+				f.close())
+	else:
+		var f := FileAccess.open(LOG_PATH, FileAccess.WRITE)
+		if f != null:
+			f.store_string(payload)
+			f.close()
 
 
 func log_text() -> String:
@@ -893,6 +928,7 @@ func copy_log() -> void:
 
 
 func _exit_tree() -> void:
+	_wait_log_task()
 	if _measuring_viewport and is_inside_tree():
 		_set_viewport_measure(false)
 	if RenderingServer.frame_pre_draw.is_connected(_pre_draw):

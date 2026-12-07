@@ -24,6 +24,7 @@ const BODY_JUMP := 6.0
 @export var lod_scale: float = 1.0
 ## Most trains drawn at once (nearest first).
 @export var max_trains: int = 8
+var shadows_enabled: bool = true
 
 var models: TrainModels
 
@@ -60,7 +61,7 @@ func setup(train_models: TrainModels) -> void:
 	for n: String in models.types.keys():
 		var t: TrainModels.CarType = models.types[n]
 		for lod in t.lods.size():
-			_make("%s:%d" % [n, lod], t.lods[lod], lod == 0)
+			_make("%s:%d" % [n, lod], t.lods[lod], lod == 0 and shadows_enabled)
 		if t.door_left != null:
 			_make("%s:door_l" % n, t.door_left, false)
 		if t.door_right != null:
@@ -85,6 +86,14 @@ func _make(key: String, mesh: Mesh, shadows: bool) -> void:
 	mmi.custom_aabb = AABB(Vector3(-1e5, -100, -1e5), Vector3(2e5, 400, 2e5))
 	add_child(mmi)
 	_multi[key] = mmi
+
+
+func set_shadows(on: bool) -> void:
+	shadows_enabled = on
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k: String in _multi.keys():
+		if k.ends_with(":0"):
+			_multi[k].cast_shadow = mode
 
 
 ## Where car `index` of a train of `line` with its middle at `s` is, world metres and yaw, as a

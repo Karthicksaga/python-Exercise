@@ -98,7 +98,7 @@ func _ready() -> void:
 	library = SoundLibrary.new()
 	if library.error != "":
 		push_warning("[sound] %s Playing silently." % library.error)
-	library.request_all()
+	library.request_throttled()
 	ambience = Ambience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)
@@ -157,9 +157,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Stingers.settle()
-	# Tests and tools end here: collect the loads nobody asked for so they are not reported as
-	# leaks at exit (G-456). On a phone the process just ends; nothing waits.
-	if library != null and DisplayServer.get_name() == "headless":
+	if library != null:
 		library.drain()
 
 
@@ -626,6 +624,8 @@ func suspend() -> void:
 
 
 func _process(dt: float) -> void:
+	if library != null and library.has_pending():
+		library.pump()
 	if _music != null and (_music.playing or _music_target > 0.0):
 		var rate := 0.65 if _music_target > _music_gain else 0.45
 		_music_gain = move_toward(_music_gain, _music_target, dt * rate)

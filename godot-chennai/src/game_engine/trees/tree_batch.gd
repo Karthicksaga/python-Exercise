@@ -59,7 +59,7 @@ static func build(tree_kit: TreeKit, spots: Array[TreeSpot], centre: Vector2, fo
 	batch.kit = tree_kit
 	var by: Dictionary[StringName, Group] = {}
 	for s in spots:
-		var model: RealPlants.Model = RealPlants.find(s.real) if s.real != &"" else null
+		var model: RealPlants.Model = RealPlants.find(s.real) if (TreeQuality.allow_real and s.real != &"") else null
 		var key := s.species if model == null else StringName("%s/%s" % [s.species, model.id])
 		var g: Group
 		if by.has(key):

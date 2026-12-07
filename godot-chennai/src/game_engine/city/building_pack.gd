@@ -397,6 +397,7 @@ class Batch:
 	extends Node3D
 
 	const LOD0_REACH := 55.0
+	static var lod0_reach: float = LOD0_REACH
 	const HYSTERESIS := 5.0
 	const CHECK_EVERY := 0.25
 	const MOVE_MIN := 3.0
@@ -509,11 +510,11 @@ class Batch:
 			var cur := g.lod[i]
 			var want: int
 			if not g.built:
-				want = 0 if d <= LOD0_REACH else 1
+				want = 0 if d <= lod0_reach else 1
 			elif cur == 0:
-				want = 1 if d > LOD0_REACH + HYSTERESIS else 0
+				want = 1 if d > lod0_reach + HYSTERESIS else 0
 			else:
-				want = 0 if d < LOD0_REACH - HYSTERESIS else 1
+				want = 0 if d < lod0_reach - HYSTERESIS else 1
 			if want != cur:
 				g.lod[i] = want
 				changed = true
