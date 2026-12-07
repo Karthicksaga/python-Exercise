@@ -74,6 +74,12 @@ func _run() -> void:
 			var lp := hill.falls_lip
 			eye = Vector3(hill.falls_board.x - 26.0, hill.falls_floor_y + 3.5, hill.falls_board.z + 2.0)
 			look = Vector3(lp.x, hill.falls_water_y + 6.0, lp.z + 6.0)
+		"foot_road":
+			# On the level foot road, looking up it towards the hill (G-899: the city's ground under it).
+			var fp := hill.lane_point(60.0, 1)
+			var fh := hill.heading_at(60.0)
+			eye = fp + Vector3(-fh.x * 12.0, 3.0, -fh.y * 12.0)
+			look = fp + Vector3(fh.x * 40.0, 0.5, fh.y * 40.0)
 		"meadow", "glade", "goat_slope", "falls_bay_animals", "pad":
 			# Close over a herd's zone (G-895).
 			var zname := {"falls_bay_animals": "falls_bay", "pad": "view_point"}.get(view, view) as String

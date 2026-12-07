@@ -32,6 +32,9 @@ const WATER_SHADER := preload("res://src/game_engine/city/shaders/water.gdshader
 const FALLS_SHADER := preload("res://src/game_engine/hill/falls_water.gdshader")
 ## Metres of water a texture repeat in the model (`build_hill.py` WATER_REPEAT).
 const WATER_REPEAT := 4.0
+## The hill stands this far above the city's ground (G-899): its level foot road is at the plain's
+## height and the city's own ground (OSM forest there) drew over it, leaving only the paint.
+const LIFT := 0.08
 ## The far plain round the hill (G-895): its half size and depth under the city's ground, metres.
 const PLAIN_HALF := 3200.0
 const PLAIN_SINK := 2.0
@@ -76,7 +79,7 @@ static func make(hill: HillData, kit: TreeKit = null, ground_material: ShaderMat
 
 
 func _enter_tree() -> void:
-	position = WorldOrigin.to_scene(data.origin, 0.0)
+	position = WorldOrigin.to_scene(data.origin, LIFT)
 	add_to_group(WorldOrigin.GROUP)
 
 

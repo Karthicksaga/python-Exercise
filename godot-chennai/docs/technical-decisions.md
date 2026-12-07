@@ -4005,3 +4005,40 @@ station", with birds and more nature.
   from the build machine): clear green water at the lip breaking into white, faster, stretched strands
   lower down, ragged moving edges, a white plunge, a churning foam disc with rings on the pool, a second
   thin strand beside the main sheet, and spray particles besides the mist.
+
+## G-897: Thendral Falls' own sound
+The falls played the rain bed. Wikimedia Commons, OpenGameArt, BigSoundBank and Freesound are all
+refused by the network policy here now, so `bed.falls` is synthesised (`tools/audio/synth_extras.py`
+`bed_falls`, CC0): a 10 s loop of the plunge's low roar (40-700 Hz), the falling body (150 Hz-4 kHz),
+spray hiss above 2 kHz, slow surges and 2,600 small bubble rings rising in pitch (300 Hz-3 kHz), at
+-16 LUFS. `HillWiring.FALLS_SOUND`; the rain bed stays as a fallback. A real recording can replace it
+through `recordings.json` (a recording owns its id and the synth then leaves it alone). Not judged by ear.
+
+## G-898: The game's own roads on the maps and in the router
+The maps, the minimap, the router and the search read the OSM data only, so the ghat road was missing.
+`ExtraRoads` (game_world, static) holds roads and places the game builds itself; `HillWiring.
+register_on_maps` (from `main.gd`) adds the Kurinji Ghat Road (`HillData.map_road`, a point every 20 m,
+drawn as a main road) and the view point and Thendral Falls as search places. `MapRoadFeed` (near and
+wide sets), `ChennaiGeoIndex.get_roads_in_rect` and `search` include them. The router joins a linked
+road's ends to the nearest point of another road's edge within 80 m, splitting that edge: the nearest
+mapped vertex to the junction is 210 m away on a straight. On the real data a route from the plain to
+the view point comes out at 7.3 km. City streaming never reads `ExtraRoads`.
+
+## G-899: The hill's phone check, and the foot road under the city's ground
+`tests/tools/hill_phone_check.gd` boots the real game, plays, measures a city street (the spawn) and
+then the hill's foot, bend 6, the falls bench and the view point (xvfb, Compatibility, llvmpipe,
+915x412, 10:00):
+
+| Spot | Low ms | Low draws | Low prims | High ms | High draws | High prims |
+|---|---|---|---|---|---|---|
+| City spawn | 105 | 276 | 299k | 721 | 403 | 541k |
+| Hill foot | 58 | 144 | 295k | 316 | 273 | 414k |
+| Bend 6 | 74 | 221 | 410k | 361 | 335 | 445k |
+| Falls bench | 76 | 245 | 422k | 370 | 364 | 461k |
+| View point | 78 | 181 | 387k | 293 | 242 | 422k |
+
+Every hill spot costs 25-55 % less than the city street at the same level, and Low stays within
+the brief's 230-300 draw calls. Software milliseconds are not a phone (`docs/performance.md`): read
+these as a ranking. Not run on a phone. The check also showed the level foot road vanishing under
+the city's ground (both at height 0, the city's forest ground drawn over it, only the paint left):
+`HillView.LIFT` raises the hill 8 cm.

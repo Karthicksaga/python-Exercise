@@ -2179,3 +2179,17 @@ animals and birds on the hill, better water, more nature and a view from the top
 - **Not done:** the plain's far trees read as grey specks through the haze; no monkeys, kites or
   bison (the project has no such models); not measured on a phone.
 - **Next decision number:** G-897.
+
+## Kurinji Hill: waterfall sound, maps and navigation, phone check (G-897…G-899), 7 Dec 2026, on `agent/godot-hill`
+The owner asked to finish the hill's remaining items.
+- **Sound (G-897):** `bed.falls`, a synthesised waterfall loop (every sound site is blocked here), plays at the pool.
+- **Maps (G-898):** `ExtraRoads` puts the Kurinji Ghat Road on the minimap, the full map and the router, and the view
+  point and Thendral Falls in the map search. A route from the plain to the top: 7.3 km on the real data.
+- **Phone check (G-899):** `tests/tools/hill_phone_check.gd` in the real game: every hill spot costs 25-55 % less than
+  a city street at Low and High; Low stays under 250 draw calls. Not run on a phone. Found and fixed: the level foot
+  road was hidden under the city's ground (`HillView.LIFT`, 8 cm).
+- **Tests:** `test_extra_roads` (3), the falls sound in `test_hill_driving`, `bed.falls` in `test_sound_recordings`.
+  All hill, map, router and sound tests pass; the known failures (bed.sea, i18n transit/works keys, Mixamo) are unchanged.
+- **Not done:** a real waterfall recording; turn-by-turn street names on the ghat road come from the road's name only;
+  city traffic does not turn into the foot road; a run on a real phone.
+- **Next decision number:** the hill's block (G-890…G-899) is used up; the next free block is G-960 (see the decision-blocks note).

@@ -30,7 +30,7 @@ above the lip and the overflow running down the slope; boulders, a rope of float
 the water, a name board in the bay. The pool is the city's water; the falling water and streams scroll
 (`falls_water.gdshader`) with mist at the foot. The flow follows the season (full November to January,
 a thin flow otherwise, `FallsRules`); on foot by the bench, standing still, calm builds over 25 s, with
-a word on arriving and when rested. The water's sound is the rain bed at the pool.
+a word on arriving and when rested. The water's sound is `bed.falls`, a synthesised waterfall loop (G-897).
 
 ## How it is built
 `tools/hill/hill_layout.py` (numpy/scipy) lays out the centre line (circles of the hairpins joined by
@@ -83,6 +83,14 @@ From the view point the haze opens (`CityEnvironment.view_reach`, set by `ViewPo
 visitor's height on the hill) and the hilltop is open grass, so the bends below and the plain show; the
 plain is a sheet of forest floor under the city's ground with the city kit's far trees on it.
 
+## On the maps (G-898)
+The Kurinji Ghat Road is on the minimap, the full map and the router (`ExtraRoads`, registered by
+`HillWiring.register_on_maps`); the view point and Thendral Falls can be searched for and routed to.
+
+## Phone check (G-899)
+`tests/tools/hill_phone_check.gd` measures the hill in the real game against a city street: the hill
+costs less at every spot (numbers in `technical-decisions.md` G-899). Not yet run on a phone.
+
 ## Tests
 `tests/unit/test_hill_data.gd` (grades, bends, levels, smoothness, lanes, placement),
 `tests/unit/test_hill_traffic.gd` (ten minutes of traffic, heavy vehicles, queueing behind the player),
@@ -96,11 +104,9 @@ vehicle touches (the hill's bodies are named after their model mesh, e.g. `terra
 Screenshots: `tests/tools/hill_shot.gd --view=aerial|bends|road|foot|top|upper|falls|falls_bay|meadow|glade|goat_slope|pad|viewpoint [--hour=21]`.
 
 ## Not done yet
-- The map and minimap do not draw the ghat road and navigation cannot route to it (they read the
-  OSM roads only).
 - City traffic on the primary road does not turn into the foot road; the hill's own traffic appears
   and leaves at the junction when the player is not looking.
-- The falls' sound is the rain bed: a real waterfall recording would be better. Resting gives no
+- The falls' sound is synthesised: a real waterfall recording would be better. Resting gives no
   reward (the owner has not asked for one). The game has no calendar, so the flow follows the
   device's month.
 - About 2,500 trees and 5,000 undergrowth plants: from the bends about 480 draw calls and 310k
