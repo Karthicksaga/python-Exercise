@@ -441,8 +441,9 @@ cheat.d.fly,"Toggles: fly where you look through walls. Jump goes up, crouch goe
 cheat.d.godmode,Toggles: nothing can hurt you or knock you out; your vehicle stays clean.
 cheat.d.guns,"Gives the bat, pistol, shotgun and SMG with full ammo."
 cheat.d.health,Restores your health to 100.
+cheat.d.kaapi,Run twice as fast for a minute.
 cheat.d.kill_nearby,Knocks out every armed fighter near you (not walkers).
-cheat.d.lowgrav,Toggles: high jumps and slow falls (needs the gravity setting).
+cheat.d.lowgrav,Toggles: high jumps and slow falls.
 cheat.d.money,"Adds Rs 10,000."
 cheat.d.night,Sets the clock to 22:00.
 cheat.d.nitro,A 6 second burst of power for the vehicle you drive.
@@ -499,6 +500,7 @@ cheat.n.fly,Fly (no clip)
 cheat.n.godmode,Leave me alone
 cheat.n.guns,All weapons
 cheat.n.health,Full health
+cheat.n.kaapi,Kaapi Rush
 cheat.n.kill_nearby,Down nearby fighters
 cheat.n.lowgrav,Low gravity
 cheat.n.money,"Money: Rs 10,000"
@@ -724,6 +726,40 @@ fare.out.one,Passenger getting out
 fare.out.other,Passengers getting out
 fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
+flood.alert,Flood alert: {0}
+flood.car.flooded,Water too deep: the engine flooded. Get out and wade.
+flood.car.restarted,Out of the water: the engine starts again.
+flood.car.stalled,The engine stalled in the water. Push it to dry ground.
+flood.detail.0,The water is draining away. Low streets stay wet for a while.
+flood.detail.1,Drive slowly and stay off low roads.
+flood.detail.2,The subways are filling up. Use the bridges.
+flood.detail.3,Knee-deep water in low areas. Two-wheelers may stall.
+flood.detail.4,The rivers are spilling over. Keep away from the banks.
+flood.detail.5,Most of the city is under water. Head for high ground.
+flood.mode.off,Off
+flood.mode.rain,With the rain
+flood.mode.stage,Stage {0}
+flood.phone.from,Flood control
+flood.rescue.camp_marker,Relief camp
+flood.rescue.need_vehicle,"The water is too deep for this. Bring a bus, an ambulance or an SUV."
+flood.rescue.picked,{0} aboard (now {1}). Take them to the relief camp.
+flood.rescue.saved,{0} people are safe at the camp. You earned ₹{1}.
+flood.rescue.sos_marker,SOS
+flood.rescue.title,Flood rescue
+flood.roads.detail,Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days.
+flood.roads.title,Roads damaged by the flood
+flood.sos.detail,"{0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp."
+flood.sos.title,SOS: {0}
+flood.stage.0,Water going down
+flood.stage.1,Heavy rain
+flood.stage.2,Subways filling
+flood.stage.3,Knee-deep streets
+flood.stage.4,Rivers overflowing
+flood.stage.5,City under water
+flood.wade.chest,Chest-deep water: too deep to walk far. Find high ground.
+flood.wade.knee,Knee-deep water: walking slows down.
+flood.wade.waist,Waist-deep water: very slow. Watch for open drains.
+flood.water,In the water
 gear.in_p,In P: select D to drive or R to reverse
 gear.stopping,Stopping to shift to {0}
 goods.canister.one,the cold-chain canister
@@ -1628,16 +1664,35 @@ ow.street_note,This strand has fights. You can leave it: the rest of the city ne
 ow.talk_to,TALK · {0}
 ow.wait,WAIT
 ow.waited,Time passes
+phone.answer,ANSWER
+phone.app.cheats,CHEATS
+phone.app.jobs,VELAI · JOBS
+phone.app.journal,JOURNAL
+phone.app.map,MAP
+phone.app_name,KAIPESI
 phone.busy,Finish what you are doing first
+phone.cheat_off,{0} wore off
 phone.checklist,CHECKLIST
 phone.checklist_header,Madras 24/7: {0} % done
+phone.decline,DECLINE
 phone.empty,Nothing here yet.
+phone.hang_up,HANG UP
+phone.home,HOME
+phone.incoming_call,INCOMING CALL
+phone.later,LATER
 phone.locked,Opens after {0}
 phone.messages,MESSAGES
+phone.messages_button,MESSAGES
+phone.missed,Missed call from {0}
+phone.missed_detail,Their message waits in MESSAGES.
 phone.missions,MISSIONS
 phone.missions_header,Each strand keeps its own order; play them in any order you like.
+phone.money,Kaasu: ₹{0}
 phone.next,"Next: {0}, from {1}"
 phone.next_auto,Next: {0}
+phone.ok,OK
+phone.on_call,ON CALL
+phone.on_my_way,ON MY WAY
 phone.open,PHONE
 phone.part.characters,Chennai characters
 phone.part.collectibles,Heritage and collectibles
@@ -1649,7 +1704,11 @@ phone.part_count,{0} of {1} done
 phone.part_later,Comes later
 phone.percent_of,{0} % of {1} %
 phone.replay,REPLAY
+phone.route_none,{0} is on your map
+phone.route_set,Route set to {0}
 phone.strand_done,Finished.
+phone.weather_clear,No rain
+phone.weather_rain,Raining
 place.act.buy,BUY ₹{0}
 place.act.drink,DRINK ₹{0}
 place.act.eat,EAT ₹{0}
@@ -1743,6 +1802,7 @@ set.display.borderless,Borderless
 set.display.fullscreen,Fullscreen
 set.display.windowed,Windowed
 set.draw_distance,Draw distance: {0}%
+set.flood,Flood: {0}
 set.fov,Field of view: {0}°
 set.fps.auto,Auto ({0})
 set.fps.unlimited,Unlimited

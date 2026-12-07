@@ -67,6 +67,10 @@ const GROUND_EVERY := 0.1
 ## Slower than this (m/s) a puddle does not splash.
 const SPLASH_FROM := 2.5
 var _ground_clock := 0.0
+## Flood water under a scene point, metres (G-1431; the app's `FloodLayer.depth_at_scene`); unset: none.
+var water_source: Callable = Callable()
+## The engine's share in the water now (1 dry): the throttle is scaled by it, so water drags.
+var _water_share := 1.0
 var _wet := false
 
 ## Touch controls held (copied in by the composition root each step).
@@ -152,6 +156,7 @@ func _set_mode(m: StringName) -> void:
 	if m == _mode:
 		return
 	_mode = m
+	_water_share = 1.0
 	mode_changed.emit(m)
 
 
@@ -381,7 +386,7 @@ func _drive_step(dt: float) -> void:
 			c.throttle *= gas_amount
 		if brake and brake_amount < 1.0 and gearbox.gear != "P" and gearbox.pending == "":
 			c.brake *= brake_amount
-	v.set_controls(c.throttle, c.steer, c.brake)
+	v.set_controls(c.throttle * _water_share, c.steer, c.brake)
 	v.handbrake = handbrake
 	var hint := gearbox.consume_hint()
 	if hint != "":
@@ -423,8 +428,19 @@ func _read_ground(v: Vehicle, dt: float, speed: float) -> void:
 	var got: Variant = ground_source.call(v.global_position)
 	if got is Dictionary:
 		feel = got
-	v.apply_road(feel)
-	var wet := bool(feel.get("wet", false))
+	var depth := float(water_source.call(v.global_position)) if water_source.is_valid() else 0.0
+	var kind := v.type.kind
+	var event := v.wading.step(kind, depth, GROUND_EVERY, absf(speed) > 1.0)
+	_water_share = v.wading.top_speed(kind, depth)
+	v.apply_road(feel, _water_share, VehicleWading.grip(depth))
+	match event:
+		VehicleWading.Event.STALLED:
+			toast.emit(Tr.t("flood.car.stalled"))
+		VehicleWading.Event.FLOODED:
+			toast.emit(Tr.t("flood.car.flooded"))
+		VehicleWading.Event.RESTARTED:
+			toast.emit(Tr.t("flood.car.restarted"))
+	var wet := bool(feel.get("wet", false)) or depth >= VehicleWading.WET_FROM
 	if wet and not _wet and absf(speed) > SPLASH_FROM:
 		splashed.emit(v, v.global_position, clampf(absf(speed) / 15.0, 0.2, 1.0))
 	_wet = wet

@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2035 Tamil strings, 2035 still need native review, 0 reviewed.**
+**2095 Tamil strings, 2095 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -461,8 +461,9 @@ English only.
 | `cheat.d.godmode` | Toggles: nothing can hurt you or knock you out; your vehicle stays clean. | மாற்று: உங்களை எதுவும் காயப்படுத்தாது; வாகனமும் சேதமடையாது. | needs native review |
 | `cheat.d.guns` | Gives the bat, pistol, shotgun and SMG with full ammo. | மட்டை, துப்பாக்கிகள் அனைத்தும் முழு தோட்டாக்களுடன். | needs native review |
 | `cheat.d.health` | Restores your health to 100. | உங்கள் ஆரோக்கியத்தை 100 ஆக்கும். | needs native review |
+| `cheat.d.kaapi` | Run twice as fast for a minute. | ஒரு நிமிடம் இரு மடங்கு வேகத்தில் ஓடுங்கள். | needs native review |
 | `cheat.d.kill_nearby` | Knocks out every armed fighter near you (not walkers). | அருகிலுள்ள ஆயுதமேந்திய சண்டையிடுவோரை வீழ்த்தும் (நடப்பவர்களை அல்ல). | needs native review |
-| `cheat.d.lowgrav` | Toggles: high jumps and slow falls (needs the gravity setting). | மாற்று: உயரமாகத் தாவலாம் (ஈர்ப்பு அமைப்பு தேவை). | needs native review |
+| `cheat.d.lowgrav` | Toggles: high jumps and slow falls. | மாற்று: உயரமாகத் தாவலாம். | needs native review |
 | `cheat.d.money` | Adds Rs 10,000. | ரூ 10,000 சேர்க்கும். | needs native review |
 | `cheat.d.night` | Sets the clock to 22:00. | கடிகாரத்தை 22:00 க்கு மாற்றும். | needs native review |
 | `cheat.d.nitro` | A 6 second burst of power for the vehicle you drive. | ஓட்டும் வாகனத்துக்கு 6 விநாடி கூடுதல் சக்தி. | needs native review |
@@ -519,6 +520,7 @@ English only.
 | `cheat.n.godmode` | Leave me alone | என்னை விடுங்கள் | needs native review |
 | `cheat.n.guns` | All weapons | எல்லா ஆயுதங்களும் | needs native review |
 | `cheat.n.health` | Full health | முழு ஆரோக்கியம் | needs native review |
+| `cheat.n.kaapi` | Kaapi Rush | காபி வேகம் | needs native review |
 | `cheat.n.kill_nearby` | Down nearby fighters | அருகிலுள்ள சண்டையிடுவோரை வீழ்த்து | needs native review |
 | `cheat.n.lowgrav` | Low gravity | குறைந்த ஈர்ப்பு | needs native review |
 | `cheat.n.money` | Money: Rs 10,000 | பணம்: ரூ 10,000 | needs native review |
@@ -744,6 +746,40 @@ English only.
 | `fare.out.other` | Passengers getting out | பயணிகள் இறங்குகிறார்கள் | needs native review |
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
+| `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
+| `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
+| `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |
+| `flood.car.stalled` | The engine stalled in the water. Push it to dry ground. | நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள். | needs native review |
+| `flood.detail.0` | The water is draining away. Low streets stay wet for a while. | வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும். | needs native review |
+| `flood.detail.1` | Drive slowly and stay off low roads. | மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும். | needs native review |
+| `flood.detail.2` | The subways are filling up. Use the bridges. | சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும். | needs native review |
+| `flood.detail.3` | Knee-deep water in low areas. Two-wheelers may stall. | தாழ்வான பகுதிகளில் முழங்கால் அளவு நீர். இருசக்கர வாகனங்கள் நின்றுவிடலாம். | needs native review |
+| `flood.detail.4` | The rivers are spilling over. Keep away from the banks. | ஆறுகள் கரைபுரண்டு ஓடுகின்றன. கரைகளில் இருந்து விலகி இருங்கள். | needs native review |
+| `flood.detail.5` | Most of the city is under water. Head for high ground. | நகரின் பெரும்பகுதி நீரில் மூழ்கியுள்ளது. மேடான பகுதிகளுக்குச் செல்லுங்கள். | needs native review |
+| `flood.mode.off` | Off | இல்லை | needs native review |
+| `flood.mode.rain` | With the rain | மழையுடன் | needs native review |
+| `flood.mode.stage` | Stage {0} | நிலை {0} | needs native review |
+| `flood.phone.from` | Flood control | வெள்ளக் கட்டுப்பாட்டு மையம் | needs native review |
+| `flood.rescue.camp_marker` | Relief camp | நிவாரண முகாம் | needs native review |
+| `flood.rescue.need_vehicle` | The water is too deep for this. Bring a bus, an ambulance or an SUV. | இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள். | needs native review |
+| `flood.rescue.picked` | {0} aboard (now {1}). Take them to the relief camp. | {0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.rescue.saved` | {0} people are safe at the camp. You earned ₹{1}. | {0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள். | needs native review |
+| `flood.rescue.sos_marker` | SOS | உதவி | needs native review |
+| `flood.rescue.title` | Flood rescue | வெள்ள மீட்பு | needs native review |
+| `flood.roads.detail` | Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days. | நீர் தேங்கிய இடங்களில் குழிகளும் சேறும். மெதுவாக ஓட்டவும்: பழுது பார்க்க சுமார் {0} நாட்கள் ஆகும். | needs native review |
+| `flood.roads.title` | Roads damaged by the flood | வெள்ளத்தால் சாலைகள் சேதம் | needs native review |
+| `flood.sos.detail` | {0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp. | {1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.sos.title` | SOS: {0} | உதவி தேவை: {0} | needs native review |
+| `flood.stage.0` | Water going down | வெள்ளம் வடிகிறது | needs native review |
+| `flood.stage.1` | Heavy rain | கனமழை | needs native review |
+| `flood.stage.2` | Subways filling | சுரங்கப்பாதைகள் நிரம்புகின்றன | needs native review |
+| `flood.stage.3` | Knee-deep streets | முழங்கால் அளவு நீர் | needs native review |
+| `flood.stage.4` | Rivers overflowing | ஆறுகள் கரைபுரளுகின்றன | needs native review |
+| `flood.stage.5` | City under water | நகரம் வெள்ளத்தில் | needs native review |
+| `flood.wade.chest` | Chest-deep water: too deep to walk far. Find high ground. | நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள். | needs native review |
+| `flood.wade.knee` | Knee-deep water: walking slows down. | முழங்கால் அளவு நீர்: நடை மெதுவாகிறது. | needs native review |
+| `flood.wade.waist` | Waist-deep water: very slow. Watch for open drains. | இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள். | needs native review |
+| `flood.water` | In the water | நீரில் | needs native review |
 | `gear.in_p` | In P: select D to drive or R to reverse | P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள் | needs native review |
 | `gear.stopping` | Stopping to shift to {0} | {0}-க்கு மாற நிற்கிறது | needs native review |
 | `goods.canister.one` | the cold-chain canister | குளிர்பதனக் குப்பி | needs native review |
@@ -1648,16 +1684,35 @@ English only.
 | `ow.talk_to` | TALK · {0} | பேசு · {0} | needs native review |
 | `ow.wait` | WAIT | காத்திரு | needs native review |
 | `ow.waited` | Time passes | நேரம் கடக்கிறது | needs native review |
+| `phone.answer` | ANSWER | எடு | needs native review |
+| `phone.app.cheats` | CHEATS | ரகசியக் குறிகள் | needs native review |
+| `phone.app.jobs` | VELAI · JOBS | வேலை | needs native review |
+| `phone.app.journal` | JOURNAL | பதிவேடு | needs native review |
+| `phone.app.map` | MAP | வரைபடம் | needs native review |
+| `phone.app_name` | KAIPESI | கைப்பேசி | needs native review |
 | `phone.busy` | Finish what you are doing first | முதலில் இப்போதையதை முடியுங்கள் | needs native review |
+| `phone.cheat_off` | {0} wore off | {0} முடிந்தது | needs native review |
 | `phone.checklist` | CHECKLIST | பட்டியல் | needs native review |
 | `phone.checklist_header` | Madras 24/7: {0} % done | மெட்ராஸ் 24/7: {0} % முடிந்தது | needs native review |
+| `phone.decline` | DECLINE | நிராகரி | needs native review |
 | `phone.empty` | Nothing here yet. | இன்னும் எதுவும் இல்லை. | needs native review |
+| `phone.hang_up` | HANG UP | துண்டி | needs native review |
+| `phone.home` | HOME | முகப்பு | needs native review |
+| `phone.incoming_call` | INCOMING CALL | அழைப்பு வருகிறது | needs native review |
+| `phone.later` | LATER | பிறகு | needs native review |
 | `phone.locked` | Opens after {0} | {0} முடிந்ததும் திறக்கும் | needs native review |
 | `phone.messages` | MESSAGES | செய்திகள் | needs native review |
+| `phone.messages_button` | MESSAGES | செய்திகள் | needs native review |
+| `phone.missed` | Missed call from {0} | {0} அழைத்தார், எடுக்கவில்லை | needs native review |
+| `phone.missed_detail` | Their message waits in MESSAGES. | அவர்களின் செய்தி செய்திகளில் காத்திருக்கிறது. | needs native review |
 | `phone.missions` | MISSIONS | பணிகள் | needs native review |
 | `phone.missions_header` | Each strand keeps its own order; play them in any order you like. | ஒவ்வொரு கதைக்கும் அதன் வரிசை; எந்தக் கதையையும் எப்போதும் விளையாடலாம். | needs native review |
+| `phone.money` | Kaasu: ₹{0} | காசு: ₹{0} | needs native review |
 | `phone.next` | Next: {0}, from {1} | அடுத்து: {0}, {1} இடமிருந்து | needs native review |
 | `phone.next_auto` | Next: {0} | அடுத்து: {0} | needs native review |
+| `phone.ok` | OK | சரி | needs native review |
+| `phone.on_call` | ON CALL | அழைப்பில் | needs native review |
+| `phone.on_my_way` | ON MY WAY | வருகிறேன் | needs native review |
 | `phone.open` | PHONE | ஃபோன் | needs native review |
 | `phone.part.characters` | Chennai characters | சென்னை மனிதர்கள் | needs native review |
 | `phone.part.collectibles` | Heritage and collectibles | பாரம்பரியமும் சேகரிப்புகளும் | needs native review |
@@ -1669,7 +1724,11 @@ English only.
 | `phone.part_later` | Comes later | பின்னர் வரும் | needs native review |
 | `phone.percent_of` | {0} % of {1} % | {1} %இல் {0} % | needs native review |
 | `phone.replay` | REPLAY | மீண்டும் | needs native review |
+| `phone.route_none` | {0} is on your map | {0} உங்கள் வரைபடத்தில் உள்ளது | needs native review |
+| `phone.route_set` | Route set to {0} | {0} வரை வழி அமைக்கப்பட்டது | needs native review |
 | `phone.strand_done` | Finished. | முடிந்தது. | needs native review |
+| `phone.weather_clear` | No rain | மழை இல்லை | needs native review |
+| `phone.weather_rain` | Raining | மழை பெய்கிறது | needs native review |
 | `place.act.buy` | BUY ₹{0} | வாங்கு ₹{0} | needs native review |
 | `place.act.drink` | DRINK ₹{0} | குடி ₹{0} | needs native review |
 | `place.act.eat` | EAT ₹{0} | சாப்பிடு ₹{0} | needs native review |
@@ -1763,6 +1822,7 @@ English only.
 | `set.display.fullscreen` | Fullscreen | முழுத்திரை | needs native review |
 | `set.display.windowed` | Windowed | சாளரம் | needs native review |
 | `set.draw_distance` | Draw distance: {0}% | காட்சி தூரம்: {0}% | needs native review |
+| `set.flood` | Flood: {0} | வெள்ளம்: {0} | needs native review |
 | `set.fov` | Field of view: {0}° | பார்வைக் கோணம்: {0}° | needs native review |
 | `set.fps.auto` | Auto ({0}) | தானியங்கு ({0}) | needs native review |
 | `set.fps.unlimited` | Unlimited | வரம்பில்லை | needs native review |

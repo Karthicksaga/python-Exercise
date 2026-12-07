@@ -2742,3 +2742,103 @@ both) and `docs/tamil-review.md` (generated: rerun `python3 tools/i18n/review_ta
   Nothing here needs the door or carjack work that is only on master. The feat branch did not
   compile one script (`deck_meshes.gd:219`, untyped loop variable); fixed here with `side: int`,
   the same one-line fix a sibling branch may also make.
+
+## Monsoon flood, feature 1: stages and rising water (G-1430), 4 Dec 2026, branch agent/godot-flood
+Built on `agent/godot-flood` from `feat/godot-chennai` (draft PR). The city floods with the rain in
+five stages; the water rises and drains back; subways fill first. Decision G-1430 (block G-1430…G-1439
+is the flood's).
+- Code: `src/game_world/flood/` (`FloodCycle`, `FloodGround`), `src/game_engine/environment/flood_water.gd`
+  and `.gdshader`, `src/app/flood_layer/flood_layer.gd`, wired by `_add_flood()` in `main.gd` (a pause-menu
+  row "Flood"). Data: `assets/flood/flood_zones.json`. Text: `flood.*`, `set.flood` (Tamil needs review).
+- Tests: `tests/unit/test_flood.gd` 7/7 (`./run_tests.sh --filter=test_flood`, 9 tests with the two
+  older mission-flood ones, all pass). Seen in the running game (Compatibility renderer under xvfb,
+  cloud, not a phone): water knee to waist deep at Arumbakkam at stage 4, chest-deep at Saidapet,
+  the spawn (near Anna Nagar) stays dry until stage 5.
+- Also fixed: `deck_meshes.gd:219` had an untyped loop variable that stopped every script compiling
+  on `feat/godot-chennai` head (`for side: int in [1, 2]`).
+- Pre-existing failures, not from this branch (same on `feat/godot-chennai` head): `test_i18n` (`transit.json`
+  key, unused `works.sign.*`), `test_asset_licences::test_no_asset_cites_mixamo`. Pause-menu tests 19/19.
+- Not run: the full suite. Next decision number: G-1431. Next feature (owner's order): vehicles and
+  walking reacting to water depth (bikes stall, cars slow, walking slows), from `FloodLayer.depth_at`.
+
+### Feature 2: vehicles and walking in the water (G-1431), same branch and PR 21
+- Water slows vehicles by depth, floods engines past their depth (car 0.45 m, bus 0.9 m), bikes
+  and autos can stall in knee water and crawl to dry ground; walking slows to 0.6, 0.3 and 0.15 at
+  knee, waist and chest depth. Subways count: a car driven into a full one floods.
+- Code: `src/vehicles/wading.gd` (new), `Driving.water_source` and the throttle share,
+  `Vehicle.apply_road(feel, water_top, water_grip)`, `PlayerController.wade_scale`,
+  `FloodLayer.attach` / `depth_at_scene` / `wade`, `FloodWater.in_subway`. Text: `flood.car.*`,
+  `flood.wade.*`, `flood.water`.
+- Tests: `test_flood` 12/12 (5 new); `test_driving` 16/16, `test_player` 14/14, `test_road_feel`
+  4/4, `test_vehicle` 17/17 still pass. In the running game (xvfb, cloud): at Arumbakkam, stage 4
+  (0.7 m) the player walks at 0.48 of speed and a hatchback floods and will not move; a motorbike
+  in knee water (0.15 m) reached 15.6 m/s against 23.4 dry. The bus probe was blocked by where the
+  script put the bus (it did not move when dry either), so bus wading was only tested in units.
+- Next decision number: G-1432. Next feature: rescue and phone flood alerts.
+
+### Feature 3: rescue and the phone's flood messages (G-1432), same branch and PR 21
+- At stage 4 people in the low areas near the player call for help; a bus, ambulance or SUV stops
+  beside them, takes them aboard and drops them at a relief camp on high ground for ₹250 each. The
+  phone's MESSAGES tab shows "Flood control" messages for each rising stage and each call.
+- Code: `src/missions/flood_rescue.gd` (new), `FloodLayer` (rescue, beacon, inbox),
+  `FloodGround.areas`, `MissionsLayer.extra_*` sources, wiring in `main.gd` `_add_flood`. Text:
+  `flood.sos.*`, `flood.rescue.*`, `flood.phone.from`.
+- Tests: `test_flood` 17/17 (3 new); `missions_layer` 7/7. In the running game (xvfb, cloud), at
+  stage 4 near Arumbakkam: one call (2 people) and 8 camps opened, the marker was placed, two phone
+  messages arrived; an ambulance stopped at the call took both aboard, and at the nearest camp both
+  were saved and the money went from ₹0 to ₹500. The marker itself did not show in the screenshot
+  (taken behind buildings), so how it looks was not checked.
+- `test_menu_touch::test_every_menu_row_takes_a_finger_tap_at_phone_scale` fails on the pause list
+  drag (0 px); it fails the same with the Flood row taken out, so it is not from this branch.
+- Next decision number: G-1433. Next feature: damaged roads after the flood (November, December).
+
+### Feature 4: damaged roads after the flood (G-1433), same branch and PR 21
+- After a flood drains, the roads in the places that stood in water are full of potholes and mud
+  for about 6 game days in November and December (2 outside the season). Cars and bikes on them
+  are slower, slip more and shake. A phone message says how long repairs take.
+- Code: `src/game_world/flood/monsoon_calendar.gd`, `road_damage.gd` (new),
+  `src/game_engine/environment/road_damage_view.gd` + `road_damage.gdshader` (new), `FloodLayer`
+  (calendar, damage, view, ground feel). Text: `flood.roads.title`, `flood.roads.detail`.
+- Tests: `test_flood` 21/21 (4 new); `test_driving` 16/16 and `test_road_feel` 4/4 still pass. In
+  the running game (xvfb, cloud): a stage 4 flood drained near Arumbakkam gave damage 0.3 at the
+  player, 245 marks drawn, top speed 0.87, grip 0.94, and a phone message.
+- This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
+  rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
+- Next decision number: G-1434.
+
+## The Kaipesi phone, part 1 (G-1450), 4 Dec 2026, branch `agent/godot-phone`
+- Built on `agent/godot-flood` (PR 21, not merged yet), so the PR targets that branch.
+- The phone now stays off screen and slides in from the right when a contact has new work (ON MY
+  WAY sets a route to them on the minimap, LATER leaves it in MESSAGES) or when the flood sends an
+  alert (OK, or MESSAGES opens the phone's messages). It never pauses the game and slides away by
+  itself after 12 s. Other systems post to it with `MissionsLayer.notify(...)` (see G-1450).
+- Code: `src/missions/phone_notices.gd`, `src/ui/phone/phone_popup.gd` (new); `MissionsLayer`
+  (notices, popup, `notify`, `route_to`), `MissionSession.read_ids`, `FloodLayer.notify`, one hook in
+  `main.gd` `_add_flood`. Text: 7 `phone.*` keys.
+- Tests: new `test_phone_notices` 4/4 and `test_phone_popup` 4/4; `test_flood` 21/21,
+  `test_missions*` 18/18, `test_mission_session` 12/12 still pass (Godot 4.7.2 headless, cloud).
+  `test_i18n` has 2 failures that are not from this branch (`transit.json` key, unused
+  `works.sign.*` keys). Not seen in the running game or a screenshot yet.
+- Part 2, incoming calls (G-1451): a strand's first job rings as a call (ANSWER / DECLINE, then what
+  they say with ON MY WAY / HANG UP); unanswered after 15 s or declined is a missed call (toast);
+  nobody calls while you have 2+ police stars. Tests: `test_phone_notices` 5/5, `test_phone_popup`
+  6/6, `test_missions*` 18/18.
+- Part 3, cheat dial pad (G-1452): P, or CHEATS on the pause menu, slides in a dial pad; 7 codes
+  (2580 run fast, 7777 no damage, 5050 moon jump, 0000 no stars, 1100 full health, 4321 rain, 1234
+  ₹5,000). Tests: `test_cheats` 2/2, `test_phone_popup` 7/7, `test_combat*` 37/37, `test_player*`
+  14/14, `test_pause*` 4/4 still pass. `test_menu_touch` (pause drag, 0 px) and `test_i18n`
+  (transit.json key, works.sign.*) fail as before this branch.
+- Part 4, home screen (G-1453): HOME on the phone shows money, clock and weather, and apps for
+  MESSAGES, MISSIONS, CHECKLIST, MAP, VELAI · JOBS, JOURNAL and CHEATS. `test_phone_popup` 8/8.
+- The phone is done as far as the game's systems reach. Not built (no system behind them yet):
+  camera, radio, news, weather screen, garage delivery, sending money home; also the Rocket Vandi
+  cheat. None of the phone has been seen in the running game or a screenshot yet: do that first.
+- Next decision number: G-1454.
+- **Merged 7 Dec 2026** (branch `merge/godot-agent-branches`, with the flood branch inside it): the flood's
+  G-930…G-934 became **G-1430…G-1434** and the phone's G-950…G-954 **G-1450…G-1454** (those numbers name
+  the signage and close-combat decisions). One phone, not two: the game's cheat dialer (G-940/G-941) stays
+  the phone for codes; this branch's own dial pad, `Cheats` table, CHEATS pause plate and `Combat.shielded`
+  were left out. Its codes are table cheats now (LOWGRAV wired with the new `gravity_scale`; new KAAPI,
+  1-555-0198, with `power_scale`; the rest already existed); its home screen is the dialer's HOME page, and
+  P opens the dialer on it (`CheatsWiring.toggle_home`). The slide-in notices and calls (`PhonePopup`,
+  `PhoneNotices`) and the whole flood are kept as built. `docs/cheats.md` updated (LOWGRAV yes, KAAPI added).

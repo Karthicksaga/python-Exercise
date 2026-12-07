@@ -5855,3 +5855,165 @@ after the feat branch's G-79x, so a separate block avoids collisions).
   monsoon story) and its proposal's fourth mastery goal (45 s left) is dropped (three goals at most);
   the epilogue's three endings set `ending_house`/`ending_union`/`ending_dossier` and nothing reads
   them yet; the Bandh reacts to The Rigged Meter's choice (`meter_deal`) rather than Wrong Number's.
+
+## G-1430: The monsoon flood, feature 1: stages and rising water (block G-1430…G-1439)
+The owner asked for the city to flood in heavy rain like Chennai does (prototype reviewed first:
+the "Madras 24x7 flood gameplay prototype" artifact). Built one feature at a time at the owner's
+request; this is the first: the stages and the water.
+- **Stages follow the rain** (`FloodCycle`, `src/game_world/flood/`, pure logic, game time): heavy
+  rain, subways filling, knee-deep streets, rivers overflowing, city under water; 45 game seconds
+  of steady rain per stage, draining back 1.5 times faster when the rain stops. The flood datum
+  eases at 4 cm a game second, so the water is seen rising. Pause-menu row "Flood": Off, With the
+  rain (default), or holding stage 2…5 (keeps the rain on); saved as `cow-flood-v1`.
+- **Low and high ground as data** (`FloodGround`, `assets/flood/flood_zones.json`): the world is drawn
+  flat, so each listed area has a lift in metres (estimated tuning: river banks and the low south
+  0–0.5, most of the city 1.4 by default, Anna Nagar and Guindy 2+). Only listed areas are control
+  points (the map's 800-odd small neighbourhoods would drown them); they blend by inverse squared
+  distance within 3 km and fade to the default. Depth = datum − lift.
+- **Drawing** (`FloodWater`, `src/game_engine/environment/`): a 576 m square of 8 m cells round the
+  focus, its lifts worked out on a worker when the focus moves 64 m, the height done in the vertex
+  shader (`flood_water.gdshader`, UV2 = lift) so rising costs nothing; dry vertices sink under the
+  street so the edge falls where ground and water meet. Covered roads (OSM `tunnel`, the subways)
+  near the focus get their own ribbons that fill before any street (1.6 m at stage 2). Two draw
+  calls, translucent muddy water, rain rings in the normal.
+- **Alerts**: each new stage toasts "Flood alert: <stage>" and a line of advice (mission HUD toast;
+  the phone's messages come with feature 3). English and Tamil (`flood.*`, Tamil needs review).
+- Not yet (next features): vehicles and walking reacting to depth (feature 2, read
+  `FloodLayer.depth_at`), rescue and phone alerts (3), damaged roads after the flood in November and
+  December (4). AI traffic and walkers ignore the water for now.
+
+## G-1431: The monsoon flood, feature 2: vehicles and walking in the water
+- **Vehicles** (`VehicleWading`, `src/vehicles/wading.gd`, one per `Vehicle` so a flooded car stays
+  flooded): water slows a vehicle more the deeper it is, down to a quarter of its top speed just
+  below the depth that floods its engine (estimated: bike 0.3 m, auto 0.35, car 0.45, SUV and
+  ambulance 0.6, bus 0.9); the throttle is scaled by the same share, so water drags. Deeper than
+  that the engine floods and the vehicle will not drive until the water has gone. Bikes and autos
+  moving through water past half that depth can stall (12% a game second): then they only crawl
+  (pushed, 8%) until they reach dry ground, where the engine starts again. Grip drops up to 30%.
+  `Driving` reads the depth with the road feel (`water_source`, 10 times a second) and passes it
+  to `Vehicle.apply_road(feel, water_top, water_grip)` in full, not scaled by the road sensitivity.
+  A line for each: stalled, engine flooded, started again.
+- **Walking** (`FloodGround.walk_scale`, `PlayerController.wade_scale`, apart from `run_scale`,
+  which the peace zones use): knee-deep 0.6, waist-deep 0.3, chest-deep 0.15 of the speed, with a
+  line entering each band.
+- **Subways count**: on a covered road the depth is the subway's water (1.6 m when full), so a car
+  driven into a flooded subway floods its engine (`FloodWater.in_subway`).
+- Not yet: AI traffic and walkers ignore the water; no swimming in flood water (chest-deep is a
+  crawl); pushing a stalled bike is the vehicle crawling, not an animation.
+
+## G-1432: The monsoon flood, feature 3: rescue and the phone's flood messages
+- **Rescue** (`FloodRescue`, `src/missions/flood_rescue.gd`, pure): when the rivers overflow (stage
+  4) the listed low areas (lift 0.6 m or less) within 3 km of the player call for help, at most
+  four, one to three people each, at the nearest road point; relief camps are the listed high areas
+  (lift 2 m or more) within 8 km. Only a vehicle that wades waist-deep can rescue (bus 8 seats,
+  ambulance and SUV 4; `SEATS`): stop (under 2.5 m/s) within 12 m of a call to take people aboard,
+  stop within 20 m of a camp to drop them; ₹250 a person (`MissionRunner.earn`). One marker
+  (`MissionBeacon`, the pick-up and drop-off kinds) leads to the nearest call while there is room
+  aboard, else to the nearest camp. Calls end when the water drops below stage 4 (people aboard can
+  still be dropped). On foot or in a low vehicle near a call: one line saying what to bring.
+- **Phone**: the flood's messages (from "Flood control": each rising stage and each call for help,
+  newest first, 20 kept) come first in the phone's MESSAGES tab and count in its badge
+  (`MissionsLayer.extra_rows_source`, `extra_unread_source`, `extra_read`). Not saved.
+- Not yet: no boats (none in the game), no rescue marker on the minimap, no people drawn at the
+  calls; the alerts do not open the phone by themselves.
+
+## G-1433: The monsoon flood, feature 4: damaged roads after the flood (November, December)
+- **Calendar** (`MonsoonCalendar`, `src/game_world/flood/monsoon_calendar.gd`, pure): the game's
+  day count starts on 1 November (day 304) and adds a day each time the clock passes midnight;
+  November and December are the monsoon season. Not saved yet, so a new session starts on 1 November.
+- **Damage** (`RoadDamage`, `src/game_world/flood/road_damage.gd`, pure): it remembers the deepest
+  stage water reached; when the water has drained, the roads in each place are damaged in step with
+  how deep that place stood (from 0.25 m, full at 0.8 m). Damage mends over 6 game days in the
+  season, 2 outside it. On a carriageway it cuts top speed by up to 35 %, grip by up to 15 % and
+  adds a bump (`RoadDamage.feel`, merged into `Driving.ground_source` by `FloodLayer.attach`).
+  Footways, bridges, subways and raised roads are left alone.
+- **Look** (`RoadDamageView`, one MultiMesh, `road_damage.gdshader`): potholes (dark with a rim)
+  and mud patches (brown, wet) on the roads within 260 m, placed every 5 m by a hash so they stay
+  put, more and bigger where the damage is worse, fading as the roads mend; built on a worker when
+  the player moves 60 m. When the damage starts the phone gets a "Flood control" message saying
+  how many days repairs take, with a toast.
+- Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
+  damage, and calendar and damage are not saved.
+
+## G-1450: The Kaipesi phone, part 1: hidden, slides in for new work and alerts (block G-1450…G-1459)
+- **Approved design**: the prototype at https://claude.ai/artifact/3L3dE4MFBaw4JqfvsCySKr (owner,
+  4 Dec 2026): the phone is never on screen by itself. It slides in for a contact's new work, an
+  alert or (later parts) a call, and the player brings it up with P only to dial a cheat. The owner
+  asked for one feature at a time: calls (part 2), the P cheat dial pad and powers (part 3) and the
+  other apps behind Home (part 4) are not built yet.
+- **Rules** (`PhoneNotices`, `src/missions/phone_notices.gd`, pure): a queue of notices of kind
+  `task` or `alert`; one shows at a time, alerts before tasks, at most 8 wait (the oldest task is
+  dropped, never an alert); nothing pops while the game is busy; a notice not answered within 12 s
+  of game time slides away (the message stays in MESSAGES); a notice with a `key` (a message id) is
+  posted once a game.
+- **API for other systems**: `MissionsLayer.notify(kind, from, title, body, extra)` with optional
+  `extra` {key, target {x, z, name}, colour, icon}. The flood uses it: `FloodLayer.notify` is set in
+  `main.gd` `_add_flood`, so every "Flood control" message (G-1432) also pops the phone as an alert.
+- **View** (`PhonePopup`, `src/ui/phone/phone_popup.gd`): a phone-shaped dashboard plate (G-575)
+  that slides in from the right edge inside the safe area, vertically centred, with the sender's
+  letter in their colour, the title, up to six lines of text and two 48 dp buttons: a task ON MY
+  WAY / LATER, an alert OK / MESSAGES. It never pauses the game; only the plate takes touches.
+- **Wiring** (`MissionsLayer._step_notices`): every 0.5 s the contacts' messages
+  (`PhoneInbox.messages`) are compared with what was seen; a new one becomes a task notice with the
+  contact as target. Messages already there when play starts only count as seen (they wait in
+  MESSAGES). Busy = player down, the briefing or the old phone screen open, or a dialog. ON MY WAY
+  routes to the contact with `ChennaiRouter` onto the minimap, as SET ROUTE on the full map does
+  (`MissionsLayer.route_to`); MESSAGES opens the existing phone on its messages. NEW GAME clears it.
+- Text: `phone.app_name`, `phone.on_my_way`, `phone.later`, `phone.ok`, `phone.messages_button`,
+  `phone.route_set`, `phone.route_none` (Tamil needs native review).
+
+## G-1451: The Kaipesi phone, part 2: incoming calls
+- **Who calls**: a strand's first job now arrives as a call, the later jobs as texts (as in the
+  prototype, where a new contact rings). Any system can ring the player with
+  `MissionsLayer.notify("call", from, title, line, extra)`.
+- **Rules** (`PhoneNotices`): kind `call` rings 15 s (`RING_SECONDS`) and then counts as missed
+  (signal `missed`, also for DECLINE); once picked up (`pick_up`) it stays up to 40 s. Nobody calls a
+  player with two or more police stars: the call waits in the queue while texts and alerts still show.
+- **View** (`PhonePopup`): INCOMING CALL with ANSWER / DECLINE and the caller's letter; after ANSWER
+  it shows what they say with ON MY WAY (when they have a place) / HANG UP. A missed call is a toast
+  ("Missed call from …"); the message itself stays in MESSAGES.
+- Not yet: no ring tone of its own (the UI chime plays), no voice; music and radio are not ducked.
+
+## G-1452: The Kaipesi phone, part 3: P opens the cheat dial pad
+**Superseded when merged into the 7 Dec game (7 Dec 2026):** the game already had a phone for cheats, the
+dialer of G-940/G-941 (94 cheats by number or keypad word, `CheatsWiring`). Two phones would have been two
+dial pads with two code books, so this part's pad, its `Cheats` table, its pause-menu CHEATS plate and
+`Combat.shielded` were left out, and its codes live on as table cheats: Moon Jump is LOWGRAV (1-555-0127,
+which was "not available" until the player's `gravity_scale` came with this branch; a toggle, gravity
+x0.35), Kaapi Rush is the new KAAPI (1-555-0198: run x2 for 60 s through `power_scale`, a toast when it
+wears off); Kolam Shield, Lie Low, Full Uyir, Monsoon Call and Lucky Kaasu already existed as GODMODE,
+NOWANTED, HEALTH, RAIN/CLEAR and MONEY. P now brings up the dialer on its home screen (G-1453). The text
+below is the branch's design as it was built.
+
+- **Way in**: P (`phone_cheats`, added at run time by `ControlActions`) or CHEATS on the pause
+  menu (a third plate in its small row; the touch way, since the phone never sits on the HUD)
+  slides the dial pad in from the right (`PhoneDialer`, `src/ui/phone/phone_dialer.gd`): 3 x 4 keys
+  of 76 x 52 dp, C clears, # dials, CLOSE; keyboard digits, Enter, Backspace and Esc work too. It
+  never holds the game, and it does not open over a notice on the phone.
+- **Codes** (`Cheats`, `src/missions/cheats.gd`, pure; names invented): 2580 Kaapi Rush (run x2,
+  60 s), 7777 Kolam Shield (no damage, 60 s), 5050 Moon Jump (gravity x0.35, 45 s), 0000 Lie Low
+  (stars cleared), 1100 Full Uyir (health full), 4321 Monsoon Call (rain on or off), 1234 Lucky
+  Kaasu (₹5,000). A wrong code says so and clears; a good one turns green, toasts its name and the
+  phone slides away after 1.2 s. Timed powers show with their seconds under the top of the screen
+  and toast when they wear off.
+- **Who applies them**: `MissionsLayer` (money, rain, the player's new `power_scale` and
+  `gravity_scale`), `main.gd` `_on_cheat_used` and `MissionsLayer.shield` for the fight (`Wanted.clear`,
+  `Combat.health`, the new `Combat.shielded` that skips every hurt to the player).
+- **Changed from the prototype**: the prototype's Rocket Vandi (a bike at the kerb) is left out
+  (spawning a vehicle by the player needs the parked-vehicles layer; later), and "cheats turn quick
+  save off" does not apply because the game has no quick save (it saves at home and at mission ends).
+
+## G-1453: The Kaipesi phone, part 4: the home screen behind HOME
+**Merged 7 Dec 2026:** the home screen is now a page of the game's one phone, the cheat dialer
+(`PhoneDialer`, `src/ui/phone_dialer/`): HOME in its bottom row (or P on a keyboard, `CheatsWiring.toggle_home`)
+shows the apps in the keypad's place; CHEATS goes back to the keypad. The dialer pauses the game like the
+rest of it, and an app closes it, leaves the pause menu if it was open, and calls `MissionsLayer.open_app`.
+
+- HOME on the dial pad turns the phone to its home screen (`PhoneDialer.show_home`): the money
+  and the clock with the weather as read-only lines, and a 2-column grid of 48 dp apps for the
+  game's own screens: MESSAGES, MISSIONS, CHECKLIST (the existing full phone on that tab), MAP (the
+  full map), VELAI · JOBS (the job board), JOURNAL (the heritage journal, through
+  `MissionsLayer.journal_wanted` to `main.gd`), and CHEATS back to the pad.
+- **Not built from the prototype** (no game system behind them yet): camera with heritage photos,
+  radio stations, news, a weather screen, the garage with vehicle delivery, sending money home.
+  Each needs its own feature; the phone's home grid (`PhoneDialer.APPS`) is where they go.

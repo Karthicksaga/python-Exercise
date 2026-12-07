@@ -18,6 +18,7 @@ extends RefCounted
 ## | player_crouch (toggle, G-964) | Z | |
 ## | player_lock_switch (the next enemy, G-951) | T | D-pad left |
 ## | open_map / open_phone (desktop, G-610) | M / J | |
+## | phone_home (the phone's home screen, G-1453) | P | |
 ## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
 ## | look_back (held, driving, G-725) | V | LB, R3 |
 ## | driver_view (straight into or out of the driver's view while driving, G-1100) | N | D-pad left (the lock switch is on foot only) |
@@ -50,6 +51,8 @@ const KEYS := {
 	&"player_weapon": [KEY_Q],
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],
+	# G-1453: P brings up the phone on its home screen.
+	&"phone_home": [KEY_P],
 	&"camera_view": [KEY_C],
 	&"driver_view": [KEY_N],
 	# G-721…G-725 (the owner's controller request): look back, bus doors and the train cab.

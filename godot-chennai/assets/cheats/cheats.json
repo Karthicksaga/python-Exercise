@@ -1200,6 +1200,19 @@
    "args": {
     "suffix": true
    }
+  },
+  {
+   "id": "kaapi",
+   "code": "KAAPI",
+   "number": "1-555-0198",
+   "name": "cheat.n.kaapi",
+   "desc": "cheat.d.kaapi",
+   "category": "player",
+   "needs": "player",
+   "args": {
+    "scale": 2.0,
+    "seconds": 60.0
+   }
   }
  ]
 }
