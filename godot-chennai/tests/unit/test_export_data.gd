@@ -13,8 +13,11 @@ const NOT_SHIPPED: Array[String] = ["tests/", "tools/", "docs/", "reports/", "su
 const DATA_KEPT_WITHOUT_LOADER: Dictionary[String, String] = {
 	"data/MANIFEST.json": "the provenance record that data/areas/areas.json cites (5.7 KB)",
 }
-## Measured 28 Nov 2026: the eleven run-time files plus MANIFEST.json are 651 KB.
-const MAX_SHIPPED_DATA_BYTES: int = 800 * 1024
+## Measured 28 Nov 2026: the eleven run-time files plus MANIFEST.json are 651 KB. Measured 8 Dec 2026, when
+## Kurinji Hill was merged: 966 KB, of which the hill's layout `data/hill/kurinji_hill.json` (G-890) is 333 KB
+## (a run-time file its wiring loads on a worker after start, not raw data); the budget keeps about the
+## old headroom over the files that ship (149 KB then, 134 KB now). A new data file still needs its own reason here.
+const MAX_SHIPPED_DATA_BYTES: int = 1100 * 1024
 ## No single source file this big may ship from data/ (raw OSM extracts and candidate lists).
 const MAX_SHIPPED_DATA_FILE: int = 400 * 1024
 

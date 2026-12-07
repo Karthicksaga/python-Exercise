@@ -6017,3 +6017,158 @@ rest of it, and an app closes it, leaves the pause menu if it was open, and call
 - **Not built from the prototype** (no game system behind them yet): camera with heritage photos,
   radio stations, news, a weather screen, the garage with vehicle delivery, sending money home.
   Each needs its own feature; the phone's home grid (`PhoneDialer.APPS`) is where they go.
+
+## G-890: Kurinji Hill, an invented hill built in Blender after the Kolli Hills ghat road
+The owner approved the hill-road prototype (4 Dec 2026) and asked for it steeper, with more hairpins,
+modelled realistically in Blender after a real example. The hill stands in an empty forest block off
+the Medavakkam–Mambakkam road (world x −6560…−5330, z 28380…29520), found by scanning the world files
+for a 1 km block with no buildings, roads or water next to a main road. Its 4.76 km ghat road climbs
+337 m through 14 hairpins: 8 % straights, 4.5 % bends of 15 m radius widened to 12 m, level at both
+ends. The terrain's ridges and gullies are real SRTM heights of the Kolli Hills' south face, scaled;
+the hill and its road are invented (`docs/hill.md`). Built by script (`tools/hill/build_hill.py`, bpy
+5.3): one GLB (4.9 MB) plus a data file `data/hill/kurinji_hill.json` (shipped: added to the export
+filters). Why a separate body and not the city's ground: the ground is one flat
+`WorldBoundaryShape3D` (G-55) and OSM has no heights, so the hill's terrain and road are concave
+pieces laid over it, 1,200 triangles a piece on a 120 m grid, one added per physics step.
+
+## G-891: Ghat-road traffic is its own small system
+`HillTraffic` (pure, `src/ai/`) drives 12 vehicles on the hill road with the approved prototype's
+rules (climb loss by weight class, engine braking, bend speed from the radius, braking ahead, no
+overtaking, queueing behind the player) instead of joining the city's `RoadGraph`: the hill road is
+not OSM data, its agents never leave it, and a separate system keeps the city's traffic untouched.
+They reappear at the foot and the view point only out of the player's sight (70 m).
+
+## G-892: Long driving tests run physics faster, not shorter
+`test_hill_driving` climbs 4.7 km (about 8 game minutes for a car): while it runs it sets
+`Engine.time_scale` 8 *and* `physics_ticks_per_second` 480 (and 8 times the steps a frame), so game time
+runs 8 times faster than the clock while every step is still 1/60 s, the same simulation as the game.
+`time_scale` alone does not do that: Godot multiplies the step by it, so each step would be 8/60 s and
+the vehicles would be simulated at 7.5 Hz (the first version did this; a bus wedged itself in a
+hairpin). The test checks the step is 1/60 s. Restored after each test.
+
+
+## G-893: Kurinji Hill wears the city's own trees, road and ground
+Owner, 4 Dec 2026: use the trees, road style and other things that already exist in the project on the
+hill instead of new ones. So the hill's model keeps only its shape and its ghat-road furniture
+(parapets, rails, chevrons, plates, the view point's railing and shelter, boulders):
+- **Trees:** the city's `TreeKit` (`CityWorld.tree_kit`, the one every chunk plants from), planted on
+  the data file's tree spots by `HillView.plant` (pure, deterministic): tamarind, neem, palmyra, mango,
+  rain tree and gulmohar low down; peepal (half of them the approved peepal model, G-670), banyan and
+  mango in the middle; casuarina, peepal and banyan near the top; a few bare and dead trees; scrub,
+  grass tufts, croton and oleander on the file's undergrowth places. One `TreeBatch` per 100 m block
+  (LODs, shadows and the quality presets as in the city; `TreeSpot.height` lets a plant stand above 0).
+  The kit draws to 340 m at most, so each block also draws its trees at the kit's farthest LOD from
+  260 m to 2.4 km: the hill stays wooded from the plain.
+- **Road:** drawn with the city's ground material (`CityWorld.materials.ground`, so rain and the night
+  lamps act on it as on the streets): the asphalt tile 9 m a repeat as `GroundMeshes` lays a road, the
+  city's paint (0.15 m lines, dashes 3.2 m every 9 m; solid centre line through the hairpins), laterite
+  on the road's side faces, the city's paving on the view point. The ghat-road textures are gone.
+- **Slopes:** `hill_terrain.gdshader` mixes the ground atlas's grass (tinted as the city's scrub and
+  forest-floor covers), laterite and earth tiles by weights the model's vertex colours carry. No
+  anisotropic filtering there: on steep faces it reached the next atlas tile and drew pale lines.
+- The model's generated LODs are off (`kurinji_hill.glb.import`): a simplified road could blend the
+  asphalt and laterite layers' UVs. Terrain under the road sits 0.6 m below it (was 0.12) so the two do
+  not flicker far off.
+
+
+## G-894: Thendral Falls, a roadside waterfall to rest at
+Owner, 4 Dec 2026, after the hill: "implement water as well" (the approved prototype's falls, a place
+to chill out). Built into the same model and data file as the hill:
+- **Where:** beside hairpin 6 (153 m up), on the open face east of the bends, like the roadside falls
+  of the Kolli Hills' ghat road (Agaya Gangai). A paved bay (city asphalt, a black-and-white kerb)
+  leaves the hairpin's outer edge, where its guard rail opens; past it a pool (22 by 16 m) under a
+  15 m rock cliff, the water dropping from the cliff's lip; a stream comes down the gully above the
+  lip and the overflow runs on down the slope. `hill_layout.falls_layout` / `carve_falls` shape the
+  ground (the shelf above the cliff, the ground kept low under its leaning face so no terrain shows
+  through the rock, the pool's basin, the stream beds), always under the roads' cut lines.
+- **Water:** the pool wears the city's water material (`CityMaterials.water`, the rivers' and ponds'
+  shader); the falling sheet and the streams `falls_water.gdshader` (scrolling strands and foam, no
+  textures); mist from a `CPUParticles3D` (the Compatibility renderer and phones).
+- **Season (default chosen, the owner did not answer):** full from November to January (the
+  north-east monsoon, the flooded roads' months), lighter in October and February, a thin flow the
+  rest of the year, never dry (`FallsRules.flow_for_month`). The game has no calendar yet, so
+  `HillWiring` follows the device's month; `HillWiring.month` overrides it.
+- **Resting (default chosen: no reward):** on foot within 9 m of the stone bench, standing still,
+  calm builds over 25 s; a toast on arriving (or one saying the falls are thin out of season) and
+  one when calm is full (`FallsRules.step`). Nothing else changes; a reward can hang off "rested".
+- **Sound:** the rain bed (the nearest recording the game has) at the pool on the Ambience bus, as
+  loud as the flow. A real waterfall recording would be better (see `docs/sound-recordings.md`).
+
+## G-895: A warmer, dimmer day; the hill's view point opens the haze
+Owner (4 Dec 2026): "the light is too white, can you decrease it" and "from the top I can see the
+entire visual like a view point".
+- **Day light (`Lighting.KEYS`, all the city):** the 8:30, 12:30 and 15:30 keys are a little warmer
+  (sun and haze colours) and dimmer: exposure about 10 % lower (1.0 → 0.9 at noon), sun 2.7 → 2.5,
+  haze 1.0 → 0.82 at noon; golden hour's exposure 1.12 → 1.06 and haze 1.2 → 1.1. Night untouched.
+  `test_lighting` holds (golden hour still hazier than noon).
+- **View reach (`CityEnvironment.view_reach`, 1..8):** multiplies the haze distance. `HillWiring`
+  sets it from `ViewPointRules.reach` (game_world, pure): 1 off the hill, 1.4 on its foot, rising with
+  height to 8 at the top (haze at about 2.7 km); back to 1 when the hill is hidden.
+- **Something to see:** the view point's hilltop is open grassland (no crown over a line 12° down from
+  the railing within 220 m, as the shola hills' tops are bare), and `HillView` lays a 6.4 km sheet of
+  forest floor 2 m under the city's ground (`Plain`, hidden wherever the city has drawn its ground)
+  with 9,000 of the city kit's far trees on it in 1.6 km blocks, drawn only beyond 650 m. About 100
+  draw calls more from the top; not measured on a phone.
+
+## G-896: The city's animals on Kurinji Hill
+Owner (4 Dec 2026): "all the animals, whatever we have in the project, just wire into the hill
+station", with birds and more nature.
+- **Zones:** `hill_layout.animal_zones` finds patches of gentle ground off the road in bands of height
+  (a meadow by the foot road, a glade, a goat slope near the top), plus the falls bay and the view
+  point's pad; each has walk points and a height grid (`HillData.Zone.height_at`). The hill is a steep
+  escarpment (median slope above 60° in the middle band), so the glade allows 0.4 rise per metre and
+  the goats 0.85.
+- **Herds (`HillAnimals`, app):** the realistic models of `assets/animals/real` (`AnimalModels`, no new
+  assets): zebu bull, cows, buffalo, goats, hens, street dogs, a pony for rides, a pet dog and cats.
+  Animals with a walk clip wander (`SandWalk.Wanderer`); the rest stand, graze or groom. Crows and
+  mynas perch on the railing, the shelter roof and by the pool; five crows wheel over the valley and
+  the falls; a fish leaps in the pool now and then (the city's water is opaque, so a fish under it
+  would not show). The sea's catch (fish on their side, prawns, crabs) stays on the Marina.
+- **More nature:** trees every 10 m instead of 11, three undergrowth plants a tree instead of two,
+  oleander and bougainvillea among them, more gulmohar on the lower slopes.
+- **Water (`falls_water.gdshader` v2):** modelled on photographs of real falls (asset sites are blocked
+  from the build machine): clear green water at the lip breaking into white, faster, stretched strands
+  lower down, ragged moving edges, a white plunge, a churning foam disc with rings on the pool, a second
+  thin strand beside the main sheet, and spray particles besides the mist.
+
+## G-897: Thendral Falls' own sound
+The falls played the rain bed. Wikimedia Commons, OpenGameArt, BigSoundBank and Freesound are all
+refused by the network policy here now, so `bed.falls` is synthesised (`tools/audio/synth_extras.py`
+`bed_falls`, CC0): a 10 s loop of the plunge's low roar (40-700 Hz), the falling body (150 Hz-4 kHz),
+spray hiss above 2 kHz, slow surges and 2,600 small bubble rings rising in pitch (300 Hz-3 kHz), at
+-16 LUFS. `HillWiring.FALLS_SOUND`; the rain bed stays as a fallback. A real recording can replace it
+through `recordings.json` (a recording owns its id and the synth then leaves it alone). Not judged by ear.
+
+## G-898: The game's own roads on the maps and in the router
+The maps, the minimap, the router and the search read the OSM data only, so the ghat road was missing.
+`ExtraRoads` (game_world, static) holds roads and places the game builds itself; `HillWiring.
+register_on_maps` (from `main.gd`) adds the Kurinji Ghat Road (`HillData.map_road`, a point every 20 m,
+drawn as a main road) and the view point and Thendral Falls as search places. `MapRoadFeed` (near and
+wide sets), `ChennaiGeoIndex.get_roads_in_rect` and `search` include them. The router joins a linked
+road's ends to the nearest point of another road's edge within 80 m, splitting that edge: the nearest
+mapped vertex to the junction is 210 m away on a straight. On the real data a route from the plain to
+the view point comes out at 7.3 km. City streaming never reads `ExtraRoads`.
+
+## G-899: The hill's phone check, and the foot road under the city's ground
+`tests/tools/hill_phone_check.gd` boots the real game, plays, measures a city street (the spawn) and
+then the hill's foot, bend 6, the falls bench and the view point (xvfb, Compatibility, llvmpipe,
+915x412, 10:00):
+
+| Spot | Low ms | Low draws | Low prims | High ms | High draws | High prims |
+|---|---|---|---|---|---|---|
+| City spawn | 105 | 276 | 299k | 721 | 403 | 541k |
+| Hill foot | 58 | 144 | 295k | 316 | 273 | 414k |
+| Bend 6 | 74 | 221 | 410k | 361 | 335 | 445k |
+| Falls bench | 76 | 245 | 422k | 370 | 364 | 461k |
+| View point | 78 | 181 | 387k | 293 | 242 | 422k |
+
+Every hill spot costs 25-55 % less than the city street at the same level, and Low stays within
+the brief's 230-300 draw calls. Software milliseconds are not a phone (`docs/performance.md`): read
+these as a ranking. Not run on a phone. The check also showed the level foot road vanishing under
+the city's ground (both at height 0, the city's forest ground drawn over it, only the paint left):
+`HillView.LIFT` raises the hill 8 cm.
+
+**Merged 7 Dec 2026** into the game (with the phone gates of `AGENTS.md`): the hill's data file is parsed on a
+worker thread after the wiring joins the tree, not while the game loads, and the ghat road joins the maps once it has;
+the model loads through `ThreadedLoads` (G-1153). The view point's `view_reach` stretches the distance haze (G-1268)
+as well as the exponential one.

@@ -70,7 +70,7 @@ static func build(tree_kit: TreeKit, spots: Array[TreeSpot], centre: Vector2, fo
 			g.real = model
 			by[key] = g
 			batch.groups.append(g)
-		g.local.append(Vector3(s.position.x - centre.x, 0.0, s.position.y - centre.y))
+		g.local.append(Vector3(s.position.x - centre.x, s.height, s.position.y - centre.y))
 		g.rank.append(s.rank)
 		_append_row(g.rows, s, centre, g.real)
 	for g in batch.groups:
@@ -93,7 +93,7 @@ static func _append_row(rows: PackedFloat32Array, s: TreeSpot, centre: Vector2, 
 		var d := Vector3(s.lean_dir.x, 0.0, s.lean_dir.y).normalized()
 		basis = Basis(Vector3.UP.cross(d).normalized(), s.lean) * basis
 	basis = basis.scaled(Vector3(size, size, size))
-	var o := Vector3(s.position.x - centre.x, 0.0, s.position.y - centre.y)
+	var o := Vector3(s.position.x - centre.x, s.height, s.position.y - centre.y)
 	if model != null:
 		# The model's trunk, not its middle, stands on the planned spot (and its collider).
 		o -= basis * Vector3(model.trunk.x, 0.0, model.trunk.y)
@@ -105,8 +105,8 @@ static func _append_row(rows: PackedFloat32Array, s: TreeSpot, centre: Vector2, 
 
 
 static func _make_nodes(batch: TreeBatch, g: Group) -> void:
-	var lo := Vector3(INF, 0.0, INF)
-	var hi := Vector3(-INF, 0.0, -INF)
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
 	for p in g.local:
 		lo = lo.min(p)
 		hi = hi.max(p)
@@ -115,7 +115,7 @@ static func _make_nodes(batch: TreeBatch, g: Group) -> void:
 	if g.real != null:
 		reach = maxf(g.real.size.x, g.real.size.z) * g.real.game_scale * 1.6 + 2.0
 		tall = g.real.size.y * g.real.game_scale * 1.8 + 2.0
-	var box := AABB(Vector3(lo.x - reach, -1.0, lo.z - reach), Vector3(hi.x - lo.x + reach * 2.0, tall, hi.z - lo.z + reach * 2.0))
+	var box := AABB(Vector3(lo.x - reach, lo.y - 1.0, lo.z - reach), Vector3(hi.x - lo.x + reach * 2.0, hi.y - lo.y + tall, hi.z - lo.z + reach * 2.0))
 	for lod in TreeSpecies.LODS:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

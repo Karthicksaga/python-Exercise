@@ -51,6 +51,31 @@
         "loop_jump": 0.21
       }
     },
+    "bed.falls": {
+      "path": "res://assets/audio/synthetic/bed_falls.ogg",
+      "loop": true,
+      "what": "Waterfall into a pool: roar, spray and splashes, loop (synthetic)",
+      "source": "synth",
+      "licence": "CC0-1.0",
+      "author": "Chennai Open World project (synthesised by tools/audio/synth_extras.py)",
+      "url": "",
+      "original": "",
+      "edits": "Synthesised by tools/audio/synth_extras.py (no recording found), normalised to -16 LUFS (peak at most -2.2 dBFS)",
+      "rms": 0.15736,
+      "seconds": 10.0,
+      "category": "ambience",
+      "kind": "",
+      "normalised": "-16 LUFS, peak limited",
+      "metrics": {
+        "channels": 1,
+        "sha256": "1ebf7ce1031b6484a620fb67d9b99f6f50adbc579386a1f7b18676055da46d2a",
+        "bytes": 54462,
+        "rms_db": -15.94,
+        "peak_db": -2.17,
+        "lufs": -17.2,
+        "loop_jump": 0.25
+      }
+    },
     "bed.market": {
       "category": "ambience",
       "loop": true,

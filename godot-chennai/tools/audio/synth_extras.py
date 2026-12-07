@@ -208,6 +208,34 @@ def bed_tea():
     return out
 
 
+def bed_falls():
+    """A waterfall heard from its pool (G-897): the roar of falling water is broadband noise, heaviest
+    in the low mids (a 15 m drop into a pool: a body of 80-400 Hz plunge rumble), a hiss of spray above
+    2 kHz, the sound swelling slowly as the flow surges, and thousands of small splashes, each a short
+    bubble ring that rises in pitch (Minnaert resonance of drops and bubbles, 300 Hz-3 kHz)."""
+    L = 10.0
+    n = int(L * RATE)
+    t = t_axis(L)
+    rng = np.random.default_rng(47)
+    plunge = periodic_noise(L, 40, 700, 1.2, seed=11)
+    body = periodic_noise(L, 150, 4000, 0.6, seed=12)
+    spray = periodic_noise(L, 1800, 9000, 0.2, seed=13)
+    # Slow surges, periodic over the loop (whole cycles in L seconds).
+    surge = 1.0 + 0.12 * np.sin(2 * np.pi * 3 * t / L) + 0.07 * np.sin(2 * np.pi * 7 * t / L + 1.3)
+    flutter = 1.0 + 0.05 * np.sin(2 * np.pi * 29 * t / L + 0.4)
+    buf = (plunge * 0.9 + body * 0.55 * flutter + spray * 0.22) * surge
+    splash = np.zeros(n)
+    for _ in range(2600):
+        f0 = float(np.exp(rng.uniform(np.log(320), np.log(3000))))
+        d = rng.uniform(0.006, 0.03)
+        k = np.arange(int(d * 5 * RATE)) / RATE
+        # A bubble's ring rises as it nears the surface.
+        ring = np.sin(2 * np.pi * f0 * (k + 0.5 * 2.5 * k * k / max(d, 1e-3)) ) * np.exp(-k / d)
+        circular_add(splash, int(rng.uniform(0, n)), ring * rng.uniform(0.2, 1.0))
+    splash = splash / max(1e-9, np.abs(splash).max())
+    return buf / max(1e-9, np.abs(buf).max()) + splash * 0.18
+
+
 def rail_horn_emu():
     """A suburban EMU's electric horn: one hard, buzzy note near 430 Hz that swells in and holds."""
     L = 1.6
@@ -374,6 +402,7 @@ SOUNDS = {
     "rail.rumble": dict(fn=rail_rumble, loop=True, category="rail", what="Train rumble and motor drone, loop (synthetic)"),
     "bus.airbrake": dict(fn=bus_airbrake, loop=False, category="vehicle", what="Bus air-brake hiss (synthetic)"),
     "bed.market": dict(fn=bed_market, loop=True, category="ambience", what="Market crowd murmur loop, no words (synthetic)"),
+    "bed.falls": dict(fn=bed_falls, loop=True, category="ambience", what="Waterfall into a pool: roar, spray and splashes, loop (synthetic)"),
     "bed.tea": dict(fn=bed_tea, loop=True, category="ambience", what="Tea stall: boiling, tumblers, pouring, loop (synthetic)"),
 }
 

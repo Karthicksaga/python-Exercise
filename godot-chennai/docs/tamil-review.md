@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2095 Tamil strings, 2095 still need native review, 0 reviewed.**
+**2107 Tamil strings, 2107 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -879,6 +879,18 @@ English only.
 | `guide.stick_appears_toggle` | A stick appears: walk; tap RUN to run | ஒரு ஸ்டிக் தோன்றும்: நடக்கலாம்; ஓட 'ஓடு' பொத்தானைத் தட்டுங்கள் | needs native review |
 | `guide.touch_side` | Touch the {0} side | {0} பக்கத்தைத் தொடுங்கள் | needs native review |
 | `guide.walk` | Walk | நடக்க | needs native review |
+| `hill.board` | Ghat road: {0} hairpin bends | மலைச் சாலை: {0} கொண்டை ஊசி வளைவுகள் | needs native review |
+| `hill.falls` | Thendral Falls | தென்றல் அருவி | needs native review |
+| `hill.falls.relax` | Stand still by the water a while and listen. | சற்று நேரம் நீரருகே அமைதியாக நின்று கேளுங்கள். | needs native review |
+| `hill.falls.rested` | Calm and rested. | அமைதியாக, ஓய்வாக. | needs native review |
+| `hill.falls.trickle` | Only a thin flow now: the falls run full from November to January. | இப்போது மெல்லிய ஓட்டம் மட்டுமே: நவம்பர் முதல் ஜனவரி வரை அருவி நிறைந்து ஓடும். | needs native review |
+| `hill.greeting` | {0} hairpin bends ahead. Use a low gear and sound the horn at the bends. | முன்னால் {0} கொண்டை ஊசி வளைவுகள். குறைந்த கியரில் ஓட்டி, வளைவுகளில் ஒலி எழுப்புங்கள். | needs native review |
+| `hill.hairpin` | Hairpin {0}/{1} | கொண்டை ஊசி வளைவு {0}/{1} | needs native review |
+| `hill.name` | Kurinji Hill | குறிஞ்சி மலை | needs native review |
+| `hill.place.falls` | Waterfall | அருவி | needs native review |
+| `hill.place.viewpoint` | View point | காட்சி முனை | needs native review |
+| `hill.road` | Kurinji Ghat Road | குறிஞ்சி மலைப் பாதை | needs native review |
+| `hill.viewpoint` | View point | காட்சி முனை | needs native review |
 | `hud.cargo` | Cargo | சரக்கு | needs native review |
 | `hud.go_inside` | GO INSIDE | உள்ளே செல் | needs native review |
 | `hud.goals_met` | {0} of {1} goals | {1} இலக்குகளில் {0} | needs native review |

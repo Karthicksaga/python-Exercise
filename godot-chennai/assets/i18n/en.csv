@@ -859,6 +859,18 @@ guide.stick_appears,A stick appears: walk; push to the edge to run
 guide.stick_appears_toggle,A stick appears: walk; tap RUN to run
 guide.touch_side,Touch the {0} side
 guide.walk,Walk
+hill.board,Ghat road: {0} hairpin bends
+hill.falls,Thendral Falls
+hill.falls.relax,Stand still by the water a while and listen.
+hill.falls.rested,Calm and rested.
+hill.falls.trickle,Only a thin flow now: the falls run full from November to January.
+hill.greeting,{0} hairpin bends ahead. Use a low gear and sound the horn at the bends.
+hill.hairpin,Hairpin {0}/{1}
+hill.name,Kurinji Hill
+hill.place.falls,Waterfall
+hill.place.viewpoint,View point
+hill.road,Kurinji Ghat Road
+hill.viewpoint,View point
 hud.cargo,Cargo
 hud.go_inside,GO INSIDE
 hud.goals_met,{0} of {1} goals
