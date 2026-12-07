@@ -2928,3 +2928,18 @@ The owner asked to finish the hill's remaining items.
     calls / primitives / mean ms: city spawn 346 / 315k / 89; hill foot 156 / 295k / 44; bend 6 231 / 408k / 47; falls
     bench 258 / 421k / 50; view point 192 / 386k / 52. The hill loaded on the new path at every spot. Desktop numbers
     rank the spots only; not run on a phone. The run exits 139 at teardown after the last spot, like other full-game runs.
+
+## Flicker tools from `agent/godot-flicker` (G-500, G-501), merged 7 Dec 2026
+- **Taken:** `tests/tools/flicker_audit.gd`, `flicker_shots.gd`, `flicker_scene.gd`, `depth_probe.gd` and
+  `tools/flicker_metric.py` (G-500). They compile against the merged game and `flicker_audit.gd --cells=spawn`
+  runs.
+- **Left out:** the alpha-blended balcony railings and their `Rails` layer (G-501): a blended surface per near chunk
+  is a phone cost nobody measured, and the game's newer kit material (night glow) would not reach it. The
+  branch's `building_meshes.gd`, `chunk_builder.gd`, `city_materials.gd` and `feature_switches.gd` changes
+  stay out with it.
+- **Not run:** `flicker_shots.gd` and `depth_probe.gd` (they need the Mobile renderer under a display).
+- **One audit run** (`flicker_audit.gd -- --cells=spawn --quiet`, the 3 x 3 chunks round the start, merged game): the
+  largest counts of same-facing triangle pairs are inside the pack buildings: 233,918 exactly coplanar pairs
+  (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
+  pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
+  3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).

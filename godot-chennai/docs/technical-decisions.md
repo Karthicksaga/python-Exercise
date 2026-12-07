@@ -6172,3 +6172,26 @@ the city's ground (both at height 0, the city's forest ground drawn over it, onl
 worker thread after the wiring joins the tree, not while the game loads, and the ghat road joins the maps once it has;
 the model loads through `ThreadedLoads` (G-1153). The view point's `view_reach` stretches the distance haze (G-1268)
 as well as the exponential one.
+
+## G-500: Flicker is measured with tools, not judged by eye (from `agent/godot-flicker`, merged 7 Dec 2026)
+The owner reported flickering in play (bug list item 4). The flicker branch's tools are kept so later work can
+measure it:
+- `tests/tools/flicker_audit.gd` (headless): builds chunks as the game does and counts overlapping
+  building footprints, coplanar roofs and walls, and pairs of chunk triangles that face the same way within
+  10 cm of each other, by layer pair and gap, with the distance a 24-bit depth buffer still separates them.
+- `tests/tools/flicker_shots.gd` (with `flicker_scene.gd`, needs a display): the real game at one quality
+  level with everything that moves by itself stopped, a fixed, a walking and a turning camera, and a mask of
+  the building pixels; `tools/flicker_metric.py` counts the pixels that flash (change and change back)
+  inside the mask.
+- `tests/tools/depth_probe.gd` (needs a display): how far apart two parallel faces must be for the
+  renderer's depth buffer to keep them apart, by distance, gap and near plane.
+
+## G-501: Alpha-blended balcony railings: not taken (7 Dec 2026)
+The flicker branch moved the balcony railings out of the alpha-cut kit surface into their own alpha-blended
+surface, because railing bars thinner than a pixel flashed on and off. It is left out of the game for now:
+- it adds a blended surface to every near chunk, so more draw calls and blended fill on the phone's
+  Adreno 613, which nobody measured on a phone (Low already draws about 346 calls at the spawn);
+- the railing surface would not get the kit's night glow, which the game added after the branch;
+- the branch's last commit is marked work in progress.
+If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
+key (Medium and High only) and measure it on the phone first.
