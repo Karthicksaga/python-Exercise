@@ -2650,3 +2650,27 @@ Decisions G-1230…G-1234. Every action and binding, and what cannot be rebound:
   tests one by one, `scene/test_street_reactions`.
 
 **7 Dec 2026 21:30: the current handoff is `docs/handoff_next_session.md`.**
+
+
+## Realistic traffic signals (G-1440, G-1441), 4 Dec 2026
+Branch `agent/godot-signals` (from `feat/godot-chennai`). The owner asked for "a realistic signal".
+Signals, their timing and AI traffic stopping at red already worked (G-123, G-770); this adds what a
+Chennai junction looks like:
+- **Countdown box** under every head: red digits counting down the red, green digits the green, blank on
+  amber (`SignalHeads.count_for`, `TrafficSignals.remaining`).
+- **Lamp glow**: a soft disc on the lit lens, faint by day, strong at night (reads `city_night`).
+- **Black-and-yellow pole bands** on the lower pole.
+- **Main road gets the longer green**: 20 s main, 12 s side, 3 s amber, 1 s all-red (G-1440). AI traffic
+  follows it unchanged (`must_stop` reads the same lights).
+- Also fixed the compile error at `deck_meshes.gd:219` (untyped `for side`), which stopped `main.gd` loading.
+- Tests: `test_signal_heads` 6/6, `test_ai_traffic` 17/17 (one new test each). `test_asset_licences`
+  still fails only on the known Mixamo row. Full suite not run.
+- Shots: `tests/tools/signals_shot.gd --models=kerb_sinowatcher --hours=12,21.5` (xvfb, gl_compatibility).
+- Not done (next): flashing amber late at night (Chennai switches many signals to blinking amber after
+  about 23:00), pedestrian heads (red/green man), mast arms on wide roads, a phone check of the 3 extra
+  draw calls.
+- **Merged 7 Dec 2026** into the 7 Dec game (branch `merge/godot-agent-branches`): the branch's G-940/G-941
+  became **G-1440/G-1441** (G-940/G-941 already name the cheat phone). The three new shaders are drawn once
+  behind the loading screen (`SignalHeads.warm_copies`, `ShaderWarmup`). Tests after the merge:
+  `test_signal_heads` 7/7, `test_ai_traffic` 17/17, `test_perf_wiring::test_presets_apply_live` 1/1.
+  Not measured on the phone (3 more draw calls near a junction).

@@ -5799,3 +5799,21 @@ stops (3 below 360 px of screen height) with the stop the bus is at amber, the n
 way to the next stop, "m and min" to it. Names follow the language setting (Tamil first when Tamil is on, English fallback).
 Strip text is updated every 4th physics frame and only when something visible changed. Keys `transit.strip.*` (Tamil needs
 native review).
+
+## G-1440: Main road gets the longer green (signals, 4 Dec 2026)
+Chennai's fixed-time signals give the main road more green than the side road. `TrafficSignals.TIMING`
+is now main 20 s, side 12 s, amber 3 s, all-red 1 s (cycle 40 s, was 32 s with 12 s each). Group 0 runs
+along the widest road coming in, so it is the main road. `TrafficSignals.remaining()` gives the seconds
+left on the current aspect (red counts to the next green). Tested in `test_ai_traffic.gd`
+(`test_the_main_road_gets_the_longer_green_and_the_countdown_runs_down`).
+
+## G-1441: Countdown box, lamp glow and pole bands on the signal heads (4 Dec 2026)
+The owner asked for "a realistic signal". The heads (G-770) already worked; three things a Chennai
+junction has were missing. With the artist model, each head now gets: a countdown box under the head
+(two seven-segment LED digits drawn by a shader, red on red, green on green, blank on amber, capped at
+99); a soft additive glow on the lit lens, faint by day and full at night (global `city_night`, fog off
+so it never shows as a square); black-and-yellow 0.25 m bands on the pole from 0.55 to 2.05 m. All three
+are generated in code (no new asset files), placed from the model's own lens and pole measurements, one
+MultiMesh each: the junction costs 7 draw calls by day (was 4). The box heads fallback is unchanged.
+Tested in `test_signal_heads.gd` (`test_each_head_gets_a_countdown_a_lamp_glow_and_pole_bands`); photographed
+with `tests/tools/signals_shot.gd` at noon and 21:30.
