@@ -247,7 +247,10 @@ func _on_main_state(s: StringName) -> void:
 			get_tree().paused = true
 			_paused_by_us = true
 	elif s == &"title" or s == &"failed":
-		# Left play (quit to the title): no screen, slow motion or hold survives it.
+		# Left play (quit to the title): no screen, slow motion or hold survives it. What the
+		# hold hid in play stays hidden: giving it back would draw the HUD over the title.
+		_controls_before = false
+		_hud_before = false
 		_abort()
 
 

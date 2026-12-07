@@ -14,6 +14,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-07 | [Godot: pending bugs and enhancements, one list](2026-12-07-godot-pending-bugs-and-enhancements.md) | Open: the working list |
 | 2026-12-07 | [Godot: why Madras 24/7 is not smooth on the phone yet, and the mobile performance architecture plan (Now/Next/Later/Decide, budgets, measuring protocol)](2026-12-07-godot-mobile-performance-architecture.md) | Proposed; top Now items sent to the performance and loading agents |
 | 2026-12-07 | [Godot: where a new game starts (7 opening scenarios on real Chennai places) and where the player wakes or resumes](2026-12-07-godot-start-and-respawn-places.md) | Proposed |
 | 2026-12-06 | [Godot: install on the phone straight from the PC with adb (USB or Wi-Fi), Jenkins only for releases](2026-12-06-godot-install-on-phone-without-jenkins.md) | Proposed |

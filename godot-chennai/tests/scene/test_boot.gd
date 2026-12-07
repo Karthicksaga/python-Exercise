@@ -43,6 +43,11 @@ func test_loads_then_title_then_play() -> bool:
 		main.character.screen.confirm()
 		await wait_until(func() -> bool: return main.state == &"play", 60 * 60)
 	assert_eq(main.state, &"play", "PLAY starts play")
+	# A new game opens with the wake-up, which holds the controls and the HUD (G-1170); skip it.
+	await wait_frames(2)
+	var wake := main.find_child("WakeOverlay", true, false) as WakeOverlay
+	if wake != null and wake.playing():
+		wake.finish()
 	assert_true(main.hud.visible and not main.title.visible, "HUD shown")
 	await wait_frames(2)
 	assert_contains(main.hud.text(), "FPS", "HUD shows FPS")

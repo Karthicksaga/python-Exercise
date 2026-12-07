@@ -59,7 +59,6 @@ var _honk_wait: float = 0.0
 var _step_clock: float = 0.0
 var _step_side: int = 1
 var _fading: Array[EngineVoice] = []
-var _wind: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _siren: AudioStreamPlayer
 var _police: AudioStreamPlayer
@@ -108,7 +107,6 @@ func _ready() -> void:
 	rail.name = "RailSounds"
 	add_child(rail)
 	rail.setup(library)
-	_wind = _loop_player("vehicle.wind", &"Vehicles")
 	_skid = _loop_player("vehicle.skid", &"Vehicles")
 	_siren = _loop_player("siren.ambulance", &"Vehicles")
 	_police = _loop_player("siren.police", &"Vehicles")
@@ -224,11 +222,9 @@ func set_engine(kind: String, speed: float, accelerator: float, dt: float = -1.0
 		engine.name = "Engine"
 		add_child(engine)
 		engine.setup(library, k, false, true)
+	# No wind or air loop on foot or at speed: the owner found it irritating (7 Dec 2026).
 	engine.drive(step, speed, accelerator)
 	_speed = speed
-	var p := SoundProfiles.engine(k)
-	var share := clampf(absf(speed) / float(p["top_speed"]), 0.0, 1.0)
-	_loop(_wind, float(p["wind"]) * share * share * 0.6, 0.8 + share * 0.8)
 
 
 ## Getting out or switching off: the stop sound plays and the loops fade.
@@ -238,7 +234,6 @@ func engine_off(play_sound: bool = true) -> void:
 	engine.stop(play_sound)
 	_fading.append(engine)
 	engine = null
-	_loop(_wind, 0.0, 1.0)
 
 
 func horn(kind: String = "car") -> void:
@@ -606,16 +601,11 @@ func set_place(coast_metres: float, traffic_level: float, enclosed: bool) -> voi
 	_coast = coast_metres
 	_traffic_level = traffic_level
 	_enclosed = enclosed
-	if engine == null:
-		var sea_air := 0.0 if is_inf(coast_metres) else maxf(0.0, 1.0 - coast_metres / 450.0)
-		var air_gain := (0.04 + 0.14 * sea_air) * (0.25 if enclosed else 1.0)
-		_loop(_wind, air_gain if active else 0.0, 0.85 + 0.15 * sea_air)
 
 
 ## Silence everything sustained (pause, menus): engines, sirens, skids, traffic, beds.
 func suspend() -> void:
 	engine_off(false)
-	_loop(_wind, 0.0, 1.0)
 	set_siren(false)
 	set_police_siren(0.0)
 	set_reverse_beeper(false)
