@@ -17,6 +17,12 @@ const NAME_KEYS := {
 	"cash-bag": ["goods.cash-bag.one", "goods.cash-bag.other"],
 	"harmonium": ["goods.harmonium.one", "goods.harmonium.other"],
 	"vessel": ["goods.vessel.one", "goods.vessel.other"],
+	# G-1410: the campaign's goods.
+	"flowers": ["goods.flowers.one", "goods.flowers.other"],
+	"reel": ["goods.reel.one", "goods.reel.other"],
+	"oxygen": ["goods.oxygen.one", "goods.oxygen.other"],
+	"canister": ["goods.canister.one", "goods.canister.other"],
+	"rations": ["goods.rations.one", "goods.rations.other"],
 }
 const CAP_KEYS := {
 	"parcel": ["goods.cap.parcel.one", "goods.cap.parcel.other"],
@@ -26,6 +32,12 @@ const CAP_KEYS := {
 	"cash-bag": ["goods.cap.cash-bag.one", "goods.cap.cash-bag.other"],
 	"harmonium": ["goods.cap.harmonium.one", "goods.cap.harmonium.other"],
 	"vessel": ["goods.cap.vessel.one", "goods.cap.vessel.other"],
+	# G-1410: the campaign's goods.
+	"flowers": ["goods.cap.flowers.one", "goods.cap.flowers.other"],
+	"reel": ["goods.cap.reel.one", "goods.cap.reel.other"],
+	"oxygen": ["goods.cap.oxygen.one", "goods.cap.oxygen.other"],
+	"canister": ["goods.cap.canister.one", "goods.cap.canister.other"],
+	"rations": ["goods.cap.rations.one", "goods.cap.rations.other"],
 }
 
 var goods: MissionData.Goods

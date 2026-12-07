@@ -5817,3 +5817,41 @@ are generated in code (no new asset files), placed from the model's own lens and
 MultiMesh each: the junction costs 7 draw calls by day (was 4). The box heads fallback is unchanged.
 Tested in `test_signal_heads.gd` (`test_each_head_gets_a_countdown_a_lamp_glow_and_pole_bands`); photographed
 with `tests/tools/signals_shot.gd` at noon and 21:30.
+
+## G-1410: The campaign (four acts and Cyclone Lifeline) on the missions layer
+Built from `suggestions/2026-11-28-godot-aaa-missions-proposal.md` (accepted 29 Nov). Decision
+numbers G-1410..G-1419 are this branch's (master already uses up to G-883; parallel branches start
+after the feat branch's G-79x, so a separate block avoids collisions).
+- **Data, not code.** Twelve missions in `src/missions/content/missions_aaa.json`
+  (`chennai-missions-aaa` v1), built by `tools/rules/build_missions_aaa.py` from places, routes and
+  stations baked from the real roads and railway by `tools/rules/bake_missions_aaa.gd`
+  (`anchors_aaa.json`). The baker is the v2 baker with its specs swapped (virtual
+  `_anchor_specs`/`_path_specs`/`_station_specs`/`_out_path`); new spec keys `at` (world metres),
+  `station` (beside a rail stop), `regional` (search the regional roads along a long route) and
+  `split` (start and end on the anchor's own road segment). The v2 output is byte-identical
+  (re-baked and compared).
+- **Loaded beside the extras.** `GameContent.campaign` (its parking and enemy groups join the
+  rest); `all_extras()` (extras + campaign) feeds the runner, so finishing, medals, flags and
+  replays use the extras' save fields (save format 2 unchanged, no migration).
+- **Acts are strands.** `world_missions.json` gains contacts Kanmani (Koyambedu), Anthony
+  (Kasimedu), Ilango (Egmore) and Thangaraj (Guindy) and strands `act1`..`act4`; Act I opens after
+  the prologue, each act after the last mission of the one before. Their letters are the minimap and
+  full-map beacons and their messages reach the phone, through the existing contact markers.
+- **New objective fields (pure logic).** `ifFlag`/`unlessFlag`: an objective is played only when an
+  earlier choice flag is (or is not) set, skipped everywhere the runner moves on (start, next,
+  fail-forward, retry, skip, replay). `noGps`: the maps show no marker and the player's route is
+  dropped; the world marker shows only within `MissionSession.NO_GPS_SHOW` (120 m), no distance,
+  no arrow. `enter` with vehicle `cab` and the new type `cab_stop` {station, precision}: met when
+  the player's train stands at that station with its doors open within `precision` m of the stop
+  mark (`CabDrive.standing_at`, `Railway.fill_cab_status`).
+- **Red signals as a goal.** `MissionStats.red_lights` counts red lights run on the road and signals
+  passed at danger from the cab (`CabDrive.spad_count`, counted from the mission's start); goal kind
+  `no_red_light`.
+- **Times from the routes.** Time limits are the baked route length at a believable speed (auto 9,
+  bike/car 11, ambulance 12 m/s) times 1.3..1.6. The proposal's figures (1:45 for the 7 km coast
+  road) were not physically possible.
+- **Changes from the proposal.** The Express chase ends before Kodambakkam, not Guindy (5.8 km
+  already); the Mylapore temple is "the temple", not named; Cyclone Lifeline closes Act III (it is a
+  monsoon story) and its proposal's fourth mastery goal (45 s left) is dropped (three goals at most);
+  the epilogue's three endings set `ending_house`/`ending_union`/`ending_dossier` and nothing reads
+  them yet; the Bandh reacts to The Rigged Meter's choice (`meter_deal`) rather than Wrong Number's.

@@ -21,6 +21,179 @@ busted.title,Busted
 busted.walk_out,WALK OUT
 busted.wanted,Wanted level
 busted.weapons,Weapons
+c.missions.anna-salai-blackout.brief,"The cyclone has knocked out the power and every signal on Mount Road is dark. Sugam Hospital is running out of oxygen. Take the ambulance to the supplier in Royapettah, load the cylinders, and get them across the city without dropping one: the subways are filling with water."
+c.missions.anna-salai-blackout.goals.clean.label,No crashes
+c.missions.anna-salai-blackout.goals.early.label,Arrive with 30 seconds to spare
+c.missions.anna-salai-blackout.goals.intact.label,The cylinders over 70% safe
+c.missions.anna-salai-blackout.objectives.0.label,Get in the ambulance on Anna Salai
+c.missions.anna-salai-blackout.objectives.1.label,"Load the oxygen cylinders at the supplier, Royapettah High Road"
+c.missions.anna-salai-blackout.objectives.2.hazards.0.label,Flooded subway
+c.missions.anna-salai-blackout.objectives.2.hazards.1.label,Water over the road
+c.missions.anna-salai-blackout.objectives.2.label,Get the oxygen to Sugam Hospital
+c.missions.anna-salai-blackout.objectives.2.rough.0.label,pothole
+c.missions.anna-salai-blackout.objectives.2.rough.1.label,speed breaker
+c.missions.anna-salai-blackout.objectives.2.rough.2.label,pothole
+c.missions.anna-salai-blackout.title,Blackout on Anna Salai
+c.missions.anna-salai-blackout.where,Thousand Lights
+c.missions.bandh-betrayal.brief,"A citywide strike has shut every shop, and the relief camp in T. Nagar has run out of rice. Load the rations in Egmore and get them through. Checkpoints and gangs both own the roads today, and what you did about the dispatcher decides who is waiting for you."
+c.missions.bandh-betrayal.briefIf.meter_deal,The dispatcher's men want their cut back. They know the auto.
+c.missions.bandh-betrayal.briefIf.meter_exposed,The dispatcher has friends at the checkpoints. Expect the police to stop you.
+c.missions.bandh-betrayal.goals.clean.label,No crashes
+c.missions.bandh-betrayal.goals.first.label,No retries
+c.missions.bandh-betrayal.goals.quick.label,Finish in 14 minutes
+c.missions.bandh-betrayal.objectives.0.label,Get in the goods auto behind the store
+c.missions.bandh-betrayal.objectives.1.hazards.0.label,Bandh: road shut
+c.missions.bandh-betrayal.objectives.1.hazards.1.label,Bandh: road shut
+c.missions.bandh-betrayal.objectives.1.label,"Load the rations at the store's back door, Pantheon Road"
+c.missions.bandh-betrayal.objectives.2.label,The dispatcher's men block the road: fight them off
+c.missions.bandh-betrayal.objectives.3.label,A checkpoint wants to search you: lose the police
+c.missions.bandh-betrayal.objectives.4.hazards.0.label,Bandh: road shut
+c.missions.bandh-betrayal.objectives.4.hazards.1.label,Bandh: road shut
+c.missions.bandh-betrayal.objectives.4.label,"Deliver the rations to the relief camp, Venkatanarayana Road"
+c.missions.bandh-betrayal.objectives.5.label,Take the last sack to the school shelter in Chintadripet
+c.missions.bandh-betrayal.title,The Bandh Betrayal
+c.missions.bandh-betrayal.where,Egmore
+c.missions.beach-tambaram-express.brief,"A thief snatched a sabha's only recording of a concert from Anthony's sister at Park station and jumped on the Tambaram train. Get on the next one, get off at Egmore where a friend has left a motorbike, and catch him on the road before he crosses at Kodambakkam."
+c.missions.beach-tambaram-express.goals.clean.label,No crashes
+c.missions.beach-tambaram-express.goals.quick.label,Finish in 12 minutes
+c.missions.beach-tambaram-express.goals.signals.label,No red lights run on the chase
+c.missions.beach-tambaram-express.objectives.0.label,Run to Park station
+c.missions.beach-tambaram-express.objectives.1.label,Take a Tambaram train to Chennai Egmore
+c.missions.beach-tambaram-express.objectives.2.label,Get on the motorbike outside Egmore station
+c.missions.beach-tambaram-express.objectives.3.label,Catch the thief before Kodambakkam
+c.missions.beach-tambaram-express.title,Beach-Tambaram Express
+c.missions.beach-tambaram-express.where,Park
+c.missions.cyclone-lifeline.brief,"The cyclone has made landfall. A cold-chain canister of antivenom and insulin has come in on the last boat to Kasimedu, and the hospital in Adyar has hours of generator left. Motorbike down the coast, auto through blacked-out Triplicane with no map, the train to Guindy because the road bridge is gone, the ambulance over the flooded junctions, and the last stretch on foot through the water."
+c.missions.cyclone-lifeline.goals.clean.label,No crashes
+c.missions.cyclone-lifeline.goals.quiet.label,No horn in the hospital zones
+c.missions.cyclone-lifeline.goals.signals.label,"No red signals, on the road or the railway"
+c.missions.cyclone-lifeline.objectives.0.label,Get on the motorbike at the harbour
+c.missions.cyclone-lifeline.objectives.1.label,Collect the canister from the last boat
+c.missions.cyclone-lifeline.objectives.10.label,Phase 5: fallen trees block the road. Carry the canister through the water to the gate
+c.missions.cyclone-lifeline.objectives.2.label,Phase 1: ride the coast road to Napier Bridge
+c.missions.cyclone-lifeline.objectives.2.rough.0.label,pothole
+c.missions.cyclone-lifeline.objectives.2.rough.1.label,pothole
+c.missions.cyclone-lifeline.objectives.2.rough.2.label,speed breaker
+c.missions.cyclone-lifeline.objectives.2.rough.3.label,pothole
+c.missions.cyclone-lifeline.objectives.3.label,Phase 2: switch to the auto waiting at the bridge
+c.missions.cyclone-lifeline.objectives.4.label,Find Egmore station by the street boards: the map is dark
+c.missions.cyclone-lifeline.objectives.5.label,Run to the platform
+c.missions.cyclone-lifeline.objectives.6.label,Phase 3: take the cab of the Tambaram train
+c.missions.cyclone-lifeline.objectives.7.label,"Stop the train at the Guindy mark, within 4 m"
+c.missions.cyclone-lifeline.objectives.8.label,Phase 4: get in the ambulance outside Guindy station
+c.missions.cyclone-lifeline.objectives.9.hazards.0.label,Flooded underpass: the engine will stall
+c.missions.cyclone-lifeline.objectives.9.hazards.1.label,Water rising at the junction
+c.missions.cyclone-lifeline.objectives.9.hazards.2.label,Chest-deep water by the gate
+c.missions.cyclone-lifeline.objectives.9.label,"Drive to the hospital in Adyar: the underpass is flooded, take the high road"
+c.missions.cyclone-lifeline.objectives.9.rough.0.label,speed breaker
+c.missions.cyclone-lifeline.objectives.9.rough.1.label,speed breaker
+c.missions.cyclone-lifeline.objectives.9.rough.2.label,speed breaker
+c.missions.cyclone-lifeline.quietZones.0.label,Hospital zone: no horns
+c.missions.cyclone-lifeline.quietZones.1.label,Hospital zone: no horns
+c.missions.cyclone-lifeline.title,Cyclone Lifeline
+c.missions.cyclone-lifeline.where,Kasimedu
+c.missions.emergency-cab.brief,"The rain has stopped the roads and the regular driver of the Tambaram train has not reached Egmore. Ilango from the control room needs someone in the cab now. Stop at Kodambakkam for the stranded people, then bring the train into Guindy and stand it at the mark: the signals are working, and every red one counts."
+c.missions.emergency-cab.goals.first.label,No retries
+c.missions.emergency-cab.goals.quick.label,Finish in 15 minutes
+c.missions.emergency-cab.goals.signals.label,No signals passed at danger
+c.missions.emergency-cab.objectives.0.label,Go to Chennai Egmore station
+c.missions.emergency-cab.objectives.1.label,Take the cab of the Tambaram train at the platform
+c.missions.emergency-cab.objectives.2.label,Stop at Kodambakkam for the stranded passengers
+c.missions.emergency-cab.objectives.3.label,"Stand the train at the Guindy mark, within 8 m"
+c.missions.emergency-cab.title,Emergency Cab
+c.missions.emergency-cab.where,Chennai Egmore
+c.missions.gst-convoy.brief,"Everything Nirmala has written leads to one armoured van leaving Guindy for the south tonight. Thangaraj, who drove this road for thirty years, has a city bus and a plan: keep the van in sight down GST Road past the airport, get ahead of it at Pallavaram, and block the road with the bus."
+c.missions.gst-convoy.goals.first.label,No retries
+c.missions.gst-convoy.goals.quick.label,Finish in 16 minutes
+c.missions.gst-convoy.goals.quiet.label,No police attention
+c.missions.gst-convoy.objectives.0.label,"Meet Thangaraj at the bus depot, Guindy"
+c.missions.gst-convoy.objectives.1.label,Take the city bus
+c.missions.gst-convoy.objectives.2.label,Keep up with the armoured van down GST Road
+c.missions.gst-convoy.objectives.3.label,The van is boxed in: take down its crew
+c.missions.gst-convoy.title,GST Road Convoy
+c.missions.gst-convoy.where,Guindy
+c.missions.kasimedu-dawn.brief,"At sunrise the fishing harbour is all boats, ice and shouting, and nobody looks twice at a van loading crates that are not fish. Anthony's boat brought them in without knowing. Stop the men loading them, take their car, and lose the coastal patrol before the Marina."
+c.missions.kasimedu-dawn.goals.clean.label,No crashes
+c.missions.kasimedu-dawn.goals.first.label,No retries
+c.missions.kasimedu-dawn.goals.quick.label,Finish in 9 minutes
+c.missions.kasimedu-dawn.objectives.0.label,Walk along the harbour to the van
+c.missions.kasimedu-dawn.objectives.1.label,Stop the men loading the crates
+c.missions.kasimedu-dawn.objectives.2.label,Take their car
+c.missions.kasimedu-dawn.objectives.3.label,Lose the coastal patrol
+c.missions.kasimedu-dawn.objectives.4.label,Leave the car by the Marina and walk away
+c.missions.kasimedu-dawn.title,Kasimedu Dawn
+c.missions.kasimedu-dawn.where,Kasimedu
+c.missions.koyambedu-4am.brief,"Four in the morning and the flower lorries from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them."
+c.missions.koyambedu-4am.goals.clean.label,No crashes
+c.missions.koyambedu-4am.goals.early.label,Reach the stall with a minute to spare
+c.missions.koyambedu-4am.goals.quiet.label,No police attention
+c.missions.koyambedu-4am.objectives.0.label,Get in Kanmani's goods auto in Anna Nagar
+c.missions.koyambedu-4am.objectives.1.label,Load the jasmine crates on 2nd Avenue
+c.missions.koyambedu-4am.objectives.2.label,Bring the crates to Kanmani's stall before the market opens
+c.missions.koyambedu-4am.title,4 AM at Koyambedu
+c.missions.koyambedu-4am.where,Koyambedu
+c.missions.master-reel.brief,"Someone has spoiled the cinema's copy of the new film and the first show is at dawn. The studio in Vadapalani has the master reel, and only a motorbike gets through Kodambakkam in time. The reel is old and the can is loose: every breaker and pothole shakes it."
+c.missions.master-reel.goals.clean.label,No crashes
+c.missions.master-reel.goals.early.label,Reach the cinema with 45 seconds to spare
+c.missions.master-reel.goals.intact.label,Arrive with the reel over 90% intact
+c.missions.master-reel.objectives.0.label,Get on the motorbike outside the studio
+c.missions.master-reel.objectives.1.label,"Collect the master reel at the studio gate, Arcot Road"
+c.missions.master-reel.objectives.2.label,Take the reel to Minnal Cinemas before the curtain
+c.missions.master-reel.objectives.2.rough.0.label,speed breaker
+c.missions.master-reel.objectives.2.rough.1.label,pothole
+c.missions.master-reel.objectives.2.rough.2.label,speed breaker
+c.missions.master-reel.objectives.2.rough.3.label,pothole
+c.missions.master-reel.objectives.2.rough.4.label,speed breaker
+c.missions.master-reel.objectives.2.rough.5.label,pothole
+c.missions.master-reel.title,"First Day, First Show"
+c.missions.master-reel.where,Vadapalani
+c.missions.rigged-meter.brief,"Drivers at the Egmore stand are paying a dispatcher for fares that never come, and his meters run fast. Kanmani's cousin is one of them. Take an auto, follow the dispatcher to Perambur without him noticing, and then decide: tell the reporter Nirmala, or take the cut he offers."
+c.missions.rigged-meter.goals.clean.label,No crashes
+c.missions.rigged-meter.goals.signals.label,No red lights run
+c.missions.rigged-meter.goals.unseen.label,Never more than 40% suspicion
+c.missions.rigged-meter.objectives.0.label,Walk to the auto stand by Egmore station
+c.missions.rigged-meter.objectives.1.label,Get in the auto at the stand
+c.missions.rigged-meter.objectives.2.label,"Follow the dispatcher's scooter to Perambur, unseen"
+c.missions.rigged-meter.objectives.2.pauses.0.label,He stops for tea
+c.missions.rigged-meter.objectives.2.pauses.1.label,He takes a call at the signal
+c.missions.rigged-meter.objectives.3.label,He counts the drivers' money at the depot. What now?
+c.missions.rigged-meter.objectives.3.options.deal.detail,Money now. His people will come for it later.
+c.missions.rigged-meter.objectives.3.options.deal.label,Take the cut he offers
+c.missions.rigged-meter.objectives.3.options.expose.detail,"Reputation up, a small reward. He will remember you."
+c.missions.rigged-meter.objectives.3.options.expose.label,Tell Nirmala everything
+c.missions.rigged-meter.objectives.press.label,"Meet Nirmala at the newspaper office, Anna Salai"
+c.missions.rigged-meter.title,The Rigged Meter
+c.missions.rigged-meter.where,Egmore
+c.missions.ther-thiruvizha.brief,"The temple car festival has closed half of Mylapore with barricades, drums and thousands of people. An old singer must reach the temple tank with the brass lamps for the evening's music, and the lamps must not be dented. The streets round the temple are a quiet zone: no horn, no fights, no hurry."
+c.missions.ther-thiruvizha.goals.clean.label,No crashes
+c.missions.ther-thiruvizha.goals.intact.label,The lamps over 85% intact
+c.missions.ther-thiruvizha.goals.quiet.label,No horn in the temple streets
+c.missions.ther-thiruvizha.objectives.0.label,Get in the auto on Mandaveli Road
+c.missions.ther-thiruvizha.objectives.1.label,Pick up the singer and her brass lamps
+c.missions.ther-thiruvizha.objectives.2.hazards.0.label,The procession fills the street
+c.missions.ther-thiruvizha.objectives.2.hazards.1.label,Drums and dancers ahead
+c.missions.ther-thiruvizha.objectives.2.label,Take her through the festival to the temple tank
+c.missions.ther-thiruvizha.objectives.2.rough.0.label,speed breaker
+c.missions.ther-thiruvizha.objectives.2.rough.1.label,speed breaker
+c.missions.ther-thiruvizha.quietZones.0.label,Temple streets: no horns
+c.missions.ther-thiruvizha.title,Mylapore Ther Thiruvizha
+c.missions.ther-thiruvizha.where,Mylapore
+c.missions.thinnai-dawn.brief,"Morning after the storm. Sitting on the thinnai of the old family house in Mylapore, with the dossier in your bag and the money from a year of fares, there is one thing left to decide: what all of it was for."
+c.missions.thinnai-dawn.briefIf.meter_deal,The dispatcher's money is still in the bag. It feels heavier than it is.
+c.missions.thinnai-dawn.briefIf.meter_exposed,Nirmala has kept your name out of every story so far.
+c.missions.thinnai-dawn.objectives.0.label,Walk to the old family house in Mylapore
+c.missions.thinnai-dawn.objectives.1.label,What was it all for?
+c.missions.thinnai-dawn.objectives.1.options.dossier.detail,"The whole story goes to print, your name with it."
+c.missions.thinnai-dawn.objectives.1.options.dossier.label,Give Nirmala the dossier
+c.missions.thinnai-dawn.objectives.1.options.house.detail,The thinnai stays in the family.
+c.missions.thinnai-dawn.objectives.1.options.house.label,Buy back the family house
+c.missions.thinnai-dawn.objectives.1.options.union.detail,Every driver at the stand gets a fair meter.
+c.missions.thinnai-dawn.objectives.1.options.union.label,Fund the Perambur auto union
+c.missions.thinnai-dawn.objectives.door.label,Open the door of the house
+c.missions.thinnai-dawn.objectives.press.label,Hand the dossier to Nirmala at the office
+c.missions.thinnai-dawn.objectives.stand.label,Tell Raja anna at the Perambur stand
+c.missions.thinnai-dawn.title,Dawn on the Thinnai
+c.missions.thinnai-dawn.where,Mylapore
 cab.doors_green,Doors closed. Signal green. Proceed.
 cab.doors_wait,Doors closed. Wait for the signal.
 cab.end_map,End of the line on the map. Score {0}.
@@ -553,16 +726,28 @@ fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
 gear.in_p,In P: select D to drive or R to reverse
 gear.stopping,Stopping to shift to {0}
+goods.canister.one,the cold-chain canister
+goods.canister.other,the cold-chain canisters
+goods.cap.canister.one,The cold-chain canister
+goods.cap.canister.other,The cold-chain canisters
 goods.cap.cash-bag.one,The money
 goods.cap.cash-bag.other,The money
+goods.cap.flowers.one,The jasmine crate
+goods.cap.flowers.other,The jasmine crates
 goods.cap.food-bag.one,The order
 goods.cap.food-bag.other,The orders
 goods.cap.harmonium.one,The harmonium
 goods.cap.harmonium.other,The harmoniums
 goods.cap.medicine.one,The medicine
 goods.cap.medicine.other,The medicine
+goods.cap.oxygen.one,The oxygen cylinder
+goods.cap.oxygen.other,The oxygen cylinders
 goods.cap.parcel.one,The parcel
 goods.cap.parcel.other,The parcels
+goods.cap.rations.one,The sack of rations
+goods.cap.rations.other,The sacks of rations
+goods.cap.reel.one,The film reel
+goods.cap.reel.other,The film reels
 goods.cap.the_goods,The goods
 goods.cap.tiffin.one,The lunch box
 goods.cap.tiffin.other,The lunch boxes
@@ -571,6 +756,8 @@ goods.cap.vessel.other,The sambar vessels
 goods.cash-bag.one,the money
 goods.cash-bag.other,the money
 goods.collecting,{0} being collected
+goods.flowers.one,the jasmine crate
+goods.flowers.other,the jasmine crates
 goods.food-bag.one,the order
 goods.food-bag.other,the orders
 goods.harmonium.one,the harmonium
@@ -578,8 +765,14 @@ goods.harmonium.other,the harmoniums
 goods.loading,{0} being loaded
 goods.medicine.one,the medicine
 goods.medicine.other,the medicine
+goods.oxygen.one,the oxygen cylinder
+goods.oxygen.other,the oxygen cylinders
 goods.parcel.one,the parcel
 goods.parcel.other,the parcels
+goods.rations.one,the sack of rations
+goods.rations.other,the sacks of rations
+goods.reel.one,the film reel
+goods.reel.other,the film reels
 goods.the_goods,the goods
 goods.tiffin.one,the lunch box
 goods.tiffin.other,the lunch boxes
@@ -1382,20 +1575,28 @@ c.missions.the-bandh.objectives.4.hazards.0.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.1.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.2.label,Bandh: road shut
 ow.contact.amma,Amma and Paati
+ow.contact.anthony,Anthony
 ow.contact.divya,Divya
 ow.contact.durai,"""Spanner"" Durai"
+ow.contact.ilango,Ilango
+ow.contact.kanmani,Kanmani
 ow.contact.nirmala,Nirmala
 ow.contact.padma,Padma Raghavan
 ow.contact.raja,Raja anna
 ow.contact.selva,Selva
 ow.contact.selvi,Selvi akka
+ow.contact.thangaraj,Thangaraj
 ow.hours,{0} to {1}
 ow.leave,LEAVE MISSION
 ow.left_detail,The contact still has it for you.
 ow.left_title,Mission left
+ow.msg.anna-salai-blackout,The cyclone has taken the signals out. We need drivers.
 ow.msg.auto-shift,One fare in Perambur. Come to the stand.
 ow.msg.bike-courier,Lunch boxes are waiting. Bring the bike.
 ow.msg.default,There is work for you: {0}. Come by.
+ow.msg.gst-convoy,The van leaves Guindy tonight. I have a bus.
+ow.msg.kasimedu-dawn,My boat brought in something that is not fish. Come at sunrise.
+ow.msg.koyambedu-4am,The jasmine is in Anna Nagar and the market opens at five.
 ow.msg.monsoon-night,The rain is coming. We need a driver tonight.
 ow.msg.mumbai-mail,You drove at the wedding. I have a train to catch.
 ow.msg.parcel-run,"Three parcels in Chetpet, the boy is sick."
@@ -1406,11 +1607,19 @@ ow.new_offer_detail,{0} · {1}. Find them on the map.
 ow.notice_strand,{0} {1}/{2}: {3}
 ow.open_title,The city is open
 ow.role.amma,Family
+ow.role.anthony,Boat owner
 ow.role.divya,Nurse
+ow.role.ilango,Flood control room
+ow.role.kanmani,Flower trader
 ow.role.nirmala,Crime reporter
 ow.role.raja,Auto stand leader
+ow.role.thangaraj,Retired highway driver
 ow.season_note,{0} needs a different season for this one. Come back later in the year.
 ow.start,START
+ow.strand.act1,Act I: Dawn Hustle
+ow.strand.act2,Act II: Harbour and Rail
+ow.strand.act3,Act III: Northeast Monsoon
+ow.strand.act4,Act IV: Southern Gateway
 ow.strand.kitchens,Kitchens
 ow.strand.sabha,Sabha
 ow.strand.stand,The Stand
