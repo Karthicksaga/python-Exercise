@@ -10,6 +10,8 @@ const SHOW := 2500.0
 const HIDE := 3200.0
 ## Vehicles on the ghat road at once.
 const TRAFFIC := 12
+## The waterfall's sound (G-897).
+const FALLS_SOUND := "bed.falls"
 ## The greeting at the foot: within this distance of the centre line, between these distances along.
 const GREET_OFF := 12.0
 const GREET_FROM := 120.0
@@ -178,11 +180,15 @@ func falls_month() -> int:
 ## Ambience bus, as loud as the flow.
 func _add_falls_sound() -> void:
 	var sound := get_node_or_null("/root/Sound") as SoundSystem
-	if sound == null or sound.library == null or not sound.library.has("bed.rain"):
+	if sound == null or sound.library == null:
+		return
+	# The falls' own sound (G-897); the rain bed stood in before it.
+	var id := FALLS_SOUND if sound.library.has(FALLS_SOUND) else "bed.rain"
+	if not sound.library.has(id):
 		return
 	_falls_sound = AudioStreamPlayer3D.new()
 	_falls_sound.name = "FallsSound"
-	_falls_sound.stream = sound.library.stream("bed.rain")
+	_falls_sound.stream = sound.library.stream(id)
 	_falls_sound.bus = &"Ambience"
 	_falls_sound.unit_size = 9.0
 	_falls_sound.max_distance = 140.0

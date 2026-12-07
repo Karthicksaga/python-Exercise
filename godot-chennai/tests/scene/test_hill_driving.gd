@@ -128,6 +128,11 @@ func test_a_visitor_rests_at_the_falls() -> bool:
 	assert_true(said.has(Tr.t("hill.falls.relax")), "greeted at the pool (%s)" % [said])
 	assert_true(said.has(Tr.t("hill.falls.rested")), "calm after standing a while (%s)" % [said])
 	assert_eq(wiring.view.flow, 1.0, "December: full")
+	# G-897: the falls have their own sound, not the rain bed.
+	var sound := root.get_node_or_null("/root/Sound") as SoundSystem
+	if sound != null and sound.library != null:
+		var player := wiring.view.find_child("FallsSound", false, false) as AudioStreamPlayer3D
+		assert_true(player != null and player.stream == sound.library.stream(HillWiring.FALLS_SOUND), "the waterfall's own sound plays at the pool")
 	return _finish()
 
 
