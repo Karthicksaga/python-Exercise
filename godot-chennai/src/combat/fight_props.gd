@@ -21,7 +21,8 @@
 class_name FightProps
 extends RefCounted
 
-const IDS: Array[String] = ["broom", "ladle", "pan", "chappal", "umbrella", "racket", "stool", "tiffin", "dried_fish", "banana_stem"]
+const IDS: Array[String] = ["broom", "ladle", "pan", "chappal", "umbrella", "racket", "stool", "tiffin", "dried_fish", "banana_stem",
+	"coconut", "mop", "cooker_pot", "pillow", "bucket", "chapati_pin"]
 
 ## A chappal thrown: metres a second, the furthest it flies, its damage and the reaction it gives.
 const THROW_SPEED := 13.0
@@ -81,11 +82,42 @@ const TABLE := {
 		"stun": 0.7, "knock": 0.9, "heavy": false, "floors": false, "sweep": true, "enemy_damage": 7.0, "uses": 2,
 		"throw": false, "hold": "shoulder", "sound": "thud",
 		"feel": {"knock": 1.3, "react": 1.45, "hit_stop": 0.05, "trauma": 0.28, "fov": 1.2, "puff": 1.6, "weight": 0.6}},
+	# Whole green tender coconut (elaneer): heavy bonk and chuckable across the street.
+	"coconut": {"name": "Coconut", "damage": 24.0, "range": 1.75, "interval": 0.42, "windup": 0.14, "recover": 0.24,
+		"stun": 0.9, "knock": 1.1, "heavy": true, "floors": false, "sweep": false, "enemy_damage": 7.0, "uses": 3,
+		"throw": true, "hold": "low", "sound": "thud",
+		"feel": {"knock": 1.35, "react": 1.4, "hit_stop": 0.055, "trauma": 0.3, "fov": 1.6, "puff": 1.25, "weight": 0.65}},
+	# Soggy street mop: wide sloppy sweep that sends a whole group sliding back.
+	"mop": {"name": "Wet mop", "damage": 18.0, "range": 2.4, "interval": 0.54, "windup": 0.18, "recover": 0.26,
+		"stun": 0.65, "knock": 1.35, "heavy": false, "floors": false, "sweep": true, "enemy_damage": 5.0, "uses": 5,
+		"throw": false, "hold": "shoulder", "sound": "splash",
+		"feel": {"knock": 1.5, "react": 1.3, "hit_stop": 0.04, "trauma": 0.2, "fov": 1.0, "puff": 1.4, "weight": 0.4}},
+	# Giant kitchen cooker pot: colossal metallic gong slam that floors everyone in front.
+	"cooker_pot": {"name": "Cooker pot", "damage": 44.0, "range": 2.0, "interval": 0.88, "windup": 0.29, "recover": 0.42,
+		"stun": 1.05, "knock": 1.45, "heavy": true, "floors": true, "sweep": false, "enemy_damage": 12.0, "uses": 4,
+		"throw": false, "hold": "low", "sound": "bong",
+		"feel": {"knock": 1.55, "react": 1.7, "hit_stop": 0.09, "trauma": 0.44, "fov": 3.2, "puff": 1.65, "weight": 1.0}},
+	# Hostel bolster pillow: tiny sting, ridiculous comedic flying push and fluff cloud.
+	"pillow": {"name": "Bolster pillow", "damage": 11.0, "range": 2.05, "interval": 0.36, "windup": 0.12, "recover": 0.2,
+		"stun": 0.8, "knock": 1.75, "heavy": false, "floors": false, "sweep": false, "enemy_damage": 3.0, "uses": 6,
+		"throw": false, "hold": "shoulder", "sound": "thwap",
+		"feel": {"knock": 1.9, "react": 1.45, "hit_stop": 0.045, "trauma": 0.24, "fov": 1.5, "puff": 2.0, "weight": 0.35}},
+	# Plastic hostel bucket: hollow boing knockdown that pops fighters off their feet.
+	"bucket": {"name": "Plastic bucket", "damage": 32.0, "range": 1.95, "interval": 0.72, "windup": 0.24, "recover": 0.36,
+		"stun": 0.85, "knock": 1.35, "heavy": true, "floors": true, "sweep": false, "enemy_damage": 9.0, "uses": 4,
+		"throw": false, "hold": "low", "sound": "boing",
+		"feel": {"knock": 1.45, "react": 1.55, "hit_stop": 0.065, "trauma": 0.34, "fov": 2.2, "puff": 1.5, "weight": 0.75}},
+	# Wooden chapati rolling pin: rapid comedy kitchen whacks that never break.
+	"chapati_pin": {"name": "Chapati pin", "damage": 20.0, "range": 1.8, "interval": 0.26, "windup": 0.08, "recover": 0.16,
+		"stun": 0.52, "knock": 0.55, "heavy": false, "floors": false, "sweep": false, "enemy_damage": 5.0, "uses": 0,
+		"throw": false, "hold": "low", "sound": "thud",
+		"feel": {"knock": 0.9, "react": 1.2, "hit_stop": 0.03, "trauma": 0.15, "fov": 0.0, "puff": 0.9, "weight": 0.25}},
 }
 ## Extra seconds a fighter takes to wind up with each prop on top of the usual 0.4 s, so the
 ## heavier the prop, the longer the tell (the pan and the stool are the most readable).
 const ENEMY_WINDUP := {"broom": 0.0, "ladle": 0.0, "pan": 0.25, "chappal": 0.0, "umbrella": 0.05, "racket": 0.0,
-	"stool": 0.22, "tiffin": 0.1, "dried_fish": 0.0, "banana_stem": 0.12}
+	"stool": 0.22, "tiffin": 0.1, "dried_fish": 0.0, "banana_stem": 0.12,
+	"coconut": 0.04, "mop": 0.06, "cooker_pot": 0.24, "pillow": 0.0, "bucket": 0.18, "chapati_pin": 0.0}
 
 static var _specs: Dictionary = {}
 

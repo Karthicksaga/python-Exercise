@@ -33,8 +33,12 @@ const SPINE_TURN := 0.75
 ## The chest's turn to the right behind a shouldered long gun, radians.
 const LONG_GUN_STANCE := -0.4
 ## Per weapon: the hands' kick back (metres) and the muzzle's climb (radians).
-const KICK: Dictionary[StringName, Vector2] = {&"pistol": Vector2(0.045, 0.16), &"shotgun": Vector2(0.07, 0.22), &"smg": Vector2(0.022, 0.07)}
-const GUNS: Array[StringName] = [&"pistol", &"shotgun", &"smg"]
+const KICK: Dictionary[StringName, Vector2] = {
+	&"pistol": Vector2(0.045, 0.16), &"revolver": Vector2(0.06, 0.24),
+	&"shotgun": Vector2(0.07, 0.22), &"coach_gun": Vector2(0.085, 0.26),
+	&"smg": Vector2(0.022, 0.07), &"carbine": Vector2(0.035, 0.10),
+}
+const GUNS: Array[StringName] = [&"pistol", &"revolver", &"shotgun", &"coach_gun", &"smg", &"carbine"]
 const CLUBS: Array[StringName] = [&"bat", &"stick"]
 
 ## 0 not holding .. 1 holding (ramps).
@@ -139,7 +143,8 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 	var up_k := raise if GUNS.has(weapon) else 0.0
 	if up_k > 0.0:
 		# A long gun is fired bladed: the chest turned right brings the left hand out to the fore-end.
-		var spine := turn * SPINE_TURN * up_k + (LONG_GUN_STANCE * up_k if weapon == &"shotgun" else 0.0)
+		var is_long := weapon in [&"shotgun", &"coach_gun", &"carbine"]
+		var spine := turn * SPINE_TURN * up_k + (LONG_GUN_STANCE * up_k if is_long else 0.0)
 		r.bend(PoseRig.SPINE1, Vector3.UP, spine * 0.45)
 		r.bend(PoseRig.SPINE2, Vector3.UP, spine * 0.55)
 		r.bend(PoseRig.SPINE2, Vector3.RIGHT, pitch * 0.3 * up_k)
@@ -173,22 +178,24 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 		aim_fig = dir
 		var palm_r := _grip_point(weapon, raise, mid, sh_r, dir, right, up) - dir * size.x * kick_k
 		anchors[1] = palm_r
-		var pole_r := sh_r + (Vector3(0.5, -0.3, 0.2) if weapon == &"shotgun" else Vector3(0.5, -0.6, 0.15))
+		var is_sidearm := weapon in [&"pistol", &"revolver"]
+		var is_long_gun := weapon in [&"shotgun", &"coach_gun", &"carbine"]
+		var pole_r := sh_r + (Vector3(0.5, -0.3, 0.2) if is_long_gun else Vector3(0.5, -0.6, 0.15))
 		miss = HandReach.place_axis(r, 1, palm_r, pole_r, _axes[1][0], dir)
 		# The palm towards the body's left: thumb, and so the sights, up.
 		HandReach.roll_palm(r, 1, _axes[1], -right)
-		left_weight = raise if weapon == &"pistol" else 1.0
+		left_weight = raise if is_sidearm else 1.0
 		if left_weight > 0.0:
 			var palm_l: Vector3
 			var fingers_l: Vector3
 			var face_l: Vector3
 			match weapon:
-				&"pistol":
+				&"pistol", &"revolver":
 					# Cupping the right hand from the left and below.
 					palm_l = palm_r - right * 0.05 - up * 0.035 + dir * 0.01
 					fingers_l = (dir + right * 0.45 - up * 0.2).normalized()
 					face_l = (right * 0.8 + up * 0.35).normalized()
-				&"shotgun":
+				&"shotgun", &"coach_gun", &"carbine":
 					# Under the fore-end.
 					palm_l = palm_r + dir * 0.33 - up * 0.035
 					fingers_l = (dir + right * 0.6).normalized()
@@ -199,7 +206,7 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 					fingers_l = (dir + right * 0.5).normalized()
 					face_l = (up * 0.8 + right * 0.3).normalized()
 			anchors[0] = palm_l
-			var pole_l := sh_l + (Vector3(-0.45, -0.6, 0.1) if weapon == &"pistol" else Vector3(-0.2, -0.8, -0.1))
+			var pole_l := sh_l + (Vector3(-0.45, -0.6, 0.1) if is_sidearm else Vector3(-0.2, -0.8, -0.1))
 			miss = maxf(miss, HandReach.place_palm(r, 0, palm_l, pole_l, fingers_l))
 			HandReach.roll_palm(r, 0, _axes[0], face_l)
 			r.curl_fingers(0, 0.75)
@@ -221,10 +228,10 @@ static func _grip_point(id: StringName, raise_k: float, mid: Vector3, sh_r: Vect
 	var aimed: Vector3
 	var lowered: Vector3
 	match id:
-		&"pistol":
+		&"pistol", &"revolver":
 			aimed = mid + Vector3(0.0, 0.02, 0.0) + right * 0.04 + dir * 0.46
 			lowered = sh_r + Vector3(-0.07, -0.42, -0.2)
-		&"shotgun":
+		&"shotgun", &"coach_gun", &"carbine":
 			var pocket := sh_r + Vector3(-0.04, -0.03, 0.0)
 			aimed = pocket + dir * 0.3 - up * 0.07
 			lowered = mid + Vector3(0.12, -0.27, -0.12) + dir * 0.22
@@ -238,8 +245,8 @@ static func _grip_point(id: StringName, raise_k: float, mid: Vector3, sh_r: Vect
 ## the body (shotgun, SMG).
 static func _ready_dir(id: StringName) -> Vector3:
 	match id:
-		&"pistol":
+		&"pistol", &"revolver":
 			return Vector3(0.0, -0.62, -0.78).normalized()
-		&"shotgun":
+		&"shotgun", &"coach_gun", &"carbine":
 			return Vector3(-0.35, -0.45, -0.82).normalized()
 	return Vector3(-0.2, -0.5, -0.84).normalized()

@@ -14,8 +14,11 @@ signal combat_event(event: Dictionary)
 ## How enemies use each gun (estimates; the pistol keeps the values from before).
 const ENEMY_GUNS := {
 	"pistol": {"damage": 7.0, "range": 22.0, "interval": 1.5, "accuracy": 0.45},
+	"revolver": {"damage": 12.0, "range": 22.0, "interval": 1.9, "accuracy": 0.45},
 	"shotgun": {"damage": 15.0, "range": 11.0, "interval": 2.2, "accuracy": 0.6},
+	"coach_gun": {"damage": 16.0, "range": 10.0, "interval": 2.4, "accuracy": 0.55},
 	"smg": {"damage": 4.0, "range": 20.0, "interval": 0.55, "accuracy": 0.3},
+	"carbine": {"damage": 6.0, "range": 26.0, "interval": 0.85, "accuracy": 0.4},
 }
 ## An enemy's punch or bat swing.
 const ENEMY_MELEE := {"fists": 6.0, "bat": 10.0}
@@ -179,6 +182,30 @@ var projectiles: Array[Dictionary] = []
 var _slots: Dictionary[int, float] = {}
 ## The most members each group has had (its morale counts those down or gone against it).
 var _group_peak: Dictionary[String, int] = {}
+## Comedy street-brawling XP & level (1..5): unlocks faster swings, counter disarms, crowd bowling,
+## and extra prop durability without disturbing Level 1 defaults.
+var brawl_xp: int = 0
+const LEVEL_XP: Array[int] = [0, 15, 35, 70, 120]
+
+
+func combat_level() -> int:
+	var lvl := 1
+	for i in range(1, LEVEL_XP.size()):
+		if brawl_xp >= LEVEL_XP[i]:
+			lvl = i + 1
+	return lvl
+
+
+func _grant_brawl_xp(xp: int, events: Array[Dictionary]) -> void:
+	if xp <= 0:
+		return
+	var before := combat_level()
+	brawl_xp += xp
+	var after := combat_level()
+	arsenal.melee_speed_mult = 0.88 if after >= 2 else 1.0
+	arsenal.prop_bonus_uses = 2 if after >= 5 else 0
+	if after > before:
+		events.append({"type": "brawlLevelUp", "level": after, "xp": brawl_xp})
 
 
 func _init(world: CombatWorld = null, random: Variant = null) -> void:
@@ -384,7 +411,7 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		e.hit_dz = nz
 		# Knock-back travels over about a fifth of a second; each blow of the chain pushes its own
 		# distance (G-1301, `MeleeFeel.knock_scale`: a jab rocks, a cross pushes a step).
-		var knock := float(reaction["knock"]) * 5.0 * MeleeFeel.knock_scale(move)
+		var knock := float(reaction["knock"]) * 5.0 * MeleeFeel.knock_scale(move) * (1.25 if combat_level() >= 5 and weapon != "blast" else 1.0)
 		e.knock_x = nx * knock
 		e.knock_z = nz * knock
 	# The chain's finisher takes a standing enemy off their feet (G-950): they fall back, lie a
@@ -405,6 +432,12 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		e.knock_z *= 1.3
 		e.taunt = 0.0
 		_knocked_down(e, ko, events)
+	if weapon != "blast" and (not Weapons.is_gun(weapon) or ko):
+		var lvl := combat_level()
+		if lvl >= 3 and (counter or finisher):
+			_drop_prop(e, events)
+		var xp := 1 + (2 if FightProps.is_prop(weapon) else 0) + (3 if counter else 0) + (3 if floors else 0)
+		_grant_brawl_xp(xp, events)
 	var band := NpcReactions.enemy_band(e.heavy_hit, counter, e.health - amount <= 0.0, floors)
 	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon, "finisher": finisher, "band": band, "trades": trades})
 	_damage_enemy(e, amount, events)
@@ -706,7 +739,17 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 				best_civilian = c
 				best_distance = d
 	if best != null:
+		var was_counter := _counter_window > 0.0
 		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move, finisher)
+		# Level 4+ Mass Hero shockwave: a finisher, sprint kick, or counter sends adjacent foes flying back.
+		if combat_level() >= 4 and (finisher or was_counter or (kick_kind != "" and p.speed >= 4.0)):
+			var bowled := 0
+			for other in enemies:
+				if other != best and other.health > 0.0 and other.floored <= 0.0 and RulesMath.hypot(other.x - p.x, other.z - p.z) <= 2.6:
+					_hit_enemy(other, damage * 0.6, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move, true)
+					bowled += 1
+			if bowled > 0:
+				events.append({"type": "massSkill", "x": p.x, "z": p.z, "count": bowled, "level": combat_level()})
 	elif not best_civilian.is_empty():
 		events.append({"type": "civilianHit", "id": best_civilian["id"], "source": str(best_civilian.get("source", "")), "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "move": move, "fromX": p.x, "fromZ": p.z, "toX": best_civilian["x"], "toZ": best_civilian["z"]})
 	if kick_kind == "" and FightProps.is_prop(move):
@@ -1009,9 +1052,10 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 					e.throwing = false
 					e.cooldown = 1.2
 					e.throws = maxi(0, e.throws - 1)
-					_launch(e.x, e.z, p.x, p.z, false, e.id, "chappal")
-					events.append({"type": "enemyThrow", "enemy": e, "prop": "chappal"})
-					if e.weapon == "chappal":
+					var thrown_prop := e.weapon if FightProps.throwable(e.weapon) else "chappal"
+					_launch(e.x, e.z, p.x, p.z, false, e.id, thrown_prop)
+					events.append({"type": "enemyThrow", "enemy": e, "prop": thrown_prop})
+					if FightProps.throwable(e.weapon):
 						e.weapon = "fists"
 				continue
 			if e.feint and e.windup <= e.windup_total * (1.0 - float(FEEL["feint_at"])):

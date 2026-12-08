@@ -48,9 +48,9 @@ const ACQUIRE_SCALE := 2.0
 ## A civilian is aimed at only within this of the crosshair, radians (about 7 degrees).
 const CIVILIAN_CONE := 0.12
 ## Per weapon: the view's kick up (radians), its shake (trauma) and the flash's size.
-const RECOIL := {"pistol": 0.035, "shotgun": 0.08, "smg": 0.014}
-const TRAUMA := {"pistol": 0.1, "shotgun": 0.3, "smg": 0.05}
-const FLASH := {"pistol": 1.0, "shotgun": 1.6, "smg": 0.8}
+const RECOIL := {"pistol": 0.035, "revolver": 0.06, "shotgun": 0.08, "coach_gun": 0.1, "smg": 0.014, "carbine": 0.022}
+const TRAUMA := {"pistol": 0.1, "revolver": 0.22, "shotgun": 0.3, "coach_gun": 0.36, "smg": 0.05, "carbine": 0.09}
+const FLASH := {"pistol": 1.0, "revolver": 1.35, "shotgun": 1.6, "coach_gun": 1.85, "smg": 0.8, "carbine": 1.15}
 ## Heights above the player's feet: the chest (the rules' rays) and the shoulders (the aim's start).
 const CHEST := 1.2
 const SHOULDER := 1.42

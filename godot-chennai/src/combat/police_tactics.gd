@@ -14,7 +14,7 @@ extends RefCounted
 ## Every number is a game-design estimate.
 
 ## The distance an officer keeps with each gun, metres.
-const RANGE := {"pistol": 10.0, "shotgun": 6.0, "smg": 13.0}
+const RANGE := {"pistol": 10.0, "revolver": 11.0, "shotgun": 6.0, "coach_gun": 5.5, "smg": 13.0, "carbine": 15.0}
 ## Seconds between decisions (plus up to TACTIC_JITTER at random), and in cover.
 const TACTIC_EVERY := 1.4
 const TACTIC_JITTER := 0.8

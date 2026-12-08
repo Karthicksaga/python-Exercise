@@ -4,9 +4,9 @@
 class_name Weapons
 extends RefCounted
 
-const IDS: Array[String] = ["fists", "bat", "pistol", "shotgun", "smg"]
+const IDS: Array[String] = ["fists", "bat", "pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"]
 ## Guns in the order the weapon button cycles through them.
-const GUNS: Array[String] = ["pistol", "shotgun", "smg"]
+const GUNS: Array[String] = ["pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"]
 
 const TABLE := {
 	# Punch 34, 1.9 m, 0.45 s (the values from before there was a weapon table).
@@ -14,10 +14,16 @@ const TABLE := {
 	# A cricket bat: two swings knock someone down.
 	"bat": {"id": "bat", "name": "Cricket bat", "kind": "melee", "damage": 50.0, "range": 2.3, "interval": 0.7, "pellets": 1, "spread": 0.0, "aim_assist": 1.2, "falloff_from": 1.0, "falloff_to": 1.0, "max_ammo": 0, "clip": 0, "price": 300},
 	"pistol": {"id": "pistol", "name": "Pistol", "kind": "gun", "damage": 34.0, "range": 45.0, "interval": 0.32, "pellets": 1, "spread": 0.0, "aim_assist": 0.5, "falloff_from": 1.0, "falloff_to": 1.0, "max_ammo": 150, "clip": 24, "price": 1500},
+	# Heavy six-shot revolver: slower trigger, puts fighters down in two hits.
+	"revolver": {"id": "revolver", "name": "Revolver", "kind": "gun", "damage": 58.0, "range": 42.0, "interval": 0.62, "pellets": 1, "spread": 0.01, "aim_assist": 0.52, "falloff_from": 0.65, "falloff_to": 0.75, "max_ammo": 72, "clip": 6, "price": 2400},
 	# Six pellets of 20, full damage to 5 m, 40% at 14 m.
 	"shotgun": {"id": "shotgun", "name": "Shotgun", "kind": "gun", "damage": 20.0, "range": 14.0, "interval": 0.95, "pellets": 6, "spread": 0.13, "aim_assist": 0.4, "falloff_from": 5.0 / 14.0, "falloff_to": 0.4, "max_ammo": 40, "clip": 10, "price": 3500},
+	# Twin-barrel close blast: 10 pellets of 18 inside 12 m.
+	"coach_gun": {"id": "coach_gun", "name": "Coach gun", "kind": "gun", "damage": 18.0, "range": 12.0, "interval": 1.15, "pellets": 10, "spread": 0.18, "aim_assist": 0.42, "falloff_from": 4.0 / 12.0, "falloff_to": 0.35, "max_ammo": 32, "clip": 2, "price": 4000},
 	# About eleven rounds a second of 14, each straying up to 4 degrees.
 	"smg": {"id": "smg", "name": "SMG", "kind": "gun", "damage": 14.0, "range": 30.0, "interval": 0.09, "pellets": 1, "spread": 0.07, "aim_assist": 0.45, "falloff_from": 0.5, "falloff_to": 0.6, "max_ammo": 360, "clip": 90, "price": 5000},
+	# Long-reach carbine rifle: tight bursts out to 62 m.
+	"carbine": {"id": "carbine", "name": "Carbine", "kind": "gun", "damage": 24.0, "range": 62.0, "interval": 0.16, "pellets": 1, "spread": 0.025, "aim_assist": 0.5, "falloff_from": 0.6, "falloff_to": 0.7, "max_ammo": 240, "clip": 30, "price": 4200},
 }
 
 

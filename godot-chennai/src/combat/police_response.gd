@@ -37,13 +37,13 @@ const DEPLOY_RANGE: Array[float] = [0.0, 16.0, 16.0, 28.0, 32.0, 36.0]
 ## Each officer's gun by slot (the slot cycles): from ARMED_FROM stars.
 const WEAPONS := {
 	3: ["pistol"],
-	4: ["pistol", "pistol", "shotgun"],
-	5: ["pistol", "smg", "shotgun", "smg", "pistol"],
+	4: ["pistol", "revolver", "shotgun"],
+	5: ["pistol", "smg", "shotgun", "carbine", "revolver", "coach_gun"],
 }
 ## An officer's health (the street's enemies have 100).
 const OFFICER_HEALTH := 100.0
 ## Rounds an officer's gun drops with (picked up by the player, G-1014).
-const DROP_AMMO := {"pistol": 12, "shotgun": 6, "smg": 30}
+const DROP_AMMO := {"pistol": 12, "revolver": 6, "shotgun": 6, "coach_gun": 4, "smg": 30, "carbine": 20}
 
 
 static func _at(table: Array, stars: int) -> Variant:

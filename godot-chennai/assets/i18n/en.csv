@@ -2236,12 +2236,29 @@ prop.stool,Plastic stool
 prop.tiffin,Tiffin box
 prop.dried_fish,Dried fish
 prop.banana_stem,Banana stem
+prop.coconut,Tender coconut
+prop.mop,Wet mop
+prop.cooker_pot,Pressure cooker pot
+prop.pillow,Cotton pillow
+prop.bucket,Plastic bucket
+prop.chapati_pin,Chapati roller
 brawl.trouble,Trouble
 brawl.trouble_detail,"He wants a fight. Walk away, or stand and fight."
 brawl.cash,+₹{0}
 brawl.cash_detail,Picked up off the ground.
 brawl.cash_seen,Someone saw you take it.
 brawl.broke,{0} broke
+brawl.skill_up,Brawl Lv {0}: {1}
+brawl.skill.1,Street Brawler
+brawl.skill.2,Fast Hands
+brawl.skill.3,Prop Disarm
+brawl.skill.4,Crowd Bowling
+brawl.skill.5,Prop Master
+brawl.skill_detail.1,Land hits and counters to build street brawl skill.
+brawl.skill_detail.2,12% faster punches and prop swings.
+brawl.skill_detail.3,Counters and combo finishers knock props out of enemy hands.
+brawl.skill_detail.4,Finishers and running kicks bowl nearby foes over.
+brawl.skill_detail.5,+25% knockback and +2 hits per street prop.
 act.fly,FLY
 flight.up,UP
 flight.down,DOWN

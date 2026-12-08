@@ -16,16 +16,18 @@ extends RefCounted
 ## beyond the thumb side, a gun's barrel runs along the fingers with the sights towards the thumb.
 ## Only the right hand holds (as in the Three.js game).
 
-const IDS: Array[StringName] = [&"bat", &"stick", &"pistol", &"shotgun", &"smg",
-	&"broom", &"ladle", &"pan", &"chappal", &"umbrella", &"racket", &"stool", &"tiffin", &"dried_fish", &"banana_stem"]
-const GUNS: Array[StringName] = [&"pistol", &"shotgun", &"smg"]
+const IDS: Array[StringName] = [&"bat", &"stick", &"pistol", &"revolver", &"shotgun", &"coach_gun", &"smg", &"carbine",
+	&"broom", &"ladle", &"pan", &"chappal", &"umbrella", &"racket", &"stool", &"tiffin", &"dried_fish", &"banana_stem",
+	&"coconut", &"mop", &"cooker_pot", &"pillow", &"bucket", &"chapati_pin"]
+const GUNS: Array[StringName] = [&"pistol", &"revolver", &"shotgun", &"coach_gun", &"smg", &"carbine"]
 ## How each club or prop is carried when only held (`AimPose`, G-1600): &"shoulder" resting on the
 ## right shoulder (long things), &"low" hanging from the right hand by the hip (a pan by its handle,
 ## a stool by a leg, a tiffin by its carrier). Guns are not listed (they have their own holds).
 const HOLD: Dictionary[StringName, StringName] = {
 	&"bat": &"shoulder", &"stick": &"shoulder", &"broom": &"shoulder", &"umbrella": &"shoulder",
-	&"racket": &"shoulder", &"banana_stem": &"shoulder", &"ladle": &"low", &"pan": &"low",
-	&"chappal": &"low", &"stool": &"low", &"tiffin": &"low", &"dried_fish": &"low",
+	&"racket": &"shoulder", &"banana_stem": &"shoulder", &"mop": &"shoulder", &"pillow": &"shoulder",
+	&"ladle": &"low", &"pan": &"low", &"chappal": &"low", &"stool": &"low", &"tiffin": &"low",
+	&"dried_fish": &"low", &"coconut": &"low", &"cooker_pot": &"low", &"bucket": &"low", &"chapati_pin": &"low",
 }
 ## Beyond this distance (metres) the one-box silhouette is drawn.
 const LOD_DISTANCE := 25.0
@@ -33,7 +35,14 @@ const LOD_DISTANCE := 25.0
 const NODE_NAME := "HeldWeapon"
 ## The end of each gun's barrel in mesh space (G-1031): where a shot leaves, its flash shows and its
 ## tracer starts.
-const MUZZLE: Dictionary[StringName, Vector3] = {&"pistol": Vector3(0.0, 0.045, 0.158), &"shotgun": Vector3(0.0, 0.055, 0.612), &"smg": Vector3(0.0, 0.065, 0.296)}
+const MUZZLE: Dictionary[StringName, Vector3] = {
+	&"pistol": Vector3(0.0, 0.045, 0.158),
+	&"revolver": Vector3(0.0, 0.052, 0.24),
+	&"shotgun": Vector3(0.0, 0.055, 0.612),
+	&"coach_gun": Vector3(0.0, 0.055, 0.56),
+	&"smg": Vector3(0.0, 0.065, 0.296),
+	&"carbine": Vector3(0.0, 0.055, 0.64),
+}
 
 static var _near: Dictionary[StringName, ArrayMesh] = {}
 static var _far: Dictionary[StringName, ArrayMesh] = {}
@@ -152,19 +161,64 @@ static func _build(id: StringName) -> void:
 			b.add_prism(0.06, 0.058, -0.05, 0.74, 0, 0, 10, LowPoly.GLASS)
 			b.add_prism(0.056, 0.056, 0.74, 0.75, 0, 0, 10, LowPoly.PAPER)
 			b.add_prism(0.056, 0.056, -0.06, -0.05, 0, 0, 10, LowPoly.PAPER)
+		&"coconut":
+			# Whole tender coconut (elaneer): green tapered ovoid + calyx cap.
+			b.add_prism(0.085, 0.095, -0.06, 0.16, 0, 0, 8, LowPoly.GLASS)
+			b.add_box(0.045, 0.045, 0.03, 0, 0, 0.17, LowPoly.DARK_WOOD)
+		&"mop":
+			# Sticky wet street mop: long pole, red clip collar, thick cotton mop strings.
+			b.add_prism(0.015, 0.015, -0.10, 0.80, 0, 0, 6, LowPoly.STICK)
+			b.add_box(0.08, 0.035, 0.05, 0, 0, 0.82, LowPoly.LABEL)
+			b.add_box(0.18, 0.055, 0.14, 0, 0, 0.90, LowPoly.PAPER)
+			b.add_box(0.22, 0.04, 0.10, 0, 0.01, 0.96, LowPoly.TAPE)
+		&"cooker_pot":
+			# Big steel pressure pot held by its bakelite handle.
+			b.add_box(0.032, 0.024, 0.19, 0, 0, 0.04, LowPoly.DARK)
+			_y_prism(b, 0.13, 0.135, -0.04, 0.14, 0.0, 0.30, 10, LowPoly.STEEL)
+			b.add_box(0.05, 0.04, 0.05, 0, 0.16, 0.30, LowPoly.DARK)
+		&"pillow":
+			# Soft yellow bolster pillow with tied red ends.
+			b.add_prism(0.115, 0.115, 0.02, 0.56, 0, 0, 10, LowPoly.CLOTH_YELLOW)
+			b.add_prism(0.035, 0.095, -0.04, 0.02, 0, 0, 6, LowPoly.TAPE_RED)
+			b.add_prism(0.095, 0.035, 0.56, 0.62, 0, 0, 6, LowPoly.TAPE_RED)
+		&"bucket":
+			# Plastic bucket hanging by its wire grip.
+			b.add_box(0.16, 0.016, 0.016, 0, 0, 0.0, LowPoly.STEEL)
+			_y_prism(b, 0.11, 0.155, -0.28, -0.01, 0.0, 0.18, 10, LowPoly.LABEL)
+		&"chapati_pin":
+			# Wooden rolling pin: thick rolling barrel between two tapered handles.
+			b.add_prism(0.016, 0.014, -0.06, 0.06, 0, 0, 6, LowPoly.WOOD)
+			b.add_prism(0.030, 0.030, 0.06, 0.32, 0, 0, 8, LowPoly.WILLOW)
+			b.add_prism(0.014, 0.016, 0.32, 0.42, 0, 0, 6, LowPoly.WOOD)
 		&"pistol":
 			b.add_box(0.034, 0.045, 0.19, 0, 0.045, 0.06, LowPoly.METAL)
 			b.add_box(0.03, 0.10, 0.045, 0, -0.005, 0.0, LowPoly.DARK)
+		&"revolver":
+			b.add_box(0.03, 0.105, 0.042, 0, -0.005, 0.0, LowPoly.DARK_WOOD)
+			b.add_prism(0.026, 0.026, 0.01, 0.08, 0, 0.048, 8, LowPoly.STEEL)
+			b.add_box(0.024, 0.034, 0.23, 0, 0.052, 0.125, LowPoly.STEEL)
 		&"shotgun":
 			b.add_box(0.03, 0.03, 0.62, 0, 0.055, 0.30, LowPoly.METAL)
 			b.add_box(0.026, 0.024, 0.48, 0, 0.022, 0.26, LowPoly.DARK)
 			b.add_box(0.045, 0.045, 0.16, 0, 0.022, 0.38, LowPoly.WOOD)
 			b.add_box(0.045, 0.07, 0.14, 0, 0.03, 0.02, LowPoly.METAL)
 			b.add_box(0.04, 0.09, 0.30, 0, -0.005, -0.17, LowPoly.WOOD)
+		&"coach_gun":
+			b.add_box(0.026, 0.028, 0.56, -0.016, 0.055, 0.28, LowPoly.DARK)
+			b.add_box(0.026, 0.028, 0.56, 0.016, 0.055, 0.28, LowPoly.DARK)
+			b.add_box(0.054, 0.036, 0.20, 0, 0.025, 0.22, LowPoly.WOOD)
+			b.add_box(0.052, 0.065, 0.12, 0, 0.028, 0.02, LowPoly.METAL)
+			b.add_box(0.042, 0.09, 0.28, 0, -0.005, -0.16, LowPoly.WOOD)
 		&"smg":
 			b.add_box(0.045, 0.07, 0.26, 0, 0.05, 0.08, LowPoly.METAL)
 			b.add_box(0.02, 0.02, 0.09, 0, 0.065, 0.25, LowPoly.DARK)
 			b.add_box(0.03, 0.15, 0.04, 0, -0.04, 0.0, LowPoly.DARK)
+		&"carbine":
+			b.add_box(0.036, 0.068, 0.26, 0, 0.045, 0.08, LowPoly.DARK)
+			b.add_box(0.024, 0.024, 0.44, 0, 0.055, 0.42, LowPoly.METAL)
+			b.add_box(0.042, 0.042, 0.18, 0, 0.04, 0.31, LowPoly.DARK)
+			b.add_box(0.028, 0.15, 0.048, 0, -0.05, 0.12, LowPoly.DARK)
+			b.add_box(0.038, 0.08, 0.28, 0, -0.002, -0.15, LowPoly.METAL)
 		_:
 			b.add_box(0.03, 0.1, 0.2, 0, 0, 0.05, LowPoly.DARK)
 	_near[id] = b.build()

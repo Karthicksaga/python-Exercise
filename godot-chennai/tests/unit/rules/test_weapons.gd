@@ -24,7 +24,7 @@ func test_each_weapon_has_a_distinct_role() -> bool:
 	gt(W["smg"]["spread"], 0)
 	eq(W["pistol"]["spread"], 0)
 	gt(W["smg"]["max_ammo"], W["pistol"]["max_ammo"])
-	eq(Weapons.GUNS, ["pistol", "shotgun", "smg"])
+	eq(Weapons.GUNS, ["pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"])
 	return true
 
 

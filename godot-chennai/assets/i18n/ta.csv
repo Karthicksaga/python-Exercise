@@ -2236,12 +2236,29 @@ prop.stool,பிளாஸ்டிக் ஸ்டூல்,needs native review
 prop.tiffin,டிபன் பாக்ஸ்,needs native review
 prop.dried_fish,கருவாடு,needs native review
 prop.banana_stem,வாழைத்தண்டு,needs native review
+prop.coconut,இளநீர்,needs native review
+prop.mop,ஈர மாப்,needs native review
+prop.cooker_pot,குக்கர் பாத்திரம்,needs native review
+prop.pillow,தலையணை,needs native review
+prop.bucket,பிளாஸ்டிக் வாளி,needs native review
+prop.chapati_pin,சப்பாத்தி உருளை,needs native review
 brawl.trouble,வம்பு,needs native review
 brawl.trouble_detail,"சண்டைக்கு வருகிறான். விலகிச் செல்லுங்கள், அல்லது எதிர்த்து நில்லுங்கள்.",needs native review
 brawl.cash,+₹{0},needs native review
 brawl.cash_detail,தரையிலிருந்து எடுத்தது.,needs native review
 brawl.cash_seen,நீங்கள் எடுத்ததை யாரோ பார்த்தார்கள்.,needs native review
 brawl.broke,{0} உடைந்தது,needs native review
+brawl.skill_up,சண்டை நிலை {0}: {1},needs native review
+brawl.skill.1,தெருச் சண்டைக்காரர்,needs native review
+brawl.skill.2,வேகக் கைகள்,needs native review
+brawl.skill.3,ஆயுதம் தட்டிப் பறிப்பு,needs native review
+brawl.skill.4,கூட்டத்தைத் தள்ளும் அடி,needs native review
+brawl.skill.5,பொருள் சண்டை வல்லுநர்,needs native review
+brawl.skill_detail.1,அடிகள் மற்றும் பதிலடிகள் மூலம் சண்டைத் திறனை உயர்த்தவும்.,needs native review
+brawl.skill_detail.2,குத்துகளும் பொருள் வீச்சுகளும் 12% வேகமாகும்.,needs native review
+brawl.skill_detail.3,பதிலடிகளும் இறுதி அடிகளும் எதிரி கையிலுள்ள பொருளைத் தட்டிவிடும்.,needs native review
+brawl.skill_detail.4,இறுதி அடிகளும் ஓடி உதைப்பும் அருகிலுள்ள எதிரிகளை வீழ்த்தும்.,needs native review
+brawl.skill_detail.5,+25% தள்ளு விசை மற்றும் பொருட்களுக்கு +2 கூடுதல் அடி.,needs native review
 act.fly,பற,needs native review
 flight.up,மேலே,needs native review
 flight.down,கீழே,needs native review

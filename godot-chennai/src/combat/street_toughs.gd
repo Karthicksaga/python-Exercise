@@ -26,17 +26,17 @@ const PROFILES := {
 	# A street rowdy picking a fight with a passer-by: average, and runs once it goes badly.
 	"rowdy": {"health": 90.0, "hit_mult": 1.0, "stun_mult": 1.0, "guard": 0.2, "give_up_below": 0.3,
 		"floors_to_quit": 2, "morale": 0.65, "styles": ["brawler", "flanker", "feinter"],
-		"props": ["stool", "umbrella", "banana_stem", "tiffin", "racket"], "prop_share": 0.67, "throws": 0,
+		"props": ["stool", "umbrella", "banana_stem", "tiffin", "racket", "mop", "pillow", "bucket", "coconut"], "prop_share": 0.72, "throws": 0,
 		"surround": true, "taunt": 3.5, "cash": [10, 35]},
 	# A gang crew member (`content.crews`): harder, guards more, stays longer.
 	"gang": {"health": 100.0, "hit_mult": 1.1, "stun_mult": 0.9, "guard": 0.3, "give_up_below": 0.2,
 		"floors_to_quit": 2, "morale": 0.5, "styles": ["brawler", "flanker", "feinter"],
-		"props": ["stool", "banana_stem", "umbrella", "tiffin"], "prop_share": 1.0, "throws": 0,
+		"props": ["stool", "banana_stem", "umbrella", "tiffin", "bucket", "cooker_pot", "coconut"], "prop_share": 1.0, "throws": 0,
 		"surround": true, "taunt": 0.0, "cash": [15, 40]},
 	# A tough vendor defending the stall: the toughest single fighter, ladle or pan in hand.
 	"vendor": {"health": 115.0, "hit_mult": 1.15, "stun_mult": 0.8, "guard": 0.35, "give_up_below": 0.3,
 		"floors_to_quit": 1, "morale": 0.6, "styles": ["brawler"],
-		"props": ["ladle", "pan", "dried_fish", "broom"], "prop_share": 1.0, "throws": 0,
+		"props": ["ladle", "pan", "dried_fish", "broom", "cooker_pot", "chapati_pin", "coconut"], "prop_share": 1.0, "throws": 0,
 		"surround": false, "taunt": 0.0, "cash": [0, 0]},
 	# An auto driver who takes offence: quick hands and feints, a chappal thrown first.
 	"auto_driver": {"health": 95.0, "hit_mult": 1.0, "stun_mult": 0.95, "guard": 0.25, "give_up_below": 0.35,

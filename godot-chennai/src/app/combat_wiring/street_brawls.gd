@@ -44,15 +44,24 @@ const LEADER_FROM := 8.0
 const LEADER_TO := 32.0
 const MATES_REACH := 7.0
 ## Street props that may lie at hand when trouble starts.
-const AT_HAND: Array[String] = ["stool", "broom", "umbrella", "tiffin", "racket", "chappal", "banana_stem", "dried_fish"]
-const AT_HAND_COUNT := 2
+const AT_HAND: Array[String] = ["stool", "broom", "umbrella", "tiffin", "racket", "chappal", "banana_stem", "dried_fish",
+	"coconut", "mop", "cooker_pot", "pillow", "bucket", "chapati_pin"]
+const AT_HAND_COUNT := 4
+## Seconds between bonus prop drops while a brawl stays active.
+const MID_FIGHT_DROP_EVERY := 7.5
 ## Seconds a prop the player let go cannot be picked up again (it lies at their feet).
 const DROP_WAIT := 2.0
 const DRAW_REACH := 60.0
 ## Each prop's name in the catalogs (written out so the catalog check sees every key).
 const PROP_KEYS := {"broom": "prop.broom", "ladle": "prop.ladle", "pan": "prop.pan", "chappal": "prop.chappal",
 	"umbrella": "prop.umbrella", "racket": "prop.racket", "stool": "prop.stool", "tiffin": "prop.tiffin",
-	"dried_fish": "prop.dried_fish", "banana_stem": "prop.banana_stem"}
+	"dried_fish": "prop.dried_fish", "banana_stem": "prop.banana_stem", "coconut": "prop.coconut",
+	"mop": "prop.mop", "cooker_pot": "prop.cooker_pot", "pillow": "prop.pillow", "bucket": "prop.bucket",
+	"chapati_pin": "prop.chapati_pin"}
+## Brawl level-up titles and unlock descriptions (explicit keys for the i18n scanner).
+const SKILL_TITLES := {1: "brawl.skill.1", 2: "brawl.skill.2", 3: "brawl.skill.3", 4: "brawl.skill.4", 5: "brawl.skill.5"}
+const SKILL_DETAILS := {1: "brawl.skill_detail.1", 2: "brawl.skill_detail.2", 3: "brawl.skill_detail.3",
+	4: "brawl.skill_detail.4", 5: "brawl.skill_detail.5"}
 
 var combat: Combat
 var fighters: Fighters
@@ -75,6 +84,7 @@ var trouble_cap := 3
 var cash: Array[Dictionary] = []
 var stats := {"troubles": 0, "bumps": 0, "scattered": 0, "cash_dropped": 0, "cash_picked": 0, "rupees": 0, "looting_seen": 0, "props_broken": 0, "tells": 0}
 var _trouble_in := 200.0
+var _brawl_drop_in := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bumped: Dictionary[int, bool] = {}
 var _on_foot := true
@@ -196,6 +206,14 @@ func step(dt: float, at: Vector2, on_foot: bool, speed: float) -> void:
 	_on_foot = on_foot
 	_player_speed = speed
 	_trouble_in -= dt
+	if on_foot and combat != null and dropped != null and not combat.enemies.is_empty():
+		_brawl_drop_in -= dt
+		if _brawl_drop_in <= 0.0:
+			_brawl_drop_in = MID_FIGHT_DROP_EVERY
+			if dropped.drops.size() < 6 and _active_brawl_near(at):
+				_scatter_count(at, 2)
+	else:
+		_brawl_drop_in = 3.0
 	for i in range(cash.size() - 1, -1, -1):
 		var c := cash[i]
 		c["left"] = float(c["left"]) - dt
@@ -336,9 +354,13 @@ func _scatter(at: Vector2) -> void:
 	if _scatter_at != Vector2.INF and _scatter_at.distance_to(at) < 12.0:
 		return
 	_scatter_at = at
+	_scatter_count(at, AT_HAND_COUNT)
+
+
+func _scatter_count(at: Vector2, target_count: int) -> void:
 	var placed := 0
-	for k in 8:
-		if placed >= AT_HAND_COUNT:
+	for k in target_count * 4:
+		if placed >= target_count:
 			break
 		var ang := _rng.randf() * TAU
 		var r := _rng.randf_range(2.5, 5.0)
@@ -349,6 +371,13 @@ func _scatter(at: Vector2) -> void:
 		dropped.drop(prop, 0, p.x, p.y, _ground(p.x, p.y))
 		placed += 1
 		stats["scattered"] = int(stats["scattered"]) + 1
+
+
+func _active_brawl_near(at: Vector2) -> bool:
+	for e in combat.enemies:
+		if e.health > 0.0 and Vector2(e.x, e.z).distance_to(at) <= 18.0:
+			return true
+	return false
 
 
 # --- What the fight did --------------------------------------------------------------------------
@@ -403,6 +432,13 @@ func handle(events: Array[Dictionary], at: Vector2) -> void:
 				_voice(ev["enemy"] as Combat.Enemy, NpcReactions.PANIC)
 			"enemyWindup":
 				stats["tells"] = int(stats["tells"]) + 1
+			"massSkill":
+				_prop_sound("boing", at, 1.0)
+			"brawlLevelUp":
+				var lvl := clampi(int(ev.get("level", 1)), 1, 5)
+				Sound.cue("cash")
+				if layer != null and layer.hud != null:
+					layer.hud.toast(Tr.t("brawl.skill_up", [lvl, Tr.t(str(SKILL_TITLES.get(lvl, "brawl.skill.1")))]), Tr.t(str(SKILL_DETAILS.get(lvl, "brawl.skill_detail.1"))), 3.4)
 
 
 func _voice(e: Combat.Enemy, kind: String) -> void:

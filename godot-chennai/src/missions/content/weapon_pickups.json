@@ -8,7 +8,21 @@
   {"id": "shotgun-royapettah", "weapon": "shotgun", "ammo": 10, "x": 5678.6, "z": 3503.1},
   {"id": "pistol-triplicane", "weapon": "pistol", "ammo": 24, "x": 6645.7, "z": 2554},
   {"id": "smg-egmore", "weapon": "smg", "ammo": 90, "x": 5526.9, "z": 1506.5},
-  {"id": "shotgun-egmore", "weapon": "shotgun", "ammo": 8, "x": 5106.7, "z": 1203.7}
+  {"id": "shotgun-egmore", "weapon": "shotgun", "ammo": 8, "x": 5106.7, "z": 1203.7},
+  {"id": "revolver-anna-nagar-park", "weapon": "revolver", "ammo": 18, "x": 16.0, "z": 58.0},
+  {"id": "coconut-marina", "weapon": "coconut", "ammo": 0, "x": 7991.7, "z": 3422.5},
+  {"id": "coach-gun-marina", "weapon": "coach_gun", "ammo": 12, "x": 7975.0, "z": 3460.0},
+  {"id": "carbine-anna-salai", "weapon": "carbine", "ammo": 60, "x": 4940.0, "z": 2915.0},
+  {"id": "cooker-pot-t-nagar", "weapon": "cooker_pot", "ammo": 0, "x": 2543.0, "z": 5160.0},
+  {"id": "revolver-t-nagar", "weapon": "revolver", "ammo": 18, "x": 2709.0, "z": 5624.0},
+  {"id": "carbine-anna-flyover", "weapon": "carbine", "ammo": 60, "x": 4311.0, "z": 3910.0},
+  {"id": "mop-mylapore", "weapon": "mop", "ammo": 0, "x": 7507.96, "z": 5037.3},
+  {"id": "coach-gun-kathipara", "weapon": "coach_gun", "ammo": 12, "x": -655.0, "z": 8037.0},
+  {"id": "bucket-kasimedu", "weapon": "bucket", "ammo": 0, "x": 7785.0, "z": -830.0},
+  {"id": "smg-harbour", "weapon": "smg", "ammo": 90, "x": 7760.0, "z": -810.0},
+  {"id": "pillow-triplicane", "weapon": "pillow", "ammo": 0, "x": 7246.0, "z": 2712.0},
+  {"id": "chapati-pin-royapettah", "weapon": "chapati_pin", "ammo": 0, "x": 5690.0, "z": 3490.0},
+  {"id": "pistol-mylapore", "weapon": "pistol", "ammo": 24, "x": 7490.0, "z": 5015.0}
  ],
  "police_rack": {
   "id_prefix": "police-rack-",

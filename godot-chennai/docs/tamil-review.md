@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2257 Tamil strings, 2257 still need native review, 0 reviewed.**
+**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -2256,12 +2256,29 @@ English only.
 | `prop.tiffin` | Tiffin box | டிபன் பாக்ஸ் | needs native review |
 | `prop.dried_fish` | Dried fish | கருவாடு | needs native review |
 | `prop.banana_stem` | Banana stem | வாழைத்தண்டு | needs native review |
+| `prop.coconut` | Tender coconut | இளநீர் | needs native review |
+| `prop.mop` | Wet mop | ஈர மாப் | needs native review |
+| `prop.cooker_pot` | Pressure cooker pot | குக்கர் பாத்திரம் | needs native review |
+| `prop.pillow` | Cotton pillow | தலையணை | needs native review |
+| `prop.bucket` | Plastic bucket | பிளாஸ்டிக் வாளி | needs native review |
+| `prop.chapati_pin` | Chapati roller | சப்பாத்தி உருளை | needs native review |
 | `brawl.trouble` | Trouble | வம்பு | needs native review |
 | `brawl.trouble_detail` | He wants a fight. Walk away, or stand and fight. | சண்டைக்கு வருகிறான். விலகிச் செல்லுங்கள், அல்லது எதிர்த்து நில்லுங்கள். | needs native review |
 | `brawl.cash` | +₹{0} | +₹{0} | needs native review |
 | `brawl.cash_detail` | Picked up off the ground. | தரையிலிருந்து எடுத்தது. | needs native review |
 | `brawl.cash_seen` | Someone saw you take it. | நீங்கள் எடுத்ததை யாரோ பார்த்தார்கள். | needs native review |
 | `brawl.broke` | {0} broke | {0} உடைந்தது | needs native review |
+| `brawl.skill_up` | Brawl Lv {0}: {1} | சண்டை நிலை {0}: {1} | needs native review |
+| `brawl.skill.1` | Street Brawler | தெருச் சண்டைக்காரர் | needs native review |
+| `brawl.skill.2` | Fast Hands | வேகக் கைகள் | needs native review |
+| `brawl.skill.3` | Prop Disarm | ஆயுதம் தட்டிப் பறிப்பு | needs native review |
+| `brawl.skill.4` | Crowd Bowling | கூட்டத்தைத் தள்ளும் அடி | needs native review |
+| `brawl.skill.5` | Prop Master | பொருள் சண்டை வல்லுநர் | needs native review |
+| `brawl.skill_detail.1` | Land hits and counters to build street brawl skill. | அடிகள் மற்றும் பதிலடிகள் மூலம் சண்டைத் திறனை உயர்த்தவும். | needs native review |
+| `brawl.skill_detail.2` | 12% faster punches and prop swings. | குத்துகளும் பொருள் வீச்சுகளும் 12% வேகமாகும். | needs native review |
+| `brawl.skill_detail.3` | Counters and combo finishers knock props out of enemy hands. | பதிலடிகளும் இறுதி அடிகளும் எதிரி கையிலுள்ள பொருளைத் தட்டிவிடும். | needs native review |
+| `brawl.skill_detail.4` | Finishers and running kicks bowl nearby foes over. | இறுதி அடிகளும் ஓடி உதைப்பும் அருகிலுள்ள எதிரிகளை வீழ்த்தும். | needs native review |
+| `brawl.skill_detail.5` | +25% knockback and +2 hits per street prop. | +25% தள்ளு விசை மற்றும் பொருட்களுக்கு +2 கூடுதல் அடி. | needs native review |
 | `act.fly` | FLY | பற | needs native review |
 | `flight.up` | UP | மேலே | needs native review |
 | `flight.down` | DOWN | கீழே | needs native review |

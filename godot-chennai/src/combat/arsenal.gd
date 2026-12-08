@@ -19,6 +19,9 @@ var bat_drawn := true
 var prop := ""
 var prop_uses := 0
 var prop_drawn := true
+## Combat-skill bonuses updated by `Combat` (Level 2+: faster swings; Level 5: extra prop uses).
+var melee_speed_mult := 1.0
+var prop_bonus_uses := 0
 
 
 func has(id: String) -> bool:
@@ -110,7 +113,7 @@ func try_swing() -> Dictionary:
 	if _melee_cooldown > 0.0:
 		return {}
 	var m := melee()
-	_melee_cooldown = m["interval"]
+	_melee_cooldown = float(m["interval"]) * melee_speed_mult
 	return m
 
 
@@ -119,7 +122,8 @@ func try_swing() -> Dictionary:
 func take_prop(id: String) -> String:
 	var before := prop
 	prop = id
-	prop_uses = FightProps.uses(id)
+	var base := FightProps.uses(id)
+	prop_uses = (base + prop_bonus_uses) if base > 0 else 0
 	prop_drawn = true
 	return before
 

@@ -12,7 +12,7 @@ extends RefCounted
 
 const RATE := Synth.RATE
 ## The materials (`FightProps.TABLE` "sound") plus the break crack.
-const MATERIALS: Array[String] = ["bong", "clink", "clank", "slap", "thwap", "twang", "plastic", "thud", "swish", "crack"]
+const MATERIALS: Array[String] = ["bong", "clink", "clank", "slap", "thwap", "twang", "plastic", "thud", "swish", "crack", "splash", "boing"]
 
 static var _streams: Dictionary[String, AudioStreamWAV] = {}
 ## Samples rendered ahead on a worker thread (`warm`), swapped in whole when done.
@@ -52,6 +52,10 @@ static func length(material: String) -> float:
 			return 0.24
 		"crack":
 			return 0.2
+		"splash":
+			return 0.28
+		"boing":
+			return 0.36
 	return 0.16
 
 
@@ -95,6 +99,14 @@ static func samples(material: String) -> PackedFloat32Array:
 			for at: float in [0.0, 0.025, 0.06]:
 				_burst(out, rng, at, 0.04, "highpass", 1800.0, 0.8)
 			_noise(out, rng, "bandpass", 900.0, 1.5, 0.5, 25.0)
+		"splash":
+			_noise(out, rng, "lowpass", 1600.0, 0.8, 1.0, 28.0)
+			for at: float in [0.04, 0.09, 0.15]:
+				_burst(out, rng, at, 0.045, "bandpass", 1100.0, 0.45)
+			_tone(out, 140.0, 0.45, 32.0)
+		"boing":
+			_modes(out, 230.0, [1.0, 1.52, 2.38], [0.85, 0.4, 0.2], [7.0, 9.0, 13.0])
+			_noise(out, rng, "bandpass", 650.0, 2.2, 0.55, 40.0)
 	_finish(out)
 	return out
 

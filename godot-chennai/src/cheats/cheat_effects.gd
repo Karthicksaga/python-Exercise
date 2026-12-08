@@ -6,7 +6,7 @@ extends RefCounted
 ## who is not the player, and no cheat adds children to the street.
 
 ## Pistol rounds, bat and all guns (`Arsenal`, `Weapons`).
-const ALL_WEAPONS: Array[String] = ["bat", "pistol", "shotgun", "smg"]
+const ALL_WEAPONS: Array[String] = ["bat", "pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"]
 ## How much stronger FASTCAR and NITRO make the engine and the top speed.
 const FAST_FORCE := 2.5
 const FAST_SPEED := 1.6
