@@ -66,6 +66,10 @@ var _confirm_key: String = "char.choose"
 var _lock_key: String = ""
 var _busy: bool = false
 var _turn: float = 0.0
+var _turn_target: float = 0.0
+var _turn_vel: float = TURN_RATE
+var _pitch: float = 0.0
+var _pitch_target: float = 0.0
 var _dragging: bool = false
 var _world_3d_was_off: bool = false
 
@@ -153,6 +157,7 @@ func _build_stage() -> void:
 	# shuffle its feet as if turning on the spot).
 	_orbit = Node3D.new()
 	_orbit.name = "Orbit"
+	_orbit.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	world.add_child(_orbit)
 	var key := DirectionalLight3D.new()
 	key.name = "Key"
@@ -349,6 +354,12 @@ func open(id: String, tint: int, confirm_key: String = "char.choose", lock_key: 
 	_confirm_key = confirm_key
 	_lock_key = lock_key
 	_busy = false
+	_dragging = false
+	_turn = 0.0
+	_turn_target = 0.0
+	_turn_vel = 0.0 if reduced_motion else TURN_RATE
+	_pitch = 0.0
+	_pitch_target = 0.0
 	visible = true
 	var vp: Viewport = get_viewport() if is_inside_tree() else null
 	if vp != null and not _world_3d_was_off:
@@ -550,16 +561,33 @@ func _fit() -> void:
 func _process(dt: float) -> void:
 	if not visible or turntable == null:
 		return
-	if not reduced_motion and not _dragging:
-		_turn += TURN_RATE * dt
-	_orbit.rotation.y = -(0.35 + _turn)
+	var step_dt := minf(dt, 0.05)
+	if not _dragging:
+		var idle_vel := 0.0 if reduced_motion else TURN_RATE
+		_turn_vel = lerpf(_turn_vel, idle_vel, 1.0 - exp(-4.5 * step_dt))
+		_turn_target += _turn_vel * step_dt
+		_pitch_target = lerpf(_pitch_target, 0.0, 1.0 - exp(-3.5 * step_dt))
+	else:
+		_turn_vel *= exp(-8.0 * step_dt)
+	var damp := 1.0 - exp(-16.0 * step_dt)
+	_turn = lerpf(_turn, _turn_target, damp)
+	_pitch = lerpf(_pitch, _pitch_target, damp)
+	_orbit.rotation = Vector3(_pitch, -(0.35 + _turn), 0.0)
+
+
+func _apply_preview_drag(rel: Vector2) -> void:
+	_dragging = true
+	var d_yaw := rel.x * DRAG_TURN
+	_turn_target += d_yaw
+	var dt := maxf(get_process_delta_time(), 0.008)
+	_turn_vel = clampf(lerpf(_turn_vel, d_yaw / dt, 0.5), -10.0, 10.0)
+	_pitch_target = clampf(_pitch_target - rel.y * DRAG_TURN * 0.5, -0.32, 0.32)
 
 
 func _on_preview_input(event: InputEvent) -> void:
 	var drag := event as InputEventScreenDrag
 	if drag != null:
-		_dragging = true
-		_turn += drag.relative.x * DRAG_TURN
+		_apply_preview_drag(drag.relative)
 		return
 	var touch := event as InputEventScreenTouch
 	if touch != null:
@@ -567,8 +595,7 @@ func _on_preview_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_dragging = true
-		_turn += motion.relative.x * DRAG_TURN
+		_apply_preview_drag(motion.relative)
 		return
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:

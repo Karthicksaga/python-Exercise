@@ -38,6 +38,8 @@ global uniform float city_night;
 const float LAYER_U = 1024.0;
 const float PERIOD = 16.0;
 const int COVERS = 12;
+
+varying flat float ground_layer;
 // Ground covers (GroundMeshes.COVER_*): base tile, tint, noise strength.
 const float COVER_BASE[COVERS] = float[](2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 3.0, 7.0, 1.0, 7.0);
 const vec3 COVER_TINT[COVERS] = vec3[](
@@ -73,9 +75,16 @@ float vnoise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+void vertex() {
+	// Decode the atlas layer in the highp vertex stage so large U offsets (20,480+ on road layers)
+	// do not collapse into FP16 mediump precision quantization in mobile fragment shaders.
+	ground_layer = floor(UV.x / LAYER_U);
+	UV.x -= ground_layer * LAYER_U;
+}
+
 void fragment() {
-	float l = floor(UV.x / LAYER_U);
-	vec2 uv = vec2(UV.x - l * LAYER_U, UV.y);
+	float l = ground_layer;
+	vec2 uv = UV;
 	int cover = int(l) - 8;
 	float tile = l;
 	if (cover >= 0 && cover < COVERS) {
@@ -144,7 +153,7 @@ void fragment() {
 		rgb *= 1.0 - 0.25 * wet;
 		ALBEDO = rgb;
 	}
-	SPECULAR = 0.3;
+	SPECULAR = lite ? 0.0 : 0.3;
 	vec3 lamp = UV2.x * lamp_sodium + UV2.y * lamp_white;
 	lamp /= 1.0 + lamp_knee * (UV2.x + UV2.y);
 	EMISSION = ALBEDO * lamp * (lamp_gain * city_night * (1.0 + lamp_wet_gain * wet * paved));

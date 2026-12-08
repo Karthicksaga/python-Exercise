@@ -312,10 +312,12 @@ func step(i: PlayerInput, dt: float) -> void:
 		landed.emit()
 	_last_fall_speed = -velocity.y if not now else 0.0
 	_was_grounded = now
+	var turn_k := 1.0 - exp(-TURN_RATE * dt)
+	var bank_k := 1.0 - exp(-9.0 * dt)
 	if facing_target:
 		# Facing the target whatever the stick says: no banking, the figure strafes (G-961).
-		yaw = wrapf(yaw + wrapf(face_yaw - yaw, -PI, PI) * minf(1.0, TURN_RATE * dt), -PI, PI)
-		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
+		yaw = wrapf(yaw + wrapf(face_yaw - yaw, -PI, PI) * turn_k, -PI, PI)
+		_turn_bank = lerpf(_turn_bank, 0.0, bank_k)
 	elif target > 0.0:
 		var face := dir
 		if keep_clear and (held or is_on_wall()) and speed > TURN_ASIDE:
@@ -325,13 +327,12 @@ func step(i: PlayerInput, dt: float) -> void:
 				face = along.normalized()
 		var wanted_yaw := atan2(-face.x, -face.z)
 		var turn_delta := wrapf(wanted_yaw - yaw, -PI, PI)
-		yaw += turn_delta * minf(1.0, TURN_RATE * dt)
-		yaw = wrapf(yaw, -PI, PI)
+		yaw = wrapf(yaw + turn_delta * turn_k, -PI, PI)
 		var speed_share := clampf(speed / maxf(RUN_SPEED, 1.0), 0.0, 1.0)
 		var want_bank := clampf(turn_delta * 0.25 * speed_share, -0.14, 0.14)
-		_turn_bank = lerpf(_turn_bank, want_bank, minf(1.0, 9.0 * dt))
+		_turn_bank = lerpf(_turn_bank, want_bank, bank_k)
 	else:
-		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
+		_turn_bank = lerpf(_turn_bank, 0.0, bank_k)
 
 
 ## Takes out of this step's velocity what would bring the body nearer than its clearance to a wall

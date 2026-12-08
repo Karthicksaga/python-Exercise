@@ -171,9 +171,8 @@ func lit_count() -> int:
 
 ## The instance data of lit vehicle `i` (tests): [custom, colour].
 func instance_data(i: int) -> Array[Color]:
-	var b := _mesh.multimesh.buffer
 	var at := i * STRIDE + 12
-	return [Color(b[at + 4], b[at + 5], b[at + 6], b[at + 7]), Color(b[at], b[at + 1], b[at + 2], b[at + 3])]
+	return [Color(_buffer[at + 4], _buffer[at + 5], _buffer[at + 6], _buffer[at + 7]), Color(_buffer[at], _buffer[at + 1], _buffer[at + 2], _buffer[at + 3])]
 
 
 func _process(dt: float) -> void:

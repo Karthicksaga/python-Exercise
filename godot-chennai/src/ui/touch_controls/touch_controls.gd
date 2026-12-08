@@ -373,7 +373,7 @@ func release_all() -> void:
 			btn.lit = false
 	move = Vector2.ZERO
 	mouse_look.release()
-	if _layout.has(&"stick") and _layer != null:
+	if _layout.has(&"stick") and _layer != null and _stick != null:
 		_base = _rest()
 		_stick.show_at(_base, Vector2.ZERO, false)
 
