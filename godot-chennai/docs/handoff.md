@@ -2674,6 +2674,10 @@ Chennai junction looks like:
   behind the loading screen (`SignalHeads.warm_copies`, `ShaderWarmup`). Tests after the merge:
   `test_signal_heads` 7/7, `test_ai_traffic` 17/17, `test_perf_wiring::test_presets_apply_live` 1/1.
   Not measured on the phone (3 more draw calls near a junction).
+  The longer main-road green left the bus that `test_city_life::test_no_take_over_for_a_bus_or_a_vehicle_in_use`
+  walks beside standing at a red light, where `Carjacking` rightly swaps in a standing vehicle in reach; the
+  test's driver-side speed check now walks beside a bus that is moving, and still fails on any swap while it
+  moves (18/18 in the file after the change).
 
 
 ## The campaign: four acts and Cyclone Lifeline (G-1410), 4 Dec 2026, branch `agent/godot-aaa-missions`

@@ -457,14 +457,31 @@ func test_no_take_over_for_a_bus_or_a_vehicle_in_use() -> bool:
 	assert_false(bool(offered_kerb[0]), "no TAKE OVER beside a bus on the kerb side")
 	assert_true(jack.vehicle == null, "no swap for a bus")
 	assert_false(life.taken.has(id), "the bus stays the AI's")
-	# On the driver's side, only while it stands or crawls.
+	# On the driver's side, only while it stands or crawls. A bus that stands there is swapped in
+	# at once, as any standing vehicle in reach is (its TAKE OVER then just gets in), so the speed
+	# gate is walked beside a bus that is moving (merge of 7 Dec 2026: with the main road's longer
+	# green, G-1440, the nearest bus was often waiting at a red light, and was rightly swapped).
+	var moving_found := await wait_until(func() -> bool: return _moving(&"bus", Carjack.BUS_MAX_TAKE_SPEED + 1.0) != null, 60 * 40)
+	if not check(moving_found, "a moving bus is on the streets"):
+		return false
+	var moving_id := _moving(&"bus", Carjack.BUS_MAX_TAKE_SPEED + 1.0).id
 	var fast_offer := [false]
-	await _walk_with(id, func() -> bool:
-		if life.population.traffic.agents[id].speed >= Carjack.BUS_MAX_TAKE_SPEED + 0.5 and jack.offer() != null:
-			fast_offer[0] = true
+	# The bus's speed on the last frame before a swap (a swap holds the agent, which then reads 0).
+	var speed_before := [INF]
+	var swapped_at := [-1.0]
+	await _walk_with(moving_id, func() -> bool:
+		var speed := life.population.traffic.agents[moving_id].speed
+		if jack.vehicle != null:
+			if float(swapped_at[0]) < 0.0:
+				swapped_at[0] = float(speed_before[0])
+		else:
+			speed_before[0] = speed
+			if speed >= Carjack.BUS_MAX_TAKE_SPEED + 0.5 and jack.offer() != null:
+				fast_offer[0] = true
 		return false, 60 * 5)
 	assert_false(bool(fast_offer[0]), "no TAKE OVER beside a bus going faster than %.0f m/s" % Carjack.BUS_MAX_TAKE_SPEED)
-	assert_true(jack.vehicle == null, "nothing swapped without a press")
+	# Nothing is swapped without a press unless the bus came to a stand beside the player.
+	assert_true(jack.vehicle == null or float(swapped_at[0]) < Carjack.MAX_SPEED + 0.5, "nothing swapped without a press while the bus moved (swapped at %.1f m/s)" % float(swapped_at[0]))
 	return true
 
 
