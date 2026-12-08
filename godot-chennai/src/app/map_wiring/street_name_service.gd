@@ -25,16 +25,34 @@ var _accum := 0.0
 var _last_street_banner_t := -10.0
 var _last_loc_banner_t := -10.0
 var _elapsed := 0.0
+var _last_query_pos := Vector2.INF
+## When true (real-time gameplay via MissionsLayer), uncached tile road decoding/indexing
+## runs on a background worker so `_physics_process` never stalls on disk I/O.
+var async_tile_load: bool = false
+var _tile_task: BackgroundTask = null
+var _tile_loading := Vector2i(999999, 999999)
 
 
 func update_player(dt: float, pos: Vector2, silent: bool = false) -> void:
 	_elapsed += dt
 	_accum += dt
+	if _tile_task != null and _tile_task.is_done():
+		_tile_task = null
 	if not silent and _accum < CHECK_INTERVAL:
 		return
 	_accum = 0.0
 	if geo == null or not geo.loaded:
 		return
+	if not silent and _last_query_pos != Vector2.INF and pos.distance_squared_to(_last_query_pos) < 4.0:
+		return
+	if async_tile_load and not silent and geo.source != null:
+		var tile := geo.source.tile_at(pos)
+		if geo.source.tiles.has(tile) and not geo.has_street_grid(tile):
+			if _tile_task == null:
+				_tile_loading = tile
+				_tile_task = BackgroundTask.start(geo.prepare_street_tile.bind(tile))
+			return
+	_last_query_pos = pos
 
 	var loc := geo.identify_locality(pos)
 	var loc_name := str(loc.get("name", "Chennai"))

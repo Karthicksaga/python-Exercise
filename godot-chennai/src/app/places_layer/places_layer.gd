@@ -178,24 +178,26 @@ func _physics_process(dt: float) -> void:
 		if label != null:
 			label.visible = false
 		return
-	_clock += dt
 	_step_ride(dt)
 	_step_eating(dt)
+
+
+func _process(dt: float) -> void:
+	if not active or catalog == null or focus == null:
+		return
+	_clock += dt
 	var here := _here()
 	_check += dt
 	if _check >= CHECK_EVERY:
 		_check = 0.0
-		_stream(here)
-		_choose_people()
+		var added := _stream(here)
+		_choose_people(not added)
 	_goods += dt
 	if _goods >= GOODS_EVERY:
 		_goods = 0.0
 		_find_good(here)
 		_greet(here)
-
-
-func _process(dt: float) -> void:
-	if not active or views.is_empty():
+	if views.is_empty():
 		return
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var cam := camera.global_position if camera != null else (focus.global_position if focus != null else Vector3.ZERO)
@@ -207,7 +209,7 @@ func _process(dt: float) -> void:
 
 # --- the places round the player --------------------------------------------------------------
 
-func _stream(here: Vector2) -> void:
+func _stream(here: Vector2) -> bool:
 	for id: int in views.keys():
 		var v := views[id]
 		if v.site.centre().distance_to(here) > FREE + v.site.radius() and v != riding:
@@ -239,6 +241,7 @@ func _stream(here: Vector2) -> void:
 		stats["made"] = int(stats["made"]) + 1
 		added = true
 	stats["shown"] = views.size()
+	return added
 
 
 ## The drawn ground under a site: the highest of its corners and middle (the model's own floor
@@ -254,7 +257,7 @@ func _ground(s: PlaceCatalog.Site) -> float:
 
 # --- people -----------------------------------------------------------------------------------
 
-func _choose_people() -> void:
+func _choose_people(allow_spawn: bool = true) -> void:
 	if pool == null or focus == null:
 		return
 	var at := focus.global_position
@@ -281,7 +284,7 @@ func _choose_people() -> void:
 		var v := wanted[rank][1] as PlaceView
 		var i := int(wanted[rank][2])
 		if rank < people_max:
-			if not v.has_figure(i) and made < MAKE_PER_CHECK:
+			if allow_spawn and not v.has_figure(i) and made < MAKE_PER_CHECK:
 				var who := cast_for(v.site, i)
 				var fig := pool.make_view(who) if who != "" else null
 				if fig != null:

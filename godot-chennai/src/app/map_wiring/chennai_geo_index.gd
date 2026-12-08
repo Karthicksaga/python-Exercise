@@ -35,6 +35,9 @@ var _road_name_map: Dictionary[String, int] = {}
 var _tile_areas: Dictionary[Vector2i, Array] = {}
 var _district_cells: Dictionary[Vector2i, Array] = {}
 var _road_centroids: Dictionary[String, Vector2] = {}
+## Spatial index of named roads per tile (Vector2i cell -> Array of {road, lo, hi}) for fast identify_street.
+var _street_grids: Dictionary[Vector2i, Dictionary] = {}
+var _street_mutex := Mutex.new()
 var _cos_lat := 1.0
 
 
@@ -593,28 +596,97 @@ static func _match_score(q: String, name_en: String, name_ta: String, kind: Stri
 	return 0
 
 
+const STREET_GRID_CELL := 160.0
+const STREET_SEARCH_RADIUS := 65.0
+
+
+func has_street_grid(tile: Vector2i) -> bool:
+	_street_mutex.lock()
+	var has_it := _street_grids.has(tile)
+	_street_mutex.unlock()
+	return has_it
+
+
+## Decodes `tile` roads (if needed) and builds its spatial street grid. Safe on a worker thread.
+func prepare_street_tile(tile: Vector2i) -> void:
+	if source == null or not source.tiles.has(tile):
+		return
+	_street_mutex.lock()
+	var ready := _street_grids.has(tile)
+	_street_mutex.unlock()
+	if ready:
+		return
+	var net := source.tile_roads(tile)
+	if net == null:
+		return
+	_build_street_grid(tile, net)
+
+
+func _build_street_grid(tile: Vector2i, net: RoadNetwork) -> Dictionary:
+	var grid: Dictionary = {}
+	for road: Road in net.roads:
+		if road.kind == &"footway" or road.points.size() < 2 or road.name == "":
+			continue
+		var lo := road.points[0]
+		var hi := road.points[0]
+		for i in range(1, road.points.size()):
+			var pt := road.points[i]
+			lo = lo.min(pt)
+			hi = hi.max(pt)
+		var entry := {"road": road, "minx": lo.x - STREET_SEARCH_RADIUS, "minz": lo.y - STREET_SEARCH_RADIUS, "maxx": hi.x + STREET_SEARCH_RADIUS, "maxz": hi.y + STREET_SEARCH_RADIUS}
+		var gx0 := floori((lo.x - STREET_SEARCH_RADIUS) / STREET_GRID_CELL)
+		var gz0 := floori((lo.y - STREET_SEARCH_RADIUS) / STREET_GRID_CELL)
+		var gx1 := floori((hi.x + STREET_SEARCH_RADIUS) / STREET_GRID_CELL)
+		var gz1 := floori((hi.y + STREET_SEARCH_RADIUS) / STREET_GRID_CELL)
+		for gx in range(gx0, gx1 + 1):
+			for gz in range(gz0, gz1 + 1):
+				var key := Vector2i(gx, gz)
+				var bucket: Variant = grid.get(key)
+				if bucket == null:
+					grid[key] = [entry]
+				else:
+					(bucket as Array).append(entry)
+	_street_mutex.lock()
+	if not _street_grids.has(tile):
+		_street_grids[tile] = grid
+	var stored: Dictionary = _street_grids[tile]
+	_street_mutex.unlock()
+	return stored
+
+
 func identify_street(pos: Vector2, previous_name: String = "") -> Dictionary:
 	if source == null:
 		return {}
 	var tile := source.tile_at(pos)
-	ensure_tile(tile, false)
-	var net := source.tile_roads(tile)
-	if net == null or net.roads.is_empty():
+	if not source.tiles.has(tile):
+		return {}
+	_street_mutex.lock()
+	var grid: Variant = _street_grids.get(tile)
+	_street_mutex.unlock()
+	if grid == null:
+		var net := source.tile_roads(tile)
+		if net == null or net.roads.is_empty():
+			return {}
+		grid = _build_street_grid(tile, net)
+	var cell := Vector2i(floori(pos.x / STREET_GRID_CELL), floori(pos.y / STREET_GRID_CELL))
+	var candidates: Variant = (grid as Dictionary).get(cell)
+	if candidates == null:
 		return {}
 
 	var best_road: Road = null
-	var best_d2 := 65.0 * 65.0
+	var best_d2 := STREET_SEARCH_RADIUS * STREET_SEARCH_RADIUS
 	var prev_road: Road = null
 	var prev_d2 := INF
 
-	for road: Road in net.roads:
-		if road.kind == &"footway" or road.points.size() < 2:
+	for entry: Dictionary in (candidates as Array):
+		if pos.x < float(entry["minx"]) or pos.x > float(entry["maxx"]) or pos.y < float(entry["minz"]) or pos.y > float(entry["maxz"]):
 			continue
+		var road := entry["road"] as Road
 		var d2 := _road_dist_sq(pos, road.points)
 		if previous_name != "" and road.name == previous_name and d2 < prev_d2:
 			prev_d2 = d2
 			prev_road = road
-		if road.name != "" and d2 < best_d2:
+		if d2 < best_d2:
 			best_d2 = d2
 			best_road = road
 

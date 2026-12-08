@@ -572,11 +572,12 @@ func _physics_process(delta: float) -> void:
 				_cells_added = false
 			_cells_changed = false
 		if world.world_ready_around(focus):
-			var obstacles := _obstacles(focus)
+			var veh := _collect_vehicle_inputs(focus)
+			var obstacles: PackedVector3Array = veh["obstacles"]
 			var walker_obs := _street_obstacles(focus)
 			if clear_spots.is_valid():
 				walker_obs.append_array(clear_spots.call() as PackedVector3Array)
-			var siren: Variant = _siren()
+			var siren: Variant = veh["siren"]
 			var h := hour()
 			_step_dt = _since if _since > 0.0 else delta
 			population.traffic_cap = traffic_cap
@@ -584,7 +585,7 @@ func _physics_process(delta: float) -> void:
 			population.crowds_on = crowds_on
 			population.crowd_density = crowd_density
 			population.traffic_rush = traffic_rush
-			population.solid_boxes = _vehicle_boxes(focus)
+			population.solid_boxes = veh["boxes"]
 			parted_from_boxes += population.parted_boxes
 			_hand_view()
 			_stops_left -= _step_dt
@@ -626,18 +627,23 @@ func _snapshot() -> void:
 	_vehicle_state = _state_of(population.traffic)
 	_walker_state = _state_of(population.walkers)
 	_people = population.people
+	_people_reach = PEOPLE_REACH
+	var ws: PackedVector4Array = _walker_state[0]
+	if figure_cap <= 0:
+		_people_reach = -1.0
+		return
+	if ws.size() + _people.size() <= figure_cap:
+		return
 	var cam := WorldOrigin.to_world(_camera_point())
 	var d := PackedFloat32Array()
-	var ws: PackedVector4Array = _walker_state[0]
 	for st in ws:
 		if st.w >= 0.0:
 			d.append(Vector2(st.x, st.y).distance_to(cam))
 	for p in _people:
 		d.append(p.pos.distance_to(cam))
-	_people_reach = PEOPLE_REACH
 	if d.size() > figure_cap:
 		d.sort()
-		_people_reach = minf(PEOPLE_REACH, d[figure_cap - 1] + 0.01) if figure_cap > 0 else -1.0
+		_people_reach = minf(PEOPLE_REACH, d[figure_cap - 1] + 0.01)
 
 
 ## Per agent: (x, z, heading, speed), with w = -1 for an agent put away; y in a second array.
@@ -676,6 +682,48 @@ func add_obstacles(source: Callable, boxes: Callable = Callable()) -> void:
 
 ## The vehicles that are not traffic agents (driven, parked, the added sources') as boxes
 ## [x, z, heading, half length, half width], world metres (G-1162).
+## Single pass over active vehicles in `Vehicle.GROUP` collecting obstacle circles, solid boxes, and siren.
+func _collect_vehicle_inputs(focus: Vector2) -> Dictionary:
+	var obstacles := PackedVector3Array()
+	if focus_node != null and focus_node.is_visible_in_tree():
+		obstacles.append(Vector3(focus.x, focus.y, PLAYER_RADIUS))
+	if extra_obstacles.is_valid():
+		obstacles.append_array(extra_obstacles.call() as PackedVector3Array)
+	for source in _obstacle_sources:
+		obstacles.append_array(source.call() as PackedVector3Array)
+	var boxes := PackedFloat32Array()
+	for source in _box_sources:
+		boxes.append_array(source.call() as PackedFloat32Array)
+	var siren: Variant = null
+	var reach_sq := VEHICLE_REACH * VEHICLE_REACH
+	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := node as Vehicle
+		if v == null or not v.is_inside_tree():
+			continue
+		var at := WorldOrigin.to_world(v.global_position)
+		if siren == null and v.is_driven() and v.siren():
+			var sf := -v.global_basis.z
+			siren = Vector3(at.x, at.y, atan2(-sf.x, -sf.z))
+		if at.distance_squared_to(focus) > reach_sq:
+			continue
+		var h := v.type.spec.half_extents
+		var fwd3 := -v.global_basis.z
+		var heading := atan2(-fwd3.x, -fwd3.z)
+		boxes.append(at.x)
+		boxes.append(at.y)
+		boxes.append(heading)
+		boxes.append(h.z)
+		boxes.append(h.x)
+		var fwd := Vector2(fwd3.x, fwd3.z).normalized()
+		var r := maxf(h.x, 0.4) + 0.15
+		var pieces := maxi(1, ceili(h.z / r))
+		for i in pieces:
+			var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
+			var p := at + fwd * (h.z - r) * t
+			obstacles.append(Vector3(p.x, p.y, r))
+	return {"obstacles": obstacles, "boxes": boxes, "siren": siren}
+
+
 func _vehicle_boxes(focus: Vector2) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for node in get_tree().get_nodes_in_group(Vehicle.GROUP):
@@ -820,7 +868,8 @@ func _sync(dt: float, focus: Vector2) -> void:
 	var reach_sq := _people_reach * _people_reach
 	var camera := get_viewport().get_camera_3d()
 	var ahead := _since
-	pool.begin_frame()
+	if animate_now:
+		pool.begin_frame()
 	var traffic := population.traffic
 	var want_sounds := Sound.active and animate_now
 	var sounds: Array[Dictionary] = []
@@ -840,30 +889,34 @@ func _sync(dt: float, focus: Vector2) -> void:
 		var d := at.distance_to(cam)
 		# Drawn on the carriageway (G-913), felt on the physics plane with the driven vehicles.
 		v.set_pose(at, st.z, st.w, dt, d, _vehicle_lift(i, pos, vy[i]))
-		var k := traffic.kinds[traffic.agents[i].kind]
-		if d < (rider_reach if v.open_seat else driver_reach):
-			var who := cast.driver(k.group, i)
-			var fig := pool.take(-1 - i, who) if who != "" else null
-			if fig != null:
-				var seat := v.driver_transform()
-				fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * SEAT_HIP)
-				fig.play(&"sit", 0.0, traffic.agents[i].variation * 4.0)
-				fig.set_seat(driver_seat(v.variant.type, v.stopped_foot()))
-				if animate_now:
+		if animate_now:
+			var k := traffic.kinds[traffic.agents[i].kind]
+			if d < (rider_reach if v.open_seat else driver_reach):
+				var who := cast.driver(k.group, i)
+				var fig := pool.take(-1 - i, who) if who != "" else null
+				if fig != null:
+					var seat := v.driver_transform()
+					fig.global_transform = Transform3D(seat.basis, seat.origin - seat.basis.y * SEAT_HIP)
+					fig.play(&"sit", 0.0, traffic.agents[i].variation * 4.0)
+					fig.set_seat(driver_seat(v.variant.type, v.stopped_foot()))
 					fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(seat.origin))
-				else:
-					fig.defer_advance(dt)
-		if want_sounds:
-			sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
+			if want_sounds:
+				sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
 	var tv := Time.get_ticks_usec()
-	var ws: PackedVector4Array = _walker_state[0]
-	var wy: PackedFloat32Array = _walker_state[1]
 	var leaning := not stagger.is_empty()
 	if leaning:
 		for id: int in stagger.keys():
 			stagger[id] -= dt
 			if stagger[id] <= 0.0:
 				stagger.erase(id)
+	var watching := _watch_left > 0.0
+	if watching:
+		_watch_left -= dt
+	if not animate_now:
+		_parts += Vector4i(tv - _sync_start, 0, 0, 0)
+		return
+	var ws: PackedVector4Array = _walker_state[0]
+	var wy: PackedFloat32Array = _walker_state[1]
 	for i in ws.size():
 		var st := ws[i]
 		if st.w < 0.0 or downed.has(i):
@@ -898,9 +951,6 @@ func _sync(dt: float, focus: Vector2) -> void:
 		else:
 			fig.defer_advance(dt)
 	var tw := Time.get_ticks_usec()
-	var watching := _watch_left > 0.0
-	if watching:
-		_watch_left -= dt
 	children_kept_out = 0
 	for p in _people:
 		if downed_crowd.has(p.key):

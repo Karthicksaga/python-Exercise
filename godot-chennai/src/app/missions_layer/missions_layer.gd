@@ -1265,6 +1265,7 @@ func _init_navigation_services() -> void:
 	geo_index.open(world.source as RegionalWorldSource if world.source is RegionalWorldSource else null)
 	street_service = StreetNameService.new()
 	street_service.geo = geo_index
+	street_service.async_tile_load = true
 	street_service.on_street_entered.connect(func(sname: String, loc_name: String, loc_ta: String) -> void:
 		if hud != null:
 			var s_ta := street_service.current_street_ta

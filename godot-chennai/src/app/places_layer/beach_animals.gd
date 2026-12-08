@@ -38,6 +38,7 @@ var stats: Dictionary = {"patches": 0, "dogs": 0, "horses": 0}
 var _scenes: Dictionary[String, PackedScene] = {}
 var _patches: Dictionary[int, Patch] = {}
 var _tasks: Dictionary[int, BackgroundTask] = {}
+var _pending_animals: Array[Dictionary] = []
 var _check: float = 0.0
 
 
@@ -127,7 +128,7 @@ func _here() -> Vector2:
 	return WorldOrigin.to_world(focus.global_position)
 
 
-func _physics_process(dt: float) -> void:
+func _process(dt: float) -> void:
 	if not active or focus == null or catalog == null:
 		return
 	var here := _here()
@@ -135,6 +136,8 @@ func _physics_process(dt: float) -> void:
 	if _check >= 0.5:
 		_check = 0.0
 		_stream(here)
+	if not _pending_animals.is_empty():
+		_spawn_one_queued()
 	for id: int in _patches:
 		var patch := _patches[id]
 		for a in patch.animals:
@@ -150,6 +153,9 @@ func _stream(here: Vector2) -> void:
 				if a.handler != null:
 					a.handler.queue_free()
 			_patches.erase(id)
+			for q_idx in range(_pending_animals.size() - 1, -1, -1):
+				if int(_pending_animals[q_idx]["site_id"]) == id:
+					_pending_animals.remove_at(q_idx)
 	for s in catalog.near(here, NEAR):
 		if s.kind.ground != &"sand" or _patches.has(s.id):
 			continue
@@ -174,9 +180,65 @@ func _stream(here: Vector2) -> void:
 				near_other = true
 		if near_other:
 			continue
-		_add_patch(s, points)
+		_queue_patch(s, points)
 		break
 	stats["patches"] = _patches.size()
+
+
+func _queue_patch(s: PlaceCatalog.Site, points: PackedVector2Array) -> void:
+	var patch := Patch.new()
+	patch.site_id = s.id
+	patch.points = points
+	_patches[s.id] = patch
+	if points.size() < 6:
+		return
+	for k in DOGS_PER_PATCH + HORSES_PER_PATCH:
+		_pending_animals.append({"site_id": s.id, "site": s, "points": points, "k": k})
+
+
+func _spawn_one_queued() -> void:
+	var job: Dictionary = _pending_animals.pop_front()
+	var site_id := int(job["site_id"])
+	if not _patches.has(site_id):
+		return
+	var s := job["site"] as PlaceCatalog.Site
+	var points := job["points"] as PackedVector2Array
+	var k := int(job["k"])
+	var a := _build_animal(s, points, k)
+	_patches[site_id].animals.append(a)
+
+
+func _build_animal(s: PlaceCatalog.Site, points: PackedVector2Array, k: int) -> Animal:
+	var horse := k >= DOGS_PER_PATCH
+	var start := points[PlaceCatalog.pick(s.id, 2000 + k, points.size())]
+	var a := Animal.new()
+	a.horse = horse
+	a.walk = SandWalk.Wanderer.make(start, s.id * 31 + k * 7 + 1, 0.8 if horse else 1.0, 1.1 if horse else 2.8, 0.0 if horse else 0.3)
+	var path := model_path(horse)
+	var id := HORSE_ID if horse else DOG_ID
+	a.real = path == AnimalModels.path(id)
+	var model := _scenes[path].instantiate() as Node3D
+	if a.real:
+		AnimalModels.limit(model, id)
+	model.name = "Horse" if horse else "Dog"
+	# The models face glTF +Z; the game's heading 0 faces -Z.
+	model.rotation.y = PI
+	var body := Node3D.new()
+	body.add_child(model)
+	a.node = body
+	add_child(body)
+	a.player = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if a.player != null:
+		for clip in a.player.get_animation_list():
+			a.player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	a.clip_speed = HORSE_WALK_CLIP if horse else DOG_WALK_CLIP
+	if horse and pool != null and not walkers.is_empty():
+		var who := walkers[PlaceCatalog.pick(s.id, 2100 + k, walkers.size())]
+		a.handler = pool.make_view(who)
+		if a.handler != null:
+			add_child(a.handler)
+	stats["horses" if horse else "dogs"] = int(stats["horses" if horse else "dogs"]) + 1
+	return a
 
 
 func _add_patch(s: PlaceCatalog.Site, points: PackedVector2Array) -> void:
@@ -187,36 +249,7 @@ func _add_patch(s: PlaceCatalog.Site, points: PackedVector2Array) -> void:
 	if points.size() < 6:
 		return
 	for k in DOGS_PER_PATCH + HORSES_PER_PATCH:
-		var horse := k >= DOGS_PER_PATCH
-		var start := points[PlaceCatalog.pick(s.id, 2000 + k, points.size())]
-		var a := Animal.new()
-		a.horse = horse
-		a.walk = SandWalk.Wanderer.make(start, s.id * 31 + k * 7 + 1, 0.8 if horse else 1.0, 1.1 if horse else 2.8, 0.0 if horse else 0.3)
-		var path := model_path(horse)
-		var id := HORSE_ID if horse else DOG_ID
-		a.real = path == AnimalModels.path(id)
-		var model := _scenes[path].instantiate() as Node3D
-		if a.real:
-			AnimalModels.limit(model, id)
-		model.name = "Horse" if horse else "Dog"
-		# The models face glTF +Z; the game's heading 0 faces -Z.
-		model.rotation.y = PI
-		var body := Node3D.new()
-		body.add_child(model)
-		a.node = body
-		add_child(body)
-		a.player = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if a.player != null:
-			for clip in a.player.get_animation_list():
-				a.player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		a.clip_speed = HORSE_WALK_CLIP if horse else DOG_WALK_CLIP
-		if horse and pool != null and not walkers.is_empty():
-			var who := walkers[PlaceCatalog.pick(s.id, 2100 + k, walkers.size())]
-			a.handler = pool.make_view(who)
-			if a.handler != null:
-				add_child(a.handler)
-		patch.animals.append(a)
-		stats["horses" if horse else "dogs"] = int(stats["horses" if horse else "dogs"]) + 1
+		patch.animals.append(_build_animal(s, points, k))
 
 
 func _ground(p: Vector2) -> float:

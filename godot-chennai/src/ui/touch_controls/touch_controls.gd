@@ -368,12 +368,9 @@ func release_all() -> void:
 	_fire_finger = -1
 	_fire_tap = false
 	fire_held = false
-	_action_button.lit = false
-	_jump_button.lit = false
-	_run_button.lit = false
-	_hit_button.lit = false
-	_fire_button.lit = false
-	_weapon_button.lit = false
+	for btn: TouchButton in [_action_button, _jump_button, _run_button, _hit_button, _fire_button, _weapon_button]:
+		if btn != null:
+			btn.lit = false
 	move = Vector2.ZERO
 	mouse_look.release()
 	if _layout.has(&"stick") and _layer != null:
