@@ -1,5 +1,7 @@
 name: Hop Mobile Android
 
+# Paused on master by the owner (30 Nov 2026): runs only when started by hand (Actions >
+# Run workflow). To turn it back on, restore the push and pull_request triggers from git history.
 on:
   workflow_dispatch:
     inputs:
@@ -13,18 +15,6 @@ on:
         type: choice
         options: [all, rider, captain]
         default: all
-  push:
-    branches: [main, master, 'codex/**']
-    paths:
-      - 'hop-mobile-platform/**'
-      - 'hop-platform/prototypes/mobile-first/**'
-      - '.github/workflows/hop-mobile.yml'
-  pull_request:
-    paths:
-      - 'hop-mobile-platform/**'
-      - 'hop-platform/prototypes/mobile-first/**'
-      - '.github/workflows/hop-mobile.yml'
-
 permissions:
   contents: read
 
@@ -34,6 +24,9 @@ concurrency:
 
 jobs:
   validate:
+    # Idle on the Godot migration branches: only the Godot Chennai workflow runs there.
+    # (A PR's path filter compares against its base branch, so paths alone don't keep these out.)
+    if: ${{ github.event_name == 'workflow_dispatch' || !(startsWith(github.head_ref || github.ref_name, 'feat/godot-chennai') || startsWith(github.head_ref || github.ref_name, 'agent/godot-')) }}
     name: Typecheck, builds and mobile regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -1,0 +1,135 @@
+{
+ "id": "ceiling_fan",
+ "kind": "furniture",
+ "source_id": "APL1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.935,
+  "width": 1.064,
+  "height": 0.522
+ },
+ "lods": [
+  {
+   "file": "ceiling_fan.glb",
+   "triangles": 2499,
+   "bytes": 234292,
+   "textures": [
+    {
+     "name": "Scene_-_Root_normal",
+     "mime": "image/jpeg",
+     "bytes": 17899,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Scene_-_Root_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 55577,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Scene_-_Root_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 64950,
+     "px": [
+      512,
+      512
+     ]
+    }
+   ]
+  },
+  {
+   "file": "ceiling_fan_lod1.glb",
+   "triangles": 599,
+   "bytes": 66552,
+   "textures": [
+    {
+     "name": "Scene_-_Root_normal_lod1",
+     "mime": "image/jpeg",
+     "bytes": 4209,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Scene_-_Root_baseColor_lod1",
+     "mime": "image/jpeg",
+     "bytes": 15768,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Scene_-_Root_metallicRoughness_lod1",
+     "mime": "image/jpeg",
+     "bytes": 17630,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    0.261,
+    0.0
+   ],
+   "radius": 0.6,
+   "height": 0.522
+  }
+ ],
+ "credit": {
+  "source_id": "APL1",
+  "name": "Conion_ Ceiling_ Fan_12_MB",
+  "artist": "Mehdi Shahsavan",
+  "artist_url": "https://sketchfab.com/ahmagh2e",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/conion--ceiling--fan-12-mb-a9e369e9f81240098a5f1cfbe89444fb",
+  "ai_generated": false
+ },
+ "credit_line": "\"Conion_ Ceiling_ Fan_12_MB\" by Mehdi Shahsavan (https://sketchfab.com/3d-models/conion--ceiling--fan-12-mb-a9e369e9f81240098a5f1cfbe89444fb), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  15,
+  60,
+  null
+ ],
+ "budget": {
+  "lod0": 2500,
+  "lod1": 600,
+  "lod2": null,
+  "texture_px": 512
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  512,
+  256
+ ],
+ "problems": [],
+ "spin_node": "Blades",
+ "spin_axis": [
+  0,
+  1,
+  0
+ ],
+ "hub_height_m": 0.079,
+ "mount": "the top of the canopy is the ceiling: place the origin at ceiling height minus size_m.height",
+ "sweep_m": 1.2
+}

@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "note": "Street signage content (G-932). Every brand, slogan and shop name here is invented for the game: no real business, brand, logo, film, film star, politician or party. The words themselves are in assets/i18n/en.csv and ta.csv under signage.* (Tamil status: needs native review). Colours are sRGB hex, after Chennai's painted boards and flex hoardings (estimated). mark: the simple invented emblem drawn at the left of a hoarding (circle, ring, diamond, leaf, drop, stripes, sun).",
+  "brands": [
+    {"id": "kadalalai_silks", "kind": "textiles", "bg": "#7a1f2b", "fg": "#f6d77a", "accent": "#f6d77a", "band": "#4f1019", "mark": "ring"},
+    {"id": "mazhaithuli_tea", "kind": "tea", "bg": "#1f6b4a", "fg": "#ffffff", "accent": "#f2c14e", "band": "#124430", "mark": "drop"},
+    {"id": "uruthi_cement", "kind": "cement", "bg": "#3d4a5c", "fg": "#ffffff", "accent": "#e8833a", "band": "#e8833a", "mark": "diamond"},
+    {"id": "pachaikili_paints", "kind": "paint", "bg": "#f4f1e6", "fg": "#1d5c3a", "accent": "#2f9e5b", "band": "#2f9e5b", "mark": "leaf"},
+    {"id": "nilavoli_jewellers", "kind": "jewellery", "bg": "#2a1a4a", "fg": "#f3cf6b", "accent": "#f3cf6b", "band": "#170d2c", "mark": "diamond"},
+    {"id": "kaalai_coffee", "kind": "coffee", "bg": "#5a3420", "fg": "#fff4e0", "accent": "#d9a35b", "band": "#3a2013", "mark": "sun"},
+    {"id": "vayal_rice", "kind": "rice", "bg": "#f2e3b3", "fg": "#4a3b12", "accent": "#6f9a2c", "band": "#6f9a2c", "mark": "leaf"},
+    {"id": "poonsolai_mattress", "kind": "mattress", "bg": "#2c5d8f", "fg": "#ffffff", "accent": "#9fd0f0", "band": "#1b3d61", "mark": "stripes"},
+    {"id": "minveli_mobiles", "kind": "mobiles", "bg": "#c2272d", "fg": "#ffffff", "accent": "#ffd23f", "band": "#ffd23f", "mark": "circle"},
+    {"id": "ezhuthaani_academy", "kind": "coaching", "bg": "#ffffff", "fg": "#1a3c7a", "accent": "#e23b3b", "band": "#1a3c7a", "mark": "stripes"},
+    {"id": "thinai_homes", "kind": "homes", "bg": "#0f4c5c", "fg": "#ffffff", "accent": "#f7b538", "band": "#f7b538", "mark": "diamond"},
+    {"id": "inippagam_sweets", "kind": "sweets", "bg": "#f7c548", "fg": "#7a1f12", "accent": "#d7263d", "band": "#d7263d", "mark": "circle"},
+    {"id": "nalavazhvu_hospital", "kind": "hospital", "bg": "#ffffff", "fg": "#0b6e4f", "accent": "#d62828", "band": "#0b6e4f", "mark": "ring"}
+  ],
+  "psa": [
+    {"id": "helmet", "bg": "#f2c230", "fg": "#1b1b1b"},
+    {"id": "water", "bg": "#1d5fa8", "fg": "#ffffff"},
+    {"id": "clean", "bg": "#2e7d32", "fg": "#ffffff"},
+    {"id": "slow", "bg": "#ffffff", "fg": "#b71c1c"},
+    {"id": "trees", "bg": "#3d6b21", "fg": "#fff8e1"}
+  ],
+  "shops": [
+    {"id": "murugan_stores", "bg": "#f4d35e", "fg": "#9b1d20"},
+    {"id": "lakshmi_textiles", "bg": "#8e2c48", "fg": "#ffffff"},
+    {"id": "amman_medicals", "bg": "#ffffff", "fg": "#0b7a3e"},
+    {"id": "selvam_hardwares", "bg": "#264653", "fg": "#ffd166"},
+    {"id": "ganesh_electricals", "bg": "#1d3557", "fg": "#ffffff"},
+    {"id": "new_bakery", "bg": "#fff1d6", "fg": "#8a3b12"},
+    {"id": "raja_tailors", "bg": "#2a9d8f", "fg": "#ffffff"},
+    {"id": "vetri_mobiles", "bg": "#e63946", "fg": "#ffffff"},
+    {"id": "annai_fancy", "bg": "#ff70a6", "fg": "#ffffff"},
+    {"id": "gomathi_tiffin", "bg": "#ffb703", "fg": "#5a1a00"}
+  ]
+}

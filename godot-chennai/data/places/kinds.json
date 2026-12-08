@@ -1,0 +1,5100 @@
+{
+ "items": {
+  "bajji": {
+   "health": 10,
+   "price": 30,
+   "type": "food",
+   "unit": "plate"
+  },
+  "balloon_game": {
+   "health": 0,
+   "price": 50,
+   "type": "play",
+   "unit": "round"
+  },
+  "banana": {
+   "health": 3,
+   "price": 5,
+   "type": "food",
+   "unit": "piece"
+  },
+  "biscuit": {
+   "health": 2,
+   "price": 5,
+   "type": "food",
+   "unit": "piece"
+  },
+  "brinjal": {
+   "health": 0,
+   "price": 40,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "bun": {
+   "health": 4,
+   "price": 10,
+   "type": "food",
+   "unit": "piece"
+  },
+  "cabbage": {
+   "health": 0,
+   "price": 30,
+   "type": "produce",
+   "unit": "piece"
+  },
+  "coconut": {
+   "health": 0,
+   "price": 35,
+   "type": "produce",
+   "unit": "piece"
+  },
+  "coffee": {
+   "health": 5,
+   "price": 15,
+   "type": "drink",
+   "unit": "glass"
+  },
+  "corn": {
+   "health": 8,
+   "price": 40,
+   "type": "food",
+   "unit": "piece"
+  },
+  "crab": {
+   "health": 0,
+   "price": 400,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "dosa": {
+   "health": 15,
+   "price": 40,
+   "type": "food",
+   "unit": "plate"
+  },
+  "filter_coffee": {
+   "health": 5,
+   "price": 15,
+   "type": "drink",
+   "unit": "glass"
+  },
+  "fish_fry": {
+   "health": 20,
+   "price": 100,
+   "type": "food",
+   "unit": "piece"
+  },
+  "greens": {
+   "health": 0,
+   "price": 15,
+   "type": "produce",
+   "unit": "bunch"
+  },
+  "idli": {
+   "health": 12,
+   "price": 30,
+   "type": "food",
+   "unit": "plate"
+  },
+  "jasmine": {
+   "health": 0,
+   "price": 30,
+   "type": "flower",
+   "unit": "string"
+  },
+  "juice": {
+   "health": 8,
+   "price": 30,
+   "type": "drink",
+   "unit": "glass"
+  },
+  "kite": {
+   "health": 0,
+   "price": 50,
+   "type": "produce",
+   "unit": "piece"
+  },
+  "lemon": {
+   "health": 0,
+   "price": 5,
+   "type": "produce",
+   "unit": "piece"
+  },
+  "marigold": {
+   "health": 0,
+   "price": 20,
+   "type": "flower",
+   "unit": "string"
+  },
+  "meals": {
+   "health": 30,
+   "price": 80,
+   "type": "food",
+   "unit": "plate"
+  },
+  "murukku": {
+   "health": 3,
+   "price": 10,
+   "type": "food",
+   "unit": "piece"
+  },
+  "onion": {
+   "health": 0,
+   "price": 35,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "peanut": {
+   "health": 4,
+   "price": 10,
+   "type": "food",
+   "unit": "cup"
+  },
+  "pomfret": {
+   "health": 0,
+   "price": 900,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "pongal": {
+   "health": 14,
+   "price": 35,
+   "type": "food",
+   "unit": "plate"
+  },
+  "potato": {
+   "health": 0,
+   "price": 30,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "prawn": {
+   "health": 0,
+   "price": 450,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "raw_mango": {
+   "health": 5,
+   "price": 15,
+   "type": "food",
+   "unit": "plate"
+  },
+  "rose": {
+   "health": 0,
+   "price": 10,
+   "type": "flower",
+   "unit": "piece"
+  },
+  "sardine": {
+   "health": 0,
+   "price": 160,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "seer_fish": {
+   "health": 0,
+   "price": 1000,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "sundal": {
+   "health": 8,
+   "price": 20,
+   "type": "food",
+   "unit": "cup"
+  },
+  "tea": {
+   "health": 4,
+   "price": 10,
+   "type": "drink",
+   "unit": "glass"
+  },
+  "tender_coconut": {
+   "health": 10,
+   "price": 40,
+   "type": "drink",
+   "unit": "piece"
+  },
+  "tomato": {
+   "health": 0,
+   "price": 40,
+   "type": "produce",
+   "unit": "kg"
+  },
+  "vadai": {
+   "health": 5,
+   "price": 10,
+   "type": "food",
+   "unit": "piece"
+  }
+ },
+ "kinds": {
+  "beach_stalls": {
+   "boards": [
+    {
+     "at": [
+      3.6,
+      1.36,
+      0.72
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.5,
+     "index": 0,
+     "text": "name",
+     "tilt": 11.0,
+     "w": 0.62
+    },
+    {
+     "at": [
+      16.2,
+      1.26,
+      0.72
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.5,
+     "index": 2,
+     "text": "name",
+     "tilt": 11.0,
+     "w": 0.62
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      3.0,
+      4.5,
+      1.05
+     ],
+     "item": "bajji",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      9.3,
+      4.75,
+      1.75
+     ],
+     "item": "sundal",
+     "reach": 1.7
+    },
+    {
+     "at": [
+      11.6,
+      4.0,
+      0.6
+     ],
+     "item": "peanut",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      11.6,
+      5.0,
+      0.58
+     ],
+     "item": "raw_mango",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      15.3,
+      5.4,
+      0.85
+     ],
+     "item": "tender_coconut",
+     "reach": 2.0
+    },
+    {
+     "at": [
+      17.45,
+      4.55,
+      1.2
+     ],
+     "item": "juice",
+     "reach": 1.9
+    }
+   ],
+   "ground": "sand",
+   "model": "beach_stalls",
+   "name": "beach",
+   "near": 70.0,
+   "people": [
+    {
+     "at": [
+      2.7,
+      5.45,
+      0.0
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      9.65,
+      5.8,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      17.7,
+      5.5,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      10.2,
+      3.5,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "eat_stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      12.3,
+      2.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      13.6,
+      2.3,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.1,
+      3.25,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.7,
+      4.75,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.7,
+      5.25,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      2.5,
+      6.95,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      15.2,
+      3.3,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0.296,
+      0.955
+     ],
+     "floor": 0.0,
+     "pose": "drink",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    20.0,
+    10.0
+   ]
+  },
+  "bus_stand": {
+   "boards": [
+    {
+     "at": [
+      12.0,
+      0.6,
+      6.1
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.24,
+     "text": "name",
+     "w": 6.84
+    },
+    {
+     "at": [
+      4.0,
+      13.3,
+      4.1
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.04,
+     "text": "enquiry",
+     "w": 5.64
+    }
+   ],
+   "goods": [],
+   "model": "bus_stand",
+   "name": "bus_stand",
+   "near": 90.0,
+   "people": [
+    {
+     "at": [
+      6.6,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      8.2,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      12.4,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      16.7,
+      18.15,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      22.2,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      23.3,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      27.6,
+      18.15,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      31.8,
+      16.75,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      9.5,
+      13.1,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      13.8,
+      13.2,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      19.2,
+      13.0,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      24.4,
+      13.3,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      25.3,
+      13.3,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      31.0,
+      13.1,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      4.0,
+      13.2,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    40.0,
+    24.0
+   ],
+   "solids": [
+    [
+     5.5,
+     13.95,
+     0.0,
+     36.0,
+     20.5,
+     0.16
+    ]
+   ]
+  },
+  "bus_terminus": {
+   "boards": [
+    {
+     "at": [
+      48.0,
+      1.0,
+      10.5
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.4,
+     "text": "name",
+     "w": 18.0
+    },
+    {
+     "at": [
+      48.0,
+      43.95,
+      4.72
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.35,
+     "text": "enquiry",
+     "w": 14.0
+    }
+   ],
+   "goods": [],
+   "model": "bus_terminus",
+   "name": "bus_terminus",
+   "near": 150.0,
+   "people": [
+    {
+     "at": [
+      10.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      19.4,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      20.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      29.2,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      34.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      43.6,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      45.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      50.8,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      52.4,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      58.2,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      67.4,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      68.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      77.2,
+      42.45,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      82.6,
+      40.85,
+      0.6
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.16,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      21.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      27.1,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      37.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      43.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      53.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      58.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      59.1,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      69.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      75.4,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      85.2,
+      38.6,
+      0.16
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    96.0,
+    60.0
+   ],
+   "solids": [
+    [
+     6.0,
+     38.0,
+     0.0,
+     90.0,
+     45.0,
+     0.16
+    ]
+   ]
+  },
+  "coffee_mess": {
+   "boards": [
+    {
+     "at": [
+      4.5,
+      1.86,
+      3.97
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.75,
+     "text": "name",
+     "w": 7.6
+    }
+   ],
+   "dishes": [
+    {
+     "at": [
+      2.6999999999999997,
+      4.72,
+      0.76
+     ],
+     "item": "dosa"
+    },
+    {
+     "at": [
+      6.3,
+      4.72,
+      0.76
+     ],
+     "item": "idli"
+    },
+    {
+     "at": [
+      2.6999999999999997,
+      7.12,
+      0.76
+     ],
+     "item": "pongal"
+    },
+    {
+     "at": [
+      6.3,
+      7.12,
+      0.76
+     ],
+     "item": "meals"
+    },
+    {
+     "at": [
+      2.6999999999999997,
+      9.319999999999999,
+      0.76
+     ],
+     "item": "dosa"
+    },
+    {
+     "at": [
+      6.3,
+      9.319999999999999,
+      0.76
+     ],
+     "item": "idli"
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      2.7,
+      4.72,
+      0.8
+     ],
+     "item": "dosa",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      6.3,
+      4.72,
+      0.8
+     ],
+     "item": "idli",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      2.7,
+      7.12,
+      0.8
+     ],
+     "item": "pongal",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      6.3,
+      7.12,
+      0.8
+     ],
+     "item": "meals",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      2.7,
+      9.32,
+      0.8
+     ],
+     "item": "dosa",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      6.3,
+      9.32,
+      0.8
+     ],
+     "item": "idli",
+     "reach": 1.6
+    },
+    {
+     "at": [
+      6.8,
+      2.95,
+      1.75
+     ],
+     "item": "filter_coffee",
+     "reach": 1.7
+    },
+    {
+     "at": [
+      7.4,
+      2.95,
+      1.9
+     ],
+     "item": "vadai",
+     "reach": 1.4
+    }
+   ],
+   "model": "coffee_mess",
+   "name": "mess",
+   "near": 60.0,
+   "people": [
+    {
+     "at": [
+      7.05,
+      3.85,
+      0.45
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      4.2,
+      8.1,
+      0.45
+     ],
+     "cast": "shop",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      2.7,
+      3.85,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer",
+     "table": 0
+    },
+    {
+     "at": [
+      2.1,
+      5.35,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer",
+     "table": 0
+    },
+    {
+     "at": [
+      2.7,
+      6.25,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer",
+     "table": 2
+    },
+    {
+     "at": [
+      2.7,
+      7.75,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer",
+     "table": 2
+    },
+    {
+     "at": [
+      5.7,
+      6.25,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer",
+     "table": 3
+    },
+    {
+     "at": [
+      6.3,
+      9.95,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "drink",
+     "role": "customer",
+     "table": 5
+    },
+    {
+     "at": [
+      5.7,
+      8.45,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer",
+     "table": 5
+    }
+   ],
+   "rect": [
+    -0.5,
+    -1.2,
+    9.5,
+    10.75
+   ],
+   "solids": [
+    [
+     1.5,
+     0.15,
+     0.0,
+     7.5,
+     0.45,
+     0.15
+    ],
+    [
+     1.3,
+     0.45,
+     0.0,
+     7.7,
+     0.8,
+     0.3
+    ],
+    [
+     0.25,
+     0.8,
+     0.0,
+     8.75,
+     10.75,
+     0.45
+    ]
+   ]
+  },
+  "marina_boats": {
+   "boards": [],
+   "goods": [],
+   "ground": "sand",
+   "model": "marina_boats",
+   "name": "boats",
+   "near": 110.0,
+   "people": [
+    {
+     "at": [
+      12.2,
+      3.7,
+      0.42
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      13.2,
+      3.7,
+      0.42
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      1.9,
+      4.5,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      10.25,
+      3.4,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      10.3,
+      4.3,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.0,
+      8.7,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    16.0,
+    10.0
+   ]
+  },
+  "marina_carousel": {
+   "boards": [
+    {
+     "at": [
+      1.2,
+      0.88,
+      0.53
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.3,
+     "index": 0,
+     "text": "name",
+     "w": 0.84
+    }
+   ],
+   "goods": [],
+   "ground": "sand",
+   "model": "marina_carousel",
+   "name": "carousel",
+   "near": 100.0,
+   "people": [
+    {
+     "at": [
+      1.2,
+      1.85,
+      0.45
+     ],
+     "cast": "shop",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      7.55,
+      6.55,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      -0.89,
+      -0.45
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      4.3,
+      0.45,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.0,
+      0.4,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      2.7,
+      0.55,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    9.0,
+    9.5
+   ],
+   "ride": {
+    "axis": "y",
+    "bob": 0.18,
+    "entry": [
+     4.5,
+     0.55,
+     0.0
+    ],
+    "face": [
+     0,
+     1
+    ],
+    "pivot": [
+     4.5,
+     5.0,
+     0.35
+    ],
+    "price": 20,
+    "rpm": 8,
+    "seats": [
+     {
+      "face": [
+       -0.0,
+       1.0
+      ],
+      "part": "BOB_horse_0",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       -0.707,
+       0.707
+      ],
+      "part": "BOB_horse_1",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       -1.0,
+       0.0
+      ],
+      "part": "BOB_horse_2",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       -0.707,
+       -0.707
+      ],
+      "part": "BOB_horse_3",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       -0.0,
+       -1.0
+      ],
+      "part": "BOB_horse_4",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       0.707,
+       -0.707
+      ],
+      "part": "BOB_horse_5",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       1.0,
+       -0.0
+      ],
+      "part": "BOB_horse_6",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       0.707,
+       0.707
+      ],
+      "part": "BOB_horse_7",
+      "seat": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "face": [
+       0.383,
+       -0.924
+      ],
+      "part": "SPIN_carousel",
+      "seat": [
+       -0.313,
+       1.331,
+       0.42
+      ]
+     },
+     {
+      "face": [
+       0.383,
+       -0.924
+      ],
+      "part": "SPIN_carousel",
+      "seat": [
+       -0.72,
+       1.163,
+       0.42
+      ]
+     },
+     {
+      "face": [
+       -0.383,
+       0.924
+      ],
+      "part": "SPIN_carousel",
+      "seat": [
+       0.313,
+       -1.331,
+       0.42
+      ]
+     },
+     {
+      "face": [
+       -0.383,
+       0.924
+      ],
+      "part": "SPIN_carousel",
+      "seat": [
+       0.72,
+       -1.163,
+       0.42
+      ]
+     }
+    ],
+    "seconds": 45,
+    "spin": "SPIN_carousel"
+   }
+  },
+  "marina_corn": {
+   "boards": [
+    {
+     "at": [
+      5.95,
+      2.98,
+      1.02
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.23,
+     "index": 0,
+     "text": "name",
+     "w": 1.71
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      1.45,
+      2.85,
+      1.15
+     ],
+     "item": "corn",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      5.5,
+      3.45,
+      1.4
+     ],
+     "item": "murukku",
+     "reach": 1.7
+    },
+    {
+     "at": [
+      6.4,
+      3.45,
+      1.4
+     ],
+     "item": "sundal",
+     "reach": 1.7
+    }
+   ],
+   "ground": "sand",
+   "model": "marina_corn",
+   "name": "corn",
+   "near": 80.0,
+   "people": [
+    {
+     "at": [
+      1.7,
+      3.35,
+      0.0
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      6.0,
+      4.35,
+      0.0
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      2.0,
+      2.0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "eat_stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.6,
+      2.4,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      1.2,
+      1.3,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      1.9,
+      1.15,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      6.4,
+      1.5,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      7.3,
+      1.2,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      3.3,
+      2.2,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    10.0,
+    7.0
+   ]
+  },
+  "marina_fish_stalls": {
+   "boards": [
+    {
+     "at": [
+      11.6,
+      1.98,
+      0.64
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.34,
+     "index": 0,
+     "text": "name",
+     "w": 1.8
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      1.02,
+      2.45,
+      0.63
+     ],
+     "item": "seer_fish",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      1.82,
+      2.45,
+      0.63
+     ],
+     "item": "pomfret",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      0.75,
+      1.45,
+      0.3
+     ],
+     "item": "crab",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      3.52,
+      2.45,
+      0.63
+     ],
+     "item": "prawn",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      4.32,
+      2.45,
+      0.63
+     ],
+     "item": "sardine",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      3.25,
+      1.45,
+      0.3
+     ],
+     "item": "prawn",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      6.02,
+      2.45,
+      0.63
+     ],
+     "item": "seer_fish",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      6.82,
+      2.45,
+      0.63
+     ],
+     "item": "crab",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      5.75,
+      1.45,
+      0.3
+     ],
+     "item": "sardine",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      8.52,
+      2.45,
+      0.63
+     ],
+     "item": "pomfret",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      9.32,
+      2.45,
+      0.63
+     ],
+     "item": "prawn",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      8.25,
+      1.45,
+      0.3
+     ],
+     "item": "crab",
+     "reach": 1.3
+    },
+    {
+     "at": [
+      11.4,
+      2.4,
+      0.94
+     ],
+     "item": "fish_fry",
+     "reach": 1.9
+    }
+   ],
+   "ground": "sand",
+   "model": "marina_fish_stalls",
+   "name": "fish",
+   "near": 80.0,
+   "people": [
+    {
+     "at": [
+      1.2,
+      3.45,
+      0.3
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "vendor",
+     "stall": 0
+    },
+    {
+     "at": [
+      4.15,
+      3.3,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 1
+    },
+    {
+     "at": [
+      6.2,
+      3.45,
+      0.3
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "vendor",
+     "stall": 2
+    },
+    {
+     "at": [
+      9.15,
+      3.3,
+      0.0
+     ],
+     "cast": "fish",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 3
+    },
+    {
+     "at": [
+      11.4,
+      3.3,
+      0.0
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      13.05,
+      3.4,
+      0.0
+     ],
+     "cast": "tiffin",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      1.5,
+      1.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      4.2,
+      1.1,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      6.7,
+      1.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      7.4,
+      1.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      13.55,
+      2.0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "eat_stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      10.9,
+      1.1,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.6,
+      0.95,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "eat",
+     "role": "customer"
+    },
+    {
+     "at": [
+      12.3,
+      1.15,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    14.0,
+    6.0
+   ]
+  },
+  "marina_games": {
+   "boards": [
+    {
+     "at": [
+      2.5,
+      3.38,
+      0.66
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.36,
+     "index": 0,
+     "text": "name",
+     "w": 2.7
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      2.5,
+      3.65,
+      0.95
+     ],
+     "item": "balloon_game",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      11.8,
+      4.5,
+      1.6
+     ],
+     "item": "kite",
+     "reach": 2.0
+    }
+   ],
+   "ground": "sand",
+   "model": "marina_games",
+   "name": "games",
+   "near": 80.0,
+   "people": [
+    {
+     "at": [
+      3.3,
+      4.5,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      1.75,
+      3.05,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      3.35,
+      3.0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      9.05,
+      5.0,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      7.4,
+      2.45,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      12.45,
+      3.7,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      12.4,
+      2.6,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.4,
+      1.4,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      9.8,
+      1.4,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      10.4,
+      1.9,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    14.0,
+    8.0
+   ]
+  },
+  "marina_wheel": {
+   "boards": [
+    {
+     "at": [
+      7.1,
+      0.33,
+      0.53
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.3,
+     "index": 0,
+     "text": "name",
+     "w": 0.84
+    }
+   ],
+   "goods": [],
+   "ground": "sand",
+   "model": "marina_wheel",
+   "name": "raatinam",
+   "near": 110.0,
+   "people": [
+    {
+     "at": [
+      7.1,
+      1.05,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      7.9,
+      4.6,
+      0.0
+     ],
+     "cast": "shop",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      4.75,
+      0.6,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.45,
+      0.35,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      4.1,
+      0.45,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      2.3,
+      3.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    10.0,
+    9.0
+   ],
+   "ride": {
+    "axis": "x",
+    "entry": [
+     5.0,
+     0.8,
+     0.0
+    ],
+    "face": [
+     0,
+     1
+    ],
+    "pivot": [
+     5.0,
+     4.6,
+     4.05
+    ],
+    "price": 30,
+    "rpm": 4,
+    "seats": [
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_0",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_0",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_1",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_1",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_2",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_2",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_3",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_3",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_4",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_4",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_5",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_5",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_6",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_6",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_7",
+      "seat": [
+       -0.22,
+       0.25,
+       -0.76
+      ]
+     },
+     {
+      "face": [
+       0,
+       -1
+      ],
+      "part": "HANG_cradle_7",
+      "seat": [
+       0.22,
+       0.25,
+       -0.76
+      ]
+     }
+    ],
+    "seconds": 60,
+    "spin": "SPIN_wheel"
+   }
+  },
+  "market_shed": {
+   "boards": [
+    {
+     "at": [
+      15.0,
+      0.08,
+      5.76
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.42,
+     "text": "name",
+     "w": 14.0
+    },
+    {
+     "at": [
+      2.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 0,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      6.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 1,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      10.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 2,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      14.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 3,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      18.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 4,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      22.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 5,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      26.8,
+      6.1,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      1
+     ],
+     "h": 0.84,
+     "index": 6,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      2.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 7,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      6.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 8,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      10.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 9,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      14.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 10,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      18.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 11,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      22.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 12,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    },
+    {
+     "at": [
+      26.8,
+      9.9,
+      2.8
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.84,
+     "index": 13,
+     "near": 26.0,
+     "text": "stall",
+     "w": 3.64
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      1.65,
+      5.45,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      2.8,
+      5.45,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      3.95,
+      5.45,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      5.65,
+      5.45,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      6.8,
+      5.45,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      7.95,
+      5.45,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      9.65,
+      5.45,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      10.8,
+      5.45,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      11.95,
+      5.45,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      13.65,
+      5.45,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      14.8,
+      5.45,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      15.95,
+      5.45,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      17.65,
+      5.45,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      18.8,
+      5.45,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      19.95,
+      5.45,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      21.65,
+      5.45,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      22.8,
+      5.45,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      23.95,
+      5.45,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      25.65,
+      5.45,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      26.8,
+      5.45,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      27.95,
+      5.45,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      1.65,
+      10.55,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      2.8,
+      10.55,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      3.95,
+      10.55,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      5.65,
+      10.55,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      6.8,
+      10.55,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      7.95,
+      10.55,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      9.65,
+      10.55,
+      1.21
+     ],
+     "item": "brinjal",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      10.8,
+      10.55,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      11.95,
+      10.55,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      13.65,
+      10.55,
+      1.21
+     ],
+     "item": "cabbage",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      14.8,
+      10.55,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      15.95,
+      10.55,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      17.65,
+      10.55,
+      1.21
+     ],
+     "item": "lemon",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      18.8,
+      10.55,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      19.95,
+      10.55,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      21.65,
+      10.55,
+      1.21
+     ],
+     "item": "greens",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      22.8,
+      10.55,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      23.95,
+      10.55,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      25.65,
+      10.55,
+      1.21
+     ],
+     "item": "potato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      26.8,
+      10.55,
+      1.21
+     ],
+     "item": "tomato",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      27.95,
+      10.55,
+      1.21
+     ],
+     "item": "onion",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      13.5,
+      -0.4,
+      1.1
+     ],
+     "item": "cabbage",
+     "reach": 1.7
+    },
+    {
+     "at": [
+      -2.2,
+      3.4,
+      1.0
+     ],
+     "item": "coconut",
+     "reach": 2.2
+    },
+    {
+     "at": [
+      -2.2,
+      5.3,
+      1.0
+     ],
+     "item": "coconut",
+     "reach": 2.2
+    },
+    {
+     "at": [
+      -2.2,
+      7.2,
+      1.0
+     ],
+     "item": "coconut",
+     "reach": 2.2
+    },
+    {
+     "at": [
+      31.35,
+      2.75,
+      0.7
+     ],
+     "item": "marigold",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      32.65,
+      2.75,
+      0.7
+     ],
+     "item": "jasmine",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      31.35,
+      4.35,
+      0.7
+     ],
+     "item": "rose",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      32.65,
+      4.35,
+      0.7
+     ],
+     "item": "marigold",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      31.35,
+      5.95,
+      0.7
+     ],
+     "item": "rose",
+     "reach": 1.5
+    },
+    {
+     "at": [
+      32.65,
+      5.95,
+      0.7
+     ],
+     "item": "jasmine",
+     "reach": 1.5
+    }
+   ],
+   "model": "market_shed",
+   "name": "market",
+   "near": 90.0,
+   "people": [
+    {
+     "at": [
+      2.8,
+      4.35,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 0
+    },
+    {
+     "at": [
+      6.8,
+      4.35,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 1
+    },
+    {
+     "at": [
+      10.8,
+      4.35,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 2
+    },
+    {
+     "at": [
+      14.8,
+      4.35,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 3
+    },
+    {
+     "at": [
+      18.8,
+      4.35,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 4
+    },
+    {
+     "at": [
+      22.8,
+      4.35,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 5
+    },
+    {
+     "at": [
+      26.8,
+      4.35,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 6
+    },
+    {
+     "at": [
+      2.8,
+      11.65,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 7
+    },
+    {
+     "at": [
+      6.8,
+      11.65,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 8
+    },
+    {
+     "at": [
+      10.8,
+      11.65,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 9
+    },
+    {
+     "at": [
+      14.8,
+      11.65,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 10
+    },
+    {
+     "at": [
+      18.8,
+      11.65,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 11
+    },
+    {
+     "at": [
+      22.8,
+      11.65,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 12
+    },
+    {
+     "at": [
+      26.8,
+      11.65,
+      0.0
+     ],
+     "cast": "veg",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor",
+     "stall": 13
+    },
+    {
+     "at": [
+      3.4,
+      6.6,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      8.9,
+      6.7,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      15.2,
+      9.4,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      16.1,
+      9.35,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      22.8,
+      6.6,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.5,
+      9.4,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.6,
+      8.0,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      12.5,
+      8.0,
+      0.02
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      15.1,
+      -0.45,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      -0.75,
+      4.35,
+      0.0
+     ],
+     "cast": "fruit",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      32.3,
+      7.15,
+      0.0
+     ],
+     "cast": "flower",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    }
+   ],
+   "rect": [
+    -5.0,
+    -1.5,
+    35.0,
+    17.0
+   ]
+  },
+  "park": {
+   "boards": [
+    {
+     "at": [
+      17.5,
+      0.12,
+      2.7
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.74,
+     "text": "name",
+     "w": 3.04
+    }
+   ],
+   "goods": [],
+   "model": "park",
+   "name": "park",
+   "near": 90.0,
+   "paths": {
+    "loop": [
+     [
+      30.0,
+      1.0
+     ],
+     [
+      31.53,
+      1.3
+     ],
+     [
+      32.83,
+      2.17
+     ],
+     [
+      33.7,
+      3.47
+     ],
+     [
+      34.0,
+      5.0
+     ],
+     [
+      34.0,
+      25.0
+     ],
+     [
+      33.7,
+      26.53
+     ],
+     [
+      32.83,
+      27.83
+     ],
+     [
+      31.53,
+      28.7
+     ],
+     [
+      30.0,
+      29.0
+     ],
+     [
+      6.0,
+      29.0
+     ],
+     [
+      4.47,
+      28.7
+     ],
+     [
+      3.17,
+      27.83
+     ],
+     [
+      2.3,
+      26.53
+     ],
+     [
+      2.0,
+      25.0
+     ],
+     [
+      2.0,
+      5.0
+     ],
+     [
+      2.3,
+      3.47
+     ],
+     [
+      3.17,
+      2.17
+     ],
+     [
+      4.47,
+      1.3
+     ],
+     [
+      6.0,
+      1.0
+     ]
+    ]
+   },
+   "people": [
+    {
+     "at": [
+      6.2,
+      20.4,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      -1.0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      7.0,
+      20.4,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      -1.0
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      9.4,
+      20.4,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      -1.0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      18.35,
+      3.1,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      -1.0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      34.7,
+      15.0,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      1.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      18.4,
+      29.7,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      1.0
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      17.6,
+      29.7,
+      0.47
+     ],
+     "cast": "any",
+     "face": [
+      0.0,
+      1.0
+     ],
+     "floor": 0.0,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      17.2,
+      17.2,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      18.1,
+      17.3,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.08,
+     "pose": "walk",
+     "role": "customer",
+     "speed": 1.15
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.55,
+     "pose": "walk",
+     "role": "customer",
+     "speed": 1.3
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.8,
+     "pose": "walk",
+     "role": "customer",
+     "speed": -1.05
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    36.0,
+    30.0
+   ]
+  },
+  "shore_shrine": {
+   "boards": [],
+   "goods": [],
+   "ground": "sand",
+   "model": "shore_shrine",
+   "name": "shrine",
+   "near": 140.0,
+   "people": [
+    {
+     "at": [
+      21.0,
+      6.0,
+      0.0
+     ],
+     "cast": "temple",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      15.2,
+      6.4,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      16.1,
+      6.4,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      30.6,
+      16.0,
+      0.05
+     ],
+     "cast": "temple",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      11.2,
+      16.0,
+      0.05
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    40.0,
+    36.0
+   ]
+  },
+  "tea_kadai": {
+   "boards": [
+    {
+     "at": [
+      2.1,
+      -0.32,
+      2.12
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.3,
+     "text": "name",
+     "w": 3.5
+    }
+   ],
+   "goods": [
+    {
+     "at": [
+      0.8,
+      0.9,
+      1.72
+     ],
+     "item": "tea",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      1.55,
+      0.88,
+      1.62
+     ],
+     "item": "coffee",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      2.9,
+      0.8,
+      1.28
+     ],
+     "item": "biscuit",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      2.95,
+      1.1,
+      1.45
+     ],
+     "item": "vadai",
+     "reach": 1.9
+    },
+    {
+     "at": [
+      0.7,
+      0.05,
+      1.95
+     ],
+     "item": "banana",
+     "reach": 0.4
+    }
+   ],
+   "model": "tea_kadai",
+   "name": "tea",
+   "near": 60.0,
+   "people": [
+    {
+     "at": [
+      2.0,
+      1.75,
+      0.15
+     ],
+     "cast": "tea",
+     "face": [
+      0,
+      -1
+     ],
+     "pose": "stand",
+     "role": "vendor"
+    },
+    {
+     "at": [
+      4.55,
+      0.45,
+      0.5
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "drink",
+     "role": "customer"
+    },
+    {
+     "at": [
+      5.45,
+      0.45,
+      0.5
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.0,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      3.95,
+      -0.3,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "drink",
+     "role": "customer"
+    }
+   ],
+   "rect": [
+    -0.4,
+    -1.2,
+    6.4,
+    3.4
+   ]
+  },
+  "zoo": {
+   "boards": [
+    {
+     "at": [
+      54.0,
+      1.3,
+      8.45
+     ],
+     "both": true,
+     "face": [
+      0,
+      -1
+     ],
+     "h": 1.5,
+     "text": "name",
+     "w": 15.8
+    },
+    {
+     "at": [
+      38.5,
+      5.9,
+      3.65
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.7,
+     "text": "tickets",
+     "w": 8.4
+    },
+    {
+     "at": [
+      69.5,
+      5.9,
+      3.65
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.7,
+     "text": "tickets",
+     "w": 8.4
+    },
+    {
+     "at": [
+      25.6,
+      41.0,
+      1.4
+     ],
+     "face": [
+      1,
+      0
+     ],
+     "h": 0.78,
+     "text": "elephants",
+     "w": 2.7
+    },
+    {
+     "at": [
+      82.9,
+      50.0,
+      1.4
+     ],
+     "face": [
+      -1,
+      0
+     ],
+     "h": 0.78,
+     "text": "tigers",
+     "w": 2.7
+    },
+    {
+     "at": [
+      82.9,
+      21.0,
+      1.4
+     ],
+     "face": [
+      -1,
+      0
+     ],
+     "h": 0.78,
+     "text": "hippos",
+     "w": 2.7
+    },
+    {
+     "at": [
+      41.0,
+      64.4,
+      1.4
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.78,
+     "text": "deer",
+     "w": 2.7
+    },
+    {
+     "at": [
+      67.0,
+      64.4,
+      1.4
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.78,
+     "text": "monkeys",
+     "w": 2.7
+    },
+    {
+     "at": [
+      93.0,
+      64.4,
+      1.4
+     ],
+     "face": [
+      0,
+      -1
+     ],
+     "h": 0.78,
+     "text": "crocodiles",
+     "w": 2.7
+    }
+   ],
+   "goods": [],
+   "model": "zoo",
+   "name": "zoo",
+   "near": 190.0,
+   "paths": {
+    "loop": [
+     [
+      73.0,
+      26.0
+     ],
+     [
+      74.91,
+      26.38
+     ],
+     [
+      76.54,
+      27.46
+     ],
+     [
+      77.62,
+      29.09
+     ],
+     [
+      78.0,
+      31.0
+     ],
+     [
+      78.0,
+      53.0
+     ],
+     [
+      77.62,
+      54.91
+     ],
+     [
+      76.54,
+      56.54
+     ],
+     [
+      74.91,
+      57.62
+     ],
+     [
+      73.0,
+      58.0
+     ],
+     [
+      35.0,
+      58.0
+     ],
+     [
+      33.09,
+      57.62
+     ],
+     [
+      31.46,
+      56.54
+     ],
+     [
+      30.38,
+      54.91
+     ],
+     [
+      30.0,
+      53.0
+     ],
+     [
+      30.0,
+      31.0
+     ],
+     [
+      30.38,
+      29.09
+     ],
+     [
+      31.46,
+      27.46
+     ],
+     [
+      33.09,
+      26.38
+     ],
+     [
+      35.0,
+      26.0
+     ]
+    ]
+   },
+   "people": [
+    {
+     "at": [
+      26.65,
+      34.0,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.01,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.65,
+      45.6,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.01,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.65,
+      46.4,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "floor": 0.01,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      81.35,
+      48.0,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "floor": 0.01,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      42.0,
+      61.35,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "floor": 0.01,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      38.0,
+      32.0,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.01,
+     "pose": "sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      66.0,
+      50.0,
+      0.45
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      -1
+     ],
+     "floor": 0.01,
+     "pose": "talk_sit",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.0,
+      40.0,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      26.0,
+      42.6,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      -1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      82.6,
+      44.0,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      82.6,
+      17.0,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      82.6,
+      18.6,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      1,
+      0
+     ],
+     "pose": "talk",
+     "role": "customer"
+    },
+    {
+     "at": [
+      36.0,
+      64.6,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "bag",
+     "role": "customer"
+    },
+    {
+     "at": [
+      66.0,
+      64.6,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      92.0,
+      64.6,
+      0.01
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "pose": "stand",
+     "role": "customer"
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.05,
+     "pose": "walk",
+     "role": "customer",
+     "speed": 1.1
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.35,
+     "pose": "walk",
+     "role": "customer",
+     "speed": 1.25
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.6,
+     "pose": "walk",
+     "role": "customer",
+     "speed": -1.05
+    },
+    {
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "cast": "any",
+     "face": [
+      0,
+      1
+     ],
+     "path": "loop",
+     "phase": 0.85,
+     "pose": "walk",
+     "role": "customer",
+     "speed": -1.2
+    }
+   ],
+   "rect": [
+    0.0,
+    0.0,
+    108.0,
+    84.0
+   ]
+  }
+ },
+ "version": 1
+}

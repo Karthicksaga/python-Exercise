@@ -1,0 +1,19 @@
+{
+ "id": "kathipara-junction",
+ "kit": "hero_flyover",
+ "script": "tools/blender/landmarks/hero_flyover.py",
+ "blender": "5.3.0",
+ "spec_sha256": "fc3d22af8cf4ad4737232fcb7bdbeb9cff53fb6ebffb70a187c3877656b76933",
+ "glb_sha256": "813a4a0f187292395153fe748c6a8a726da7c7498f165837828846ec086d0c5f",
+ "triangles": {
+  "lod0": 4192,
+  "lod1": 1477,
+  "lod2": 340
+ },
+ "collision_boxes": 75,
+ "atlas": {
+  "file": "kathipara-junction_atlas.png",
+  "png_bytes": 56642,
+  "sha256": "3e89e9439d356a10bf25f3090477c87de900b12c6afd289cc63912739ef8340e"
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "id": "checkpoint_post",
+ "kind": "kiosk",
+ "source_id": "CHK",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 5.667,
+  "width": 5.16,
+  "height": 2.6
+ },
+ "lods": [
+  {
+   "file": "checkpoint_post.glb",
+   "triangles": 506,
+   "bytes": 198512,
+   "textures": [
+    {
+     "name": "Image_2",
+     "mime": "image/jpeg",
+     "bytes": 44846
+    },
+    {
+     "name": "Image_1",
+     "mime": "image/jpeg",
+     "bytes": 53441
+    },
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 67975
+    }
+   ]
+  },
+  {
+   "file": "checkpoint_post_lod1.glb",
+   "triangles": 252,
+   "bytes": 187736,
+   "textures": [
+    {
+     "name": "Image_2",
+     "mime": "image/jpeg",
+     "bytes": 44846
+    },
+    {
+     "name": "Image_1",
+     "mime": "image/jpeg",
+     "bytes": 53441
+    },
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 67975
+    }
+   ]
+  },
+  {
+   "file": "checkpoint_post_lod2.glb",
+   "triangles": 120,
+   "bytes": 177820,
+   "textures": [
+    {
+     "name": "Image_2",
+     "mime": "image/jpeg",
+     "bytes": 44846
+    },
+    {
+     "name": "Image_1",
+     "mime": "image/jpeg",
+     "bytes": 53441
+    },
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 67975
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.0,
+    1.3,
+    -0.0
+   ],
+   "size": [
+    5.16,
+    2.6,
+    5.667
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "CHK",
+  "sketchfab_uid": "631b5e0c67da4be68a16fb7955f1652f",
+  "name": "Checkpoint Building",
+  "artist": "tylerlherring",
+  "artist_url": null,
+  "licence": "CC BY 4.0",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/checkpoint-building-631b5e0c67da4be68a16fb7955f1652f",
+  "ai_generated": false
+ },
+ "credit_line": "\"Checkpoint Building\" by tylerlherring (https://sketchfab.com/3d-models/checkpoint-building-631b5e0c67da4be68a16fb7955f1652f), CC BY 4.0, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "why_size": "A small brick police post at the road side: 2.6 m high, the door to the road."
+}

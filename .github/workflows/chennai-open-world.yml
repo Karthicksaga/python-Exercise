@@ -1,10 +1,8 @@
 name: Chennai Open World
 # Tests, the Android APK and an emulator check for chennai-open-world/ (an Android-only game, TD-20). Nothing else in this repo is built here.
+# Paused on master by the owner (30 Nov 2026): runs only when started by hand (Actions >
+# Run workflow). To turn it back on, restore the push and pull_request triggers from git history.
 on:
-  push:
-    paths: ['chennai-open-world/**', '.github/workflows/chennai-open-world.yml']
-  pull_request:
-    paths: ['chennai-open-world/**', '.github/workflows/chennai-open-world.yml']
   workflow_dispatch:
 
 # A newer push to the same branch or PR cancels the run still in progress.
@@ -21,6 +19,9 @@ defaults:
 
 jobs:
   test:
+    # Idle on the Godot migration branches: only the Godot Chennai workflow runs there.
+    # (A PR's path filter compares against its base branch, so paths alone don't keep these out.)
+    if: ${{ github.event_name == 'workflow_dispatch' || !(startsWith(github.head_ref || github.ref_name, 'feat/godot-chennai') || startsWith(github.head_ref || github.ref_name, 'agent/godot-')) }}
     # Typecheck and unit tests: quick, and the browser shards and the APK wait for them.
     runs-on: ubuntu-latest
     permissions:

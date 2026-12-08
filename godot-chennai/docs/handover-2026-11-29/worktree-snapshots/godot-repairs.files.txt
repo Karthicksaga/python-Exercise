@@ -1,0 +1,22 @@
+base commit: 5c31c31c
+M	godot-chennai/assets/i18n/en.csv
+M	godot-chennai/assets/i18n/ta.csv
+M	godot-chennai/docs/handoff.md
+M	godot-chennai/docs/tamil-review.md
+M	godot-chennai/docs/technical-decisions.md
+M	godot-chennai/export_presets.cfg
+M	godot-chennai/src/app/city_life/city_life.gd
+M	godot-chennai/src/app/city_life/street_reactions.gd
+M	godot-chennai/src/app/combat_wiring/police_wiring.gd
+M	godot-chennai/src/app/main.gd
+M	godot-chennai/src/app/missions_layer/missions_layer.gd
+M	godot-chennai/src/app/railway/railway.gd
+M	godot-chennai/src/app/transit_layer/transit_layer.gd
+M	godot-chennai/src/ui/driving_controls/driving_controls.gd
+M	godot-chennai/src/ui/minimap/full_map.gd
+M	godot-chennai/src/ui/mission_hud/mission_hud.gd
+M	godot-chennai/src/ui/pause_menu/pause_menu.gd
+M	godot-chennai/src/ui/rail_hud/rail_hud.gd
+M	godot-chennai/src/ui/title_menu/title_menu.gd
+M	godot-chennai/src/ui/touch_controls/touch_controls.gd
+A	godot-chennai/tests/scene/test_chennai_navigation.gd.uid

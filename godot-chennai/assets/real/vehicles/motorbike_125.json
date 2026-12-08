@@ -1,0 +1,228 @@
+{
+ "id": "motorbike_125",
+ "kind": "two_wheeler",
+ "source_id": "D1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 2.02,
+  "width": 0.725,
+  "height": 1.222
+ },
+ "lods": [
+  {
+   "file": "motorbike_125.glb",
+   "triangles": 5899,
+   "bytes": 363096,
+   "textures": [
+    {
+     "name": "motorbike_125_baked",
+     "mime": "image/jpeg",
+     "bytes": 81881
+    }
+   ]
+  },
+  {
+   "file": "motorbike_125_lod1.glb",
+   "triangles": 1124,
+   "bytes": 95500,
+   "textures": [
+    {
+     "name": "motorbike_125_baked",
+     "mime": "image/jpeg",
+     "bytes": 24735
+    }
+   ]
+  },
+  {
+   "file": "motorbike_125_lod2.glb",
+   "triangles": 206,
+   "bytes": 23884,
+   "textures": [
+    {
+     "name": "motorbike_125_baked",
+     "mime": "image/jpeg",
+     "bytes": 7162
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.684,
+    0.067
+   ],
+   "size": [
+    0.725,
+    1.075,
+    2.02
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "D1",
+  "name": "125cc Naked Motorcycle",
+  "artist": "Peter Tilley",
+  "artist_url": "https://sketchfab.com/drydoctoregg",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2",
+  "ai_generated": false
+ },
+ "credit_line": "\"125cc Naked Motorcycle\" by Peter Tilley (https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2), CC Attribution, modified",
+ "replaces": "motorbike",
+ "lod_distances_m": [
+  20,
+  120,
+  300
+ ],
+ "wheels": [
+  {
+   "node": "wheel_front",
+   "centre": [
+    -0.002,
+    0.298,
+    -0.645
+   ],
+   "radius": 0.298,
+   "steers": true,
+   "driven": false,
+   "islands": 172
+  },
+  {
+   "node": "wheel_rear",
+   "centre": [
+    -0.002,
+    0.295,
+    0.645
+   ],
+   "radius": 0.295,
+   "steers": false,
+   "driven": true,
+   "islands": 156
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   -0.002,
+   0.916,
+   -0.357
+  ],
+  "axis": [
+   0.0,
+   0.9063,
+   0.4226
+  ],
+  "kind": "handlebar",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.0,
+    0.758,
+    0.097
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_c",
+   "at": [
+    0.0,
+    0.672,
+    -0.923
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_c",
+   "at": [
+    0.0,
+    0.672,
+    1.057
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_c",
+   "at": [
+    0.0,
+    0.672,
+    1.057
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.611,
+   -0.943
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 1.29,
+  "track_m": null,
+  "ground_clearance_m": 0.147,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.62,
+  "wheels": [
+   {
+    "x": -0.002,
+    "y": -0.022,
+    "z": -0.645,
+    "radius": 0.298,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.002,
+    "y": -0.025,
+    "z": 0.645,
+    "radius": 0.295,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {},
+ "notes": "",
+ "far_lods": {
+  "how": "hand-made (tools/blender/real/vehicles_rework.py FAR): boxes fitted to the LOD0, faces as colour cells sampled from the LOD0 with merged quads, texel colours from the LOD0's own textures, simple far wheels kept as wheel nodes",
+  "lods": [
+   {
+    "lod": 1,
+    "triangles": 1124,
+    "target": 1500,
+    "kb": 93,
+    "materials": 1,
+    "material_names": [
+     "bike"
+    ],
+    "cell_m": 0.03
+   },
+   {
+    "lod": 2,
+    "triangles": 206,
+    "target": 300,
+    "kb": 23,
+    "materials": 1,
+    "material_names": [
+     "bike"
+    ],
+    "cell_m": 0.085
+   }
+  ]
+ }
+}

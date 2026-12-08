@@ -1,0 +1,205 @@
+{
+ "name": "widebody_coupe",
+ "label": "Widebody coupe",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.748,
+  "width": 2.176,
+  "height": 1.429
+ },
+ "mass_kg": 1500,
+ "lods": [
+  {
+   "file": "widebody_coupe.glb",
+   "triangles": 11570,
+   "max_distance_m": 28
+  },
+  {
+   "file": "widebody_coupe_lod1.glb",
+   "triangles": 2995,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.875,
+    0.354,
+    -1.409
+   ],
+   "radius": 0.352,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.875,
+    0.354,
+    -1.409
+   ],
+   "radius": 0.352,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.895,
+    0.355,
+    1.409
+   ],
+   "radius": 0.355,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.895,
+    0.355,
+    1.409
+   ],
+   "radius": 0.355,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.457,
+   0.886,
+   -0.559
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.435,
+    0.643,
+    -0.141
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.715,
+    -2.328
+   ]
+  }
+ ],
+ "seat_drop_m": 0.2,
+ "pose": {
+  "lean": -0.25,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.10200000000000001,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.49,
+   0.0,
+   0.2
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.765,
+    0.046
+   ],
+   "half_extents": [
+    1.088,
+    0.664,
+    2.374
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 1500,
+  "gears": 7,
+  "engineForce": 10500,
+  "maxSpeed": 48,
+  "maxSteer": 0.52,
+  "brakeForce": 190,
+  "drift": 0.7,
+  "wheels": [
+   {
+    "x": -0.875,
+    "y": -0.008,
+    "z": -1.409,
+    "radius": 0.352,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.875,
+    "y": -0.008,
+    "z": -1.409,
+    "radius": 0.352,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.895,
+    "y": -0.005,
+    "z": 1.409,
+    "radius": 0.355,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.895,
+    "y": -0.005,
+    "z": 1.409,
+    "radius": 0.355,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 0.66
+ },
+ "notes": "Handling numbers are the donor type's (coupe); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the seat is estimated."
+}

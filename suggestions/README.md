@@ -10,9 +10,35 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 - Add a row to the index below, newest first.
 
 ## Index
+| 2026-12-06 | [Godot: what is still open after the 6 Dec bug-list fixes (lorry scale, cross-chunk overlaps, flicker on a phone)](2026-12-06-godot-bug-list-open-items.md) | Proposed; found while building G-1146 to G-1150 |
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-07 | [Godot: pending bugs and enhancements, one list](2026-12-07-godot-pending-bugs-and-enhancements.md) | Open: the working list |
+| 2026-12-07 | [Godot: why Madras 24/7 is not smooth on the phone yet, and the mobile performance architecture plan (Now/Next/Later/Decide, budgets, measuring protocol)](2026-12-07-godot-mobile-performance-architecture.md) | Proposed; top Now items sent to the performance and loading agents |
+| 2026-12-07 | [Godot: where a new game starts (7 opening scenarios on real Chennai places) and where the player wakes or resumes](2026-12-07-godot-start-and-respawn-places.md) | Proposed |
+| 2026-12-06 | [Godot: install on the phone straight from the PC with adb (USB or Wi-Fi), Jenkins only for releases](2026-12-06-godot-install-on-phone-without-jenkins.md) | Proposed |
+| 2026-12-04 | [Godot: ready-to-paste prompts for 9 parallel cloud sessions (credits expire 5 Dec 11:00)](2026-12-04-godot-cloud-session-prompts.md) | Proposed |
+| 2026-12-04 | [Godot: open gaps found on 4 Dec (police station, NPC hit sounds, station hits, lanes, postures, door) and 8 new feature ideas](2026-12-04-godot-open-gaps-and-new-features.md) | Proposed |
+| 2026-11-30 | [Godot Chennai: walking the stations and footbridges, what is still wrong (72 platforms over another line's track, three deck faults)](2026-11-30-godot-walkable-stations.md) | Proposed (found, not fixed) |
+| 2026-11-29 | [Godot Chennai: the test failures left after the 29 Nov work list](2026-11-29-godot-open-test-failures.md) | Done (30 Nov): parked car, pause menu test, sound files, and the Chennai NPC rebuilt with CC0 clips |
+| 2026-11-29 | [Godot traffic signals: real artist-made heads](2026-11-29-godot-traffic-signals-prototype.md) | Built and shipped (G-770): why the box-and-sphere heads were replaced, the six candidates looked at, the one chosen (kerb pole with a 300 mm LED head), cost, and how to switch back | done |
+| 2026-11-28 | [Godot Chennai: people with free arms, Sketchfab shortlist](2026-11-28-godot-people-free-arm-shortlist.md) | Accepted (owner); download order M8, M1, M2/M3, W3, W4/W5, P2, K2; no waivers |
+| 2026-11-28 | [Godot Chennai: two-way NPC conversation (tea stall) prototype and voice sources](2026-11-28-godot-npc-conversation-prototype.html) | Accepted 29 Nov: 1A, 2A, 3A (coordinator, owner delegated); build queued |
+| 2026-11-28 | [Godot Chennai: night look, navigation chip, buildings on roads, hijack, street fight, reversing](2026-11-28-godot-night-nav-roads-carjack.md) | Accepted; night, nav chip, road fix and driver side built 28 Nov; hijack, fight, reversing, voices next |
+| 2026-11-28 | [Godot Chennai: AAA story & mission architecture proposal + HTML prototype](2026-11-28-godot-aaa-missions-proposal.md) | Accepted 29 Nov (coordinator, owner delegated); build queued |
+| 2026-11-28 | [Godot Chennai: realistic sound engine architecture & open-source audio sources](2026-11-28-godot-sound-engine-architecture-and-sources.md) | Accepted 29 Nov (coordinator, owner delegated); build queued |
+| 2026-11-28 | [Godot Chennai: fast-mode QA playtest, bug list, audio & design suggestions](2026-11-28-godot-qa-playtest-and-design.md) | Accepted 29 Nov (coordinator, owner delegated) |
+| 2026-11-27 | [Godot Chennai: "Madras 24/7" world kit (trains, air, plants, food, shops, buildings, bridges, home goods, people)](2026-11-27-godot-madras-247-world-kit.md) | Proposed; prototype for review |
+| 2026-11-27 | [Godot Chennai: realistic Tamil Nadu vehicles shortlist from Sketchfab (autos, bikes, cars, lorry, buses, service vehicles)](2026-11-27-godot-realistic-vehicles-shortlist.md) | Accepted (owner, 27 Nov); build waits for the world kit review |
+| 2026-11-27 | [Godot Chennai: realistic animals shortlist from Sketchfab (dogs, cattle, buffalo, goats, pony, birds, fish)](2026-11-27-godot-realistic-animals-shortlist.md) | Accepted; 22 built and photographed (G-576), owner picks what goes in |
+| 2026-11-27 | [Godot Chennai: story mode "திண்ணை" (teen to adult, Tamil dialogue, everyday side jobs)](2026-11-27-godot-story-mode.md) | Accepted 29 Nov: D1 = B (story starts at 18), D2-D5 recommended (coordinator, owner delegated) |
+| 2026-11-27 | [Godot Chennai: character movement and fighting](2026-11-27-godot-character-movement-prototype.md) | Accepted 29 Nov: recommended options (coordinator, owner delegated) |
+| 2026-11-27 | [Godot Chennai: open issues from the gameplay video review](2026-11-27-godot-video-review-open-issues.md) | Proposed |
+| 2026-11-27 | [Godot Chennai: merge repair report and parallel work plan](2026-11-27-godot-merge-repair-and-work-plan.md) | Repairs done (uncommitted); plan Proposed |
+| 2026-11-26 | [Godot button & HUD controls visual redesign](2026-11-26-godot-buttons-redesign.md) | Accepted 29 Nov: option B (coordinator, owner delegated) |
+| 2026-11-23 | [Chennai: real-world city reconstruction, audit and blueprint](2026-11-23-chennai-city-reconstruction-blueprint.md) | Accepted for the Godot version (owner, 23 Nov); written against the Three.js code, mapped to Godot in `godot-chennai/MIGRATION_PROMPT.md` §9 |
+| 2026-11-23 | [Chennai: real Tamil Nadu trains and buildings (Google 3D Tiles ruled out)](2026-11-23-chennai-real-trains-and-buildings.md) | Accepted for the Godot version (owner, 23 Nov), via `MIGRATION_PROMPT.md` §9 |
 | 2026-11-05 | [Intercity carpool app next to Hop](2026-11-05-intercity-carpool-app.md) | Proposed |
 | 2026-11-05 | [Brand name conflict: "Hop"](2026-11-05-brand-name-conflict.md) | Deferred, keeping Hop for now |
 | 2026-11-05 | [UI review follow-ups](2026-11-05-ui-review-follow-ups.md) | Proposed |
@@ -26,3 +52,14 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 | 2026-11-06 | [Hop originals: UX innovations](2026-11-06-hop-originals.md) | Approved; phases 1–3 built |
 | 2026-11-07 | [Customising the OpenStreetMap map](2026-11-07-openstreetmap-customisation.md) | 1–3 and 3D built |
 | 2026-11-07 | [Unique features we can advertise](2026-11-07-advertisable-unique-features.md) | Proposed |
+| 2026-11-24 | [Godot controls redesign: touch and gamepad](2026-11-24-godot-controls-redesign.md) | Accepted 29 Nov: scheme A, tilt later (coordinator, owner delegated) |
+| 2026-11-24 | [Chennai culture and life: Tamil and English, temple visits, swimming, riding](2026-11-24-chennai-culture-and-life.md) | Proposed; owner decisions open |
+| 2026-11-27 | [Godot character pose review with renders](2026-11-27-godot-pose-render-review.md) | Proposed |
+| 2026-11-27 | [Godot: open issues after the street AI and grounding fix](2026-11-27-godot-street-ai-and-grounding-open-issues.md) | Proposed |
+| 2026-11-27 | [Godot: button look, shore waves, swimming and thirst (interactive prototype)](2026-11-27-godot-buttons-beach-prototype.md) | Proposed; prototype for review |
+| 2026-11-27 | [Godot: nine real-Chennai place prototypes (tea kadai, mess, market, station, bus stand, bridge, park, shore shrine, beach stalls)](2026-11-27-godot-real-places-prototypes.md) | Proposed; prototypes built and photographed |
+| 2026-11-27 | [Godot: two real-Chennai building prototypes with photo materials](2026-11-27-godot-real-buildings-prototype.md) | Proposed; prototype built and photographed |
+| 2026-11-28 | [Godot: title reveal, four in-engine ideas with playable storyboards (replaces the Gemini opening)](2026-11-28-godot-title-reveal-concepts.html) | Accepted 29 Nov: A with B's freeze (coordinator, owner delegated) |
+| 2026-11-28 | [Godot: YouTube reveal trailer, Short, thumbnail and upload text (built from in-engine footage)](2026-11-28-godot-youtube-reveal-trailer.md) | Built; owner to review music and Tamil before upload |
+| 2026-12-04 | [Godot: start-up time and the main thread's waits on worker threads](2026-12-04-godot-boot-time-and-main-thread-waits.md) | Proposed; measured on desktop only |
+| 2026-12-04 | [Godot: vehicle damage, street knock-downs and traffic overlap, what is still open](2026-12-04-godot-vehicle-damage-open-issues.md) | Proposed; found while building G-990 to G-992 |

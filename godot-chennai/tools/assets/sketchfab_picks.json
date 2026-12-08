@@ -1,0 +1,437 @@
+{
+ "about": "Picks approved for download by the owner on 27 Nov 2026 (AI-generated models allowed). Vehicle top picks plus K2, and the suggested picks of the Madras 24/7 world kit. IDs match the two review pages. Not yet built into the game.",
+ "picks": {
+  "A1": {
+   "uid": "c7c87455ad014b3f9fc8c9fb2d164a61",
+   "name": "Low Poly Autorickshaw aka TukTuk",
+   "artist": "Nirmal.Justin",
+   "url": "https://sketchfab.com/3d-models/none-c7c87455ad014b3f9fc8c9fb2d164a61",
+   "mb": 2.0,
+   "ai_generated": false
+  },
+  "B1": {
+   "uid": "5775d012693741008acff9dad410e92d",
+   "name": "Autorikshaw - Indian Tuk Tuk",
+   "artist": "bhagathartworks",
+   "url": "https://sketchfab.com/3d-models/none-5775d012693741008acff9dad410e92d",
+   "mb": 1.8,
+   "ai_generated": false
+  },
+  "D1": {
+   "uid": "c8c2a4c00c464c99969b1fc7503b14d2",
+   "name": "125cc Naked Motorcycle",
+   "artist": "Peter Tilley",
+   "url": "https://sketchfab.com/3d-models/none-c8c2a4c00c464c99969b1fc7503b14d2",
+   "mb": 44.2,
+   "ai_generated": false
+  },
+  "E1": {
+   "uid": "36d04d99171e4d59b540c25d8650dbd5",
+   "name": "pulsar 135 ls",
+   "artist": "e-restrepo1114",
+   "url": "https://sketchfab.com/3d-models/none-36d04d99171e4d59b540c25d8650dbd5",
+   "mb": 19.3,
+   "ai_generated": false
+  },
+  "F1": {
+   "uid": "de84863d474d4276ae52ff9ab72337bb",
+   "name": "Activa scooty 3d model fts",
+   "artist": "Sunny khude 3d model",
+   "url": "https://sketchfab.com/3d-models/none-de84863d474d4276ae52ff9ab72337bb",
+   "mb": 0.6,
+   "ai_generated": false
+  },
+  "H1": {
+   "uid": "980b7f6ddcfb434cbd347d919ddbef06",
+   "name": "Bicycle Collection Free",
+   "artist": "Nicholas-3D",
+   "url": "https://sketchfab.com/3d-models/none-980b7f6ddcfb434cbd347d919ddbef06",
+   "mb": 38.0,
+   "ai_generated": false
+  },
+  "I1": {
+   "uid": "2c4546a55d2142e29b67e9b84a4b50e3",
+   "name": "Suzuki Wagon R",
+   "artist": "r34maxpro",
+   "url": "https://sketchfab.com/3d-models/none-2c4546a55d2142e29b67e9b84a4b50e3",
+   "mb": 3.9,
+   "ai_generated": false
+  },
+  "J1": {
+   "uid": "885c8f08674f48d7a54706fee791402f",
+   "name": "Suzuki Swift Dzire",
+   "artist": "r34maxpro",
+   "url": "https://sketchfab.com/3d-models/none-885c8f08674f48d7a54706fee791402f",
+   "mb": 3.7,
+   "ai_generated": false
+  },
+  "K1": {
+   "uid": "43a8142b29d542de817e9f64f5ec1846",
+   "name": "2013 - 2015 Toyota Kijang Innova 2.5 V [KUN40R]",
+   "artist": "untitled.vvti",
+   "url": "https://sketchfab.com/3d-models/none-43a8142b29d542de817e9f64f5ec1846",
+   "mb": 7.6,
+   "ai_generated": false
+  },
+  "K2": {
+   "uid": "3069bcbb3ee843a0bd2aa148c7a43130",
+   "name": "2011 - 13 Toyota Kijang Innova 2.0 G [TGN40]",
+   "artist": "untitled.vvti",
+   "url": "https://sketchfab.com/3d-models/none-3069bcbb3ee843a0bd2aa148c7a43130",
+   "mb": 4.3,
+   "ai_generated": false
+  },
+  "L1": {
+   "uid": "a7d929f5c0c74838984fcfb6641c4612",
+   "name": "TATA ACE",
+   "artist": "rmihir560",
+   "url": "https://sketchfab.com/3d-models/none-a7d929f5c0c74838984fcfb6641c4612",
+   "mb": 0.1,
+   "ai_generated": false
+  },
+  "M1": {
+   "uid": "8c7650b96d6846de8cc54391ab16cf20",
+   "name": "Indian Truck",
+   "artist": "AFJAL ANSARI",
+   "url": "https://sketchfab.com/3d-models/none-8c7650b96d6846de8cc54391ab16cf20",
+   "mb": 408.9,
+   "ai_generated": false
+  },
+  "N1": {
+   "uid": "ae98e2fb5c9648359e71c1cc23345d6e",
+   "name": "Indian blue bus",
+   "artist": "HXOBLADE",
+   "url": "https://sketchfab.com/3d-models/none-ae98e2fb5c9648359e71c1cc23345d6e",
+   "mb": 2.3,
+   "ai_generated": false
+  },
+  "P1": {
+   "uid": "8785bdc40ea64f19907bcefe86aabb11",
+   "name": "Japanese Ambulance Van",
+   "artist": "Pavel Gorbachev",
+   "url": "https://sketchfab.com/3d-models/none-8785bdc40ea64f19907bcefe86aabb11",
+   "mb": 0.1,
+   "ai_generated": false
+  },
+  "Q1": {
+   "uid": "9f1e594c45e24012b50992bbfeeecda0",
+   "name": "Bolero",
+   "artist": "Waseem Kadri",
+   "url": "https://sketchfab.com/3d-models/none-9f1e594c45e24012b50992bbfeeecda0",
+   "mb": 26.7,
+   "ai_generated": false
+  },
+  "LOC1": {
+   "uid": "1935cec9ac9446e3b2524ad73f0902a4",
+   "name": "WAP 7 Indian Locomotive Low Poly model",
+   "artist": "knitro_vedant",
+   "url": "https://sketchfab.com/3d-models/none-1935cec9ac9446e3b2524ad73f0902a4",
+   "mb": 23.5,
+   "ai_generated": false
+  },
+  "PAS1": {
+   "uid": "1e5e4bd92b3b4da092af1ee3c802d3d8",
+   "name": "Indian Express Train | Passenger Compartment",
+   "artist": "Prabhu Ram",
+   "url": "https://sketchfab.com/3d-models/none-1e5e4bd92b3b4da092af1ee3c802d3d8",
+   "mb": 15.2,
+   "ai_generated": false
+  },
+  "RLP1": {
+   "uid": "21a0ed90f355495fb80c3dcc92a94b10",
+   "name": "Railway Track 3D scan",
+   "artist": "grafi",
+   "url": "https://sketchfab.com/3d-models/none-21a0ed90f355495fb80c3dcc92a94b10",
+   "mb": 15.3,
+   "ai_generated": false
+  },
+  "BUS1": {
+   "uid": "67b7998f0f3341a8a96655f96adc1a77",
+   "name": "Indian  Bus",
+   "artist": "Parth",
+   "url": "https://sketchfab.com/3d-models/none-67b7998f0f3341a8a96655f96adc1a77",
+   "mb": 12.0,
+   "ai_generated": false
+  },
+  "PLN1": {
+   "uid": "02470bf974e645f78f5d9385a333e9e0",
+   "name": "Airbus A320-200",
+   "artist": "Dlourine",
+   "url": "https://sketchfab.com/3d-models/none-02470bf974e645f78f5d9385a333e9e0",
+   "mb": 10.4,
+   "ai_generated": false
+  },
+  "HEL1": {
+   "uid": "595f18c1672c44049deb3be2cabaf169",
+   "name": "helicopter Police",
+   "artist": "LeftysArt",
+   "url": "https://sketchfab.com/3d-models/none-595f18c1672c44049deb3be2cabaf169",
+   "mb": 0.5,
+   "ai_generated": false
+  },
+  "BOT1": {
+   "uid": "cc4200e4018843f28ddca72adc61e887",
+   "name": "FishingBoat",
+   "artist": "Godot2000",
+   "url": "https://sketchfab.com/3d-models/none-cc4200e4018843f28ddca72adc61e887",
+   "mb": 53.6,
+   "ai_generated": false
+  },
+  "COC1": {
+   "uid": "26e787f2ff2e4c0fb004c3b0210805a3",
+   "name": "Coconut Palm",
+   "artist": "evolveduk",
+   "url": "https://sketchfab.com/3d-models/none-26e787f2ff2e4c0fb004c3b0210805a3",
+   "mb": 11.7,
+   "ai_generated": false
+  },
+  "BAN1": {
+   "uid": "a2d43c68161947aabea36dbbd6c5ea74",
+   "name": "Peepal Tree",
+   "artist": "Lorna Inman",
+   "url": "https://sketchfab.com/3d-models/none-a2d43c68161947aabea36dbbd6c5ea74",
+   "mb": 21.1,
+   "ai_generated": false
+  },
+  "FRT1": {
+   "uid": "43b0a0c41f0543d09f9501ca1fb1a7b1",
+   "name": "Banana Tree",
+   "artist": "Duznot",
+   "url": "https://sketchfab.com/3d-models/none-43b0a0c41f0543d09f9501ca1fb1a7b1",
+   "mb": 11.7,
+   "ai_generated": false
+  },
+  "FLW1": {
+   "uid": "8992b6b94b094a069930104a32d5e9f5",
+   "name": "CC0 ハイビスカス🌺 赤 Hibiscus cv. Red",
+   "artist": "ffish.asia / floraZia.com",
+   "url": "https://sketchfab.com/3d-models/none-8992b6b94b094a069930104a32d5e9f5",
+   "mb": 36.0,
+   "ai_generated": false
+  },
+  "FLW5": {
+   "uid": "f262852f857a49bfbec5070651879678",
+   "name": "Flower Deccor 3d model",
+   "artist": "aakash Chetty",
+   "url": "https://sketchfab.com/3d-models/none-f262852f857a49bfbec5070651879678",
+   "mb": 36.6,
+   "ai_generated": true
+  },
+  "PLT1": {
+   "uid": "83fa4bf428f7444c80b8ca67d3f43477",
+   "name": "Bougainvillea [Day 26]",
+   "artist": "Keith Ito",
+   "url": "https://sketchfab.com/3d-models/none-83fa4bf428f7444c80b8ca67d3f43477",
+   "mb": 51.4,
+   "ai_generated": false
+  },
+  "PLT3": {
+   "uid": "cfa1d5a4e84e4094937c79cd2e7c2c9d",
+   "name": "a cloesup shot of tulsi plant",
+   "artist": "anandjha2499",
+   "url": "https://sketchfab.com/3d-models/none-cfa1d5a4e84e4094937c79cd2e7c2c9d",
+   "mb": 2.9,
+   "ai_generated": true
+  },
+  "TIF1": {
+   "uid": "fe31b3ff3a734b9b918611a698ab7bd4",
+   "name": "Idli South Indian food",
+   "artist": "AMBROOOSE",
+   "url": "https://sketchfab.com/3d-models/none-fe31b3ff3a734b9b918611a698ab7bd4",
+   "mb": 2.3,
+   "ai_generated": false
+  },
+  "SNK1": {
+   "uid": "63c8cc6b0f8a482cadc653b84019e784",
+   "name": "Samosa scans with iPhone12 Pro (Trnio)",
+   "artist": "seirogan",
+   "url": "https://sketchfab.com/3d-models/none-63c8cc6b0f8a482cadc653b84019e784",
+   "mb": 7.0,
+   "ai_generated": false
+  },
+  "TEA1": {
+   "uid": "c160fc11558142d7a456d8d1021c0a0e",
+   "name": "Tea glass / Chai glass Indian style",
+   "artist": "bhagathgoud",
+   "url": "https://sketchfab.com/3d-models/none-c160fc11558142d7a456d8d1021c0a0e",
+   "mb": 9.7,
+   "ai_generated": false
+  },
+  "FRU1": {
+   "uid": "53ac562c064b48eeb4504719bb06f457",
+   "name": "Cavendish Banana Bunch (Polycam iPad Pro LIDAR)",
+   "artist": "JFN",
+   "url": "https://sketchfab.com/3d-models/none-53ac562c064b48eeb4504719bb06f457",
+   "mb": 3.2,
+   "ai_generated": false
+  },
+  "VEG1": {
+   "uid": "a3c935d758624c8f866bc27776f86712",
+   "name": "Vietnamese Vegetable Market",
+   "artist": "Khoa Nguyen",
+   "url": "https://sketchfab.com/3d-models/none-a3c935d758624c8f866bc27776f86712",
+   "mb": 1.8,
+   "ai_generated": false
+  },
+  "SHP1": {
+   "uid": "a7476a895cb841709ccbd5d9d8b96f36",
+   "name": "Indian street shop",
+   "artist": "nayan pachori",
+   "url": "https://sketchfab.com/3d-models/none-a7476a895cb841709ccbd5d9d8b96f36",
+   "mb": 2.1,
+   "ai_generated": false
+  },
+  "CRT1": {
+   "uid": "b037fdaefe0546f6b485c16253e9429a",
+   "name": "Panipuri Cart (indian appetizers)",
+   "artist": "Bongblender",
+   "url": "https://sketchfab.com/3d-models/none-b037fdaefe0546f6b485c16253e9429a",
+   "mb": 27.1,
+   "ai_generated": false
+  },
+  "GRO1": {
+   "uid": "bb33ff49ced440778ebc2a567fab1fc7",
+   "name": "Snack Aisle Shelf 3D Model",
+   "artist": "qanitaarif0207",
+   "url": "https://sketchfab.com/3d-models/none-bb33ff49ced440778ebc2a567fab1fc7",
+   "mb": 6.5,
+   "ai_generated": false
+  },
+  "DLY1": {
+   "uid": "a82ef1bfe4b44846a37a4f65eadee6f7",
+   "name": "sewing machine",
+   "artist": "sraboni123",
+   "url": "https://sketchfab.com/3d-models/none-a82ef1bfe4b44846a37a4f65eadee6f7",
+   "mb": 8.6,
+   "ai_generated": false
+  },
+  "PWR1": {
+   "uid": "c853eca300e8435d8fe9206bcb524eda",
+   "name": "Abandoned street lights pack",
+   "artist": "sergeilihandristov",
+   "url": "https://sketchfab.com/3d-models/none-c853eca300e8435d8fe9206bcb524eda",
+   "mb": 13.6,
+   "ai_generated": false
+  },
+  "RDF1": {
+   "uid": "bbc824137db540cabcccb0091fcd3222",
+   "name": "Road Barrier Collection",
+   "artist": "Miguel Teixeira",
+   "url": "https://sketchfab.com/3d-models/none-bbc824137db540cabcccb0091fcd3222",
+   "mb": 21.4,
+   "ai_generated": false
+  },
+  "WAT1": {
+   "uid": "1dcc9bd0f44f4e1892c5531ad03ae0d2",
+   "name": "Indian 200L Plastic Water Drum",
+   "artist": "speeddroners",
+   "url": "https://sketchfab.com/3d-models/none-1dcc9bd0f44f4e1892c5531ad03ae0d2",
+   "mb": 42.3,
+   "ai_generated": false
+  },
+  "HOU1": {
+   "uid": "3beb064c1ae841c5beb556b5aa267036",
+   "name": "Indian House Old",
+   "artist": "bhagathartworks",
+   "url": "https://sketchfab.com/3d-models/none-3beb064c1ae841c5beb556b5aa267036",
+   "mb": 2.8,
+   "ai_generated": false
+  },
+  "SEA1": {
+   "uid": "1750dcf5748549ec9a50795d75f48241",
+   "name": "Breakwater coast",
+   "artist": "SKMT",
+   "url": "https://sketchfab.com/3d-models/none-1750dcf5748549ec9a50795d75f48241",
+   "mb": 103.4,
+   "ai_generated": false
+  },
+  "BCH1": {
+   "uid": "bac8486298ab41ab884fccb867f1527b",
+   "name": "Parasol lowpoly - beach umbrella",
+   "artist": "Harold.Llanos",
+   "url": "https://sketchfab.com/3d-models/none-bac8486298ab41ab884fccb867f1527b",
+   "mb": 0.0,
+   "ai_generated": false
+  },
+  "TMP1": {
+   "uid": "81858880d8fa4ae5a0b491963b685190",
+   "name": "Traditional Indian Brass Oil Lamp",
+   "artist": "Akhil JM",
+   "url": "https://sketchfab.com/3d-models/none-81858880d8fa4ae5a0b491963b685190",
+   "mb": 42.4,
+   "ai_generated": false
+  },
+  "FES1": {
+   "uid": "064a93235da140e9a0d5ad1d4b9df444",
+   "name": "Pongal Setup with Super cane rigged",
+   "artist": "rbkavin",
+   "url": "https://sketchfab.com/3d-models/none-064a93235da140e9a0d5ad1d4b9df444",
+   "mb": 7.1,
+   "ai_generated": false
+  },
+  "PLY1": {
+   "uid": "9b6b52ac743449fab2e262097b1de086",
+   "name": "Cricket bat used authentic photoscan and retop",
+   "artist": "roystoncinemo",
+   "url": "https://sketchfab.com/3d-models/none-9b6b52ac743449fab2e262097b1de086",
+   "mb": 18.2,
+   "ai_generated": false
+  },
+  "CHR1": {
+   "uid": "be4262efcbc441f98a2d9cf5250e6729",
+   "name": "Monobloc Plastic Chair",
+   "artist": "Average3DmodelEnjoyer",
+   "url": "https://sketchfab.com/3d-models/none-be4262efcbc441f98a2d9cf5250e6729",
+   "mb": 13.5,
+   "ai_generated": false
+  },
+  "FUR1": {
+   "uid": "18079f5337bb44978ea1c5e212829eab",
+   "name": "Traditional Wooden Cot",
+   "artist": "Dinesh.Jallu",
+   "url": "https://sketchfab.com/3d-models/none-18079f5337bb44978ea1c5e212829eab",
+   "mb": 8.2,
+   "ai_generated": false
+  },
+  "APL1": {
+   "uid": "a9e369e9f81240098a5f1cfbe89444fb",
+   "name": "Conion_ Ceiling_ Fan_12_MB",
+   "artist": "Mehdi Shahsavan",
+   "url": "https://sketchfab.com/3d-models/none-a9e369e9f81240098a5f1cfbe89444fb",
+   "mb": 8.4,
+   "ai_generated": false
+  },
+  "WEA1": {
+   "uid": "a4d4ef2f17c843828cf24d538a9edbd3",
+   "name": "motorcycle helmet classic",
+   "artist": "zeleniy89",
+   "url": "https://sketchfab.com/3d-models/none-a4d4ef2f17c843828cf24d538a9edbd3",
+   "mb": 7.4,
+   "ai_generated": false
+  },
+  "MAN1": {
+   "uid": "c57eaa2b3afc4f258a60c4909a419772",
+   "name": "South Indian Men . traditional fit",
+   "artist": "pranayeesaha0009",
+   "url": "https://sketchfab.com/3d-models/none-c57eaa2b3afc4f258a60c4909a419772",
+   "mb": 20.2,
+   "ai_generated": true
+  },
+  "WOM1": {
+   "uid": "528f28ebdf214c7d9278b7bdd16292ca",
+   "name": "Traditional Indian Saree Model",
+   "artist": "sam-30",
+   "url": "https://sketchfab.com/3d-models/none-528f28ebdf214c7d9278b7bdd16292ca",
+   "mb": 8.0,
+   "ai_generated": false
+  },
+  "WRK1": {
+   "uid": "43814ac9155b4cb08e1fecdebc7511ae",
+   "name": "Indian Police Man",
+   "artist": "ayushcodemate",
+   "url": "https://sketchfab.com/3d-models/none-43814ac9155b4cb08e1fecdebc7511ae",
+   "mb": 58.2,
+   "ai_generated": false
+  }
+ }
+}

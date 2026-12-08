@@ -1,0 +1,141 @@
+{
+ "id": "street_shop_tin",
+ "kind": "shop_cart",
+ "source_id": "SHP1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 3.163,
+  "width": 1.833,
+  "height": 2.5
+ },
+ "lods": [
+  {
+   "file": "street_shop_tin.glb",
+   "triangles": 266,
+   "bytes": 256612,
+   "textures": [
+    {
+     "name": "Material_normal",
+     "mime": "image/jpeg",
+     "bytes": 21789
+    },
+    {
+     "name": "Material_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 24967
+    },
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 195201
+    }
+   ]
+  },
+  {
+   "file": "street_shop_tin_lod1.glb",
+   "triangles": 132,
+   "bytes": 104000,
+   "textures": [
+    {
+     "name": "Material_normal",
+     "mime": "image/jpeg",
+     "bytes": 21789
+    },
+    {
+     "name": "Material_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 24937
+    },
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 48076
+    }
+   ]
+  },
+  {
+   "file": "street_shop_tin_lod2.glb",
+   "triangles": 66,
+   "bytes": 33340,
+   "textures": [
+    {
+     "name": "Material_normal",
+     "mime": "image/jpeg",
+     "bytes": 4861
+    },
+    {
+     "name": "Material_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 9630
+    },
+    {
+     "name": "Material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 12418
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.25,
+    -0.0
+   ],
+   "size": [
+    1.833,
+    2.5,
+    3.163
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "SHP1",
+  "name": "Indian street shop",
+  "artist": "nayan pachori",
+  "artist_url": "https://sketchfab.com/nayanpachori19",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-street-shop-a7476a895cb841709ccbd5d9d8b96f36",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian street shop\" by nayan pachori (https://sketchfab.com/3d-models/indian-street-shop-a7476a895cb841709ccbd5d9d8b96f36), CC Attribution, modified",
+ "lod_distances_m": [
+  25,
+  120,
+  400
+ ],
+ "budget": {
+  "lod0": 5000,
+  "lod1": 1200,
+  "lod2": 250,
+  "texture_px": 1024
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 133
+  },
+  {
+   "lod": 2,
+   "method": "robust from lod0",
+   "coverage": 0.999,
+   "stray": 0.002,
+   "target": 66
+  }
+ ],
+ "notes": "Tin paan-shop kiosk on four legs, shutter closed; signboard painted plain for game signage."
+}

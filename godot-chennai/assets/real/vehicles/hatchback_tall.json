@@ -1,0 +1,447 @@
+{
+ "id": "hatchback_tall",
+ "kind": "car",
+ "source_id": "I1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 3.655,
+  "width": 1.737,
+  "height": 1.679
+ },
+ "lods": [
+  {
+   "file": "hatchback_tall.glb",
+   "triangles": 11992,
+   "bytes": 674752,
+   "textures": [
+    {
+     "name": "atlas_base",
+     "mime": "image/jpeg",
+     "bytes": 77409
+    },
+    {
+     "name": "atlas_metal",
+     "mime": "image/jpeg",
+     "bytes": 88172
+    }
+   ]
+  },
+  {
+   "file": "hatchback_tall_lod1.glb",
+   "triangles": 2993,
+   "bytes": 206436,
+   "textures": [
+    {
+     "name": "atlas_base",
+     "mime": "image/jpeg",
+     "bytes": 26707
+    },
+    {
+     "name": "atlas_metal",
+     "mime": "image/jpeg",
+     "bytes": 28493
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.941,
+    -0.124
+   ],
+   "size": [
+    1.737,
+    1.475,
+    3.655
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "I1",
+  "name": "Suzuki Wagon R",
+  "artist": "r34maxpro",
+  "artist_url": "https://sketchfab.com/unitygtt34",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/suzuki-wagon-r-2c4546a55d2142e29b67e9b84a4b50e3",
+  "ai_generated": false
+ },
+ "credit_line": "\"Suzuki Wagon R\" by r34maxpro (https://sketchfab.com/3d-models/suzuki-wagon-r-2c4546a55d2142e29b67e9b84a4b50e3), CC Attribution, modified",
+ "replaces": "hatchback",
+ "lod_distances_m": [
+  28,
+  250,
+  null
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.619,
+    0.283,
+    -1.207
+   ],
+   "radius": 0.281,
+   "steers": true,
+   "driven": true,
+   "islands": 128
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.664,
+    0.281,
+    -1.192
+   ],
+   "radius": 0.281,
+   "steers": true,
+   "driven": true,
+   "islands": 128
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.706,
+    0.283,
+    1.207
+   ],
+   "radius": 0.281,
+   "steers": false,
+   "driven": false,
+   "islands": 128
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.577,
+    0.281,
+    1.222
+   ],
+   "radius": 0.281,
+   "steers": false,
+   "driven": false,
+   "islands": 128
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.365,
+   1.0,
+   -0.357
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.347,
+    0.75,
+    -0.121
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.608,
+    0.756,
+    -1.931
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.608,
+    0.756,
+    -1.931
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.608,
+    0.756,
+    1.684
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.608,
+    0.756,
+    1.684
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -0.648,
+    0.706,
+    -1.931
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    0.648,
+    0.706,
+    -1.931
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.608,
+    0.756,
+    1.684
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.648,
+    0.706,
+    1.684
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.608,
+    0.756,
+    1.684
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.648,
+    0.706,
+    1.684
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.84,
+   -1.951
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 2.413,
+  "track_m": 1.283,
+  "ground_clearance_m": 0.204,
+  "materials": 3
+ },
+ "physics_proposed": {
+  "rideHeight": 0.72,
+  "wheels": [
+   {
+    "x": -0.619,
+    "y": -0.139,
+    "z": -1.207,
+    "radius": 0.281,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.664,
+    "y": -0.139,
+    "z": -1.192,
+    "radius": 0.281,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.706,
+    "y": -0.139,
+    "z": 1.207,
+    "radius": 0.281,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.577,
+    "y": -0.139,
+    "z": 1.222,
+    "radius": 0.281,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "Mat_moonbeam_005": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "mirror_low_d1": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "Mat_moonbeam_105": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "New_Material_6_d1": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "mirror_all_cars": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Mat_moonbeam_004": [
+   0.075,
+   0.075,
+   0.075
+  ],
+  "Mat_moonbeam_027": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "notes": "",
+ "paint_surface": "material named `paint`: set albedo_color = Color(srgb)",
+ "paints": [
+  {
+   "name": "beige",
+   "srgb": [
+    0.8,
+    0.68,
+    0.48
+   ]
+  },
+  {
+   "name": "white",
+   "srgb": [
+    0.92,
+    0.92,
+    0.9
+   ]
+  },
+  {
+   "name": "red",
+   "srgb": [
+    0.62,
+    0.08,
+    0.08
+   ]
+  },
+  {
+   "name": "silver",
+   "srgb": [
+    0.7,
+    0.71,
+    0.72
+   ]
+  }
+ ],
+ "atlas": {
+  "how": "textured materials packed into atlas_base (and atlas_metal) per LOD by tools/blender/real/vehicles_rework.py atlas; `paint` stays apart",
+  "lods": [
+   {
+    "file": "hatchback_tall.glb",
+    "materials": 3,
+    "groups": {
+     "base": {
+      "materials": [
+       "New_Material_1_d1",
+       "Mat_moonbeam_013",
+       "Mat_moonbeam_006",
+       "Mat_moonbeam_111",
+       "partDiffuse",
+       "atlas",
+       "Mat_moonbeam_112"
+      ],
+      "atlas_px": [
+       1024,
+       1024
+      ],
+      "scale": 0.85,
+      "faces_spanning_tiles": 0
+     },
+     "metal": {
+      "materials": [
+       "Mat_moonbeam_020",
+       "Mat_moonbeam_110"
+      ],
+      "atlas_px": [
+       1024,
+       512
+      ],
+      "scale": 0.85,
+      "faces_spanning_tiles": 0
+     }
+    }
+   },
+   {
+    "file": "hatchback_tall_lod1.glb",
+    "materials": 3,
+    "groups": {
+     "base": {
+      "materials": [
+       "New_Material_1_d1",
+       "Mat_moonbeam_013",
+       "Mat_moonbeam_006",
+       "Mat_moonbeam_111",
+       "partDiffuse",
+       "atlas"
+      ],
+      "atlas_px": [
+       512,
+       512
+      ],
+      "scale": 0.722,
+      "faces_spanning_tiles": 0
+     },
+     "metal": {
+      "materials": [
+       "Mat_moonbeam_020",
+       "Mat_moonbeam_110"
+      ],
+      "atlas_px": [
+       512,
+       256
+      ],
+      "scale": 0.85,
+      "faces_spanning_tiles": 0
+     }
+    }
+   }
+  ]
+ }
+}

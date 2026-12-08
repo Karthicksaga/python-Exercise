@@ -1,0 +1,304 @@
+{
+ "batch": "vehicles",
+ "models": [
+  {
+   "id": "A1",
+   "name": "auto_rickshaw_black",
+   "kind": "auto_rickshaw",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "auto_rickshaw_black.json",
+   "triangles": [
+    4798,
+    2398
+   ],
+   "materials": [
+    2,
+    2
+   ],
+   "bytes": 305984
+  },
+  {
+   "id": "B1",
+   "name": "auto_rickshaw_green",
+   "kind": "auto_rickshaw",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "auto_rickshaw_green.json",
+   "triangles": [
+    8127,
+    2999
+   ],
+   "materials": [
+    1,
+    1
+   ],
+   "bytes": 766256
+  },
+  {
+   "id": "D1",
+   "name": "motorbike_125",
+   "kind": "two_wheeler",
+   "status": "pass",
+   "reason": "rebuilt after owner decision V3 (28 Nov): levelled onto both wheels (the source stands nose-up on its centre stand), stand deleted, voxel-remeshed and baked (vehicles_rework.d1_clean), round rebuilt tyres, plain white plate, decals painted out; far LODs hand-made",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "motorbike_125.json",
+   "triangles": [
+    5899,
+    1124,
+    206
+   ],
+   "materials": [
+    1,
+    1,
+    1
+   ],
+   "bytes": 482480
+  },
+  {
+   "id": "E1",
+   "name": "motorbike_sport",
+   "kind": "two_wheeler",
+   "status": "pass",
+   "reason": "far LODs hand-made after owner decision V1 (28 Nov); LOD0 keeps 7 materials (not traffic-ready)",
+   "traffic_ready": false,
+   "note": "pass, not traffic-ready: 7 materials in a LOD (cap 4); needs an atlas bake first",
+   "manifest": "motorbike_sport.json",
+   "triangles": [
+    5985,
+    1292,
+    214
+   ],
+   "materials": [
+    7,
+    2,
+    2
+   ],
+   "bytes": 650396
+  },
+  {
+   "id": "F1",
+   "name": "scooter",
+   "kind": "two_wheeler",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "scooter.json",
+   "triangles": [
+    5997,
+    1499,
+    299
+   ],
+   "materials": [
+    1,
+    1,
+    1
+   ],
+   "bytes": 381332
+  },
+  {
+   "id": "H1",
+   "name": "bicycle_roadster",
+   "kind": "bicycle",
+   "status": "pass",
+   "reason": "far LODs hand-made after owner decision V1 (28 Nov): thin tubes for the frame, ring wheels",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "bicycle_roadster.json",
+   "triangles": [
+    2998,
+    338,
+    112
+   ],
+   "materials": [
+    1,
+    1,
+    1
+   ],
+   "bytes": 337908
+  },
+  {
+   "id": "I1",
+   "name": "hatchback_tall",
+   "kind": "car",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "hatchback_tall.json",
+   "triangles": [
+    11992,
+    2993
+   ],
+   "materials": [
+    3,
+    3
+   ],
+   "bytes": 881188
+  },
+  {
+   "id": "J1",
+   "name": "sedan_compact",
+   "kind": "car",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "sedan_compact.json",
+   "triangles": [
+    11996,
+    2995
+   ],
+   "materials": [
+    1,
+    1
+   ],
+   "bytes": 695264
+  },
+  {
+   "id": "K2",
+   "name": "mpv_k2",
+   "kind": "car",
+   "status": "fail",
+   "reason": "built for review only: the artist adds terms to CC BY (do not resell; ask permission or credit their username), and the owner's rule is that such a model is not used as is. The badge removal also took grille islands (grille visibly damaged), and its headlamp texture is a photograph of a real product. Clean alternative: K_ALT",
+   "traffic_ready": false,
+   "note": "",
+   "manifest": "mpv_k2.json",
+   "triangles": [
+    11978,
+    2962
+   ],
+   "materials": [
+    4,
+    4
+   ],
+   "bytes": 889948
+  },
+  {
+   "id": "L1",
+   "name": "goods_mini",
+   "kind": "goods_carrier",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "goods_mini.json",
+   "triangles": [
+    2521,
+    1065,
+    530
+   ],
+   "materials": [
+    1,
+    1,
+    1
+   ],
+   "bytes": 259000
+  },
+  {
+   "id": "M1",
+   "name": "lorry",
+   "kind": "lorry",
+   "status": "pass",
+   "reason": "far LODs hand-made after owner decision V1 (28 Nov); LOD0 keeps 18 materials (not traffic-ready)",
+   "traffic_ready": false,
+   "note": "pass, not traffic-ready: 18 materials in a LOD (cap 4); needs an atlas bake first",
+   "manifest": "lorry.json",
+   "triangles": [
+    14943,
+    2514,
+    338
+   ],
+   "materials": [
+    18,
+    4,
+    3
+   ],
+   "bytes": 2327384
+  },
+  {
+   "id": "N1",
+   "name": "bus_city_real",
+   "kind": "bus",
+   "status": "pass",
+   "reason": "far LODs hand-made after owner decision V1 (28 Nov)",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "bus_city_real.json",
+   "triangles": [
+    14166,
+    1446,
+    370
+   ],
+   "materials": [
+    3,
+    2,
+    2
+   ],
+   "bytes": 998012
+  },
+  {
+   "id": "P1",
+   "name": "ambulance_van",
+   "kind": "car",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "ambulance_van.json",
+   "triangles": [
+    5316,
+    2658
+   ],
+   "materials": [
+    1,
+    1
+   ],
+   "bytes": 362344
+  },
+  {
+   "id": "Q1",
+   "name": "police_jeep",
+   "kind": "car",
+   "status": "pass",
+   "reason": "",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "police_jeep.json",
+   "triangles": [
+    11994,
+    2997
+   ],
+   "materials": [
+    2,
+    2
+   ],
+   "bytes": 789396
+  },
+  {
+   "id": "K_ALT",
+   "name": "mpv_scripted",
+   "kind": "car",
+   "status": "pass",
+   "reason": "original model built by script (tools/blender/real/mpv_scripted.py) instead of a Sketchfab MPV",
+   "traffic_ready": true,
+   "note": "",
+   "manifest": "mpv_scripted.json",
+   "triangles": [
+    9308,
+    1944
+   ],
+   "materials": [
+    3,
+    2
+   ],
+   "bytes": 465432
+  }
+ ]
+}

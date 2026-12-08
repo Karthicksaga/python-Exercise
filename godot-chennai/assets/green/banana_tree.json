@@ -1,0 +1,111 @@
+{
+ "id": "banana_tree",
+ "kind": "tree",
+ "source_id": "FRT1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 4.772,
+  "width": 4.888,
+  "height": 4.0
+ },
+ "lods": [
+  {
+   "file": "banana_tree.glb",
+   "triangles": 5999,
+   "bytes": 501464,
+   "textures": [
+    {
+     "name": "Banana_normal",
+     "mime": "image/jpeg",
+     "bytes": 52322,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "Banana_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 197400,
+     "px": [
+      1024,
+      1024
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "banana_tree_lod1.glb",
+   "triangles": 1200,
+   "bytes": 136068,
+   "textures": [
+    {
+     "name": "Banana_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 50952,
+     "px": [
+      512,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "banana_tree_lod2.glb",
+   "triangles": 150,
+   "bytes": 28284,
+   "textures": [
+    {
+     "name": "Banana_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 13557,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    -0.692,
+    0.597,
+    0.127
+   ],
+   "radius": 1.053,
+   "height": 1.193
+  }
+ ],
+ "credit": {
+  "source_id": "FRT1",
+  "name": "Banana Tree",
+  "artist": "Duznot",
+  "artist_url": "https://sketchfab.com/duz_vr",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/banana-tree-43b0a0c41f0543d09f9501ca1fb1a7b1",
+  "ai_generated": false
+ },
+ "credit_line": "\"Banana Tree\" by Duznot (https://sketchfab.com/3d-models/banana-tree-43b0a0c41f0543d09f9501ca1fb1a7b1), CC Attribution, modified",
+ "lod_distances_m": [
+  30,
+  120,
+  600
+ ],
+ "budget": {
+  "lod0": 6000,
+  "lod1": 1200,
+  "lod2": 150,
+  "texture_px": 1024
+ },
+ "alpha_modes": {
+  "Banana": "OPAQUE"
+ }
+}

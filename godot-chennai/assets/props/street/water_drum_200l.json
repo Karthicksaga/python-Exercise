@@ -1,0 +1,142 @@
+{
+ "id": "water_drum_200l",
+ "kind": "street_furniture",
+ "source_id": "WAT1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.573,
+  "width": 0.578,
+  "height": 0.95
+ },
+ "lods": [
+  {
+   "file": "water_drum_200l.glb",
+   "triangles": 1492,
+   "bytes": 136780,
+   "textures": [
+    {
+     "name": "Drum_normal",
+     "mime": "image/jpeg",
+     "bytes": 10679
+    },
+    {
+     "name": "Drum_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 21224
+    },
+    {
+     "name": "Drum_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 20902
+    }
+   ]
+  },
+  {
+   "file": "water_drum_200l_lod1.glb",
+   "triangles": 398,
+   "bytes": 43028,
+   "textures": [
+    {
+     "name": "Drum_normal",
+     "mime": "image/jpeg",
+     "bytes": 2649
+    },
+    {
+     "name": "Drum_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 5174
+    },
+    {
+     "name": "Drum_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5605
+    }
+   ]
+  },
+  {
+   "file": "water_drum_200l_lod2.glb",
+   "triangles": 78,
+   "bytes": 14096,
+   "textures": [
+    {
+     "name": "Drum_normal",
+     "mime": "image/jpeg",
+     "bytes": 875
+    },
+    {
+     "name": "Drum_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1583
+    },
+    {
+     "name": "Drum_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1700
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    0.475,
+    0.0
+   ],
+   "radius": 0.289,
+   "height": 0.95
+  }
+ ],
+ "credit": {
+  "source_id": "WAT1",
+  "name": "Indian 200L Plastic Water Drum",
+  "artist": "speeddroners",
+  "artist_url": "https://sketchfab.com/speeddroners",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-200l-plastic-water-drum-1dcc9bd0f44f4e1892c5531ad03ae0d2",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian 200L Plastic Water Drum\" by speeddroners (https://sketchfab.com/3d-models/indian-200l-plastic-water-drum-1dcc9bd0f44f4e1892c5531ad03ae0d2), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 400
+  },
+  {
+   "lod": 2,
+   "method": "planar from prev",
+   "coverage": 1.0,
+   "stray": 0.0004,
+   "target": 80
+  }
+ ],
+ "flat_maps_dropped": [
+  "material.Normal",
+  "Silver_edge.Normal"
+ ],
+ "notes": "Blue 200 L HDPE drum with lid; '200 L' is a generic capacity mark (kept). Lid and rim folded into the drum texture: one material."
+}

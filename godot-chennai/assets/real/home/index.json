@@ -1,0 +1,249 @@
+{
+ "batch": "home",
+ "about": "Batch 5: homes, food, culture, games. Built by tools/blender/real/home.py; review only, not wired into the game.",
+ "models": [
+  {
+   "id": "old_tiled_house",
+   "source_id": "HOU1",
+   "kind": "house",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "old_tiled_house.glb",
+    "old_tiled_house_lod1.glb",
+    "old_tiled_house_lod2.glb"
+   ],
+   "triangles": [
+    7998,
+    106,
+    106
+   ],
+   "bytes": 1064820,
+   "size_m": {
+    "length": 7.315,
+    "width": 7.314,
+    "height": 4.272
+   },
+   "problems": [
+    "LOD1 is a block house (under 150 triangles), much plainer than LOD0, so it switches at 80 m, not the house kind's 40 m (owner-approved 28 Nov 2026, H3)"
+   ]
+  },
+  {
+   "id": "wooden_cot",
+   "source_id": "FUR1",
+   "kind": "furniture",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "wooden_cot.glb",
+    "wooden_cot_lod1.glb"
+   ],
+   "triangles": [
+    2500,
+    599
+   ],
+   "bytes": 270896,
+   "size_m": {
+    "length": 1.963,
+    "width": 1.224,
+    "height": 0.902
+   },
+   "problems": []
+  },
+  {
+   "id": "ceiling_fan",
+   "source_id": "APL1",
+   "kind": "furniture",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "ceiling_fan.glb",
+    "ceiling_fan_lod1.glb"
+   ],
+   "triangles": [
+    2499,
+    599
+   ],
+   "bytes": 300844,
+   "size_m": {
+    "length": 0.935,
+    "width": 1.064,
+    "height": 0.522
+   },
+   "problems": []
+  },
+  {
+   "id": "open_face_helmet",
+   "source_id": "WEA1",
+   "kind": "small_prop",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "open_face_helmet.glb",
+    "open_face_helmet_lod1.glb"
+   ],
+   "triangles": [
+    800,
+    200
+   ],
+   "bytes": 81084,
+   "size_m": {
+    "length": 0.29,
+    "width": 0.287,
+    "height": 0.26
+   },
+   "problems": []
+  },
+  {
+   "id": "brass_oil_lamp",
+   "source_id": "TMP1",
+   "kind": "small_prop",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "brass_oil_lamp.glb",
+    "brass_oil_lamp_lod1.glb"
+   ],
+   "triangles": [
+    800,
+    198
+   ],
+   "bytes": 107776,
+   "size_m": {
+    "length": 0.329,
+    "width": 0.338,
+    "height": 1.18
+   },
+   "problems": [
+    "weak: at 800 triangles the 40 cotton wicks are gone, the turned column is faceted and the 256 px brass texture looks mottled on the collapsed UVs; LOD1 (200) trays read as twisted star shapes, fine past 12 m"
+   ]
+  },
+  {
+   "id": "pongal_pot_set",
+   "source_id": "FES1",
+   "kind": "festival_set",
+   "status": "needs_owner",
+   "reason": "licence doubt, owner to decide: the source's cane-stalk texture was a stock photo with a watermark (Chinese text, phone number), its kolam a photo of a real rangoli, and the cane leaves use a material named after a numbered stock model ('10454_Sugarcane_Field_v1', Free3D-style naming, usually personal-use only). The three textures are replaced with original drawings here, but the cane geometry may come from that stock model; ask the artist or accept the risk before use",
+   "ai_generated": false,
+   "files": [
+    "pongal_pot_set.glb",
+    "pongal_pot_set_lod1.glb",
+    "pongal_pot_set_lod2.glb"
+   ],
+   "triangles": [
+    3778,
+    1000,
+    175
+   ],
+   "bytes": 738284,
+   "size_m": {
+    "length": 1.421,
+    "width": 1.421,
+    "height": 2.001
+   },
+   "problems": [
+    "LOD0 and LOD1 have two materials: the baked set and the alpha-tested kolam floor decal",
+    "needs the owner's licence decision (see reason)"
+   ]
+  },
+  {
+   "id": "cricket_bat_used",
+   "source_id": "PLY1",
+   "kind": "small_prop",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "cricket_bat_used.glb",
+    "cricket_bat_used_lod1.glb"
+   ],
+   "triangles": [
+    798,
+    200
+   ],
+   "bytes": 72832,
+   "size_m": {
+    "length": 0.064,
+    "width": 0.112,
+    "height": 0.878
+   },
+   "problems": []
+  },
+  {
+   "id": "chai_glass",
+   "source_id": "TEA1",
+   "kind": "small_prop",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "chai_glass.glb",
+    "chai_glass_lod1.glb"
+   ],
+   "triangles": [
+    698,
+    199
+   ],
+   "bytes": 41944,
+   "size_m": {
+    "length": 0.074,
+    "width": 0.074,
+    "height": 0.09
+   },
+   "problems": [
+    "two materials (alpha-blended glass + tea): transparency needs its own material"
+   ]
+  },
+  {
+   "id": "samosa_plate",
+   "source_id": "SNK1",
+   "kind": "food",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "samosa_plate.glb",
+    "samosa_plate_lod1.glb"
+   ],
+   "triangles": [
+    584,
+    149
+   ],
+   "bytes": 93132,
+   "size_m": {
+    "length": 0.167,
+    "width": 0.167,
+    "height": 0.075
+   },
+   "problems": []
+  },
+  {
+   "id": "idli_leaf",
+   "source_id": "TIF1",
+   "kind": "food",
+   "status": "pass",
+   "reason": "",
+   "ai_generated": false,
+   "files": [
+    "idli_leaf.glb",
+    "idli_leaf_lod1.glb"
+   ],
+   "triangles": [
+    584,
+    149
+   ],
+   "bytes": 60604,
+   "size_m": {
+    "length": 0.368,
+    "width": 0.45,
+    "height": 0.043
+   },
+   "problems": []
+  }
+ ]
+}

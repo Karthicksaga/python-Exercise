@@ -1,0 +1,868 @@
+diff --git a/godot-chennai/assets/i18n/en.csv b/godot-chennai/assets/i18n/en.csv
+index 19078067..b596997a 100644
+--- a/godot-chennai/assets/i18n/en.csv
++++ b/godot-chennai/assets/i18n/en.csv
+@@ -1,4 +1,5 @@
+ key,text
++about.buildings,Buildings where OpenStreetMap has none: {0}.
+ about.fonts,"Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1."
+ about.intro,An original game set in real Chennai.
+ about.map,"Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none."
+@@ -30,6 +31,7 @@ ctl.action,ACTION
+ ctl.brake,BRAKE
+ ctl.exit,EXIT
+ ctl.exit_tip,Exit
++ctl.get_out,GET OUT
+ ctl.gas,GAS
+ ctl.hold_reverse,hold to reverse
+ ctl.horn,HORN
+@@ -462,7 +464,7 @@ rail.board_toast,Train to {0} · ticket ₹{1} · next: {2}
+ rail.cab_title,{0} · to {1}
+ rail.cant_board,Can't board: {0}
+ rail.continues,The line continues to {0} beyond the map.
+-rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board.
++rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving.
+ rail.end_of_line,end of the line
+ rail.every,{0} · every {1} min
+ rail.hud.close,CLOSE
+diff --git a/godot-chennai/assets/i18n/ta.csv b/godot-chennai/assets/i18n/ta.csv
+index 4c0e0dda..2d071924 100644
+--- a/godot-chennai/assets/i18n/ta.csv
++++ b/godot-chennai/assets/i18n/ta.csv
+@@ -1,4 +1,5 @@
+ key,text,status
++about.buildings,OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}.,needs native review
+ about.fonts,"எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1).",needs native review
+ about.intro,உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம்.,needs native review
+ about.map,"வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான்.",needs native review
+@@ -30,6 +31,7 @@ ctl.action,செயல்,needs native review
+ ctl.brake,பிரேக்,needs native review
+ ctl.exit,இறங்கு,needs native review
+ ctl.exit_tip,இறங்கு,needs native review
++ctl.get_out,இறங்கு,needs native review
+ ctl.gas,வேகம்,needs native review
+ ctl.hold_reverse,பின்னால் செல்ல பிடியுங்கள்,needs native review
+ ctl.horn,ஹாரன்,needs native review
+@@ -462,7 +464,7 @@ rail.board_toast,{0} செல்லும் ரயில் · டிக்க
+ rail.cab_title,{0} · {1} நோக்கி,needs native review
+ rail.cant_board,ஏற முடியாது: {0},needs native review
+ rail.continues,இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது.,needs native review
+-rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள்.,needs native review
++rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள்.,needs native review
+ rail.end_of_line,கடைசி நிறுத்தம்,needs native review
+ rail.every,{0} · ஒவ்வொரு {1} நிமிடத்துக்கும்,needs native review
+ rail.hud.close,மூடு,needs native review
+diff --git a/godot-chennai/docs/handoff.md b/godot-chennai/docs/handoff.md
+index 09c6953e..54ad5ec8 100644
+--- a/godot-chennai/docs/handoff.md
++++ b/godot-chennai/docs/handoff.md
+@@ -1485,7 +1485,7 @@ swimming, second place, Tamil review, bicycle).
+ - Logic (pure, `src/culture/`): `CultureData` (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`,
+   `TempleVisit`, `SwimWater` (sea and river probe), `SwimState` (limits, energy, tiring).
+ - Glue (`src/app/culture_wiring/`): `CultureWiring` (added by `Main._add_culture` at the end of the Play loading step;
+-  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `PropMesh` (boxes and cylinders merged into one mesh).
++  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `TemplePropMesh` (boxes and cylinders merged into one mesh).
+ - UI: `src/ui/heritage_journal/heritage_journal_screen.gd` (from the pause menu's HERITAGE JOURNAL row; Back closes it
+   first, `Main.go_back`), `src/ui/swim_hud/swim_hud.gd` (the energy plate).
+ - Hooks added to existing code, all additive and null-safe (`peace: PeaceZones = null`): `Driving` (enter, horn),
+@@ -1575,7 +1575,7 @@ Tests: `tools/geo/tests/test_transit.py`, `tests/unit/test_transit.gd`,
+ **Weak.** See `docs/transit.md` §5: OSM has only 77 bus relations here; most stops have no route;
+ interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
+ 
+-### Transit, 25 Nov: getting on a bus on foot (G-220); for agent/godot-railway
++### Transit, 25 Nov: getting on a bus on foot (G-520); for agent/godot-railway
+ - BOARD now walks the player in through the front door, up the step, past the seated conductor
+   (ticket) to a free seat or standing place (`src/transit/bus_boarding.gd`, `TransitLayer`);
+   ALIGHT walks them out to the pavement. Tests: `test_transit.gd`
+@@ -1589,7 +1589,7 @@ interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
+   `TransitLayer.trains`; the station hint then stops saying "no trains yet" by itself
+   (`has_trains`). A station departure board can read `trains.departures(...)`. If you change the
+   station or line data, keep `transit.json`'s keys or bump its `transit` version.
+-**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-220); filtered tests green, last CI green.
++**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-219, G-520); filtered tests green, last CI green.
+ Remaining: the final full run with TEST_TIMEOUT=3000 on the latest merge, rush-hour (standing) and 1830 boarding screenshots, approach path avoiding shelters, interior roof wedges, pre-instancing passengers (4 ms boarding frame).
+ 
+ ### Transit merged into the integration branch (agent/godot-merge-transit), 25 Nov 2026
+diff --git a/godot-chennai/docs/tamil-review.md b/godot-chennai/docs/tamil-review.md
+index deecef67..7dc0908d 100644
+--- a/godot-chennai/docs/tamil-review.md
++++ b/godot-chennai/docs/tamil-review.md
+@@ -15,10 +15,11 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
+ or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
+ English only.
+ 
+-**853 Tamil strings, 853 still need native review, 0 reviewed.**
++**855 Tamil strings, 855 still need native review, 0 reviewed.**
+ 
+ | key | English | Tamil | status |
+ |---|---|---|---|
++| `about.buildings` | Buildings where OpenStreetMap has none: {0}. | OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}. | needs native review |
+ | `about.fonts` | Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1. | எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1). | needs native review |
+ | `about.intro` | An original game set in real Chennai. | உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம். | needs native review |
+ | `about.map` | Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none. | வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான். | needs native review |
+@@ -50,6 +51,7 @@ English only.
+ | `ctl.brake` | BRAKE | பிரேக் | needs native review |
+ | `ctl.exit` | EXIT | இறங்கு | needs native review |
+ | `ctl.exit_tip` | Exit | இறங்கு | needs native review |
++| `ctl.get_out` | GET OUT | இறங்கு | needs native review |
+ | `ctl.gas` | GAS | வேகம் | needs native review |
+ | `ctl.hold_reverse` | hold to reverse | பின்னால் செல்ல பிடியுங்கள் | needs native review |
+ | `ctl.horn` | HORN | ஹாரன் | needs native review |
+@@ -482,7 +484,7 @@ English only.
+ | `rail.cab_title` | {0} · to {1} | {0} · {1} நோக்கி | needs native review |
+ | `rail.cant_board` | Can't board: {0} | ஏற முடியாது: {0} | needs native review |
+ | `rail.continues` | The line continues to {0} beyond the map. | இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது. | needs native review |
+-| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். | needs native review |
++| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள். | needs native review |
+ | `rail.end_of_line` | end of the line | கடைசி நிறுத்தம் | needs native review |
+ | `rail.every` | {0} · every {1} min | {0} · ஒவ்வொரு {1} நிமிடத்துக்கும் | needs native review |
+ | `rail.hud.close` | CLOSE | மூடு | needs native review |
+diff --git a/godot-chennai/docs/technical-decisions.md b/godot-chennai/docs/technical-decisions.md
+index 0462c147..7abf64ca 100644
+--- a/godot-chennai/docs/technical-decisions.md
++++ b/godot-chennai/docs/technical-decisions.md
+@@ -2079,7 +2079,6 @@ its padding (`test_hud_glass.gd`). Rows now in both menus: Time, Weather, Sound,
+ rows), Graphics (`PerfWiring`, QualitySettings Low/Medium/High, "(auto)" when detected), Performance overlay.
+ 
+ ## Performance, second round: the owner's phone (G-340…G-346, branch `agent/godot-perf`, 24 Nov 2026)
+-## Performance, second round: the owner's phone (G-340…G-345, branch `agent/godot-perf`, 24 Nov 2026)
+ 
+ ### G-340: A frame timeline names what a slow frame was made of
+ `FrameTimeline` (`src/game_engine/quality/`) cuts every frame at its edges: two probe nodes run
+@@ -2165,7 +2164,6 @@ the overlay list use it. `step(delta)` is the clock, so tests drive it with 1/60
+ Layers: pause and title are CanvasLayer 8, above the performance overlay (7); the overlay also hides
+ while the pause menu or the Jobs dialog is open (`PerfWiring._modal_open`).
+ ### G-360: A kinematic body that jumps does so with its box off
+-### G-340: A kinematic body that jumps does so with its box off
+ Root cause of the owner's report on afed12f ("when I entered the bike I was thrown away for a long
+ distance"). Jolt moves every kinematic body to a transform set from code with `MoveKinematic`
+ (velocity = jump / step), even an `AnimatableBody3D` with `sync_to_physics` off. `Carjacking` hides
+@@ -2927,7 +2925,7 @@ hurt anyone, and no person is added). What was NOT done is in G-488.
+ ### G-480: A `culture` module, all its places and numbers as data
+ `src/culture/` is pure logic (no nodes, no text, same rule as `ai`, `missions`, `combat`): `CultureData`
+ (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`, `TempleVisit`, `SwimWater`,
+-`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `PropMesh`),
++`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `TemplePropMesh`),
+ the screens `src/ui/heritage_journal/` and `src/ui/swim_hud/`. The JSON holds the journal's stops (id, kind,
+ world position, radius, the landmark it comes from, "on foot only", the activity), the peace zones with their
+ rules, the temple visit's places (sandal stand, lamp, the walk round) and the swimming rules. A test checks every
+@@ -2977,7 +2975,7 @@ No score, no timer, no devotion meter; no deity figure or image is made, the san
+ landmark rule, `docs/landmarks.md`). Geometry was measured, not assumed, on the real colliders
+ (`test_culture_game.gd`): the real player body walks stand → gopuram passage → lamp, and the free ground inside
+ the ring is one connected stretch that reaches all 36 ten-degree sectors (BFS on 1 m cells with the player's
+-cylinder, inside the compound outline). The props are tiny (`PropMesh`: boxes and cylinders merged into one
++cylinder, inside the compound outline). The props are tiny (`TemplePropMesh`: boxes and cylinders merged into one
+ vertex-coloured mesh each), hidden beyond 260 m, one `OmniLight3D` only while lit. Sound: `Sound.set_calm`
+ fades the city, market and tea beds by up to 80 % and makes the temple bell come close and soft inside the zone;
+ it uses the existing `bell.temple` recording, no new sound asset.
+@@ -3229,7 +3227,8 @@ hint and the bus signs (`TransitFonts`). The hint sits top centre between the mi
+ the JOBS button (at least 240 px there, else top left), FAST TRAVEL 160 × 48 px; nothing in the
+ bottom thumb zones. Tamil written by us is marked "needs native review".
+ 
+-## G-220: Getting on a bus is walked, from the bus's own manifest
++## G-520: Getting on a bus is walked, from the bus's own manifest
++(Numbered G-220 on its branch; renumbered at the merge, where the fusion decisions already held G-220.)
+ Owner's request (25 Nov): BOARD no longer puts the player straight inside. `BusBoarding` (pure,
+ `src/transit`) plans it in the bus's frame from `VehicleType` (the manifest): walk to the kerb-side
+ front door (`entry.point`) at 1.25 m/s, up the step onto the floor (`entry.aisle`, 0.7 s), down
+diff --git a/godot-chennai/export_presets.cfg b/godot-chennai/export_presets.cfg
+index edea5dc1..ef47fd57 100644
+--- a/godot-chennai/export_presets.cfg
++++ b/godot-chennai/export_presets.cfg
+@@ -10,7 +10,7 @@ advanced_options=false
+ dedicated_server=false
+ custom_features=""
+ export_filter="all_resources"
+-include_filter="assets/city/*.json, data/areas/*.json, assets/world/*.bin, assets/world/*.json, world/*.json, world/tiles/*/*.json, world/tiles/*/*.bin, assets/landmarks/*.json, assets/landmarks/*/*.json, assets/trees/*.json, assets/buildings/pack_100/*.json, assets/buildings/pack_100/*.bin, data/protected_buildings.json, assets/culture/*.json, assets/i18n/*.csv, world/transit/*.bin, world/transit/*.json, data/homes/*.json"
++include_filter="assets/city/*.json, data/areas/*.json, assets/world/*.bin, assets/world/*.json, world/*.json, world/tiles/*/*.json, world/tiles/*/*.bin, assets/landmarks/*.json, assets/landmarks/*/*.json, assets/trees/*.json, assets/buildings/pack_100/*.json, assets/buildings/pack_100/*.bin, data/protected_buildings.json, assets/culture/*.json, assets/i18n/*.csv, world/transit/*.bin, world/transit/*.json, data/homes/*.json, data/geo/*.json"
+ exclude_filter="tests/*, tools/*, docs/*, reports/*, data/chennai_building_mapping.*, data/building_replacement_*, assets/world/c/*, assets/people/legacy/a*, assets/people/legacy/b*, assets/people/legacy/c*, assets/people/legacy/d*, assets/people/legacy/e*, assets/people/legacy/f*, assets/people/legacy/g*, assets/people/legacy/h*, assets/people/legacy/i*, assets/people/legacy/j*, assets/people/legacy/k*, assets/people/legacy/l*, assets/people/legacy/m*, assets/people/legacy/n*, assets/people/legacy/o*, assets/people/legacy/q*, assets/people/legacy/r*, assets/people/legacy/s*, assets/people/legacy/t*, assets/people/legacy/u*, assets/people/legacy/v*, assets/people/legacy/w*, assets/people/legacy/x*, assets/people/legacy/y*, assets/people/legacy/z*, assets/people/legacy/po*, assets/vehicles/legacy/a*, assets/vehicles/legacy/b*, assets/vehicles/legacy/h*"
+ export_path="build/android/chennai-open-world.apk"
+ patches=PackedStringArray()
+@@ -66,7 +66,7 @@ advanced_options=false
+ dedicated_server=false
+ custom_features=""
+ export_filter="all_resources"
+-include_filter="assets/city/*.json, data/areas/*.json, assets/world/*.bin, assets/world/*.json, world/*.json, world/tiles/*/*.json, world/tiles/*/*.bin, assets/landmarks/*.json, assets/landmarks/*/*.json, assets/trees/*.json, assets/buildings/pack_100/*.json, assets/buildings/pack_100/*.bin, data/protected_buildings.json, assets/culture/*.json, assets/i18n/*.csv, world/transit/*.bin, world/transit/*.json, data/homes/*.json"
++include_filter="assets/city/*.json, data/areas/*.json, assets/world/*.bin, assets/world/*.json, world/*.json, world/tiles/*/*.json, world/tiles/*/*.bin, assets/landmarks/*.json, assets/landmarks/*/*.json, assets/trees/*.json, assets/buildings/pack_100/*.json, assets/buildings/pack_100/*.bin, data/protected_buildings.json, assets/culture/*.json, assets/i18n/*.csv, world/transit/*.bin, world/transit/*.json, data/homes/*.json, data/geo/*.json"
+ exclude_filter="tests/*, tools/*, docs/*, reports/*, data/chennai_building_mapping.*, data/building_replacement_*, assets/world/c/*, assets/people/legacy/a*, assets/people/legacy/b*, assets/people/legacy/c*, assets/people/legacy/d*, assets/people/legacy/e*, assets/people/legacy/f*, assets/people/legacy/g*, assets/people/legacy/h*, assets/people/legacy/i*, assets/people/legacy/j*, assets/people/legacy/k*, assets/people/legacy/l*, assets/people/legacy/m*, assets/people/legacy/n*, assets/people/legacy/o*, assets/people/legacy/q*, assets/people/legacy/r*, assets/people/legacy/s*, assets/people/legacy/t*, assets/people/legacy/u*, assets/people/legacy/v*, assets/people/legacy/w*, assets/people/legacy/x*, assets/people/legacy/y*, assets/people/legacy/z*, assets/people/legacy/po*, assets/vehicles/legacy/a*, assets/vehicles/legacy/b*, assets/vehicles/legacy/h*"
+ export_path="build/android/chennai-open-world-smoke.apk"
+ patches=PackedStringArray()
+diff --git a/godot-chennai/src/app/city_life/city_life.gd b/godot-chennai/src/app/city_life/city_life.gd
+index 8f596baf..19f1ba57 100644
+--- a/godot-chennai/src/app/city_life/city_life.gd
++++ b/godot-chennai/src/app/city_life/city_life.gd
+@@ -261,16 +261,30 @@ func _spawn_chennai_npcs(area: AiArea, start: Vector2) -> void:
+ 	var packed := ResourceLoader.load(scene_path) as PackedScene
+ 	if packed == null:
+ 		return
+-	var offsets := [
+-		[Vector2(4.0, -6.0), Vector2(4.0, -24.0)],
+-		[Vector2(-5.0, -10.0), Vector2(-5.0, -28.0)],
+-		[Vector2(8.0, 4.0), Vector2(22.0, 4.0)],
+-	]
+-	for pair: Array in offsets:
+-		var w0: Vector2 = start + (pair[0] as Vector2)
+-		var w1: Vector2 = start + (pair[1] as Vector2)
+-		if not _ground_ready(w0):
++	# On the verge of real walking streets near the start, as the AI's pedestrians walk
++	# (`AgentPresets` lane: half the width plus 1.4 m), never at fixed offsets: there is no
++	# navigation mesh, so the agent walks straight between its two points and a point inside a
++	# building left the figure stuck in a wall or pushed up onto a ledge.
++	var walk := area.walk
++	var candidates: Array[Vector2] = []  # (distance to start, edge)
++	for e in walk.edge_count():
++		if walk.edge_back[e] == 1 or walk.edge_length[e] < 14.0:
+ 			continue
++		var d := walk.middle(e).distance_to(start)
++		if d < 90.0:
++			candidates.append(Vector2(d, e))
++	candidates.sort()
++	var made := 0
++	for c in candidates:
++		if made >= 3:
++			break
++		var e := int(c.y)
++		var lateral := (walk.edge_width[e] / 2.0 + 1.4) * (1.0 if made % 2 == 0 else -1.0)
++		var w0 := walk.point_on(e, 2.0, lateral)
++		var w1 := walk.point_on(e, minf(walk.edge_length[e] - 2.0, 20.0), lateral)
++		if not _ground_ready(w0) or not _ground_ready(w1):
++			continue
++		made += 1
+ 		var npc := packed.instantiate() as ChennaiNpc
+ 		if npc == null:
+ 			continue
+diff --git a/godot-chennai/src/app/city_life/street_reactions.gd b/godot-chennai/src/app/city_life/street_reactions.gd
+index 6aa70394..5558f654 100644
+--- a/godot-chennai/src/app/city_life/street_reactions.gd
++++ b/godot-chennai/src/app/city_life/street_reactions.gd
+@@ -43,6 +43,8 @@ var life: CityLife
+ var driving: Driving
+ ## The game's wanted level, when it has one (no instance exists yet): incidents are reported.
+ var wanted: Wanted = null
++## Peace zones (G-481): no crime is reported inside one; null: none.
++var peace: PeaceZones = null
+ ## The game's crime report (the police: G-418), used instead of `wanted` when set:
+ ## report_crime(crime: String). Through it a crime counts as witnessed only when a unit sees.
+ var report_crime: Callable = Callable()
+@@ -337,7 +339,7 @@ func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = t
+ 	life.report_incident(&"rider_down" if who == &"rider" else (&"person_down" if band == &"fall" else &"stagger"), at)
+ 	if band == &"fall":
+ 		_honk_from_near(at)
+-		if v_crime:
++		if v_crime and (peace == null or peace.allows("wanted", at)):
+ 			if report_crime.is_valid():
+ 				report_crime.call("pedestrianInjured")
+ 			elif wanted != null:
+diff --git a/godot-chennai/src/app/combat_wiring/police_wiring.gd b/godot-chennai/src/app/combat_wiring/police_wiring.gd
+index ba60cda8..2f995caf 100644
+--- a/godot-chennai/src/app/combat_wiring/police_wiring.gd
++++ b/godot-chennai/src/app/combat_wiring/police_wiring.gd
+@@ -96,7 +96,7 @@ func prepare() -> void:
+ 
+ 
+ func _new_view() -> TrafficVehicleView:
+-	var v := TrafficVehicleView.make(&"police", 0.0, true)
++	var v := TrafficVehicleView.make(&"police", 0.0, false, true)
+ 	v.set_shown(false)
+ 	add_child(v)
+ 	return v
+diff --git a/godot-chennai/src/app/main.gd b/godot-chennai/src/app/main.gd
+index 17c5a7b8..e5a1f8f4 100644
+--- a/godot-chennai/src/app/main.gd
++++ b/godot-chennai/src/app/main.gd
+@@ -55,7 +55,7 @@ var title_seed: int = -1
+ var title_spot: StringName = &""
+ ## Quality, overlay, perf log, feature switches (`PerfWiring`).
+ var perf: PerfWiring = null
+-## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-220).
++## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-219, G-520).
+ var transit: TransitLayer = null
+ ## Watches for a stalled main loop while loading (see `_watch_frames`).
+ var _watchdog: Thread = null
+@@ -137,7 +137,8 @@ func _load() -> void:
+ 	var roads := source.loaded_roads()
+ 	hud.set_world_text(Tr.line("hud.world_text", [_thousands(roads.size()), _thousands(source.chunk_count())]))
+ 	hud.set_credit(source.get_attribution())
+-	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library)
++	pause_menu.set_credit(source.get_attribution())
++	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library, source.get_data_credits())
+ 	if OS.get_cmdline_user_args().has("--start=play"):
+ 		play()
+ 	else:
+@@ -256,10 +257,23 @@ func _add_play() -> String:
+ 	var error := await play_wiring.prepare(world.spawn["point"])
+ 	if error == "":
+ 		_add_carjacking()
++		_add_culture()
+ 		error = await _add_combat()
++	if error == "":
++		error = await _add_transit()
+ 	return error
+ 
+ 
++## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-210…G-219, G-520).
++func _add_transit() -> String:
++	if transit != null or life == null:
++		return ""
++	transit = TransitLayer.make(world, life, rig)
++	transit.driving = play_wiring.driving
++	world.add_child(transit)
++	return await transit.prepare()
++
++
+ ## Fights, weapons, gangs, Wanted and the police (G-410…G-429), on the missions layer's session.
+ func _add_combat() -> String:
+ 	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+diff --git a/godot-chennai/src/app/missions_layer/missions_layer.gd b/godot-chennai/src/app/missions_layer/missions_layer.gd
+index cbbd90cb..48c97453 100644
+--- a/godot-chennai/src/app/missions_layer/missions_layer.gd
++++ b/godot-chennai/src/app/missions_layer/missions_layer.gd
+@@ -657,6 +657,13 @@ var _map_held := false
+ var geo_index: ChennaiGeoIndex = null
+ var street_service: StreetNameService = null
+ var _player_route: Dictionary = {}
++## The railway as the maps draw it (G-465), given by `RailwayWiring` once the railway is loaded;
++## the minimap gets the part round the player, refreshed like its roads.
++var rail_map: MapRail = null
++var _mini_rail: MapRail = null
++## Game seconds of minimap refreshes, and when the whole city's map starts building (G-466).
++var _map_played := 0.0
++const MAP_CITY_AFTER := 20.0
+ 
+ 
+ func _update_minimap(dt: float, at: Vector2, st: MissionData.PlayerStatus) -> void:
+@@ -717,6 +724,7 @@ func open_map() -> void:
+ 		full_map.credit = Tr.line("map.credit_estimated", [world.source.get_attribution() if world != null and world.source != null else "© OpenStreetMap contributors"])
+ 		full_map.closed.connect(_on_map_closed)
+ 		full_map.route_requested.connect(_on_full_map_route)
++		full_map.view_moved.connect(_on_map_moved)
+ 		add_child(full_map)
+ 	full_map.geo_index = geo_index
+ 	full_map.street_service = street_service
+diff --git a/godot-chennai/src/app/railway/railway.gd b/godot-chennai/src/app/railway/railway.gd
+index b09aa386..ccb7f2cf 100644
+--- a/godot-chennai/src/app/railway/railway.gd
++++ b/godot-chennai/src/app/railway/railway.gd
+@@ -453,7 +453,8 @@ func offer() -> Variant:
+ 	var found := standing_train(at, rig.body.global_position.y)
+ 	if found.is_empty():
+ 		return null
+-	return ActionCandidate.make(Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
++	var metro := (found[0] as RailLine.TrainAt).line.is_metro()
++	return ActionCandidate.make(RailText.BOARD_METRO if metro else Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
+ 
+ 
+ ## BOARD: the rules first (standing, doors, next stop on the map, a ticket), then the walk.
+@@ -476,7 +477,11 @@ func board() -> bool:
+ 	ride_departure = train.departure
+ 	ride_id = train.id
+ 	var nxt := train.state.next_stop
+-	_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
++	var next_name := ride_line.stops[nxt].name if nxt >= 0 else Tr.t("rail.end_of_line")
++	if ride_line.is_metro():
++		_toast(RailText.METRO_TICKET % [RailText.metro_colour_name(ride_line.metro_line), ride_line.destination(), answer.fare, next_name])
++	else:
++		_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
+ 	_start_walk(true, train, stop_index)
+ 	Sound.rail.door(false)
+ 	return true
+@@ -653,7 +658,10 @@ func _step_ride() -> void:
+ 	_anchor.global_transform = xf
+ 	if RailRules.ride_ends_at(tr):
+ 		var stop := ride_line.stops[tr.state.stopped_at]
+-		_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
++		if tr.state.next_stop >= 0 and RailRules.goes_underground(tr):
++			_toast("%s: %s" % [stop.name, RailText.RIDE_UNDERGROUND], 5.0)
++		else:
++			_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
+ 		step_off()
+ 
+ 
+diff --git a/godot-chennai/src/app/transit_layer/transit_layer.gd b/godot-chennai/src/app/transit_layer/transit_layer.gd
+index 4b1b24fa..9730b672 100644
+--- a/godot-chennai/src/app/transit_layer/transit_layer.gd
++++ b/godot-chennai/src/app/transit_layer/transit_layer.gd
+@@ -384,7 +384,7 @@ func _crashed() -> bool:
+ 
+ ## Board the route bus `id` standing at a stop: pay, then walk to the front door, up the step,
+ ## past the conductor (the ticket) to a free seat, or to the standing place when the bus is full
+-## (`BusBoarding`, G-220). The bus holds its doors until the player is inside.
++## (`BusBoarding`, G-520). The bus holds its doors until the player is inside.
+ func board(id: int) -> bool:
+ 	var st: Dictionary = _snap.get(id, {})
+ 	if st.is_empty() or ride.riding():
+@@ -455,7 +455,7 @@ func _walk_parts(on: bool) -> void:
+ 
+ 
+ ## Seated adults from the cast on some of the bus's own passenger seats, and the conductor on
+-## the conductor's seat (G-220; the driver is CityLife's, G-265). Adults only (walkers are).
++## the conductor's seat (G-520; the driver is CityLife's, G-265). Adults only (walkers are).
+ func _seat_passengers(v: TrafficVehicleView) -> void:
+ 	_taken = PackedInt32Array()
+ 	var t := v.variant.type
+diff --git a/godot-chennai/src/ui/driving_controls/driving_controls.gd b/godot-chennai/src/ui/driving_controls/driving_controls.gd
+index 215b0e88..2f1404c3 100644
+--- a/godot-chennai/src/ui/driving_controls/driving_controls.gd
++++ b/godot-chennai/src/ui/driving_controls/driving_controls.gd
+@@ -82,12 +82,11 @@ func _init() -> void:
+ 	brake.add_child(brake_hint)
+ 	horn = _button("ctl.horn", "Horn", 12, 3.0)
+ 	_area.add_child(horn)
+-	exit_button = _button("", "Exit", 16, 4.0)
++	# GET OUT (G-494): the words, not an icon (the owner did not find the round X), on a glass pill
++	# with the accent outline of the context action, top-right beside PAUSE.
++	exit_button = _button("ctl.get_out", "Exit", 15, EXIT_INSET)
+ 	Tr.bind(exit_button, "ctl.exit_tip", null, false, &"tooltip_text")
+-	var exit_icon := UiTheme.IconOverlay.new()
+-	exit_icon.kind = UiIcons.EXIT
+-	exit_icon.visual = 40.0
+-	exit_button.add_child(exit_icon)
++	UiTheme.style_glass(exit_button, true, EXIT_INSET, 24)
+ 	_area.add_child(exit_button)
+ 	readout = UiTheme.label("", 18)
+ 	readout.name = "Readout"
+@@ -151,7 +150,7 @@ func _place() -> void:
+ 	steer_pad.queue_redraw()
+ 	for pair: Array in [[gas, 5.0], [brake, 4.0], [horn, 3.0], [exit_button, EXIT_INSET]]:
+ 		UiTheme.set_round(pair[0] as Button, pair[1] as float)
+-	for b: HoldButton in [gas, brake, horn]:
++	for b: HoldButton in [gas, brake, horn, exit_button]:
+ 		b.fit_text()
+ 	_apply_opacity()
+ 
+diff --git a/godot-chennai/src/ui/minimap/full_map.gd b/godot-chennai/src/ui/minimap/full_map.gd
+index 1adc786f..cabdd732 100644
+--- a/godot-chennai/src/ui/minimap/full_map.gd
++++ b/godot-chennai/src/ui/minimap/full_map.gd
+@@ -9,6 +9,8 @@ extends CanvasLayer
+ 
+ signal closed
+ signal route_requested(route: Dictionary)
++## The view's centre moved (a pan ended, a zoom): the owner may read the streets round it (G-466).
++signal view_moved(centre: Vector2)
+ 
+ ## Half the map's height in metres, per zoom step.
+ ## (G-466: two wider steps show the whole city: 12 and 26 km from the centre to the top.)
+@@ -128,7 +130,9 @@ func _init() -> void:
+ 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+ 	margin.add_child(bar)
+-	bar.add_child(UiTheme.label("MAP", UiTheme.BUTTON_SIZE + 4, UiTheme.AMBER))
++	var map_title := UiTheme.label("", UiTheme.BUTTON_SIZE + 4, UiTheme.AMBER)
++	Tr.bind(map_title, "map.title")
++	bar.add_child(map_title)
+ 	find_button = _button(bar, "FIND", "Find", _toggle_search)
+ 	route_button = _button(bar, "ROUTE", "Route", _toggle_route)
+ 	layers_button = _button(bar, "LAYERS", "Layers", _toggle_layers)
+@@ -146,6 +150,55 @@ func _init() -> void:
+ 	Tr.bind(close_button, "map.close")
+ 	close_button.custom_minimum_size.x = 96.0
+ 	_build_drawers(margin)
++	# The rail legend's toggle, bottom right (inside the safe area, clear of the credit and scale).
++	var corner := SafeAreaMargin.new()
++	corner.name = "RailCorner"
++	corner.gutter = int(GUTTER)
++	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	_root.add_child(corner)
++	var column := VBoxContainer.new()
++	column.name = "RailColumn"
++	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	column.size_flags_horizontal = Control.SIZE_SHRINK_END
++	column.size_flags_vertical = Control.SIZE_SHRINK_END
++	corner.add_child(column)
++	rail_button = UiTheme.button(RailText.MAP_RAIL_ON)
++	rail_button.name = "RailToggle"
++	rail_button.toggle_mode = true
++	rail_button.button_pressed = true
++	rail_button.custom_minimum_size = Vector2(112.0, UiTheme.MIN_TARGET)
++	rail_button.toggled.connect(func(on: bool) -> void:
++		if settings != null:
++			settings.set_rail_shown(on)
++		_sync_rail())
++	column.add_child(rail_button)
++
++
++func _ready() -> void:
++	if settings == null:
++		settings = MapSettings.shared()
++	settings.changed.connect(_sync_rail)
++	_sync_rail()
++
++
++## The toggle follows the saved option (changed here or elsewhere); hidden when there is no railway.
++func _sync_rail() -> void:
++	var on := settings == null or settings.rail_shown
++	rail_button.set_pressed_no_signal(on)
++	rail_button.text = RailText.MAP_RAIL_ON if on else RailText.MAP_RAIL_OFF
++	rail_button.visible = rail != null and not rail.is_empty()
++	_view.queue_redraw()
++
++
++func set_rail(r: MapRail, low: bool) -> void:
++	rail = r
++	cheap = low
++	_sync_rail()
++
++
++## True when the railway is drawn now.
++func rail_drawn() -> bool:
++	return rail != null and not rail.is_empty() and (settings == null or settings.rail_shown) and bool(layers.get(&"railway", true))
+ 
+ 
+ func _button(bar: HBoxContainer, text: String, node_name: String, press: Callable) -> Button:
+@@ -238,6 +291,8 @@ func _on_input(event: InputEvent) -> void:
+ 				_drag_dist = 0.0
+ 				_press_pos = b.position
+ 			else:
++				if _dragging:
++					view_moved.emit(projection.centre)
+ 				_dragging = false
+ 				if _drag_dist < 8.0 and geo_index != null and geo_index.loaded:
+ 					_on_map_tapped(b.position)
+@@ -278,43 +333,60 @@ func _paint(v: Control) -> void:
+ 	v.draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.06, 0.09, 1.0))
+ 	var ppm := projection.pixels_per_metre
+ 	_label_placer.begin(size, _font)
+-
+-	# World-space OSM parks, water, beaches, roads, railway, and active route
++	# World-space layers: the city's land, OSM parks, water and beaches, the main roads, the railway
++	# and the active route.
+ 	var half_m := (size * 0.5) / maxf(ppm, 1e-4)
+ 	var vrect := Rect2(projection.centre - half_m, half_m * 2.0)
++	var view := vrect
+ 	v.draw_set_transform(c - projection.centre * ppm, 0.0, Vector2(ppm, ppm))
++	# The city: its land a shade lighter than the blank round it, then every main road in view.
++	if city != null and not city.land_triangles.is_empty():
++		var colours := PackedColorArray()
++		colours.resize(city.boundary.size())
++		colours.fill(Color(0.09, 0.105, 0.13, 1.0))
++		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(), city.land_triangles, city.boundary, colours)
+ 	if geo_index != null and geo_index.loaded and geo_index.source != null:
+ 		_paint_geo_areas(v, vrect, ppm)
++	var major_w := (2.4 if zoom <= 1 else (1.6 if zoom <= 3 else 1.1)) / ppm
++	if city != null:
++		for cell in city.roads_in(view):
++			v.draw_multiline(cell, Color(0.86, 0.84, 0.78, 0.5 if zoom <= 3 else 0.38), major_w)
+ 	var roads := roads_for_zoom()
+ 	if roads != null:
+ 		if zoom <= 1 and not roads.minor.is_empty():
+ 			v.draw_multiline(roads.minor, Color(1, 1, 1, 0.20), 1.0 / ppm)
+-		if not roads.major.is_empty():
+-			v.draw_multiline(roads.major, Color(1, 0.93, 0.78, 0.6), (2.4 if zoom <= 1 else 1.4) / ppm)
+-	if geo_index != null and geo_index.loaded and bool(layers.get(&"railway", true)):
+-		for idx in geo_index.rail_tracks.size():
+-			var sys := geo_index.rail_track_systems[idx]
+-			var rcol := Color(0.32, 0.78, 0.92, 0.7) if sys == "mrts" else Color(0.95, 0.62, 0.22, 0.7)
+-			v.draw_polyline(geo_index.rail_tracks[idx], rcol, 2.0 / ppm)
+-	if geo_index != null and geo_index.loaded and bool(layers.get(&"metro", true)):
+-		for mtr: Dictionary in geo_index.metro_tracks:
+-			var mcol := Color("#2dd4bf")
+-			var cname := str(mtr.get("colour", "")).to_lower()
+-			if cname == "blue":
+-				mcol = Color("#3b82f6")
+-			elif cname == "green":
+-				mcol = Color("#22c55e")
+-			v.draw_polyline(mtr["points"] as PackedVector2Array, Color(mcol, 0.85), 2.4 / ppm)
++		if not roads.major.is_empty() and (city == null or zoom <= 1):
++			v.draw_multiline(roads.major, Color(1, 0.93, 0.78, 0.6), major_w)
++	# The railway and Metro: the regional rail data (G-460) when it is loaded, else the geo index's tracks.
++	if rail_drawn():
++		rail.draw_lines(v, ppm, 3.5 if zoom <= 1 else (3.0 if zoom <= 3 else 2.2), cheap)
++		rail.draw_stations(v, ppm, 6.0 if zoom <= 1 else (4.0 if zoom <= 3 else 3.0), cheap)
++	elif rail == null or rail.is_empty():
++		if geo_index != null and geo_index.loaded and bool(layers.get(&"railway", true)):
++			for idx in geo_index.rail_tracks.size():
++				var sys := geo_index.rail_track_systems[idx]
++				var rcol := Color(0.32, 0.78, 0.92, 0.7) if sys == "mrts" else Color(0.95, 0.62, 0.22, 0.7)
++				v.draw_polyline(geo_index.rail_tracks[idx], rcol, 2.0 / ppm)
++		if geo_index != null and geo_index.loaded and bool(layers.get(&"metro", true)):
++			for mtr: Dictionary in geo_index.metro_tracks:
++				var mcol := Color("#2dd4bf")
++				var cname := str(mtr.get("colour", "")).to_lower()
++				if cname == "blue":
++					mcol = Color("#3b82f6")
++				elif cname == "green":
++					mcol = Color("#22c55e")
++				v.draw_polyline(mtr["points"] as PackedVector2Array, Color(mcol, 0.85), 2.4 / ppm)
+ 	if bool(layers.get(&"route", true)) and not _active_route.is_empty() and bool(_active_route.get("ok", false)):
+ 		var poly: PackedVector2Array = _active_route.get("polyline", PackedVector2Array())
+ 		if poly.size() >= 2:
+ 			v.draw_polyline(poly, Color(0.08, 0.28, 0.48, 0.9), 7.5 / ppm)
+ 			v.draw_polyline(poly, Color("#38bdf8"), 4.0 / ppm)
+ 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+-
++	# Labels: the placed city and station labels (G-466); the geo index's labels fill in only what
++	# that data does not cover, so no name is written twice.
++	_paint_labels(v, view, size)
+ 	if geo_index != null and geo_index.loaded:
+ 		_paint_geo_labels(v, vrect, c)
+-
+ 	if loading:
+ 		v.draw_string(_font, Vector2(c.x - 60.0, 62.0), Tr.line("map.drawing"), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, Color(1, 1, 1, 0.7))
+ 	var half := size / 2.0
+@@ -401,7 +473,7 @@ func _paint_geo_areas(v: Control, vrect: Rect2, ppm: float) -> void:
+ 
+ 
+ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
+-	if bool(layers.get(&"railway", true)):
++	if bool(layers.get(&"railway", true)) and (rail == null or rail.is_empty()):
+ 		for st: Dictionary in geo_index.rail_stations:
+ 			var sp: Vector2 = st["pos"]
+ 			if not vrect.has_point(sp):
+@@ -410,7 +482,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
+ 			v.draw_rect(Rect2(at - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color("#38bdf8"))
+ 			if view_metres() <= 5500.0:
+ 				_label_placer.draw_poi_label(v, at, str(st["name"]), 11, Color("#93e2ff"))
+-	if bool(layers.get(&"metro", true)):
++	if bool(layers.get(&"metro", true)) and (rail == null or rail.is_empty()):
+ 		for mst: Dictionary in geo_index.metro_stations:
+ 			var mp: Vector2 = mst["pos"]
+ 			if not vrect.has_point(mp):
+@@ -421,7 +493,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
+ 			if view_metres() <= 5500.0:
+ 				var mlabel := str(mst["name"]) + " (M)"
+ 				_label_placer.draw_poi_label(v, at, mlabel, 11, Color("#5eead4"))
+-	if bool(layers.get(&"localities", true)):
++	if bool(layers.get(&"localities", true)) and city == null:
+ 		for a: Dictionary in geo_index.areas_meta:
+ 			var ap: Vector2 = a["pos"]
+ 			if not vrect.grow(1000.0).has_point(ap):
+@@ -429,7 +501,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
+ 			var at := c + projection.offset_of(ap)
+ 			var ta := str(a["name_ta"]) if view_metres() <= 6000.0 else ""
+ 			_label_placer.draw_locality_label(v, at, str(a["name"]), ta, 13, Color(0.95, 0.87, 0.62, 0.9))
+-	if bool(layers.get(&"road_names", true)) and view_metres() <= 2600.0:
++	if bool(layers.get(&"road_names", true)) and city == null and view_metres() <= 2600.0:
+ 		var seen: Dictionary[String, bool] = {}
+ 		var placed := 0
+ 		for road: Road in geo_index.get_roads_in_rect(vrect):
+@@ -451,6 +523,82 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
+ 					break
+ 
+ 
++## The map's own panels and buttons, where no label may go (screen rects).
++func _blocked(size: Vector2) -> Array[Rect2]:
++	var out: Array[Rect2] = []
++	for b: Button in [zoom_in_button, zoom_out_button, recentre_button, close_button, rail_button]:
++		if b.is_visible_in_tree():
++			out.append(b.get_global_rect().grow(4.0))
++	out.append(Rect2(0, 0, 200, close_button.get_global_rect().end.y + 4.0))  # the MAP title
++	out.append(Rect2(0, size.y - 76.0, minf(size.x * 0.55, 420.0), 76.0))  # scale, legend, credit
++	if rail != null and not rail.is_empty() and rail_button.is_visible_in_tree():
++		var r := rail_button.get_global_rect()
++		out.append(Rect2(r.position.x - 60.0, r.position.y - 16.0 - 18.0 * rail.kinds.size(), r.size.x + 60.0, 18.0 * rail.kinds.size() + 16.0))
++	return out
++
++
++## Every label in view at this zoom (areas, roads, stations, hospitals, police, bus stands and
++## stops), written in priority order, none over another or over the map's controls (G-466).
++func _paint_labels(v: Control, view: Rect2, size: Vector2) -> void:
++	written.clear()
++	var half := ZOOMS[zoom]
++	var c := size / 2.0
++	var candidates: Array[Dictionary] = []
++	var order := 0
++	if city != null:
++		for i in city.labels_in(view, half):
++			var kind := city.label_kinds[i]
++			var words := city.label_names[i]
++			var fs: int = MapCity.FONT_SIZE[kind]
++			var at := c + projection.offset_of(city.label_points[i])
++			var w := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + (12.0 if MapCity.GLYPH.has(kind) else 0.0)
++			var ang := city.label_angles[i]
++			var ext := Vector2(absf(cos(ang)) * w + absf(sin(ang)) * fs, absf(sin(ang)) * w + absf(cos(ang)) * fs)
++			candidates.append({"rank": kind, "order": order, "index": i, "words": words, "kind": kind, "at": at, "angle": ang, "size": fs, "width": w, "box": Rect2(at - ext / 2.0, ext).grow(2.0)})
++			order += 1
++	if rail_drawn() and half <= float(MapCity.FROM_ZOOM[MapCity.Kind.STATION]):
++		for i in rail.station_points.size():
++			if not view.has_point(rail.station_points[i]):
++				continue
++			var at := c + projection.offset_of(rail.station_points[i])
++			var words := rail.station_names[i]
++			var w := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT - 2).x
++			candidates.append({"rank": MapCity.Kind.STATION, "order": order, "index": i, "words": words, "kind": MapCity.Kind.STATION, "at": at + Vector2(7.0 + w / 2.0, -10.0), "angle": 0.0, "size": TEXT - 2, "width": w, "box": Rect2(at + Vector2(5.0, -20.0), Vector2(w + 4.0, TEXT + 2.0))})
++			order += 1
++	for p in MapCity.place(candidates, _blocked(size)):
++		_write(v, p)
++		written.append({"index": p["index"], "words": p["words"], "kind": p["kind"], "box": p["box"]})
++
++
++func _write(v: Control, p: Dictionary) -> void:
++	var kind: int = p["kind"]
++	var fs: int = p["size"]
++	var words: String = p["words"]
++	var w: float = p["width"]
++	var colour: Color = MapCity.COLOUR[kind]
++	v.draw_set_transform(p["at"], float(p["angle"]), Vector2.ONE)
++	var x := -w / 2.0
++	if MapCity.GLYPH.has(kind):
++		_glyph(v, kind, Vector2(x + 4.0, -fs * 0.3), colour)
++		x += 12.0
++	var baseline := Vector2(x, fs * 0.35)
++	v.draw_string_outline(_font, baseline, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.85))
++	v.draw_string(_font, baseline, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, colour)
++	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
++
++
++## A small sign before the words: a cross (hospital), a shield (police), a dot (bus stand, stop).
++func _glyph(v: Control, kind: int, at: Vector2, colour: Color) -> void:
++	match kind:
++		MapCity.Kind.HOSPITAL:
++			v.draw_rect(Rect2(at + Vector2(-4, -1.2), Vector2(8, 2.4)), colour)
++			v.draw_rect(Rect2(at + Vector2(-1.2, -4), Vector2(2.4, 8)), colour)
++		MapCity.Kind.POLICE:
++			v.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -4), at + Vector2(4, -4), at + Vector2(4, 1), at + Vector2(0, 5), at + Vector2(-4, 1)]), colour)
++		_:
++			v.draw_circle(at, 3.2, colour)
++
++
+ ## The kinds on the map, each with its shape, colour and words (what the circles mean).
+ func _paint_legend(v: Control, size: Vector2) -> void:
+ 	var kinds: Array[StringName] = []
+diff --git a/godot-chennai/src/ui/mission_hud/mission_hud.gd b/godot-chennai/src/ui/mission_hud/mission_hud.gd
+index de8cac4b..7df45224 100644
+--- a/godot-chennai/src/ui/mission_hud/mission_hud.gd
++++ b/godot-chennai/src/ui/mission_hud/mission_hud.gd
+@@ -147,7 +147,7 @@ func _ready() -> void:
+ 	_build_toast()
+ 	_build_street_banner()
+ 	_build_nav_card()
+-	inside_button = _button("GO INSIDE", "Inside", 16, true)
++	inside_button = _button("hud.go_inside", "Inside", 16, true)
+ 	inside_button.anchor_left = 0.5
+ 	inside_button.anchor_right = 0.5
+ 	inside_button.anchor_top = 1.0
+@@ -169,7 +169,7 @@ func add_column_row(row: Control) -> void:
+ 	column.move_child(row, 1)
+ 
+ 
+-func _button(text: String, node_name: String, font: int, accent: bool) -> Button:
++func _button(text: String, node_name: String, font: int, accent: bool, literal: bool = false) -> Button:
+ 	var b := Button.new()
+ 	b.name = node_name
+ 	if literal:
+diff --git a/godot-chennai/src/ui/pause_menu/pause_menu.gd b/godot-chennai/src/ui/pause_menu/pause_menu.gd
+index 36b3337d..8f444a56 100644
+--- a/godot-chennai/src/ui/pause_menu/pause_menu.gd
++++ b/godot-chennai/src/ui/pause_menu/pause_menu.gd
+@@ -18,6 +18,9 @@ signal title_requested
+ signal pause_requested
+ signal map_requested
+ signal journal_requested
++## The menu opened or closed (the map credit on the HUD steps aside while it is open, G-455).
++signal opened
++signal closed
+ 
+ ## The PAUSE button (G-290): a round glass icon, 40 to the eye, a 48 hit area.
+ const PAUSE_VISUAL := 40.0
+diff --git a/godot-chennai/src/ui/rail_hud/rail_hud.gd b/godot-chennai/src/ui/rail_hud/rail_hud.gd
+index 69961cb6..f29e5e1a 100644
+--- a/godot-chennai/src/ui/rail_hud/rail_hud.gd
++++ b/godot-chennai/src/ui/rail_hud/rail_hud.gd
+@@ -166,15 +166,24 @@ func _ready() -> void:
+ 	doors = RailHudStyle.label(Tr.t("rail.hud.doors_closed"), 14)
+ 	doors.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	right.add_child(doors)
++	# The passenger and cab actions share a row, so the column stays low enough to leave the speed dial
++	# its room above it and the map credit its plate below it (G-455).
++	var actions := HBoxContainer.new()
++	actions.name = "ActionRow"
++	_action_row = actions
++	actions.alignment = BoxContainer.ALIGNMENT_END
++	actions.add_theme_constant_override("separation", 10)
++	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	right.add_child(actions)
+ 	leave = RailHudStyle.button_key("rail.hud.leave_cab")
+ 	leave.pressed.connect(func() -> void: leave_cab_pressed.emit())
+-	right.add_child(leave)
++	actions.add_child(leave)
+ 	step_off = RailHudStyle.button_key("rail.hud.step_off", true)
+ 	step_off.pressed.connect(func() -> void: step_off_pressed.emit())
+-	right.add_child(step_off)
++	actions.add_child(step_off)
+ 	seat = RailHudStyle.button_key("rail.hud.sit")
+ 	seat.pressed.connect(func() -> void: seat_pressed.emit())
+-	right.add_child(seat)
++	actions.add_child(seat)
+ 	view = RailHudStyle.button_key("rail.hud.view")
+ 	view.pressed.connect(func() -> void: view_pressed.emit())
+ 	actions.add_child(view)
+@@ -184,6 +193,10 @@ func _ready() -> void:
+ 	row.add_theme_constant_override("separation", 10)
+ 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	right.add_child(row)
++	# The vigilance handle sits with HORN and EMG: the right thumb holds it (same height, so the column stays as it was).
++	handle = RailHudStyle.hold_button("HOLD")
++	handle.name = "Handle"
++	row.add_child(handle)
+ 	horn = RailHudStyle.button_key("rail.hud.horn")
+ 	horn.button_down.connect(func() -> void: horn_changed.emit(true))
+ 	horn.button_up.connect(func() -> void: horn_changed.emit(false))
+diff --git a/godot-chennai/src/ui/title_menu/title_menu.gd b/godot-chennai/src/ui/title_menu/title_menu.gd
+index e3b3fcd7..05c476dc 100644
+--- a/godot-chennai/src/ui/title_menu/title_menu.gd
++++ b/godot-chennai/src/ui/title_menu/title_menu.gd
+@@ -64,7 +64,7 @@ var _chip: Control
+ var _chip_place: Label
+ var _chip_status: Label
+ var _save: Dictionary = {}
+-var _credit_args: Array = ["", "", null]
++var _credit_args: Array = ["", "", null, PackedStringArray()]
+ var _entrance: Array[Tween] = []
+ var _body: Control
+ var _shade: TextureRect
+@@ -114,7 +114,7 @@ func _ready() -> void:
+ 
+ ## The language changed: the texts that are built, not bound, are built again.
+ func _on_language() -> void:
+-	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary)
++	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary, _credit_args[3] as PackedStringArray)
+ 	set_save(_save)
+ 	refresh_settings()
+ 	_fill_controls()
+@@ -408,12 +408,21 @@ func _build_foot() -> void:
+ # --- Data ------------------------------------------------------------------------------------
+ 
+ ## The map credit: the index's attribution and its OSM data date, bottom left and on ABOUT.
+-func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null) -> void:
+-	_credit_args = [attribution, data_date, sounds]
++## `others`: the credit line of every other dataset in the world files (building footprints
++## added where OSM has none, G-226), shown on ABOUT.
++func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null, others: PackedStringArray = PackedStringArray()) -> void:
++	_credit_args = [attribution, data_date, sounds, others]
+ 	var credit := attribution if attribution != "" else "© OpenStreetMap contributors"
+ 	var day := data_date.substr(0, 10)
+ 	_credit.text = "%s %s" % [Tr.line("title.credit_prefix"), credit + (" · %s" % day if day != "" else "")]
+-	var text := "%s\n%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, Tr.t("about.map_date", [day]) if day != "" else ""]), Tr.t("about.fonts")]
++	var text := "%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, Tr.t("about.map_date", [day]) if day != "" else ""])]
++	var more := ""
++	for c in others:
++		if not c.contains("OpenStreetMap"):
++			more += ("; " if more != "" else "") + c
++	if more != "":
++		text += "\n" + Tr.t("about.buildings", [more])
++	text += "\n" + Tr.t("about.fonts")
+ 	if Tr.has_unreviewed():
+ 		text += "\n" + Tr.t("about.tamil_review")
+ 	if sounds != null:
+diff --git a/godot-chennai/src/ui/touch_controls/touch_controls.gd b/godot-chennai/src/ui/touch_controls/touch_controls.gd
+index de9875b7..5afda09a 100644
+--- a/godot-chennai/src/ui/touch_controls/touch_controls.gd
++++ b/godot-chennai/src/ui/touch_controls/touch_controls.gd
+@@ -170,7 +170,8 @@ func _process(_delta: float) -> void:
+ 		_label = text
+ 		_action_button.text = text if text != "" else Tr.t("ctl.action")
+ 		_action_button.font_size = 16 if text.length() <= 6 else 13
+-		_action_button.dim = text == ""
++	# Dimmed with nothing to do, or when the best thing is not possible now (BUY, too poor).
++	_action_button.dim = text == "" or not action_context.best_enabled()
+ 
+ 
+ func _rest() -> Vector2:
+diff --git a/godot-chennai/tests/scene/test_chennai_navigation.gd.uid b/godot-chennai/tests/scene/test_chennai_navigation.gd.uid
+new file mode 100644
+index 00000000..fc3798ee
+--- /dev/null
++++ b/godot-chennai/tests/scene/test_chennai_navigation.gd.uid
+@@ -0,0 +1 @@
++uid://y4fl4e6xq6ax

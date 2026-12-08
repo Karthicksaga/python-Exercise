@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Madras 24/7 — AAA Story &amp; Mission Prototype</title>
+<style>
+  :root {
+    --bg: #0a0d14;
+    --panel: #121722;
+    --panel2: #181f2e;
+    --border: #263147;
+    --amber: #f4a62a;
+    --teal: #2fb3a6;
+    --crimson: #ff6b5a;
+    --violet: #b48cff;
+    --text: #eef2f8;
+    --dim: #8f9bb0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+  }
+  header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, #121722 0%, #191d2b 100%);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 22px; color: var(--amber); letter-spacing: 0.5px; }
+  .brand .ta { font-size: 13px; color: var(--teal); font-weight: 600; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600;
+  }
+  .pill span { color: var(--amber); }
+
+  main {
+    max-width: 1320px; margin: 0 auto; padding: 20px;
+    display: grid; grid-template-columns: 340px 1fr; gap: 18px;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+  .sidebar, .stage {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+  }
+  .act-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+  .act-btn {
+    background: var(--panel2); color: var(--dim); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 4px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .act-btn.active { background: var(--amber); color: #111; border-color: var(--amber); }
+  .act-btn.hard.active { background: var(--crimson); color: #111; border-color: var(--crimson); }
+
+  .mission-list { display: flex; flex-direction: column; gap: 8px; }
+  .m-item {
+    text-align: left; background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--text);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .m-item:hover { transform: translateX(2px); border-color: var(--amber); }
+  .m-item.active { border-color: var(--amber); background: #20283a; }
+  .m-item .top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  .m-item .sub { font-size: 12px; color: var(--dim); margin-top: 3px; }
+  .done-tag { color: #46d17a; font-size: 11px; }
+
+  .top-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 820px) { .top-grid { grid-template-columns: 1fr; } }
+
+  .map-box {
+    background: #0b101b; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    position: relative;
+  }
+  .map-title { font-size: 12px; color: var(--dim); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  svg#chennai-map { width: 100%; height: 290px; display: block; }
+  .pin { cursor: pointer; transition: transform 0.15s ease; }
+  .pin:hover { transform: scale(1.15); }
+
+  .dossier {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dossier h2 { margin: 0; font-size: 18px; color: var(--amber); }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #101624; border: 1px solid var(--border); color: var(--teal); font-weight: 600; }
+  .hook {
+    background: #0e131e; border-left: 3px solid var(--amber); padding: 8px 10px;
+    font-size: 13px; border-radius: 0 8px 8px 0;
+  }
+  .hook .ta-line { color: var(--amber); font-weight: 600; display: block; margin-bottom: 2px; }
+
+  .simulator {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .sim-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .beat {
+    background: #101521; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    font-size: 12px; opacity: 0.55; transition: all 0.2s ease;
+  }
+  .beat.current { opacity: 1; border-color: var(--amber); box-shadow: 0 0 0 1px rgba(244,166,42,0.35); }
+  .beat.done { opacity: 0.95; border-color: #46d17a; }
+  .beat strong { display: block; font-size: 12px; margin-bottom: 4px; color: var(--text); }
+  .beat .sys { color: var(--violet); font-size: 11px; margin-top: 4px; font-weight: 600; }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button.action {
+    background: var(--amber); color: #111; border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  button.secondary {
+    background: #1f293d; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .choice-box {
+    display: none; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .choice-box.show { display: flex; }
+
+  .compare {
+    max-width: 1320px; margin: 0 auto 28px; padding: 0 20px;
+  }
+  .compare-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+  }
+  .compare-card h3 { margin: 0 0 10px; color: var(--amber); font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--teal); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="ta">மெட்ராஸ் 24/7 · CHENNAI &amp; SOUTH TAMIL NADU CAMPAIGN PROTOTYPE</div>
+    <h1>MADRAS 24/7 — AAA 4-Act Story &amp; Set-Piece Missions</h1>
+  </div>
+  <div class="stats">
+    <div class="pill">Completed: <span id="stat-done">0 / 12</span></div>
+    <div class="pill">Wallet: <span id="stat-money">₹1,200</span></div>
+    <div class="pill">Reputation: <span id="stat-rep">10</span></div>
+    <div class="pill">Heat: <span id="stat-heat">0 ★</span></div>
+  </div>
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div class="act-tabs">
+      <button class="act-btn active" onclick="selectAct(1)">Act I</button>
+      <button class="act-btn" onclick="selectAct(2)">Act II</button>
+      <button class="act-btn" onclick="selectAct(3)">Act III</button>
+      <button class="act-btn" onclick="selectAct(4)">Act IV</button>
+      <button class="act-btn hard" onclick="selectAct(5)">🔥 Hardest</button>
+    </div>
+    <div class="mission-list" id="mission-list"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="top-grid">
+      <div class="map-box">
+        <div class="map-title">
+          <strong>Chennai → South TN Mission Corridor</strong>
+          <span id="map-route-label">Route preview</span>
+        </div>
+        <svg id="chennai-map" viewBox="0 0 420 290">
+          <!-- Bay of Bengal Coast -->
+          <path d="M335,0 L420,0 L420,290 L315,290 Q330,190 338,110 Z" fill="#0d233a"/>
+          <text x="355" y="155" fill="#3c73a8" font-size="10" transform="rotate(86 355 155)">BAY OF BENGAL</text>
+          <!-- Cooum & Adyar Rivers -->
+          <path d="M20,120 Q160,128 336,115" stroke="#183d5c" stroke-width="4" fill="none"/>
+          <path d="M30,195 Q180,190 330,205" stroke="#183d5c" stroke-width="5" fill="none"/>
+          <!-- GST Road South -->
+          <path d="M280,82 L245,145 L195,215 L125,278" stroke="#303d57" stroke-width="3" stroke-dasharray="5 4" fill="none"/>
+          <!-- Route Highlight -->
+          <path id="active-route" d="" stroke="#f4a62a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle id="runner-dot" r="5" fill="#46d17a" cx="-20" cy="-20"/>
+          <g id="map-pins"></g>
+        </svg>
+      </div>
+
+      <div class="dossier" id="dossier"></div>
+    </div>
+
+    <div class="simulator">
+      <div class="sim-head">
+        <div>
+          <strong id="sim-title">Interactive Set-Piece Beat Player</strong>
+          <div style="font-size:12px; color:var(--dim)" id="sim-status">Step through every phase of the mission as in the real game.</div>
+        </div>
+        <div class="controls">
+          <button class="action" id="btn-step" onclick="advanceBeat()">Play Next Beat →</button>
+          <button class="secondary" onclick="resetMission()">Reset</button>
+        </div>
+      </div>
+      <div class="beats" id="beats"></div>
+      <div class="choice-box" id="choice-box"></div>
+    </div>
+  </section>
+</main>
+
+<section class="compare">
+  <div class="compare-card">
+    <h3>Why This Beats the Current 21 Linear Stages (Mapped to Existing Godot Systems)</h3>
+    <table>
+      <thead>
+        <tr><th>Dimension</th><th>Current 21 Stages</th><th>Proposed AAA 4-Act Campaign</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Mission Pacing</strong></td><td>1-beat loop (<code>enter</code> → <code>reach</code> or <code>defeat</code>)</td><td>3–4 escalating beats per mission (Approach → Twist/Hijack → Escape/Moral Choice)</td></tr>
+        <tr><td><strong>Chennai &amp; South TN Identity</strong></td><td>Generic waypoints</td><td>Koyambedu 4 AM flower market, Vadapalani FDFS reel dash, Kasimedu dawn harbour, Beach–Tambaram EMU train intercept, Mylapore Ther festival, GST Road South TN convoy</td></tr>
+        <tr><td><strong>Player Agency &amp; Consequences</strong></td><td>Only 1 choice (<code>wrong-number</code>)</td><td>Branching trust/heat choices in every Act affecting ambushes, allies, and the Mylapore Thinnai ending</td></tr>
+        <tr><td><strong>Engine Reuse</strong></td><td>Systems sit isolated</td><td>Combines <code>FareStop</code>, <code>GoodsStop</code>, <code>TailWatch</code>, <code>Chase</code>, <code>Stability</code>, <code>HazardZone</code>, <code>Railway</code>, and <code>PeaceZone</code> inside unified set-pieces</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+const PLACES = {
+  annanagar: { name: "Anna Nagar", x: 135, y: 78 },
+  koyambedu: { name: "Koyambedu CMBT", x: 75, y: 112 },
+  vadapalani: { name: "Vadapalani Studios", x: 105, y: 152 },
+  perambur: { name: "Perambur", x: 195, y: 42 },
+  egmore: { name: "Egmore", x: 242, y: 98 },
+  central: { name: "Chennai Central", x: 288, y: 80 },
+  kasimedu: { name: "Kasimedu Harbour", x: 324, y: 36 },
+  marina: { name: "Marina & Lighthouse", x: 326, y: 150 },
+  mylapore: { name: "Mylapore Temple", x: 295, y: 185 },
+  tnagar: { name: "T. Nagar", x: 185, y: 168 },
+  guindy: { name: "Guindy (Kathipara)", x: 192, y: 218 },
+  adyar: { name: "Adyar Hospital", x: 282, y: 232 },
+  tambaram: { name: "Tambaram / GST Rd", x: 132, y: 270 }
+};
+
+const MISSIONS = [
+  {
+    id: "koyambedu-dawn", act: 1, title: "01. 4 AM at Koyambedu", ta: "பூ மார்க்கெட் விடியல்",
+    where: "Anna Nagar → Koyambedu CMBT", time: "04:00 · Pre-dawn", reward: 1200, rep: 8,
+    tags: ["Auto-Rickshaw", "Goods", "Bike Chase"],
+    taLine: "“அண்ணா, நாலு மணிக்குள்ள மதுரை மல்லி வண்டியைத் தாண்டி போயாகணும்!”",
+    enLine: "Raja anna: “Get past the Madurai jasmine trucks before the 4 AM auction closes — watch the side gates.”",
+    route: ["annanagar", "koyambedu", "vadapalani"],
+    beats: [
+      { title: "1. Pre-Dawn Warmup", desc: "Start Appa's auto in Anna Nagar; pick up floral crates at the Koyambedu loading bay.", sys: "Auto + GoodsStop" },
+      { title: "2. The Switched Crate", desc: "A rival syndicate crew swaps two crates and flees down 100 Feet Road on bikes.", sys: "Mid-mission twist + Chase" },
+      { title: "3. Market Alley Escape", desc: "Box the lead rider near Vadapalani flyover and recover the legitimate grower's ledger.", sys: "Vehicle intercept + Reward" }
+    ]
+  },
+  {
+    id: "fdfs-reel", act: 1, title: "02. First Day, First Show", ta: "முதல் காட்சி",
+    where: "Vadapalani Studios → T. Nagar", time: "03:30 · Pre-dawn", reward: 1500, rep: 10,
+    tags: ["Motorbike", "Fragile", "Time Window"],
+    taLine: "“மச்சான்! ரீல் டிரைவ் உடைஞ்சு போச்சுன்னா தியேட்டர் வாசல்ல ரசிகர்கள் சும்மா விடமாட்டாங்க!”",
+    enLine: "Ravi: “If the final mix drive takes a hard bump before the 4 AM FDFS show, the whole crowd riots.”",
+    route: ["vadapalani", "tnagar"],
+    beats: [
+      { title: "1. Studio Vault Pickup", desc: "Collect the encrypted DCP drive from the dubbing suite in Vadapalani.", sys: "On-foot pickup" },
+      { title: "2. Speed-Breaker Gauntlet", desc: "Thread narrow Kodambakkam lanes on a bike keeping shock stability above 70%.", sys: "Bike + Stability meter" },
+      { title: "3. Crowd Gate Arrival", desc: "Slip in through the back projection alley before the 4:00 AM countdown hits zero.", sys: "Timed reach + Fanfare" }
+    ]
+  },
+  {
+    id: "rigged-meter", act: 1, title: "03. The Rigged Meter", ta: "மீட்டர் சவால்",
+    where: "Perambur → Egmore", time: "10:30 · Morning Rush", reward: 1400, rep: 10,
+    tags: ["Undercover", "TailWatch", "Moral Choice"],
+    taLine: "“பின்னாடியே வா… ஆனா அவனுக்கு சந்தேகம் வரக்கூடாது.”",
+    enLine: "Nirmala: “Follow the union dispatcher's car from Perambur to Egmore — stay 35–70m back.”",
+    route: ["perambur", "egmore"],
+    beats: [
+      { title: "1. Stand Stakeout", desc: "Wait at Perambur stand until the black saloon pulls out with the tampered meter boards.", sys: "Observation" },
+      { title: "2. Rush-Hour Tail", desc: "Shadow the saloon through traffic signals without getting spotted or losing sight.", sys: "TailWatch suspicion" },
+      { title: "3. The Ledger Drop", desc: "He drops the bribe envelope behind Egmore station. Decide who gets it.", sys: "Choice branch" }
+    ],
+    choices: [
+      { label: "Hand to Nirmala (Press)", money: 600, rep: 15, heat: 0, note: "Expose the racket; Nirmala owes you a favor in Act III." },
+      { label: "Pocket the Cash", money: 2200, rep: -5, heat: 1, note: "Quick cash, but the syndicate remembers your face." }
+    ]
+  },
+  {
+    id: "kasimedu-dawn", act: 2, title: "04. Kasimedu Dawn", ta: "காசிமேடு அதிகாலை",
+    where: "Kasimedu Harbour → Marina", time: "05:30 · Dawn", reward: 2400, rep: 12,
+    tags: ["Harbour", "Coastal Air", "Police Evade"],
+    taLine: "“படகு கரை சேர்றதுக்குள்ள பெட்டியைத் தூக்கணும் — சத்தம் போடாதே!”",
+    enLine: "Durai: “Grab the manifest before the trawler docks, then lose the coastal patrol south of Marina.”",
+    route: ["kasimedu", "central", "marina"],
+    beats: [
+      { title: "1. Pier Infiltration", desc: "Slip past dock floodlights at Kasimedu while waves crash against the seawall.", sys: "Coastal ambience + Stealth" },
+      { title: "2. Dockside Ambush", desc: "Fend off two dock enforcers with unarmed combos and grab the cargo manifest.", sys: "Combat + Hit-stop" },
+      { title: "3. Kamarajar Salai Dash", desc: "Race south past Lighthouse and break line-of-sight to clear 2 Wanted stars.", sys: "Car + Evade Wanted" }
+    ]
+  },
+  {
+    id: "suburban-express", act: 2, title: "05. Beach–Tambaram Express", ta: "புறநகர் ரயில் சேஸ்",
+    where: "Chennai Central → Egmore → Guindy", time: "17:15 · Evening", reward: 2800, rep: 14,
+    tags: ["Suburban Train", "Bike Chase", "Multi-Modal"],
+    taLine: "“ரயில் கிளம்பிடுச்சு! எழும்பூர்ல இறங்கி பைக்ல பிடி!”",
+    enLine: "Padma: “He jumped onto the Tambaram EMU with my master recordings — catch the train at Park!”",
+    route: ["central", "egmore", "guindy"],
+    beats: [
+      { title: "1. Board the Moving EMU", desc: "Sprint onto the suburban platform and board the departing train before doors chime shut.", sys: "Railway boarding" },
+      { title: "2. Platform Leap at Egmore", desc: "The thief bolts out at Egmore onto a waiting motorbike heading down Mount Road.", sys: "Train → Bike transition" },
+      { title: "3. Guindy Flyover Pin", desc: "Cut across Anna Salai traffic and force him onto the service lane at Guindy.", sys: "Chase intercept" }
+    ]
+  },
+  {
+    id: "ther-festival", act: 2, title: "06. Mylapore Ther Thiruvizha", ta: "தேர் திருவிழா",
+    where: "Marina → Mylapore Temple", time: "08:00 · Festival Morning", reward: 2000, rep: 16,
+    tags: ["Auto", "Peace Zone", "Quiet Zone"],
+    taLine: "“கோயில் தெருவுல ஹார்ன் அடிக்காதே… ஜனங்க நெருக்கடி!”",
+    enLine: "Padma: “Get the bronze lamp and elders safely through the Chariot festival crowd — zero horns near the tank.”",
+    route: ["marina", "mylapore"],
+    beats: [
+      { title: "1. Procession Detour", desc: "Navigate barricaded Luz Corner alleys around the temple tank crowd.", sys: "Dynamic detour" },
+      { title: "2. Sacred Quiet Zone", desc: "Deliver the ceremonial lamp with zero horns and smooth braking.", sys: "QuietZone + Stability" },
+      { title: "3. Compound Peace", desc: "Walk inside Kapaleeshwarar compound barefoot — calm ambience, temple bell, +16 Reputation.", sys: "PeaceZone + Heritage" }
+    ]
+  },
+  {
+    id: "monsoon-blackout", act: 3, title: "07. Blackout on Anna Salai", ta: "மழை மின்வெட்டு",
+    where: "T. Nagar → Egmore Hospital", time: "21:30 · Cyclone", reward: 3200, rep: 18,
+    tags: ["Ambulance", "Flood Hazard", "Cyclone"],
+    taLine: "“சுரங்கப்பாதையில இடுப்பளவு தண்ணி! ஆம்புலன்ஸ் நின்னுடக் கூடாது!”",
+    enLine: "Divya: “Signals are dead and the underpass is flooded — keep the oxygen cylinders steady to Sugam Hospital.”",
+    route: ["tnagar", "egmore"],
+    beats: [
+      { title: "1. Emergency Load", desc: "Pick up stranded clinic patients and oxygen tanks as thunder cracks overhead.", sys: "Ambulance + Rain stems" },
+      { title: "2. Flooded Subway Crossing", desc: "Judge flood depth markers on the minimap; deep water stalls the engine.", sys: "HazardZone + Stability" },
+      { title: "3. Hospital Bay Dock", desc: "Arrive cleanly with siren clearing stalled traffic.", sys: "Siren + Timed reach" }
+    ]
+  },
+  {
+    id: "emergency-cab", act: 3, title: "08. Last Train Cab", ta: "கடைசி மின்சார ரயில்",
+    where: "Egmore → Guindy", time: "22:45 · Heavy Rain", reward: 3000, rep: 15,
+    tags: ["Train Cab", "Signals", "Monsoon"],
+    taLine: "“இடி மழை… சிக்னல் பார்த்து வேகத்தைக் குறைச்சு ஓட்டு!”",
+    enLine: "Joseph Sir: “The night motorman is stranded — take the EMU cab from Egmore to Guindy and obey every yellow signal.”",
+    route: ["egmore", "guindy"],
+    beats: [
+      { title: "1. Cab Startup", desc: "Enter the Chennai Egmore cab, sound the EMU horn, and release brakes.", sys: "TrainRunJob + RailSounds" },
+      { title: "2. Signal Discipline", desc: "Brake cleanly for waterlogged track speed restrictions between Mambalam and Saidapet.", sys: "Cab throttle/brake" },
+      { title: "3. Guindy Platform Stop", desc: "Align the lead coach inside the bay marker and open passenger doors.", sys: "Station dwell" }
+    ]
+  },
+  {
+    id: "bandh-betrayal", act: 3, title: "09. The Bandh Betrayal", ta: "பந்த் இரவு",
+    where: "Egmore → T. Nagar → Mylapore", time: "15:00 · City Strike", reward: 3800, rep: 16,
+    tags: ["Strike Zones", "Branching", "Combat"],
+    taLine: "“பந்த் நேரத்துல ரோட்டை மறிச்சிருக்காங்க… பழைய கணக்கு இன்னைக்கு தீருது!”",
+    enLine: "Nirmala: “The syndicate locked down T. Nagar during the bandh — your Act I choice decides who backs you.”",
+    route: ["egmore", "tnagar", "mylapore"],
+    beats: [
+      { title: "1. Blockade Runner", desc: "Deliver medical supplies across 3 strike-blocked junctions without triggering police.", sys: "Multi-stop + Evade" },
+      { title: "2. Syndicate Ambush", desc: "Armed enforcers trap your vehicle near Panagal Park; clear the ambush.", sys: "Combat + Hit reactions" },
+      { title: "3. Safe House Drop", desc: "Reach Mylapore backstreet before curfew closes.", sys: "Escape + Reward" }
+    ]
+  },
+  {
+    id: "gst-convoy", act: 4, title: "10. GST Road Convoy (South TN)", ta: "தென் நெடுஞ்சாலை",
+    where: "Guindy → Airport → Tambaram", time: "05:45 · Sunrise", reward: 6500, rep: 25,
+    tags: ["Highway Finale", "Bus Blockade", "Boss"],
+    taLine: "“தாம்பரம் தாண்டிட்டா அவனைப் பிடிக்க முடியாது! ஜி.எஸ்.டி ரோட்லயே மறி!”",
+    enLine: "Raja & Durai: “If the syndicate convoy crosses Tambaram toward Chengalpattu, they're gone. Cut them off on GST Road!”",
+    route: ["guindy", "tambaram"],
+    beats: [
+      { title: "1. Airport Flyover Pursuit", desc: "Chase the armored van past Guindy and Meenambakkam at top speed.", sys: "High-speed Chase" },
+      { title: "2. Tambaram Bus Blockade", desc: "Commandeer a depot bus/heavy vehicle or force the van off the GST service lane.", sys: "Vehicle takeover" },
+      { title: "3. Final Standoff", desc: "Defeat the syndicate lieutenant and seize the South TN shipping manifests.", sys: "Boss combat" }
+    ]
+  },
+  {
+    id: "dawn-thinnai", act: 4, title: "11. Dawn on the Thinnai", ta: "திண்ணை விடியல்",
+    where: "Anna Nagar → Mylapore", time: "07:00 · Pongal Dawn", reward: 5000, rep: 30,
+    tags: ["Epilogue", "Home Purchase", "Ending Choice"],
+    taLine: "“பாட்டி, உங்க பழைய மயிலாப்பூர் வீடு திரும்ப நம்ம கைக்கு வந்துடுச்சு.”",
+    enLine: "Kathir: “Paati, the old Mylapore house with the thinnai is ours again. Chennai's yours from dawn to midnight.”",
+    route: ["annanagar", "mylapore"],
+    beats: [
+      { title: "1. Family Drive", desc: "Drive Amma and Paati calmly from Anna Nagar to Mylapore in morning sunlight.", sys: "FareStop + Family" },
+      { title: "2. Key Handover", desc: "Purchase the heritage thinnai home and set the kolam by the doorstep.", sys: "HomesLayer + Culture" },
+      { title: "3. Legacy Choice", desc: "Choose how to invest the surplus across Chennai.", sys: "Ending choice" }
+    ],
+    choices: [
+      { label: "Buy the Mylapore Thinnai Home", money: 0, rep: 25, heat: 0, note: "Paati sits on the thinnai again; unlocks free-roam heritage hub." },
+      { label: "Fund Perambur Auto Union Clinic", money: 1000, rep: 35, heat: 0, note: "Every auto stand in Chennai backs you permanently." }
+    ]
+  },
+  {
+    id: "cyclone-lifeline", act: 5, title: "🔥 Cyclone Lifeline (HARDEST)", ta: "புயல் உயிர்நாடி · LEGACY TRIAL",
+    where: "Kasimedu → Napier → Egmore → Guindy (Kathipara) → Adyar", time: "01:45 · Red-Alert Cyclone", reward: 12000, rep: 50,
+    tags: ["5-Mode Gauntlet", "Blackout No-GPS", "Kathipara Flood", "1 Checkpoint Only"],
+    taLine: "“செல் டவர் போச்சு, கத்திப்பாரா சுரங்கம் மூழ்கிடுச்சு! குறுக்கு வழியில போய் உயிரைக் காப்பாத்து!”",
+    enLine: "Divya & Joseph Sir: “No GPS, flooded underpasses, washed-out Adyar bridge — 5 vehicles, 1 checkpoint, zero margin for error.”",
+    route: ["kasimedu", "marina", "egmore", "guindy", "adyar"],
+    beats: [
+      { title: "1. Kasimedu Pier (Bike)", desc: "Grab cold-chain canisters on wet tarmac in 80 km/h crosswinds before pier floods shut (Stability >= 60%).", sys: "Bike + Wind + Wet Skid" },
+      { title: "2. Napier Blackout (Auto)", desc: "GPS dead! Navigate Triplicane lanes via Tamil street banners with zero horns in 2 hospital QuietZones.", sys: "No-Minimap + QuietZone" },
+      { title: "3. Flooded EMU (Train Cab)", desc: "Adyar bridge road washed out — drive an emergency Egmore→Guindy EMU train and stop within ±4m of bay.", sys: "TrainRunJob + Signals" },
+      { title: "4. Kathipara Cloverleaf (Ambulance)", desc: "Underpasses are submerged (instant stall)! Climb upper flyover ramps smoothly with fragile patient.", sys: "HazardZone + Stability" },
+      { title: "5. Chest-Deep Wade (On Foot)", desc: "Last 180m blocked by fallen trees — exit and wade through floodwater to dock the canister.", sys: "On-Foot Flood + Timer" }
+    ],
+    choices: [
+      { label: "Take Kathipara Upper Flyover Ramp (Skill Route)", money: 3000, rep: 40, heat: 0, note: "Avoided the submerged underpass! Platinum Mastery: +₹15,000 total!" },
+      { label: "Cut Through Submerged Underpass (Shortcut Risk)", money: -2000, rep: 5, heat: 0, note: "Engine hydro-locked in 4ft water! Forced emergency wade — Bronze finish only." }
+    ]
+  }
+];
+
+let activeAct = 1;
+let activeMissionId = MISSIONS[0].id;
+let beatIdx = 0;
+const completed = new Set();
+let wallet = 1200, rep = 10, heat = 0;
+
+function selectAct(act) {
+  activeAct = act;
+  document.querySelectorAll('.act-btn').forEach((b, i) => b.classList.toggle('active', i + 1 === act));
+  const first = MISSIONS.find(m => m.act === act);
+  if (first) selectMission(first.id);
+  renderList();
+}
+
+function selectMission(id) {
+  activeMissionId = id;
+  beatIdx = 0;
+  renderList();
+  renderMap();
+  renderDossier();
+  renderSimulator();
+}
+
+function renderList() {
+  const list = document.getElementById('mission-list');
+  list.innerHTML = '';
+  MISSIONS.filter(m => m.act === activeAct).forEach(m => {
+    const btn = document.createElement('button');
+    btn.className = 'm-item' + (m.id === activeMissionId ? ' active' : '');
+    btn.onclick = () => selectMission(m.id);
+    btn.innerHTML = `
+      <div class="top">
+        <span>${m.title}</span>
+        ${completed.has(m.id) ? '<span class="done-tag">✓ DONE</span>' : `<span style="color:var(--amber)">₹${m.reward}</span>`}
+      </div>
+      <div class="sub">${m.where} · ${m.time}</div>
+    `;
+    list.appendChild(btn);
+  });
+}
+
+function renderMap() {
+  const m = MISSIONS.find(x => x.id === activeMissionId);
+  const pinsG = document.getElementById('map-pins');
+  pinsG.innerHTML = '';
+  const pts = m.route.map(k => PLACES[k]);
+  document.getElementById('active-route').setAttribute('d', pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' '));
+  document.getElementById('map-route-label').textContent = m.where;
+  const curPt = pts[Math.min(beatIdx, pts.length - 1)];
+  document.getElementById('runner-dot').setAttribute('cx', curPt.x);
+  document.getElementById('runner-dot').setAttribute('cy', curPt.y);
+
+  Object.entries(PLACES).forEach(([k, p]) => {
+    const inRoute = m.route.includes(k);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'pin');
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+    c.setAttribute('r', inRoute ? '6' : '3.5');
+    c.setAttribute('fill', inRoute ? '#f4a62a' : '#4a5a7a');
+    c.setAttribute('stroke', '#0a0d14'); c.setAttribute('stroke-width', '1.5');
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', p.x + 8); t.setAttribute('y', p.y + 3);
+    t.setAttribute('fill', inRoute ? '#eef2f8' : '#6f7e98');
+    t.setAttribute('font-size', inRoute ? '10' : '8.5');
+    t.textContent = p.name;
+    g.appendChild(c); g.appendChild(t);
+    pinsG.appendChild(g);
+  });
+}
+
+function renderDossier() {
+  const m = MISSIONS.find(x => x.id === activeMissionId);
+  document.getElementById('dossier').innerHTML = `
+    <div>
+      <div style="font-size:12px; color:var(--teal); font-weight:700;">ACT ${m.act} · ${m.ta}</div>
+      <h2>${m.title}</h2>
+    </div>
+    <div class="meta-row">
+      ${m.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+      <span class="tag" style="color:var(--amber)">+₹${m.reward} · ★ +${m.rep}</span>
+    </div>
+    <div class="hook">
+      <span class="ta-line">${m.taLine}</span>
+      <span>${m.enLine}</span>
+    </div>
+    <div style="font-size:12px; color:var(--dim);">
+      <strong>Location:</strong> ${m.where} &nbsp;|&nbsp; <strong>Window:</strong> ${m.time}
+    </div>
+  `;
+}
+
+function renderSimulator() {
+  const m = MISSIONS.find(x => x.id === activeMissionId);
+  const beatsEl = document.getElementById('beats');
+  beatsEl.innerHTML = '';
+  m.beats.forEach((b, idx) => {
+    const div = document.createElement('div');
+    div.className = 'beat' + (idx < beatIdx ? ' done' : (idx === beatIdx ? ' current' : ''));
+    div.innerHTML = `<strong>${b.title}</strong>${b.desc}<div class="sys">Engine: ${b.sys}</div>`;
+    beatsEl.appendChild(div);
+  });
+
+  const choiceBox = document.getElementById('choice-box');
+  choiceBox.innerHTML = '';
+  const btnStep = document.getElementById('btn-step');
+  if (beatIdx >= m.beats.length) {
+    btnStep.style.display = 'none';
+    if (m.choices && !completed.has(m.id)) {
+      choiceBox.classList.add('show');
+      m.choices.forEach(ch => {
+        const b = document.createElement('button');
+        b.className = 'action';
+        b.textContent = ch.label;
+        b.onclick = () => finishMission(m, ch);
+        choiceBox.appendChild(b);
+      });
+      document.getElementById('sim-status').textContent = 'Moral Choice! Pick an outcome to finish the mission.';
+    } else {
+      choiceBox.classList.remove('show');
+      document.getElementById('sim-status').textContent = 'Mission Complete! Select the next mission or replay.';
+    }
+  } else {
+    btnStep.style.display = 'inline-block';
+    choiceBox.classList.remove('show');
+    document.getElementById('sim-status').textContent = `Beat ${beatIdx + 1} of ${m.beats.length}: ${m.beats[beatIdx].title}`;
+  }
+}
+
+function advanceBeat() {
+  const m = MISSIONS.find(x => x.id === activeMissionId);
+  if (beatIdx < m.beats.length) {
+    beatIdx++;
+    if (beatIdx >= m.beats.length && !m.choices) finishMission(m, null);
+  }
+  renderMap();
+  renderSimulator();
+}
+
+function finishMission(m, ch) {
+  if (!completed.has(m.id)) {
+    completed.add(m.id);
+    wallet += m.reward + (ch ? ch.money : 0);
+    rep += m.rep + (ch ? ch.rep : 0);
+    heat = Math.max(0, heat + (ch ? ch.heat : 0));
+  }
+  document.getElementById('stat-done').textContent = `${completed.size} / ${MISSIONS.length}`;
+  document.getElementById('stat-money').textContent = `₹${wallet.toLocaleString()}`;
+  document.getElementById('stat-rep').textContent = rep;
+  document.getElementById('stat-heat').textContent = `${heat} ★`;
+  renderList();
+  renderSimulator();
+  if (ch) document.getElementById('sim-status').textContent = `Outcome: ${ch.note}`;
+}
+
+function resetMission() {
+  beatIdx = 0;
+  renderMap();
+  renderSimulator();
+}
+
+selectAct(1);
+</script>
+</body>
+</html>

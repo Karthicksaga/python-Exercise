@@ -1,0 +1,83 @@
+{
+ "id": "police_station_a",
+ "kind": "police_station",
+ "source_id": "POL_A",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 7.763,
+  "width": 18.0,
+  "height": 8.509
+ },
+ "lods": [
+  {
+   "file": "police_station_a.glb",
+   "triangles": 987,
+   "bytes": 94672,
+   "textures": [
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 26407
+    }
+   ]
+  },
+  {
+   "file": "police_station_a_lod1.glb",
+   "triangles": 493,
+   "bytes": 80644,
+   "textures": [
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 26407
+    }
+   ]
+  },
+  {
+   "file": "police_station_a_lod2.glb",
+   "triangles": 200,
+   "bytes": 52548,
+   "textures": [
+    {
+     "name": "Image_0",
+     "mime": "image/jpeg",
+     "bytes": 26407
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    4.254,
+    -0.0
+   ],
+   "size": [
+    18.0,
+    8.509,
+    7.763
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "POL_A",
+  "sketchfab_uid": "f6ba27f0426c4eefabce32d17e87fd35",
+  "name": "City Police Station",
+  "artist": "katszemla",
+  "artist_url": null,
+  "licence": "CC BY 4.0",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/city-police-station-f6ba27f0426c4eefabce32d17e87fd35",
+  "ai_generated": false
+ },
+ "credit_line": "\"City Police Station\" by katszemla (https://sketchfab.com/3d-models/city-police-station-f6ba27f0426c4eefabce32d17e87fd35), CC BY 4.0, modified",
+ "lod_distances_m": [
+  120,
+  300,
+  800
+ ],
+ "why_size": "Three low storeys of 18 m frontage at the back of the 22 x 18 m compound (PoliceStations.SIZES), leaving a front yard."
+}

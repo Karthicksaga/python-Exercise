@@ -1,0 +1,13 @@
+[
+ {"name": "marina_beach_golden", "focus": [7540.0, 3820.0], "secs": 7, "warm": 4, "hour": 17.6, "hour_end": 18.0, "fov": 45, "fog_far": 1400,
+  "cam": {"type": "orbit", "centre": [7540.0, 3820.0], "look_h": 8.0, "radius": 70.0, "height": 20.0, "yaw0": 77.0, "yaw1": 103.0}},
+
+ {"name": "central_street_traffic", "focus": [7113.0, 254.0], "secs": 7, "warm": 5, "hour": 9.2, "fov": 50,
+  "cam": {"type": "orbit", "centre": [7113.0, 254.0], "radius": 70.0, "height": 26.0, "yaw0": -13.0, "yaw1": 13.0}},
+
+ {"name": "monsoon_rain_street", "focus": [6391.0, 9477.0], "secs": 7, "warm": 4, "hour": 16.0, "rain": true, "fov": 48, "fog_far": 300, "exposure": 0.85,
+  "cam": {"type": "orbit", "centre": [6391.0, 9477.0], "radius": 45.0, "height": 10.0, "yaw0": 100.0, "yaw1": 160.0}},
+
+ {"name": "traffic_density_track", "focus": [2543.0, 5160.0], "secs": 7, "warm": 5, "hour": 18.3, "fov": 48,
+  "cam": {"type": "track", "back": 8.0, "up": 3.0, "side": 1.5, "ahead": 6.0, "prefer": ""}}
+]

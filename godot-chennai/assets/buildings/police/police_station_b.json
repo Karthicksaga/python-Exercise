@@ -1,0 +1,83 @@
+{
+ "id": "police_station_b",
+ "kind": "police_station",
+ "source_id": "POL_B",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 20.491,
+  "width": 19.0,
+  "height": 14.34
+ },
+ "lods": [
+  {
+   "file": "police_station_b.glb",
+   "triangles": 456,
+   "bytes": 99536,
+   "textures": [
+    {
+     "name": "police_station_b_base",
+     "mime": "image/jpeg",
+     "bytes": 65579
+    }
+   ]
+  },
+  {
+   "file": "police_station_b_lod1.glb",
+   "triangles": 228,
+   "bytes": 84340,
+   "textures": [
+    {
+     "name": "police_station_b_base",
+     "mime": "image/jpeg",
+     "bytes": 65579
+    }
+   ]
+  },
+  {
+   "file": "police_station_b_lod2.glb",
+   "triangles": 113,
+   "bytes": 77092,
+   "textures": [
+    {
+     "name": "police_station_b_base",
+     "mime": "image/jpeg",
+     "bytes": 65579
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    7.17,
+    -0.0
+   ],
+   "size": [
+    19.0,
+    14.34,
+    20.491
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "POL_B",
+  "sketchfab_uid": "38dc09c022a744acaf30306fa1eb8c24",
+  "name": "Police station",
+  "artist": "kirsel91",
+  "artist_url": null,
+  "licence": "CC BY 4.0",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/police-station-38dc09c022a744acaf30306fa1eb8c24",
+  "ai_generated": false
+ },
+ "credit_line": "\"Police station\" by kirsel91 (https://sketchfab.com/3d-models/police-station-38dc09c022a744acaf30306fa1eb8c24), CC BY 4.0, modified",
+ "lod_distances_m": [
+  120,
+  300,
+  800
+ ],
+ "why_size": "Real scale (2.9 m storeys); two slabs of the 55 m long block (12 m and 24 m, whole window bays of 2 m) are cut out so it is 19 m long and fits the 30 x 26 m compound."
+}

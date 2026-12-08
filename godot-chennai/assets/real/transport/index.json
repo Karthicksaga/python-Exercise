@@ -1,0 +1,194 @@
+{
+ "batch": "transport",
+ "built_by": "tools/blender/real/transport.py",
+ "date": "2026-11-28",
+ "total_bytes": 5238246,
+ "models": [
+  {
+   "id": "loco_wap7",
+   "source_id": "LOC1",
+   "status": "FAIL",
+   "kind": "locomotive",
+   "files": [
+    "loco_wap7.glb",
+    "loco_wap7_lod1.glb",
+    "loco_wap7_lod2.glb",
+    "loco_wap7.json"
+   ],
+   "triangles": [
+    7047,
+    794,
+    124
+   ],
+   "bytes": 1046710,
+   "size_m": {
+    "length": 21.497,
+    "width": 3.158,
+    "height": 5.958
+   },
+   "draw_calls_lod0": 14,
+   "reason": "Fused wheels: the source models the wheels as part of the bogie meshes, so there are no wheelset_* nodes to spin (docs/vehicles.md, and the brief names fused wheels as a FAIL reason). Everything else now meets the rules: budgets, 512 px, debranding, grounded far LODs.",
+   "shipped_in": "assets/transport/",
+   "owner_decision": "Owner accepted 28 Nov 2026 (T1): scenery train only, wheels do not turn; textures 512 px (T4)."
+  },
+  {
+   "id": "coach_express",
+   "source_id": "PAS1",
+   "status": "PASS",
+   "kind": "train_coach",
+   "files": [
+    "coach_express.glb",
+    "coach_express_lod1.glb",
+    "coach_express_lod2.glb",
+    "coach_express.json"
+   ],
+   "triangles": [
+    3710,
+    521,
+    100
+   ],
+   "bytes": 355969,
+   "size_m": {
+    "length": 21.287,
+    "width": 3.25,
+    "height": 4.058
+   },
+   "draw_calls_lod0": 10,
+   "reason": "Rescaled to real size (21.29 x 3.25 x 4.06 m, 915 mm wheels on broad gauge), debranded, within the train-coach budgets, far LODs reach the rail.",
+   "shipped_in": "assets/transport/"
+  },
+  {
+   "id": "track_bg_13m",
+   "source_id": "RLP1",
+   "status": "PASS",
+   "kind": "rail_track",
+   "files": [
+    "track_bg_13m.glb",
+    "track_bg_13m_lod1.glb",
+    "track_bg_13m_lod2.glb",
+    "track_bg_13m.json"
+   ],
+   "triangles": [
+    1116,
+    26,
+    14
+   ],
+   "bytes": 176460,
+   "size_m": {
+    "length": 13.0,
+    "width": 3.781,
+    "height": 0.317
+   },
+   "draw_calls_lod0": 1,
+   "reason": "13 m broad-gauge segment within the rail_track budget (1,116 / 26 / 14 against 2,000 / 400 / 60), one draw call, 512 px, grounded, tiles end to end.",
+   "shipped_in": "assets/transport/"
+  },
+  {
+   "id": "bus_suburban",
+   "source_id": "BUS1",
+   "status": "FAIL",
+   "kind": "bus",
+   "files": [
+    "bus_suburban.glb",
+    "bus_suburban_lod1.glb",
+    "bus_suburban_lod2.glb",
+    "bus_suburban.json"
+   ],
+   "triangles": [
+    14599,
+    3190,
+    566
+   ],
+   "bytes": 1539290,
+   "size_m": {
+    "length": 12.192,
+    "width": 3.032,
+    "height": 3.24
+   },
+   "draw_calls_lod0": 6,
+   "reason": "Not usable as a game bus: the source has no separate door leaves, and the passenger seats, destination boards and standing area that the game's bus_* data model needs cannot be made from it; LOD1 colours are still patchy. LOD0 itself is now sound (round rear duals, steering node, 6 draw calls).",
+   "shipped_in": "assets/transport/",
+   "owner_decision": "Owner accepted 28 Nov 2026 (T2): parked or background bus only, not drivable or boardable."
+  },
+  {
+   "id": "airliner_narrowbody",
+   "source_id": "PLN1",
+   "status": "PASS",
+   "kind": "airliner",
+   "files": [
+    "airliner_narrowbody.glb",
+    "airliner_narrowbody_lod1.glb",
+    "airliner_narrowbody_lod2.glb",
+    "airliner_narrowbody.json"
+   ],
+   "triangles": [
+    14347,
+    3158,
+    436
+   ],
+   "bytes": 1256665,
+   "size_m": {
+    "length": 37.585,
+    "width": 34.087,
+    "height": 11.885
+   },
+   "draw_calls_lod0": 24,
+   "reason": "Correct left/right gear, wheels as children of the gear legs, flight block, grounded far LODs, within the airliner budget.",
+   "shipped_in": "assets/transport/"
+  },
+  {
+   "id": "helicopter_utility",
+   "source_id": "HEL1",
+   "status": "PASS",
+   "kind": "helicopter",
+   "files": [
+    "helicopter_utility.glb",
+    "helicopter_utility_lod1.glb",
+    "helicopter_utility_lod2.glb",
+    "helicopter_utility.json"
+   ],
+   "triangles": [
+    1644,
+    819,
+    390
+   ],
+   "bytes": 237239,
+   "size_m": {
+    "length": 16.608,
+    "width": 12.447,
+    "height": 4.361
+   },
+   "draw_calls_lod0": 3,
+   "reason": "Debranded civil colours, rotors as nodes with pivots and rpm, flight block and landing contacts, rotors whole at every LOD.",
+   "shipped_in": "assets/transport/"
+  },
+  {
+   "id": "boat_fishing",
+   "source_id": "BOT1",
+   "status": "FAIL",
+   "kind": "boat",
+   "files": [
+    "boat_fishing.glb",
+    "boat_fishing_lod1.glb",
+    "boat_fishing_lod2.glb",
+    "boat_fishing.json"
+   ],
+   "triangles": [
+    5999,
+    1499,
+    240
+   ],
+   "bytes": 625913,
+   "size_m": {
+    "length": 5.627,
+    "width": 4.134,
+    "height": 1.513
+   },
+   "draw_calls_lod0": 1,
+   "reason": "Wrong object type for Chennai: a European rowing skiff (5.6 m, oars, no outboard), not an FRP vallam or kattumaram (7-9 m). Technically complete (one draw call, within the boat budget, debranded); the owner could accept it as a generic rowing boat.",
+   "shipped_in": "assets/transport/",
+   "owner_decision": "Owner accepted 28 Nov 2026 (T3): a generic rowing boat."
+  }
+ ],
+ "note": "A record only: every file listed here was moved to assets/transport/ when the models were wired into the game (G-685); the owner approved the batch on 28 Nov 2026 (T1-T5)."
+}

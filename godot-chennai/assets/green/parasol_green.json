@@ -1,0 +1,102 @@
+{
+ "id": "parasol_green",
+ "kind": "street_furniture",
+ "source_id": "BCH1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 2.977,
+  "width": 3.011,
+  "height": 2.3
+ },
+ "lods": [
+  {
+   "file": "parasol_green.glb",
+   "triangles": 436,
+   "bytes": 41332,
+   "textures": [
+    {
+     "name": "Root_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 9200,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "parasol_green_lod1.glb",
+   "triangles": 218,
+   "bytes": 26084,
+   "textures": [
+    {
+     "name": "Root_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3721,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ],
+   "min_y_m": -0.0
+  },
+  {
+   "file": "parasol_green_lod2.glb",
+   "triangles": 79,
+   "bytes": 10996,
+   "textures": [
+    {
+     "name": "Root_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1559,
+     "px": [
+      64,
+      64
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    1.132,
+    0.0
+   ],
+   "radius": 0.047,
+   "height": 2.264
+  }
+ ],
+ "credit": {
+  "source_id": "BCH1",
+  "name": "Parasol lowpoly - beach umbrella",
+  "artist": "Harold.Llanos",
+  "artist_url": "https://sketchfab.com/Harold.Llanos",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/parasol-lowpoly-beach-umbrella-bac8486298ab41ab884fccb867f1527b",
+  "ai_generated": false
+ },
+ "credit_line": "\"Parasol lowpoly - beach umbrella\" by Harold.Llanos (https://sketchfab.com/3d-models/parasol-lowpoly-beach-umbrella-bac8486298ab41ab884fccb867f1527b), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "alpha_modes": {
+  "Root": "OPAQUE"
+ }
+}

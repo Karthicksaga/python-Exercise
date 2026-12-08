@@ -1,0 +1,107 @@
+{
+ "id": "marigold_garland",
+ "kind": "plant",
+ "source_id": "FLW5",
+ "ai_generated": true,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.0,
+  "width": 1.2,
+  "height": 0.611
+ },
+ "lods": [
+  {
+   "file": "marigold_garland.glb",
+   "triangles": 2,
+   "bytes": 138372,
+   "textures": [
+    {
+     "name": "card_front",
+     "mime": "image/png",
+     "bytes": 136863,
+     "px": [
+      512,
+      260
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "marigold_garland_lod1.glb",
+   "triangles": 2,
+   "bytes": 44304,
+   "textures": [
+    {
+     "name": "card_front",
+     "mime": "image/png",
+     "bytes": 42794,
+     "px": [
+      256,
+      130
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "marigold_garland_lod2.glb",
+   "triangles": 2,
+   "bytes": 15288,
+   "textures": [
+    {
+     "name": "card_front",
+     "mime": "image/png",
+     "bytes": 13779,
+     "px": [
+      128,
+      65
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.305,
+    -0.0
+   ],
+   "size": [
+    1.2,
+    0.611,
+    0.186
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "FLW5",
+  "name": "Flower Deccor 3d model",
+  "artist": "aakash Chetty",
+  "artist_url": "https://sketchfab.com/233211",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/flower-deccor-3d-model-f262852f857a49bfbec5070651879678",
+  "ai_generated": true
+ },
+ "credit_line": "\"Flower Deccor 3d model\" by aakash Chetty (https://sketchfab.com/3d-models/flower-deccor-3d-model-f262852f857a49bfbec5070651879678), CC Attribution, modified",
+ "lod_distances_m": [
+  12,
+  50,
+  150
+ ],
+ "budget": {
+  "lod0": 2000,
+  "lod1": 500,
+  "lod2": 60,
+  "texture_px": 512
+ },
+ "alpha_modes": {
+  "card_front": "MASK"
+ },
+ "hang_point_m": "top centre",
+ "ai_generated_by": "Meshy (per the artist's listing)"
+}

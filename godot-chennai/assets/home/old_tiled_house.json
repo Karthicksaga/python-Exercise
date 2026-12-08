@@ -1,0 +1,209 @@
+{
+ "id": "old_tiled_house",
+ "kind": "house",
+ "source_id": "HOU1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 7.315,
+  "width": 7.314,
+  "height": 4.272
+ },
+ "lods": [
+  {
+   "file": "old_tiled_house.glb",
+   "triangles": 7998,
+   "bytes": 1024832,
+   "textures": [
+    {
+     "name": "Material_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 207888,
+     "px": [
+      1024,
+      1024
+     ]
+    }
+   ]
+  },
+  {
+   "file": "old_tiled_house_lod1.glb",
+   "triangles": 106,
+   "bytes": 28952,
+   "textures": [
+    {
+     "name": "house_lod1",
+     "mime": "image/jpeg",
+     "bytes": 20092,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "old_tiled_house_lod2.glb",
+   "triangles": 106,
+   "bytes": 11036,
+   "textures": [
+    {
+     "name": "house_lod2",
+     "mime": "image/jpeg",
+     "bytes": 2176,
+     "px": [
+      64,
+      64
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.012,
+    2.134,
+    -0.42
+   ],
+   "size": [
+    7.269,
+    4.269,
+    6.269
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "HOU1",
+  "name": "Indian House Old",
+  "artist": "bhagathartworks",
+  "artist_url": "https://sketchfab.com/bhagathartworks",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-house-old-3beb064c1ae841c5beb556b5aa267036",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian House Old\" by bhagathartworks (https://sketchfab.com/3d-models/indian-house-old-3beb064c1ae841c5beb556b5aa267036), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  80,
+  200,
+  800
+ ],
+ "budget": {
+  "lod0": 8000,
+  "lod1": 1500,
+  "lod2": 200,
+  "texture_px": 1024
+ },
+ "lod_methods": [
+  "decimated scan",
+  "block house (walls, hip roof, fence strips) measured from the scan, colour baked 256 px",
+  "the same block house, colour baked 64 px"
+ ],
+ "lod_texture_px": [
+  1024,
+  256,
+  64
+ ],
+ "problems": [
+  "LOD1 is a block house (under 150 triangles), much plainer than LOD0, so it switches at 80 m, not the house kind's 40 m (owner-approved 28 Nov 2026, H3)"
+ ],
+ "collision_note": "box = roofed house; the yard fence has no proxy, and its far-LOD strips leave the gate open (fence_runs_m: x runs for front/back, y runs for left/right, Blender frame)",
+ "fence_runs_m": {
+  "front": [
+   [
+    -3.66,
+    -0.46
+   ],
+   [
+    1.04,
+    3.64
+   ]
+  ],
+  "back": [
+   [
+    -2.66,
+    -0.16
+   ],
+   [
+    0.84,
+    1.34
+   ],
+   [
+    2.94,
+    3.54
+   ]
+  ],
+  "left": [
+   [
+    -3.56,
+    -1.36
+   ],
+   [
+    -0.46,
+    3.54
+   ]
+  ],
+  "right": [
+   [
+    -3.56,
+    0.34
+   ],
+   [
+    1.34,
+    3.54
+   ]
+  ]
+ },
+ "far_lod_texels_filled": {
+  "lod1": {
+   "wall": 0.586,
+   "roof": 0.551,
+   "fence": 0.403
+  },
+  "lod2": {
+   "wall": 0.438,
+   "roof": 0.454,
+   "fence": 0.139
+  }
+ },
+ "far_lod_colour_gains": {
+  "lod1": {
+   "wall": [
+    2.13,
+    2.26,
+    2.41
+   ],
+   "roof": [
+    1.18,
+    1.18,
+    1.13
+   ],
+   "fence": [
+    3.33,
+    3.55,
+    4.0
+   ]
+  },
+  "lod2": {
+   "wall": [
+    2.43,
+    2.63,
+    2.89
+   ],
+   "roof": [
+    1.06,
+    0.99,
+    0.91
+   ],
+   "fence": [
+    2.94,
+    3.04,
+    3.44
+   ]
+  }
+ },
+ "lod_distances_note": "LOD1 switch at 80 m instead of the house kind's 40 m: owner-approved 28 Nov 2026 (H3), because LOD1 is a plain block house"
+}

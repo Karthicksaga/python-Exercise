@@ -1,0 +1,20 @@
+# Godot's import cache and editor state (rebuilt by `godot --headless --import`).
+.godot/
+# Export output, Android build template, local keystores (CI makes its own debug keystore).
+build/
+android/
+*.keystore
+*.jks
+export_credentials.cfg
+# Test and run logs.
+tests/out/
+__pycache__/
+*.pyc
+
+# Downloaded sound sources (re-fetched by tools/audio scripts; not shipped).
+tools/audio/cache/
+
+# Owner-supplied raw models (untouched sources, never committed; built through tools/blender/real).
+# Its .gdignore is committed: Godot never imports or exports the raw files (G-1151).
+Asserts/*
+!Asserts/.gdignore

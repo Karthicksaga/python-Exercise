@@ -1,0 +1,428 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>திண்ணை Story Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@600;700&family=Noto+Sans+Tamil:wght@400;500;700&display=swap">
+<style>
+/* Layout: a game screen (scene art, then dialogue) first; story and opinion behind two tabs.
+   Colours come from an old Mylapore house: blue limewash, red-oxide thinnai, auto yellow. */
+:root{
+  --bg:#e7eef0; --panel:#f8fbfb; --ink:#17242c; --soft:#4d626d; --line:#b9cbd2;
+  --oxide:#93352a; --oxide-ink:#fff6f2; --yellow:#f2c200; --yellow-ink:#231a00; --leaf:#1f6b4a; --warn:#a8430f;
+  --display:"Baloo Thambi 2","Noto Sans Tamil",system-ui,sans-serif;
+  --body:"Noto Sans Tamil","Nirmala UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1b22; --panel:#182830; --ink:#e8f1f3; --soft:#9db3bd; --line:#2f4752;
+  --oxide:#d5705f; --oxide-ink:#1d0b07; --yellow:#f2c200; --yellow-ink:#231a00; --leaf:#6fcb9f; --warn:#ff9c63; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1b22; --panel:#182830; --ink:#e8f1f3; --soft:#9db3bd; --line:#2f4752;
+  --oxide:#d5705f; --oxide-ink:#1d0b07; --yellow:#f2c200; --yellow-ink:#231a00; --leaf:#6fcb9f; --warn:#ff9c63; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:940px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);line-height:1.3;margin:0;text-wrap:balance}
+h1{font-size:2rem;color:var(--oxide)}
+h2{font-size:1.35rem;margin-top:10px}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.head p{color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--panel);border:1.5px solid var(--line);border-radius:6px;padding:8px 14px;min-height:44px}
+button:hover{border-color:var(--oxide)}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:3px solid var(--oxide);padding-bottom:8px}
+nav button[aria-selected="true"]{background:var(--oxide);color:var(--oxide-ink);border-color:var(--oxide);font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar button{font-size:13px;min-height:38px;padding:4px 10px}
+.bar button[aria-pressed="true"]{border-color:var(--oxide);box-shadow:inset 0 -3px 0 var(--oxide)}
+.screen{background:var(--panel);border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.hud{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.hud b{font-family:var(--display);font-size:15px}
+.safe{border:1.5px solid var(--leaf);color:var(--leaf);border-radius:99px;padding:0 10px;font-weight:700}
+.jar{display:flex;align-items:center;gap:8px;margin-left:auto}
+.jar i{display:block;width:90px;height:9px;border:1px solid var(--ink);border-radius:99px;overflow:hidden}
+.jar i u{display:block;height:100%;background:var(--yellow);width:0}
+.art{position:relative;line-height:0}
+.art svg{width:100%;height:auto;aspect-ratio:900/330;display:block}
+.place{position:absolute;left:10px;top:10px;line-height:1.5;background:#0f1b22d9;color:#fff;padding:3px 10px;border-radius:4px;font-size:12.5px;max-width:calc(100% - 20px)}
+.talk{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;min-height:230px}
+.who{align-self:flex-start;font-family:var(--display);font-size:16px;background:var(--oxide);color:var(--oxide-ink);border-radius:4px;padding:0 12px}
+.ta{font-size:1.2rem;font-weight:500;line-height:1.7}
+.en{color:var(--soft);font-size:.93rem}
+.noen .en{display:none}
+.next{align-self:flex-end;background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow);font-weight:700;margin-top:auto}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choices button{text-align:left;border-left-width:8px;border-left-color:var(--yellow)}
+.choices .ta{font-size:1.05rem;display:block}
+.choices .en{display:block;font-size:.85rem}
+.noen .choices .en{display:none}
+.toast{color:var(--leaf);font-weight:700;font-size:13px;min-height:1.2em}
+.note{border:1.5px dashed var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--soft)}
+.note strong{color:var(--ink)}
+.meter{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.meter i{height:12px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;display:block}
+.meter i u{display:block;height:100%;background:var(--leaf);transition:width .3s}
+.meter i u.low{background:var(--warn)}
+.card{text-align:center;align-items:center;justify-content:center}
+.card .ta{font-family:var(--display);font-size:1.7rem;color:var(--oxide)}
+.card .next{align-self:center;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px 10px 6px 0;vertical-align:top}
+.scroll{overflow-x:auto}
+.chapters{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.chapters li{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chapters .age{font-family:var(--display);font-size:1.4rem;color:var(--oxide)}
+.tag{font-size:11.5px;border-radius:3px;padding:0 6px;border:1px solid var(--line);white-space:nowrap}
+.tag.new{border-color:var(--warn);color:var(--warn)}
+section{display:flex;flex-direction:column;gap:12px}
+ul{margin:0;padding-left:20px;max-width:70ch}
+.foot{font-size:12.5px;color:var(--soft)}
+@media (max-width:520px){.jar{margin-left:0}.ta{font-size:1.08rem}.art svg{aspect-ratio:900/420}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>திண்ணை</h1>
+    <p>A Chennai life, from 17 to 24. Story mode prototype for the open-world game. Design only: nothing here is in the game yet.</p>
+  </header>
+  <nav role="tablist" aria-label="Views">
+    <button id="tab-play" role="tab" data-tab="play">விளையாடு · Play</button>
+    <button id="tab-story" role="tab" data-tab="story">கதை · Story</button>
+    <button id="tab-take" role="tab" data-tab="take">My opinion</button>
+  </nav>
+
+  <section id="v-play">
+    <div class="bar">
+      <button id="b-en" aria-pressed="true">English subtitles</button>
+      <button id="b-note" aria-pressed="true">Design notes</button>
+      <span class="foot">Jump to:</span>
+      <span id="jumps" class="bar"></span>
+    </div>
+    <div class="screen" id="screen">
+      <div class="hud">
+        <b id="h-ch"></b><span id="h-time"></span><span id="h-safe" class="safe"></span>
+        <span>₹<span id="h-money">0</span></span><span>நற்பெயர் <span id="h-trust">0</span></span>
+        <span class="jar">திண்ணை <i><u id="h-jar"></u></i> <span id="h-jartext"></span></span>
+      </div>
+      <div class="art"><div id="art"></div><div class="place" id="place"></div></div>
+      <div class="talk" id="talk" aria-live="polite"></div>
+    </div>
+    <div class="note" id="note"></div>
+    <p class="foot">All Tamil was written by Claude and <strong>needs native review</strong>. The pictures show place and mood only, not the game's graphics. People and the tea stall are invented. Money and trust figures are examples.</p>
+  </section>
+
+  <section id="v-story" hidden>
+    <h2>Seven years, six chapters</h2>
+    <p>Kathir is waiting for Plus Two results in Anna Nagar. Paati grew up in a Mylapore house with a thinnai that the family had to sell. Every tea tip, fare and delivery is a step towards a thinnai again.</p>
+    <ol class="chapters">
+      <li><span class="age">17</span><div><h3>ரிசல்ட்டுக்கு முன்னாடி · Before the results</h3><p>Learn the street. Milk, tea round, Appa's lunch, temple with Paati, a beach evening with no swimming.</p></div></li>
+      <li><span class="age">17–18</span><div><h3>மார்க் ஷீட் · The mark sheet</h3><p>A pass, below the cut-off. The big choice: engineering with a loan, evening college with day work, or a mechanic diploma. Ends on the 18th birthday.</p></div></li>
+      <li><span class="age">18–19</span><div><h3>முதல் சம்பளம் · First pay</h3><p>Licence test, courier work, first salary, first-day first-show with Ravi.</p></div></li>
+      <li><span class="age">20</span><div><h3>வடகிழக்கு மழை · Northeast monsoon</h3><p>Appa's knee gives way. Kathir takes the auto through a flooding city and gets a neighbour to hospital.</p></div></li>
+      <li><span class="age">21–22</span><div><h3>அக்கா கல்யாணம் · Akka's wedding</h3><p>Money is tight and an envelope is tempting. Sambar for sixty guests, and the muhurtham run.</p></div></li>
+      <li><span class="age">23–24</span><div><h3>திண்ணை · Thinnai</h3><p>Margazhi to Pongal. Buy the old house in Mylapore. Paati sits down.</p></div></li>
+    </ol>
+
+    <h2>Family and friends</h2>
+    <div class="scroll"><table>
+      <tr><th>Who</th><th>Part in the story</th></tr>
+      <tr><td>கதிர் (Kathir)</td><td>Lead. Great with directions and vehicles, average with books.</td></tr>
+      <tr><td>அப்பா முருகன், 48</td><td>Auto driver. Studied to 10th. Hides a bad knee.</td></tr>
+      <tr><td>அம்மா வள்ளி, 43</td><td>Stitches blouses at home and runs the money.</td></tr>
+      <tr><td>அக்கா திவ்யா, 22</td><td>Nurse at Sugam Hospital (the game's invented hospital).</td></tr>
+      <tr><td>கமலா பாட்டி, 70</td><td>Grew up in Mylapore. The thinnai is her memory.</td></tr>
+      <tr><td>செல்வா · ரவி · மீனா</td><td>Gym-mad, cinema-mad, and the sharp one who wants to plan cities.</td></tr>
+      <tr><td>மாரி அண்ணா</td><td>Tea stall owner. The street's job board.</td></tr>
+      <tr><td>லட்சுமி அக்கா · ஜோசப் சார்</td><td>Jasmine seller. A retired train driver next door.</td></tr>
+    </table></div>
+    <p>No character in the story is under 13. No romance arc. Everyone is invented.</p>
+
+    <h2>Main missions on systems the game already has</h2>
+    <div class="scroll"><table>
+      <tr><th>Ch</th><th>Mission and place</th><th>Runs on</th><th>Needs new</th></tr>
+      <tr><td>1</td><td>Milk, Appa's lunch · home street</td><td>walk objective, bag carry</td><td><span class="tag new">dialogue, characters</span></td></tr>
+      <tr><td>1</td><td>Temple with Paati · Mylapore</td><td>transit, temple visit, peace zone</td><td><span class="tag new">walking companion</span></td></tr>
+      <tr><td>2</td><td>Results day, application run · Egmore</td><td>choice, Metro or train</td><td><span class="tag new">story flags</span></td></tr>
+      <tr><td>3</td><td>Licence test, courier, first show</td><td>fragile meter, courier stages, a story</td><td><span class="tag">new story only</span></td></tr>
+      <tr><td>4</td><td>Rain night · to Sugam Hospital</td><td>Monsoon Night's flood and patient meter</td><td><span class="tag">retarget to auto</span></td></tr>
+      <tr><td>5</td><td>Hall Ticket, Wrong Number, wedding sambar, muhurtham</td><td>existing missions</td><td><span class="tag">retarget</span></td></tr>
+      <tr><td>6</td><td>Buy the thinnai house · Mylapore</td><td>homes: the old house with a thinnai, about ₹9,000</td><td><span class="tag new">ending scene</span></td></tr>
+    </table></div>
+    <p>Gang fights stay in free play. The story never needs a punch or a gun.</p>
+
+    <h2>Side missions: small everyday jobs</h2>
+    <div class="scroll"><table>
+      <tr><th>Job</th><th>From</th><th>How it plays</th><th>State</th></tr>
+      <tr><td>டீ ரவுண்டு</td><td>Mari anna</td><td>Four glasses; hurry and they spill</td><td><span class="tag new">walking meter</span></td></tr>
+      <tr><td>பால் பாக்கெட்</td><td>Amma</td><td>Short timed walk, bring the change</td><td><span class="tag">ready</span></td></tr>
+      <tr><td>பாட்டி மருந்து</td><td>Paati</td><td>Pharmacy and back</td><td><span class="tag">goods hand-over</span></td></tr>
+      <tr><td>இஸ்திரி துணி</td><td>Ironing cart</td><td>Right bundle to three houses</td><td><span class="tag">check goods on foot</span></td></tr>
+      <tr><td>தண்ணி கேன்</td><td>Neighbour</td><td>Shoulder carry, no running</td><td><span class="tag new">carry speed</span></td></tr>
+      <tr><td>பிளவுஸ் டெலிவரி</td><td>Amma</td><td>Reach before the function</td><td><span class="tag">ready</span></td></tr>
+      <tr><td>காப்பி எடுக்கணும்</td><td>Meena</td><td>Wait at the shop, beat closing time</td><td><span class="tag new">waiting</span></td></tr>
+      <tr><td>கரண்ட் பில் வரிசை</td><td>Appa</td><td>Queue; let an elderly person go first?</td><td><span class="tag new">queue</span></td></tr>
+      <tr><td>பூ கூடை</td><td>Lakshmi akka</td><td>To a temple-street stall, with an adult</td><td><span class="tag">carry, transit</span></td></tr>
+      <tr><td>Lunch rush, medicine, share auto, cab</td><td>Job board</td><td>Adult chapters only</td><td><span class="tag">ready</span></td></tr>
+    </table></div>
+    <p class="foot">"Ready" means the system exists in the project. It does not mean it has been tried on a phone.</p>
+  </section>
+
+  <section id="v-take" hidden>
+    <h2>Do it, with two changes</h2>
+    <p>This is the best next step for the game. It has jobs, fares, transit, a temple visit, homes and weather, but nothing that says why to use them. A family story gives each one a reason. A tea round is also something no other open-world game offers.</p>
+    <ul>
+      <li><strong>No fighting in the story.</strong> A family story that turns into a gang war stops feeling like real Chennai. The conflicts are money, marks, Appa's knee, rain and honesty.</li>
+      <li><strong>One goal you can see.</strong> The thinnai savings bar stays on screen from the first ₹10.</li>
+    </ul>
+    <h2>Risks</h2>
+    <ul>
+      <li><strong>A teenage lead</strong> in a game with combat, police and traffic. See the decision below.</li>
+      <li><strong>The game underneath:</strong> a big merge repair is uncommitted, walk and arm swing are being fixed, and the project docs record no phone run.</li>
+      <li><strong>Close-up people</strong> will show animation weak points. Start with a still, wide camera.</li>
+      <li><strong>Tamil quality</strong> depends on your review. <strong>No voice</strong> means each box stays at two short lines.</li>
+      <li><strong>Walking</strong> gets dull. Keep errands within about 250 m of home.</li>
+      <li><strong>Size:</strong> roughly 40 missions and over 1,500 lines in two languages.</li>
+    </ul>
+    <h2>Build first</h2>
+    <p>A 15-minute slice of chapter 1 around home: wake-up, milk, tea round, Appa's lunch, Paati's thinnai talk. New work: dialogue box, standing characters, walking tea meter, teen safety gate and a model of Kathir at 17. First, commit the repaired game and try it on your phone.</p>
+    <h2>Your decision before any code: the teenage lead</h2>
+    <p>The project rule keeps children away from anything that can be hit, shot or hurt, and the combat code already treats teens as minors.</p>
+    <div class="scroll"><table>
+      <tr><th>Option</th><th>What it means</th></tr>
+      <tr><td><strong>A. Safe chapters (my pick)</strong></td><td>Play at 17 in chapters 1 and 2. One rule set covers the whole city: no weapons, gangs or police spawned, no violence or wanted level, no driving or TAKE OVER, no swimming or flood, rides only beside an adult, and traffic can never touch Kathir. The gate fails closed. The traffic guarantee is unproven; if it can't be proved, use B.</td></tr>
+      <tr><td>B. Start at 18</td><td>Results day is the 18th birthday. Least work.</td></tr>
+      <tr><td>C. Tell, don't play, the teen years</td><td>Illustrated memories; play starts at 18.</td></tr>
+    </table></div>
+    <p>Also for you: story without fighting? The name திண்ணை? One fixed lead, Kathir?</p>
+    <h2>How Tamil dialogue fits the game's text system</h2>
+    <ul>
+      <li>Story files hold ids, speakers and choices, never text. Lines are keys such as <code>st.c1.wake.010</code> in per-chapter Tamil and English catalogs.</li>
+      <li>Dialogue should not use today's mission method, which finds Tamil by the English sentence. Two speakers saying "Okay, ma" would get the same Tamil.</li>
+      <li>A separate Dialogue setting gives Tamil speech with English menus. Mission titles keep today's rule.</li>
+      <li>Unreviewed Tamil is hidden in a release build, so the story needs your review before it can ship in Tamil.</li>
+    </ul>
+    <p class="foot">Full detail: <code>suggestions/2026-11-27-godot-story-mode.md</code></p>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var NAMES={amma:"அம்மா",kathir:"கதிர்",paati:"பாட்டி",mari:"மாரி அண்ணா",appa:"அப்பா",ravi:"ரவி",meena:"மீனா",akka:"திவ்யா அக்கா"};
+var COL={amma:"#7a2f62",kathir:"#1d6f8c",paati:"#d9d3c4",mari:"#2f6b3f",appa:"#b0842a",ravi:"#c2502f",meena:"#3f4f99",akka:"#e9eef2"};
+
+/* ---------- script ---------- */
+function L(who,ta,en){return {who:who,ta:ta,en:en}}
+function C(ta,en,reply,fx){return {ta:ta,en:en,reply:reply||[],fx:fx||{}}}
+var S=[];
+function add(o){S.push(o)}
+var ch1={ch:"அத்தியாயம் 1",age:17,safe:true};
+function sc(base,o){for(var k in base){if(!(k in o))o[k]=base[k]}return o}
+
+add(sc(ch1,{id:"c1",jump:"1 · காலை",type:"card",art:"home",place:"அண்ணா நகர் · April",time:"8:00 AM",ta:"அத்தியாயம் 1: ரிசல்ட்டுக்கு முன்னாடி",en:"Chapter 1: Before the results. You are Kathir, 17. Exams are over.",
+ note:"Chapter card. Sets the age band, which drives the safety rules."}));
+add(sc(ch1,{type:"talk",art:"home",cast:["amma","kathir","paati"],place:"வீட்டு வாசல் · the front door",time:"8:00 AM",
+ lines:[L("amma","கதிரு... டேய் கதிரு! எழுந்திரிடா. மணி எட்டாச்சு.","Kathir! Get up. It's already eight."),
+  L("kathir","ம்ம்... லீவுதானேம்மா. இன்னும் அஞ்சு நிமிஷம்.","It's the holidays, Ma. Five more minutes."),
+  L("amma","பரீட்சை முடிஞ்சு ஒரு வாரம் ஆச்சு. உன் அஞ்சு நிமிஷம் இன்னும் முடியல.","Exams ended a week ago, and your five minutes still haven't."),
+  L("paati","விடு வள்ளி, புள்ள படிச்சு களைச்சுப் போயிருக்கு.","Leave the child, Valli. All that studying."),
+  L("amma","அத்தை, நீங்க குடுக்கற செல்லம்தான் இதெல்லாம். டேய், பால் தீர்ந்துருச்சு. ஒரு பாக்கெட் வாங்கிட்டு வா.","This is your spoiling, Athai. The milk's finished. Go get a packet.")],
+ choices:[
+  C("சரிம்மா, இதோ போறேன்.","Okay Ma, going now.",[L("amma","அப்படிச் சொல்லு. மீதிச் சில்லறைய ஒழுங்காக் கொண்டு வா.","That's more like it. And bring back the change.")],{trust:1}),
+  C("எப்பப் பாத்தாலும் நான்தானா? அக்கா எங்க?","Why always me? Where's Akka?",[L("amma","அவ நைட் ட்யூட்டி முடிச்சு இப்பதான் தூங்கறா. அவள எழுப்பினா, அவ்ளோதான்.","She's just got to sleep after night duty. Wake her and you're finished.")]),
+  C("மீதிக் காசு எனக்கு. டீல் ஓகேவா?","I keep the change. Deal?",[L("amma","ரெண்டு ரூபாய்க்கு டீலா? சரி, போ போ.","A deal over two rupees? Fine, off you go.")],{money:2})],
+ note:"<strong>New:</strong> dialogue box, choices, story characters. <strong>Exists:</strong> the home place in Anna Nagar and a talk animation for the cast."}));
+add(sc(ch1,{type:"walk",art:"street",cast:["kathir"],place:"வீட்டுத் தெரு · home street",time:"8:10 AM",
+ ta:"பால் பாக்கெட் வாங்கு",en:"Buy a packet of milk. Which way?",
+ routes:[{ta:"மெயின் தெரு வழியா",en:"By the main street",say:L("mari","கதிரு! பால் குடுத்துட்டு இங்க வந்துட்டுப் போ.","Kathir! Drop the milk home, then come here.")},
+         {ta:"சந்து வழியா",en:"Through the lane",say:L("paati","ராசா, சந்துல பாத்து நட. ராத்திரி பெஞ்ச மழைத் தண்ணி நிக்குது.","Careful in the lane, there's rainwater standing.")}],
+ done:{money:3},note:"<strong>Exists:</strong> walk-to-marker objective with a time limit. The milk booth needs a real kerb spot near home."}));
+add(sc(ch1,{id:"tea",jump:"1 · டீ கடை",type:"talk",art:"tea",cast:["mari","kathir"],place:"மாரி அண்ணா டீ கடை",time:"11:00 AM",
+ lines:[L("mari","வாடா கதிரு! ரிசல்ட் எப்போ?","Come, Kathir! When's the result?"),
+  L("kathir","ஐயோ அண்ணா, நீங்களுமா? தெருவுல யாரைப் பாத்தாலும் இதே கேள்வி.","Not you too, anna. Everyone on the street asks that."),
+  L("mari","கேக்காம இருப்பாங்களா? சரி, ஒரு உதவி பண்ணு. தையல் கடைக்கு நாலு டீ போகணும். பையன் இன்னிக்கு வரல.","Of course they do. Do me a favour: four teas to the tailor's. My helper's off.")],
+ choices:[
+  C("எவ்ளோ தருவீங்க அண்ணா?","What'll you pay, anna?",[L("mari","பத்து ரூபா, கூடவே ஒரு பன்னு. ஓடாத! டீ சிந்துனா காசு கட்.","Ten rupees and a bun. No running. Spill tea and you lose pay.")]),
+  C("குடுங்க, ஓடிப் போயிட்டு வரேன்.","Hand it over, I'll run.",[L("mari","ஓடாதேடா! டீ சிந்துனா பத்து ரூபா போச்சு.","Don't run! Spill it and there goes your ten rupees.")]),
+  C("காசு வேணாம் அண்ணா, சும்மா குடுத்துட்டு வரேன்.","No money needed, anna.",[L("mari","நல்ல புள்ள. ஆனாலும் உழைச்சா காசு வாங்கணும், புரியுதா?","Good lad. Still, when you work, you take the pay. Understand?")],{trust:2})],
+ note:"Side missions start from people like this. <strong>Exists:</strong> job board and reputation. <strong>New:</strong> offering a job through talk."}));
+add(sc(ch1,{id:"teagame",type:"tea",art:"street",cast:["kathir"],place:"டீ ரவுண்டு · the tea round",time:"11:05 AM",
+ note:"<strong>New:</strong> a walking version of the cargo meter. The game's <strong>fragile</strong> meter currently reads vehicle braking, cornering and bumps."}));
+add(sc(ch1,{id:"lunch",jump:"1 · அப்பா",type:"talk",art:"stand",cast:["appa","kathir"],place:"ஆட்டோ ஸ்டாண்ட் · lunch delivered",time:"1:15 PM",
+ lines:[L("appa","என்னடா அதிசயம், சார் சாப்பாடு எடுத்துக்கிட்டு வந்திருக்காரு?","What's this miracle? Sir has brought lunch?"),
+  L("kathir","அம்மாதான் அனுப்புச்சு. நீங்க மறந்துட்டுப் போயிட்டீங்களாம்.","Amma sent it. She says you forgot it."),
+  L("appa","மறக்கல. காலைலயே ஒரு அவசர சவாரி... ஸ்ஸ்... ஆ...","Didn't forget. An urgent fare first thing... ssh... ah..."),
+  L("kathir","அப்பா, முட்டி இன்னும் வலிக்குதா?","Appa, is your knee still hurting?")],
+ choices:[
+  C("அக்காகிட்ட காட்டுங்கப்பா. அவ ஆஸ்பத்திரிலதானே இருக்கா.","Let Akka look at it. She works at the hospital.",[L("appa","அவகிட்ட சொன்னா ஊசி, டெஸ்ட்டுன்னு ஆரம்பிச்சுடுவா. ...சரி, பாக்கலாம்.","Tell her and it's injections and tests. ...Fine, let's see.")],{flag:{knee:"told"},trust:1}),
+  C("சரிப்பா, யார்கிட்டயும் சொல்ல மாட்டேன்.","Okay Appa, I won't tell anyone.",[L("appa","அதான் என் புள்ள. அம்மாக்குத் தெரிஞ்சா ஆட்டோ சாவிய ஒளிச்சு வெச்சுடுவா.","That's my boy. If Amma knew, she'd hide the auto key.")],{flag:{knee:"secret"}}),
+  C("அம்மாகிட்ட இன்னிக்கே சொல்றேன்.","I'm telling Amma today.",[L("appa","டேய்! ...சரி, நானே சொல்றேன். நீ வாய மூடு.","Hey! ...All right, I'll tell her myself. You keep quiet.")],{flag:{knee:"amma"}})],
+ after:[L("appa","ஒண்ணு சொல்றேன் கேளு. ரிசல்ட் என்ன வந்தாலும் பயப்படாத.","Listen. Whatever the result is, don't be scared."),
+  L("appa","நான் பத்தாவதோட நின்னவன். இந்த ஆட்டோதான் உங்க ரெண்டு பேரையும் படிக்க வெச்சிருக்கு.","I stopped at tenth. This auto is what put you both through school.")],
+ note:"This choice sets a flag that changes the monsoon chapter. <strong>New:</strong> story flags in the save."}));
+add(sc(ch1,{id:"paati",jump:"1 · பாட்டி",type:"talk",art:"evening",cast:["paati","kathir"],place:"சாயங்காலம் · evening at home",time:"6:30 PM",
+ lines:[L("paati","மயிலாப்பூர்ல எங்க வீட்டு வாசல்ல பெரிய திண்ணை ஒண்ணு இருந்துச்சு.","Our house in Mylapore had a big thinnai by the door."),
+  L("paati","சாயங்காலம் ஆனா பாதித் தெரு அங்கதான் உக்காந்திருக்கும்.","Come evening, half the street would be sitting there."),
+  L("kathir","இப்போ அந்த வீடு இருக்கா பாட்டி?","Is the house still there, Paati?"),
+  L("paati","அது கைவிட்டுப் போயி முப்பது வருஷம் ஆச்சு ராசா. உங்க தாத்தா வைத்தியச் செலவுக்கு வித்துட்டோம்.","It left our hands thirty years ago. We sold it for your thatha's treatment.")],
+ choices:[
+  C("ஒரு நாள் உங்களுக்குத் திண்ணை வீடு வாங்கித் தரேன் பாட்டி.","One day I'll buy you a house with a thinnai.",[L("paati","வாங்கலாம், வாங்கலாம். முதல்ல பால் பாக்கெட்ட ஒழுங்கா வாங்கிட்டு வா.","We'll buy it, we'll buy it. First learn to buy milk properly.")],{flag:{paati:"promise"}}),
+  C("அந்தத் தெருவ ஒருவாட்டி போய்ப் பாக்கலாமா?","Shall we go and see that street?",[L("paati","மார்கழியில கூட்டிட்டுப் போ. ஒவ்வொரு வாசல்லயும் கோலம் பாக்கணும்.","Take me in Margazhi. I want to see the kolam at every door.")],{flag:{paati:"visit"}}),
+  C("(அமைதியா பக்கத்துல உக்காரு)","(Sit quietly beside her)",[L("paati","இப்படி உக்காந்து கேக்க ஆள் இருந்தாப் போதும் ராசா.","Having someone sit and listen is enough.")],{flag:{paati:"sat"}})],
+ note:"The spine of the story. The goal on screen is the game's real home listing: the old house with a thinnai, in Mylapore."}));
+
+var ch2={ch:"அத்தியாயம் 2",age:17,safe:true};
+add(sc(ch2,{id:"c2",jump:"2 · ரிசல்ட்",type:"card",art:"street",place:"ஒரு மாசம் கழிச்சு · a month later",time:"9:55 AM",ta:"அத்தியாயம் 2: மார்க் ஷீட்",en:"Chapter 2: The mark sheet. Results come out at ten.",note:"Time skip between chapters."}));
+add(sc(ch2,{type:"talk",art:"street",cast:["ravi","kathir","meena"],place:"தெரு முனை · the street corner",time:"10:00 AM",
+ lines:[L("ravi","மச்சான், சைட் ஓபனே ஆகலடா. சுத்திக்கிட்டே இருக்கு.","Machan, the site won't open. It just keeps spinning."),
+  L("meena","ரெஜிஸ்டர் நம்பர் சொல்லு, என் ஃபோன்ல பாக்கறேன்... வந்துருச்சு.","Tell me your register number, I'll check on mine... It's here."),
+  L("kathir","என்ன ஆச்சு? சீக்கிரம் சொல்லு.","What is it? Say it fast."),
+  L("meena","பாஸ். நல்ல மார்க்தான். ஆனா நீ ஆசைப்பட்ட காலேஜ் கட்-ஆஃப்க்கு கொஞ்சம் கம்மி.","You passed, with good marks. But a bit under the cut-off for the college you wanted.")],
+ note:"Teen friends exist only in the safe chapters and follow the same rules as Kathir."}));
+add(sc(ch2,{type:"talk",art:"home",cast:["amma","akka","kathir"],place:"வீடு · at home",time:"7:45 PM",
+ lines:[L("amma","பாஸ் ஆயிட்டல்ல? அது போதும். வாயத் தொற, ஸ்வீட் எடுத்துக்கோ.","You passed, didn't you? That's enough. Open your mouth, have a sweet."),
+  L("akka","இன்ஜினியரிங்னா லோன் எடுக்கணும். இல்லன்னா ஈவினிங் காலேஜ், பகல்ல வேலை.","Engineering means a loan. Or evening college and work by day."),
+  L("akka","அப்பா முட்டியையும் யோசி. நீ என்ன நினைக்கிற?","Think of Appa's knee too. What do you want?")],
+ choices:[
+  C("இன்ஜினியரிங்தான் அக்கா. லோன நான் கட்டுவேன்.","Engineering, Akka. I'll repay the loan.",[L("akka","சரி. ஆனா அரியர் வெச்ச, நானே உன்ன ஒதைப்பேன்.","Fine. But fail a paper and I'll kick you myself.")],{flag:{path:"engineering"}}),
+  C("ஈவினிங் காலேஜ் போறேன். பகல்ல வேலைக்குப் போறேன்.","Evening college. I'll work by day.",[L("akka","கஷ்டமா இருக்கும். ஆனா உன்னால முடியும்.","It'll be hard. But you can do it.")],{flag:{path:"evening"},trust:1}),
+  C("மெக்கானிக் டிப்ளோமா. எனக்கு வண்டி வேலைதான் பிடிக்கும்.","Mechanic diploma. Vehicles are what I love.",[L("akka","பிடிச்சத படி. அப்பா கேட்டா சந்தோஷப்படுவாரு.","Study what you love. Appa will be glad to hear it.")],{flag:{path:"diploma"}})],
+ note:"The big choice. It changes which jobs come first in chapter 3, not the whole story."}));
+
+add({ch:"அத்தியாயம் 2",age:18,safe:false,type:"card",art:"evening",place:"அண்ணா நகர் · June",time:"12:00 AM",ta:"கதிருக்கு 18 வயசு",en:"Kathir turns 18. Vehicles and paid jobs open. The story still never needs a fight.",note:"The safety gate lifts only here, by chapter data. A missing age counts as teen."});
+
+var ch4={ch:"அத்தியாயம் 4 (முன்னோட்டம்)",age:20,safe:false};
+add(sc(ch4,{id:"rain",jump:"4 · மழை",type:"talk",art:"rain",cast:["amma","appa","kathir"],place:"நவம்பர் ராத்திரி · a November night",time:"10:40 PM",
+ lines:function(f){var m={told:L("amma","திவ்யா அன்னிக்கே சொன்னா, ஆபரேஷன் தள்ளிப் போடாதீங்கன்னு. கேட்டீங்களா?","Divya told you back then not to put off the operation. Did you listen?"),
+   secret:L("amma","கதிரு... உனக்கு முன்னாடியே தெரியுமா? என்கிட்ட ஏன்டா சொல்லல?","Kathir... you knew already? Why didn't you tell me?"),
+   amma:L("amma","அன்னிலேருந்து சொல்லிக்கிட்டே இருக்கேன். ஒரு நாளாவது ரெஸ்ட் எடுத்தீங்களா?","I've been saying it since that day. Did you rest even once?")};
+  return [m[f.knee]||m.told,L("appa","நாளைக்கு ஸ்டாண்டுக்கு நான் போக முடியாது போல இருக்கு.","Looks like I can't go to the stand tomorrow."),
+   L("kathir","நீங்க ரெஸ்ட் எடுங்கப்பா. ஆட்டோவ நான் ஓட்டறேன்.","You rest, Appa. I'll drive the auto.")]},
+ note:"Preview of chapter 4. The first line depends on what you told Appa at the auto stand. Real auto work needs the right licence, so check the age rules before building."}));
+
+var ch6={ch:"அத்தியாயம் 6 (முன்னோட்டம்)",age:24,safe:false};
+add(sc(ch6,{id:"end",jump:"6 · திண்ணை",type:"talk",art:"thinnai",cast:["paati","kathir","appa"],place:"மயிலாப்பூர் · மார்கழி காலை",time:"5:45 AM",
+ lines:function(f){var m={promise:L("paati","பால் பாக்கெட் வாங்கக் கூட அழுத புள்ள, சொன்னத செஞ்சுட்டியே ராசா.","The boy who whined about buying milk actually kept his word."),
+   visit:L("paati","தெருவப் பாக்கத்தான் கேட்டேன் ராசா. வீட்டையே குடுத்துட்டியே.","I only asked to see the street, and you've given me a house."),
+   sat:L("paati","அன்னிக்கு மாதிரியே பக்கத்துல உக்காரு ராசா. எதுவும் பேச வேணாம்.","Sit beside me like that day. No need to say anything.")};
+  return [L("appa","அம்மா, மெதுவா... படி பாத்து ஏறுங்க.","Amma, slowly. Mind the step."),L("paati","இதுல உக்காந்து எத்தன வருஷம் ஆச்சு...","How many years since I sat on one of these..."),m[f.paati]||m.promise]},
+ note:"<strong>Exists:</strong> buying and furnishing the old house. <strong>New:</strong> the ending scene. Money jumps here because years of work are skipped."}));
+add({ch:"முடிவு",age:24,safe:false,type:"sum",art:"thinnai",place:"திண்ணை",time:"",note:"A few flags change scenes, while the story keeps one spine. That keeps writing and Tamil review manageable."});
+
+/* ---------- art: flat scene sketches ---------- */
+function R(x,y,w,h,c,r){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||0)+'" fill="'+c+'"/>'}
+function Ci(x,y,r,c){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'}
+function P(d,c){return '<path d="'+d+'" fill="'+c+'"/>'}
+function kolam(x,y,s){var o='<g transform="translate('+x+' '+y+') scale(1 .38)" fill="none" stroke="#fff" stroke-width="2.4">';
+ for(var i=-2;i<=2;i++)for(var j=-2;j<=2;j++){if(Math.abs(i)+Math.abs(j)>2)continue;var a=i*s,b=j*s;
+  o+='<circle cx="'+a+'" cy="'+b+'" r="2" fill="#fff"/><circle cx="'+a+'" cy="'+b+'" r="'+(s*.64)+'"/>'}
+ return o+'</g>'}
+function house(x,w,h,c,door){return R(x,250-h,w,h,c)+R(x-6,250-h-10,w+12,12,"#8c4a38")+R(x+w*.18,250-h*.72,w*.2,h*.28,"#2f4a56")+R(x+w*.62,250-h*.72,w*.2,h*.28,"#2f4a56")+R(x+w*.42,250-h*.42,w*.16,h*.42,door||"#4a2c22")}
+function tree(x){return R(x-5,160,10,90,"#6b4a2f")+Ci(x,145,38,"#3f7a4d")+Ci(x-28,165,26,"#356b43")+Ci(x+28,162,28,"#4a8a58")}
+function auto(x){return P("M"+x+" 262 L"+x+" 215 Q"+(x+4)+" 180 "+(x+45)+" 178 L"+(x+105)+" 180 Q"+(x+130)+" 195 "+(x+140)+" 235 L"+(x+140)+" 262 Z","#f2c200")+R(x,180,112,12,"#222a2e",6)+R(x+22,196,40,34,"#26343b",4)+R(x+74,196,36,34,"#9fc3cf",4)+Ci(x+28,264,17,"#171b1d")+Ci(x+116,264,17,"#171b1d")+Ci(x+28,264,6,"#aaa")+Ci(x+116,264,6,"#aaa")}
+function person(x,who,on){var c=COL[who],y=on?-8:0,old=who==="paati",fem=who==="amma"||who==="paati"||who==="meena"||who==="akka";
+ var g='<g transform="translate('+x+' '+y+')" opacity="1">';
+ g+='<ellipse cx="0" cy="'+(300-y)+'" rx="34" ry="7" fill="#000" opacity=".2"/>';
+ g+=fem?P("M-20 205 Q0 195 20 205 L30 298 L-30 298 Z",c):R(-18,252,15,46,"#2b3a45")+R(3,252,15,46,"#2b3a45")+R(-23,200,46,60,c,12);
+ g+=Ci(0,176,19,"#9a6644")+P("M-20 174 Q-19 150 0 153 Q20 150 20 174 Q8 162 -20 174Z",old?"#dedede":"#17110e");
+ if(fem)g+=Ci(old?0:13,old?153:162,9,old?"#dedede":"#17110e");
+ if(who==="appa")g+=R(-9,183,18,4,"#17110e",2);
+ if(on)g+=P("M-9 128 L9 128 L0 141 Z","#f2c200");
+ return g+'</g>'}
+function art(kind,cast,speaker){
+ var sky={home:"#a9d4e4",street:"#b4dbe6",tea:"#c4dfe0",stand:"#cfe3da",evening:"#e8a778",rain:"#33454f",thinnai:"#8e9fc0"}[kind];
+ var o='<svg viewBox="0 0 900 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Scene sketch">'+R(0,0,900,330,sky);
+ if(kind!=="thinnai"){o+=house(30,170,150,"#c9e0e6")+house(220,140,120,"#f0d2b0")+house(560,150,170,"#d8e8c4")+house(730,150,130,"#f3c9d0");if(kind!=="tea")o+=tree(470)}
+ o+=R(0,248,900,82,kind==="rain"?"#4b5a60":"#8b8f8c")+R(0,248,900,10,"#c8c1b2");
+ if(kind==="home"){o+=R(340,95,230,155,"#e9dcc4")+R(332,85,246,14,"#8c4a38")+R(420,140,70,110,"#3d5b4a");for(var i=0;i<7;i++)o+=R(423+i*10,140,3,110,"#9fb8a8");o+=kolam(455,285,22)}
+ if(kind==="tea"){o+=R(545,115,270,140,"#2f6b4f")+P("M530 118 L560 82 L800 82 L830 118Z","#b4432f")+R(565,128,230,20,"#fff3d0")+'<text x="680" y="144" font-size="16" text-anchor="middle" fill="#3a1c10" font-family="Noto Sans Tamil, sans-serif">டீ · TEA</text>'+R(545,205,270,50,"#7a5636")+R(590,170,34,35,"#b9c2c6",6)+Ci(607,166,9,"#d9dfe2");for(var t=0;t<4;t++)o+=R(660+t*26,185,15,20,"#c98a45",3)}
+ if(kind==="stand"){o+=auto(560)+auto(725)}
+ if(kind==="evening")o+=Ci(800,70,34,"#ffd9a0")+kolam(300,292,18);
+ if(kind==="rain"){o+=R(380,150,40,36,"#ffd36b");for(var r=0;r<90;r++){var rx=(r*97)%900,ry=(r*53)%300;o+='<path d="M'+rx+' '+ry+'l-8 22" stroke="#cfe6f2" stroke-width="1.6" opacity=".6"/>'}o+=R(0,300,900,30,"#6d8791")}
+ if(kind==="thinnai"){o+=R(90,80,720,170,"#c9e0e6")+P("M55 92 L120 28 L780 28 L845 92Z","#a8452f");for(var k=0;k<24;k++)o+='<path d="M'+(125+k*28)+' 30 L'+(78+k*32)+' 90" stroke="#7d2f1f" stroke-width="3"/>';
+  o+=R(390,115,120,135,"#5a3320")+R(447,115,6,135,"#2d190f")+R(384,108,132,9,"#d9a23c");[120,300,590,765].forEach(function(px){o+=R(px,90,15,160,"#6b4128")+R(px-5,90,25,9,"#d9a23c")});
+  o+=R(90,215,290,50,"#93352a",4)+R(520,215,290,50,"#93352a",4)+R(390,250,120,15,"#7a2a21")+kolam(450,296,26)}
+ if(cast){var xs=cast.length===1?[300]:cast.length===2?[250,380]:[190,300,410];if(kind==="thinnai")xs=[200,640,730];if(kind==="tea")xs=[500,350];
+  cast.forEach(function(w,i){o+=person(xs[i],w,w===speaker)})}
+ return o+'</svg>'}
+
+/* ---------- engine ---------- */
+var st,idx,line,phase,queue,picked,tea,startMoney;
+function reset(i){st={money:0,trust:0,flags:{},log:[]};go(i||0)}
+function go(i){idx=i;line=0;phase="lines";queue=null;picked=false;tea=null;render()}
+function cur(){return S[idx]}
+function linesOf(n){return typeof n.lines==="function"?n.lines(st.flags):n.lines}
+function fx(f,label){var m=[];if(f.money){st.money+=f.money;m.push("+₹"+f.money)}if(f.trust){st.trust+=f.trust;m.push("நற்பெயர் +"+f.trust)}
+ if(f.flag){for(var k in f.flag)st.flags[k]=f.flag[k];m.push("கதை இத ஞாபகம் வெச்சுக்கும் · the story will remember this")}if(label)st.log.push(label);return m.join(" · ")}
+var toast="";
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function btn(cls,html,fn){var b=el("button",cls,html);b.type="button";b.onclick=fn;return b}
+function bi(ta,en){return '<span class="ta">'+ta+'</span><span class="en">'+en+'</span>'}
+function hud(n){$("h-ch").textContent=n.ch;$("h-time").textContent=(n.time?n.time+" · ":"")+"வயசு "+n.age;
+ $("h-safe").hidden=!n.safe;$("h-safe").textContent="Safe chapter · no combat, driving or swimming";
+ $("h-money").textContent=st.money;$("h-trust").textContent=st.trust;
+ var jar=n.age>=24?9000:st.money;$("h-jar").style.width=Math.max(jar?1.5:0,jar/90)+"%";$("h-jartext").textContent="₹"+jar.toLocaleString("en-IN")+" / 9,000";
+ $("place").textContent=n.place;$("note").innerHTML=n.note||""}
+function say(box,l){box.appendChild(el("span","who",NAMES[l.who]));var d=el("div");d.appendChild(el("p","ta",l.ta));d.appendChild(el("p","en",l.en));box.appendChild(d)}
+function render(){
+ var n=cur(),box=$("talk");box.innerHTML="";box.className="talk";hud(n);
+ var speaker=null;
+ if(n.type==="talk"){
+  var list=queue||linesOf(n);
+  if(phase==="choice"){speaker="kathir";
+   box.appendChild(el("span","who","கதிர் என்ன சொல்லுவான்?"));var w=el("div","choices");
+   n.choices.forEach(function(c){w.appendChild(btn("",bi(c.ta,c.en),function(){toast=fx(c.fx,c.ta);queue=[{who:"kathir",ta:c.ta,en:c.en}].concat(c.reply,n.after||[]);line=1;phase="lines";picked=true;render()}))});
+   box.appendChild(w)}
+  else{var l=list[line];speaker=l.who;say(box,l);
+   if(toast){box.appendChild(el("p","toast",toast))}
+   box.appendChild(btn("next","அடுத்தது · Next",function(){toast="";if(line<list.length-1){line++;render()}else if(n.choices&&!picked){phase="choice";render()}else go(idx+1)}))}
+ }
+ if(n.type==="card"){box.classList.add("card");box.appendChild(el("p","ta",n.ta));box.appendChild(el("p","en",n.en));box.appendChild(btn("next",idx===0?"ஆரம்பிக்கலாம் · Start":"தொடர் · Continue",function(){go(idx+1)}))}
+ if(n.type==="walk"){
+  if(phase==="lines"){box.appendChild(el("span","who","வேலை · Errand"));box.appendChild(el("div",null,'<p class="ta">'+n.ta+'</p><p class="en">'+n.en+'</p>'));var w2=el("div","choices");
+   n.routes.forEach(function(r){w2.appendChild(btn("",bi(r.ta,r.en),function(){queue=r;phase="arrive";toast=fx(n.done,null);render()}))});box.appendChild(w2)}
+  else{speaker=queue.say.who;say(box,queue.say);box.appendChild(el("p","toast","பால் வாங்கியாச்சு · Milk delivered, change kept: "+toast));box.appendChild(btn("next","அடுத்தது · Next",function(){toast="";go(idx+1)}))}
+ }
+ if(n.type==="tea")renderTea(box);
+ if(n.type==="sum"){box.appendChild(el("p","ta","உங்க கதை · Your story"));
+  var paths={engineering:"Engineering with a loan",evening:"Evening college and day work",diploma:"Mechanic diploma"},knee={told:"You pointed Appa to Akka",secret:"You kept Appa's secret",amma:"You pushed Appa to tell Amma"},pa={promise:"You promised her a house",visit:"You offered to show her the street",sat:"You sat with her"};
+  var ul=el("ul");[["Study path (changes chapter 3)",paths[st.flags.path]],["Appa's knee (changes chapter 4)",knee[st.flags.knee]],["Paati (changes the ending line)",pa[st.flags.paati]],["Earned in the part you played","₹"+st.money+" · நற்பெயர் "+st.trust]].forEach(function(r){ul.appendChild(el("li",null,"<strong>"+r[0]+":</strong> "+(r[1]||"skipped by jumping ahead")))});
+  box.appendChild(ul);box.appendChild(btn("next","மறுபடி ஆடு · Play again",function(){toast="";reset(0)}))}
+ $("art").innerHTML=art(n.art,n.cast,speaker);
+}
+var TEA=[
+ {ta:"நேரான நடைபாதை.",en:"A clear stretch of pavement.",f:4,s:1},
+ {ta:"உடைஞ்ச நடைபாதைக் கல்.",en:"Broken pavement slabs.",f:18,s:3},
+ {ta:"நடைபாதையில நிறுத்தின பைக்குங்க.",en:"Bikes parked across the pavement.",f:14,s:3},
+ {ta:"காலியான தெரு. நிழல் வேற.",en:"An empty, shady stretch.",f:4,s:1},
+ {ta:"ஒரு மாடு வழியில படுத்திருக்கு.",en:"A cow is resting in the way.",f:18,s:2},
+ {ta:"தையல் கடைப் படிக்கட்டு.",en:"The step up to the tailor's.",f:16,s:3}];
+function renderTea(box){
+ if(!tea)tea={i:0,fill:100,heat:9};
+ var done=tea.i>=TEA.length;
+ box.appendChild(el("span","who","டீ ரவுண்டு"));
+ var m=el("div","meter");
+ m.innerHTML='<span>கிளாஸ் · in the glasses</span><i><u class="'+(tea.fill<40?"low":"")+'" style="width:'+tea.fill+'%"></u></i><span>'+tea.fill+'%</span>'+
+  '<span>சூடு · warmth</span><i><u class="'+(tea.heat<3?"low":"")+'" style="width:'+Math.max(0,tea.heat)/9*100+'%"></u></i><span>'+Math.max(0,tea.heat)+' / 9</span>';
+ box.appendChild(m);
+ if(!done){var e=TEA[tea.i];box.appendChild(el("div",null,'<p class="ta">'+e.ta+'</p><p class="en">'+e.en+' ('+(tea.i+1)+' of '+TEA.length+')</p>'));var w=el("div","choices");
+  [["மெதுவா நட","Walk slowly: little spills, uses 2 warmth",e.s,2],["வேகமா நட","Hurry: uses 1 warmth",e.f,1]].forEach(function(o){w.appendChild(btn("",bi(o[0],o[1]),function(){tea.fill=Math.max(0,tea.fill-o[2]);tea.heat-=o[3];tea.i++;if(tea.i>=TEA.length){tea.pay=(tea.fill>=70?10:tea.fill>=40?5:0);tea.hot=tea.heat>=0;st.money+=tea.pay+(tea.hot&&tea.pay?5:0);if(tea.pay&&tea.hot)st.trust++}render()}))});box.appendChild(w);
+ }else{var win=tea.pay>0&&tea.hot;
+  say(box,tea.pay===0?{who:"mari",ta:"என்னடா இது, பாதி டீ ரோட்டுல! இன்னிக்குக் காசு கிடையாது. பன்னு மட்டும் எடுத்துக்கோ.",en:"Half the tea is on the road! No pay today. Just take the bun."}:
+   !tea.hot?{who:"mari",ta:"சிந்தல, சரி. ஆனா டீ ஆறிப் போச்சுன்னு டெய்லர் புலம்புறாரு.",en:"Not spilt, fine. But the tailor's grumbling the tea went cold."}:
+   {who:"mari",ta:tea.fill>=70?"சூப்பர்டா! நாளைலேருந்து பதினோரு மணிக்கு வந்துரு.":"பரவால்ல, முதல் நாள்தானே. அடுத்த வாட்டி மெதுவா.",en:tea.fill>=70?"Superb! Come at eleven from tomorrow.":"Not bad for day one. Gently next time."});
+  box.appendChild(el("p","toast","Paid ₹"+(tea.pay+(tea.hot&&tea.pay?5:0))+(win?" (includes ₹5 tip for hot tea)":"")));
+  var row=el("div","bar");row.appendChild(btn("","மறுபடி · Try again",function(){st.money-=tea.pay+(tea.hot&&tea.pay?5:0);if(tea.pay&&tea.hot)st.trust--;tea=null;render()}));row.appendChild(btn("next","அடுத்தது · Next",function(){go(idx+1)}));box.appendChild(row)}
+}
+S.forEach(function(n,i){if(n.jump)$("jumps").appendChild(btn("",n.jump,function(){toast="";go(i)}))});
+$("b-en").onclick=function(){var on=this.getAttribute("aria-pressed")!=="true";this.setAttribute("aria-pressed",on);$("screen").classList.toggle("noen",!on)};
+$("b-note").onclick=function(){var on=this.getAttribute("aria-pressed")!=="true";this.setAttribute("aria-pressed",on);$("note").hidden=!on};
+var tabs=["play","story","take"];
+function show(t){if(tabs.indexOf(t)<0)t="play";tabs.forEach(function(x){$("v-"+x).hidden=x!==t;$("tab-"+x).setAttribute("aria-selected",x===t)})}
+tabs.forEach(function(t){$("tab-"+t).onclick=function(){show(t);try{history.replaceState(null,"","#"+t)}catch(e){}}});
+window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
+show(location.hash.slice(1));
+reset(0);
+})();
+</script>

@@ -1,0 +1,83 @@
+{
+ "id": "guard_booth",
+ "kind": "kiosk",
+ "source_id": "BOOTH",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 2.53,
+  "width": 2.53,
+  "height": 2.75
+ },
+ "lods": [
+  {
+   "file": "guard_booth.glb",
+   "triangles": 2223,
+   "bytes": 126692,
+   "textures": [
+    {
+     "name": "guard_booth_base",
+     "mime": "image/jpeg",
+     "bytes": 38178
+    }
+   ]
+  },
+  {
+   "file": "guard_booth_lod1.glb",
+   "triangles": 599,
+   "bytes": 81620,
+   "textures": [
+    {
+     "name": "guard_booth_base",
+     "mime": "image/jpeg",
+     "bytes": 38178
+    }
+   ]
+  },
+  {
+   "file": "guard_booth_lod2.glb",
+   "triangles": 164,
+   "bytes": 51060,
+   "textures": [
+    {
+     "name": "guard_booth_base",
+     "mime": "image/jpeg",
+     "bytes": 38178
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.375,
+    -0.0
+   ],
+   "size": [
+    2.53,
+    2.75,
+    2.53
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "BOOTH",
+  "sketchfab_uid": "181cd7b921c14f70ba5b64d3f4fdd8db",
+  "name": "Guard Booth with interior",
+  "artist": "castleonsandYT",
+  "artist_url": null,
+  "licence": "CC BY 4.0",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/guard-booth-with-interior-181cd7b921c14f70ba5b64d3f4fdd8db",
+  "ai_generated": false
+ },
+ "credit_line": "\"Guard Booth with interior\" by castleonsandYT (https://sketchfab.com/3d-models/guard-booth-with-interior-181cd7b921c14f70ba5b64d3f4fdd8db), CC BY 4.0, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "why_size": "A sentry booth at a station gate: about 2.75 m to the roof top."
+}

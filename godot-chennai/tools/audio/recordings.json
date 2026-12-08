@@ -1,0 +1,1471 @@
+{
+  "about": "Pieces cut from licensed recordings by import_recordings.py (decision G-85). Times in seconds; hz: the band to look for the firing note in.",
+  "recordings": [
+    {
+      "title": "File:WWS CarPrinzNSU1200Cengine.ogg",
+      "note": "NSU Prinz 1200 C: air-cooled 1.2 L inline four, the nearest licensed match for a small petrol hatchback. Idle, steady 1600 rpm, revs.",
+      "pieces": [
+        {
+          "id": "engine.car.loop.0.off",
+          "start": 40.5,
+          "length": 0.8,
+          "hz": [
+            15,
+            40
+          ],
+          "what": "Car engine idling (four-cylinder petrol)"
+        },
+        {
+          "id": "engine.car.loop.1.off",
+          "start": 9.2,
+          "length": 0.8,
+          "hz": [
+            40,
+            70
+          ],
+          "what": "Car engine held at about 1600 rpm"
+        },
+        {
+          "id": "engine.car.loop.2.off",
+          "start": 50.3,
+          "length": 0.3,
+          "hz": [
+            75,
+            95
+          ],
+          "what": "Car engine revved to about 2500 rpm"
+        },
+        {
+          "id": "engine.car.loop.3.off",
+          "start": 51.5,
+          "length": 0.35,
+          "hz": [
+            100,
+            130
+          ],
+          "what": "Car engine revved to about 3500 rpm"
+        },
+        {
+          "id": "engine.car.start",
+          "start": 0.0,
+          "length": 1.2,
+          "what": "Car engine starting"
+        },
+        {
+          "id": "engine.car.stop",
+          "start": 63.8,
+          "length": 1.9,
+          "fade_out": 0.3,
+          "what": "Car engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "File:WWS CityBusMANSG220engine.ogg",
+      "note": "MAN SG 220 articulated city bus: in-line six-cylinder four-stroke diesel. Steady idle at 526-531 rpm (engine cycle 4.385-4.42 Hz: every line in the spectrum is a whole multiple of it; the strongest are 2.5x and 3x the 26.4 Hz firing note) with short throttle blips to about 1.6x idle, no steady higher revs, and a fade in and out (no real start or stop: the bus keeps the stand-in start and stop). The idle is cut on whole engine cycles (six firings: the cylinders are not alike, so the sound repeats once a cycle) and re-timed for the higher points. Levels: the stand-ins' off-load level curve, 0.03558 x (rpm / 650) ^ 0.634.",
+      "pieces": [
+        {
+          "id": "engine.bus.loop.0.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.03124,
+          "normalise": false,
+          "what": "City bus engine idling (six-cylinder diesel, about 530 rpm)"
+        },
+        {
+          "id": "engine.bus.loop.1.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.03779,
+          "normalise": false,
+          "what": "City bus engine at about 715 rpm",
+          "retime": 1.35,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.2.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.04535,
+          "normalise": false,
+          "what": "City bus engine at about 955 rpm",
+          "retime": 1.8,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.3.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.05442,
+          "normalise": false,
+          "what": "City bus engine at about 1270 rpm",
+          "retime": 2.4,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.4.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.06531,
+          "normalise": false,
+          "what": "City bus engine at about 1695 rpm",
+          "retime": 3.2,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bus.loop.5.off",
+          "start": 66.5,
+          "length": 1.2,
+          "measure": 4.0,
+          "hz": [
+            20,
+            40
+          ],
+          "rms": 0.07759,
+          "normalise": false,
+          "what": "City bus engine at about 2225 rpm",
+          "retime": 4.2,
+          "seconds": 1.0
+        }
+      ]
+    },
+    {
+      "title": "OGA:crickets-ambient-noise-loopable",
+      "note": "Crickets at night, loopable.",
+      "pieces": [
+        {
+          "id": "bed.crickets",
+          "start": 0.5,
+          "length": 10.0,
+          "loop": true,
+          "what": "Crickets at night (loop)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:amb-rain-loop-1",
+      "note": "Steady rain.",
+      "pieces": [
+        {
+          "id": "bed.rain",
+          "start": 10.0,
+          "length": 8.0,
+          "loop": true,
+          "what": "Rain (loop)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:crow-caw",
+      "pieces": [
+        {
+          "id": "bird.crow.0",
+          "start": 0.0,
+          "length": 0.54,
+          "what": "A crow's caw"
+        }
+      ]
+    },
+    {
+      "title": "OGA:crow",
+      "pieces": [
+        {
+          "id": "bird.crow.1",
+          "start": 0.0,
+          "length": 0.6,
+          "what": "A crow cawing twice"
+        }
+      ]
+    },
+    {
+      "title": "OGA:crows-singing",
+      "pieces": [
+        {
+          "id": "bird.crow.2",
+          "start": 0.0,
+          "length": 3.0,
+          "fade_out": 0.4,
+          "what": "Several crows"
+        }
+      ]
+    },
+    {
+      "title": "OGA:fantozzis-footsteps-grasssand-stone#StoneL1",
+      "pieces": [
+        {
+          "id": "step.dry.0",
+          "start": 0.0,
+          "length": 0.36,
+          "fade_out": 0.03,
+          "what": "Footstep on stone (left foot)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:fantozzis-footsteps-grasssand-stone#StoneR1",
+      "pieces": [
+        {
+          "id": "step.dry.1",
+          "start": 0.0,
+          "length": 0.36,
+          "fade_out": 0.03,
+          "what": "Footstep on stone (right foot)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:fantozzis-footsteps-grasssand-stone#StoneL2",
+      "pieces": [
+        {
+          "id": "step.dry.2",
+          "start": 0.0,
+          "length": 0.36,
+          "fade_out": 0.03,
+          "what": "Footstep on stone (left foot)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:fantozzis-footsteps-grasssand-stone#StoneR2",
+      "pieces": [
+        {
+          "id": "step.dry.3",
+          "start": 0.0,
+          "length": 0.36,
+          "fade_out": 0.03,
+          "what": "Footstep on stone (right foot)"
+        }
+      ]
+    },
+    {
+      "title": "File:Bonsyou5599.ogg",
+      "note": "A large temple bell struck once, long ring (11 kHz source, a DC offset removed).",
+      "pieces": [
+        {
+          "id": "bell.temple",
+          "start": 1.6,
+          "length": 9.0,
+          "fade_out": 3.0,
+          "highpass": 60,
+          "category": "ambience",
+          "what": "A temple bell struck, far away"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#click_002",
+      "note": "Kenney Interface Sounds (CC0): a short UI click.",
+      "pieces": [
+        {
+          "id": "cue.click",
+          "start": 0.0,
+          "length": 0.01,
+          "fade_out": 0.003,
+          "what": "cue click"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#confirmation_003",
+      "note": "Kenney Interface Sounds (CC0): a short confirm chime.",
+      "pieces": [
+        {
+          "id": "cue.chime",
+          "start": 0.0,
+          "length": 0.322,
+          "what": "cue chime"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#error_005",
+      "note": "Kenney Interface Sounds (CC0): a short negative/error buzz.",
+      "pieces": [
+        {
+          "id": "cue.fail",
+          "start": 0.0,
+          "length": 0.497,
+          "what": "cue fail"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#tick_001",
+      "note": "Kenney Interface Sounds (CC0): crisp subtle tick for menu focus/hover.",
+      "pieces": [
+        {
+          "id": "cue.hover",
+          "start": 0.0,
+          "length": 0.045,
+          "fade_out": 0.008,
+          "rms": 0.04,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu focus/hover tick"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#confirmation_001",
+      "note": "Kenney Interface Sounds (CC0): tactile confirm sound for menu buttons.",
+      "pieces": [
+        {
+          "id": "cue.select",
+          "start": 0.0,
+          "length": 0.29,
+          "fade_out": 0.02,
+          "rms": 0.055,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu select/confirm sound"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:interfaceSounds#back_002",
+      "note": "Kenney Interface Sounds (CC0): soft back/close sound for menus.",
+      "pieces": [
+        {
+          "id": "cue.back",
+          "start": 0.0,
+          "length": 0.091,
+          "fade_out": 0.015,
+          "rms": 0.045,
+          "normalise": false,
+          "category": "cue",
+          "what": "UI menu back/close sound"
+        }
+      ]
+    },
+    {
+      "title": "Kenney:casinoAudio#chip-lay-2",
+      "note": "Kenney Casino Audio (CC0): a poker-chip clink, used as the closest CC0 stand-in for a coin/cash cue (neither Kenney pack has a literal cash-register sound).",
+      "pieces": [
+        {
+          "id": "cue.cash",
+          "start": 0.0,
+          "length": 0.228,
+          "what": "cue cash"
+        }
+      ]
+    },
+    {
+      "title": "BigSoundBank:outdoor-market-2",
+      "note": "A real outdoor market crowd ambience (Neuilly-sur-Seine), CC0. Replaces the market murmur synth stand-in; keeps audible speech (French), not pure wordless babble.",
+      "pieces": [
+        {
+          "id": "bed.market",
+          "start": 30.0,
+          "length": 12.0,
+          "loop": true,
+          "what": "Market crowd murmur loop"
+        }
+      ]
+    },
+    {
+      "title": "OGA:boiling-water-loops#without-cover",
+      "note": "Generic boiling-water loop, CC0 (OpenGameArt). Owner-approved substitute for bed.tea: no tea-stall-specific (tumblers/pouring) recording exists under an acceptable licence anywhere searched.",
+      "pieces": [
+        {
+          "id": "bed.tea",
+          "start": 0.0,
+          "length": 9.5,
+          "loop": true,
+          "what": "Tea stall boiling loop (substitute: generic boiling water, not a tea-stall-specific recording)"
+        }
+      ]
+    },
+    {
+      "title": "SoundBible:2070-railroad-crossing-bell",
+      "note": "A real Safetran-style railroad crossing bell, CC BY 3.0 (SoundBible). The recording rings continuously at about 0.4 s intervals; this cuts one clean repeating cycle window.",
+      "pieces": [
+        {
+          "id": "crossing.bell",
+          "start": 2.3,
+          "length": 2.0,
+          "loop": true,
+          "what": "Level-crossing gate bell loop"
+        }
+      ]
+    },
+    {
+      "title": "BigSoundBank:metal-barrier-closure-1",
+      "note": "A heavy metal barrier/barn-door closing, CC0 (BigSoundBank). Owner-approved substitute for crossing.boom: no railway-gate-specific boom recording exists under an acceptable licence anywhere searched.",
+      "pieces": [
+        {
+          "id": "crossing.boom",
+          "start": 1.6,
+          "length": 2.2,
+          "fade_out": 0.3,
+          "what": "Level-crossing boom lowering or lifting (substitute: metal barrier closing, not a railway-gate-specific recording)"
+        }
+      ]
+    },
+    {
+      "title": "OGA:steam-release-sounds#marker1",
+      "note": "A steam/pressure-release hiss, CC0 (OpenGameArt collaborative pack). Owner-approved substitute for bus.airbrake: real air-brake recordings exist only on login-gated Freesound.",
+      "pieces": [
+        {
+          "id": "bus.airbrake",
+          "start": 0.02,
+          "length": 1.8,
+          "what": "Bus air-brake hiss (substitute: steam hiss, not an air-brake-specific recording)"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/HORN/VEHHorn-Samsung Galaxy Smartphone, CU_Toyota Highlander, Honking, Various, Outdoors_Nicholas Judy_TDC.mp3",
+      "note": "A modern car's two-tone horn (about 487 and 803 Hz), recorded outdoors: honks of 0.5 to 1.4 s. The car horn is one honk as recorded; the premium, race and bike horns are other honks of the same horn played slower or faster.",
+      "pieces": [
+        {
+          "id": "horn.car",
+          "start": 1.98,
+          "length": 0.7,
+          "fade_out": 0.08,
+          "what": "Car horn: a modern two-tone horn, one honk"
+        },
+        {
+          "id": "horn.premium",
+          "start": 3.4,
+          "length": 0.6,
+          "speed": 0.82,
+          "fade_out": 0.08,
+          "what": "Premium car horn: the two-tone horn played at 0.82x (a lower, heavier pair)"
+        },
+        {
+          "id": "horn.race",
+          "start": 8.7,
+          "length": 0.3,
+          "speed": 1.25,
+          "fade_out": 0.04,
+          "what": "Sports car horn: a short honk of the two-tone horn at 1.25x"
+        },
+        {
+          "id": "horn.bike",
+          "start": 5.0,
+          "length": 0.3,
+          "speed": 1.6,
+          "fade_out": 0.04,
+          "what": "Motorbike horn: a short honk of the two-tone horn at 1.6x (thin and high)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_37_Horns/G37-10-French Auto Horn.mp3",
+      "note": "An old French car horn (about 456 and 1530 Hz).",
+      "pieces": [
+        {
+          "id": "horn.ambulance",
+          "start": 1.6,
+          "length": 0.5,
+          "fade_out": 0.06,
+          "what": "Ambulance horn: one blast of an old two-tone car horn"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Cartoon/CARTOON/HORN/TOONHorn-Blue Snowball Microphone, CU_Bicycle, Bulb, Honking_Nicholas Judy_TDC.mp3",
+      "note": "A rubber-bulb horn honked in a series of short squeezes (reed at about 395 Hz with strong upper partials): the auto-rickshaw's bulb horn.",
+      "pieces": [
+        {
+          "id": "horn.auto",
+          "start": 79.2,
+          "length": 0.55,
+          "fade_out": 0.06,
+          "what": "Auto-rickshaw horn: two squeezes of a rubber-bulb reed horn"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Bells_Horns_Whistles/R12-41-Old Car Horn.mp3",
+      "note": "An old car's horn (about 766 and 942 Hz).",
+      "pieces": [
+        {
+          "id": "horn.thumper",
+          "start": 2.5,
+          "length": 0.45,
+          "fade_out": 0.06,
+          "what": "Thumper's horn: an old-style car horn, one honk"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-04-Diesel Train Whistle.mp3",
+      "note": "A diesel locomotive's three-tone air horn (about 292, 436 and 490 Hz): the nearest recording to a bus's or lorry's air horn.",
+      "pieces": [
+        {
+          "id": "horn.bus",
+          "start": 1.1,
+          "length": 0.9,
+          "speed": 1.25,
+          "fade_out": 0.1,
+          "what": "Bus air horn: the diesel air horn's three-tone blast at 1.25x"
+        },
+        {
+          "id": "horn.goods",
+          "start": 1.1,
+          "length": 0.75,
+          "fade_out": 0.1,
+          "what": "Lorry air horn: the diesel air horn's three-tone blast"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/DOOR/VEHDoor-Samsung Galaxy Smartphone_Car Door, Close_Nicholas Judy_TDC.mp3",
+      "note": "A car door shut.",
+      "pieces": [
+        {
+          "id": "door.car",
+          "start": 0.0,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Car door shutting"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Vehicles/VEHICLES/DOOR/VEHDoor-Samsung Galaxy Smartphone, CU_Truck, Open, Close_Nicholas Judy_TDC.mp3",
+      "note": "A truck door opened and shut; the shut at 1.9 s.",
+      "pieces": [
+        {
+          "id": "door.ambulance",
+          "start": 1.88,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Ambulance door: a heavy van door shutting"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_31_Doors/G31-20-Sliding Metal Door.mp3",
+      "note": "A heavy sliding metal door.",
+      "pieces": [
+        {
+          "id": "door.bus",
+          "start": 0.15,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Bus door: a sliding metal door running and stopping"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_31_Doors/G31-09-Light Metal Door.mp3",
+      "note": "A light metal door.",
+      "pieces": [
+        {
+          "id": "door.auto",
+          "start": 0.5,
+          "length": 0.4,
+          "fade_out": 0.06,
+          "what": "Auto-rickshaw door: a light metal door"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_44_Sirens/G44-07-Emergency Siren.mp3",
+      "note": "An emergency siren yelping: two sweeps of its pitch every 0.6 s (a cycle of 0.2996 s). Cut at whole cycles; the ambulance plays it at 0.55x, a slower wail.",
+      "pieces": [
+        {
+          "id": "siren.police",
+          "start": 5.26,
+          "length": 0.5991,
+          "loop": true,
+          "what": "Police siren: a yelping emergency siren (2 cycles)"
+        },
+        {
+          "id": "siren.ambulance",
+          "start": 5.26,
+          "length": 1.634,
+          "speed": 0.55,
+          "loop": true,
+          "what": "Ambulance siren: the same siren at 0.55x, a slower, lower wail (3 cycles)"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/CAR/VEHCar-CRASH_Heavy short car crash_CS_USC.mp3",
+      "note": "A heavy short car crash.",
+      "pieces": [
+        {
+          "id": "vehicle.crash.heavy",
+          "start": 0.3,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Heavy car crash"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/CAR/VEHCar-CRASH_Car crashes into metal sign_CS_USC.mp3",
+      "note": "A car crashing into a metal sign.",
+      "pieces": [
+        {
+          "id": "vehicle.crash.light",
+          "start": 1.2,
+          "length": 0.5,
+          "fade_out": 0.08,
+          "what": "Light crash: a car hitting a metal sign"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/MISC/VEHMisc_Car gear shift lever_CS_USC.mp3",
+      "note": "A car's gear lever being moved.",
+      "pieces": [
+        {
+          "id": "vehicle.gear",
+          "start": 0.27,
+          "length": 0.14,
+          "fade_out": 0.03,
+          "what": "Gear change clunk"
+        }
+      ]
+    },
+    {
+      "title": "OGA:car-tire-squeal-skid-loop#tires_squal_loop.wav",
+      "note": "Tyre squeal made into a loop by the author (4 to 7 s of a recording, copied and shifted by 1.5 s).",
+      "pieces": [
+        {
+          "id": "vehicle.skid",
+          "start": 0.3,
+          "length": 1.5,
+          "loop": true,
+          "what": "Tyre skid (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-20-Small Motorcycle.mp3",
+      "note": "A small four-stroke motorcycle idling steadily (about 11.4 to 13.2 Hz firing note, one cylinder) for two minutes; cut as an idle loop and re-timed to the higher rpm points.",
+      "pieces": [
+        {
+          "id": "engine.auto.loop.0.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.1.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 1.85x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 1.85,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.2.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 2.60x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 2.6,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.loop.3.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            9.0,
+            12.5
+          ],
+          "what": "Auto-rickshaw engine, one cylinder, slowed to 0.8x for a deeper put-put (re-timed 3.70x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "speed": 0.8,
+          "retime": 3.7,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.0.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.1.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 2.15x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 2.15,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.2.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 3.35x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 3.35,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.bike.loop.3.off",
+          "start": 40.5,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.5,
+            15.0
+          ],
+          "what": "Motorbike engine, one cylinder (re-timed 5.00x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 5.0,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.auto.stop",
+          "start": 161.2,
+          "length": 0.7,
+          "fade_out": 0.12,
+          "what": "Auto-rickshaw switched off: the engine dies away"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-02-Older Motorcycle Sputtering.mp3",
+      "note": "An older motorcycle idling roughly and running at a steady 11.9 Hz firing note (one cylinder).",
+      "pieces": [
+        {
+          "id": "engine.auto.start",
+          "start": 0.1,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Auto-rickshaw starting: a pull-start pop and a rough idle"
+        },
+        {
+          "id": "engine.thumper.stop",
+          "start": 23.1,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Thumper switched off: the single dies"
+        },
+        {
+          "id": "engine.thumper.loop.0.off",
+          "start": 18.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            7.0,
+            10.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 1.02x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.02,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.1.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 1.65x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 1.65,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.2.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 2.60x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 2.6,
+          "seconds": 1.0
+        },
+        {
+          "id": "engine.thumper.loop.3.off",
+          "start": 11.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            10.0,
+            14.0
+          ],
+          "what": "Thumper (big single) engine (re-timed 3.90x)",
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope",
+          "retime": 3.9,
+          "seconds": 1.0
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_VEHICLES/MOTORCYCLE/VEHMoto_Harley Davidson motorcycle start and away_CS_USC.mp3",
+      "note": "A Harley-Davidson starting: the starter turns the engine over from 1.0 s and it catches at 2.1 s.",
+      "pieces": [
+        {
+          "id": "engine.thumper.start",
+          "start": 1.45,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Thumper starting: starter turns, the big single catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-06-Motorcycle with Deep Motor Idling.mp3",
+      "note": "A motorcycle's starter and the engine catching at 0.9 s, then idling.",
+      "pieces": [
+        {
+          "id": "engine.bike.start",
+          "start": 0.0,
+          "length": 1.0,
+          "fade_out": 0.08,
+          "what": "Motorbike starting: starter, then the engine catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_41_Motorcycles/G41-04-Motorcycle Circling and Stopping.mp3",
+      "note": "A motorcycle circling and stopping; the engine is cut at 39.4 s.",
+      "pieces": [
+        {
+          "id": "engine.bike.stop",
+          "start": 38.85,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Motorbike switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-25-Truck Idling and Stop.mp3",
+      "note": "A truck idling steadily for 16 s (firing note about 13.2 Hz) and then switched off at 42 s.",
+      "pieces": [
+        {
+          "id": "engine.goods.loop.0.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 1.02x)",
+          "retime": 1.02,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.1.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 2.00x)",
+          "retime": 2.0,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.2.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 2.93x)",
+          "retime": 2.93,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.loop.3.off",
+          "start": 14.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            11.0,
+            16.0
+          ],
+          "what": "Lorry engine, diesel idle (re-timed 4.20x)",
+          "retime": 4.2,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.stop",
+          "start": 41.6,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Lorry engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-16-Old Truck with Sputtering Idle.mp3",
+      "note": "An old truck starting at 4.8 s and idling roughly (about 31.4 Hz firing note), fading out at the end.",
+      "pieces": [
+        {
+          "id": "engine.ambulance.loop.0.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 0.75x)",
+          "retime": 0.75,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.1.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 1.33x)",
+          "retime": 1.33,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.2.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 1.98x)",
+          "retime": 1.98,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.ambulance.loop.3.off",
+          "start": 34.75,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            27.0,
+            36.0
+          ],
+          "what": "Ambulance engine, diesel van idle (re-timed 2.86x)",
+          "retime": 2.86,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          },
+          "note_measure": "envelope"
+        },
+        {
+          "id": "engine.goods.start",
+          "start": 4.2,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Lorry engine starting: cranks and catches"
+        },
+        {
+          "id": "engine.ambulance.stop",
+          "start": 42.9,
+          "length": 0.6,
+          "fade_out": 0.15,
+          "what": "Ambulance engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-18-Old Fashioned Ambulance.mp3",
+      "note": "An old ambulance: the engine starts at 2.1 s.",
+      "pieces": [
+        {
+          "id": "engine.ambulance.start",
+          "start": 2.1,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Ambulance engine starting"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G49-06-Interior Moving Train.mp3",
+      "note": "The inside of a moving train: a steady rumble.",
+      "pieces": [
+        {
+          "id": "rail.rumble",
+          "start": 4.0,
+          "length": 4.0,
+          "loop": true,
+          "what": "Train rumble inside a moving train (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G47-13-Train Wheels on Track.mp3",
+      "note": "Train wheels on the track, steady.",
+      "pieces": [
+        {
+          "id": "rail.clatter",
+          "start": 5.0,
+          "length": 3.0,
+          "loop": true,
+          "what": "Wheel clatter over rail joints (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-12-Diesel Train In  Brakes.mp3",
+      "note": "A diesel train coming in and braking; the brakes squeal towards the end (centroid above 3 kHz at 46 to 49 s).",
+      "pieces": [
+        {
+          "id": "rail.squeal",
+          "start": 46.0,
+          "length": 2.0,
+          "loop": true,
+          "what": "Train brake squeal (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G49-05-Metal Train Compartment Doors.mp3",
+      "note": "Metal train compartment doors: slides and bangs.",
+      "pieces": [
+        {
+          "id": "rail.door.open",
+          "start": 0.3,
+          "length": 1.6,
+          "fade_out": 0.15,
+          "what": "Train door opening"
+        },
+        {
+          "id": "rail.door.close",
+          "start": 2.3,
+          "length": 1.6,
+          "fade_out": 0.15,
+          "what": "Train door closing"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_BELLS/DOORBELL/BELLDoor_Door bell; door chime (Columbia Pictures)_CHS_USC.mp3",
+      "note": "A ding-dong door chime.",
+      "pieces": [
+        {
+          "id": "rail.door.chime",
+          "start": 0.25,
+          "length": 1.3,
+          "fade_out": 0.2,
+          "what": "Doors-closing chime"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Bells_Horns_Whistles/R04-40-Department Store Chimes.mp3",
+      "note": "Department store chimes: a rising run of notes, as before an announcement.",
+      "pieces": [
+        {
+          "id": "rail.announce",
+          "start": 0.0,
+          "length": 2.0,
+          "fade_out": 0.3,
+          "what": "Station announcement chime"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_47_48_49_Trains/G48-11-Diesel Train Passes with Horn.mp3",
+      "note": "A diesel train sounding its horn (about 452, 358 and 229 Hz) as it comes in.",
+      "pieces": [
+        {
+          "id": "rail.horn.emu",
+          "start": 0.0,
+          "length": 0.8,
+          "speed": 1.15,
+          "fade_out": 0.12,
+          "what": "EMU horn: a locomotive horn blast at 1.15x"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Ambiences/AMBIENCES/TRAFFIC/AMBTraf-Samsung Galaxy Smartphone, CU_Traffic, Cars, Trucks, Buses, Motorcycle, Passing, Stop and Go_Nicholas Judy_TDC.mp3",
+      "note": "Traffic of cars, trucks, buses and a motorcycle passing, stop and go, recorded on a phone (5.5 minutes).",
+      "pieces": [
+        {
+          "id": "bed.city",
+          "start": 36.0,
+          "length": 4.0,
+          "loop": true,
+          "what": "City traffic bed (loop)"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Musical/MUSICAL/BRASS/MUSCBrass-Blue Snowball Microphone, CU_'Ta Da!', Duo Trumpet_Nicholas Judy_TDC.mp3",
+      "note": "Two trumpets playing a 'ta da' fanfare.",
+      "pieces": [
+        {
+          "id": "cue.fanfare",
+          "start": 0.0,
+          "length": 0.9,
+          "fade_out": 0.2,
+          "what": "Fanfare: two trumpets"
+        }
+      ]
+    },
+    {
+      "title": "IA:SSE_Library_GUNS/PISTOL/GUNPis_Exterior pistol shots with no reverb_CS_USC.mp3",
+      "note": "A pistol fired outdoors, dry: shots at 0.04, 0.23, 0.39 and 0.56 s.",
+      "pieces": [
+        {
+          "id": "cue.shot",
+          "start": 0.02,
+          "length": 0.17,
+          "fade_out": 0.05,
+          "what": "Pistol shot"
+        }
+      ]
+    },
+    {
+      "title": "IA:Designers-Choice-Collection-Fight/FIGHT/BODYFALL/FGHTBf-Samsung Galaxy Smartphone, CU_Bodyfall, On Grass_Nicholas Judy_TDC.mp3",
+      "note": "A body falling on grass.",
+      "pieces": [
+        {
+          "id": "step.land",
+          "start": 0.1,
+          "length": 0.2,
+          "fade_out": 0.06,
+          "what": "Landing thud"
+        }
+      ]
+    },
+    {
+      "title": "IA:Red_Library_Footsteps_4/R25-21-Muddy Footsteps with Bridle Rattles.mp3",
+      "note": "Footsteps in mud, a harness rattling.",
+      "pieces": [
+        {
+          "id": "step.wet.0",
+          "start": 0.3,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.1",
+          "start": 0.98,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.2",
+          "start": 1.58,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        },
+        {
+          "id": "step.wet.3",
+          "start": 2.11,
+          "length": 0.2,
+          "fade_out": 0.05,
+          "what": "Footstep in mud"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-16-Low Engine Idling.mp3",
+      "note": "A four-cylinder engine idling steadily (firing note about 28.9 Hz), switched off at 29 s.",
+      "pieces": [
+        {
+          "id": "engine.race.loop.0.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 1.27x)",
+          "retime": 1.27,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.1.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 3.60x)",
+          "retime": 3.6,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.2.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 6.05x)",
+          "retime": 6.05,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.loop.3.off",
+          "start": 4.0,
+          "length": 1.5,
+          "measure": 1.6,
+          "hz": [
+            26.0,
+            32.0
+          ],
+          "what": "Sports car engine, idle (re-timed 9.40x)",
+          "retime": 9.4,
+          "seconds": 1.0,
+          "on_load": {
+            "drive": 3.0,
+            "gain_db": 6.0
+          }
+        },
+        {
+          "id": "engine.race.stop",
+          "start": 28.4,
+          "length": 0.6,
+          "fade_out": 0.12,
+          "what": "Sports car engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-04-Car Start, Idle, Speed.mp3",
+      "note": "A car cranking and catching at 3.0 s, then idling.",
+      "pieces": [
+        {
+          "id": "engine.premium.start",
+          "start": 2.0,
+          "length": 1.1,
+          "fade_out": 0.1,
+          "what": "Premium car starting: cranks and catches"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13_13.1_Cars/G13-15-V8 Engine Idle Out.mp3",
+      "note": "A V8 idling and cut out (fades from 22 s).",
+      "pieces": [
+        {
+          "id": "engine.premium.stop",
+          "start": 22.2,
+          "length": 0.6,
+          "fade_out": 0.2,
+          "what": "Premium car engine switched off"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_13.2_Sports_Cars_Race_Cars/G13.2-04-Hot Rod Revs.mp3",
+      "note": "A hot rod: starts and revs; the engine catches at 4.0 s.",
+      "pieces": [
+        {
+          "id": "engine.race.start",
+          "start": 3.85,
+          "length": 0.9,
+          "fade_out": 0.08,
+          "what": "Sports car starting: a loud catch and rev"
+        }
+      ]
+    },
+    {
+      "title": "IA:GOLD_TAPE_14_Trucks/G14-13-Old Bus Complete Sequence.mp3",
+      "note": "An old bus: it starts at 3.5 s, runs, and is switched off at 102 s.",
+      "pieces": [
+        {
+          "id": "engine.bus.start",
+          "start": 3.0,
+          "length": 0.9,
+          "fade_out": 0.1,
+          "what": "Bus engine starting: the diesel catches"
+        },
+        {
+          "id": "engine.bus.stop",
+          "start": 100.0,
+          "length": 0.6,
+          "fade_out": 0.15,
+          "what": "Bus engine switched off"
+        }
+      ]
+    }
+  ]
+}

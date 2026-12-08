@@ -1,0 +1,205 @@
+{
+ "name": "super_gt",
+ "label": "Super GT",
+ "kind": "car",
+ "source": "tools/blender/real/owner_models.py (owner-supplied Sketchfab model, built through the Sketchfab pipeline)",
+ "licence": "Sketchfab free download, owner-supplied (the owner confirmed it is free to use; exact author and licence text not recorded). Debranded (maker badges, lettering, plates and sponsor marks removed), reduced, atlased and re-textured by tools/blender/real/owner_models.py",
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.538,
+  "width": 2.057,
+  "height": 1.266
+ },
+ "mass_kg": 1500,
+ "lods": [
+  {
+   "file": "super_gt.glb",
+   "triangles": 11552,
+   "max_distance_m": 28
+  },
+  {
+   "file": "super_gt_lod1.glb",
+   "triangles": 2995,
+   "min_distance_m": 28,
+   "max_distance_m": 300
+  }
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.823,
+    0.341,
+    -1.301
+   ],
+   "radius": 0.326,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.823,
+    0.341,
+    -1.301
+   ],
+   "radius": 0.326,
+   "steers": true,
+   "driven": true
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.821,
+    0.353,
+    1.301
+   ],
+   "radius": 0.342,
+   "steers": false,
+   "driven": false
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.821,
+    0.353,
+    1.301
+   ],
+   "radius": 0.342,
+   "steers": false,
+   "driven": false
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.432,
+   0.65,
+   0.02
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "doors": [],
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.411,
+    0.44,
+    0.38
+   ],
+   "role": "driver",
+   "door": null
+  }
+ ],
+ "grips": [
+  {
+   "node": "grip_steer_l",
+   "hand": "left"
+  },
+  {
+   "node": "grip_steer_r",
+   "hand": "right"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "at": [
+    0.0,
+    0.633,
+    -2.225
+   ]
+  }
+ ],
+ "seat_drop_m": 0.125,
+ "pose": {
+  "lean": -0.1,
+  "hand": [
+   0.17,
+   0.3,
+   -0.42
+  ],
+  "foot": [
+   0.12,
+   -0.10200000000000001,
+   -0.78
+  ]
+ },
+ "entry": {
+  "side": 1,
+  "point": [
+   1.43,
+   0.0,
+   0.2
+  ],
+  "door": "hinged",
+  "style": "door"
+ },
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.695,
+    0.044
+   ],
+   "half_extents": [
+    1.028,
+    0.572,
+    2.269
+   ]
+  }
+ ],
+ "physics": {
+  "mass": 1500,
+  "gears": 7,
+  "engineForce": 10500,
+  "maxSpeed": 48,
+  "maxSteer": 0.52,
+  "brakeForce": 190,
+  "drift": 0.7,
+  "wheels": [
+   {
+    "x": -0.823,
+    "y": -0.034,
+    "z": -1.301,
+    "radius": 0.326,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.823,
+    "y": -0.034,
+    "z": -1.301,
+    "radius": 0.326,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.821,
+    "y": -0.018,
+    "z": 1.301,
+    "radius": 0.342,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.821,
+    "y": -0.018,
+    "z": 1.301,
+    "radius": 0.342,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "rideHeight": 0.66
+ },
+ "notes": "Handling numbers are the donor type's (coupe); wheels, size, seat and collision are measured on this model. Built from a raw model: the doors are part of the body (no door nodes), the cab (seat, steering wheel, grips, entry) is measured on the mesh by tools/blender/real/cab_fix.py."
+}
