@@ -41,6 +41,7 @@ func test_combat_in_the_real_game() -> bool:
 		_restore()
 		return true
 	assert_true(main.carjacking.wanted == cw.wanted(), "the carjacking reports to the game's Wanted")
+	assert_true(main.state_changed.is_connected(cw.on_game_state), "the title and home end the chase (G-1384)")
 	# G-720: always through the police's theft rule in the game, never the instant-star fallback.
 	assert_true(main.carjacking.report_theft.is_valid() and main.carjacking.report_theft.get_method() == &"report_theft", "the carjacking's thefts go through PoliceWiring.report_theft")
 	assert_true(main.street_reactions.wanted == cw.wanted() and main.street_reactions.report_crime.is_valid(), "the street reactions report hit-and-runs to the police")
@@ -80,6 +81,8 @@ func test_combat_in_the_real_game() -> bool:
 	# A shot in the street: one star, and a police car comes along the roads from out of sight.
 	cw.combat.arsenal.give("pistol", 6)
 	cw.combat.arsenal.select("pistol")
+	# Hands are free until a weapon is drawn (owner, 7 Dec 2026, G-1340): DRAW it first.
+	cw.arms.take_out("pistol")
 	main.rig.controls.fire_held = true
 	assert_true(await wait_until(func() -> bool: return cw.combat.arsenal.ammo_of("pistol") < 6, 60), "a shot")
 	main.rig.controls.fire_held = false

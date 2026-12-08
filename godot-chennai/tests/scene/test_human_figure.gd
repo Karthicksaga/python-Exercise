@@ -87,6 +87,62 @@ func test_wrists_and_arms_are_natural() -> bool:
 	return true
 
 
+## Unarmed, the hands hang and swing at the sides (owner, 8 Dec 2026: "the hands/arms are held out
+## in front"; G-1372): how far each wrist is ahead of the hips (metres, the model's own forward),
+## its mean over the steps and its farthest. The recorded gaits held them 15-18 cm ahead standing,
+## 14 cm on average walking (35 cm at the swing's front) and 31 cm sprinting before the fix. A stroll
+## swings the hands 0.3-0.5 m fore and aft (`test_poses`), the front one up to about 0.3 m ahead.
+## The run is measured from the shoulders instead: a sprinter leans 20-26 degrees (`test_poses`), which
+## alone carries the shoulders about 0.2 m ahead of the hips; the arms pump no further forward of the
+## shoulders than the CC0 sprint's did (mean 0.09 m, farthest 0.36 m) plus about 10 %.
+const WRIST_AHEAD := {
+	"idle": Vector2(0.10, 0.12), "walk": Vector2(0.10, 0.30), "jog": Vector2(0.18, 0.42),
+	"run": Vector2(0.10, 0.40), "stopped": Vector2(0.10, 0.12),
+}
+const FROM_SHOULDERS: Array[String] = ["run"]
+
+
+## Steps at `speed` for `seconds`; returns per side ("Left"/"Right") Vector2(mean, max) of the wrist
+## ahead of the hips (or of the shoulders' midpoint) over the steps.
+func _wrists_ahead(speed: float, seconds: float, from_shoulders: bool = false) -> Dictionary:
+	var rig := figure.rig
+	var hips := rig.find("Hips")
+	var p0 := figure.poses()
+	var fwd := signf(p0[rig.find("LeftToeBase")].origin.z - p0[rig.find("LeftFoot")].origin.z)
+	var sums := {"Left": 0.0, "Right": 0.0}
+	var tops := {"Left": -INF, "Right": -INF}
+	var steps := roundi(seconds * 60.0)
+	for i in steps:
+		figure.advance(1.0 / 60.0, speed, true)
+		var p := figure.poses()
+		var from := p[hips].origin.z
+		if from_shoulders:
+			from = (p[rig.find("LeftArm")].origin.z + p[rig.find("RightArm")].origin.z) * 0.5
+		for side: String in ["Left", "Right"]:
+			var ahead := (p[rig.find(side + "Hand")].origin.z - from) * fwd
+			sums[side] = float(sums[side]) + ahead
+			tops[side] = maxf(float(tops[side]), ahead)
+	return {"Left": Vector2(float(sums["Left"]) / steps, float(tops["Left"])), "Right": Vector2(float(sums["Right"]) / steps, float(tops["Right"]))}
+
+
+func test_unarmed_hands_hang_at_the_sides() -> bool:
+	if not figure.is_ready():
+		return false
+	for case: Array in [["idle", 0.0], ["walk", PlayerController.WALK_SPEED], ["jog", 3.0], ["run", PlayerController.RUN_SPEED], ["stopped", 0.0]]:
+		var n := str(case[0])
+		_run(float(case[1]), 1.5)
+		var shoulders := FROM_SHOULDERS.has(n)
+		var r := _wrists_ahead(float(case[1]), 2.0, shoulders)
+		var limit: Vector2 = WRIST_AHEAD[n]
+		var of := "the shoulders" if shoulders else "the hips"
+		print("    %s: wrists ahead of %s, left mean %.2f max %.2f m, right mean %.2f max %.2f m" % [n, of, r["Left"].x, r["Left"].y, r["Right"].x, r["Right"].y])
+		for side: String in ["Left", "Right"]:
+			var v: Vector2 = r[side]
+			assert_true(v.x <= limit.x, "%s: the %s wrist is %.2f m ahead of %s on average (at most %.2f)" % [n, side.to_lower(), v.x, of, limit.x])
+			assert_true(v.y <= limit.y, "%s: the %s wrist reaches %.2f m ahead of %s (at most %.2f)" % [n, side.to_lower(), v.y, of, limit.y])
+	return true
+
+
 func test_wrists_bend_like_the_clips() -> bool:
 	if not figure.is_ready():
 		return false

@@ -20,6 +20,10 @@ const TORSO_GAIN_RUN := 0.0
 const ELBOW_WALK := 0.3
 const ELBOW_WALK_FORWARD := 0.2
 const ELBOW_RUN := 1.5
+## Over the motion-capture gaits (G-1372): no least bend walking (the clips bend their own elbows),
+## and a smaller one running than the CC0 clips' (86 degrees put the sprint's wrists 14 degrees
+## further forwards; the recorded sprint alone averages 67).
+const ELBOW_RUN_OVER_CLIP := 1.26
 ## Forward lean of the spine, radians.
 const LEAN_WALK := 0.03
 const LEAN_RUN := 0.12
@@ -36,6 +40,42 @@ const FULL_SPLIT := 0.38
 ## the stride by itself, G-632). `bank`: cornering roll into turns (radians, clamped to +-0.14).
 static func apply(r: PoseRig, walk: float, run: float, leaning: float = -1.0, bank: float = 0.0) -> float:
 	return _apply(r, walk, run, leaning, bank, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0)
+
+
+## Over gait clips that swing the arms, turn the shoulders, nod and lean by themselves (the
+## motion-capture gaits, G-1370): only the cornering bank and the walk's small lean are laid on, so
+## nothing is swung twice. The clips bend their own elbows: walking no least bend is laid on, running
+## `ELBOW_RUN_OVER_CLIP` (G-1372). Returns the leg split as `apply`.
+static func apply_over_clip(r: PoseRig, walk: float, run: float, bank: float = 0.0) -> float:
+	return _apply(r, walk, run, 0.0, bank, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, ELBOW_RUN_OVER_CLIP)
+
+
+## Both thighs' swing about straight down scaled by `k` (above 1: a longer stride, G-1370): a gait
+## played faster than its own speed covers the extra ground with longer steps first, as people do,
+## instead of a scurrying cadence. Local rotations only, like the swing.
+static func lengthen_stride(r: PoseRig, k: float) -> void:
+	if absf(k - 1.0) < 0.001:
+		return
+	var sk := r.skeleton
+	var idx := r.index
+	var inv_hips := sk.get_bone_pose_rotation(idx[PoseRig.HIPS]).inverse()
+	var f_h := inv_hips * r.axis(Vector3.FORWARD)
+	var u_h := inv_hips * r.axis(Vector3.UP)
+	var lat_h := inv_hips * r.axis(Vector3.RIGHT)
+	for side in 2:
+		var q := sk.get_bone_pose_rotation(idx[PoseRig.UPLEG[side]])
+		var d := q * Vector3.UP
+		var a := atan2(d.dot(f_h), -d.dot(u_h))
+		# A positive turn about the body's right axis swings a hanging limb forwards (as `_apply`).
+		sk.set_bone_pose_rotation(idx[PoseRig.UPLEG[side]], Quaternion(lat_h, -a * (1.0 - k)) * q)
+
+
+## As `apply_styled` over gait clips that swing by themselves (G-1370): the style's stride, stoop
+## lean, stiffer elbows (the style's own bend only, G-1372) and the limp, but no second arm swing,
+## shoulder turn or nod. The style's arm swing scales the clip's own (G-1910), fore and aft only, so
+## the arms stay at the sides.
+static func apply_styled_over_clip(r: PoseRig, walk: float, run: float, style: GaitStyle.Profile, limp: float = 0.0, bank: float = 0.0) -> float:
+	return _apply(r, walk, run, 0.0, bank, 0.0, 0.0, 0.0, style.elbow + 0.2 * limp, style.lean + 0.05 * limp, style.stride, limp, 0.0, ELBOW_RUN_OVER_CLIP, style.arm_gain * (1.0 - 0.45 * limp))
 
 
 ## As `apply`, in a gait personality (`GaitStyle`, G-962) and with a limp (`limp` 0..1, the right
@@ -70,7 +110,10 @@ static func stoop(r: PoseRig, amount: float, head_down: float) -> void:
 	sk.set_bone_pose_rotation(idx[PoseRig.HEAD], Quaternion(g.inverse() * lat, -head_down * 0.5) * sk.get_bone_pose_rotation(idx[PoseRig.HEAD]))
 
 
-static func _apply(r: PoseRig, walk: float, run: float, leaning: float, bank: float, arm_k: float, torso_k: float, nod_k: float, elbow_add: float, lean_add: float, stride: float, limp: float) -> float:
+## `elbow_k`: share of the CC0 clips' least walking elbow bend laid on (0 over clips that bend their
+## own); `run_elbow`: the least running bend, radians; `clip_arm`: the clip's own fore-and-aft arm
+## swing times this (1: as recorded).
+static func _apply(r: PoseRig, walk: float, run: float, leaning: float, bank: float, arm_k: float, torso_k: float, nod_k: float, elbow_add: float, lean_add: float, stride: float, limp: float, elbow_k: float = 1.0, run_elbow: float = ELBOW_RUN, clip_arm: float = 1.0) -> float:
 	var w := walk + run
 	if w < 0.01:
 		return 0.0
@@ -137,20 +180,26 @@ static func _apply(r: PoseRig, walk: float, run: float, leaning: float, bank: fl
 	sk.set_bone_pose_rotation(idx[PoseRig.HEAD], Quaternion(g_neck.inverse() * lat, -nod) * sk.get_bone_pose_rotation(idx[PoseRig.HEAD]))
 	# Arms: each with the opposite leg, in the chest's own fore-and-aft plane (the chest leans and
 	# turns); elbows bend more forwards and much more in a run.
-	var chest_lat := (g_spine2 * r.chest_rest_inv) * lat
+	var chest := g_spine2 * r.chest_rest_inv
+	var chest_lat := chest * lat
 	var gain := lerpf(ARM_GAIN_WALK, ARM_GAIN_RUN, share_run) * w * arm_k
 	for side in 2:
 		var side_sign := 1.0 if side == 1 else -1.0
 		var swing := split * gain * side_sign
 		var q_sh := sk.get_bone_pose_rotation(idx[PoseRig.SHOULDER[side]])
 		var g_sh := g_spine2 * q_sh
-		var q_arm := Quaternion(g_sh.inverse() * chest_lat, swing) * sk.get_bone_pose_rotation(idx[PoseRig.ARM[side]])
+		var q_arm := sk.get_bone_pose_rotation(idx[PoseRig.ARM[side]])
+		if absf(clip_arm - 1.0) > 0.001:
+			# The upper arm's angle forwards of hanging, in the chest's own frame.
+			var d := g_sh * q_arm * Vector3.UP
+			swing += atan2(d.dot(chest * fwd), -d.dot(chest * up)) * (clip_arm - 1.0) * w
+		q_arm = Quaternion(g_sh.inverse() * chest_lat, swing) * q_arm
 		sk.set_bone_pose_rotation(idx[PoseRig.ARM[side]], q_arm)
 		var g_arm := g_sh * q_arm
 		var q_fore := sk.get_bone_pose_rotation(idx[PoseRig.FOREARM[side]])
 		var bent := (g_arm * Vector3.UP).angle_to(g_arm * q_fore * Vector3.UP)
 		var forward_share := clampf(swing / 0.35, 0.0, 1.0)
-		var want := lerpf(ELBOW_WALK + ELBOW_WALK_FORWARD * forward_share, ELBOW_RUN, share_run) + elbow_add * (1.0 - share_run)
+		var want := lerpf((ELBOW_WALK + ELBOW_WALK_FORWARD * forward_share) * elbow_k, run_elbow, share_run) + elbow_add * (1.0 - share_run)
 		var add := maxf(0.0, want - bent) * w
 		if add > 0.001:
 			sk.set_bone_pose_rotation(idx[PoseRig.FOREARM[side]], Quaternion(g_arm.inverse() * chest_lat, add) * q_fore)

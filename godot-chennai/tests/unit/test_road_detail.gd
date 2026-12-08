@@ -97,7 +97,8 @@ func test_crossings_stand_on_junction_arms() -> bool:
 			assert_true(node != null and node.degree >= 3, "crossing at a junction node")
 			if node == null:
 				continue
-			var reach := node.width / 2.0 + RoadDetail.CROSSING_GAP
+			# G-1903: a crossing may be stepped up to BOX_STEPS metres further out of the junction box.
+			var reach := node.width / 2.0 + RoadDetail.CROSSING_GAP + float(RoadDetail.BOX_STEPS)
 			var d := c.position.distance_to(c.node)
 			assert_true(d <= reach + 0.01 and d >= node.width / 2.0, "crossing %.1f m from its node (arm %.1f)" % [d, reach])
 			assert_near(absf(c.dir.length() - 1.0), 0.0, 0.001, "unit direction")

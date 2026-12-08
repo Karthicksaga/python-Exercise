@@ -282,8 +282,9 @@ func test_a_weapon_sits_on_the_right_hand_bone_and_leaves_with_detach() -> bool:
 		var away := tip.distance_to(figure.to_global(r.palm(1)))
 		check(away > 0.05, "%s: reaches out of the hand" % id)
 	WeaponModels.attach(figure, &"bat")
-	WeaponModels.attach(figure, &"bottle")
-	check(WeaponModels.held(figure) == &"bottle" and r.skeleton.find_children("HeldWeapon*", "BoneAttachment3D", false, false).size() <= 2, "attach replaces what was held")
+	# The bottle was retired (G-1600: nothing sharp); a street prop replaces the bat the same way.
+	WeaponModels.attach(figure, &"tiffin")
+	check(WeaponModels.held(figure) == &"tiffin" and r.skeleton.find_children("HeldWeapon*", "BoneAttachment3D", false, false).size() <= 2, "attach replaces what was held")
 	_steps(figure, 2, 0.0)
 	WeaponModels.detach(figure)
 	_steps(figure, 2, 0.0)
@@ -344,4 +345,25 @@ func test_mixamo_combat_clips_drive_kicks_combos_guard_and_dodge() -> bool:
 	figure.play_dodge(-1.0, false)
 	check(figure.action == &"dodge_left", "left dodge plays Mixamo dodge_left clip")
 	_steps(figure, 25, 0.0)
+	return true
+
+
+## G-1346 (owner, 7 Dec 2026: the carried bag's hand closed round nothing): a bag carry shows the
+## cloth bag hanging from the right palm, below it, clear of the ground.
+func test_a_bag_hangs_from_the_right_palm() -> bool:
+	figure.carry(true, &"bag")
+	_steps(figure, 40, 0.0)
+	var prop := figure.carry_prop() as MeshInstance3D
+	if not check(prop != null and prop.visible, "the bag is drawn"):
+		return true
+	var palm := figure.to_global(figure.poser.palm(1))
+	var grip := prop.global_position
+	check(grip.distance_to(palm) < 0.08, "its handles in the right palm (%.3f m)" % grip.distance_to(palm))
+	var aabb: AABB = prop.get_aabb()
+	var bottom := prop.to_global(aabb.position).y
+	var feet := figure.global_position.y
+	check(bottom > feet + 0.05 and bottom < palm.y - 0.3, "it hangs below the hand, off the ground (bottom %.2f m above the feet)" % (bottom - feet))
+	figure.carry(false)
+	_steps(figure, 30, 0.0)
+	check(not prop.visible, "put away with the carry")
 	return true

@@ -214,6 +214,9 @@ class Agent:
 	## Vehicles: squeezing past the agent `squeeze_from` nose to nose for `squeeze_left` s more (G-1281).
 	var squeeze_from: int = -1
 	var squeeze_left: float = 0.0
+	## Vehicles: a burned-out wreck standing on the road (held, G-1380). Traffic does not queue behind
+	## it as behind traffic: the owner feeds it in as an obstacle and it is passed like a parked car.
+	var wreck: bool = false
 
 
 class Fear:
@@ -1002,6 +1005,7 @@ func is_held(a: Agent) -> bool:
 func let_go(a: Agent, respawn: bool = false, near: Vector2 = Vector2.ZERO) -> void:
 	_changing(&"let_go")
 	_held.erase(a.id)
+	a.wreck = false
 	if respawn and a.active and graph.edge_count() > 0:
 		_place(a, near, false)
 
@@ -1403,7 +1407,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		# Nobody further than this can be in the way this step (a bus's half length plus reach).
 		var near_sq := (reach + _longest + DODGE_AHEAD) * (reach + _longest + DODGE_AHEAD)
 		for other in near_agents:
-			if other == a or not other.active or other.pos.distance_squared_to(a.pos) > near_sq:
+			if other == a or not other.active or other.wreck or other.pos.distance_squared_to(a.pos) > near_sq:
 				continue
 			if a.squeeze_left > 0.0 and other.id == a.squeeze_from:
 				continue
@@ -1772,6 +1776,10 @@ const _HALF_NEIGHBOURS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vecto
 
 ## Parts `a` and `b` if their boxes overlap (with the gap); 1 when it did.
 func _check_pair(a: Agent, b: Agent) -> int:
+	# A wreck is kept out of as an obstacle is (the circles it is fed in as, above), like a parked car:
+	# parting the boxes too pushed the passing vehicle back again and again (36 s to get by).
+	if a.wreck or b.wreck:
+		return 0
 	var ka := kinds[a.kind]
 	var kb := kinds[b.kind]
 	# Corner to corner the boxes reach their diagonals, not their half lengths (two vehicles offset

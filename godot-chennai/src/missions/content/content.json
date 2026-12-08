@@ -292,6 +292,7 @@
     {
      "type": "reach",
      "label": "Walk to the marker",
+     "mode": "foot",
      "x": 6.1926197223413055,
      "z": 109.0996400192971,
      "radius": 4
@@ -1216,6 +1217,7 @@
     {
      "type": "reach",
      "label": "Walk to Park station",
+     "mode": "foot",
      "x": 6822.1,
      "z": 472.2,
      "radius": 60

@@ -171,7 +171,10 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	if jack._driver != null:
 		assert_eq(jack._driver.clip, &"sit", "stopped vehicle driver keeps sitting clip")
 		assert_true(jack._driver.seat != null, "stopped vehicle driver has SeatPose applied")
-		assert_near(jack._driver.position.y, life.views[id].driver_seat.y - CityLife.SEAT_HIP, 0.02, "driver sits at SEAT_HIP offset inside cab")
+		# G-1461: a closed car drawn without a door leaf is taken as a look with one (its own seat).
+		if Carjacking.door_look(life.views[id].variant) == null:
+			assert_true(jack.last_seat.distance_to(life.views[id].driver_seat) < 0.001, "seated where the traffic car's driver sat")
+		assert_near(jack._driver.position.y, jack.last_seat.y - CityLife.SEAT_HIP, 0.02, "driver sits at SEAT_HIP offset inside cab")
 		if jack._driver.poser != null:
 			var hips_world := jack._driver.global_transform * jack._driver.poser.at(PoseRig.HIPS)
 			var roof_y := taken.global_position.y + taken.model.position.y + taken.type.spec.half_extents.y * 2.0
@@ -194,10 +197,13 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	return true
 
 
-## G-55x (the owner: "I want the real style"): a driver who runs steps out calmly (no
-## fall/knockdown), while the car is still taken as before. (The pull gesture itself, `CarryPose
-## &pull&`, is tested in isolation in `test_driving.gd`, which does not need live traffic.)
-func test_a_driver_who_runs_steps_out_calmly_without_a_fall() -> bool:
+## G-1460 (the owner, 28 Nov: "open the door, pull the driver out, throw him down, get in"; brief of
+## 8 Dec: the Mixamo pulled-from-seat clip). Changed on purpose from G-55x ("steps out calmly, no
+## fall"), which the clip supersedes: the driver is dragged out of his door on the player's side and
+## thrown down behind the player, lies a moment, gets up and runs, and the player is at the wheel
+## while he is still down. Without the clip on him yet (the worker had not finished by the grab), the
+## old calm step-out is the fallback, and then he never falls.
+func test_a_driver_who_runs_is_thrown_down_gets_up_and_runs() -> bool:
 	if not await _start():
 		return false
 	var jack := Carjacking.make(life, driving)
@@ -217,16 +223,116 @@ func test_a_driver_who_runs_steps_out_calmly_without_a_fall() -> bool:
 	var ok := await wait_until(func() -> bool: return jack.vehicle != null, 60 * 3)
 	if not check(ok, "beside it, it can be taken"):
 		return false
+	var taken := jack.vehicle
+	var ground_y := taken.global_position.y + taken.model.position.y
 	assert_true(driving.enter(driving.nearest_vehicle()), "getting in starts")
-	var never_fell := [true]
+	var fell := [false]
+	var lowest := [INF]
+	var low_at := [""]
 	ok = await wait_until(func() -> bool:
 		if jack._driver != null and jack._driver.knockdown_state() != &"":
-			never_fell[0] = false
+			fell[0] = true
 		return driving.mode() == &"driving", 60 * 15)
 	assert_true(ok, "the player ends up at the wheel")
-	assert_true(never_fell[0], "a running driver never falls or enters Knockdown")
+	if jack.pull_log.has(&"no_clip"):
+		# The fallback (the clip was not ready on him): the calm step-out of G-55x.
+		assert_false(fell[0], "without the clip he steps out calmly and never falls")
+		await wait_physics_frames(6)
+		assert_eq(int(jack.stats["taken"]), 1, "the car is still taken")
+		return true
+	assert_true(jack.pull_log.has(&"clip"), "pulled out on the clip (%s)" % [jack.pull_log])
+	assert_true(jack.last_pull_side > 0.0, "out on the player's side (%.2f)" % jack.last_pull_side)
+	var up := await wait_until(func() -> bool:
+		if jack._driver != null:
+			if jack._driver.knockdown_state() != &"":
+				fell[0] = true
+			# The throw and lying where he landed (this decision's poses); the get-up is `Knockdown`'s
+			# own, shared by every fall, with its own tests (it sits him 1.6-2 cm over the road).
+			if jack._driver.poser != null and not jack.pull_log.has(&"rising"):
+				var hy := (jack._driver.global_transform * jack._driver.poser.at(PoseRig.HIPS)).y
+				if hy < float(lowest[0]):
+					lowest[0] = hy
+					low_at[0] = "%s %s" % [jack.pull_log[jack.pull_log.size() - 1] if not jack.pull_log.is_empty() else &"", jack._driver.knockdown_state()]
+		return jack.fleeing_count() >= 1, 60 * 10)
+	assert_true(up, "he gets up and runs off (%s)" % [jack.pull_log])
+	assert_true(fell[0], "thrown down: he was lying before he got up")
+	for beat: StringName in [&"grab", &"clip", &"pulled", &"landed", &"down", &"rising", &"up"]:
+		assert_true(jack.pull_log.has(beat), "went through %s (%s)" % [beat, jack.pull_log])
+	assert_true(jack.pull_log.find(&"pulled") < jack.pull_log.find(&"down"), "the player was let in before he was down")
+	assert_true(lowest[0] < ground_y + 0.3, "his hips came down to the ground (%.2f m above it)" % (lowest[0] - ground_y))
+	assert_true(lowest[0] > ground_y + 0.02, "but not into it (%.3f m above it, at %s)" % [lowest[0] - ground_y, low_at[0]])
 	await wait_physics_frames(6)
 	assert_eq(int(jack.stats["taken"]), 1, "the car is still taken")
+	assert_true(driving.vehicle == taken, "the player drives it")
+	return true
+
+
+## The driver's door node of `v`'s model (leaf 0), or null.
+func _driver_door(v: Vehicle) -> Node3D:
+	var m := VehicleCatalog.manifest_for(v.type)
+	if m == null or v.model == null:
+		return null
+	for d: Dictionary in m.doors():
+		if int(d["leaf"]) == 0:
+			return v.model.find_child(String(d["node"]), true, false) as Node3D
+	return null
+
+
+## The owner's phone build of 8 Dec 9:19: "THE DOOR DOES NOT OPEN". The driver's door node must swing
+## open before the hands reach the driver, stay open while he is dragged out and the player climbs
+## in, and shut by the time the player drives; measured on the drawn door node's angle, not on
+## `Boarding.door()` (which the unit tests already covered while no door moved on the phone). A car
+## whose model has no door leaf is taken as a look with one (G-1461), so every car but a lorry counts.
+func test_a_carjack_swings_the_drivers_door_open_then_shut() -> bool:
+	if not await _start():
+		return false
+	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"run")
+	world.add_child(jack)
+	await wait_physics_frames(60 * 4)
+	var traffic := life.population.traffic
+	var car: AgentSystem.Agent = null
+	for attempt in 6:
+		car = _car_ahead()
+		if car != null and not String(traffic.kinds[car.kind].name).begins_with("truck"):
+			break
+		car = null
+		await wait_physics_frames(60)
+	if not check(car != null, "a car (not a lorry) is driving near the player"):
+		return false
+	var f := Vector2(-sin(car.heading), -cos(car.heading))
+	body.global_position = WorldOrigin.to_scene(car.pos + f * 14.0, 0.1)
+	if not check(await wait_until(func() -> bool: return car.speed < 0.3, 60 * 12), "the car stops"):
+		return false
+	body.global_position = WorldOrigin.to_scene(car.pos + f * (traffic.kinds[car.kind].half_length + 1.0), 0.1)
+	if not check(await wait_until(func() -> bool: return jack.vehicle != null, 60 * 3), "it can be taken"):
+		return false
+	var taken := jack.vehicle
+	var door := _driver_door(taken)
+	if not check(door != null, "the taken %s (from %s) has a driver's door that moves" % [taken.variant.id, traffic.kinds[car.kind].name]):
+		return false
+	var rest := door.basis
+	var at_grab := [-1.0]
+	var widest := [0.0]
+	var open_when_pulled := [-1.0]
+	driving.boarding_event.connect(func(v: Vehicle, e: StringName) -> void:
+		if v != taken:
+			return
+		var deg := rad_to_deg(door.basis.get_rotation_quaternion().angle_to(rest.get_rotation_quaternion()))
+		if e == &"grab":
+			at_grab[0] = deg
+		elif e == &"pulled":
+			open_when_pulled[0] = deg)
+	assert_true(driving.enter(driving.nearest_vehicle()), "getting in starts")
+	var ok := await wait_until(func() -> bool:
+		widest[0] = maxf(float(widest[0]), rad_to_deg(door.basis.get_rotation_quaternion().angle_to(rest.get_rotation_quaternion())))
+		return driving.mode() == &"driving", 60 * 15)
+	assert_true(ok, "the player ends up at the wheel")
+	assert_true(float(widest[0]) > 45.0, "the door swung open (widest %.0f degrees)" % float(widest[0]))
+	assert_true(float(at_grab[0]) > 45.0, "open before the hands reach him (%.0f degrees at the grab)" % float(at_grab[0]))
+	assert_true(float(open_when_pulled[0]) > 45.0, "still open when he is out (%.0f degrees)" % float(open_when_pulled[0]))
+	var shut := rad_to_deg(door.basis.get_rotation_quaternion().angle_to(rest.get_rotation_quaternion()))
+	assert_true(shut < 3.0, "shut behind the player (%.1f degrees)" % shut)
 	return true
 
 
@@ -359,7 +465,10 @@ func _ride_off(jack: Carjacking, taken: Vehicle, crimes: Array[StringName]) -> v
 	var crash := "" if driving.last_crash == null else "%s %.0f km/h" % [driving.last_crash.type, driving.last_crash.impact_kmh]
 	assert_true(driving.last_crash == null, "no crash on the way in (%s)" % crash)
 	assert_eq(crimes.size(), 1, "pulling the driver out is a crime, once")
-	assert_eq(jack.fleeing_count(), 1, "the driver is out of the vehicle and running off")
+	# G-1460 (changed on purpose): the player gets in while the thrown driver is still down; he runs
+	# off once he is up (before, he had to stand up with his hands up before the climb-in went on).
+	assert_true(jack.fleeing_count() == 1 or jack.reaction() != &"", "the driver is out of the vehicle (%s)" % [jack.pull_log])
+	assert_true(await wait_until(func() -> bool: return jack.fleeing_count() == 1, 60 * 8), "and runs off once he is up (%s)" % [jack.pull_log])
 	assert_true(jack.last_pull_side > 0.0, "pulled out on the player's side, not the far side (%.2f)" % jack.last_pull_side)
 	assert_true(driving.vehicle == taken, "the player drives the taken vehicle")
 	assert_true(taken.is_driven(), "driven")
@@ -405,7 +514,34 @@ func test_take_over_a_moving_bike_from_the_action_button() -> bool:
 		return false
 	assert_true(taken.type.entry.door == "none", "a bike has no door to open")
 	await _ride_off(jack, taken, crimes)
+	_pulled_on_the_clip(jack, "the rider")
 	return true
+
+
+## G-1460: an auto's driver is dragged off his bench on the same clip, out of the side the player
+## stands (an auto has no door), and the player takes the bench while he is down.
+func test_take_over_a_moving_auto_pulls_the_driver_off_the_bench() -> bool:
+	if not await _start():
+		return false
+	var jack := Carjacking.make(life, driving)
+	jack.set_forced_reaction(&"run")
+	world.add_child(jack)
+	var crimes: Array[StringName] = []
+	jack.carjacked.connect(func(look: StringName, _at: Vector2) -> void: crimes.append(look))
+	var taken := await _take_over_moving(&"auto", jack)
+	if taken == null:
+		return false
+	await _ride_off(jack, taken, crimes)
+	_pulled_on_the_clip(jack, "the auto driver")
+	return true
+
+
+## The beats of a pull on the clip, or the fallback when the clip was not ready by the grab.
+func _pulled_on_the_clip(jack: Carjacking, who: String) -> void:
+	if jack.pull_log.has(&"no_clip"):
+		return
+	for beat: StringName in [&"grab", &"clip", &"landed", &"down", &"rising", &"up"]:
+		assert_true(jack.pull_log.has(beat), "%s went through %s (%s)" % [who, beat, jack.pull_log])
 
 
 func test_a_taken_vehicle_left_far_behind_is_freed() -> bool:

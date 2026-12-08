@@ -78,8 +78,8 @@ class KerbRun:
 	var along := PackedFloat64Array()
 	## Ground layer of the kerb paint (`CityAtlas.GROUND_*`), or -1 for the default yellow-black (G-311).
 	var paint: int = -1
-	## The road it runs along (medians only, G-641: the railing choice is per road, so it carries on
-	## across chunks).
+	## The road it runs along (G-641: the railing choice of a median is per road, so it carries on
+	## across chunks; kerbs and footpaths keep off every other road's carriageway, G-1907).
 	var road_id: int = 0
 
 
@@ -368,6 +368,7 @@ static func kerbs_along(layout: CityLayout, ri: int, start: int, end: int, stret
 		for side: float in [1.0, -1.0]:
 			var run := KerbRun.new()
 			run.paint = paint
+			run.road_id = layout.roads[ri].id
 			for q: Dictionary in samples:
 				var p: Vector2 = q["p"]
 				var n: Vector2 = q["n"]
@@ -407,6 +408,7 @@ static func offset_runs(layout: CityLayout, ri: int, start: int, end: int, stret
 	for samples in _open_samples(layout, ri, start, end, stretches):
 		for side: float in sides:
 			var run := KerbRun.new()
+			run.road_id = layout.roads[ri].id
 			for q: Dictionary in samples:
 				var p: Vector2 = q["p"]
 				var n: Vector2 = q["n"]

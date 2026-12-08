@@ -215,3 +215,121 @@ func test_doors_have_standing_room() -> bool:
 		check(signf(e.point.x) == float(t.entry.side), "%s: still on its own side" % kind)
 		check(absf(e.point.x) >= absf(t.entry.point.x) - 0.001, "%s: never moved inwards" % kind)
 	return true
+
+
+## Getting into a car on the motion-capture clip (G-1371): the door opens while the hand pulls it,
+## the rider sits as the clip sits, the door shuts before the end; the first time is the full clip,
+## later ones the quick one (suggestion 2026-12-07, option A).
+func test_car_in_on_the_clip() -> bool:
+	var b := Boarding.new("in", _entry(&"car"), 1.4)
+	b.use_clip(BoardClips.enter(1, true))
+	assert_true(b.plan != null, "the clip is used")
+	var c := Boarding.new("in", _entry(&"car"), 1.4)
+	c.use_clip(BoardClips.enter(1, true))
+	assert_eq(_phases(c), [&"approach", &"open", &"climb", &"sit", &"close"] as Array[StringName], "phases on the clip")
+	var events: Array[StringName] = []
+	var last_sit := 0.0
+	var last_share := 0.0
+	var max_door := 0.0
+	var steady := true
+	for i in 600:
+		if b.done():
+			break
+		events.append_array(b.step(1.0 / 60.0))
+		if b.done():
+			break
+		steady = steady and b.seated() >= last_sit - 1e-4 and b.seat_share() >= last_share - 1e-4
+		last_sit = b.seated()
+		last_share = b.seat_share()
+		max_door = maxf(max_door, b.door())
+	assert_true(steady, "sitting down and moving in never go back")
+	assert_near(max_door, 1.0, 0.01, "the door opens fully")
+	assert_true(events.find(&"door_opening") < events.find(&"seated") and events.find(&"seated") < events.find(&"shut") and events.has(&"done"), "events %s" % [events])
+	var full := BoardClips.enter(1, true).duration()
+	var quick := BoardClips.enter(1, false).duration()
+	assert_true(quick < full * 0.6, "the quick clip is much shorter (%.2f s, full %.2f s)" % [quick, full])
+	assert_true(quick <= 2.0, "quick within 2 s after the walk (%.2f s)" % quick)
+	return true
+
+
+func test_car_out_on_the_clip_frees_before_the_door_shuts() -> bool:
+	var b := Boarding.new("out", _entry(&"car"))
+	b.use_clip(BoardClips.exit(-1, false))
+	assert_eq(b.plan.clip, &"car_exit_l", "a left door plays the left clip")
+	var events: Array[StringName] = []
+	var first := true
+	var steady := true
+	var last_sit := 1.0
+	for i in 600:
+		if b.done():
+			break
+		events.append_array(b.step(1.0 / 60.0))
+		if first:
+			assert_true(b.seated() > 0.95, "seated as it starts (%.2f)" % b.seated())
+			first = false
+		if b.on_clip():
+			steady = steady and b.seated() <= last_sit + 1e-4
+			last_sit = b.seated()
+	assert_true(steady, "standing up never sits back down")
+	assert_true(events.find(&"free") >= 0 and events.find(&"free") < events.find(&"shut"), "free before the slam %s" % [events])
+	return true
+
+
+func test_a_carjack_and_a_bus_keep_the_timed_poses() -> bool:
+	var pull := Boarding.new("in", _entry(&"car"), 1.4, 0.0, true)
+	pull.use_clip(BoardClips.enter(1, true))
+	assert_true(pull.plan == null, "a carjack's pull keeps its own timers")
+	assert_eq(BoardClips.clip_name(true, 1), &"car_enter_r", "a right door: the mirrored clip")
+	assert_eq(BoardClips.clip_name(false, -1), &"car_exit_l", "a left door: the recorded clip")
+	return true
+
+
+## A model whose door cannot move (12 owner models have no door nodes) plays the shorter window
+## without the door's part: no time spent on an invisible door, and nothing reports it open.
+func test_a_car_without_door_nodes_plays_the_short_window() -> bool:
+	var b := Boarding.new("in", _entry(&"car"), 0.0)
+	b.use_clip(BoardClips.enter(1, true, false))
+	assert_eq(_phases(b), [&"climb", &"sit", &"settle"] as Array[StringName], "no door phases")
+	var c := Boarding.new("in", _entry(&"car"), 0.0)
+	c.use_clip(BoardClips.enter(1, true, false))
+	var opened := 0.0
+	for i in 600:
+		if c.done():
+			break
+		c.step(1.0 / 60.0)
+		opened = maxf(opened, c.door())
+	assert_near(opened, 0.0, 0.001, "the door is never reported open")
+	assert_near(c.duration(), (BoardClips.ENTER_NO_DOOR.y - BoardClips.ENTER_NO_DOOR.x) / BoardClips.ENTER_NO_DOOR.z, 0.01, "the whole short window, nothing more")
+	var out := Boarding.new("out", _entry(&"car"))
+	out.use_clip(BoardClips.exit(1, false, false))
+	assert_eq(_phases(out), [&"stand", &"out"] as Array[StringName], "getting out without the door's part")
+	return true
+
+
+## The full exit plays its seated stretch twice as fast (`EXIT_HURRY`): clip time never jumps or goes
+## back, the phases add up to the warped window, and the stretch where nobody shows outside is halved.
+func test_the_full_exit_hurries_through_the_seated_part() -> bool:
+	var p := BoardClips.exit(1, true)
+	var plain := BoardClips.exit(1, true)
+	plain.hurry = Vector3(-1.0, -1.0, 1.0)
+	var h := BoardClips.EXIT_HURRY
+	var saved := (h.y - h.x) / p.rate * (1.0 - 1.0 / h.z)
+	assert_near(plain.duration() - p.duration(), saved, 0.001, "saves half the seated stretch (%.2f s)" % saved)
+	assert_true(p.duration() < plain.duration() - 0.5, "at least half a second shorter (%.2f s vs %.2f s)" % [p.duration(), plain.duration()])
+	var last := p.start
+	var smooth := true
+	var round_trip := true
+	for i in int(p.duration() * 60.0) + 2:
+		var s := float(i) / 60.0
+		var t := p.clip_at(s)
+		smooth = smooth and t >= last - 1e-5 and t - last <= p.rate * h.z / 60.0 + 1e-4
+		round_trip = round_trip and absf(p.seconds(p.start, t) - minf(s, p.duration())) < 1e-3
+		last = t
+	assert_true(smooth, "clip time goes forward without jumps")
+	assert_true(round_trip, "seconds() and clip_at() agree")
+	assert_near(p.clip_at(p.duration()), p.end, 1e-4, "ends at the window's end")
+	var b := Boarding.new("out", _entry(&"car"))
+	b.use_clip(p)
+	assert_near(b.duration() - b.duration_of(&"close"), p.duration(), 0.01, "the phases follow the warped clip")
+	assert_true(BoardClips.exit(1, false).hurry.x < 0.0, "the quick exit is already fast: no hurry")
+	return true

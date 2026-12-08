@@ -495,3 +495,39 @@ func test_traffic_slows_on_a_damaged_road() -> bool:
 		mean.append(sum / maxi(1, n))
 	assert_true(mean[1] < mean[0] * 0.93, "slower on the damaged street (%.2f against %.2f m/s)" % [mean[1], mean[0]])
 	return true
+
+
+## A burned-out wreck (a held agent marked `wreck`, fed in as an obstacle as `TrafficDamage` does)
+## does not keep the traffic behind it: they pass it as they pass a parked car. Before, they queued
+## behind it as behind traffic until it faded, about 55 s after the fire started (G-1380).
+func test_traffic_passes_a_burned_out_wreck_in_its_lane() -> bool:
+	var street: Array[Road] = [road(1, &"secondary", [Vector2(0, 400), Vector2(0, -400)], 7.4)]
+	var g := RoadGraph.build(street, AiArea.vehicle_road)
+	var settings := AgentPresets.traffic(2)
+	settings.kinds = [AgentPresets.Kind.make(&"car", 1.0, 1.0, 16.0, 1.0, 0.82, 1.95, 1.8)]
+	for burned: bool in [false, true]:
+		var s := AgentSystem.new(g, BOUNDS, settings, 3)
+		var car := s.agents[0]
+		var wreck := s.agents[1]
+		s.put_on(car, 0, 100.0)
+		car.next = 0
+		s.put_on(wreck, 0, 114.0)
+		wreck.next = 0
+		s.hold(wreck)
+		wreck.wreck = burned
+		var f := Vector2(-sin(car.heading), -cos(car.heading))
+		var obstacles := PackedVector3Array()
+		if burned:
+			for t: float in [-1.0, 0.0, 1.0]:
+				var p := wreck.pos + f * t * 0.98
+				obstacles.append(Vector3(p.x, p.y, 0.97))
+		for step in 60 * 30:
+			s.update(DT, obstacles, car.pos)
+		var beyond := (car.pos - wreck.pos).dot(f)
+		if burned:
+			assert_true(beyond > 4.0, "passed the burned-out wreck within 30 s (%.1f m beyond it)" % beyond)
+			s.let_go(wreck)
+			assert_false(wreck.wreck, "handed back, it is no wreck")
+		else:
+			assert_true(beyond < 0.0, "a vehicle only held (still burning) is queued behind (%.1f m)" % beyond)
+	return true

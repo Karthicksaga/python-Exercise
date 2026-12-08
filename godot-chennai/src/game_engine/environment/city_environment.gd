@@ -91,8 +91,9 @@ const GLOW_INTENSITY := 0.25
 const GLOW_HDR_THRESHOLD := 1.15
 ## At night the threshold drops and the glow grows (G-969): lamps, lit windows, signs and head and
 ## tail lights bloom, the neon-wet night; by day only real highlights do.
-const NIGHT_GLOW_INTENSITY := 0.5
-const NIGHT_GLOW_THRESHOLD := 0.82
+## G-1800: 0.5 at 0.82 -> 0.36 at 0.98, so the lamps and the lit road no longer bloom into white.
+const NIGHT_GLOW_INTENSITY := 0.36
+const NIGHT_GLOW_THRESHOLD := 0.98
 ## High's wide bloom (G-969): more blur levels mixed in (Medium keeps the engine's default levels).
 const WIDE_GLOW_LEVELS: Array[float] = [0.0, 0.35, 1.0, 0.75, 0.5, 0.0, 0.0]
 const DEFAULT_GLOW_LEVELS: Array[float] = [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]

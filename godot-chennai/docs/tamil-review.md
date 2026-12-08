@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1826 Tamil strings, 1826 still need native review, 0 reviewed.**
+**1976 Tamil strings, 1976 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -440,10 +440,16 @@ English only.
 | `cheat.unavailable` | Not available yet | இன்னும் கிடைக்கவில்லை | needs native review |
 | `cheat.unknown` | The number you dialled is not in service. | நீங்கள் அழைத்த எண் சேவையில் இல்லை. | needs native review |
 | `ctl.action` | ACTION | செயல் | needs native review |
+| `ctl.block` | BLOCK | தடு | needs native review |
 | `ctl.brake` | BRAKE | பிரேக் | needs native review |
+| `ctl.dodge` | DODGE | விலகு | needs native review |
+| `ctl.draw` | DRAW | எடு | needs native review |
 | `ctl.exit` | EXIT | இறங்கு | needs native review |
 | `ctl.exit_tip` | Exit | இறங்கு | needs native review |
+| `ctl.fire` | FIRE | சுடு | needs native review |
 | `ctl.get_out` | GET OUT | இறங்கு | needs native review |
+| `ctl.hit` | HIT | அடி | needs native review |
+| `ctl.kick` | KICK | உதை | needs native review |
 | `ctl.vehicle_smoking` | Engine smoking | என்ஜினில் புகை | needs native review |
 | `ctl.vehicle_fire` | FIRE! Get out now | தீ! உடனே இறங்கு | needs native review |
 | `ctl.vehicle_burned` | Burned out | எரிந்துவிட்டது | needs native review |
@@ -453,11 +459,14 @@ English only.
 | `ctl.handbrake` | HB | HB | needs native review |
 | `ctl.handbrake_tip` | Handbrake | கை பிரேக் | needs native review |
 | `ctl.hold_reverse` | hold to reverse | பின்னால் செல்ல பிடியுங்கள் | needs native review |
+| `ctl.holster` | HOLSTER | உள்ளே வை | needs native review |
 | `ctl.horn` | HORN | ஹாரன் | needs native review |
 | `ctl.jump` | JUMP | குதி | needs native review |
+| `ctl.punch` | PUNCH | குத்து | needs native review |
 | `ctl.reverse` | REVERSE | பின்னால் | needs native review |
 | `ctl.run` | RUN | ஓடு | needs native review |
 | `ctl.siren` | SIREN | சைரன் | needs native review |
+| `ctl.swing` | SWING | வீசு | needs native review |
 | `ctl.view.driver` | Driver's view | ஓட்டுநர் இருக்கை பார்வை | needs native review |
 | `cul.act.get_out` | GET OUT | வெளியேறு | needs native review |
 | `cul.act.leave_shoes` | LEAVE SANDALS | செருப்பை விடு | needs native review |
@@ -709,6 +718,10 @@ English only.
 | `item.tender_coconut` | Tender coconut | இளநீர் | needs native review |
 | `item.tomato` | Tomato | தக்காளி | needs native review |
 | `item.vadai` | Vadai | வடை | needs native review |
+| `jack.say.help` | Help! Somebody help! | ஐயோ! யாராவது காப்பாத்துங்க! | needs native review |
+| `jack.say.my_car` | Hey! That's my car! | டேய்! அது என் வண்டி! | needs native review |
+| `jack.say.take_it` | Okay, okay! Take it, take it! | சரி சரி! எடுத்துக்கோ, எடுத்துக்கோ! | needs native review |
+| `jack.say.thief` | Thief! Stop, thief! | திருடன்! திருடன்! பிடிங்க! | needs native review |
 | `job.avoid_kept` | Kept off {0}: +{1}% | {0}-ஐத் தவிர்த்தீர்கள்: +{1}% | needs native review |
 | `job.avoid_stuck` | Stuck on {0} for {1} s: -{2}% | {0}-இல் {1} வினாடி சிக்கினீர்கள்: -{2}% | needs native review |
 | `job.needs_rep` | Needs reputation {0} | நற்பெயர் {0} தேவை | needs native review |
@@ -733,6 +746,7 @@ English only.
 | `ko.bill_amount` | ₹{0} | ₹{0} | needs native review |
 | `ko.hospital` | Nearest hospital | அருகிலுள்ள மருத்துவமனை | needs native review |
 | `ko.hospital_at` | Nearest hospital · {0} | அருகிலுள்ள மருத்துவமனை · {0} | needs native review |
+| `ko.hospital_government` | Government Hospital | அரசு மருத்துவமனை | needs native review |
 | `ko.keep` | You keep | உங்களிடம் இருப்பவை | needs native review |
 | `ko.keep_list` | Weapons · cash · the stage, from its start | ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
 | `ko.load_save` | LOAD SAVE | சேமிப்பைத் திற | needs native review |
@@ -1581,8 +1595,14 @@ English only.
 | `title.row.saves` | SAVES | சேமிப்புகள் | needs native review |
 | `title.sub.saves` | Load a saved game | சேமித்த ஆட்டத்தை ஏற்று | needs native review |
 | `toast.busted_detail` | {0} · {1} · weapons taken. Released outside {2}. | {0} · {1} · ஆயுதங்கள் பறிமுதல். {2} வெளியே விடுவிக்கப்பட்டீர்கள். | needs native review |
+| `toast.drawn_melee` | HIT swings it | அடி அழுத்தினால் வீசும் | needs native review |
+| `toast.drawn_rounds` | {0} rounds · FIRE shoots | {0} குண்டுகள் · சுடு அழுத்தினால் சுடும் | needs native review |
+| `toast.holstered` | Weapon away | ஆயுதம் உள்ளே | needs native review |
+| `toast.holstered_detail` | Hands free. DRAW (Q, pad Y) takes it out. | கைகள் காலி. எடு (Q, பேட் Y) மீண்டும் எடுக்கும். | needs native review |
 | `toast.ko_woke` | Woke up at {0}. Hospital bill ₹{1}. The stage starts again. | {0}-இல் கண் விழித்தீர்கள். மருத்துவமனைக் கட்டணம் ₹{1}. கட்டம் மீண்டும் தொடங்குகிறது. | needs native review |
 | `toast.ko_woke_free` | Woke up at {0}. The stage starts again. | {0}-இல் கண் விழித்தீர்கள். கட்டம் மீண்டும் தொடங்குகிறது. | needs native review |
+| `toast.ko_place_in` | the hospital in {0} | {0} பகுதி மருத்துவமனை | needs native review |
+| `toast.ko_place_nearest` | the nearest hospital | அருகிலுள்ள மருத்துவமனை | needs native review |
 | `tune.curve` | Response curve | பதில் வளைவு | needs native review |
 | `tune.curve.dynamic` | Dynamic | இயக்க | needs native review |
 | `tune.curve.linear` | Linear | நேர் | needs native review |
@@ -1793,6 +1813,7 @@ English only.
 | `transit.strip.now` | arriving | வந்துவிட்டது | needs native review |
 | `transit.strip.via` | via | வழி | needs native review |
 | `signage.stop.header` | Bus Stop | பேருந்து நிறுத்தம் | needs native review |
+| `signage.flyover` | Flyover | மேம்பாலம் | needs native review |
 | `signage.brand.kadalalai_silks.name` | Kadalalai Silks | கடலலை சில்க்ஸ் | needs native review |
 | `signage.brand.kadalalai_silks.slogan` | Wedding silks, woven by hand | கல்யாணப் பட்டு, கைத்தறி அழகு | needs native review |
 | `signage.brand.mazhaithuli_tea.name` | Mazhaithuli Tea | மழைத்துளி டீ | needs native review |
@@ -1845,3 +1866,132 @@ English only.
 | `tune.preset.precision` | Precision | துல்லியம் | needs native review |
 | `tune.swapped` | Set to {0}; swapped with {1}. | {0} அமைக்கப்பட்டது; {1} உடன் மாற்றப்பட்டது. | needs native review |
 | `wake.opening_title` | You wake up in Chennai | சென்னையில் கண் விழிக்கிறீர்கள் | needs native review |
+| `shop.close` | CLOSE | மூடு | needs native review |
+| `shop.act.shop` | SHOP | கடை | needs native review |
+| `shop.act.petrol` | PETROL | பெட்ரோல் | needs native review |
+| `shop.act.fill` | FILL ₹{0} | நிரப்பு ₹{0} | needs native review |
+| `shop.kind.fruit` | Fruit stall | பழக்கடை | needs native review |
+| `shop.kind.juice` | Juice shop | ஜூஸ் கடை | needs native review |
+| `shop.kind.vegetables` | Vegetable shop | காய்கறிக் கடை | needs native review |
+| `shop.kind.fish` | Fish stall | மீன் கடை | needs native review |
+| `shop.kind.snacks` | Snacks and sweets | தின்பண்டம், இனிப்பு | needs native review |
+| `shop.kind.tea` | Tea kadai | டீக்கடை | needs native review |
+| `shop.kind.grocery` | Grocery | மளிகைக் கடை | needs native review |
+| `shop.kind.medical` | Medical shop | மருந்துக் கடை | needs native review |
+| `shop.kind.mobile` | Mobile and electronics | மொபைல், எலக்ட்ரானிக்ஸ் | needs native review |
+| `shop.kind.carrom` | Carrom club | கேரம் கிளப் | needs native review |
+| `shop.kind.bakery` | Bakery | பேக்கரி | needs native review |
+| `shop.kind.textiles` | Textiles | ஜவுளிக் கடை | needs native review |
+| `shop.kind.hardware` | Hardware | ஹார்டுவேர் கடை | needs native review |
+| `shop.kind.salon` | Salon | சலூன் | needs native review |
+| `shop.kind.tailor` | Tailor | தையல் கடை | needs native review |
+| `shop.kind.flowers` | Flower stall | பூக்கடை | needs native review |
+| `shop.kind.books` | Books and stationery | புத்தகக் கடை | needs native review |
+| `shop.kind.footwear` | Footwear | செருப்புக் கடை | needs native review |
+| `shop.kind.repair` | Vehicle repair | வாகனப் பழுது பார்ப்பு | needs native review |
+| `shop.kind.petrol` | Petrol bunk | பெட்ரோல் பங்க் | needs native review |
+| `shop.detail.health` | +{0} health | +{0} உடல்நலம் | needs native review |
+| `shop.detail.service` | Done on the spot | உடனே செய்யப்படும் | needs native review |
+| `shop.detail.prize` | One round; a win pays ₹{0} | ஒரு ஆட்டம்; வென்றால் ₹{0} | needs native review |
+| `shop.detail.bag` | Into the bag ({0} held) | பையில் ({0} உள்ளது) | needs native review |
+| `shop.detail.bag_heal` | Into the bag ({0} held); use later: +{1} health | பையில் ({0} உள்ளது); பிறகு: +{1} உடல்நலம் | needs native review |
+| `shop.detail.can` | {0} L for an empty tank ({1} held) | காலி டேங்குக்கு {0} லி ({1} உள்ளது) | needs native review |
+| `shop.petrol.full` | Full tank | டேங்க் நிறைய | needs native review |
+| `shop.petrol.worth` | Petrol for ₹{0} | ₹{0}க்கு பெட்ரோல் | needs native review |
+| `shop.petrol.none` | Bring your vehicle to the pump | வாகனத்தை பம்ப் அருகே கொண்டு வாருங்கள் | needs native review |
+| `shop.petrol.tank_full` | The tank is full | டேங்க் நிறைந்துள்ளது | needs native review |
+| `shop.petrol.litres` | {0} L at ₹{1} a litre | லிட்டர் ₹{1}க்கு {0} லி | needs native review |
+| `shop.toast.won` | You won the round: ₹{0} | ஆட்டத்தில் வெற்றி: ₹{0} | needs native review |
+| `shop.toast.lost` | You lost the round | ஆட்டத்தில் தோல்வி | needs native review |
+| `shop.toast.done` | Done: {0} | முடிந்தது: {0} | needs native review |
+| `shop.toast.filled` | Filled {0} L of petrol | {0} லி பெட்ரோல் நிரப்பப்பட்டது | needs native review |
+| `fuel.pour` | POUR CAN | கேனை ஊற்று | needs native review |
+| `fuel.low_toast` | Petrol is low: find a bunk | பெட்ரோல் குறைவு: பங்க் தேடுங்கள் | needs native review |
+| `fuel.empty_toast` | Out of petrol: push it, pour a can or take another vehicle | பெட்ரோல் தீர்ந்தது: தள்ளுங்கள், கேன் ஊற்றுங்கள் அல்லது வேறு வாகனம் | needs native review |
+| `fuel.low_line` | LOW · bunk {0} km | குறைவு · பங்க் {0} கி.மீ | needs native review |
+| `fuel.empty_line` | EMPTY · hold GAS to push | காலி · தள்ள GAS அழுத்திப் பிடி | needs native review |
+| `fuel.poured` | Poured {0} L from the can | கேனிலிருந்து {0} லி ஊற்றப்பட்டது | needs native review |
+| `item.apple` | Apple | ஆப்பிள் | needs native review |
+| `item.pomegranate` | Pomegranate | மாதுளை | needs native review |
+| `item.sugarcane_juice` | Sugarcane juice | கரும்புச் சாறு | needs native review |
+| `item.lime_soda` | Lime soda | எலுமிச்சை சோடா | needs native review |
+| `item.water_bottle` | Water bottle | தண்ணீர் பாட்டில் | needs native review |
+| `item.samosa` | Samosa | சமோசா | needs native review |
+| `item.snack_pack` | Snack packet | தின்பண்டப் பொட்டலம் | needs native review |
+| `item.sweet_box` | Box of sweets | இனிப்புப் பெட்டி | needs native review |
+| `item.rice_bag` | Rice, 5 kg bag | அரிசி, 5 கிலோ பை | needs native review |
+| `item.dal` | Dal | பருப்பு | needs native review |
+| `item.cooking_oil` | Cooking oil | சமையல் எண்ணெய் | needs native review |
+| `item.soap` | Soap | சோப்பு | needs native review |
+| `item.first_aid` | First-aid kit | முதலுதவிப் பெட்டி | needs native review |
+| `item.bandage` | Bandage | கட்டுத்துணி | needs native review |
+| `item.ors` | ORS drink | ஓ.ஆர்.எஸ் பானம் | needs native review |
+| `item.pain_balm` | Pain balm | வலி தைலம் | needs native review |
+| `item.earphones` | Earphones | இயர்போன் | needs native review |
+| `item.charger` | Phone charger | போன் சார்ஜர் | needs native review |
+| `item.power_bank` | Power bank | பவர் பேங்க் | needs native review |
+| `item.torch` | Torch | டார்ச் | needs native review |
+| `item.carrom_game` | Carrom round | கேரம் ஆட்டம் | needs native review |
+| `item.puff` | Veg puff | வெஜ் பஃப் | needs native review |
+| `item.cake` | Cake slice | கேக் துண்டு | needs native review |
+| `item.bread` | Bread | ரொட்டி | needs native review |
+| `item.towel` | Towel | துண்டு | needs native review |
+| `item.lungi` | Lungi | லுங்கி | needs native review |
+| `item.shirt` | Shirt | சட்டை | needs native review |
+| `item.saree` | Saree | புடவை | needs native review |
+| `item.rope` | Rope | கயிறு | needs native review |
+| `item.bucket` | Bucket | வாளி | needs native review |
+| `item.tool_kit` | Tool kit | கருவிப் பெட்டி | needs native review |
+| `item.haircut` | Haircut | முடி வெட்டுதல் | needs native review |
+| `item.shave` | Shave | சவரம் | needs native review |
+| `item.stitched_shirt` | Stitched shirt | தைத்த சட்டை | needs native review |
+| `item.button_fix` | Button fixed | பொத்தான் தைப்பு | needs native review |
+| `item.newspaper` | Newspaper | செய்தித்தாள் | needs native review |
+| `item.notebook` | Notebook | நோட்டுப் புத்தகம் | needs native review |
+| `item.city_map` | City map | நகர வரைபடம் | needs native review |
+| `item.novel` | Novel | நாவல் | needs native review |
+| `item.slippers` | Slippers | செருப்பு | needs native review |
+| `item.sandals` | Sandals | சாண்டல் | needs native review |
+| `item.engine_oil` | Engine oil | இன்ஜின் ஆயில் | needs native review |
+| `item.spark_plug` | Spark plug | ஸ்பார்க் பிளக் | needs native review |
+| `item.puncture_kit` | Puncture kit | பஞ்சர் கிட் | needs native review |
+| `item.petrol_can` | Petrol can, 5 L | பெட்ரோல் கேன், 5 லி | needs native review |
+| `unit.bottle` | bottle | பாட்டில் | needs native review |
+| `unit.packet` | packet | பொட்டலம் | needs native review |
+| `unit.box` | box | பெட்டி | needs native review |
+| `unit.bag` | bag | பை | needs native review |
+| `unit.litre` | litre | லிட்டர் | needs native review |
+| `unit.kit` | kit | பெட்டி | needs native review |
+| `unit.turn` | turn | முறை | needs native review |
+| `unit.pair` | pair | ஜோடி | needs native review |
+| `unit.can` | can | கேன் | needs native review |
+| `prop.broom` | Broom | துடைப்பம் | needs native review |
+| `prop.ladle` | Ladle | கரண்டி | needs native review |
+| `prop.pan` | Frying pan | வாணலி | needs native review |
+| `prop.chappal` | Chappal | செருப்பு | needs native review |
+| `prop.umbrella` | Umbrella | குடை | needs native review |
+| `prop.racket` | Racket | ராக்கெட் | needs native review |
+| `prop.stool` | Plastic stool | பிளாஸ்டிக் ஸ்டூல் | needs native review |
+| `prop.tiffin` | Tiffin box | டிபன் பாக்ஸ் | needs native review |
+| `prop.dried_fish` | Dried fish | கருவாடு | needs native review |
+| `prop.banana_stem` | Banana stem | வாழைத்தண்டு | needs native review |
+| `brawl.trouble` | Trouble | வம்பு | needs native review |
+| `brawl.trouble_detail` | He wants a fight. Walk away, or stand and fight. | சண்டைக்கு வருகிறான். விலகிச் செல்லுங்கள், அல்லது எதிர்த்து நில்லுங்கள். | needs native review |
+| `brawl.cash` | +₹{0} | +₹{0} | needs native review |
+| `brawl.cash_detail` | Picked up off the ground. | தரையிலிருந்து எடுத்தது. | needs native review |
+| `brawl.cash_seen` | Someone saw you take it. | நீங்கள் எடுத்ததை யாரோ பார்த்தார்கள். | needs native review |
+| `brawl.broke` | {0} broke | {0} உடைந்தது | needs native review |
+| `act.fly` | FLY | பற | needs native review |
+| `flight.up` | UP | மேலே | needs native review |
+| `flight.down` | DOWN | கீழே | needs native review |
+| `flight.readout` | {0} m · {1} km/h | {0} மீ · {1} கிமீ/ம | needs native review |
+| `flight.ceiling` | As high as it goes here | இங்கே இதுவே அதிக உயரம் | needs native review |
+| `flight.land_first` | Land first | முதலில் தரையிறங்குங்கள் | needs native review |
+| `flight.crashed_title` | Helicopter down | ஹெலிகாப்டர் விழுந்தது | needs native review |
+| `flight.crashed_detail` | It will be back on its pad soon. | விரைவில் அது தன் தளத்துக்குத் திரும்பும். | needs native review |
+| `police_heli.arrived_title` | Police helicopter | காவல்துறை ஹெலிகாப்டர் | needs native review |
+| `police_heli.arrived_detail` | Keep out of its searchlight. | அதன் தேடொளியில் சிக்காதீர்கள். | needs native review |
+| `police_heli.warn_title` | Marksman aiming! | குறிபார்த்துச் சுடப்போகிறார்! | needs native review |
+| `police_heli.warn_detail` | Get under cover: roofs and walls stop the shots. | மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும். | needs native review |
+| `shop.act.use` | USE {0} | பயன்படுத்து {0} | needs native review |
+| `shop.toast.used` | Used: {0} | பயன்படுத்தப்பட்டது: {0} | needs native review |

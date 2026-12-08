@@ -61,7 +61,13 @@ func test_catalogue_has_every_word_in_both_languages() -> bool:
 			assert_eq(NameBoardText.missing_glyphs(en_text), 0, "every English glyph of %s is in the board font" % key)
 	# The reverse (test_i18n treats signage.brand/psa/shop keys as data-driven): no signage key in
 	# the catalogs that no catalogue entry uses.
-	var used: Dictionary[String, bool] = {"signage.stop.header": true}
+	# Two words the code puts on boards itself: the bus-stop header and the word for a flyover on the
+	# direction boards (G-1905); both must be drawable in the board font.
+	var used: Dictionary[String, bool] = {"signage.stop.header": true, "signage.flyover": true}
+	for lang: String in ["en", "ta"]:
+		var word: String = Tr.catalog(lang).texts.get("signage.flyover", "")
+		assert_true(word != "", "%s text for signage.flyover" % lang)
+		assert_eq(NameBoardText.missing_glyphs(word), 0, "every glyph of signage.flyover (%s) is in the board font" % lang)
 	for art in cat.arts:
 		used[art.title_key()] = true
 		used[art.slogan_key()] = true

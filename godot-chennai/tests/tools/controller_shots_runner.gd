@@ -70,7 +70,7 @@ func _touch_shot(out: String) -> void:
 	await _frames(3)
 	DeviceTracker.shared().current = DeviceTracker.Device.PAD
 	DeviceTracker.shared().changed.emit(DeviceTracker.Device.PAD)
-	controls.set_weapons("HIT", true, "GUN", true)
+	controls.set_weapons(Tr.t("ctl.hit"), true, Tr.t("ctl.draw"), true)
 	await _frames(6)
 	_save(out)
 

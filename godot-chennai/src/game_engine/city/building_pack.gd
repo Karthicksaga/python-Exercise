@@ -73,14 +73,14 @@ static func load_pack(load_meshes: bool = true) -> BuildingPack:
 		return pack
 	pack._bytes = raw
 	if load_meshes:
-		# The meshes as the build tools baked them (G-1340): one read instead of 100 GLB scenes
+		# The meshes as the build tools baked them (G-1480): one read instead of 100 GLB scenes
 		# walked vertex by vertex (~10 s on the phone). Missing or stale: computed from the GLBs.
 		if RegionalWorldSource.NO_BOOT_PACK or not pack.use_baked(BootPackScript.read_record(BAKED_PATH)):
 			pack._load_glbs()
 	return pack
 
 
-## Build-time packed meshes (G-1340), written by `tools/boot_pack/boot_pack_build.gd`.
+## Build-time packed meshes (G-1480), written by `tools/boot_pack/boot_pack_build.gd`.
 const BAKED_PATH := DIR + "/baked_meshes.bin"
 const BootPackScript := preload("res://src/game_world/boot_pack.gd")
 

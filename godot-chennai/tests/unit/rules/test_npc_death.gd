@@ -94,7 +94,9 @@ func test_some_adults_fight_back_shopkeepers_more_often_and_fewer_against_a_gun(
 	ok(int(counts["woman"]) < int(counts["man"]), "fewer women square up (%d, %d)" % [counts["woman"], counts["man"]])
 	ok(int(counts["man_gun"]) < int(counts["man"]) / 2, "few step up to a gun (%d, %d)" % [counts["man_gun"], counts["man"]])
 	eq(NpcRules.fights_back(17, "it-professional-m", man, false), NpcRules.fights_back(17, "it-professional-m", man, false), "the same person decides the same way")
-	eq(NpcRules.weapon_of("shopkeeper-m"), "bat", "a shopkeeper grabs a stick")
+	# G-1600: what is at hand at the shop, a blunt street prop (the stick was the bat before).
+	eq(NpcRules.weapon_of("shopkeeper-m"), "broom", "a shopkeeper grabs the broom")
+	ok(FightProps.is_prop(NpcRules.weapon_of("shopkeeper-m")), "a blunt prop, nothing sharp")
 	eq(NpcRules.weapon_of("it-professional-m"), "fists", "an office worker uses his fists")
 	no(NpcRules.intervenes(3, "it-professional-m", man, false), "only the brave step in for others")
 	return true

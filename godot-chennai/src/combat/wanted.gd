@@ -3,6 +3,9 @@
 ## `agent/carjacking`). 0 (not wanted) to 5 stars. Crimes add heat points; stars follow from the
 ## points, with a minimum for the worse crimes. Street incidents add only part of a star and cool
 ## off while not wanted; once wanted each adds more; one a police unit sees gives a star at once.
+## The level climbs one star at a time (owner, 8 Dec 2026, G-1383: "it jumps to 5 stars"): one
+## incident raises at most one, `RISE_GAP` seconds pass between rises, and heat is never banked past
+## the next star's threshold, so a worse crime or a burst cannot queue up several.
 ## The level drops a star at a time once no unit has seen the player for a while; at low levels
 ## an officer beside a player who keeps still arrests them. Every number is a game-design
 ## estimate. Events are Dictionaries {type: raised|lowered|busted, ...}, also emitted as signals.
@@ -16,6 +19,9 @@ signal busted(stars: int, fine: int)
 const MAX_STARS := 5
 ## Heat points at which each level starts (index = stars).
 const STAR_AT: Array[float] = [0.0, 1.0, 5.0, 12.0, 22.0, 35.0]
+## Seconds after a rise before the next one (index = stars now): five stars take at least 107 s of
+## crime. The first star is at once.
+const RISE_GAP: Array[float] = [0.0, 12.0, 20.0, 30.0, 45.0, 0.0]
 ## Heat lost per second while not wanted (about a point per 33 s).
 const HEAT_COOL := 0.03
 ## Per crime: points, points_wanted (instead, once wanted; -1: same), min_stars,
@@ -25,6 +31,9 @@ const CRIMES := {
 	# Street incidents (TD-28): no star by themselves.
 	"pedestrianInjured": {"points": 0.45, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": 1, "every": 0.0},
 	"pedestrianAssaulted": {"points": 0.3, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 2.0},
+	# G-1601: cash picked up off a knocked-down tough, reported only when someone saw it: a little heat,
+	# a star when the police see it.
+	"looting": {"points": 0.35, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 3.0},
 	# A death: a star at once, a second soon after makes two (2.5 + 2.5 = 5).
 	"pedestrianKilled": {"points": 2.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": 2, "every": 0.0},
 	# Taking a parked or empty vehicle (owner, 28 Nov, G-720; was a star when seen, 27 Nov): never a
@@ -40,8 +49,8 @@ const CRIMES := {
 	# (one is a star, a bus and a car in a row make two).
 	"busHijack": {"points": 4.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
 	# G-917: a gun taken from the rack of a police station. It happens in the station's own yard,
-	# so it always counts (no witness rule) and gives two stars at once (police cars and officers
-	# on foot; armed units only from ARMED_FROM, and jobs refused from JOBS_BLOCKED_FROM).
+	# so it always counts (no witness rule) and is worth two stars: one at once, the second with the
+	# next offence (G-1383) (police cars and officers on foot; armed units only from ARMED_FROM, and jobs refused from JOBS_BLOCKED_FROM).
 	"policeArmouryTheft": {"points": 5.0, "points_wanted": -1.0, "min_stars": 2, "witnessed_stars": -1, "every": 0.0},
 }
 ## Stealing a vehicle (owner, 28 Nov 2026, G-720: "when I steal any car or auto, police arrive
@@ -81,6 +90,8 @@ var stars := 0
 var unseen_for := 0.0
 var seen := false
 var held_for := 0.0
+## Seconds since a crime last raised the level (INF: none since it was set).
+var since_rise := INF
 var _since: Dictionary = {}
 
 
@@ -157,9 +168,15 @@ func report(crime: String, was_witnessed: bool = false) -> Dictionary:
 	var min_stars: int = rule["min_stars"]
 	if was_witnessed:
 		min_stars = maxi(min_stars, maxi(0, int(rule["witnessed_stars"])))
-	stars = maxi(maxi(stars_for(points), min_stars), stars)
-	stars = mini(stars, MAX_STARS)
-	points = maxf(points, STAR_AT[stars])
+	if stars < MAX_STARS:
+		# A crime with a minimum above the level is worth the whole next step, never more.
+		var next := STAR_AT[stars + 1]
+		if min_stars > stars:
+			points = maxf(points, next)
+		if points >= next and since_rise >= RISE_GAP[stars]:
+			stars += 1
+			since_rise = 0.0
+	points = clampf(points, STAR_AT[stars], STAR_AT[mini(stars + 1, MAX_STARS)])
 	unseen_for = 0.0
 	if stars > before:
 		raised.emit(stars, crime)
@@ -172,6 +189,7 @@ func set_level(level: float) -> void:
 	points = STAR_AT[stars]
 	unseen_for = 0.0
 	held_for = 0.0
+	since_rise = INF
 
 
 func clear() -> void:
@@ -186,6 +204,7 @@ func clear() -> void:
 func update(dt: float, sight_seen: bool, held: bool, responding: bool = false) -> Dictionary:
 	for crime: String in _since:
 		_since[crime] = float(_since[crime]) + dt
+	since_rise += dt
 	seen = stars > 0 and sight_seen
 	if stars == 0:
 		points = maxf(0.0, points - HEAT_COOL * dt)

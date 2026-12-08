@@ -1,7 +1,10 @@
 class_name WeaponModels
 extends RefCounted
 ## Low-poly weapons in a figure's right hand (port of `packages/player/src/weaponModels.ts`,
-## decision G-433): the cricket bat, a stick and a bottle for fights, and the pistol, pump
+## decision G-433): the cricket bat and a stick for fights, the street props of G-1600 (a
+## coconut-leaf broom, a ladle, a frying pan, a chappal, an umbrella, a badminton racket, a plastic
+## stool, a steel tiffin carrier, a dried fish, a banana stem: blunt, nothing sharp; the bottle of
+## G-433 was retired because a bottle in a fight reads as broken glass), and the pistol, pump
 ## shotgun and compact SMG the Three.js game also had. Each is a few boxes or prisms built by
 ## script into one mesh coloured from the shared palette texture (`LowPoly`), so a held weapon
 ## is one draw call, every figure shares the same meshes and the one material, and there is
@@ -13,8 +16,17 @@ extends RefCounted
 ## beyond the thumb side, a gun's barrel runs along the fingers with the sights towards the thumb.
 ## Only the right hand holds (as in the Three.js game).
 
-const IDS: Array[StringName] = [&"bat", &"stick", &"bottle", &"pistol", &"shotgun", &"smg"]
+const IDS: Array[StringName] = [&"bat", &"stick", &"pistol", &"shotgun", &"smg",
+	&"broom", &"ladle", &"pan", &"chappal", &"umbrella", &"racket", &"stool", &"tiffin", &"dried_fish", &"banana_stem"]
 const GUNS: Array[StringName] = [&"pistol", &"shotgun", &"smg"]
+## How each club or prop is carried when only held (`AimPose`, G-1600): &"shoulder" resting on the
+## right shoulder (long things), &"low" hanging from the right hand by the hip (a pan by its handle,
+## a stool by a leg, a tiffin by its carrier). Guns are not listed (they have their own holds).
+const HOLD: Dictionary[StringName, StringName] = {
+	&"bat": &"shoulder", &"stick": &"shoulder", &"broom": &"shoulder", &"umbrella": &"shoulder",
+	&"racket": &"shoulder", &"banana_stem": &"shoulder", &"ladle": &"low", &"pan": &"low",
+	&"chappal": &"low", &"stool": &"low", &"tiffin": &"low", &"dried_fish": &"low",
+}
 ## Beyond this distance (metres) the one-box silhouette is drawn.
 const LOD_DISTANCE := 25.0
 ## Name of the attachment node under the skeleton.
@@ -34,6 +46,11 @@ static func is_weapon(id: StringName) -> bool:
 
 static func is_gun(id: StringName) -> bool:
 	return GUNS.has(id)
+
+
+## How a club or prop is held (`HOLD`), &"" for a gun or nothing.
+static func hold_kind(id: StringName) -> StringName:
+	return HOLD[id] if HOLD.has(id) else &""
 
 
 ## The full mesh of a weapon (built once, shared).
@@ -64,13 +81,77 @@ static func _build(id: StringName) -> void:
 			# A plain wooden staff with a darker grip wrap.
 			b.add_prism(0.016, 0.014, -0.10, 0.90, 0, 0, 6, LowPoly.STICK)
 			b.add_prism(0.019, 0.019, -0.08, 0.14, 0, 0, 6, LowPoly.DARK_WOOD)
-		&"bottle":
-			# A green glass bottle held by the neck: cap, neck, shoulder, body, a paper label.
-			b.add_prism(0.014, 0.014, -0.09, -0.07, 0, 0, 6, LowPoly.STEEL)
-			b.add_prism(0.011, 0.011, -0.07, 0.04, 0, 0, 6, LowPoly.GLASS)
-			b.add_prism(0.011, 0.035, 0.04, 0.09, 0, 0, 8, LowPoly.GLASS)
-			b.add_prism(0.035, 0.035, 0.09, 0.30, 0, 0, 8, LowPoly.GLASS)
-			b.add_prism(0.0365, 0.0365, 0.15, 0.23, 0, 0, 8, LowPoly.PAPER)
+		&"broom":
+			# A coconut-leaf broom (thudappam): the midribs tied into a grip, a cord, then splaying out.
+			b.add_prism(0.026, 0.03, -0.08, 0.34, 0, 0, 7, LowPoly.WILLOW)
+			b.add_prism(0.033, 0.033, 0.27, 0.31, 0, 0, 7, LowPoly.DARK_WOOD)
+			b.add_prism(0.03, 0.12, 0.34, 0.98, 0, 0, 9, LowPoly.WILLOW)
+			b.add_prism(0.02, 0.07, 0.4, 1.0, 0, 0.02, 6, LowPoly.CARDBOARD)
+		&"ladle":
+			# A steel ladle (karandi): wooden grip, steel shaft, a round-edged bowl.
+			b.add_prism(0.015, 0.014, -0.08, 0.15, 0, 0, 6, LowPoly.DARK_WOOD)
+			b.add_prism(0.008, 0.008, 0.15, 0.31, 0, 0, 6, LowPoly.STEEL)
+			_y_prism(b, 0.03, 0.048, -0.06, -0.012, 0.0, 0.355, 8, LowPoly.STEEL)
+		&"pan":
+			# A black iron frying pan held by its wooden handle.
+			b.add_prism(0.017, 0.015, -0.1, 0.17, 0, 0, 6, LowPoly.DARK_WOOD)
+			b.add_box(0.03, 0.02, 0.07, 0, 0, 0.19, LowPoly.METAL)
+			_y_prism(b, 0.11, 0.135, -0.03, 0.02, 0.0, 0.355, 12, LowPoly.METAL)
+			_y_prism(b, 0.105, 0.105, 0.0, 0.003, 0.0, 0.355, 12, LowPoly.GREY)
+		&"chappal":
+			# A rubber chappal held by the heel: the sole and its V strap.
+			b.add_box(0.095, 0.02, 0.26, 0, 0, 0.11, LowPoly.TAPE)
+			b.add_box(0.098, 0.006, 0.262, 0, -0.012, 0.11, LowPoly.GREY)
+			b.add_box(0.085, 0.022, 0.014, 0, 0.02, 0.1, LowPoly.TAPE_RED)
+			b.add_box(0.012, 0.02, 0.09, 0, 0.02, 0.16, LowPoly.TAPE_RED)
+		&"umbrella":
+			# A long black umbrella, folded: crook handle, shaft, the furled canopy, a flat capped tip.
+			b.add_box(0.03, 0.03, 0.14, 0, 0, 0.0, LowPoly.DARK_WOOD)
+			b.add_box(0.03, 0.09, 0.03, 0, -0.04, -0.08, LowPoly.DARK_WOOD)
+			b.add_prism(0.008, 0.008, 0.07, 0.2, 0, 0, 6, LowPoly.STEEL)
+			b.add_prism(0.04, 0.014, 0.2, 0.84, 0, 0, 8, LowPoly.METAL)
+			b.add_prism(0.016, 0.016, 0.84, 0.89, 0, 0, 6, LowPoly.GREY)
+		&"racket":
+			# A badminton racket (about 0.67 m): taped grip, thin shaft, an oval frame round its strings.
+			b.add_prism(0.015, 0.013, -0.1, 0.18, 0, 0, 6, LowPoly.TAPE_RED)
+			b.add_prism(0.005, 0.005, 0.18, 0.35, 0, 0, 5, LowPoly.STEEL)
+			b.add_box(0.012, 0.012, 0.2, -0.1, 0, 0.465, LowPoly.LABEL)
+			b.add_box(0.012, 0.012, 0.2, 0.1, 0, 0.465, LowPoly.LABEL)
+			b.add_box(0.15, 0.012, 0.012, 0, 0, 0.35, LowPoly.LABEL)
+			b.add_box(0.15, 0.012, 0.012, 0, 0, 0.58, LowPoly.LABEL)
+			b.add_box(0.06, 0.012, 0.03, -0.075, 0, 0.365, LowPoly.LABEL)
+			b.add_box(0.06, 0.012, 0.03, 0.075, 0, 0.365, LowPoly.LABEL)
+			b.add_box(0.06, 0.012, 0.03, -0.075, 0, 0.565, LowPoly.LABEL)
+			b.add_box(0.06, 0.012, 0.03, 0.075, 0, 0.565, LowPoly.LABEL)
+			b.add_box(0.19, 0.003, 0.22, 0, 0, 0.465, LowPoly.PAPER)
+		&"stool":
+			# A red plastic stool held by one leg: four legs to the round seat.
+			for leg: Vector2 in [Vector2(0, 0), Vector2(0.21, 0), Vector2(0, 0.21), Vector2(0.21, 0.21)]:
+				b.add_box(0.032, 0.032, 0.4, leg.x, leg.y, 0.2, LowPoly.LABEL)
+			b.add_prism(0.175, 0.175, 0.4, 0.43, 0.105, 0.105, 12, LowPoly.LABEL)
+			b.add_prism(0.12, 0.12, 0.3, 0.32, 0.105, 0.105, 8, LowPoly.LABEL)
+		&"tiffin":
+			# A steel tiffin carrier: three tiers stacked in the frame, carried by its handle.
+			b.add_box(0.18, 0.016, 0.016, 0, 0, 0.0, LowPoly.STEEL)
+			for side: float in [-0.082, 0.082]:
+				b.add_box(0.012, 0.014, 0.34, side, 0, 0.17, LowPoly.GREY)
+			# Three eight-sided tiers with a gap between (the budget is 160 triangles).
+			for tier in 3:
+				var z0 := 0.04 + tier * 0.1
+				b.add_prism(0.074, 0.074, z0, z0 + 0.092, 0, 0, 8, LowPoly.STEEL)
+		&"dried_fish":
+			# A big dried fish held by the tail: tail fin, the flat body widening to the head.
+			b.add_box(0.008, 0.07, 0.05, 0, 0, -0.02, LowPoly.CARDBOARD)
+			b.add_box(0.018, 0.04, 0.08, 0, 0, 0.04, LowPoly.TAPE)
+			b.add_box(0.024, 0.08, 0.13, 0, 0, 0.14, LowPoly.TAPE)
+			b.add_box(0.028, 0.11, 0.15, 0, 0, 0.28, LowPoly.CARDBOARD)
+			b.add_box(0.026, 0.09, 0.09, 0, 0, 0.4, LowPoly.TAPE)
+			b.add_box(0.03, 0.012, 0.012, 0, 0.02, 0.42, LowPoly.METAL)
+		&"banana_stem":
+			# A thick banana stem (vaazhai thandu), cut flat at both ends.
+			b.add_prism(0.06, 0.058, -0.05, 0.74, 0, 0, 10, LowPoly.GLASS)
+			b.add_prism(0.056, 0.056, 0.74, 0.75, 0, 0, 10, LowPoly.PAPER)
+			b.add_prism(0.056, 0.056, -0.06, -0.05, 0, 0, 10, LowPoly.PAPER)
 		&"pistol":
 			b.add_box(0.034, 0.045, 0.19, 0, 0.045, 0.06, LowPoly.METAL)
 			b.add_box(0.03, 0.10, 0.045, 0, -0.005, 0.0, LowPoly.DARK)
@@ -92,6 +173,33 @@ static func _build(id: StringName) -> void:
 	var far := LowPoly.Builder.new()
 	far.add_box(maxf(0.03, box.size.x), maxf(0.03, box.size.y), box.size.z, box.get_center().x, box.get_center().y, box.get_center().z, LowPoly.DARK)
 	_far[id] = far.build()
+
+
+## A round piece whose axis is the mesh's Y (a pan, a ladle's bowl): radius `r0` at `y0` to `r1` at
+## `y1`, centred on (x, z). `add_prism` turned a quarter round about X (a mirror of its axes, so
+## each face is wound the other way round to keep it facing out).
+static func _y_prism(b: LowPoly.Builder, r0: float, r1: float, y0: float, y1: float, x: float, z: float, sides: int, colour: int) -> void:
+	var o := Vector3(x, 0.0, z)
+	for i in sides:
+		var a0 := TAU * float(i) / float(sides)
+		var a1 := TAU * float(i + 1) / float(sides)
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var n := ((d0 + d1) * 0.5).normalized()
+		b._quad(o + d1 * r0 + Vector3(0, y0, 0), o + d0 * r0 + Vector3(0, y0, 0), o + d0 * r1 + Vector3(0, y1, 0), o + d1 * r1 + Vector3(0, y1, 0), n, colour)
+		for cap: Array in [[y0, r0, Vector3.DOWN, false], [y1, r1, Vector3.UP, true]]:
+			var y: float = cap[0]
+			var r: float = cap[1]
+			var top: bool = cap[3]
+			var base := b.verts.size()
+			var tri := PackedVector3Array([o + Vector3(0, y, 0), o + d1 * r + Vector3(0, y, 0), o + d0 * r + Vector3(0, y, 0)])
+			if not top:
+				tri = PackedVector3Array([o + Vector3(0, y, 0), o + d0 * r + Vector3(0, y, 0), o + d1 * r + Vector3(0, y, 0)])
+			for v in tri:
+				b.verts.append(v)
+				b.normals.append(cap[2] as Vector3)
+				b.uvs.append(b._uv(colour))
+			b.indices.append_array([base, base + 2, base + 1])
 
 
 ## The weapon held now, &"" when none.

@@ -52,6 +52,8 @@ var _layer: Control
 var _stick: StickView
 var _action_button: TouchButton
 var _jump_button: TouchButton
+## The carjack duel's labels are up (`set_carjack_fight`).
+var _duel := false
 var _run_button: TouchButton
 ## The fight's buttons (G-414): HIT punches or swings, FIRE shoots while held (only with a
 ## loaded gun), WEAPON takes the next gun (only with two or more).
@@ -63,6 +65,10 @@ var _weapon: bool = false
 var _fire_finger: int = -1
 ## FIRE is held down now.
 var fire_held: bool = false
+## A press of FIRE not yet read (a tap can begin and end between two game steps), and where the
+## FIRE thumb was last: dragging it turns the view (G-1385).
+var _fire_tap: bool = false
+var _fire_last: Vector2 = Vector2.ZERO
 var _show_fire: bool = false
 var _show_weapon: bool = false
 var _layout: Dictionary = {}
@@ -106,16 +112,16 @@ func _ready() -> void:
 	_run_button.icon = UiIcons.RUN
 	_run_button.labelled = true
 	_layer.add_child(_run_button)
-	_hit_button = TouchButton.new("HIT", ControlsLayout.HIT_SIZE)
+	_hit_button = TouchButton.new(Tr.t("ctl.hit"), ControlsLayout.HIT_SIZE)
 	_hit_button.name = "Hit"
 	_hit_button.icon = UiIcons.HIT
 	_hit_button.labelled = true
 	_layer.add_child(_hit_button)
-	_fire_button = TouchButton.new("FIRE", ControlsLayout.FIRE_SIZE)
+	_fire_button = TouchButton.new(Tr.t("ctl.fire"), ControlsLayout.FIRE_SIZE)
 	_fire_button.name = "Fire"
 	_fire_button.font_size = 14
 	_layer.add_child(_fire_button)
-	_weapon_button = TouchButton.new("GUN", ControlsLayout.WEAPON_SIZE)
+	_weapon_button = TouchButton.new(Tr.t("ctl.draw"), ControlsLayout.WEAPON_SIZE)
 	_weapon_button.name = "Weapon"
 	_weapon_button.font_size = 12
 	_layer.add_child(_weapon_button)
@@ -245,6 +251,13 @@ func set_weapons(hit_label: String, show_fire: bool, gun_label: String, show_swi
 			_fire_finger = -1
 
 
+## True once for each press of FIRE, however short.
+func consume_fire() -> bool:
+	var out := _fire_tap
+	_fire_tap = false
+	return out
+
+
 func consume_hit() -> bool:
 	var out := _hit
 	_hit = false
@@ -253,18 +266,31 @@ func consume_hit() -> bool:
 
 ## The carjack fight (decision J1/4A, "Madras 24/7 Hijack & Reverse"): the player is "boarding",
 ## not on foot, so the normal mode-driven visibility (`PlayWiring`/`DrivingWiring`) would hide
-## every button; this forces the controls on and shows FIRE/WEAPON (reused as BLOCK/KICK) for the
-## duel's length, restoring the ordinary fire/weapon visibility when it ends. HIT (PUNCH) and JUMP
-## (DODGE) already show whenever the controls do. Relabelling them is future work (G-55x's own
-## note on new animations applies equally to new button art).
+## every button; this forces the controls on for the duel's length and names the buttons for it
+## (7 Dec 2026, G-1341): HIT is PUNCH, FIRE is BLOCK (held), the weapon pill is KICK and JUMP is
+## DODGE. When it ends the ordinary labels and the fire/weapon visibility come back.
 func set_carjack_fight(on: bool) -> void:
+	_duel = on
 	if on:
 		visible = true
 		_fire_button.visible = true
 		_weapon_button.visible = true
+		_hit_button.text = Tr.t("ctl.punch")
+		_fire_button.text = Tr.t("ctl.block")
+		_weapon_button.text = Tr.t("ctl.kick")
+		_jump_button.text = Tr.t("ctl.dodge")
 	else:
 		_fire_button.visible = _show_fire
 		_weapon_button.visible = _show_weapon
+		_hit_button.text = Tr.t("ctl.hit")
+		_fire_button.text = Tr.t("ctl.fire")
+		_jump_button.text = Tr.t("ctl.jump")
+		fire_held = false
+
+
+## Whether the carjack duel's labels are up (tests and the layout review).
+func in_duel() -> bool:
+	return _duel
 
 
 func consume_weapon() -> bool:
@@ -330,6 +356,7 @@ func release_all() -> void:
 	_move_finger = -1
 	_look_finger = -1
 	_fire_finger = -1
+	_fire_tap = false
 	fire_held = false
 	move = Vector2.ZERO
 	mouse_look.release()
@@ -384,6 +411,10 @@ func _input(event: InputEvent) -> void:
 		elif drag.index == _look_finger:
 			_look += drag.position - _look_last
 			_look_last = drag.position
+		elif drag.index == _fire_finger and not _duel:
+			# The other thumb is on the stick: the one on FIRE aims (not in the duel, where it blocks).
+			_look += drag.position - _fire_last
+			_fire_last = drag.position
 		get_viewport().set_input_as_handled()
 
 
@@ -407,6 +438,8 @@ func _press(index: int, at: Vector2) -> void:
 	if _fire_button.visible and _fire_button.hit(at):
 		_fire_finger = index
 		fire_held = true
+		_fire_tap = true
+		_fire_last = at
 		_fire_button.lit = true
 		return
 	if _weapon_button.visible and _weapon_button.hit(at):

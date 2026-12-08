@@ -1,7 +1,7 @@
 class_name BootPack
 extends RefCounted
 ## Data the tools compute at build time so the phone reads it instead of working it out at load
-## (G-1340, the suggestion's N4: "load = read"). Every item has a runtime path that computes the same
+## (G-1480; code of 7 Dec says G-1340, a number combat also took; the suggestion's N4: "load = read"). Every item has a runtime path that computes the same
 ## thing (used when the packed file is missing or stale, and by the tests that check packed ==
 ## computed); `tools/boot_pack/boot_pack_build.gd` writes them all. Each file is one `store_var`
 ## record read with one `get_var` (native decode, no per-item GDScript).
@@ -32,12 +32,15 @@ static func fusion_index(dir: String, tile: Vector2i) -> PackedInt32Array:
 ## files (their sizes are kept in the record).
 static func tile_roads(dir: String, tile: Vector2i, roads_path: String, infra_path: String) -> RoadNetwork:
 	var d := read_record(dir.path_join("tiles/%d_%d/%s" % [tile.x, tile.y, ROADS_PACKED]))
-	if d.is_empty() or int(d.get("src", -1)) != file_size(roads_path) or int(d.get("infra", -1)) != file_size(infra_path):
+	if d.is_empty() or int(d.get("src", -1)) != file_size(roads_path) or int(d.get("infra", -1)) != file_size(infra_path) or int(d.get("road_fields", 1)) != ROAD_FIELDS:
 		return null
 	return unpack_roads(d)
 
 
 const ROADS_PACKED := "roads_packed.bin"
+## The road fields a roads record carries: 2 adds the roundabout flag (G-1900). A record of an older
+## set is stale (computed again at load until the pack is rebuilt).
+const ROAD_FIELDS := 2
 
 
 ## Size of a file in bytes, -1 when missing (or no path).
@@ -77,7 +80,7 @@ static func pack_roads(net: RoadNetwork) -> Dictionary:
 		piece.append(r.piece)
 		kind.append(WorldCodecV2.ROAD_KINDS.find(r.kind))
 		highway.append(WorldCodecV2.HIGHWAY_CLASSES.find(r.highway))
-		flags.append((1 if r.oneway else 0) | (2 if r.bridge else 0) | (4 if r.tunnel else 0))
+		flags.append((1 if r.oneway else 0) | (2 if r.bridge else 0) | (4 if r.tunnel else 0) | (8 if r.roundabout else 0))
 		layer.append(r.layer)
 		lanes.append(r.lanes)
 		width.append(r.width)
@@ -96,7 +99,7 @@ static func pack_roads(net: RoadNetwork) -> Dictionary:
 		h_at.append(hs.size())
 		al.append_array(r.along)
 		al_at.append(al.size())
-	return {"n": n, "format": net.format, "error": net.error, "id": ids, "piece": piece, "kind": kind, "highway": highway, "flags": flags,
+	return {"road_fields": ROAD_FIELDS, "n": n, "format": net.format, "error": net.error, "id": ids, "piece": piece, "kind": kind, "highway": highway, "flags": flags,
 		"layer": layer, "lanes": lanes, "width": width, "offset": offset, "total": total, "step": step, "name": names, "ref": refs,
 		"strings": strings, "pts": pts, "pt_at": pt_at, "h": hs, "h_at": h_at, "al": al, "al_at": al_at}
 
@@ -138,6 +141,7 @@ static func unpack_roads(d: Dictionary) -> RoadNetwork:
 		r.oneway = (f & 1) != 0
 		r.bridge = (f & 2) != 0
 		r.tunnel = (f & 4) != 0
+		r.roundabout = (f & 8) != 0
 		r.layer = layer[i]
 		r.lanes = lanes[i]
 		r.width = width[i]

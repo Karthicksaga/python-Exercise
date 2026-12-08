@@ -6,10 +6,11 @@ extends RefCounted
 
 ## Main-road lamps glow sodium orange (#ffa64d, the approved "sodium monsoon" night, G-760; the name
 ## stays COOL so the data and callers keep working); residential streets a warm white; high masts and
-## the motorway's new poles a white LED (`led`).
+## the motorway's new poles a warm-white LED (`led`), the whitest of the three but never blue-white
+## (G-1800; owner, 8 Dec 2026: "the street lights are far too white and glaring").
 const COOL := Color(1.0, 0.651, 0.302)
-const WARM := Color(1.0, 0.9, 0.72)
-const LED := Color(0.9, 0.95, 1.0)
+const WARM := Color(1.0, 0.8, 0.54)
+const LED := Color(1.0, 0.87, 0.66)
 ## Head height and reach (metres from the pole towards the road, or along the cross arms).
 const ARM := Vector2(8.95, 2.5)
 const RURAL := Vector2(7.5, 1.2)

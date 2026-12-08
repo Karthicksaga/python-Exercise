@@ -21,12 +21,16 @@ const TABLE := {
 }
 
 
+## A weapon's spec; a street prop's comes from `FightProps` (G-1600).
 static func spec(id: String) -> Dictionary:
+	if FightProps.is_prop(id):
+		return FightProps.spec(id)
 	return TABLE[id]
 
 
+## A weapon of the table or a street prop (G-1600).
 static func is_weapon(id: Variant) -> bool:
-	return (id is String or id is StringName) and TABLE.has(str(id))
+	return (id is String or id is StringName) and (TABLE.has(str(id)) or FightProps.is_prop(id))
 
 
 static func is_gun(id: String) -> bool:

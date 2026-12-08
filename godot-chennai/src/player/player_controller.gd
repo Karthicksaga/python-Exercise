@@ -104,6 +104,33 @@ var face_yaw: float = NAN
 ## Crouched on the last step (G-964).
 var crouched: bool = false
 
+## The drawn body stays out of walls it slides along (G-1451, owner 7 Dec 2026: "my legs and arms are
+## going inside the home"). Measured with `tests/tools/collision_audit.gd --mode=body`: the stride
+## reaches 0.64 m ahead of the axis walking and 0.73 m running (the cylinder is 0.32 m), and the
+## figure faced the stick, so pushed into a wall at 30-60 degrees it slid along it facing into it,
+## mid-stride, the skin up to 0.28 m in the wall walking and 0.30 m running. Now, on the ground:
+## - slid along a wall or a pole by the stick, the body is held off it by `clear_at(speed)` (0.26 m
+##   walking, 0.36 m running) times how much the stick slides along it (pushed straight in, the
+##   body still meets the wall: points by a wall stay reachable, `test_walk_bridges_and_stairs`,
+##   `test_player`);
+## - turned aside by a wall it faces the way it actually goes (at least TURN_ASIDE m/s).
+## Not fixed: walking or running straight into a wall the stopping pose still reaches 0.11-0.17 m
+## into it, as before (the gait's stop, not the body). Sensed at chest height (SENSE_FROM up, so
+## steps and low things such as benches are not), on the world layer only (vehicles, people and
+## fights are not: walking up to a car's door is the boarding's business).
+## Off (`--no-keep-clear` on the command line, or false): as before (a before and after comparison).
+static var keep_clear: bool = not OS.get_cmdline_user_args().has("--no-keep-clear")
+const CLEAR := 0.06
+const WALK_CLEAR := 0.2
+const RUN_CLEAR := 0.1
+## The sensing cylinder's radius: the body, the running clearance and a sprint step.
+const SENSE := RADIUS + 0.55
+## The sensing cylinder starts this high above the feet: walls and poles reach it, a stair or a ramp
+## within SENSE of the body does not (a 45-degree flight rises 0.87 m in SENSE).
+const SENSE_FROM := 0.9
+const TURN_ASIDE := 0.3
+var _clear_query: PhysicsShapeQueryParameters3D = null
+
 
 ## A jump press from outside `step` (the rig, between steps); same as `PlayerInput.jump`.
 func press_jump() -> void:
@@ -263,6 +290,7 @@ func step(i: PlayerInput, dt: float) -> void:
 	if _knock != Vector3.ZERO:
 		velocity += _knock
 		_knock = Vector3.ZERO
+	var held := keep_clear and grounded and _hold_off_walls(dt, dir)
 	var before := global_position
 	var wanted := Vector3(velocity.x, 0.0, velocity.z) * dt
 	# On the ground, move_and_slide snaps to it (floor_snap_length) unless jumping.
@@ -283,7 +311,13 @@ func step(i: PlayerInput, dt: float) -> void:
 		yaw = wrapf(yaw + wrapf(face_yaw - yaw, -PI, PI) * minf(1.0, TURN_RATE * dt), -PI, PI)
 		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
 	elif target > 0.0:
-		var wanted_yaw := atan2(-dir.x, -dir.z)
+		var face := dir
+		if keep_clear and (held or is_on_wall()) and speed > TURN_ASIDE:
+			# Turned aside by a wall: face the way it goes, not into the wall (G-1451).
+			var along := Vector3(moved.x, 0.0, moved.z)
+			if along.length_squared() > 1e-8:
+				face = along.normalized()
+		var wanted_yaw := atan2(-face.x, -face.z)
 		var turn_delta := wrapf(wanted_yaw - yaw, -PI, PI)
 		yaw += turn_delta * minf(1.0, TURN_RATE * dt)
 		yaw = wrapf(yaw, -PI, PI)
@@ -292,6 +326,64 @@ func step(i: PlayerInput, dt: float) -> void:
 		_turn_bank = lerpf(_turn_bank, want_bank, minf(1.0, 9.0 * dt))
 	else:
 		_turn_bank = lerpf(_turn_bank, 0.0, minf(1.0, 9.0 * dt))
+
+
+## Takes out of this step's velocity what would bring the body nearer than its clearance to a wall
+## or a pole it slides along (G-1451). A cylinder SENSE wide round the body (chest height up) finds
+## the nearest such point; the gap is measured straight out from it, so a slanting approach is held
+## as far off as a square one. `wish` is the stick's direction. True when held.
+func _hold_off_walls(dt: float, wish: Vector3) -> bool:
+	var spd := Vector2(velocity.x, velocity.z).length()
+	if spd < 0.05 or wish == Vector3.ZERO or not is_inside_tree():
+		return false
+	if _clear_query == null:
+		var shape := CylinderShape3D.new()
+		shape.radius = SENSE
+		shape.height = HEIGHT - SENSE_FROM
+		_clear_query = PhysicsShapeQueryParameters3D.new()
+		_clear_query.shape = shape
+		_clear_query.collision_mask = LAYER_WORLD
+		_clear_query.exclude = [get_rid()]
+	var axis := global_position
+	_clear_query.transform = Transform3D(Basis.IDENTITY, axis + Vector3(0.0, SENSE_FROM + (HEIGHT - SENSE_FROM) * 0.5, 0.0))
+	var info := get_world_3d().direct_space_state.get_rest_info(_clear_query)
+	if info.is_empty():
+		return false
+	var n: Vector3 = info["normal"]
+	if absf(n.y) > 0.4:
+		return false
+	# Out from the nearest point, not along its face's normal: a door jamb's front face points back at
+	# a walker heading through the doorway beside it.
+	var p: Vector3 = info["point"]
+	var out := Vector3(axis.x - p.x, 0.0, axis.z - p.z)
+	var dist := out.length()
+	n = out / dist if dist > 1e-3 else Vector3(n.x, 0.0, n.z).normalized()
+	var gap := dist - RADIUS
+	if gap < -0.02:
+		# Inside the cylinder's own reach: over the head (a stair's underside, a deck's edge), not
+		# beside it; `move_and_slide` deals with it.
+		return false
+	# Only a slide along it is held off (pushed straight in, the body meets the wall as before).
+	var along := sqrt(maxf(0.0, 1.0 - pow(wish.x * n.x + wish.z * n.z, 2.0)))
+	var keep := clear_at(spd) * minf(1.0, 2.0 * along)
+	if gap > keep + spd * dt:
+		return false
+	var into := -(velocity.x * n.x + velocity.z * n.z)
+	if into <= 0.0:
+		return true
+	var allowed := maxf(0.0, gap - keep) / dt
+	if into > allowed:
+		velocity.x += n.x * (into - allowed)
+		velocity.z += n.z * (into - allowed)
+	return true
+
+
+## How far off a wall the body sliding along it is held at a speed: CLEAR (the idle arms reach
+## 0.06-0.08 m past the cylinder), CLEAR + WALK_CLEAR by walking speed (the stride reaches 0.64 m
+## ahead of the axis), up to CLEAR + WALK_CLEAR + RUN_CLEAR running (0.73-0.78 m). Measured with
+## `collision_audit.gd --mode=body` (G-1451).
+static func clear_at(spd: float) -> float:
+	return CLEAR + WALK_CLEAR * clampf(spd / WALK_SPEED, 0.0, 1.0) + RUN_CLEAR * clampf((spd - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0.0, 1.0)
 
 
 ## Climbs a kerb or step (at most STEP_HEIGHT) that stopped this step's move: up, across, down.

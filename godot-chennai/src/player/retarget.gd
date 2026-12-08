@@ -43,6 +43,9 @@ class Result:
 	var candidates: PackedInt32Array = PackedInt32Array()
 	## Largest hip correction applied in any frame, metres (diagnostics).
 	var largest_lift: float = 0.0
+	## Ground speed of each looping gait at a playback rate of 1, model metres a second (filled by
+	## `LocomotionClips`, G-1370; empty for other clips).
+	var speeds: Dictionary[String, float] = {}
 
 
 static func _finger(plain: String) -> PackedStringArray:

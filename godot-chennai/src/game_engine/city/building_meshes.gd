@@ -107,6 +107,12 @@ var palette: AreaPalettes.Palette = null
 ## Sign categories (SignCategories) and the mapped signs of this chunk's surroundings.
 var table: SignCategories = null
 var signs: Array[DetailTile.SignSpot] = []
+## Open shop fronts (G-1700): the start-street table (null: no shop opens) and the open shops of this
+## chunk, for `ShopsLayer`.
+var fronts: OpenFronts = null
+var shop_spots: Array[OpenFronts.Spot] = []
+var _open_bays: Dictionary[int, Vector2] = {}
+var _outline_local := PackedVector2Array()
 ## Counts for the coverage report: mapped vs estimated colours, roofs and signs in this chunk.
 var stats: Dictionary[String, int] = {}
 
@@ -326,22 +332,64 @@ func _add_shop_fronts(b: Building, wall: int, f: WallFrame, length: float, bays:
 		if state == &"lit":
 			var front := f.p + f.u * ((s0 + s1) * 0.5) + origin
 			shop_lights.append(Vector4(front.x, front.y, atan2(f.n.x, f.n.y), s1 - s0))
-		for k in count:
-			var a := s0 + k * bay_width + margin
-			var c := s0 + (k + 1) * bay_width - margin
-			var face := _shutter_uv if state == &"down" else (_lit_uv if state == &"lit" else _dark_uv)
-			var tint := SHUTTERS[floori(CityHash.unit(b.id, 341 + wall * 31 + first) * SHUTTERS.size())] if state == &"down" else Color.WHITE
-			box(kit, f, a, c, 0.0, SHUTTER_TOP, 0.0, SHUTTER_OFFSET, {"front": face}, tint)
 		# One category board per bay (a two-bay shop gets the same board twice), the word of what
-		# OSM maps there or an everyday street shop picked by hash (estimated); never a name.
+		# OSM maps there or an everyday street shop picked by hash (estimated); never a name. A bay
+		# whose board has a goods set stands open with a room behind it (G-1700, `OpenFronts`).
 		for k in count:
 			var s_a := s0 + k * bay_width
 			var mid := f.p + f.u * (s_a + bay_width * 0.5) + origin
 			var category := ShopSigns.pick(b, wall, first + k, mid, signs, table)
+			category = _open_bay(b, wall, first + k, f, s_a, bay_width, category, state)
+			if not _open_bays.has(first + k):
+				var a := s_a + margin
+				var c := s_a + bay_width - margin
+				var face := _shutter_uv if state == &"down" else (_lit_uv if state == &"lit" else _dark_uv)
+				var tint := SHUTTERS[floori(CityHash.unit(b.id, 341 + wall * 31 + first) * SHUTTERS.size())] if state == &"down" else Color.WHITE
+				box(kit, f, a, c, 0.0, SHUTTER_TOP, 0.0, SHUTTER_OFFSET, {"front": face}, tint)
 			var mapped := _is_mapped_category(b, category)
 			stats["sign_mapped" if mapped else "sign_estimated"] = stats.get("sign_mapped" if mapped else "sign_estimated", 0) + 1
 			var sign_uv := CityAtlas.kit_uv(CityAtlas.sign_rect(category))
 			box(kit, f, s_a + 0.05, s_a + bay_width - 0.05, SIGN_BOTTOM, SIGN_TOP, 0.025, SIGN_DEPTH, {"front": sign_uv, "top": _plain_uv, "bottom": _plain_uv, "ends": _plain_uv}, Color.WHITE)
+
+
+## Opens bay `bay` of a shop wall when it can hold a goods set (G-1700): records its `OpenFronts.Spot`,
+## draws the room behind it and marks it in `_open_bays` (the shutter and the plaster band skip it).
+## Returns the board's category (a start-street shop shows its kind's word).
+func _open_bay(b: Building, wall: int, bay: int, f: WallFrame, s_a: float, bay_width: float, category: int, state: StringName) -> int:
+	if fronts == null or table == null or bay_width < OpenFronts.MIN_WIDTH or bay_width > OpenFronts.MAX_WIDTH:
+		return category
+	var kind := fronts.start_kind(b.id, wall, bay)
+	var start := kind != &""
+	if start:
+		var forced := table.id_of(OpenFronts.CATEGORY_OF_KIND.get(kind, ""))
+		category = forced if forced > 0 else category
+	elif state != &"down":
+		kind = OpenFronts.kind_for(str(table.get_item(category).get("key", "")), b.id, wall, bay)
+	if kind == &"" and not OpenFronts.collect_candidates:
+		return category
+	var oa := s_a + OpenFronts.MARGIN
+	var oc := s_a + bay_width - OpenFronts.MARGIN
+	var depth := OpenFronts.room_depth(_outline_local, f, oa, oc)
+	if depth <= 0.0:
+		return category
+	var spot := OpenFronts.Spot.new()
+	spot.at = f.p + f.u * ((oa + oc) * 0.5) + origin
+	spot.yaw = atan2(f.n.x, f.n.y)
+	spot.width = oc - oa
+	spot.depth = depth
+	spot.category = category
+	spot.kind = kind
+	spot.building = b.id
+	spot.wall = wall
+	spot.bay = bay
+	spot.lit = start or state == &"lit"
+	shop_spots.append(spot)
+	if kind == &"":
+		return category
+	_open_bays[bay] = Vector2(oa - s_a, oc - s_a)
+	OpenFronts.add_room(walls, kit, f, oa, oc, depth, _plaster_flat, _lit_uv if spot.lit else _dark_uv)
+	stats["shop_open"] = stats.get("shop_open", 0) + 1
+	return category
 
 
 func _is_mapped_category(b: Building, category: int) -> bool:
@@ -425,7 +473,9 @@ func add(b: Building, plan: Plan) -> void:
 		var bays := maxi(1, roundi(length / BAY))
 		var frame := WallFrame.new(p, dv / length, normal)
 		var shop_wall := plan.shop_walls.has(i)
+		_open_bays.clear()
 		if shop_wall:
+			_outline_local = outline
 			_add_shop_fronts(b, i, frame, length, bays)
 		var slab := Color(minf(1.0, c.r * 1.06), minf(1.0, c.g * 1.06), minf(1.0, c.b * 1.06))
 		var plain := length / bays < 1.6
@@ -444,7 +494,11 @@ func add(b: Building, plan: Plan) -> void:
 				ground_tile = CityAtlas.TILE_WINDOW
 			var lit0 := _lit(b, i, bay, 0)
 			# Behind a shop front the ground floor is plain plaster: the shutters and sign cover it.
-			_band(x0, x1, n3, y_base, ground_top, CityAtlas.TILE_WINDOW if shop_wall else ground_tile + lit0, plain or shop_wall, c)
+			if _open_bays.has(bay):
+				var hole: Vector2 = _open_bays[bay]
+				OpenFronts.add_band_around(walls, x0, dv / length, n3, bay_width, hole.x, hole.y, y_base, ground_top, _plaster_flat, c)
+			else:
+				_band(x0, x1, n3, y_base, ground_top, CityAtlas.TILE_WINDOW if shop_wall else ground_tile + lit0, plain or shop_wall, c)
 			var bay_frame := frame.moved(x0)
 			if plan.chajjas and not plain and not shop_wall and ground_tile == CityAtlas.TILE_WINDOW:
 				_add_chajja(bay_frame, bay_width, y_base, ground_top - y_base, slab)
@@ -490,7 +544,7 @@ func add(b: Building, plan: Plan) -> void:
 
 
 ## Adds one building's far look only, into `far`: one quad per wall and the flat roof, the same as
-## `add` puts there (the proxy of a chunk's first, quick level on phones, G-1155/G-1341).
+## `add` puts there (the proxy of a chunk's first, quick level on phones, G-1155/G-1481).
 func add_proxy(b: Building) -> void:
 	var base := wall_colour(b)
 	var outline := PackedVector2Array()

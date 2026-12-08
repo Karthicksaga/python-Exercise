@@ -9,6 +9,8 @@ extends RefCounted
 static func driver(t: VehicleType, hip_height: float) -> SeatPose:
 	var p := t.pose
 	var seat := SeatPose.driver(hip_height, p.lean, p.hand, p.foot, p.knees)
+	# The body sinks into the cushion (G-1382); grips, pedals and wheel stay where they are.
+	seat.sink = p.sink
 	seat.hub = p.hub
 	seat.steer_axis = p.steer_axis
 	seat.steer_ratio = p.steer_ratio

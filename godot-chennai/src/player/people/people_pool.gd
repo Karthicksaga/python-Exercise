@@ -19,6 +19,15 @@ var _sole_offsets: Dictionary[String, float] = {}
 var _rigs: Dictionary[String, RigData] = {}
 var _soles: Dictionary[String, SoleSet] = {}
 var _free: Dictionary[String, Array] = {}
+## The motion-capture gaits (G-1370): the idle, walk and run per cast member, the retargets under
+## way, the views waiting for them, each person's skeleton path. `motion_gaits` false keeps the
+## cast's own clips (set before `prepare`).
+const GAITS: PackedStringArray = ["idle", "walk", "run"]
+var motion_gaits: bool = true
+var _gaits: Dictionary[String, Retarget.Result] = {}
+var _gaits_loading: Dictionary[String, bool] = {}
+var _views: Dictionary[String, Array] = {}
+var _skeleton_paths: Dictionary[String, String] = {}
 var _by_key: Dictionary[int, PersonView] = {}
 var _frame_used: Dictionary[int, bool] = {}
 var _made_this_frame: int = 0
@@ -57,24 +66,71 @@ func prepare(ids: PackedStringArray) -> String:
 		if measured[1] != null:
 			_rigs[id] = measured[1]
 			_soles[id] = measured[2]
+			_skeleton_paths[id] = String(measured[3])
+	# The motion-capture gaits per cast member (G-1370) on worker threads, after the scenes: loading
+	# does not wait for them; views take them when they are ready (`gaits_ready` for tests).
+	if motion_gaits and LocomotionClips.from_moves():
+		for id: String in paths:
+			_start_gaits(id)
 	return ""
+
+
+## Retargets the motion-capture idle, walk and run to cast member `id` (once), then hands them to
+## every view of that person made so far and to every view made after.
+func _start_gaits(id: String) -> void:
+	if _gaits.has(id) or _gaits_loading.has(id) or not _rigs.has(id) or not is_inside_tree():
+		return
+	_gaits_loading[id] = true
+	var res := await LocomotionClips.retarget_on_supports(_rigs[id], _skeleton_paths.get(id, ""), _soles[id], get_tree(), GAITS)
+	_gaits_loading.erase(id)
+	if res == null or not is_instance_valid(self):
+		return
+	_gaits[id] = res
+	for item: Variant in _views.get(id, []):
+		if is_instance_valid(item):
+			(item as PersonView).use_gaits(res)
+	_views.erase(id)
+
+
+## Waits (in frames) until the motion-capture gaits of `ids` are retargeted, or there are none.
+func gaits_ready(ids: PackedStringArray) -> void:
+	while is_inside_tree():
+		var waiting := false
+		for id in ids:
+			if _gaits_loading.has(id):
+				waiting = true
+		if not waiting:
+			return
+		await get_tree().process_frame
+
+
+## The motion-capture gaits of `id` (null until retargeted, or without them).
+func gaits_of(id: String) -> Retarget.Result:
+	return _gaits.get(id)
 
 
 static func _measure_sole_offset(scene: PackedScene) -> float:
 	return float(_measure_soles(scene)[0])
 
 
-## [offset to put the rest soles on y = 0, the rig (or null), every sole vertex (or null)].
+## [offset to put the rest soles on y = 0, the rig (or null), every sole vertex (or null), the
+## skeleton's path from the AnimationPlayer's root node (for retargeted tracks)].
 static func _measure_soles(scene: PackedScene) -> Array:
 	var inst := scene.instantiate() as Node3D
 	if inst == null:
-		return [0.0, null, null]
+		return [0.0, null, null, ""]
 	var kept_rig: RigData = null
 	var kept_soles: SoleSet = null
+	var skeleton_path := ""
 	var skeletons := inst.find_children("*", "Skeleton3D", true, false)
 	var offset := 0.0
 	if not skeletons.is_empty():
 		var sk := skeletons[0] as Skeleton3D
+		var anim := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if anim != null:
+			var root_node := anim.get_node_or_null(anim.root_node)
+			if root_node != null:
+				skeleton_path = String(root_node.get_path_to(sk))
 		var rig := RigData.from_skeleton(sk, inst)
 		var meshes: Array[MeshInstance3D] = []
 		for node in sk.find_children("*", "MeshInstance3D", true, false):
@@ -88,7 +144,7 @@ static func _measure_soles(scene: PackedScene) -> Array:
 				# model's feet rest above its origin (the boots of three workers hovered 2.6 cm).
 				offset = -soles.lowest(rig.rest_model())
 	inst.free()
-	return [offset, kept_rig, kept_soles]
+	return [offset, kept_rig, kept_soles, skeleton_path]
 
 
 func has_person(id: String) -> bool:
@@ -131,6 +187,13 @@ func _build(id: String, scene: PackedScene) -> PersonView:
 	v.walk_clip_speed = float(clip_speeds.get("walk", PersonView.WALK_CLIP_SPEED))
 	v.fight_rig = _rigs.get(id)
 	v.fight_soles = _soles.get(id)
+	var g: Retarget.Result = _gaits.get(id)
+	if g != null:
+		v.use_gaits(g)
+	elif _gaits_loading.has(id):
+		if not _views.has(id):
+			_views[id] = []
+		_views[id].append(v)
 	return v
 
 

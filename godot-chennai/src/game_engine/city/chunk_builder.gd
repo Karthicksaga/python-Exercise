@@ -64,6 +64,9 @@ class Kit:
 	## Landmark specs: OSM buildings whose centroid lies in a landmark footprint are left out
 	## (the landmark's model stands there; world-format.md, G-185).
 	var landmarks: Array[LandmarkSpec] = []
+	## The built hospitals (G-1350): what stands under one (buildings, plants, street objects,
+	## mapped walls and boards) is left out; `HospitalLayer` draws the hospital there.
+	var hospitals: Array[HospitalSites.Site] = []
 	## Distance (m, from the camera to a layer's centre) where the near look ends.
 	var shadows: bool = true
 	## Format 2.2 (G-190): area palettes (colours, roof types, storeys where OSM maps none) and
@@ -81,6 +84,11 @@ class Kit:
 	## Street furniture a vehicle can knock over (G-991): off puts every pole and prop back in the
 	## merged trimesh (a before and after comparison).
 	var knockables: bool = true
+	## Colliders for what was drawn without one (G-1450, owner 7 Dec 2026: "some places the car is
+	## just going inside, like all the props"): bus stop poles and waste baskets that give way, whole
+	## benches, kilometre stones, tree guards, median railings, shelter screens, benches and bins, and
+	## the lamp poles' foot blocks. Off: as before (a before and after comparison).
+	var prop_colliders: bool = ChunkBuilder.prop_colliders_default
 	## Street signage (G-932, G-933): hoardings, rooftop boards, flyover banners, wall paintings, shop
 	## name boards, gantries, street name signs and the bus stops' boards. Off for a before and after
 	## comparison in tests and tools.
@@ -113,6 +121,8 @@ class Build:
 	## Open shops' tube-light pools on the footpath (G-763): world x, world z, the wall's outward yaw,
 	## the shop's width. `StreetLights` draws them in the lamps' glow until the shops close.
 	var shop_lights: PackedVector4Array = PackedVector4Array()
+	## The open shop fronts of this chunk (G-1700): `ShopsLayer` puts counters, goods and keepers in them.
+	var shop_spots: Array[OpenFronts.Spot] = []
 	## The road detail planned for this chunk (null when switched off).
 	var roads: RoadDetail.Plan
 	## The street signage planned for this chunk (G-932; null when switched off).
@@ -155,6 +165,29 @@ static func centre_of(source: WorldSource, cell: Vector2i) -> Vector2:
 	return source.get_grid_origin() + (Vector2(cell) + Vector2(0.5, 0.5)) * source.get_chunk_size()
 
 
+## Street furniture and road detail out of the hospitals' compounds (G-1350).
+static func _clear_hospitals(out: Build, hospitals: Array[HospitalSites.Site]) -> void:
+	var clear := func(o: Variant) -> bool:
+		var at: Vector2 = (o as Object).get(&"position")
+		return not HospitalSites.covered(hospitals, at)
+	out.furniture.poles = out.furniture.poles.filter(clear)
+	out.furniture.shelters = out.furniture.shelters.filter(clear)
+	out.props = out.props.filter(clear)
+	if out.roads != null:
+		out.roads.poles = out.roads.poles.filter(clear)
+		out.roads.trees = out.roads.trees.filter(clear)
+		out.roads.chevrons = out.roads.chevrons.filter(clear)
+		out.roads.stones = out.roads.stones.filter(clear)
+
+
+static func _line_in(points: PackedVector2Array, hospitals: Array[HospitalSites.Site]) -> bool:
+	for s in hospitals:
+		var ring := s.outline(HospitalSites.MARGIN)
+		if points.size() >= 2 and not Geometry2D.intersect_polyline_with_polygon(points, ring).is_empty():
+			return true
+	return false
+
+
 ## The buildings that no landmark replaces: one whose vertex average lies in a landmark's
 ## exclude footprint is left out (as the world builder does, `world-format.md`).
 static func without_landmark_buildings(buildings: Array[Building], landmarks: Array[LandmarkSpec]) -> Array[Building]:
@@ -177,6 +210,9 @@ static func without_landmark_buildings(buildings: Array[Building], landmarks: Ar
 ## `-- --trace-chunks`: each build prints its phases with the time and the engine's static memory
 ## (G-1154 probe of the first ring's memory jump; off in play).
 static var trace: bool = OS.get_cmdline_user_args().has("--trace-chunks")
+## What new kits take for `Kit.prop_colliders` (G-1450): false with `--no-prop-colliders` on the
+## command line, or set false by the collision audit's `--before` before the city makes its kit.
+static var prop_colliders_default: bool = not OS.get_cmdline_user_args().has("--no-prop-colliders")
 
 
 static func _trace(cell: Vector2i, phase: String, started: int) -> void:
@@ -213,6 +249,10 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
 	if kit.clearway != null:
 		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
+	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
+	var hospitals := HospitalSites.in_square(kit.hospitals, square.grow(80.0))
+	if not hospitals.is_empty():
+		chunk.trees = chunk.trees.filter(func(t: WorldTree) -> bool: return not HospitalSites.covered(hospitals, t.position))
 	out.furniture = StreetFurniture.for_chunk(layout, chunk, cell)
 	var near_objects := _objects_near(kit.source, cell)
 	_trace(cell, "objects_near", started)
@@ -233,6 +273,8 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	# roads and junctions too) or on the railway (G-701).
 	if kit.clearway != null:
 		out.props = kit.clearway.clear_street(layout, out.furniture, out.props, out.roads)
+	if not hospitals.is_empty():
+		_clear_hospitals(out, hospitals)
 	# The poles are final: their lamp heads light the ground and walls built below (G-760).
 	_collect_lamps(out)
 	_trace(cell, "streets", started)
@@ -256,6 +298,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	ground.lamps = lamps
 	ground.lamp_square = square
 	ground.build(spans, chunk.areas, square, out.furniture.kerbs, water.polygons, out.furniture.medians, out.roads)
+	out.detail["kerbs_cut"] = ground.kerbs_cut
 	# Zebra crossings and speed breakers (G-153), on the road at its height.
 	var bump_faces := PackedVector3Array()
 	for sp: WorldSpot in layout.spots_in(cell):
@@ -290,6 +333,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	dm.models = kit.models
 	dm.objects = objects
 	dm.knockables = kit.knockables
+	dm.more_solids = kit.prop_colliders
 	dm.ground = ground
 	dm.water = water
 	dm.buildings = chunk.buildings
@@ -299,8 +343,12 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var line_trees: Array[WorldTree] = []
 	if detail != null:
 		var lines := _lines_near(kit.source, cell, size)
+		var zones := detail.zones_in(cell)
+		if not hospitals.is_empty():
+			lines = lines.filter(func(l: DetailTile.LineFeature) -> bool: return not _line_in(l.points, hospitals))
+			zones = zones.filter(func(z: DetailTile.Zone) -> bool: return not _line_in(z.outline, hospitals))
 		line_trees = dm.add_lines(lines, water.polygons)
-		dm.add_zones(detail.zones_in(cell), kit.models, water.polygons)
+		dm.add_zones(zones, kit.models, water.polygons)
 	if lamps != null:
 		out.detail["lamp_baked_ground"] = LampBake.bake(ground.mesh, out.centre, lamps)
 	_trace(cell, "ground", started)
@@ -317,6 +365,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	meshes.origin = out.centre
 	meshes.table = kit.signs if kit.signs != null else SignCategories.shared()
 	meshes.signs = _signs_near(kit.source, cell)
+	meshes.fronts = OpenFronts.shared()
+	if not hospitals.is_empty():
+		meshes.signs = meshes.signs.filter(func(sg: DetailTile.SignSpot) -> bool: return not HospitalSites.covered(hospitals, sg.position, 6.0))
 	var boxes := StreetFurniture.building_boxes(chunk.buildings)
 	var clear_strips: Array[Clearway.Strip] = Clearway.road_strips_for(chunk.buildings, layout, square) if kit.clearway != null else ([] as Array[Clearway.Strip])
 	var pack_near: Dictionary[int, Array] = {}
@@ -352,6 +403,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	if lamps != null:
 		out.detail["lamp_baked_walls"] = LampBake.bake(meshes.walls, out.centre, lamps)
 	out.shop_lights = meshes.shop_lights
+	out.shop_spots = meshes.shop_spots
 	_add_mesh(out, near, "walls", meshes.walls, kit.materials.walls, kit.shadows, true)
 	_add_mesh(out, near, "roofs", meshes.roofs, kit.materials.roofs, kit.shadows)
 	_add_mesh(out, near, "kit", meshes.kit, kit.materials.kit, false)
@@ -388,6 +440,8 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		if kit.road_extras >= 2:
 			out.detail["median_shrubs"] = RoadObjects.shrubs(objects, kit.models, out.furniture.medians, out.centre)
 			out.detail["median_railings"] = RoadObjects.railings(objects, out.furniture.medians, out.centre)
+			if kit.prop_colliders:
+				railing_solids(dm.solids, out.furniture.medians, out.centre)
 		out.detail["crossings"] = out.roads.crossings.size()
 		for post in out.roads.chevrons:
 			var cv := objects.vertex_count()
@@ -396,15 +450,40 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 				out.drawn[post] = Vector2i(cv, objects.vertex_count())
 		for post in out.roads.stones:
 			CityModels.place(objects, kit.models.stone, _local3(post.position, out.centre), post.yaw)
+			if kit.prop_colliders:
+				solid_box(dm.solids, _local3(post.position, out.centre, STONE_HALF.y), STONE_HALF, post.yaw)
+		# Dead-end barricades (G-1901), solid like the kilometre stones.
+		for post in out.roads.barricades:
+			CityModels.place(objects, kit.models.barricade, _local3(post.position, out.centre), post.yaw)
+			if kit.prop_colliders:
+				solid_box(dm.solids, _local3(post.position, out.centre, 0.6), Vector3(1.2, 0.6, 0.3), post.yaw)
+		out.detail["barricades"] = out.roads.barricades.size()
 		out.detail["barrier_segments"] = RoadObjects.barriers(objects, out.roads.barriers, out.centre)
 		out.detail["chevrons"] = out.roads.chevrons.size()
 	if detail != null:
-		dm.add_objects(detail.objects_in(cell), water.polygons)
+		var spots_here := detail.objects_in(cell)
+		if not hospitals.is_empty():
+			spots_here = spots_here.filter(func(o: DetailTile.ObjectSpot) -> bool: return not HospitalSites.covered(hospitals, o.position))
+		dm.add_objects(spots_here, water.polygons)
 	# Every shelter has its stop pole, whether or not the tile has detail data (G-930).
 	for s in out.furniture.shelters:
 		var across := Vector2(cos(s.yaw), -sin(s.yaw))
-		CityModels.place(objects, kit.models.detail.models[&"stop_pole"], _local3(s.position + across * (StreetFurniture.SHELTER_WIDTH / 2.0 + 0.7), out.centre), s.yaw)
+		var stop_model: MeshBuilder = kit.models.detail.models[&"stop_pole"]
+		var stop_at := _local3(s.position + across * (StreetFurniture.SHELTER_WIDTH / 2.0 + 0.7), out.centre)
+		var sv := objects.vertex_count()
+		CityModels.place(objects, stop_model, stop_at, s.yaw)
 		dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
+		if kit.prop_colliders and kit.knockables:
+			# The stop's sign pole gives way to a vehicle (G-1450; it had no collider).
+			var k := DetailMeshes.Knock.new()
+			k.kind = &"stop_pole"
+			k.model = stop_model
+			k.base = stop_at
+			k.half = DetailModels.HALF[&"stop_pole"]
+			k.yaw = s.yaw
+			k.v0 = sv
+			k.v1 = objects.vertex_count()
+			dm.knocks.append(k)
 	if kit.name_boards:
 		_add_name_boards(kit, out, near, layout, square, chunk, boxes, water.polygons, meshes.signs, objects, dm.solids)
 	_trace(cell, "objects", started)
@@ -421,11 +500,17 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			t.origin = &"avenue"
 		all_trees.append_array(out.roads.trees)
 	_trace(cell, "signs", started)
+	if not hospitals.is_empty():
+		all_trees = all_trees.filter(func(t: WorldTree) -> bool: return not HospitalSites.covered(hospitals, t.position))
 	var trees := standing_trees(all_trees, water.polygons, layout)
 	if out.roads != null and kit.road_extras >= 2:
 		var caged := RoadDetail.guarded(layout, trees)
 		RoadObjects.guards(objects, kit.models, caged, out.centre)
 		out.detail["tree_guards"] = caged.size()
+		if kit.prop_colliders:
+			# The cage is solid round its tree (G-1450): the trunk's box alone let a car 0.25 m into it.
+			for p in caged:
+				solid_box(dm.solids, _local3(p, out.centre, GUARD_HALF.y), GUARD_HALF, CityHash.tree_unit(p, 74) * PI)
 	_add_mesh(out, near, "objects", objects, kit.materials.objects, kit.shadows)
 	out.objects_mesh = near.get_node_or_null(^"Objects") as MeshInstance3D
 	for k in dm.knocks:
@@ -450,9 +535,11 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var spots := TreePlan.for_chunk(plan, trees)
 	if kit.clearway != null:
 		spots = kit.clearway.clear_plants(spots)
+	if not hospitals.is_empty():
+		spots = spots.filter(func(sp: TreeSpot) -> bool: return not HospitalSites.covered(hospitals, sp.position))
 	out.spots = spots
 	_add_trees(kit, out, spots)
-	_add_colliders(out, chunk, spots)
+	_add_colliders(out, chunk, spots, kit.prop_colliders)
 	if not dm.solids.is_empty():
 		_body(out, "DetailSolids", dm.solids)
 	if not dm.slab_faces.is_empty():
@@ -496,6 +583,7 @@ static func build_l0(kit: Kit, cell: Vector2i) -> Build:
 	chunk.buildings = BuildingOverlap.drop_overlaps(chunk.buildings)
 	if kit.clearway != null:
 		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
+	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
 	_trace(cell, "l0 footprints", started)
 	var view := Node3D.new()
 	view.name = "Chunk_%d_%d" % [cell.x, cell.y]
@@ -615,13 +703,19 @@ static func _add_signage(kit: Kit, out: Build, near: Node3D, layout: CityLayout,
 	var atlas := SignageAtlas.shared()
 	ctx.header_ta = atlas.header_ta
 	ctx.header_en = atlas.header_en
+	ctx.flyover_ta = atlas.flyover_ta
+	ctx.flyover_en = atlas.flyover_en
+	var index := kit.source.index_at(square.get_center()) if kit.source != null else null
+	if index != null:
+		ctx.districts = index.districts
 	var table := kit.signs if kit.signs != null else SignCategories.shared()
 	for sg in signs:
 		if table.is_public(sg.category):
 			ctx.plates.append(sg.position)
-	if kit.clearway != null:
-		var clear := kit.clearway
-		ctx.blocked = func(p: Vector2) -> bool: return clear.on_rail(p, Clearway.RAIL_HARD, 1.0)
+	var clear := kit.clearway
+	var hospitals := HospitalSites.in_square(kit.hospitals, square.grow(80.0))
+	if clear != null or not hospitals.is_empty():
+		ctx.blocked = func(p: Vector2) -> bool: return (clear != null and clear.on_rail(p, Clearway.RAIL_HARD, 1.0)) or HospitalSites.covered(hospitals, p, 4.0)
 	var plan := SignagePlan.for_chunk(ctx)
 	out.signage = plan
 	for k in plan.stats:
@@ -792,7 +886,7 @@ static func _add_trees(kit: Kit, out: Build, spots: Array[TreeSpot]) -> void:
 
 ## Building walls (from 1 m below ground, so nothing slips under) as trimesh pieces, and closed
 ## boxes for trees, poles, shelters and props (`chunkSolids`, `furnitureSolids`, `propSolids`).
-static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot]) -> void:
+static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot], more: bool = true) -> void:
 	_add_wall_colliders(out, chunk)
 	var solids := PackedVector3Array()
 	var tree_faces := PackedVector3Array()
@@ -810,7 +904,9 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 	# The lamp heads in `lamp_points` follow the same order (`_collect_lamps`).
 	var lamp_at := 0
 	for p in all_poles:
-		var pr := StreetFurniture.POLE_HALF + 0.12
+		# The concrete block at the pole's foot (G-1450): wider than the pole's own box.
+		var foot: Vector3 = Knockables.FEET.get(p.kind, Vector3.ZERO) if more else Vector3.ZERO
+		var pr := maxf(StreetFurniture.POLE_HALF, foot.x) + 0.12
 		out.street_obstacles.append(Vector3(p.position.x, p.position.y, pr))
 		var h := StreetFurniture.POLE_HEIGHT / 2.0
 		var half := Vector3(StreetFurniture.POLE_HALF + 0.02, h, StreetFurniture.POLE_HALF + 0.02)
@@ -818,9 +914,13 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 		if Knockables.knockable(p.kind) and out.drawn.has(p):
 			# A pole that falls when hit hard (G-991): a box of its own, not the chunk's trimesh.
 			var r: Vector2i = out.drawn[p]
-			out.street = Knockables.add(out.street, out.knocks, p.kind, null, _local3(p.position, out.centre), half, p.yaw, r.x, r.y, lamp_at, heads)
+			out.street = Knockables.add(out.street, out.knocks, p.kind, null, _local3(p.position, out.centre), half, p.yaw, r.x, r.y, lamp_at, heads, foot)
 		else:
-			solid_box(solids, _local3(p.position, out.centre, h), half, p.yaw)
+			if more and p.kind == &"mast":
+				half = Vector3(0.24, 12.0, 0.24)
+			solid_box(solids, _local3(p.position, out.centre, half.y), half, p.yaw)
+			if foot != Vector3.ZERO:
+				solid_box(solids, _local3(p.position, out.centre, foot.y), foot, p.yaw)
 		lamp_at += heads
 	for s in out.furniture.shelters:
 		var basis := Basis(Vector3.UP, s.yaw)
@@ -828,6 +928,8 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 		solid_box(solids, c + basis * Vector3(0, 1.2, StreetFurniture.SHELTER_DEPTH / 2.0 - 0.08), Vector3(StreetFurniture.SHELTER_WIDTH / 2.0, 1.2, 0.08), s.yaw)
 		for side: float in [-1.0, 1.0]:
 			solid_box(solids, c + basis * Vector3(side * (StreetFurniture.SHELTER_WIDTH / 2.0 - 0.1), 1.25, -StreetFurniture.SHELTER_DEPTH / 2.0 + 0.1), Vector3(0.08, 1.25, 0.08), s.yaw)
+		if more:
+			shelter_solids(solids, c, s.yaw)
 	for p in out.props:
 		var size: Vector3 = StreetProps.SIZE[p.kind]
 		var half := Vector3(size.x, size.z / 2.0, size.y)
@@ -854,6 +956,43 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 
 ## Height of the rural crash barrier's collider (the beam's top, `RoadObjects.barriers`).
 const BARRIER_TOP := 0.78
+## Half sizes of the kilometre stone (`RoadModels.stone`) and the tree guard's cage (`RoadModels.guard`).
+const STONE_HALF := Vector3(0.17, 0.36, 0.08)
+const GUARD_HALF := Vector3(0.47, 0.55, 0.47)
+
+
+## What a bus shelter had drawn without a collider (G-1450, `CityModels._build_shelter`): the two
+## frosted side screens, the slatted bench and the litter bin at its end. `c` is the shelter's
+## chunk-local foot, `yaw` its turn; the model's open front faces -Z.
+static func shelter_solids(faces: PackedVector3Array, c: Vector3, yaw: float) -> void:
+	var w := StreetFurniture.SHELTER_WIDTH / 2.0
+	var d := StreetFurniture.SHELTER_DEPTH / 2.0
+	var h := StreetFurniture.SHELTER_HEIGHT
+	var basis := Basis(Vector3.UP, yaw)
+	for x: float in [-w + 0.08, w - 0.08]:
+		var z0 := -0.05
+		var z1 := d - 0.12
+		solid_box(faces, c + basis * Vector3(x, h / 2.0, (z0 + z1) / 2.0), Vector3(0.03, h / 2.0 - 0.45, (z1 - z0) / 2.0), yaw)
+	solid_box(faces, c + basis * Vector3(0.0, 0.235, d - 0.36), Vector3(w - 0.45, 0.235, 0.2), yaw)
+	solid_box(faces, c + basis * Vector3(-w - 0.55, 0.375, 0.0), Vector3(0.2, 0.375, 0.2), yaw)
+
+
+## The median railings are solid (G-1450): a wall quad along each railed median's middle line, as
+## drawn by `RoadObjects.railings`, from below the road to the posts' top.
+static func railing_solids(faces: PackedVector3Array, medians: Array[StreetFurniture.KerbRun], centre: Vector2) -> void:
+	for run in medians:
+		if not RoadObjects.railed(run) or run.inner.size() < 2:
+			continue
+		for i in run.inner.size() - 1:
+			var a := (run.inner[i] + run.outer[i]) / 2.0 - centre
+			var b := (run.inner[i + 1] + run.outer[i + 1]) / 2.0 - centre
+			if a.distance_squared_to(b) < 0.0025:
+				continue
+			var a0 := Vector3(a.x, -0.3, a.y)
+			var b0 := Vector3(b.x, -0.3, b.y)
+			var a1 := Vector3(a.x, RoadObjects.RAIL_POST_TOP, a.y)
+			var b1 := Vector3(b.x, RoadObjects.RAIL_POST_TOP, b.y)
+			faces.append_array([a0, b1, b0, a0, a1, b1])
 
 
 ## Crash barriers and chevron posts are solid (G-643; docs/roads.md listed "no barrier or chevron

@@ -71,12 +71,31 @@ func pose_pull(_on: bool) -> void:
 	pass
 
 
+## The carjack's grip (G-1460): the rider's left and right palms held on these scene points (x NAN:
+## that hand free) by `weight` 0..1; weight 0 lets go. The default does nothing.
+func pose_grip(_left: Vector3, _right: Vector3, _weight: float) -> void:
+	pass
+
+
 ## The walk cycle's pace while held by a vehicle's anchor (`place`/`hold` move the body, not its
 ## own steps): 0 standing, else a scripted walk speed (m/s), as the railway's door walk already
 ## does for trains (G-331). `Boarding`'s approach, aisle and exit walks set this so the figure
 ## visibly walks instead of sliding in its idle pose. The default does nothing; `PlayerRiderLink`
 ## forwards it to the player's `vehicle_gait`.
 func set_walk_pace(_speed: float) -> void:
+	pass
+
+
+## Getting in or out on a motion-capture car clip (G-1371, `BoardClips`): true when the rider's
+## figure can play `clip` now. The default has no figure; `PlayerRiderLink` plays them.
+func has_board_clip(_clip: StringName) -> bool:
+	return false
+
+
+## Poses car clip `clip` at `t` seconds of it, the whole body turned `turn` radians about the hips
+## (+ left; the clip turns from the door to the seat by itself while the body faces the seat).
+## `clip` &"" lets go of it (the clip fades out).
+func pose_board_clip(_clip: StringName, _t: float, _turn: float) -> void:
 	pass
 
 

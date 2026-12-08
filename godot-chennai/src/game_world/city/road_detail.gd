@@ -74,6 +74,8 @@ class Plan:
 	var footpaths: Array[StreetFurniture.KerbRun] = []
 	## Paved forecourts from a footpath's back edge to the building front behind it (6 Dec 2026).
 	var forecourts: Array[StreetFurniture.KerbRun] = []
+	## Striped barricades across the dead ends of streets (G-1901).
+	var barricades: Array[Post] = []
 	var drains: Array[StreetFurniture.KerbRun] = []
 	## Wheel ruts and the soil lip at the edge of damaged and unpaved roads (G-315).
 	var ruts: Array[StreetFurniture.KerbRun] = []
@@ -121,6 +123,7 @@ static func for_chunk(layout: CityLayout, chunk: ChunkData, cell: Vector2i, squa
 			masts_on(out, layout, span, chunk, boxes, square, masts)
 	out.poles.append_array(twin_poles(furniture.medians, square))
 	out.forecourts = forecourts_for(out.footpaths, chunk.buildings, boxes)
+	out.barricades = barricades_for(layout, square, chunk)
 	return out
 
 
@@ -279,9 +282,22 @@ static func crossings_on(layout: CityLayout, span: CityLayout.RoadSpan, square: 
 		var node: CityLayout.RoadNode = layout.nodes.get(CityLayout.node_key(road.points[i]))
 		if node == null or node.degree < 3 or not square.has_point(road.points[i]):
 			continue
+		# G-1903: zebras only where people cross, at the junctions of two main roads (where Chennai
+		# puts its signals); a main road's junction with lanes and side streets gets none.
+		if zebra_rules and RoadJoints.main_roads_at(layout, road.points[i]) < 2:
+			continue
 		var gap := node.width / 2.0 + CROSSING_GAP
 		for sgn: float in [-1.0, 1.0]:
 			var d := dist[i] + sgn * gap
+			if zebra_rules:
+				# Never inside the junction box: step out until the whole zebra and its stop line are
+				# off every other carriageway (skewed junctions reach further than half the widest road).
+				var k := 0
+				while k < BOX_STEPS and _in_box(layout, road, dist, d, sgn):
+					d += sgn
+					k += 1
+				if k >= BOX_STEPS:
+					continue
 			if d < 1.0 or d > total - 1.0 or (road.is_raised() and road.height_along(d - dist[0]) > 0.05):
 				continue
 			var at := CityLayout.point_along(road.points, dist, d)
@@ -305,6 +321,59 @@ static func crossings_on(layout: CityLayout, span: CityLayout.RoadSpan, square: 
 			c.road_id = road.id
 			out.append(c)
 	return out
+
+
+## The zebra rules of G-1903 (main-road junctions only, clear of the junction box, the stop line 1.5 m
+## before the zebra) and the dead-end barricades of G-1901. Off only in tools measuring the roads as
+## they were before (`road_audit.gd --rules=off`).
+static var zebra_rules := true
+## Metres a crossing may be moved out of a junction box, one at a time.
+const BOX_STEPS := 10
+
+
+## Whether a zebra centred `d` metres along the road (walking `sgn` away from the junction), or the
+## stop line before it, lies on another carriageway.
+static func _in_box(layout: CityLayout, road: Road, dist: PackedFloat64Array, d: float, sgn: float) -> bool:
+	if d < 0.0 or d > dist[dist.size() - 1]:
+		return false
+	var at := CityLayout.point_along(road.points, dist, d)
+	var p: Vector2 = at["p"]
+	var dir: Vector2 = at["dir"]
+	var across := Vector2(-dir.y, dir.x) * maxf(0.5, road.width / 2.0 - 0.5)
+	for s: float in [-1.5, 1.5]:
+		for t: float in [-1.0, 1.0]:
+			if layout.on_carriageway(p + dir * s * sgn + across * t, -0.3, road.id):
+				return true
+	return false
+
+
+## Dead ends of streets with traffic in the chunk (G-1901): a striped barricade across the end, its
+## posts on a line `RoadJoints.End.dir` faces away from.
+static func barricades_for(layout: CityLayout, square: Rect2, chunk: ChunkData) -> Array[Post]:
+	var out: Array[Post] = []
+	if not zebra_rules:
+		return out
+	var boxes := StreetFurniture.building_boxes(chunk.buildings)
+	for e in RoadJoints.for_square(layout, square, false).ends:
+		if e.kind != &"dead" or not e.barricade:
+			continue
+		# Not where the road runs into a compound or a building (a gate, not a dead end).
+		var at := e.p - e.dir * 0.6
+		if StreetFurniture.in_building(chunk.buildings, boxes, e.p + e.dir * 1.5, 0.5):
+			continue
+		# One barricade every BARRICADE_W across the road; the model's -Z faces the oncoming traffic.
+		var units := maxi(1, ceili(e.road.width / BARRICADE_W))
+		var across := Vector2(-e.dir.y, e.dir.x)
+		for u in units:
+			var p := Post.new()
+			p.position = at + across * ((u - (units - 1) / 2.0) * BARRICADE_W)
+			p.yaw = StreetFurniture.facing(-e.dir)
+			out.append(p)
+	return out
+
+
+## Width of one barricade unit (`RoadModels.barricade`), metres.
+const BARRICADE_W := 2.4
 
 
 ## Marks on the carriageway at distances fixed by the way id, so chunks agree: manholes, repair

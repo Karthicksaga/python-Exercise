@@ -31,6 +31,13 @@ func run() -> void:
 	yard = VehicleYard.new()
 	get_tree().root.add_child(yard)
 	await yard.load_player()
+	# The car clips (G-1371) are retargeted after the figure stands: wait for them in frames.
+	var fig := yard.rig.body.figure
+	for i in 600:
+		if fig.has_action(&"car_enter_r") or not MoveClips.available():
+			break
+		await get_tree().process_frame
+	print("car clips: ", fig.has_action(&"car_enter_r"))
 	cam = Camera3D.new()
 	cam.fov = 45
 	yard.add_child(cam)

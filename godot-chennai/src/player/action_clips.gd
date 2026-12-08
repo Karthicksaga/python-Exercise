@@ -16,8 +16,8 @@ const MIXAMO_PATH := "res://assets/animations/mixamo_combat.glb"
 ## Every clip the game plays from the file. One-shots end on their last frame; loops wrap. The
 ## file's `hook` is not read (G-632: unused, see STRIKES), so nobody retargets it.
 const NAMES: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "phone", "pick_up", "carry", "get_up"]
-const MIXAMO_NAMES: PackedStringArray = ["mix_cross", "mix_hook", "uppercut", "mma_kick", "roundhouse_kick", "guard", "block", "dodge_left", "dodge_right", "dodge_back"]
-const LOOPS: PackedStringArray = ["jump_air", "phone", "carry", "guard"]
+const MIXAMO_NAMES: PackedStringArray = ["mix_cross", "mix_hook", "uppercut", "mma_kick", "roundhouse_kick", "guard", "block", "dodge_left", "dodge_right", "dodge_back", "pistol_idle", "pistol_draw", "pistol_lower", "pistol_shoot", "reload", "hit_stagger", "hit_big", "death_back", "death_forward"]
+const LOOPS: PackedStringArray = ["jump_air", "phone", "carry", "guard", "pistol_idle"]
 ## The blows that have a clip, and the hand that lands each (0 left, 1 right). The hook is not
 ## here (G-628): library 2's `Melee_Hook`, mirrored to the left hand, read as a crouching lunge
 ## with both arms flung wide in the review strips, so `StrikePose` still draws the hook. Its clip
@@ -32,7 +32,10 @@ const CLIP_FOR_MOVE: Dictionary[StringName, StringName] = {&"cross": &"mix_cross
 ## get-up (library 2's `LayToIdle`) is how a knocked-down person stands again (`Knockdown`).
 ## G-954: the street fighter's hook, cross and two kicks come from the combat file too, so enemies
 ## throw more than the jab and cross (they fall back to the poses until the clips are ready).
-const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up", "mix_cross", "mix_hook", "mma_kick", "roundhouse_kick"]
+## 7 Dec 2026 (owner: "use the real Mixamo clips for actions"): the guard stance, the block and the
+## side dodges too, so a street fighter or a carjacked driver squares up, blocks and slips with the
+## combat file's clips instead of the posed guard.
+const FIGHT: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "get_up", "mix_cross", "mix_hook", "mma_kick", "roundhouse_kick", "guard", "block", "dodge_left", "dodge_right", "hit_stagger", "hit_big", "death_back", "death_forward"]
 ## The hit reactions by band (G-954), best first: clips this game may gain later (dropped in under
 ## these names, they are used at once), then the reactions it has. A flinch alternates head and
 ## chest; a stagger and a big hit (a counter or a parried blow's riposte) rock the chest, played
@@ -42,12 +45,15 @@ const REACTIONS: Dictionary[StringName, Array] = {
 	&"big": [&"hit_big", &"hit_chest"],
 }
 const REACTION_RATE: Dictionary[StringName, float] = {&"flinch": 1.0, &"stagger": 0.85, &"big": 0.72}
+## A clip's own rate in place of its band's: Mixamo's small hit (`hit_stagger`, G-1344) is longer than
+## its large one, so at the band's rate a stagger reeled longer than a big hit (G-1604).
+const CLIP_RATE: Dictionary[StringName, float] = {&"hit_stagger": 1.3}
 ## The flinch strength (`CombatFigure.play_flinch`) from which a hit is a stagger, and a big hit.
 const STAGGER_FROM := 1.3
 const BIG_FROM := 1.55
 ## The clips drawn over the gait's hips and legs (G-632): the clips' own legs stand in a wide
 ## fighting stance, which slid the feet 0.2-0.3 m out and back on every blow and froze a walk.
-const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "mix_cross", "mix_hook", "uppercut", "guard", "block"]
+const OVER_LEGS: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "mix_cross", "mix_hook", "uppercut", "guard", "block", "hit_stagger", "pistol_shoot", "reload"]
 ## A blow's fist has arrived (the contact) once this share of its furthest reach in front of
 ## the hips is out (G-632; the reach then holds within a centimetre or so).
 const ARRIVED := 0.97
@@ -174,7 +180,7 @@ static func reaction(strength: float, count: int, has: Callable) -> Array:
 	var options: Array = REACTIONS.get(band, [hit_clip(strength, count)])
 	for c: StringName in options:
 		if has.call(c):
-			return [c, REACTION_RATE[band]]
+			return [c, CLIP_RATE.get(c, REACTION_RATE[band])]
 	return [&"", 1.0]
 
 

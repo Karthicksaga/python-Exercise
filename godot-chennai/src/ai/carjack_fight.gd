@@ -39,6 +39,8 @@ const COUNTER_MULT := 1.5
 const HEAVY_FROM := 20.0
 const KNOCKDOWN_BELOW := 0.4
 const KNOCKDOWN_CHANCE := 0.4
+## Seconds a knocked-down fighter stays down before getting up.
+const DOWN_TIME := 1.4
 ## The driver's rhythm: how close he tries to stay, how often he attacks, the haymaker's share.
 const AI_RANGE := 1.5
 const AI_COOLDOWN_MIN := 0.7
@@ -46,6 +48,17 @@ const AI_COOLDOWN_MAX := 1.5
 const AI_HAYMAKER_SHARE := 0.2
 const AI_BLOCK_CHANCE := 0.25
 const AI_DODGE_CHANCE := 0.15
+## The player's own fighter when no button is pressed (owner, 7 Dec 2026: "the auto driver came
+## outside and started fighting, but I'm just idling; he and I should fight at least a couple of
+## seconds"). After AUTO_AFTER seconds without a press the player's character fights on its own:
+## it raises the guard against most blows it sees coming (always the slow haymaker) and answers
+## with its own jab or cross on a slower rhythm than a thumb can. Pressing anything hands control
+## back at once. Tuned so a player who does nothing still trades blows for many seconds and only
+## narrowly wins or loses, while tapping PUNCH wins in a few seconds (`test_carjack_fight`).
+const AUTO_AFTER := 0.8
+const AUTO_BLOCK_CHANCE := 0.55
+const AUTO_COOLDOWN_MIN := 0.85
+const AUTO_COOLDOWN_MAX := 1.35
 
 
 class Fighter:
@@ -60,6 +73,9 @@ class Fighter:
 	var dodge_wait := 0.0
 	var stun := 0.0
 	var down := false
+	## Seconds left on the ground after a knockdown (7 Dec 2026: before, nobody ever got up, and a
+	## knocked-down player could do nothing for the rest of the duel).
+	var down_left := 0.0
 	var cooldown := 0.0
 
 	func busy() -> bool:
@@ -84,6 +100,19 @@ var _player_last_kick := &"low_kick"
 ## False: the driver never attacks, blocks or dodges on his own (tests that only want to check the
 ## player's own moves without his AI's randomness in the way).
 var ai_enabled := true
+## False: the player's fighter never acts on its own (tests of the presses alone).
+var auto_defend := true
+## Seconds since the player last pressed anything in the duel; whether the player's fighter is
+## fighting on its own now (for the HUD and tests).
+var player_idle := 0.0
+var auto_active := false
+var _auto_cooldown := 0.4
+var _auto_blocking := false
+## A PUNCH or KICK pressed while the last move still runs is kept this long and thrown as soon as the
+## fighter is free (as the street fight's HIT is, G-950), so a quick thumb is never ignored.
+const PRESS_BUFFER := 0.4
+var _buffered: StringName = &""
+var _buffer_left := 0.0
 
 
 func _init(seed_value: int = 0) -> void:
@@ -102,7 +131,9 @@ func player_attack(kind: StringName) -> void:
 
 ## PUNCH: the next move of the combo (jab, cross, hook), as the general game's combo does.
 func player_punch() -> StringName:
-	if winner != "" or player.busy() or player.blocking or player.dodging() or player.down:
+	_pressed()
+	if winner != "" or player.busy() or player.blocking or player.dodging() or player.down or player.stun > 0.0:
+		_buffer(&"punch")
 		return &""
 	var move := Melee.next_combo_move(_player_combo_last, _player_since_punch)
 	_player_combo_last = move
@@ -113,7 +144,9 @@ func player_punch() -> StringName:
 
 ## KICK: alternates front and low kick so both show up without needing a distance check.
 func player_kick() -> StringName:
-	if winner != "" or player.busy() or player.blocking or player.dodging() or player.down:
+	_pressed()
+	if winner != "" or player.busy() or player.blocking or player.dodging() or player.down or player.stun > 0.0:
+		_buffer(&"kick")
 		return &""
 	var move: StringName = &"front_kick" if _player_last_kick == &"low_kick" else &"low_kick"
 	_player_last_kick = move
@@ -122,18 +155,40 @@ func player_kick() -> StringName:
 
 
 func player_block(on: bool) -> void:
+	if on:
+		_pressed()
+	elif auto_active:
+		# The auto guard is the fighter's own while nothing is pressed.
+		return
 	if winner == "":
 		player.blocking = on and not player.busy() and not player.dodging() and not player.down
 
 
 ## A moment untouchable, with a short step away from the driver. True when it starts.
 func player_dodge() -> bool:
+	_pressed()
 	if winner != "" or player.dodge_wait > 0.0 or player.busy() or player.down:
 		return false
 	player.dodge_left = DODGE_FOR
 	player.dodge_wait = DODGE_EVERY
 	player.blocking = false
 	return true
+
+
+func _buffer(kind: StringName) -> void:
+	if winner == "" and not player.down:
+		_buffered = kind
+		_buffer_left = PRESS_BUFFER
+
+
+## A press of the player's: control is theirs again.
+func _pressed() -> void:
+	player_idle = 0.0
+	if auto_active:
+		auto_active = false
+		if _auto_blocking:
+			player.blocking = false
+			_auto_blocking = false
 
 
 func _attack(f: Fighter, kind: StringName) -> void:
@@ -159,6 +214,26 @@ func step(dt: float) -> void:
 	player.stun = maxf(0.0, player.stun - dt)
 	driver.stun = maxf(0.0, driver.stun - dt)
 	driver.cooldown = maxf(0.0, driver.cooldown - dt)
+	for f: Fighter in [player, driver]:
+		if f.down and f.health > 0.0:
+			f.down_left -= dt
+			if f.down_left <= 0.0:
+				f.down = false
+				f.stun = maxf(f.stun, 0.2)
+				event.emit(&"got_up", {"who": "driver" if f == driver else "player"})
+	player_idle += dt
+	if _buffered != &"":
+		_buffer_left -= dt
+		if _buffer_left <= 0.0:
+			_buffered = &""
+		elif not player.busy() and not player.blocking and not player.dodging() and not player.down and player.stun <= 0.0:
+			var kind := _buffered
+			_buffered = &""
+			if kind == &"kick":
+				player_kick()
+			else:
+				player_punch()
+	_auto_step(dt)
 	_step_move(player, driver, dt)
 	if winner != "":
 		return
@@ -205,7 +280,9 @@ func _resolve_hit(a: Fighter, b: Fighter, kind: StringName) -> void:
 	event.emit(&"hit", {"by": "driver" if a == driver else "player", "move": key, "damage": dmg, "heavy": heavy, "counter": counter})
 	if heavy and b.health > 0.0 and b.health < MAX_HEALTH * KNOCKDOWN_BELOW and _rng.randf() < KNOCKDOWN_CHANCE:
 		b.down = true
+		b.down_left = DOWN_TIME
 		b.move = &""
+		b.blocking = false
 		event.emit(&"knockdown", {"who": "driver" if b == driver else "player"})
 	_check_winner(a, b)
 
@@ -246,3 +323,29 @@ func _ai_step(dt: float) -> void:
 		_attack(driver, &"low_kick")
 	else:
 		_attack(driver, &"front_kick")
+
+
+## The player's fighter on its own (AUTO_AFTER seconds without a press): the guard up against a blow
+## it sees coming, down once it has passed, and its own jab or cross between his attacks.
+func _auto_step(dt: float) -> void:
+	if not auto_defend or not ai_enabled or winner != "":
+		return
+	auto_active = player_idle >= AUTO_AFTER
+	if not auto_active:
+		return
+	_auto_cooldown = maxf(0.0, _auto_cooldown - dt)
+	if player.down or player.stun > 0.0 or player.busy() or player.dodging():
+		return
+	var coming := driver.busy() and not driver.landed
+	if coming:
+		if not player.blocking and (driver.move == &"haymaker" or _rng.randf() < AUTO_BLOCK_CHANCE):
+			player.blocking = true
+			_auto_blocking = true
+		return
+	if _auto_blocking:
+		player.blocking = false
+		_auto_blocking = false
+	if _auto_cooldown > 0.0:
+		return
+	_auto_cooldown = AUTO_COOLDOWN_MIN + _rng.randf() * (AUTO_COOLDOWN_MAX - AUTO_COOLDOWN_MIN)
+	_attack(player, &"jab" if _rng.randf() < 0.6 else &"cross")

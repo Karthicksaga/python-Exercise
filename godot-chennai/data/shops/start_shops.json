@@ -1,0 +1,181 @@
+{
+ "format": 1,
+ "note": "Open shop bays of the start streets given a kind (G-1700), written by tools/shops/bake_shops.gd from the game's own chunk builds; x, z and distance (from the start) are for reading only.",
+ "shops": [
+  {
+   "bay": 0,
+   "building": 3221834640,
+   "distance": 50.5,
+   "kind": "fruit",
+   "wall": 0,
+   "x": -3.87,
+   "z": 102.24
+  },
+  {
+   "bay": 5,
+   "building": 3221834633,
+   "distance": 63.2,
+   "kind": "tea",
+   "wall": 0,
+   "x": -41.69,
+   "z": 22.27
+  },
+  {
+   "bay": 2,
+   "building": 3221834633,
+   "distance": 72.4,
+   "kind": "juice",
+   "wall": 0,
+   "x": -52.04,
+   "z": 21.89
+  },
+  {
+   "bay": 4,
+   "building": 3221834636,
+   "distance": 79.7,
+   "kind": "vegetables",
+   "wall": 3,
+   "x": -7.12,
+   "z": -22.69
+  },
+  {
+   "bay": 1,
+   "building": 3221834636,
+   "distance": 89.7,
+   "kind": "snacks",
+   "wall": 3,
+   "x": -6.64,
+   "z": -33.1
+  },
+  {
+   "bay": 0,
+   "building": 3221834627,
+   "distance": 108.5,
+   "kind": "grocery",
+   "wall": 2,
+   "x": 28.39,
+   "z": -52.87
+  },
+  {
+   "bay": 1,
+   "building": 3221834631,
+   "distance": 109.0,
+   "kind": "medical",
+   "wall": 3,
+   "x": -7.87,
+   "z": -52.54
+  },
+  {
+   "bay": 2,
+   "building": 3221834650,
+   "distance": 109.6,
+   "kind": "mobile",
+   "wall": 2,
+   "x": -92.83,
+   "z": 24.92
+  },
+  {
+   "bay": 0,
+   "building": 3221834650,
+   "distance": 116.6,
+   "kind": "fish",
+   "wall": 2,
+   "x": -100.16,
+   "z": 25.19
+  },
+  {
+   "bay": 2,
+   "building": 3221832280,
+   "distance": 213.9,
+   "kind": "carrom",
+   "wall": 2,
+   "x": -0.37,
+   "z": -159.02
+  },
+  {
+   "bay": 0,
+   "building": 3221836806,
+   "distance": 232.5,
+   "kind": "bakery",
+   "wall": 1,
+   "x": -111.45,
+   "z": 251.14
+  },
+  {
+   "bay": 0,
+   "building": 3221834603,
+   "distance": 244.5,
+   "kind": "flowers",
+   "wall": 1,
+   "x": -218.15,
+   "z": -26.34
+  },
+  {
+   "bay": 0,
+   "building": 354575627,
+   "distance": 250.8,
+   "kind": "textiles",
+   "wall": 3,
+   "x": 31.05,
+   "z": -195.58
+  },
+  {
+   "bay": 3,
+   "building": 3221834603,
+   "distance": 252.9,
+   "kind": "hardware",
+   "wall": 1,
+   "x": -227.19,
+   "z": -25.78
+  },
+  {
+   "bay": 3,
+   "building": 354575627,
+   "distance": 259.6,
+   "kind": "salon",
+   "wall": 3,
+   "x": 31.35,
+   "z": -204.47
+  },
+  {
+   "bay": 0,
+   "building": 355085795,
+   "distance": 263.5,
+   "kind": "tailor",
+   "wall": 2,
+   "x": -155.98,
+   "z": 257.04
+  },
+  {
+   "bay": 2,
+   "building": 355085795,
+   "distance": 268.2,
+   "kind": "books",
+   "wall": 2,
+   "x": -163.16,
+   "z": 257.02
+  },
+  {
+   "bay": 0,
+   "building": 3221836792,
+   "distance": 274.8,
+   "kind": "footwear",
+   "wall": 2,
+   "x": -179.71,
+   "z": 250.71
+  },
+  {
+   "bay": 1,
+   "building": 3221836851,
+   "distance": 279.7,
+   "kind": "repair",
+   "wall": 1,
+   "x": 187.56,
+   "z": 272.73
+  }
+ ],
+ "start": [
+  12.65,
+  54.5
+ ]
+}

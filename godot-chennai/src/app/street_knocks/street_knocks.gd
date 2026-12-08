@@ -61,28 +61,35 @@ func _ready() -> void:
 
 
 func _on_knocked(_v: Vehicle, street: BreakableBody, item: int, velocity: Vector3, at: Vector3) -> void:
-	if not street.has_meta(&"cell"):
-		return
-	var cell: Vector2i = street.get_meta(&"cell")
-	var b := _build_of(cell)
-	stats["knocked"] = int(stats["knocked"]) + 1
-	var list: PackedInt32Array = down.get(cell, PackedInt32Array())
-	list.append(item)
-	down[cell] = list
 	var kind := street.kind_of(item)
 	var dir := Vector3(velocity.x, 0.0, velocity.z)
 	var speed := dir.length()
 	dir = dir / speed if speed > 0.01 else Vector3.FORWARD
-	if b != null and item < b.knocks.size():
-		var it := b.knocks[item]
-		_hide(b, it)
-		_drop(street, item, it, dir, speed)
-		if it.lamp_count > 0:
-			if lamp_out.is_valid():
-				lamp_out.call(cell, it.first_lamp, it.lamp_count)
-			stats["lamps_out"] = int(stats["lamps_out"]) + it.lamp_count
+	if street.has_meta(&"cell"):
+		var cell: Vector2i = street.get_meta(&"cell")
+		var b := _build_of(cell)
+		var list: PackedInt32Array = down.get(cell, PackedInt32Array())
+		list.append(item)
+		down[cell] = list
+		if b != null and item < b.knocks.size():
+			var it := b.knocks[item]
+			_hide(b, it)
+			_drop(street, item, it, dir, speed)
+			if it.lamp_count > 0:
+				if lamp_out.is_valid():
+					lamp_out.call(cell, it.first_lamp, it.lamp_count)
+				stats["lamps_out"] = int(stats["lamps_out"]) + it.lamp_count
+	elif street.look.is_valid():
+		# Items drawn by their own layer (the street dressing, G-1450): the layer stops drawing the
+		# item on the body's `knocked`; the loose piece is thrown here like any other.
+		var mesh := street.look.call(item) as Mesh
+		var half := street.halves[item] if item < street.halves.size() else Vector3(0.3, 0.4, 0.3)
+		_drop_piece(mesh, kind, half, street.mass_of(item), street.item_position(item), street.yaws[item] + street.global_rotation.y, dir, speed)
+	else:
+		return
+	stats["knocked"] = int(stats["knocked"]) + 1
 	if effects != null:
-		var metal := kind != &"crates" and kind != &"clay_pots"
+		var metal := Knockables.metal(kind)
 		effects.burst(at, -dir, clampf(speed / 15.0, 0.3, 1.0), 16 if metal else 2, 0 if metal else 14)
 	var strength := clampf(speed * 0.5, 2.0, 6.0) if Knockables.falls(kind) else 1.5
 	if play_sound.is_valid():
@@ -138,30 +145,35 @@ func _drop(street: BreakableBody, item: int, it: Knockables.Item, dir: Vector3, 
 		if kit_models == null and world != null and world.streamer != null and world.streamer.kit != null:
 			kit_models = world.streamer.kit.models
 		model = Knockables.model_for(kit_models, it.kind)
+	var mesh: Mesh = _mesh_of(model) if model != null else null
+	_drop_piece(mesh, it.kind, it.half, street.mass_of(item), street.item_position(item), street.yaws[item] + street.global_rotation.y, dir, speed)
+
+
+## The loose piece: `mesh` (may be null) in a box of half size `half` standing at `base` (scene),
+## turned by `yaw`, thrown by a vehicle going `dir` at `speed`.
+func _drop_piece(mesh: Mesh, kind: StringName, half: Vector3, item_mass: float, base: Vector3, yaw: float, dir: Vector3, speed: float) -> void:
 	var body := RigidBody3D.new()
-	body.name = "Knocked_%s" % it.kind
+	body.name = "Knocked_%s" % kind
 	body.collision_layer = 0
 	body.collision_mask = PhysicsLayers.WORLD
-	body.mass = clampf(street.mass_of(item) * 0.2, 5.0, 200.0)
+	body.mass = clampf(item_mass * 0.2, 5.0, 200.0) if is_finite(item_mass) else 200.0
 	body.continuous_cd = true
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = it.half * 2.0
+	box.size = half * 2.0
 	cs.shape = box
-	cs.position = Vector3(0, it.half.y, 0)
+	cs.position = Vector3(0, half.y, 0)
 	body.add_child(cs)
 	body.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	body.center_of_mass = Vector3(0, it.half.y, 0)
-	if model != null:
+	body.center_of_mass = Vector3(0, half.y, 0)
+	if mesh != null:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _mesh_of(model)
+		mi.mesh = mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		body.add_child(mi)
-	var base := street.item_position(item)
-	var yaw := street.yaws[item] + street.global_rotation.y
 	add_child(body)
 	body.global_transform = Transform3D(Basis(Vector3.UP, yaw), base + Vector3(0, 0.02, 0))
-	if Knockables.falls(it.kind):
+	if Knockables.falls(kind):
 		# Over from the base, away from the vehicle (`axis` turns the top along `dir`).
 		var axis := Vector3.UP.cross(dir).normalized()
 		body.angular_velocity = axis * TOPPLE_SPIN

@@ -72,6 +72,34 @@ var lamps: LampBake.Lamps = null
 var lamp_square := Rect2()
 ## Stripes painted (for tests).
 var stripes := 0
+## The joint and end rules (G-1901: wedge fills, short ends carried on, dead-end aprons, roundabout
+## islands) and the paint rules (G-1902: lines on across joins, kept off zebras and stop lines). Off
+## only in tools that measure the ground as it was before them (`road_audit.gd --rules=off`).
+static var joint_rules := true
+static var paint_rules := true
+## Joint fills, end pieces and islands drawn (tests, audits).
+var joint_fills := 0
+var end_pieces := 0
+var islands := 0
+## Height of a roundabout island's lawn: over the verges and footways, under every carriageway.
+const Y_ISLAND := 0.047
+const ISLAND_KERB := 0.18
+## Lane paint keeps this clear of a zebra (along the road) and stops this far before it on the
+## approach, where the stop line is (G-1902).
+const ZEBRA_CLEAR := 0.4
+const STOP_ZONE := 2.3
+## Zebra footprints the paint keeps off, as for `_others` (x, z, reach) pairs (G-1902).
+var _zones := PackedVector3Array()
+## A raised road whose surface is lower than this where paint would cross it (the foot of a ramp)
+## is a carriageway the paint keeps off, like a ground road (G-1906); higher, it passes overhead.
+const RAMP_LOW := 0.5
+## Side streets' mouths the edge lines are broken across (G-1906): per mouth the street's node,
+## its unit direction away from the main road with the length in z, and its half width + flare in z.
+var _mouths := PackedVector3Array()
+## The piece being painted is an edge line (broken at side streets' mouths, G-1906).
+var _edge_line := false
+## A side street's mouth: the edge line stays off it for its half width plus this, metres.
+const MOUTH_FLARE := 1.0
 var _layer_index := 0
 ## The layer is stored in u: u / LAYER_U (`ground.gdshader`); repeats stay below it.
 const LAYER_U := 1024.0
@@ -154,10 +182,30 @@ func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float,
 	for k in range(1, points.size() - 1):
 		var d0 := (points[k] - points[k - 1]).normalized()
 		var d1 := (points[k + 1] - points[k]).normalized()
-		if d0.dot(d1) >= 0.998:
-			continue
 		var p := points[k] - origin
 		var yk := (y - DISC_DROP) + (heights[k] if raised else 0.0)
+		if joint_rules:
+			# G-1901: exactly the wedge the square cuts leave on the outside of the bend. The old disc
+			# skipped bends under 3.6 degrees (a 2.4 m² hole on a 17 m road) and, inscribed, missed
+			# the wedge's outer corners.
+			var turn := d0.angle_to(d1)
+			if half * half * absf(turn) * 0.5 < 0.01:
+				continue
+			var n0 := Vector2(-d0.y, d0.x) * (1.0 if turn < 0.0 else -1.0)
+			var steps := maxi(1, ceili(absf(turn) * RoadJoints.ARC_STEPS))
+			var c := _v(p, yk, uv_scale)
+			var prev := _v(p + n0 * half, yk, uv_scale)
+			for s in range(1, steps + 1):
+				var cur := _v(p + n0.rotated(turn * s / steps) * half, yk, uv_scale)
+				var p0 := mesh.positions[c]
+				if (mesh.positions[prev] - p0).cross(mesh.positions[cur] - p0).y >= 0.0:
+					mesh.triangle(c, prev, cur)
+				else:
+					mesh.triangle(c, cur, prev)
+				prev = cur
+			continue
+		if d0.dot(d1) >= 0.998:
+			continue
 		var centre := _v(p, yk, uv_scale)
 		var rim: Array[int] = []
 		for s in sides:
@@ -274,7 +322,8 @@ func _paint(road: Road, centre: Vector2, dir: Vector2, along: float, h0: float, 
 	var e1 := centre + dir * (along / 2.0)
 	var t0 := 0.0
 	var t1 := 1.0
-	if layout != null and not road.is_raised():
+	# A ramp's paint near its foot keeps off the ground carriageways it lands among (G-1906).
+	if layout != null and (not road.is_raised() or (paint_rules and minf(h0, h1) < RAMP_LOW)):
 		var ok0 := _free(e0)
 		var ok1 := _free(e1)
 		if not (ok0 and ok1):
@@ -322,15 +371,42 @@ func _deck_stripe(a: Vector2, b: Vector2, dir: Vector2, ha: float, hb: float, ha
 
 
 ## The span being painted: the segments of the other carriageways its paint keeps off
-## (`other_carriageways`), as (x, z) pairs of their ends and the reach in the third value.
+## (`other_carriageways`), as triples: (x, z) of their ends with the reach in the third value, then
+## the surface heights at the two ends (x, y; negative for a ground road).
 var _others := PackedVector3Array()
 
 
 ## Whether p is free of every carriageway of `_others`.
 func _free(p: Vector2) -> bool:
-	for k in range(0, _others.size(), 2):
+	for k in range(0, _others.size(), 3):
 		var a := _others[k]
 		var b := _others[k + 1]
+		var r := a.z
+		if p.x < minf(a.x, b.x) - r or p.x > maxf(a.x, b.x) + r or p.y < minf(a.y, b.y) - r or p.y > maxf(a.y, b.y) + r:
+			continue
+		var a2 := Vector2(a.x, a.y)
+		var b2 := Vector2(b.x, b.y)
+		var q := Geometry2D.get_closest_point_to_segment(p, a2, b2)
+		if q.distance_squared_to(p) < r * r:
+			var h := _others[k + 2]
+			if h.x < 0.0:
+				return false
+			# A raised road blocks only where it is down at the ground (a ramp's foot), G-1906.
+			var len2 := a2.distance_squared_to(b2)
+			var t := 0.0 if len2 < 1e-6 else clampf((q - a2).dot(b2 - a2) / len2, 0.0, 1.0)
+			if lerpf(h.x, h.y, t) < RAMP_LOW:
+				return false
+	if _edge_line:
+		for k in range(0, _mouths.size(), 3):
+			var o := _mouths[k]
+			var d := _mouths[k + 1]
+			var rel := p - Vector2(o.x, o.y)
+			var along := rel.dot(Vector2(d.x, d.y))
+			if along > 0.0 and along < d.z and absf(rel.cross(Vector2(d.x, d.y))) < _mouths[k + 2].z:
+				return false
+	for k in range(0, _zones.size(), 2):
+		var a := _zones[k]
+		var b := _zones[k + 1]
 		var r := a.z
 		if p.x < minf(a.x, b.x) - r or p.x > maxf(a.x, b.x) + r or p.y < minf(a.y, b.y) - r or p.y > maxf(a.y, b.y) + r:
 			continue
@@ -339,10 +415,37 @@ func _free(p: Vector2) -> bool:
 	return true
 
 
+## The zebras near `rect` the lane paint keeps off (G-1902): each as a segment along its road from
+## the stop line's zone before it to its far edge (both ways for a mapped zebra, whose traffic comes
+## from both sides), reaching across the carriageway.
+func set_zebra_zones(rect: Rect2, crossings: Array[RoadDetail.Crossing]) -> void:
+	_zones = PackedVector3Array()
+	if not paint_rules or layout == null:
+		return
+	for c in crossings:
+		var back := c.position - c.travel * (ZEBRA_LENGTH / 2.0 + STOP_ZONE)
+		var front := c.position + c.travel * (ZEBRA_LENGTH / 2.0 + ZEBRA_CLEAR)
+		_zones.append(Vector3(back.x, back.y, c.width / 2.0 + 0.5))
+		_zones.append(Vector3(front.x, front.y, c.width / 2.0 + 0.5))
+	var c0 := layout.cell_at(rect.position)
+	var c1 := layout.cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for sp: WorldSpot in layout.spots_in(Vector2i(cx, cz)):
+				if not sp.is_zebra() or not rect.has_point(sp.position):
+					continue
+				var d := sp.direction() * (ZEBRA_LENGTH / 2.0 + ZEBRA_CLEAR)
+				_zones.append(Vector3(sp.position.x - d.x, sp.position.y - d.y, sp.width / 2.0 + 0.5))
+				_zones.append(Vector3(sp.position.x + d.x, sp.position.y + d.y, sp.width / 2.0 + 0.5))
+
+
 ## The segments of the carriageways a span's lane paint keeps off (another ground-level main road, or one 6 m wide or more; a lane or a narrow street meeting
 ## a main road leaves its lines whole, as on Chennai's roads) near the
-## span: pairs of Vector3(x, z, reach) per segment, reach = half the width less PAINT_CLEAR.
-static func other_carriageways(lay: CityLayout, span: CityLayout.RoadSpan) -> PackedVector3Array:
+## span: triples per segment, Vector3(x, z, reach) of each end (reach = half the width less
+## PAINT_CLEAR) and Vector3(h0, h1, 0) the surface heights at the ends, negative on the ground. A raised
+## road counts only where it comes down near the ground (a ramp's foot, G-1906; with the paint rules
+## off, never, as before).
+static func other_carriageways(lay: CityLayout, span: CityLayout.RoadSpan, going_on: Array[Road] = []) -> PackedVector3Array:
 	var road := span.road
 	var box := Rect2(road.points[span.start], Vector2.ZERO)
 	for i in range(span.start, span.end + 1):
@@ -350,7 +453,7 @@ static func other_carriageways(lay: CityLayout, span: CityLayout.RoadSpan) -> Pa
 	var out := PackedVector3Array()
 	for code in lay.segments_in(box.grow(CityLayout.MAX_HALF_WIDTH + 1.0)):
 		var other := lay.roads[code >> 16]
-		if other.id == road.id or other.kind == &"footway" or other.tunnel or other.is_raised():
+		if other.id == road.id or other.kind == &"footway" or other.tunnel or going_on.has(other):
 			continue
 		if not other.is_main() and other.width < 6.0:
 			continue
@@ -358,10 +461,54 @@ static func other_carriageways(lay: CityLayout, span: CityLayout.RoadSpan) -> Pa
 		if reach <= 0.0:
 			continue
 		var i := code & 0xffff
+		var hs := Vector3(-1.0, -1.0, 0.0)
+		if other.is_raised():
+			if not paint_rules:
+				continue
+			hs = Vector3(other.height_at(i, 0.0), other.height_at(i, 1.0), 0.0)
+			if minf(hs.x, hs.y) >= RAMP_LOW:
+				continue
 		var a := other.points[i]
 		var b := other.points[i + 1]
 		out.append(Vector3(a.x, a.y, reach))
 		out.append(Vector3(b.x, b.y, reach))
+		out.append(hs)
+	return out
+
+
+## The mouths of the side streets that meet a span's road at one of its nodes (G-1906): narrower
+## streets the lane paint runs across (`other_carriageways` leaves them out), where the edge line is
+## broken as the road-marking code asks (IRC 35: edge lines stop at junctions and openings). Triples:
+## the node, the street's unit direction with the mouth's length in z, and (0, 0, half width + flare).
+static func side_mouths(lay: CityLayout, span: CityLayout.RoadSpan) -> PackedVector3Array:
+	var road := span.road
+	var out := PackedVector3Array()
+	var keys: Dictionary[int, bool] = {}
+	var box := Rect2(road.points[span.start], Vector2.ZERO)
+	for i in range(span.start, span.end + 1):
+		keys[CityLayout.node_key(road.points[i])] = true
+		box = box.expand(road.points[i])
+	# Long enough to cross the edge line of a street meeting at a shallow angle (about 20 degrees).
+	var length := road.width * 1.5 + 4.0
+	for code in lay.segments_in(box.grow(2.0)):
+		var other := lay.roads[code >> 16]
+		if other.id == road.id or other.kind == &"footway" or other.tunnel or other.is_raised():
+			continue
+		if other.is_main() or other.width >= 6.0:
+			continue
+		var i := code & 0xffff
+		for end: int in [i, i + 1]:
+			var at := other.points[end]
+			if not keys.has(CityLayout.node_key(at)):
+				continue
+			var to := other.points[i + 1 if end == i else i]
+			var d := to - at
+			if d.length() < 0.05:
+				continue
+			d = d.normalized()
+			out.append(Vector3(at.x, at.y, 0.0))
+			out.append(Vector3(d.x, d.y, length))
+			out.append(Vector3(0.0, 0.0, other.width / 2.0 + MOUTH_FLARE))
 	return out
 
 
@@ -476,8 +623,40 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 		return
 	var pts := span.road.points
 	_others = PackedVector3Array()
+	# Where the lines stop: END_CLEAR before the road's real ends, but not where another main road
+	# goes on from it (G-1902): there the lines run to the join and the next road is not "another
+	# carriageway" to keep off.
+	var dash_lo := END_CLEAR
+	var dash_hi := span.total - END_CLEAR
+	var solid_lo := END_CLEAR
+	var solid_hi := span.total - END_CLEAR
+	var going_on: Array[Road] = []
+	# Also on a ramp (G-1906): a road that becomes a flyover keeps its lines across the join.
+	if paint_rules and layout != null:
+		var road0 := span.road
+		var dist: PackedFloat64Array = layout.along.get(span.index, PackedFloat64Array())
+		var span_end := dist[span.end] if dist.size() > span.end else span.offset
+		if road0.offset_along < 0.01 and span.offset < END_CLEAR:
+			var before := RoadJoints.continuation(layout, road0, true)
+			if before != null:
+				going_on.append(before)
+				dash_lo = DASH / 2.0 + 0.1
+				solid_lo = 0.0
+		if span_end > span.total - END_CLEAR and absf(road0.offset_along + road0.length() - span.total) < 0.05:
+			var after := RoadJoints.continuation(layout, road0, false)
+			if after != null:
+				going_on.append(after)
+				dash_hi = span.total - DASH / 2.0 - 0.1
+				solid_hi = span.total
+	_mouths = PackedVector3Array()
 	if layout != null and not span.road.is_raised():
-		_others = other_carriageways(layout, span)
+		_others = other_carriageways(layout, span, going_on)
+		if paint_rules:
+			_mouths = side_mouths(layout, span)
+	elif layout != null and paint_rules:
+		# A ramp's paint keeps off the ground carriageways where it comes down among them (G-1906).
+		_others = other_carriageways(layout, span, going_on)
+	var edge_x := span.road.width / 2.0 - 0.35
 	var travelled := span.offset
 	for i in range(span.start, span.end):
 		var a := pts[i]
@@ -493,12 +672,13 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 			if line.y > 0.0:
 				var next := maxf(DASH_PITCH, ceilf(travelled / DASH_PITCH) * DASH_PITCH)
 				while next < travelled + length:
-					if next >= END_CLEAR and next <= span.total - END_CLEAR:
+					if next >= dash_lo and next <= dash_hi:
 						_paint(road, a + u * (next - travelled) + side, u, DASH, road.height_along(next - DASH / 2.0 - local), road.height_along(next + DASH / 2.0 - local), paint_layer(road, line, floori(next / DASH_PITCH)))
 					next += DASH_PITCH
 			else:
-				var from := maxf(0.0, END_CLEAR - travelled)
-				var to := minf(length, span.total - END_CLEAR - travelled)
+				var from := maxf(0.0, solid_lo - travelled)
+				var to := minf(length, solid_hi - travelled)
+				_edge_line = line.z < 0.5 and absf(absf(line.x) - edge_x) < 0.01
 				if to - from > 0.5:
 					if road.is_raised():
 						# Solid lines on a ramp follow it in pieces of one height step.
@@ -519,6 +699,7 @@ func add_stripes(span: CityLayout.RoadSpan) -> void:
 							if CityHash.unit(RoadStyle.way(road) * 11 + k, 106 + int(line.x * 10.0)) < WORN_AWAY and line.z < 0.5:
 								continue
 							_paint(road, a + u * ((f0 + f1) / 2.0) + side, u, f1 - f0, 0.0, 0.0, paint_layer(road, line, k))
+				_edge_line = false
 		travelled += length
 
 
@@ -644,6 +825,322 @@ func _raised(span: CityLayout.RoadSpan, plan: RoadDetail.Plan = null) -> void:
 	add_stripes(span)
 	_deck_prof = null
 	_deck_cross = []
+
+
+## Kerbs, footpath slabs and kerb blocks keep off every other road's ground-level carriageway (G-1907):
+## where ways cross or lie side by side without a mapped junction, the runs (broken only round mapped
+## junction nodes) were drawn straight across the asphalt. Off only in tools that measure the ground as
+## it was before (`road_audit.gd --kerb-rules=off`).
+static var kerb_rules := true
+## A run is cut where it comes more than this inside another carriageway's edge, metres (a kerb along a
+## road that only touches it stays).
+const KERB_CLEAR := 0.1
+## A piece of a run shorter than this left between cuts is dropped, metres.
+const KERB_MIN_PIECE := 1.0
+## Runs cut (tests, audits).
+var kerbs_cut := 0
+## The chunk's joints as `build` drew them (null with the joint rules off): their fills are kept off too.
+var joint_set: RoadJoints.Result = null
+
+
+## The carriageways near a box that kerbs keep off (G-1907): each segment of a drivable ground road (a
+## raised road only where its surface is under RAMP_LOW, as for the paint) and each short end carried
+## on (`RoadJoints.short_ends`), as a rectangle along a-b of half width `half` (the road's less
+## KERB_CLEAR), each bend of a road as a disc of that radius (the joint drawn on the outside of the
+## bend) and each wedge fill where ways meet (`RoadJoints.for_square`, drawn by G-1901) as its fan pulled
+## in by KERB_CLEAR, with its road's id: a run never keeps off its own road. A disc is a piece with
+## a == b; a fill has its outline in `polys` (empty for the others).
+class Carriage:
+	extends RefCounted
+	var ends := PackedVector2Array()
+	var halves := PackedFloat32Array()
+	var ids := PackedInt64Array()
+	var boxes: Array[Rect2] = []
+	var polys: Array[PackedVector2Array] = []
+	## Runs cut by `clear_runs` with this set.
+	var cuts := 0
+
+	func add(a: Vector2, b: Vector2, half: float, id: int, disc: bool = false) -> void:
+		if half <= 0.0 or (a.distance_squared_to(b) < 1e-4 and not disc):
+			return
+		if disc:
+			b = a
+		ends.append(a)
+		ends.append(b)
+		halves.append(half)
+		ids.append(id)
+		boxes.append(Rect2(a, Vector2.ZERO).expand(b).grow(half))
+		polys.append(PackedVector2Array())
+
+	## A wedge fill: points[0] is the node, the rest its arc (a convex fan, under a half turn).
+	func add_fill(points: PackedVector2Array, id: int) -> void:
+		if points.size() < 3:
+			return
+		var c := points[0]
+		var poly := PackedVector2Array([c])
+		var box := Rect2(c, Vector2.ZERO)
+		for k in range(1, points.size()):
+			var d := points[k] - c
+			var r := d.length()
+			var q := c + d * (maxf(r - KERB_CLEAR, 0.0) / r) if r > 1e-4 else c
+			poly.append(q)
+			box = box.expand(q)
+		ends.append(c)
+		ends.append(c)
+		halves.append(0.0)
+		ids.append(id)
+		boxes.append(box)
+		polys.append(poly)
+
+	## `fills`: the wedge fills to keep off (the chunk's own, as `build` draws them: no second joint pass).
+	static func near(lay: CityLayout, box: Rect2, fills: Array[RoadJoints.Fill] = []) -> Carriage:
+		var out := Carriage.new()
+		for code in lay.segments_in(box.grow(CityLayout.MAX_HALF_WIDTH)):
+			var road := lay.roads[code >> 16]
+			if road.kind == &"footway" or road.tunnel:
+				continue
+			var i := code & 0xffff
+			var a := road.points[i]
+			var b := road.points[i + 1]
+			var half := road.width / 2.0 - KERB_CLEAR
+			if road.is_raised():
+				# Only the parts of a ramp down at the ground.
+				for part: Vector2 in GroundMeshes.low_parts(road, i):
+					var pa := a.lerp(b, part.x)
+					var pb := a.lerp(b, part.y)
+					if Rect2(pa, Vector2.ZERO).expand(pb).grow(half).intersects(box):
+						out.add(pa, pb, half, road.id)
+			elif Rect2(a, Vector2.ZERO).expand(b).grow(half).intersects(box):
+				out.add(a, b, half, road.id)
+			# The bend at the segment's end (its wedge, G-1901), when that point is inside the road and
+			# on the ground.
+			var j := i + 1
+			if j < road.points.size() - 1 and Rect2(b, Vector2.ZERO).grow(half).intersects(box) and (not road.is_raised() or road.height_at(j, 0.0) < RAMP_LOW):
+				var d0 := b - a
+				var d1 := road.points[j + 1] - b
+				if d0.length_squared() > 1e-4 and d1.length_squared() > 1e-4 and absf(d0.angle_to(d1)) > 0.01:
+					out.add(b, b, half, road.id, true)
+		for e in RoadJoints.short_ends(lay, box.grow(RoadJoints.SHORT_REACH + RoadJoints.EXTEND_INTO)):
+			out.add(e.p, e.p + e.dir * e.reach, e.road.width / 2.0 - KERB_CLEAR, e.road.id)
+		for f in fills:
+			if f.h < RAMP_LOW:
+				out.add_fill(f.points, f.road.id)
+		return out
+
+
+## The parts (t0, t1) of a raised road's segment i whose surface is under RAMP_LOW (the foot of a
+## ramp), from its heights every height step (linear between them).
+static func low_parts(road: Road, i: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var length := road.points[i].distance_to(road.points[i + 1])
+	var steps := clampi(ceili(length / maxf(road.height_step * 0.5, 1.0)), 1, 256)
+	var from := -1.0
+	var h0 := road.height_at(i, 0.0)
+	for k in steps:
+		var t0 := float(k) / steps
+		var t1 := float(k + 1) / steps
+		var h1 := road.height_at(i, t1)
+		if h0 < RAMP_LOW and h1 < RAMP_LOW:
+			if from < 0.0:
+				from = t0
+		elif h0 < RAMP_LOW or h1 < RAMP_LOW:
+			var tc := lerpf(t0, t1, (RAMP_LOW - h0) / (h1 - h0))
+			if h0 < RAMP_LOW:
+				out.append(Vector2(from if from >= 0.0 else t0, tc))
+				from = -1.0
+			else:
+				from = tc
+		elif from >= 0.0:
+			out.append(Vector2(from, t0))
+			from = -1.0
+		h0 = h1
+	if from >= 0.0:
+		out.append(Vector2(from, 1.0))
+	return out
+
+
+## The box round every point of some runs.
+static func runs_box(runs: Array[StreetFurniture.KerbRun]) -> Rect2:
+	var box := Rect2()
+	var first := true
+	for run in runs:
+		for side: PackedVector2Array in [run.inner, run.outer]:
+			for p in side:
+				if first:
+					box = Rect2(p, Vector2.ZERO)
+					first = false
+				else:
+					box = box.expand(p)
+	return box.grow(1.0)
+
+
+## The runs with every part over a carriageway of `keep` taken out (G-1907): each run segment loses the
+## stretch where its carriageway edge, middle or back edge lies inside another road's rectangle; what is
+## left is split into runs, pieces under KERB_MIN_PIECE dropped. A run nothing crosses is kept as is.
+static func clear_runs(runs: Array[StreetFurniture.KerbRun], keep: Carriage) -> Array[StreetFurniture.KerbRun]:
+	var out: Array[StreetFurniture.KerbRun] = []
+	for run in runs:
+		var n := run.inner.size()
+		var cand := PackedInt32Array()
+		if n >= 2:
+			var box := Rect2(run.inner[0], Vector2.ZERO)
+			for i in n:
+				box = box.expand(run.inner[i]).expand(run.outer[i])
+			for k in keep.boxes.size():
+				if keep.ids[k] != run.road_id and keep.boxes[k].intersects(box):
+					cand.append(k)
+		if cand.is_empty():
+			out.append(run)
+			continue
+		# Open parts of each segment, as (u0, u1) along it.
+		var opens: Array[PackedVector2Array] = []
+		var cut := false
+		for i in n - 1:
+			var shut := PackedVector2Array()
+			var mid0 := (run.inner[i] + run.outer[i]) * 0.5
+			var mid1 := (run.inner[i + 1] + run.outer[i + 1]) * 0.5
+			for line: PackedVector2Array in [PackedVector2Array([run.inner[i], run.inner[i + 1]]), PackedVector2Array([mid0, mid1]), PackedVector2Array([run.outer[i], run.outer[i + 1]])]:
+				for k in cand:
+					var a := keep.ends[2 * k]
+					var b := keep.ends[2 * k + 1]
+					var iv := Vector2(1.0, 0.0)
+					if not keep.polys[k].is_empty():
+						iv = _inside_fan(line[0], line[1], keep.polys[k])
+					elif a == b:
+						iv = _inside_disc(line[0], line[1], a, keep.halves[k])
+					else:
+						iv = _inside_rect(line[0], line[1], a, b, keep.halves[k])
+					if iv.y > iv.x:
+						shut.append(iv)
+			var open := _complement(shut)
+			cut = cut or open.size() != 1 or open[0] != Vector2(0.0, 1.0)
+			opens.append(open)
+		if not cut:
+			out.append(run)
+			continue
+		keep.cuts += 1
+		var cur: StreetFurniture.KerbRun = null
+		for i in n - 1:
+			for o in opens[i]:
+				if cur == null or o.x > 1e-5:
+					_finish_piece(cur, out)
+					cur = StreetFurniture.KerbRun.new()
+					cur.paint = run.paint
+					cur.road_id = run.road_id
+					_run_point(run, i, o.x, cur)
+				_run_point(run, i, o.y, cur)
+				if o.y < 1.0 - 1e-5:
+					_finish_piece(cur, out)
+					cur = null
+			if opens[i].is_empty():
+				_finish_piece(cur, out)
+				cur = null
+		_finish_piece(cur, out)
+	return out
+
+
+static func _run_point(run: StreetFurniture.KerbRun, i: int, u: float, into: StreetFurniture.KerbRun) -> void:
+	into.inner.append(run.inner[i].lerp(run.inner[i + 1], u))
+	into.outer.append(run.outer[i].lerp(run.outer[i + 1], u))
+	into.along.append(lerpf(run.along[i], run.along[i + 1], u))
+
+
+static func _finish_piece(piece: StreetFurniture.KerbRun, out: Array[StreetFurniture.KerbRun]) -> void:
+	if piece == null or piece.inner.size() < 2:
+		return
+	if absf(piece.along[piece.along.size() - 1] - piece.along[0]) >= KERB_MIN_PIECE:
+		out.append(piece)
+
+
+## The stretch (u0, u1) of segment p0-p1 inside the rectangle along a-b of half width `half`; u1 <= u0
+## when none (clipping against its four sides).
+static func _inside_rect(p0: Vector2, p1: Vector2, a: Vector2, b: Vector2, half: float) -> Vector2:
+	var length := a.distance_to(b)
+	var e := (b - a) / length
+	var nrm := Vector2(-e.y, e.x)
+	var d := p1 - p0
+	var r := p0 - a
+	var lo := 0.0
+	var hi := 1.0
+	for c: Vector3 in [Vector3(r.dot(e), d.dot(e), 0.0), Vector3(r.dot(nrm), d.dot(nrm), 1.0)]:
+		var s0 := c.x
+		var ds := c.y
+		var lim_lo := 0.0 if c.z < 0.5 else -half
+		var lim_hi := length if c.z < 0.5 else half
+		if absf(ds) < 1e-9:
+			if s0 < lim_lo or s0 > lim_hi:
+				return Vector2(1.0, 0.0)
+			continue
+		var t0 := (lim_lo - s0) / ds
+		var t1 := (lim_hi - s0) / ds
+		lo = maxf(lo, minf(t0, t1))
+		hi = minf(hi, maxf(t0, t1))
+		if hi <= lo:
+			return Vector2(1.0, 0.0)
+	return Vector2(lo, hi)
+
+
+## The stretch (u0, u1) of segment p0-p1 inside a convex polygon (any winding); u1 <= u0 when none.
+static func _inside_fan(p0: Vector2, p1: Vector2, poly: PackedVector2Array) -> Vector2:
+	var n := poly.size()
+	var area := 0.0
+	for k in n:
+		area += poly[k].cross(poly[(k + 1) % n])
+	if absf(area) < 1e-6:
+		return Vector2(1.0, 0.0)
+	var sgn := 1.0 if area > 0.0 else -1.0
+	var d := p1 - p0
+	var lo := 0.0
+	var hi := 1.0
+	for k in n:
+		var a := poly[k]
+		var e := poly[(k + 1) % n] - a
+		# Inside: cross(e, p - a) * sgn >= 0, linear in u.
+		var f0 := e.cross(p0 - a) * sgn
+		var df := e.cross(d) * sgn
+		if absf(df) < 1e-12:
+			if f0 < 0.0:
+				return Vector2(1.0, 0.0)
+			continue
+		var t := -f0 / df
+		if df > 0.0:
+			lo = maxf(lo, t)
+		else:
+			hi = minf(hi, t)
+		if hi <= lo:
+			return Vector2(1.0, 0.0)
+	return Vector2(lo, hi)
+
+
+## The stretch (u0, u1) of segment p0-p1 inside the disc round c of radius r; u1 <= u0 when none.
+static func _inside_disc(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> Vector2:
+	var d := p1 - p0
+	var f := p0 - c
+	var qa := d.dot(d)
+	var qb := 2.0 * f.dot(d)
+	var qc := f.dot(f) - r * r
+	var disc := qb * qb - 4.0 * qa * qc
+	if qa < 1e-12 or disc <= 0.0:
+		return Vector2(1.0, 0.0)
+	var root := sqrt(disc)
+	return Vector2(maxf(0.0, (-qb - root) / (2.0 * qa)), minf(1.0, (-qb + root) / (2.0 * qa)))
+
+
+## The parts of [0, 1] outside every interval of `shut`, in order.
+static func _complement(shut: PackedVector2Array) -> PackedVector2Array:
+	var list: Array[Vector2] = []
+	for v in shut:
+		list.append(v)
+	list.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.x < y.x)
+	var out := PackedVector2Array()
+	var at := 0.0
+	for v in list:
+		if v.x > at:
+			out.append(Vector2(at, v.x))
+		at = maxf(at, v.y)
+	if at < 1.0:
+		out.append(Vector2(at, 1.0))
+	return out
 
 
 ## Footpath height: a little under the kerb, so the kerb stone shows as a lip (G-311).
@@ -878,6 +1375,7 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 			top_ys.append(Y_PARK)
 		if kerbed(area.kind):
 			edges.append_array(edge_runs(area.outline, square))
+	set_zebra_zones(square.grow(CityLayout.MAX_HALF_WIDTH + 10.0), plan.crossings if plan != null else ([] as Array[RoadDetail.Crossing]))
 	for span: CityLayout.RoadSpan in spans:
 		var road := span.road
 		var pts := road.points.slice(span.start, span.end + 1)
@@ -897,11 +1395,27 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 		var surface := RoadStyle.surface(road, plan.rural) if plan != null else CityAtlas.GROUND_ASPHALT
 		ribbon(pts, road.width, road_y(road.kind, road.is_main(), surface), 6.0 if surface == CityAtlas.GROUND_CONCRETE else 9.0, surface)
 		add_stripes(span)
+	if joint_rules and layout != null:
+		joint_set = RoadJoints.for_square(layout, square)
+		joints(joint_set, plan)
+	# No kerb, footpath slab or kerb block over another road's carriageway (G-1907).
+	var blocks: Array[StreetFurniture.KerbRun] = plan.blocks if plan != null else ([] as Array[StreetFurniture.KerbRun])
+	var footpaths: Array[StreetFurniture.KerbRun] = plan.footpaths if plan != null else ([] as Array[StreetFurniture.KerbRun])
+	if kerb_rules and layout != null:
+		var all: Array[StreetFurniture.KerbRun] = kerb_runs.duplicate()
+		all.append_array(blocks)
+		all.append_array(footpaths)
+		if not all.is_empty():
+			var keep := Carriage.near(layout, runs_box(all), joint_set.fills if joint_set != null else ([] as Array[RoadJoints.Fill]))
+			kerb_runs = clear_runs(kerb_runs, keep)
+			blocks = clear_runs(blocks, keep)
+			footpaths = clear_runs(footpaths, keep)
+			kerbs_cut += keep.cuts
 	kerbs(kerb_runs)
 	kerbs(edges, CityAtlas.GROUND_PAVING, PARK_KERB)
 	if plan != null:
-		kerbs(plan.blocks, CityAtlas.GROUND_KERB_BW, 0.22)
-		kerbs(plan.footpaths, CityAtlas.GROUND_SLAB, FOOT_H, CityAtlas.GROUND_SLAB, SLAB_TILE)
+		kerbs(blocks, CityAtlas.GROUND_KERB_BW, 0.22)
+		kerbs(footpaths, CityAtlas.GROUND_SLAB, FOOT_H, CityAtlas.GROUND_SLAB, SLAB_TILE)
 		forecourts(plan.forecourts)
 		flat_runs(plan.drains, CityAtlas.GROUND_DARK, Y_ROAD - 0.012)
 		flat_runs(plan.lips, CityAtlas.GROUND_MUD, Y_LIP)
@@ -922,6 +1436,93 @@ func build(spans: Array, areas: Array[WorldArea], square: Rect2, kerb_runs: Arra
 		kerbs(medians, CityAtlas.GROUND_KERB_BW, MEDIAN_HEIGHT, CityAtlas.GROUND_LATERITE, 3.0)
 	else:
 		kerbs(medians, CityAtlas.GROUND_KERB, MEDIAN_HEIGHT)
+
+
+## The carriageway look of a road as `build` draws it: Vector3(height, layer, metres per repeat).
+static func carriageway_of(road: Road, plan: RoadDetail.Plan) -> Vector3:
+	if road.is_raised():
+		return Vector3(Y_ROAD, CityAtlas.GROUND_ASPHALT, 9.0)
+	var surface := RoadStyle.surface(road, plan.rural) if plan != null else CityAtlas.GROUND_ASPHALT
+	return Vector3(road_y(road.kind, road.is_main(), surface), surface, 6.0 if surface == CityAtlas.GROUND_CONCRETE else 9.0)
+
+
+## The chunk's joints and ends (G-1901, `RoadJoints`): wedge fills in the surface of the carriageway
+## on top, a short end carried on into the road it stops short of, a dust apron round a dead end, a
+## kerbed lawn in a roundabout. Fills sit a joint disc's drop under their road's own height.
+func joints(j: RoadJoints.Result, plan: RoadDetail.Plan) -> void:
+	for f in j.fills:
+		var look := carriageway_of(f.road, plan)
+		_fan(f.points, look.x + f.h - DISC_DROP, int(look.y), look.z)
+		joint_fills += 1
+	for e in j.ends:
+		var look := carriageway_of(e.road, plan)
+		if e.kind == &"short":
+			var b := e.p + e.dir * e.reach
+			var o := Vector2(-e.dir.y, e.dir.x) * (e.road.width / 2.0)
+			_layer(int(look.y))
+			var y := look.x - DISC_DROP
+			var la := e.p - origin
+			var lb := b - origin
+			_up_quad(_v(la + o, y, look.z), _v(lb + o, y, look.z), _v(lb - o, y, look.z), _v(la - o, y, look.z))
+			end_pieces += 1
+			continue
+		# A dead end: the verge carried round the end as a half disc, so the carriageway does not stop
+		# against bare earth.
+		var verge := -1.0
+		var layer := CityAtlas.GROUND_PAVING
+		var scale := 3.0
+		if plan != null:
+			var style := RoadStyle.of(e.road)
+			verge = (RoadStyle.rural(e.road).verge if (plan.rural and style.klass == RoadStyle.ARTERIAL) else style.verge) + e.road.width / 2.0
+			layer = CityAtlas.GROUND_LATERITE
+			scale = 4.0
+		elif e.road.is_main():
+			verge = e.road.width / 2.0 + 2.5
+		if verge <= 0.0:
+			continue
+		var rim := PackedVector2Array([e.p])
+		var base := atan2(e.dir.y, e.dir.x)
+		var steps := 8
+		for s in steps + 1:
+			var ang := base - PI / 2.0 + PI * s / steps
+			rim.append(e.p + Vector2(cos(ang), sin(ang)) * verge)
+		# A drop under the verge strips it meets, so the two never shimmer where they overlap.
+		_fan(rim, Y_VERGE - DISC_DROP, layer, scale)
+		end_pieces += 1
+	for isl in j.islands:
+		var outline := PackedVector2Array()
+		var sides := clampi(ceili(isl.radius * 2.0), 12, 32)
+		for s in sides:
+			outline.append(isl.centre + Vector2.from_angle(TAU * s / sides) * isl.radius)
+		polygon(outline, Y_ISLAND, COVER_LAWN)
+		tops.append(outline)
+		top_ys.append(Y_ISLAND)
+		kerbs(edge_runs(outline, Rect2()), CityAtlas.GROUND_KERB_BW, ISLAND_KERB)
+		islands += 1
+
+
+## A fan of triangles from points[0] round the rest (world metres), flat at y, facing up.
+func _fan(points: PackedVector2Array, y: float, layer: int, uv_scale: float) -> void:
+	_layer(layer)
+	var c := _v(points[0] - origin, y, uv_scale)
+	var prev := _v(points[1] - origin, y, uv_scale)
+	for k in range(2, points.size()):
+		var cur := _v(points[k] - origin, y, uv_scale)
+		var p0 := mesh.positions[c]
+		if (mesh.positions[prev] - p0).cross(mesh.positions[cur] - p0).y >= 0.0:
+			mesh.triangle(c, prev, cur)
+		else:
+			mesh.triangle(c, cur, prev)
+		prev = cur
+
+
+## A quad facing up whatever the order of its corners.
+func _up_quad(a: int, b: int, c: int, d: int) -> void:
+	var p0 := mesh.positions[a]
+	if (mesh.positions[b] - p0).cross(mesh.positions[c] - p0).y >= 0.0:
+		mesh.quad(a, b, c, d)
+	else:
+		mesh.quad(a, d, c, b)
 
 
 static func _square(square: Rect2) -> PackedVector2Array:
@@ -1044,7 +1645,8 @@ func crossing(c: RoadDetail.Crossing) -> void:
 	zebra(sp, 0.0)
 	var across := Vector2(-c.dir.y, c.dir.x)
 	var left := Vector2(c.travel.y, -c.travel.x)
-	var line_at := c.position - c.travel * (ZEBRA_LENGTH / 2.0 + 0.9)
+	# The stop line 1.5 m before the zebra (G-1903; its centre 0.2 m further, the line is 0.4 m wide).
+	var line_at := c.position - c.travel * (ZEBRA_LENGTH / 2.0 + (1.7 if RoadDetail.zebra_rules else 0.9))
 	var span_len := c.width - 0.7 if c.oneway else c.width / 2.0 - 0.45
 	var shift := 0.0 if c.oneway else c.width / 4.0 + 0.05
 	_stripe(line_at + left * shift, across, span_len, 0.0, 0.0, 0.4, CityAtlas.GROUND_PAINT)

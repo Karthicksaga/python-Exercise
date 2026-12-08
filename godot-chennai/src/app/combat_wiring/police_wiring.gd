@@ -48,6 +48,8 @@ const LOOK_EVERY := 0.2
 const SHOT_SLACK := 0.4
 const STORY_FIGHT := 60.0
 const CHEST := 1.3
+## A police car's crash is the player's doing within this far of the player's vehicle, metres.
+const CRASH_BLAME := 3.5
 ## From this many stars a car parks across the road ahead of a driving player (a roadblock).
 const ROADBLOCK_FROM := 4
 const ROADBLOCK_AHEAD := 70.0
@@ -102,6 +104,12 @@ var _player := {}
 var _rng := RandomNumberGenerator.new()
 ## Witness reports on their way (G-720): [{crime, at: Vector2, left: float}].
 var witness_reports: Array[Dictionary] = []
+## (at: Vector2) -> bool: police units drawn elsewhere see the player (the helicopter's searchlight,
+## the bikes: G-1500, G-1501); invalid: none.
+var extra_sight: Callable = Callable()
+
+## Everything stood down (`clear`): the helicopter and the bikes go with the cars (G-1500).
+signal stood_down
 
 ## A bystander saw a theft and shouts (G-720): the star follows after `seconds` unless the player
 ## gets away. `CombatWiring` shows it.
@@ -238,6 +246,7 @@ func clear() -> void:
 	since_seen = 99.0
 	seen_now = false
 	_responding = -1.0
+	stood_down.emit()
 
 
 func set_stars(stars: int) -> void:
@@ -291,7 +300,7 @@ func _look(at: Vector2) -> bool:
 	for o in _officers():
 		if o.health > 0.0 and Vector2(o.x, o.z).distance_to(at) < Wanted.SIGHT_OFFICER and _clear(Vector2(o.x, o.z), at):
 			return true
-	return false
+	return extra_sight.is_valid() and bool(extra_sight.call(at))
 
 
 ## The player as the police see them this step: {x, z, speed, vx, vz, vehicle_id, vehicle_kind,
@@ -720,9 +729,14 @@ func _cabin_from_crash(r: Run) -> void:
 	r.body_seen = h
 	if lost <= 0.0 or r.view.disabled():
 		return
+	# Their own bad driving is not the player's crime (G-1383: every wall a police car met raised
+	# the level): only a death with the player's vehicle right there counts.
+	var mine := not _player.is_empty() and not bool(_player.get("on_foot", true)) \
+			and r.pursuer.position().distance_to(Vector2(float(_player["x"]), float(_player["z"]))) < float(_player.get("half_length", 2.0)) + CRASH_BLAME
 	for i in fleet.hurt_cabin(r.unit, lost * PoliceFleet.CRASH_HURT_SHARE):
 		cabin_killed += 1
-		report("officerDown")
+		if mine:
+			report("officerDown")
 	if lost >= PoliceFleet.BAIL_CRASH_LOSS:
 		_bail(r)
 
@@ -846,12 +860,14 @@ func _process(dt: float) -> void:
 		_flash_on = not _flash_on
 	for id: int in _runs:
 		var r := _runs[id]
-		if not r.unit.active or r.view == null:
+		if not r.unit.active:
 			continue
-		if r.unit.state == "abandoned":
-			r.view.model.flash_beacons(-1)
-		else:
-			r.view.model.flash_beacons(0 if _flash_on else 1)
+		# Without a model (tests) there is no light bar, but the car still sounds its siren.
+		if r.view != null:
+			if r.unit.state == "abandoned":
+				r.view.model.flash_beacons(-1)
+			else:
+				r.view.model.flash_beacons(0 if _flash_on else 1)
 		if r.unit.state == "chase" and wanted.stars > 0 and not _player.is_empty():
 			nearest = minf(nearest, r.pursuer.position().distance_to(Vector2(float(_player["x"]), float(_player["z"]))))
 	Sound.set_police_siren(maxf(0.15, 1.0 - (nearest - 20.0) / (SIREN_HEARD - 20.0)) if nearest < SIREN_HEARD else 0.0)

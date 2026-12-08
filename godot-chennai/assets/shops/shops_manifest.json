@@ -1,0 +1,2712 @@
+{
+ "files": {
+  "kit.glb": {
+   "nodes": {
+    "counter": {
+     "triangles": 64,
+     "aabb": {
+      "min": [
+       -1.325,
+       0.0,
+       -0.74
+      ],
+      "max": [
+       1.125,
+       0.95,
+       -0.105
+      ]
+     }
+    },
+    "shutter_roll": {
+     "triangles": 62,
+     "aabb": {
+      "min": [
+       -1.6,
+       0.0,
+       -0.045
+      ],
+      "max": [
+       1.6,
+       2.45,
+       0.095
+      ]
+     }
+    },
+    "awning": {
+     "triangles": 216,
+     "aabb": {
+      "min": [
+       -1.6,
+       1.99,
+       0.047
+      ],
+      "max": [
+       1.6,
+       2.4,
+       1.202
+      ]
+     }
+    },
+    "tube_light": {
+     "triangles": 68,
+     "aabb": {
+      "min": [
+       -0.62,
+       2.19,
+       -0.18
+      ],
+      "max": [
+       0.62,
+       2.45,
+       -0.1
+      ]
+     }
+    },
+    "floor": {
+     "triangles": 18,
+     "aabb": {
+      "min": [
+       -1.6,
+       0.006,
+       -2.7
+      ],
+      "max": [
+       1.6,
+       0.006,
+       0.0
+      ]
+     }
+    },
+    "walls_in": {
+     "triangles": 14,
+     "aabb": {
+      "min": [
+       -1.6,
+       0.0,
+       -2.7
+      ],
+      "max": [
+       1.6,
+       2.45,
+       0.0
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_fruit.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4973,
+     "aabb": {
+      "min": [
+       -1.55,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.282,
+       0.63
+      ]
+     }
+    },
+    "far": {
+     "triangles": 892,
+     "aabb": {
+      "min": [
+       -1.55,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.282,
+       0.63
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "bananas",
+     "title": "Bananas",
+     "authors": [
+      "Alexander Shulha"
+     ],
+     "url": "https://polyhaven.com/a/bananas",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_juice.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4142,
+     "aabb": {
+      "min": [
+       -1.582,
+       -0.002,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.3,
+       0.59
+      ]
+     }
+    },
+    "far": {
+     "triangles": 880,
+     "aabb": {
+      "min": [
+       -1.56,
+       -0.002,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.23,
+       0.59
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "metal_jug",
+     "title": "Metal Jug",
+     "authors": [
+      "Anzor Lezhava"
+     ],
+     "url": "https://polyhaven.com/a/metal_jug",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_vegetables.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4926,
+     "aabb": {
+      "min": [
+       -1.553,
+       0.0,
+       -2.72
+      ],
+      "max": [
+       1.56,
+       1.94,
+       0.722
+      ]
+     }
+    },
+    "far": {
+     "triangles": 900,
+     "aabb": {
+      "min": [
+       -1.553,
+       0.0,
+       -2.695
+      ],
+      "max": [
+       1.56,
+       1.89,
+       0.702
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_fish.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4350,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.7
+      ],
+      "max": [
+       1.58,
+       2.4,
+       0.72
+      ]
+     }
+    },
+    "far": {
+     "triangles": 900,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.7
+      ],
+      "max": [
+       1.58,
+       1.82,
+       0.72
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_snacks.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 3079,
+     "aabb": {
+      "min": [
+       -1.55,
+       0.0,
+       -2.7
+      ],
+      "max": [
+       1.55,
+       2.36,
+       0.5
+      ]
+     }
+    },
+    "far": {
+     "triangles": 834,
+     "aabb": {
+      "min": [
+       -1.55,
+       0.0,
+       -2.7
+      ],
+      "max": [
+       1.55,
+       2.36,
+       0.5
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_tea.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 3115,
+     "aabb": {
+      "min": [
+       -1.552,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.1,
+       0.796
+      ]
+     }
+    },
+    "far": {
+     "triangles": 900,
+     "aabb": {
+      "min": [
+       -1.552,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.07,
+       0.895
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "brass_pot_01",
+     "title": "Brass Pot 01",
+     "authors": [
+      "Rico Cilliers"
+     ],
+     "url": "https://polyhaven.com/a/brass_pot_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "brass_pot_02",
+     "title": "Brass Pot 02",
+     "authors": [
+      "Rico Cilliers"
+     ],
+     "url": "https://polyhaven.com/a/brass_pot_02",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "plastic_monobloc_chair_01",
+     "title": "Plastic Monobloc Chair 01",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "plastic_thermos",
+     "title": "Plastic Thermos",
+     "authors": [
+      "PierreB3D"
+     ],
+     "url": "https://polyhaven.com/a/plastic_thermos",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "small_lpg_tank",
+     "title": "Small Lpg Tank",
+     "authors": [
+      "Ulan Cabanilla"
+     ],
+     "url": "https://polyhaven.com/a/small_lpg_tank",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_grocery.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4859,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.68
+      ],
+      "max": [
+       1.53,
+       2.33,
+       0.612
+      ]
+     }
+    },
+    "far": {
+     "triangles": 886,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.68
+      ],
+      "max": [
+       1.53,
+       2.3,
+       0.621
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "cardboard_box_01",
+     "title": "Cardboard Box 01",
+     "authors": [
+      "Rahul Chaudhary"
+     ],
+     "url": "https://polyhaven.com/a/cardboard_box_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "cement_bag",
+     "title": "Cement Bag",
+     "authors": [
+      "PierreB3D"
+     ],
+     "url": "https://polyhaven.com/a/cement_bag",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "oil_tin",
+     "title": "Oil Tin",
+     "authors": [
+      "Niklas"
+     ],
+     "url": "https://polyhaven.com/a/oil_tin",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "plastic_jerrycan",
+     "title": "Plastic Jerrycan",
+     "authors": [
+      "Ulan Cabanilla"
+     ],
+     "url": "https://polyhaven.com/a/plastic_jerrycan",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "steel_frame_shelves_01",
+     "title": "Steel Frame Shelves 01",
+     "authors": [
+      "James Ray Cock"
+     ],
+     "url": "https://polyhaven.com/a/steel_frame_shelves_01",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_medical.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 1706,
+     "aabb": {
+      "min": [
+       -1.56,
+       0.0,
+       -2.68
+      ],
+      "max": [
+       1.56,
+       2.415,
+       -0.052
+      ]
+     }
+    },
+    "far": {
+     "triangles": 717,
+     "aabb": {
+      "min": [
+       -1.56,
+       0.0,
+       -2.68
+      ],
+      "max": [
+       1.56,
+       2.415,
+       -0.052
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "medical_box",
+     "title": "Medical Box",
+     "authors": [
+      "Ulan Cabanilla"
+     ],
+     "url": "https://polyhaven.com/a/medical_box",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "wooden_display_shelves_01",
+     "title": "Wooden Display Shelves 01",
+     "authors": [
+      "James Ray Cock"
+     ],
+     "url": "https://polyhaven.com/a/wooden_display_shelves_01",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_mobile.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 2248,
+     "aabb": {
+      "min": [
+       -1.57,
+       0,
+       -2.691
+      ],
+      "max": [
+       1.55,
+       2.34,
+       -0.035
+      ]
+     }
+    },
+    "far": {
+     "triangles": 780,
+     "aabb": {
+      "min": [
+       -1.57,
+       0,
+       -2.697
+      ],
+      "max": [
+       1.55,
+       2.34,
+       -0.035
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "boombox",
+     "title": "Boombox",
+     "authors": [
+      "Thomas Paul Mouilleron"
+     ],
+     "url": "https://polyhaven.com/a/boombox",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "television_02",
+     "title": "Television 02",
+     "authors": [
+      "Benny Weimer"
+     ],
+     "url": "https://polyhaven.com/a/television_02",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_carrom.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 2180,
+     "aabb": {
+      "min": [
+       -1.55,
+       -0.003,
+       -2.7
+      ],
+      "max": [
+       1.52,
+       2.45,
+       0.15
+      ]
+     }
+    },
+    "far": {
+     "triangles": 825,
+     "aabb": {
+      "min": [
+       -1.562,
+       -0.003,
+       -2.695
+      ],
+      "max": [
+       1.52,
+       2.45,
+       0.15
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "plastic_monobloc_chair_01",
+     "title": "Plastic Monobloc Chair 01",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_bakery.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4914,
+     "aabb": {
+      "min": [
+       -1.58,
+       0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.25,
+       0.53
+      ]
+     }
+    },
+    "far": {
+     "triangles": 899,
+     "aabb": {
+      "min": [
+       -1.58,
+       0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.205,
+       0.53
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "carrot_cake",
+     "title": "Carrot Cake",
+     "authors": [
+      "Greg Zaal",
+      "James Ray Cock"
+     ],
+     "url": "https://polyhaven.com/a/carrot_cake",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "croissant",
+     "title": "Croissant",
+     "authors": [
+      "Greg Zaal",
+      "Dario Barresi"
+     ],
+     "url": "https://polyhaven.com/a/croissant",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "hamburger_buns",
+     "title": "Hamburger Buns",
+     "authors": [
+      "Alexander Shulha"
+     ],
+     "url": "https://polyhaven.com/a/hamburger_buns",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "strawberry_chocolate_cake",
+     "title": "Strawberry Chocolate Cake",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/strawberry_chocolate_cake",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_textiles.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 3662,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.58,
+       2.252,
+       0.515
+      ]
+     }
+    },
+    "far": {
+     "triangles": 894,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.58,
+       2.252,
+       0.511
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_hardware.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4936,
+     "aabb": {
+      "min": [
+       -1.56,
+       -0.003,
+       -2.69
+      ],
+      "max": [
+       1.57,
+       2.35,
+       0.627
+      ]
+     }
+    },
+    "far": {
+     "triangles": 865,
+     "aabb": {
+      "min": [
+       -1.56,
+       -0.003,
+       -2.69
+      ],
+      "max": [
+       1.57,
+       2.3,
+       0.631
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "adjustable_wrench",
+     "title": "Adjustable Wrench",
+     "authors": [
+      "Mateusz Sadek"
+     ],
+     "url": "https://polyhaven.com/a/adjustable_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "cement_bag",
+     "title": "Cement Bag",
+     "authors": [
+      "PierreB3D"
+     ],
+     "url": "https://polyhaven.com/a/cement_bag",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "combination_wrench",
+     "title": "Combination Wrench",
+     "authors": [
+      "BKS"
+     ],
+     "url": "https://polyhaven.com/a/combination_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "cross_pein_hammer",
+     "title": "Cross Pein Hammer",
+     "authors": [
+      "Tics"
+     ],
+     "url": "https://polyhaven.com/a/cross_pein_hammer",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "measuring_tape_01",
+     "title": "Measuring Tape 01",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/measuring_tape_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "metal_toolbox",
+     "title": "Metal Toolbox",
+     "authors": [
+      "Mateusz Sadek"
+     ],
+     "url": "https://polyhaven.com/a/metal_toolbox",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "pipe_wrench",
+     "title": "Pipe Wrench",
+     "authors": [
+      "Will Evarts"
+     ],
+     "url": "https://polyhaven.com/a/pipe_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "screwdrivers_02",
+     "title": "Screwdrivers 02",
+     "authors": [
+      "BKS"
+     ],
+     "url": "https://polyhaven.com/a/screwdrivers_02",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "spray_paint_bottles",
+     "title": "Spray Paint Bottles",
+     "authors": [
+      "James Ray Cock"
+     ],
+     "url": "https://polyhaven.com/a/spray_paint_bottles",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "wooden_ladder",
+     "title": "Wooden Ladder",
+     "authors": [
+      "Miroslav Turura"
+     ],
+     "url": "https://polyhaven.com/a/wooden_ladder",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_salon.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4329,
+     "aabb": {
+      "min": [
+       -1.6,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.22,
+       0.802
+      ]
+     }
+    },
+    "far": {
+     "triangles": 892,
+     "aabb": {
+      "min": [
+       -1.6,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.22,
+       0.901
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "BarberShopChair_01",
+     "title": "Barber Shop Chair 01",
+     "authors": [
+      "Fernando Quinn"
+     ],
+     "url": "https://polyhaven.com/a/BarberShopChair_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "plastic_monobloc_chair_01",
+     "title": "Plastic Monobloc Chair 01",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_tailor.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 2258,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.331,
+       -0.039
+      ]
+     }
+    },
+    "far": {
+     "triangles": 900,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.331,
+       -0.039
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "measuring_tape_01",
+     "title": "Measuring Tape 01",
+     "authors": [
+      "Kuutti Siitonen"
+     ],
+     "url": "https://polyhaven.com/a/measuring_tape_01",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_flowers.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4960,
+     "aabb": {
+      "min": [
+       -1.56,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.312,
+       0.7
+      ]
+     }
+    },
+    "far": {
+     "triangles": 898,
+     "aabb": {
+      "min": [
+       -1.56,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.56,
+       2.312,
+       0.66
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "potted_plant_04",
+     "title": "Potted Plant 04",
+     "authors": [
+      "James Ray Cock"
+     ],
+     "url": "https://polyhaven.com/a/potted_plant_04",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_books.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 3131,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.67
+      ],
+      "max": [
+       1.55,
+       2.28,
+       0.569
+      ]
+     }
+    },
+    "far": {
+     "triangles": 739,
+     "aabb": {
+      "min": [
+       -1.58,
+       0.0,
+       -2.67
+      ],
+      "max": [
+       1.55,
+       2.28,
+       0.569
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "book_encyclopedia_set_01",
+     "title": "Book Encyclopedia Set 01",
+     "authors": [
+      "John Malcolm"
+     ],
+     "url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "office_notepads",
+     "title": "Office Notepads",
+     "authors": [
+      "Ulan Cabanilla"
+     ],
+     "url": "https://polyhaven.com/a/office_notepads",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "stationery_supplies",
+     "title": "Stationery Supplies",
+     "authors": [
+      "Mateusz Sadek"
+     ],
+     "url": "https://polyhaven.com/a/stationery_supplies",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "wooden_bookshelf_worn",
+     "title": "Wooden Bookshelf Worn",
+     "authors": [
+      "Ulan Cabanilla"
+     ],
+     "url": "https://polyhaven.com/a/wooden_bookshelf_worn",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "goods_footwear.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4356,
+     "aabb": {
+      "min": [
+       -1.58,
+       -0.007,
+       -2.69
+      ],
+      "max": [
+       1.57,
+       2.34,
+       0.645
+      ]
+     }
+    },
+    "far": {
+     "triangles": 900,
+     "aabb": {
+      "min": [
+       -1.58,
+       -0.007,
+       -2.69
+      ],
+      "max": [
+       1.57,
+       2.2,
+       0.64
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "goods_repair.glb": {
+   "nodes": {
+    "near": {
+     "triangles": 4838,
+     "aabb": {
+      "min": [
+       -1.55,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.4,
+       0.729
+      ]
+     }
+    },
+    "far": {
+     "triangles": 886,
+     "aabb": {
+      "min": [
+       -1.545,
+       0.0,
+       -2.69
+      ],
+      "max": [
+       1.55,
+       2.253,
+       0.729
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "adjustable_wrench",
+     "title": "Adjustable Wrench",
+     "authors": [
+      "Mateusz Sadek"
+     ],
+     "url": "https://polyhaven.com/a/adjustable_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "bench_vice_01",
+     "title": "Bench Vice 01",
+     "authors": [
+      "Yann Kervran",
+      "Antanas Kep"
+     ],
+     "url": "https://polyhaven.com/a/bench_vice_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "combination_wrench",
+     "title": "Combination Wrench",
+     "authors": [
+      "BKS"
+     ],
+     "url": "https://polyhaven.com/a/combination_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "cross_pein_hammer",
+     "title": "Cross Pein Hammer",
+     "authors": [
+      "Tics"
+     ],
+     "url": "https://polyhaven.com/a/cross_pein_hammer",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "metal_tool_chest",
+     "title": "Metal Tool Chest",
+     "authors": [
+      "Yann Kervran",
+      "John Hutcheson"
+     ],
+     "url": "https://polyhaven.com/a/metal_tool_chest",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "pipe_wrench",
+     "title": "Pipe Wrench",
+     "authors": [
+      "Will Evarts"
+     ],
+     "url": "https://polyhaven.com/a/pipe_wrench",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "small_oil_can_01",
+     "title": "Small Oil Can 01",
+     "authors": [
+      "Raven van de Werken"
+     ],
+     "url": "https://polyhaven.com/a/small_oil_can_01",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "tire_pump",
+     "title": "Tire Pump",
+     "authors": [
+      "Garrison Gager"
+     ],
+     "url": "https://polyhaven.com/a/tire_pump",
+     "licence": "CC0 1.0"
+    },
+    {
+     "id": "tool_cart",
+     "title": "Tool Cart",
+     "authors": [
+      "Savva Zakharov"
+     ],
+     "url": "https://polyhaven.com/a/tool_cart",
+     "licence": "CC0 1.0"
+    }
+   ]
+  },
+  "petrol_bunk.glb": {
+   "nodes": {
+    "canopy": {
+     "triangles": 436,
+     "aabb": {
+      "min": [
+       -6.03,
+       0.0,
+       -4.03
+      ],
+      "max": [
+       6.03,
+       5.74,
+       4.03
+      ]
+     }
+    },
+    "pump": {
+     "triangles": 364,
+     "aabb": {
+      "min": [
+       -0.513,
+       0.0,
+       -0.25
+      ],
+      "max": [
+       0.513,
+       1.9,
+       0.25
+      ]
+     }
+    },
+    "island": {
+     "triangles": 174,
+     "aabb": {
+      "min": [
+       -1.75,
+       0.0,
+       -0.5
+      ],
+      "max": [
+       1.75,
+       0.93,
+       0.5
+      ]
+     }
+    },
+    "kiosk": {
+     "triangles": 142,
+     "aabb": {
+      "min": [
+       -2.15,
+       0.0,
+       -7.0
+      ],
+      "max": [
+       2.28,
+       3.0,
+       -3.4
+      ]
+     }
+    },
+    "forecourt": {
+     "triangles": 44,
+     "aabb": {
+      "min": [
+       -8.0,
+       0.0,
+       -7.0
+      ],
+      "max": [
+       8.0,
+       0.034,
+       7.0
+      ]
+     }
+    },
+    "far": {
+     "triangles": 260,
+     "aabb": {
+      "min": [
+       -8.0,
+       0.0,
+       -7.0
+      ],
+      "max": [
+       8.0,
+       5.7,
+       7.0
+      ]
+     }
+    }
+   },
+   "polyhaven_models": []
+  },
+  "jerrycan.glb": {
+   "nodes": {
+    "can": {
+     "triangles": 398,
+     "aabb": {
+      "min": [
+       -0.126,
+       0.0,
+       -0.061
+      ],
+      "max": [
+       0.126,
+       0.33,
+       0.061
+      ]
+     }
+    }
+   },
+   "polyhaven_models": [
+    {
+     "id": "metal_jerrycan",
+     "title": "Metal Jerrycan",
+     "authors": [
+      "Sean Buckley"
+     ],
+     "url": "https://polyhaven.com/a/metal_jerrycan",
+     "licence": "CC0 1.0"
+    }
+   ]
+  }
+ },
+ "atlas": {
+  "file": "shop_atlas.png",
+  "size": 2048,
+  "padding": 4,
+  "cells": {
+   "sw": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "wood": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "wood_dark": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "ply_paint": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "steel": [
+    1024,
+    0,
+    256,
+    256
+   ],
+   "tin": [
+    1280,
+    0,
+    256,
+    256
+   ],
+   "shutter": [
+    1536,
+    0,
+    256,
+    256
+   ],
+   "floor_red": [
+    1792,
+    0,
+    256,
+    256
+   ],
+   "floor_con": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "wall_back": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "wall_side": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "hessian": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "tarp": [
+    1024,
+    256,
+    256,
+    256
+   ],
+   "apron": [
+    1280,
+    256,
+    256,
+    256
+   ],
+   "concrete": [
+    1536,
+    256,
+    256,
+    256
+   ],
+   "fish_silver": [
+    1792,
+    256,
+    256,
+    256
+   ],
+   "fish_red": [
+    0,
+    512,
+    256,
+    256
+   ],
+   "carrom": [
+    256,
+    512,
+    256,
+    256
+   ],
+   "glasscase": [
+    512,
+    512,
+    256,
+    256
+   ],
+   "books": [
+    768,
+    512,
+    256,
+    256
+   ],
+   "sweets": [
+    1024,
+    512,
+    256,
+    256
+   ],
+   "m:bananas:bananas": [
+    1280,
+    512,
+    256,
+    256
+   ],
+   "m:plastic_monobloc_chair_01:plastic_monobloc_chair_01": [
+    1536,
+    512,
+    256,
+    256
+   ],
+   "m:steel_frame_shelves_01:steel_frame_shelves_01": [
+    1792,
+    512,
+    256,
+    256
+   ],
+   "m:cardboard_box_01:cardboard_box_01": [
+    0,
+    768,
+    256,
+    256
+   ],
+   "m:wooden_display_shelves_01:wooden_display_shelves_01": [
+    256,
+    768,
+    256,
+    256
+   ],
+   "m:television_02:television_02": [
+    512,
+    768,
+    256,
+    256
+   ],
+   "m:boombox:boombox": [
+    768,
+    768,
+    256,
+    256
+   ],
+   "m:metal_jerrycan:metal_jerrycan": [
+    1024,
+    768,
+    256,
+    256
+   ],
+   "m:small_lpg_tank:small_lpg_tank": [
+    1280,
+    768,
+    256,
+    256
+   ],
+   "m:wooden_bookshelf_worn:wooden_bookshelf_worn": [
+    1536,
+    768,
+    256,
+    256
+   ],
+   "m:tool_cart:tool_cart": [
+    1792,
+    768,
+    256,
+    256
+   ],
+   "m:metal_tool_chest:metal_tool_chest": [
+    0,
+    1024,
+    256,
+    256
+   ],
+   "m:book_encyclopedia_set_01:book_encyclopedia_set_01_cover": [
+    256,
+    1024,
+    256,
+    256
+   ],
+   "m:BarberShopChair_01:BarberShopChair_01": [
+    512,
+    1024,
+    256,
+    256
+   ],
+   "m:cement_bag:cement_bag": [
+    768,
+    1024,
+    256,
+    256
+   ],
+   "ice": [
+    1024,
+    1024,
+    128,
+    128
+   ],
+   "tomato": [
+    1152,
+    1024,
+    128,
+    128
+   ],
+   "brinjal": [
+    1280,
+    1024,
+    128,
+    128
+   ],
+   "greens": [
+    1408,
+    1024,
+    128,
+    128
+   ],
+   "drumstick": [
+    1536,
+    1024,
+    128,
+    128
+   ],
+   "phones": [
+    1664,
+    1024,
+    128,
+    128
+   ],
+   "jar_mix": [
+    1792,
+    1024,
+    128,
+    128
+   ],
+   "jar_murukku": [
+    1920,
+    1024,
+    128,
+    128
+   ],
+   "jar_biscuit": [
+    1024,
+    1152,
+    128,
+    128
+   ],
+   "jar_candy": [
+    1152,
+    1152,
+    128,
+    128
+   ],
+   "packets": [
+    1280,
+    1152,
+    128,
+    128
+   ],
+   "medboxes": [
+    1408,
+    1152,
+    128,
+    128
+   ],
+   "cartons": [
+    1536,
+    1152,
+    128,
+    128
+   ],
+   "marigold": [
+    1664,
+    1152,
+    128,
+    128
+   ],
+   "jasmine": [
+    1792,
+    1152,
+    128,
+    128
+   ],
+   "leaf": [
+    1920,
+    1152,
+    128,
+    128
+   ],
+   "cane": [
+    0,
+    1280,
+    128,
+    128
+   ],
+   "kerb": [
+    128,
+    1280,
+    128,
+    128
+   ],
+   "soil": [
+    256,
+    1280,
+    128,
+    128
+   ],
+   "rubber": [
+    384,
+    1280,
+    128,
+    128
+   ],
+   "tea": [
+    512,
+    1280,
+    128,
+    128
+   ],
+   "bread": [
+    640,
+    1280,
+    128,
+    128
+   ],
+   "mirror": [
+    768,
+    1280,
+    128,
+    128
+   ],
+   "fab_jacquard": [
+    896,
+    1280,
+    128,
+    128
+   ],
+   "fab_quatrefoil": [
+    1024,
+    1280,
+    128,
+    128
+   ],
+   "fab_gingham": [
+    1152,
+    1280,
+    128,
+    128
+   ],
+   "fab_linen": [
+    1280,
+    1280,
+    128,
+    128
+   ],
+   "fab_pattern5": [
+    1408,
+    1280,
+    128,
+    128
+   ],
+   "fab_pattern7": [
+    1536,
+    1280,
+    128,
+    128
+   ],
+   "fab_satin": [
+    1664,
+    1280,
+    128,
+    128
+   ],
+   "crate_red": [
+    1792,
+    1280,
+    128,
+    128
+   ],
+   "crate_blue": [
+    1920,
+    1280,
+    128,
+    128
+   ],
+   "crate_green": [
+    0,
+    1408,
+    128,
+    128
+   ],
+   "wicker": [
+    128,
+    1408,
+    128,
+    128
+   ],
+   "tiles": [
+    256,
+    1408,
+    128,
+    128
+   ],
+   "magazines": [
+    384,
+    1408,
+    128,
+    128
+   ],
+   "heap_red": [
+    512,
+    1408,
+    128,
+    128
+   ],
+   "heap_maroon": [
+    640,
+    1408,
+    128,
+    128
+   ],
+   "heap_lime": [
+    768,
+    1408,
+    128,
+    128
+   ],
+   "heap_yellow": [
+    896,
+    1408,
+    128,
+    128
+   ],
+   "heap_orange": [
+    1024,
+    1408,
+    128,
+    128
+   ],
+   "heap_purple": [
+    1152,
+    1408,
+    128,
+    128
+   ],
+   "heap_green": [
+    1280,
+    1408,
+    128,
+    128
+   ],
+   "heap_tan": [
+    1408,
+    1408,
+    128,
+    128
+   ],
+   "heap_milk": [
+    1536,
+    1408,
+    128,
+    128
+   ],
+   "heap_pink": [
+    1664,
+    1408,
+    128,
+    128
+   ],
+   "m:food_apple_01:food_apple_01": [
+    1792,
+    1408,
+    128,
+    128
+   ],
+   "m:food_pomegranate_01:food_pomegranate_01": [
+    1920,
+    1408,
+    128,
+    128
+   ],
+   "m:lemon:lemon": [
+    0,
+    1536,
+    128,
+    128
+   ],
+   "m:food_lime_01:food_lime_01": [
+    128,
+    1536,
+    128,
+    128
+   ],
+   "m:metal_jug:metal_jug": [
+    256,
+    1536,
+    128,
+    128
+   ],
+   "m:yellow_onion:yellow_onion": [
+    384,
+    1536,
+    128,
+    128
+   ],
+   "m:sweet_potato:sweet_potato": [
+    512,
+    1536,
+    128,
+    128
+   ],
+   "m:food_ginger_01:food_ginger_01": [
+    640,
+    1536,
+    128,
+    128
+   ],
+   "m:brass_pot_01:brass_pot_01": [
+    768,
+    1536,
+    128,
+    128
+   ],
+   "m:brass_pot_02:brass_pot_02": [
+    896,
+    1536,
+    128,
+    128
+   ],
+   "m:plastic_thermos:plastic_thermos": [
+    1024,
+    1536,
+    128,
+    128
+   ],
+   "m:oil_tin:oil_tin": [
+    1152,
+    1536,
+    128,
+    128
+   ],
+   "m:plastic_jerrycan:plastic_jerrycan": [
+    1280,
+    1536,
+    128,
+    128
+   ],
+   "m:medical_box:medical_box": [
+    1408,
+    1536,
+    128,
+    128
+   ],
+   "m:hamburger_buns:hamburger_buns": [
+    1536,
+    1536,
+    128,
+    128
+   ],
+   "m:croissant:croissant": [
+    1664,
+    1536,
+    128,
+    128
+   ],
+   "m:strawberry_chocolate_cake:strawberry_chocolate_cake": [
+    1792,
+    1536,
+    128,
+    128
+   ],
+   "m:carrot_cake:carrot_cake": [
+    1920,
+    1536,
+    128,
+    128
+   ],
+   "m:pipe_wrench:pipe_wrench": [
+    0,
+    1664,
+    128,
+    128
+   ],
+   "m:combination_wrench:combination_wrench": [
+    128,
+    1664,
+    128,
+    128
+   ],
+   "m:adjustable_wrench:adjustable_wrench": [
+    256,
+    1664,
+    128,
+    128
+   ],
+   "m:screwdrivers_02:screwdrivers_02": [
+    384,
+    1664,
+    128,
+    128
+   ],
+   "m:cross_pein_hammer:cross_pein_hammer": [
+    512,
+    1664,
+    128,
+    128
+   ],
+   "m:measuring_tape_01:measuring_tape_01": [
+    640,
+    1664,
+    128,
+    128
+   ],
+   "m:spray_paint_bottles:spray_paint_bottles": [
+    768,
+    1664,
+    128,
+    128
+   ],
+   "m:metal_toolbox:metal_toolbox": [
+    896,
+    1664,
+    128,
+    128
+   ],
+   "m:wooden_ladder:wooden_ladder": [
+    1024,
+    1664,
+    128,
+    128
+   ],
+   "m:potted_plant_04:potted_plant_04": [
+    1152,
+    1664,
+    128,
+    128
+   ],
+   "m:office_notepads:office_notepads": [
+    1280,
+    1664,
+    128,
+    128
+   ],
+   "m:stationery_supplies:stationery_supplies": [
+    1408,
+    1664,
+    128,
+    128
+   ],
+   "m:tire_pump:tire_pump": [
+    1536,
+    1664,
+    128,
+    128
+   ],
+   "m:small_oil_can_01:small_oil_can_01": [
+    1664,
+    1664,
+    128,
+    128
+   ],
+   "m:bench_vice_01:bench_vice_01": [
+    1792,
+    1664,
+    128,
+    128
+   ],
+   "m:boombox:boombox_speakers": [
+    1920,
+    1664,
+    128,
+    128
+   ],
+   "m:book_encyclopedia_set_01:book_encyclopedia_set_01_paper": [
+    0,
+    1792,
+    128,
+    128
+   ],
+   "m:spray_paint_bottles:spray_paint_bottles_dirty": [
+    128,
+    1792,
+    128,
+    128
+   ]
+  }
+ },
+ "polyhaven_models": [
+  {
+   "id": "BarberShopChair_01",
+   "title": "Barber Shop Chair 01",
+   "authors": [
+    "Fernando Quinn"
+   ],
+   "url": "https://polyhaven.com/a/BarberShopChair_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "adjustable_wrench",
+   "title": "Adjustable Wrench",
+   "authors": [
+    "Mateusz Sadek"
+   ],
+   "url": "https://polyhaven.com/a/adjustable_wrench",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "bananas",
+   "title": "Bananas",
+   "authors": [
+    "Alexander Shulha"
+   ],
+   "url": "https://polyhaven.com/a/bananas",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "bench_vice_01",
+   "title": "Bench Vice 01",
+   "authors": [
+    "Yann Kervran",
+    "Antanas Kep"
+   ],
+   "url": "https://polyhaven.com/a/bench_vice_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "book_encyclopedia_set_01",
+   "title": "Book Encyclopedia Set 01",
+   "authors": [
+    "John Malcolm"
+   ],
+   "url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "boombox",
+   "title": "Boombox",
+   "authors": [
+    "Thomas Paul Mouilleron"
+   ],
+   "url": "https://polyhaven.com/a/boombox",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "brass_pot_01",
+   "title": "Brass Pot 01",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/brass_pot_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "brass_pot_02",
+   "title": "Brass Pot 02",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/brass_pot_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "cardboard_box_01",
+   "title": "Cardboard Box 01",
+   "authors": [
+    "Rahul Chaudhary"
+   ],
+   "url": "https://polyhaven.com/a/cardboard_box_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "carrot_cake",
+   "title": "Carrot Cake",
+   "authors": [
+    "Greg Zaal",
+    "James Ray Cock"
+   ],
+   "url": "https://polyhaven.com/a/carrot_cake",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "cement_bag",
+   "title": "Cement Bag",
+   "authors": [
+    "PierreB3D"
+   ],
+   "url": "https://polyhaven.com/a/cement_bag",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "combination_wrench",
+   "title": "Combination Wrench",
+   "authors": [
+    "BKS"
+   ],
+   "url": "https://polyhaven.com/a/combination_wrench",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "croissant",
+   "title": "Croissant",
+   "authors": [
+    "Greg Zaal",
+    "Dario Barresi"
+   ],
+   "url": "https://polyhaven.com/a/croissant",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "cross_pein_hammer",
+   "title": "Cross Pein Hammer",
+   "authors": [
+    "Tics"
+   ],
+   "url": "https://polyhaven.com/a/cross_pein_hammer",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "food_apple_01",
+   "title": "Food Apple 01",
+   "authors": [
+    "Oliver Harries"
+   ],
+   "url": "https://polyhaven.com/a/food_apple_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "food_ginger_01",
+   "title": "Food Ginger 01",
+   "authors": [
+    "Oliver Harries"
+   ],
+   "url": "https://polyhaven.com/a/food_ginger_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "food_lime_01",
+   "title": "Food Lime 01",
+   "authors": [
+    "Oliver Harries"
+   ],
+   "url": "https://polyhaven.com/a/food_lime_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "food_pomegranate_01",
+   "title": "Food Pomegranate 01",
+   "authors": [
+    "Oliver Harries"
+   ],
+   "url": "https://polyhaven.com/a/food_pomegranate_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "hamburger_buns",
+   "title": "Hamburger Buns",
+   "authors": [
+    "Alexander Shulha"
+   ],
+   "url": "https://polyhaven.com/a/hamburger_buns",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "lemon",
+   "title": "Lemon",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "url": "https://polyhaven.com/a/lemon",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "measuring_tape_01",
+   "title": "Measuring Tape 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "url": "https://polyhaven.com/a/measuring_tape_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "medical_box",
+   "title": "Medical Box",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "url": "https://polyhaven.com/a/medical_box",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "metal_jerrycan",
+   "title": "Metal Jerrycan",
+   "authors": [
+    "Sean Buckley"
+   ],
+   "url": "https://polyhaven.com/a/metal_jerrycan",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "metal_jug",
+   "title": "Metal Jug",
+   "authors": [
+    "Anzor Lezhava"
+   ],
+   "url": "https://polyhaven.com/a/metal_jug",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "metal_tool_chest",
+   "title": "Metal Tool Chest",
+   "authors": [
+    "Yann Kervran",
+    "John Hutcheson"
+   ],
+   "url": "https://polyhaven.com/a/metal_tool_chest",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "metal_toolbox",
+   "title": "Metal Toolbox",
+   "authors": [
+    "Mateusz Sadek"
+   ],
+   "url": "https://polyhaven.com/a/metal_toolbox",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "office_notepads",
+   "title": "Office Notepads",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "url": "https://polyhaven.com/a/office_notepads",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "oil_tin",
+   "title": "Oil Tin",
+   "authors": [
+    "Niklas"
+   ],
+   "url": "https://polyhaven.com/a/oil_tin",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "pipe_wrench",
+   "title": "Pipe Wrench",
+   "authors": [
+    "Will Evarts"
+   ],
+   "url": "https://polyhaven.com/a/pipe_wrench",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "plastic_jerrycan",
+   "title": "Plastic Jerrycan",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "url": "https://polyhaven.com/a/plastic_jerrycan",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "plastic_monobloc_chair_01",
+   "title": "Plastic Monobloc Chair 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "plastic_thermos",
+   "title": "Plastic Thermos",
+   "authors": [
+    "PierreB3D"
+   ],
+   "url": "https://polyhaven.com/a/plastic_thermos",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "potted_plant_04",
+   "title": "Potted Plant 04",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "url": "https://polyhaven.com/a/potted_plant_04",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "screwdrivers_02",
+   "title": "Screwdrivers 02",
+   "authors": [
+    "BKS"
+   ],
+   "url": "https://polyhaven.com/a/screwdrivers_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "small_lpg_tank",
+   "title": "Small Lpg Tank",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "url": "https://polyhaven.com/a/small_lpg_tank",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "small_oil_can_01",
+   "title": "Small Oil Can 01",
+   "authors": [
+    "Raven van de Werken"
+   ],
+   "url": "https://polyhaven.com/a/small_oil_can_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "spray_paint_bottles",
+   "title": "Spray Paint Bottles",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "url": "https://polyhaven.com/a/spray_paint_bottles",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "stationery_supplies",
+   "title": "Stationery Supplies",
+   "authors": [
+    "Mateusz Sadek"
+   ],
+   "url": "https://polyhaven.com/a/stationery_supplies",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "steel_frame_shelves_01",
+   "title": "Steel Frame Shelves 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "url": "https://polyhaven.com/a/steel_frame_shelves_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "strawberry_chocolate_cake",
+   "title": "Strawberry Chocolate Cake",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "url": "https://polyhaven.com/a/strawberry_chocolate_cake",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "sweet_potato",
+   "title": "Sweet Potato",
+   "authors": [
+    "Jan Martens"
+   ],
+   "url": "https://polyhaven.com/a/sweet_potato",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "television_02",
+   "title": "Television 02",
+   "authors": [
+    "Benny Weimer"
+   ],
+   "url": "https://polyhaven.com/a/television_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "tire_pump",
+   "title": "Tire Pump",
+   "authors": [
+    "Garrison Gager"
+   ],
+   "url": "https://polyhaven.com/a/tire_pump",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "tool_cart",
+   "title": "Tool Cart",
+   "authors": [
+    "Savva Zakharov"
+   ],
+   "url": "https://polyhaven.com/a/tool_cart",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "wooden_bookshelf_worn",
+   "title": "Wooden Bookshelf Worn",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "url": "https://polyhaven.com/a/wooden_bookshelf_worn",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "wooden_display_shelves_01",
+   "title": "Wooden Display Shelves 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "url": "https://polyhaven.com/a/wooden_display_shelves_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "wooden_ladder",
+   "title": "Wooden Ladder",
+   "authors": [
+    "Miroslav Turura"
+   ],
+   "url": "https://polyhaven.com/a/wooden_ladder",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "yellow_onion",
+   "title": "Yellow Onion",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "url": "https://polyhaven.com/a/yellow_onion",
+   "licence": "CC0 1.0"
+  }
+ ],
+ "polyhaven_textures": [
+  {
+   "id": "worn_planks",
+   "url": "https://polyhaven.com/a/worn_planks",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "painted_metal_shutter",
+   "url": "https://polyhaven.com/a/painted_metal_shutter",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "hessian_380",
+   "url": "https://polyhaven.com/a/hessian_380",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "corrugated_iron_02",
+   "url": "https://polyhaven.com/a/corrugated_iron_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "metal_plate",
+   "url": "https://polyhaven.com/a/metal_plate",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "terracotta_floor_tiles",
+   "url": "https://polyhaven.com/a/terracotta_floor_tiles",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "concrete_floor_worn_001",
+   "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "white_plaster_02",
+   "url": "https://polyhaven.com/a/white_plaster_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "dirty_concrete",
+   "url": "https://polyhaven.com/a/dirty_concrete",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "leafy_grass",
+   "url": "https://polyhaven.com/a/leafy_grass",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "bamboo_wall",
+   "url": "https://polyhaven.com/a/bamboo_wall",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "red_laterite_soil_stones",
+   "url": "https://polyhaven.com/a/red_laterite_soil_stones",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "floral_jacquard",
+   "title": "Floral Jacquard",
+   "authors": [
+    "colormass",
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/floral_jacquard",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "quatrefoil_jacquard_fabric",
+   "title": "Quatrefoil Jacquard Fabric",
+   "authors": [
+    "colormass",
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "gingham_check",
+   "title": "Gingham Check",
+   "authors": [
+    "colormass",
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/gingham_check",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "rough_linen",
+   "title": "Rough Linen",
+   "authors": [
+    "colormass",
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/rough_linen",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "fabric_pattern_05",
+   "title": "Fabric Pattern 05",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "url": "https://polyhaven.com/a/fabric_pattern_05",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "fabric_pattern_07",
+   "title": "Fabric Pattern 07",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "url": "https://polyhaven.com/a/fabric_pattern_07",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "crepe_satin",
+   "title": "Crepe Satin",
+   "authors": [
+    "colormass",
+    "Rico Cilliers"
+   ],
+   "url": "https://polyhaven.com/a/crepe_satin",
+   "licence": "CC0 1.0"
+  }
+ ],
+ "layout": {
+  "kit": {
+   "counter_top_y": 0.95,
+   "counter_x": [
+    -1.3,
+    1.1
+   ],
+   "counter_z": [
+    -0.72,
+    -0.14
+   ],
+   "keeper": [
+    0.0,
+    0.0,
+    -1.15
+   ],
+   "walk_gap_x": [
+    1.15,
+    1.5
+   ],
+   "kinds_without_counter": [
+    "carrom",
+    "salon"
+   ]
+  },
+  "petrol_bunk": {
+   "canopy_underside_y": 5.0,
+   "fascia_y": [
+    5.22,
+    5.7
+   ],
+   "canopy_half_x_z": [
+    6.0,
+    4.0
+   ],
+   "columns_x_z": [
+    [
+     -4.6,
+     -2.6
+    ],
+    [
+     4.6,
+     -2.6
+    ],
+    [
+     -4.6,
+     2.6
+    ],
+    [
+     4.6,
+     2.6
+    ]
+   ],
+   "island_positions": [
+    [
+     0.0,
+     0.0,
+     1.45
+    ],
+    [
+     0.0,
+     0.0,
+     -1.45
+    ]
+   ],
+   "pump_offsets_on_island": [
+    [
+     -1.0,
+     0.15,
+     0.0
+    ],
+    [
+     1.0,
+     0.15,
+     0.0
+    ]
+   ],
+   "kiosk_x_z": [
+    [
+     -2.0,
+     2.0
+    ],
+    [
+     -6.9,
+     -3.9
+    ]
+   ],
+   "pump_and_island_origin": "their own centre on the ground; place copies"
+  }
+ }
+}

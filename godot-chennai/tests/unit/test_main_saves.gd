@@ -20,3 +20,21 @@ func test_open_saves_opens_for_loading_and_load_reloads_and_back_closes() -> boo
 	assert_eq(reloads[0], 1, "Back loads nothing")
 	main.free()
 	return true
+
+
+## The test runner adds Main by hand, as the game's tests do: there is no current scene to reload.
+func test_a_load_without_a_current_scene_plays_instead_of_reloading() -> bool:
+	assert_true(tree.current_scene == null, "the harness has no current scene")
+	var main := _PlayCounter.new()
+	main._restart_from_save(tree)
+	assert_eq(main.plays, 1, "PLAY goes on into play")
+	main.free()
+	return true
+
+
+class _PlayCounter:
+	extends Main
+	var plays: int = 0
+
+	func play() -> void:
+		plays += 1

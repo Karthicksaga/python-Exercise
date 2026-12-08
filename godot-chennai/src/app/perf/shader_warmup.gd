@@ -77,6 +77,12 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		gi.material_override = env.street_lights.glow_material()
 		gi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		things.append(gi)
+	# Vehicle lamps (G-1801): the beam shader, and the spot light that lights the copies here.
+	var lamps := world.get_node_or_null("VehicleLights") as VehicleLights if world != null else null
+	if lamps != null:
+		things.append(lamps.warmup_beams())
+	# The police helicopter's searchlight (G-1500): two shaders first seen at five stars.
+	things.append_array(PoliceAirWiring.warmup_light())
 	# Gunfire (G-1031): tracers and muzzle flashes, one multimesh shader; the first shot must not hitch.
 	var shots := MultiMesh.new()
 	shots.transform_format = MultiMesh.TRANSFORM_3D
@@ -125,3 +131,7 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		n.global_position = at.origin + forward * AHEAD + right * side - at.basis.y * 1.0
 		n.visible = true
 	shown = things.size()
+	if lamps != null:
+		var headlight := lamps.warmup_light()
+		add_child(headlight)
+		headlight.global_transform = at

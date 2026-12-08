@@ -38,6 +38,19 @@ static func child_allowed(at: Vector2, points: PackedVector2Array) -> bool:
 	return true
 
 
+## Whether cast member `id` (cast data `entry`) is kept out of every fight (G-415, G-1601): any minor
+## (`child`, age child or teen) and any student or school pupil, whatever age the cast gives (the
+## coordinator's rule of 8 Dec 2026, after a teen sports student was listed among trouble-makers).
+## Unknown people (no id or no cast entry) are protected too. Never a fighter, never lent to a fight,
+## never a target of a blow or a shot, never a source of cash.
+static func protected(id: String, entry: Dictionary) -> bool:
+	if id == "" or entry.is_empty():
+		return true
+	if bool(entry.get("child", false)) or str(entry.get("age", "")) in ["child", "teen"]:
+		return true
+	return id.contains("student") or id.contains("school")
+
+
 ## The civilians (`[{id, x, z, person}]`) that may be hit: never anyone whose person id is a minor
 ## (`minors`: person id -> true), never an entry without a person id.
 static func adults_only(people: Array[Dictionary], minors: Dictionary) -> Array[Dictionary]:

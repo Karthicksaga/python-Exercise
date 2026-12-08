@@ -12,7 +12,7 @@ uniform sampler2D glow_tex : source_color, hint_default_black, filter_linear_mip
 uniform float glow_energy = 0.0;
 // Baked lamp light (LampBake): the two lamp colours and their strength.
 uniform vec3 lamp_sodium : source_color = vec3(1.0, 0.651, 0.302);
-uniform vec3 lamp_white : source_color = vec3(1.0, 0.9, 0.72);
+uniform vec3 lamp_white : source_color = vec3(1.0, 0.8, 0.54);
 uniform float lamp_gain = 1.0;
 global uniform float city_night;
 
@@ -23,6 +23,6 @@ void fragment() {
 	// otherwise-identical walls don't all catch the sun the same way — a cheap break from the
 	// uniform "plastic" look the owner compared unfavourably to Project Madras.
 	ROUGHNESS = clamp(roughness_value + (COLOR.r - 0.96) * 0.3, 0.75, 1.0);
-	vec3 lamp = (UV2.x * lamp_sodium + UV2.y * lamp_white) * (lamp_gain * city_night);
+	vec3 lamp = (UV2.x * lamp_sodium + UV2.y * lamp_white) * (lamp_gain * city_night / (1.0 + 0.2 * (UV2.x + UV2.y)));
 	EMISSION = texture(glow_tex, UV).rgb * glow_energy + albedo * lamp;
 }

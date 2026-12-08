@@ -23,13 +23,21 @@ var masses: PackedFloat32Array = PackedFloat32Array()
 var break_kmh: PackedFloat32Array = PackedFloat32Array()
 var bases: PackedVector3Array = PackedVector3Array()
 var yaws: PackedFloat32Array = PackedFloat32Array()
-## Per item: its box (a child of this body).
+## Per item: its box (a child of this body) and the box's half size.
 var boxes: Array[CollisionShape3D] = []
+var halves: PackedVector3Array = PackedVector3Array()
+## Item -> the low box round its foot, for items that have one.
+var feet: Dictionary[int, CollisionShape3D] = {}
+## (item: int) -> Mesh: the mesh of an item's falling piece, for bodies whose items are not drawn in
+## a chunk's merged objects mesh (the street dressing, G-1450); invalid: `StreetKnocks` finds it.
+var look: Callable = Callable()
 var _down: PackedByteArray = PackedByteArray()
 
 
-## Adds an item: a box of half-size `half` centred `half.y` above `base` (body frame), turned by `yaw`.
-func add_item(kind: StringName, base: Vector3, half: Vector3, yaw: float, mass: float, from_kmh: float) -> int:
+## Adds an item: a box of half-size `half` centred `half.y` above `base` (body frame), turned by `yaw`;
+## with `foot` (half size, not zero) a second, low box round its foot (a lamp pole's concrete block,
+## G-1450), part of the same item.
+func add_item(kind: StringName, base: Vector3, half: Vector3, yaw: float, mass: float, from_kmh: float, foot: Vector3 = Vector3.ZERO) -> int:
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = half * 2.0
@@ -37,7 +45,17 @@ func add_item(kind: StringName, base: Vector3, half: Vector3, yaw: float, mass: 
 	cs.transform = Transform3D(Basis(Vector3.UP, yaw), base + Vector3(0, half.y, 0))
 	cs.set_meta(&"item", kinds.size())
 	add_child(cs)
+	if foot != Vector3.ZERO:
+		var fs := CollisionShape3D.new()
+		var fbox := BoxShape3D.new()
+		fbox.size = foot * 2.0
+		fs.shape = fbox
+		fs.transform = Transform3D(Basis(Vector3.UP, yaw), base + Vector3(0, foot.y, 0))
+		fs.set_meta(&"item", kinds.size())
+		add_child(fs)
+		feet[kinds.size()] = fs
 	boxes.append(cs)
+	halves.append(half)
 	kinds.append(kind)
 	masses.append(mass)
 	break_kmh.append(from_kmh)
@@ -88,6 +106,8 @@ func knock(item: int, velocity: Vector3, at: Vector3) -> void:
 	_down[item] = 1
 	# Called from `_physics_process` (outside the physics flush): off before the next step.
 	boxes[item].disabled = true
+	if feet.has(item):
+		feet[item].disabled = true
 	knocked.emit(item, velocity, at)
 
 
@@ -97,6 +117,8 @@ func set_down(item: int) -> void:
 		return
 	_down[item] = 1
 	boxes[item].disabled = true
+	if feet.has(item):
+		feet[item].disabled = true
 
 
 ## Scene position of an item's base.

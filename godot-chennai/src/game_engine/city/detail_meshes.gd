@@ -48,6 +48,12 @@ var solids := PackedVector3Array()
 var knocks: Array[Knock] = []
 ## Off: those objects stay in `solids` as before (`ChunkBuilder.Kit.knockables`).
 var knockables: bool = true
+## G-1450 (owner, 7 Dec 2026: the car "is just going inside ... all the props"): benches are solid
+## over their whole length, waste baskets and bus stop poles give way to a vehicle. Off: as before
+## (`ChunkBuilder.Kit.prop_colliders`, a before and after comparison).
+var more_solids: bool = true
+## Mapped kinds that were drawn without a collider before G-1450.
+const NEW_KNOCKS: Array[StringName] = [&"waste_basket", &"stop_pole"]
 
 
 class Knock:
@@ -121,7 +127,7 @@ func add_objects(list: Array[DetailTile.ObjectSpot], water_polygons: Array[Packe
 		var v0 := objects.vertex_count()
 		CityModels.place(objects, model, _local3(o.position), yaw)
 		_count("object:" + String(o.kind))
-		if knockables and Knockables.knockable(o.kind):
+		if knockables and Knockables.knockable(o.kind) and (more_solids or not NEW_KNOCKS.has(o.kind)):
 			var k := Knock.new()
 			k.kind = o.kind
 			k.model = model
@@ -132,6 +138,9 @@ func add_objects(list: Array[DetailTile.ObjectSpot], water_polygons: Array[Packe
 			k.v0 = v0
 			k.v1 = objects.vertex_count()
 			knocks.append(k)
+		elif more_solids and o.kind == &"bench":
+			# The whole bench (1.8 m): a car stops at it, a walker walks round it.
+			ChunkBuilder.solid_box(solids, _local3(o.position, half.y), half, yaw)
 		elif DetailModels.SOLID.has(String(o.kind)):
 			var r := minf(half.x, 0.5) if o.kind != &"toilets" and o.kind != &"power_tower" else half.x
 			ChunkBuilder.solid_box(solids, _local3(o.position, half.y), Vector3(r, half.y, minf(half.z, r) if o.kind != &"toilets" else half.z), yaw)

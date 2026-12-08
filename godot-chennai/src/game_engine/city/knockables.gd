@@ -19,9 +19,28 @@ const KINDS: Dictionary[StringName, Dictionary] = {
 	&"chevron": {"mass": 35.0, "break_kmh": 6.0, "fall": true, "lamp": false},
 	&"bollard": {"mass": 250.0, "break_kmh": 18.0, "fall": true, "lamp": false},
 	&"handcart": {"mass": 140.0, "break_kmh": 6.0, "fall": false, "lamp": false},
-	&"crates": {"mass": 25.0, "break_kmh": 4.0, "fall": false, "lamp": false},
+	&"crates": {"mass": 25.0, "break_kmh": 4.0, "fall": false, "lamp": false, "metal": false},
 	&"barrel": {"mass": 40.0, "break_kmh": 4.0, "fall": false, "lamp": false},
-	&"clay_pots": {"mass": 20.0, "break_kmh": 3.0, "fall": false, "lamp": false},
+	&"clay_pots": {"mass": 20.0, "break_kmh": 3.0, "fall": false, "lamp": false, "metal": false},
+	# G-1450 (owner, 7 Dec 2026: "any object, it should hit, it should react"): the bus stop's sign
+	# pole, the mapped waste baskets, and the street dressing's bins, cones, water drums and crowd rails.
+	&"stop_pole": {"mass": 60.0, "break_kmh": 8.0, "fall": true, "lamp": false},
+	&"waste_basket": {"mass": 15.0, "break_kmh": 3.0, "fall": false, "lamp": false, "metal": false},
+	&"bin": {"mass": 15.0, "break_kmh": 3.0, "fall": false, "lamp": false, "metal": false},
+	&"cone": {"mass": 4.0, "break_kmh": 2.0, "fall": false, "lamp": false, "metal": false},
+	&"drum": {"mass": 60.0, "break_kmh": 6.0, "fall": false, "lamp": false, "metal": false},
+	&"rail": {"mass": 25.0, "break_kmh": 4.0, "fall": false, "lamp": false},
+}
+
+
+## The concrete block at a lamp pole's foot (`RoadModels`), half sizes: wider than the pole's box,
+## so without its own box a car's bumper went into it (G-1450). Kinds without one are absent.
+const FEET: Dictionary[StringName, Vector3] = {
+	&"pole": Vector3(0.31, 0.225, 0.31),
+	&"arm": Vector3(0.31, 0.225, 0.31),
+	&"twin": Vector3(0.29, 0.2, 0.29),
+	&"rural": Vector3(0.21, 0.15, 0.21),
+	&"mast": Vector3(0.52, 0.4, 0.52),
 }
 
 
@@ -61,15 +80,20 @@ static func falls(kind: StringName) -> bool:
 	return bool((KINDS.get(kind, {}) as Dictionary).get("fall", false))
 
 
+## Whether a knock throws sparks (metal) or dust (wood, clay, plastic).
+static func metal(kind: StringName) -> bool:
+	return bool((KINDS.get(kind, {}) as Dictionary).get("metal", true))
+
+
 ## Adds an item to `body` (made on first use) and its drawing to `items`. `base` and `yaw` in the
 ## chunk's local frame; `v0`..`v1` its vertices in the objects mesh. Returns the body.
-static func add(body: BreakableBody, items: Array[Item], kind: StringName, model: MeshBuilder, base: Vector3, half: Vector3, yaw: float, v0: int, v1: int, first_lamp: int = 0, lamps: int = 0) -> BreakableBody:
+static func add(body: BreakableBody, items: Array[Item], kind: StringName, model: MeshBuilder, base: Vector3, half: Vector3, yaw: float, v0: int, v1: int, first_lamp: int = 0, lamps: int = 0, foot: Vector3 = Vector3.ZERO) -> BreakableBody:
 	var k: Dictionary = KINDS[kind]
 	var b := body
 	if b == null:
 		b = BreakableBody.new()
 		b.name = "Street"
-	b.add_item(kind, base, half, yaw, float(k["mass"]), float(k["break_kmh"]))
+	b.add_item(kind, base, half, yaw, float(k["mass"]), float(k["break_kmh"]), foot)
 	var it := Item.new()
 	it.kind = kind
 	it.model = model

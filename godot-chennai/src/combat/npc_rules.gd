@@ -40,10 +40,12 @@ const COURAGE_BY_PERSON := {
 	"sports-student": 0.45, "jogger": 0.35, "young-man": 0.45, "middle-aged-man": 0.3,
 	"delivery-rider": 0.3, "father": 0.3, "baker": 0.3,
 }
-## What a defender grabs to fight with (a stick or a bat from the shop or the site); "" fists.
+## What a defender grabs to fight with: a bat from the post or the site, or what is at hand at the
+## stall (G-1600: a shopkeeper's broom, a ladle, a pan, a banana stem; nothing sharp); "" fists.
 const FIGHT_WEAPON := {
-	"shopkeeper-m": "bat", "street-shop-owner": "bat", "security-guard": "bat",
-	"construction-worker": "bat", "fruit-vendor": "bat", "vegetable-vendor": "bat",
+	"shopkeeper-m": "broom", "street-shop-owner": "pan", "security-guard": "bat",
+	"construction-worker": "bat", "fruit-vendor": "banana_stem", "vegetable-vendor": "ladle",
+	"tea-vendor": "ladle", "baker": "pan",
 }
 ## Against a gun in the player's hand courage is this share (few step up to a gun).
 const COURAGE_VS_GUN := 0.25
@@ -87,7 +89,7 @@ static func health_of(id: String, entry: Dictionary = {}) -> float:
 ## Courage of a person, 0 for any minor whatever the table says, and 0 without their cast data
 ## (nobody whose age is unknown is ever lent to a fight).
 static func courage_of(id: String, entry: Dictionary = {}) -> float:
-	if _is_minor(entry) or id == "" or entry.is_empty():
+	if _is_minor(entry) or FightSafety.protected(id, entry):
 		return 0.0
 	var age := str(entry.get("age", ""))
 	if COURAGE_BY_AGE.has(age):
@@ -97,7 +99,7 @@ static func courage_of(id: String, entry: Dictionary = {}) -> float:
 	return float(COURAGE_BY_SEX.get(str(entry.get("sex", "")), 0.0))
 
 
-## The weapon a defender fights with: "bat" or "fists".
+## The weapon a defender fights with: "bat", a street prop (`FightProps`) or "fists".
 static func weapon_of(id: String) -> String:
 	return str(FIGHT_WEAPON.get(id, "fists"))
 

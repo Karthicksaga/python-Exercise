@@ -238,14 +238,27 @@ func test_the_player_strafes_facing_a_target() -> bool:
 	return true
 
 
-## A street person's walk in each gait style: different arms, posture and cadence for the same speed.
+## A street person's walk in each gait style: different arms, posture and cadence for the same speed,
+## on the person's own clips and on the motion-capture gaits the game plays (G-1370).
 func test_gait_styles_change_a_street_walk() -> bool:
-	var pool := PeoplePool.new()
-	root.add_child(pool)
 	var id := "it-professional-m"
-	check(await pool.prepare(PackedStringArray([id])) == "", "loads")
-	var v := pool.make_view(id)
-	root.add_child(v)
+	for motion: bool in [false, true]:
+		var pool := PeoplePool.new()
+		pool.motion_gaits = motion
+		root.add_child(pool)
+		check(await pool.prepare(PackedStringArray([id])) == "", "loads")
+		# Which gaits the view has must not depend on what an earlier test left in the cache.
+		await pool.gaits_ready(PackedStringArray([id]))
+		var v := pool.make_view(id)
+		root.add_child(v)
+		assert_eq(v.gaits != null, motion and LocomotionClips.from_moves(), "the gaits asked for")
+		_check_gait_styles(v, "motion capture" if motion else "own clips")
+		v.queue_free()
+		pool.queue_free()
+	return true
+
+
+func _check_gait_styles(v: PersonView, what: String) -> void:
 	var measured: Dictionary = {}
 	for style: StringName in [GaitStyle.RELAXED, GaitStyle.ELDERLY, GaitStyle.HURRIED]:
 		v.gait_style = style
@@ -260,12 +273,11 @@ func test_gait_styles_change_a_street_walk() -> bool:
 			swing = maxf(swing, absf(p.at(PoseRig.HAND[0]).z - p.at(PoseRig.HIPS).z))
 			head += (p.at(PoseRig.HEAD).z - p.at(PoseRig.HIPS).z) / 120.0
 		measured[style] = {"rate": v.player.speed_scale, "swing": swing, "head": head}
-	print("    gait styles at 1.2 m/s: %s" % [measured])
+	print("    gait styles at 1.2 m/s, %s: %s" % [what, measured])
 	var relaxed: Dictionary = measured[GaitStyle.RELAXED]
 	var old: Dictionary = measured[GaitStyle.ELDERLY]
 	var hurried: Dictionary = measured[GaitStyle.HURRIED]
-	check(float(old["rate"]) > float(relaxed["rate"]) * 1.15, "the elderly take quicker short steps (%.2f vs %.2f)" % [old["rate"], relaxed["rate"]])
-	check(float(old["head"]) < float(relaxed["head"]) - 0.03, "and stoop (head %.3f vs %.3f m ahead of the hips)" % [-float(old["head"]), -float(relaxed["head"])])
-	check(float(hurried["swing"]) > float(relaxed["swing"]) + 0.02, "hurried people swing their arms more (%.2f vs %.2f m)" % [hurried["swing"], relaxed["swing"]])
-	check(float(old["swing"]) < float(relaxed["swing"]), "the elderly less (%.2f)" % old["swing"])
-	return true
+	check(float(old["rate"]) > float(relaxed["rate"]) * 1.15, "%s: the elderly take quicker short steps (%.2f vs %.2f)" % [what, old["rate"], relaxed["rate"]])
+	check(float(old["head"]) < float(relaxed["head"]) - 0.03, "%s: and stoop (head %.3f vs %.3f m ahead of the hips)" % [what, -float(old["head"]), -float(relaxed["head"])])
+	check(float(hurried["swing"]) > float(relaxed["swing"]) + 0.02, "%s: hurried people swing their arms more (%.2f vs %.2f m)" % [what, hurried["swing"], relaxed["swing"]])
+	check(float(old["swing"]) < float(relaxed["swing"]), "%s: the elderly less (%.2f)" % [what, old["swing"]])

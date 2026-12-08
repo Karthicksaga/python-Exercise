@@ -120,3 +120,95 @@ func test_a_move_cannot_be_thrown_while_another_is_still_going() -> bool:
 	var again := f.player_punch()
 	eq(again, &"", "busy: no-op")
 	return true
+
+
+## Owner, 7 Dec 2026: "the auto driver came outside and started fighting, but I'm just idling; he and
+## I should fight at least a couple of seconds". With no button pressed the player's fighter fights on
+## its own (AUTO_AFTER): it raises its guard against blows and throws its own, and the duel lasts.
+func test_with_no_button_the_players_fighter_fights_back_on_its_own() -> bool:
+	for seed_value: int in [11, 12, 13, 14, 15, 16, 17, 18]:
+		var f := CarjackFight.new(seed_value)
+		var mine: Array[int] = [0]
+		var guards := 0
+		var was_blocking := false
+		var t := 0.0
+		f.move_started.connect(func(who: String, _move: StringName) -> void:
+			if who == "player":
+				mine[0] += 1)
+		while f.winner == "" and t < 60.0:
+			f.player_block(false)  # the game's step reports BLOCK not held every step
+			f.step(1.0 / 60.0)
+			t += 1.0 / 60.0
+			if f.player.blocking and not was_blocking:
+				guards += 1
+			was_blocking = f.player.blocking
+			if t <= 5.0 and t + 1.0 / 60.0 > 5.0:
+				ok(mine[0] >= 2, "seed %d: the player's fighter threw %d blows in its first 5 s" % [seed_value, mine[0]])
+				ok(guards >= 1, "seed %d: and raised its guard %d times" % [seed_value, guards])
+		print("carjack duel with no button, seed %d: %.1f s, won by %s (player %.0f, driver %.0f)" % [seed_value, t, f.winner, f.player.health, f.driver.health])
+		ok(t >= 4.0, "seed %d: the duel lasts (%.1f s, won by %s)" % [seed_value, t, f.winner])
+	return true
+
+
+func test_a_press_takes_the_fighter_back_from_the_auto_defence() -> bool:
+	var f := CarjackFight.new(21)
+	for i in 60:
+		f.player_block(false)
+		f.step(1.0 / 60.0)
+	ok(f.auto_active, "after a second without a press the fighter is on its own")
+	f.player_punch()
+	no(f.auto_active, "PUNCH hands control back")
+	eq(f.player_idle, 0.0)
+	return true
+
+
+## Tapping PUNCH wins the duel in a few seconds, never in a blink (at least two seconds of trading).
+func test_tapping_punch_wins_in_a_few_seconds() -> bool:
+	var wins := 0
+	for seed_value: int in range(31, 41):
+		var f := CarjackFight.new(seed_value)
+		var t := 0.0
+		var next_tap := 0.0
+		while f.winner == "" and t < 30.0:
+			if t >= next_tap:
+				f.player_punch()
+				next_tap += 0.3
+			f.player_block(false)
+			f.step(1.0 / 60.0)
+			t += 1.0 / 60.0
+		print("carjack duel tapping PUNCH, seed %d: %.1f s, won by %s" % [seed_value, t, f.winner])
+		ok(t >= 2.0, "seed %d: at least two seconds of fighting (%.1f s)" % [seed_value, t])
+		if f.winner == "player":
+			wins += 1
+	ok(wins >= 8, "tapping PUNCH wins most duels (%d of 10)" % wins)
+	return true
+
+
+## A knocked-down fighter gets up again (before, `down` was never cleared: a knocked-down player
+## could do nothing for the rest of the duel).
+func test_a_knocked_down_fighter_gets_up() -> bool:
+	var f := CarjackFight.new(41)
+	f.ai_enabled = false
+	f.player.down = true
+	f.player.down_left = CarjackFight.DOWN_TIME
+	f.step(CarjackFight.DOWN_TIME * 0.5)
+	ok(f.player.down, "still down halfway")
+	f.step(CarjackFight.DOWN_TIME * 0.5 + 0.05)
+	no(f.player.down, "up again")
+	f.step(0.25)
+	eq(f.player_punch(), &"jab", "and punching")
+	return true
+
+
+## A tap while the last blow still runs is thrown as soon as the fists are free (a quick thumb is
+## never ignored).
+func test_a_tap_during_a_blow_is_thrown_next() -> bool:
+	var f := CarjackFight.new(42)
+	f.ai_enabled = false
+	eq(f.player_punch(), &"jab")
+	f.step(0.1)
+	eq(f.player_punch(), &"", "busy: kept, not thrown yet")
+	f.step(CarjackFight.TOTAL["jab"] - 0.1 + 0.02)
+	f.step(1.0 / 60.0)
+	eq(f.player.move, &"cross", "the kept tap is the cross")
+	return true

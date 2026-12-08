@@ -51,6 +51,7 @@ Install a fresh build first.
 | Walkers/jams/`test_npc_keep_out`, lethal hits >= 50 km/h (G-1280…) | keep_out now passes | agent died on the head-on squeeze: read its `handoff.md` section |
 | Rear camera off by default on Android | `test_control_settings` | phone |
 | Seating fixes (head through roof, bike/auto hands), `tests/scene/test_seating.gd` | partly: **leaves `unit/test_driver_view`, `scene/test_driver_view`, `test_vehicle_catalog` failing** | finish: update expectations or fix data; screenshots |
+| Motion-capture gaits, jump, getting in/out of cars (G-1370, G-1371; `mixamo_moves.glb`, `tools/blender/bake_mixamo_moves.py`, `MoveClips`, `BoardClips`) | headless tests (`test_movement`, `test_boarding`, `test_board_clips`, `test_asset_licences`), contact sheets of getting in/out | phone look and frame time; carjacked drivers' `car_pulled_*` clips not wired; NPC drivers still appear/vanish (no clip use outside the player). Rebaked 8 Dec: calm idle, arms at the sides (G-1372, `test_unarmed_hands_hang_at_the_sides`) |
 
 ## Test sweep (261 runs, `tests/out/sweep/`, taken while agents were still editing)
 - **Real failures to fix:** `test_driver_view` (unit and scene) and `test_vehicle_catalog` (seat data changed: auto and

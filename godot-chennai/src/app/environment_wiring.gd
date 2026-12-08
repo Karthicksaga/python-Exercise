@@ -60,6 +60,8 @@ static func wire(city: CityWorld) -> EnvironmentWiring:
 	w.environment = CityEnvironment.new(false)
 	w.environment.street_lights.head_height = LAMP_HEIGHT
 	city.add_child(w.environment)
+	# Headlights, tail and brake lamps at night and in heavy rain (G-1801).
+	city.add_child(VehicleLights.new())
 	city.streamer.chunk_shown.connect(w._on_chunk_shown)
 	city.streamer.chunk_hidden.connect(w._on_chunk_hidden)
 	WorldOrigin.shifted.connect(w._on_shifted)

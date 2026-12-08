@@ -27,14 +27,13 @@ const SHOP_Y := 0.18
 const POOL := 6
 const RANGE := 18.0
 const HEAD_HEIGHT := 7.5
-## 0.85 -> 1.1 now the lights reach the road and walls too (they did not before) and the tint is
-## sodium, which does not blow out to a white disk the way the cool white did.
-const LIGHT_ENERGY := 1.1
+## 1.1 -> 0.8 (G-1800): a vehicle under a lamp keeps its shape and colour instead of washing out.
+const LIGHT_ENERGY := 0.8
 const LIGHT_FADE_SPEED := 3.0
 ## The glow's strength at full night; the shader's own peaks set the look (the pool's POOL_PEAK,
 ## G-761: about 0.13 before 28 Nov and 0.19 after; smooth to zero at the edge, so no white disc).
 const GLOW_ALPHA := 1.0
-const POOL_PEAK := 0.35
+const POOL_PEAK := 0.31
 
 ## Lamp points: x and z on the ground, y the height of the head above it (0: `head_height`).
 var lamps: PackedVector3Array = PackedVector3Array()

@@ -420,10 +420,16 @@ cheat.toggle,Cheats: {0}
 cheat.unavailable,Not available yet
 cheat.unknown,The number you dialled is not in service.
 ctl.action,ACTION
+ctl.block,BLOCK
 ctl.brake,BRAKE
+ctl.dodge,DODGE
+ctl.draw,DRAW
 ctl.exit,EXIT
 ctl.exit_tip,Exit
+ctl.fire,FIRE
 ctl.get_out,GET OUT
+ctl.hit,HIT
+ctl.kick,KICK
 ctl.vehicle_smoking,Engine smoking
 ctl.vehicle_fire,FIRE! Get out now
 ctl.vehicle_burned,Burned out
@@ -433,11 +439,14 @@ ctl.gear_r,R
 ctl.handbrake,HB
 ctl.handbrake_tip,Handbrake
 ctl.hold_reverse,hold to reverse
+ctl.holster,HOLSTER
 ctl.horn,HORN
 ctl.jump,JUMP
+ctl.punch,PUNCH
 ctl.reverse,REVERSE
 ctl.run,RUN
 ctl.siren,SIREN
+ctl.swing,SWING
 ctl.view.driver,Driver's view
 cul.act.get_out,GET OUT
 cul.act.leave_shoes,LEAVE SANDALS
@@ -689,6 +698,10 @@ item.tea,Tea
 item.tender_coconut,Tender coconut
 item.tomato,Tomato
 item.vadai,Vadai
+jack.say.help,Help! Somebody help!
+jack.say.my_car,Hey! That's my car!
+jack.say.take_it,"Okay, okay! Take it, take it!"
+jack.say.thief,"Thief! Stop, thief!"
 job.avoid_kept,Kept off {0}: +{1}%
 job.avoid_stuck,Stuck on {0} for {1} s: -{2}%
 job.needs_rep,Needs reputation {0}
@@ -713,6 +726,7 @@ ko.bill,Hospital bill
 ko.bill_amount,₹{0}
 ko.hospital,Nearest hospital
 ko.hospital_at,Nearest hospital · {0}
+ko.hospital_government,Government Hospital
 ko.keep,You keep
 ko.keep_list,"Weapons · cash · the stage, from its start"
 ko.load_save,LOAD SAVE
@@ -1561,8 +1575,14 @@ set.walkers,Pedestrian density: {0}%
 title.row.saves,SAVES
 title.sub.saves,Load a saved game
 toast.busted_detail,{0} · {1} · weapons taken. Released outside {2}.
+toast.drawn_melee,HIT swings it
+toast.drawn_rounds,{0} rounds · FIRE shoots
+toast.holstered,Weapon away
+toast.holstered_detail,"Hands free. DRAW (Q, pad Y) takes it out."
 toast.ko_woke,Woke up at {0}. Hospital bill ₹{1}. The stage starts again.
 toast.ko_woke_free,Woke up at {0}. The stage starts again.
+toast.ko_place_in,the hospital in {0}
+toast.ko_place_nearest,the nearest hospital
 tune.curve,Response curve
 tune.curve.dynamic,Dynamic
 tune.curve.linear,Linear
@@ -1773,6 +1793,7 @@ transit.strip.next,Next stop
 transit.strip.now,arriving
 transit.strip.via,via
 signage.stop.header,Bus Stop
+signage.flyover,Flyover
 signage.brand.kadalalai_silks.name,Kadalalai Silks
 signage.brand.kadalalai_silks.slogan,"Wedding silks, woven by hand"
 signage.brand.mazhaithuli_tea.name,Mazhaithuli Tea
@@ -1825,3 +1846,132 @@ tune.listening,Listening…
 tune.preset.precision,Precision
 tune.swapped,Set to {0}; swapped with {1}.
 wake.opening_title,You wake up in Chennai
+shop.close,CLOSE
+shop.act.shop,SHOP
+shop.act.petrol,PETROL
+shop.act.fill,FILL ₹{0}
+shop.kind.fruit,Fruit stall
+shop.kind.juice,Juice shop
+shop.kind.vegetables,Vegetable shop
+shop.kind.fish,Fish stall
+shop.kind.snacks,Snacks and sweets
+shop.kind.tea,Tea kadai
+shop.kind.grocery,Grocery
+shop.kind.medical,Medical shop
+shop.kind.mobile,Mobile and electronics
+shop.kind.carrom,Carrom club
+shop.kind.bakery,Bakery
+shop.kind.textiles,Textiles
+shop.kind.hardware,Hardware
+shop.kind.salon,Salon
+shop.kind.tailor,Tailor
+shop.kind.flowers,Flower stall
+shop.kind.books,Books and stationery
+shop.kind.footwear,Footwear
+shop.kind.repair,Vehicle repair
+shop.kind.petrol,Petrol bunk
+shop.detail.health,+{0} health
+shop.detail.service,Done on the spot
+shop.detail.prize,One round; a win pays ₹{0}
+shop.detail.bag,Into the bag ({0} held)
+shop.detail.bag_heal,Into the bag ({0} held); use later: +{1} health
+shop.detail.can,{0} L for an empty tank ({1} held)
+shop.petrol.full,Full tank
+shop.petrol.worth,Petrol for ₹{0}
+shop.petrol.none,Bring your vehicle to the pump
+shop.petrol.tank_full,The tank is full
+shop.petrol.litres,{0} L at ₹{1} a litre
+shop.toast.won,You won the round: ₹{0}
+shop.toast.lost,You lost the round
+shop.toast.done,Done: {0}
+shop.toast.filled,Filled {0} L of petrol
+fuel.pour,POUR CAN
+fuel.low_toast,Petrol is low: find a bunk
+fuel.empty_toast,"Out of petrol: push it, pour a can or take another vehicle"
+fuel.low_line,LOW · bunk {0} km
+fuel.empty_line,EMPTY · hold GAS to push
+fuel.poured,Poured {0} L from the can
+item.apple,Apple
+item.pomegranate,Pomegranate
+item.sugarcane_juice,Sugarcane juice
+item.lime_soda,Lime soda
+item.water_bottle,Water bottle
+item.samosa,Samosa
+item.snack_pack,Snack packet
+item.sweet_box,Box of sweets
+item.rice_bag,"Rice, 5 kg bag"
+item.dal,Dal
+item.cooking_oil,Cooking oil
+item.soap,Soap
+item.first_aid,First-aid kit
+item.bandage,Bandage
+item.ors,ORS drink
+item.pain_balm,Pain balm
+item.earphones,Earphones
+item.charger,Phone charger
+item.power_bank,Power bank
+item.torch,Torch
+item.carrom_game,Carrom round
+item.puff,Veg puff
+item.cake,Cake slice
+item.bread,Bread
+item.towel,Towel
+item.lungi,Lungi
+item.shirt,Shirt
+item.saree,Saree
+item.rope,Rope
+item.bucket,Bucket
+item.tool_kit,Tool kit
+item.haircut,Haircut
+item.shave,Shave
+item.stitched_shirt,Stitched shirt
+item.button_fix,Button fixed
+item.newspaper,Newspaper
+item.notebook,Notebook
+item.city_map,City map
+item.novel,Novel
+item.slippers,Slippers
+item.sandals,Sandals
+item.engine_oil,Engine oil
+item.spark_plug,Spark plug
+item.puncture_kit,Puncture kit
+item.petrol_can,"Petrol can, 5 L"
+unit.bottle,bottle
+unit.packet,packet
+unit.box,box
+unit.bag,bag
+unit.litre,litre
+unit.kit,kit
+unit.turn,turn
+unit.pair,pair
+unit.can,can
+prop.broom,Broom
+prop.ladle,Ladle
+prop.pan,Frying pan
+prop.chappal,Chappal
+prop.umbrella,Umbrella
+prop.racket,Racket
+prop.stool,Plastic stool
+prop.tiffin,Tiffin box
+prop.dried_fish,Dried fish
+prop.banana_stem,Banana stem
+brawl.trouble,Trouble
+brawl.trouble_detail,"He wants a fight. Walk away, or stand and fight."
+brawl.cash,+₹{0}
+brawl.cash_detail,Picked up off the ground.
+brawl.cash_seen,Someone saw you take it.
+brawl.broke,{0} broke
+act.fly,FLY
+flight.up,UP
+flight.down,DOWN
+flight.readout,{0} m · {1} km/h
+flight.ceiling,As high as it goes here
+flight.land_first,Land first
+flight.crashed_title,Helicopter down
+flight.crashed_detail,It will be back on its pad soon.
+police_heli.arrived_title,Police helicopter
+police_heli.arrived_detail,Keep out of its searchlight.
+police_heli.warn_title,Marksman aiming!
+police_heli.warn_detail,Get under cover: roofs and walls stop the shots.
+shop.act.use,USE {0}
+shop.toast.used,Used: {0}

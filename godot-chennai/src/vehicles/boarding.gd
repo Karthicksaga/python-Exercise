@@ -87,9 +87,138 @@ func _push(phase: StringName, duration: float) -> void:
 		_durations.append(duration)
 
 
+# ---- On the motion-capture car clips (G-1371) ----
+
+## The clip this sequence follows (null: the timed poses above). Set by `use_clip`.
+var plan: BoardClips.Plan = null
+## The phases the clip runs through (the door's close after getting out does not: the rider
+## walks away while it swings shut, as before).
+const _CLIP_PHASES: Array[StringName] = [&"open", &"climb", &"sit", &"close", &"settle", &"stand", &"out"]
+
+
+## Retimes the steps after the walk to the door on `p`'s clip: the door opens and shuts with the
+## hand on it, the rider sits down and stands up when the clip does. Not with a pull (a carjack's
+## struggle holds the door open on its own timers) and not along an aisle.
+func use_clip(p: BoardClips.Plan) -> void:
+	if p == null or _phases.has(&"pull") or not entry.aisle.is_empty():
+		return
+	plan = p
+	# A model whose door cannot move plays the window without the door's part (`BoardClips`).
+	var door := entry.door != "none" and p.door_open.x >= 0.0
+	var keep_approach := direction == "in" and _phases.size() > 0 and _phases[0] == &"approach"
+	var approach_time := _durations[0] if keep_approach else 0.0
+	_phases.clear()
+	_durations.clear()
+	_total = 0.0
+	if direction == "in":
+		if keep_approach:
+			_push(&"approach", approach_time)
+		var from := p.start
+		if door:
+			_push(&"open", p.seconds(from, p.door_open.y))
+			from = p.door_open.y
+		_push(&"climb", p.seconds(from, p.sit.x))
+		_push(&"sit", p.seconds(p.sit.x, p.sit.y))
+		_push(&"close" if door else &"settle", p.seconds(p.sit.y, p.end))
+	else:
+		var from := p.start
+		if door:
+			_push(&"open", p.seconds(from, p.door_open.y))
+			from = p.door_open.y
+		_push(&"stand", p.seconds(from, p.sit.y))
+		_push(&"out", p.seconds(p.sit.y, p.end))
+		if door:
+			_push(&"close", DOOR_CLOSE_TIME)
+	for d in _durations:
+		_total += d
+
+
+## The first phase that runs on the clip (0: all of them; after a carjack's pull, the climb-in).
+var _clip_from: int = 0
+
+
+## A carjack (G-1460): once the driver is out, the climb-in, sitting down and the door's shutting
+## follow `p`'s clip from the step in (the door is already yanked open); the walk, the yank and the
+## pull before keep their own timers. Call when the pull is over (the phase is the one after it, not
+## started yet); nothing otherwise.
+func use_clip_after_pull(p: BoardClips.Plan) -> void:
+	if p == null or plan != null or direction != "in" or not entry.aisle.is_empty() or not _phases.has(&"pull"):
+		return
+	if _index != _phases.find(&"pull") + 1 or done():
+		return
+	plan = p
+	var door := entry.door != "none" and p.door_open.x >= 0.0
+	_phases.resize(_index)
+	_durations.resize(_index)
+	var from := maxf(p.start, p.door_open.y) if door else p.start
+	p.start = from
+	_push(&"climb", p.seconds(from, p.sit.x))
+	_push(&"sit", p.seconds(p.sit.x, p.sit.y))
+	_push(&"close" if door else &"settle", p.seconds(p.sit.y, p.end))
+	_clip_from = _index
+	_total = 0.0
+	for d in _durations:
+		_total += d
+
+
+## Sets how long `phase` lasts (seconds; one not finished yet): a carjack's pull lasts as long as the
+## driver takes to come out of the seat on his clip (`PullOut`).
+func set_duration(phase: StringName, seconds: float) -> void:
+	var i := _phases.find(phase)
+	if i < _index or i < 0:
+		return
+	_total += maxf(0.001, seconds) - _durations[i]
+	_durations[i] = maxf(0.001, seconds)
+
+
+## True while the rider is on the clip (`plan` set and past the walk to the door, before getting
+## out's door swings shut behind them).
+func on_clip() -> bool:
+	if plan == null or done() or _index < _clip_from:
+		return false
+	var p := phase()
+	if direction == "out" and p == &"close":
+		return false
+	return _CLIP_PHASES.has(p)
+
+
+## Seconds into the clip now (its window's start before it begins, its end after).
+func clip_time() -> float:
+	if plan == null:
+		return 0.0
+	var spent := 0.0
+	for i in mini(_index, _phases.size()):
+		if _counts_on_clip(i):
+			spent += _durations[i]
+	if not done() and _counts_on_clip(_index):
+		spent += _time
+	return plan.clip_at(spent)
+
+
+func _counts_on_clip(i: int) -> bool:
+	if i >= _phases.size() or i < _clip_from:
+		return false
+	if direction == "out" and _phases[i] == &"close":
+		return false
+	return _CLIP_PHASES.has(_phases[i])
+
+
+## Share of the way from the door (0) to the seat (1) on the clip's hips path.
+func seat_share() -> float:
+	if plan == null:
+		return seated()
+	var s := plan.share(clip_time())
+	return s if direction == "in" else 1.0 - s
+
+
 ## Seconds the whole sequence takes.
 func duration() -> float:
 	return _total
+
+
+## True for a carjack's boarding (it has a `pull` phase).
+func pulls() -> bool:
+	return _phases.has(&"pull")
 
 
 func duration_of(phase: StringName) -> float:
@@ -134,6 +263,8 @@ func is_free() -> bool:
 func door() -> float:
 	if entry.door == "none":
 		return 0.0
+	if on_clip():
+		return plan.door(clip_time())
 	var p := phase_progress()
 	match phase():
 		&"approach", &"done":
@@ -167,6 +298,10 @@ func aisle() -> float:
 ## From standing (0) to seated (1), linear.
 func seated() -> float:
 	var p := phase()
+	if on_clip():
+		return plan.seated(clip_time(), direction == "in")
+	if plan != null and direction == "in" and p == &"approach":
+		return 0.0
 	if direction == "in":
 		if p == &"sit":
 			return phase_progress()
@@ -176,14 +311,16 @@ func seated() -> float:
 	return 1.0 - phase_progress() if p == &"stand" else 0.0
 
 
-## Advance by `dt` seconds; returns what happened, in order: &"door_opening", &"pulled",
-## &"seated", &"shut", &"free", &"done".
+## Advance by `dt` seconds; returns what happened, in order: &"door_opening", &"grab" (a pull
+## starts), &"pulled", &"seated", &"shut", &"free", &"done".
 func step(dt: float) -> Array[StringName]:
 	var events: Array[StringName] = []
 	if done() or paused:
 		return events
 	if not _started and phase() == &"open":
 		events.append(&"door_opening")
+	if not _started and phase() == &"pull":
+		events.append(&"grab")
 	_started = true
 	_time += maxf(0.0, dt)
 	while not done() and _time >= _durations[_index]:
@@ -199,6 +336,9 @@ func step(dt: float) -> Array[StringName]:
 		var next := phase()
 		if next == &"open":
 			events.append(&"door_opening")
+		if next == &"pull":
+			# The hands reach the driver: `Carjacking` starts his pulled-out clip (G-1460).
+			events.append(&"grab")
 		if direction == "out" and (finished == &"stand" or finished == &"out") and (next == &"close" or next == &"done"):
 			events.append(&"free")
 	if done():

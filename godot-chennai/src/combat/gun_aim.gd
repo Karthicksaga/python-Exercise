@@ -58,5 +58,26 @@ static func pick(px: float, pz: float, aim_yaw: float, gun: Dictionary, enemies:
 	return best
 
 
+## The adult civilian (`civilians`: [{id, x, z, ...}], adults only, `FightSafety.adults_only`) a
+## shot aimed along `aim_yaw` goes to: the one nearest the aim within `cone` radians and `reach`
+## metres, in sight; {} none (G-1342).
+static func pick_civilian(px: float, pz: float, aim_yaw: float, reach: float, civilians: Array, cone: float, sees: Callable) -> Dictionary:
+	var best: Dictionary = {}
+	var best_angle := INF
+	for c: Dictionary in civilians:
+		var x := float(c["x"])
+		var z := float(c["z"])
+		var d := RulesMath.hypot(x - px, z - pz)
+		if d <= NEAREST or d > reach:
+			continue
+		var off := RulesMath.angle_between(yaw_to(px, pz, x, z), aim_yaw)
+		if off >= cone or off >= best_angle:
+			continue
+		if sees.call(x, z):
+			best = c
+			best_angle = off
+	return best
+
+
 static func _standing(e: Combat.Enemy) -> bool:
 	return e.health > 0.0 and e.floored <= 0.0

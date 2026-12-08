@@ -20,6 +20,33 @@ func _restore() -> void:
 	Weather.set_raining(false, true, false)
 
 
+## The saves an earlier test of the run left in user:// moved out of the way (never deleted), so the
+## title offers NEW GAME: with a slot there it offers CONTINUE, which loads it. Returns what
+## `_put_saves_back` needs.
+func _set_saves_aside() -> Dictionary:
+	SaveSlots.wait_idle()
+	var moved := {}
+	for path: String in [SaveStore.DEFAULT_PATH, SaveSlots.DEFAULT_DIR]:
+		if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
+			var aside := "%s.aside-%d" % [path, Time.get_ticks_usec()]
+			check(DirAccess.rename_absolute(path, aside) == OK, "set aside %s" % path)
+			moved[path] = aside
+	return moved
+
+
+func _put_saves_back(moved: Dictionary) -> void:
+	SaveSlots.wait_idle()
+	for path: String in moved:
+		# Only what this test itself wrote can be in the way.
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+		elif DirAccess.dir_exists_absolute(path):
+			for f in DirAccess.get_files_at(path):
+				DirAccess.remove_absolute(path.path_join(f))
+			DirAccess.remove_absolute(path)
+		DirAccess.rename_absolute(str(moved[path]), path)
+
+
 func _boot(tour: bool, spot: StringName = &"") -> Main:
 	var main: Main = MAIN.instantiate()
 	main.title_tour = tour
@@ -131,6 +158,7 @@ func test_lightning_only_in_a_storm_and_never_with_reduced_motion() -> bool:
 
 
 func test_tour_streams_the_spot_and_continue_hands_the_city_back() -> bool:
+	var saves := _set_saves_aside()
 	var main := await _boot(true, &"t_nagar")
 	assert_eq(main.state, &"title", "the title shows after the spot has loaded")
 	var w := main.title_wiring
@@ -155,5 +183,6 @@ func test_tour_streams_the_spot_and_continue_hands_the_city_back() -> bool:
 	assert_false(main.loading.visible, "the loading screen goes")
 	assert_true(main.rig.camera.camera.current, "the player's camera is back")
 	assert_true(main.world.world_ready_around(WorldOrigin.to_world(main.rig.body.global_position), TitleWiring.HANDOFF_RADIUS), "standing on loaded ground")
+	_put_saves_back(saves)
 	_restore()
 	return true

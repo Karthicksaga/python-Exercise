@@ -15,6 +15,9 @@ extends RefCounted
 var hands_on_grips: bool = true
 ## Hip joints' midpoint, figure frame.
 var hip: Vector3 = Vector3(0, 0.92, 0)
+## The pelvis is drawn this far under `hip`, in the cushion (G-1382); `hand`, `foot` and `hub` stay
+## measured from `hip`.
+var sink: float = 0.0
 ## Right palm and right ankle relative to `hip` (the left side mirrors them).
 var hand: Vector3 = Vector3(0.2, 0.25, -0.4)
 var foot: Vector3 = Vector3(0.12, -0.4, -0.5)
@@ -159,9 +162,10 @@ func set_steer(angle: float) -> void:
 ## Puts the seated pose on `r` (call after the clip). Returns the worst miss, metres.
 func apply(r: PoseRig) -> float:
 	r.reset_to_rest()
-	r.place_hips(hip)
+	var pelvis := hip + Vector3(0.0, -sink, 0.0)
+	r.place_hips(pelvis)
 	slide = _pedal_slide(r) if on_pedals and hands_on_grips else 0.0
-	var seat_at := hip + Vector3(0.0, 0.0, -slide)
+	var seat_at := pelvis + Vector3(0.0, 0.0, -slide)
 	if slide > 0.0:
 		r.place_hips(seat_at)
 	# Lean: a driver who cannot reach the grips leans further. Riders lean from the hips (the
@@ -227,7 +231,7 @@ func _reach_lean(r: PoseRig) -> float:
 	var extra := 0.0
 	for side in 2:
 		var out := 1.0 if side == 1 else -1.0
-		var grip := palm_target(side) - hip
+		var grip := palm_target(side) - hip + Vector3(0.0, sink, 0.0)
 		var a := lean + extra
 		var shoulder := Vector3(out * absf(hand.x) * 0.5, shoulder_up * cos(a), -shoulder_up * sin(a))
 		# Tip forwards until the distance fits (a few steps of a cheap search).

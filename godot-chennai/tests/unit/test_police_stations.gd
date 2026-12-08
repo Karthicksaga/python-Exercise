@@ -178,7 +178,12 @@ func test_the_pickups_are_data_and_the_rack_is_a_two_star_crime() -> bool:
 	assert_vec_near(Vector2(float(spot["x"]), float(spot["z"])), s.rack_world(), 1e-3, "in front of the rack")
 	var w := Wanted.new()
 	w.report(crime)
-	assert_eq(w.stars, 2, "taking it gives two stars at once")
+	# Owner, 8 Dec 2026: one incident raises one star at most (G-1383). The rack stays a two-star
+	# crime: the second star follows with the next offence once the first has stood its time.
+	assert_eq(w.stars, 1, "taking it gives one star at once")
+	w.update(Wanted.RISE_GAP[1] + 0.1, true, false)
+	w.report("gunfire")
+	assert_eq(w.stars, 2, "the next offence after the gap makes two stars")
 	return true
 
 

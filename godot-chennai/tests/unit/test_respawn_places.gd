@@ -71,3 +71,21 @@ func test_bounds_keep_the_respawn_inside_the_world_and_the_spawn_is_the_last_res
 	assert_eq(s["source"], "spawn", "no hospital at all: the start")
 	assert_vec_near(Vector2(float(s["x"]), float(s["z"])), Vector2(12.65, 54.5), 0.01, "at the spawn")
 	return true
+
+
+## The wake-up names the hospital (it read "Woke up at Nearest hospital"): the game's own by name;
+## a mapped one, which has no name on screen (TD-18), as words that fit the sentence.
+func test_the_wake_up_words_name_the_hospital() -> bool:
+	var own := RespawnFlow.place_words({"source": "content", "name": "Sugam Hospital"})
+	assert_eq(own, PackedStringArray(["Sugam Hospital", "Sugam Hospital"]), "the game's hospital by its name")
+	var start := RespawnFlow.place_words({"source": "built", "id": "hospital-start", "name": "Egmore", "own": false})
+	assert_eq(start, PackedStringArray(["Government Hospital", "Government Hospital"]), "the built one at the start by the name on its board")
+	var mapped := RespawnFlow.place_words({"source": "osm", "name": "Egmore"})
+	assert_eq(mapped[1], "the hospital in Egmore", "a mapped one by its neighbourhood")
+	var nowhere := RespawnFlow.place_words({"source": "osm", "name": ""})
+	assert_eq(nowhere[1], "the nearest hospital", "or as the nearest one")
+	for site in HospitalSites.all():
+		var words := RespawnFlow.place_words({"source": "built", "id": site.id, "name": "Sugam Hospital" if site.place != "" else "", "own": site.place != ""})
+		assert_false(words[1].contains("earest"), "%s has a name of its own (%s)" % [site.id, words[1]])
+		assert_eq(words[1].to_upper(), site.name_en, "the one on its boards")
+	return true

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road Rules — Madras 24/7 prototype</title>
+<meta name="claude:search" content="A drawn guide for roads in a Chennai open-world game: where zebra crossings go, how far trees must stay from the road, dead-end barricades, flyover direction boards and area name boards. Before and after diagrams.">
+<style>
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#201b14;--dim:#6b6254;--line:#d8ccb4;--bad:#c0392b;--ok:#2f7d4a}
+@media (prefers-color-scheme:dark){:root{--bg:#17130f;--card:#221d17;--ink:#f2eada;--dim:#aea28c;--line:#453b2f;--bad:#ff7a68;--ok:#6fcf8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
+main{max-width:900px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0}
+h2{font-size:17px;margin:22px 0 6px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figcaption{padding:7px 10px;font-size:13px}
+figcaption b.bad{color:var(--bad)} figcaption b.ok{color:var(--ok)}
+svg{display:block;width:100%;height:auto}
+li{margin:3px 0}
+.dim{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Road rules for Madras 24/7</h1>
+<p class="dim">Drawings of the rules to be built. These are diagrams, not pictures from the game.</p>
+<h2>1. Zebra crossings only where people cross</h2>
+<div class="pair">
+<figure><svg viewBox="0 0 320 200" id="z-bad" role="img" aria-label="Zebra stripes everywhere, including inside the junction"></svg><figcaption><b class="bad">Wrong:</b> stripes on every arm, mid-block and inside the junction.</figcaption></figure>
+<figure><svg viewBox="0 0 320 200" id="z-ok" role="img" aria-label="Crossings at a signalled junction only, set back with stop lines"></svg><figcaption><b class="ok">Right:</b> only at signals, schools, hospitals, bus stops and stations. Stop line before each. None on flyovers or ramps.</figcaption></figure>
+</div>
+<h2>2. Trees stay off the road</h2>
+<div class="pair">
+<figure><svg viewBox="0 0 320 200" id="t-bad" role="img" aria-label="Branches hanging low over the road, hitting a bus"></svg><figcaption><b class="bad">Wrong:</b> branches hang at bus height.</figcaption></figure>
+<figure><svg viewBox="0 0 320 200" id="t-ok" role="img" aria-label="Trunk behind the kerb and branches above 5.5 metres"></svg><figcaption><b class="ok">Right:</b> trunk 0.75 m behind the road edge; nothing below 5.5 m over the road.</figcaption></figure>
+</div>
+<h2>3. Dead ends and boards</h2>
+<div class="pair">
+<figure><svg viewBox="0 0 320 200" id="end" role="img" aria-label="Road ending with a striped barricade"></svg><figcaption>Every closed end gets a striped barricade with reflectors and a "no through road" board.</figcaption></figure>
+<figure><svg viewBox="0 0 320 200" id="fly" role="img" aria-label="Green direction board before a flyover with two ways"></svg><figcaption>Before a flyover or fork: green board, areas and arrows, Tamil and English.</figcaption></figure>
+</div>
+<h2>4. Area names and billboards</h2>
+<figure><svg viewBox="0 0 640 170" id="area" role="img" aria-label="Area name board and an invented advertisement"></svg><figcaption>Area-name boards where you enter an area. Billboards advertise invented things only, never real brands.</figcaption></figure>
+<h2>How it gets done</h2>
+<ul>
+<li>A script first counts the problems across the city: crossings per kilometre, trees over the road, open dead ends.</li>
+<li>Fix by rule, not one street at a time, so it applies everywhere.</li>
+<li>Before and after screenshots at the lighthouse, a flyover and a big junction.</li>
+<li>Cost on the phone is measured; all boards share one texture.</li>
+</ul>
+<p class="dim">Tell me in chat anything that looks wrong for Chennai. Otherwise this is what gets built.</p>
+</main>
+<script>
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+function el(p,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;p.appendChild(e);return e;}
+const R=(s,x,y,w,h,f,x2)=>el(s,"rect",Object.assign({x,y,width:w,height:h,fill:f},x2||{}));
+const T=(s,x,y,t,size,f,anchor)=>el(s,"text",{x,y,"font-size":size,fill:f,"text-anchor":anchor||"middle","font-weight":700,"font-family":"system-ui,'Noto Sans Tamil',sans-serif"},t);
+const $=id=>document.getElementById(id);
+function junction(s){R(s,0,0,320,200,"#b9a98c");R(s,0,70,320,60,"#47464a");R(s,130,0,60,200,"#47464a");
+  for(let x=4;x<125;x+=22)R(s,x,99,12,2,"#e8e2d0");for(let x=198;x<320;x+=22)R(s,x,99,12,2,"#e8e2d0");}
+function zebraAcrossH(s,x){for(let y=73;y<128;y+=9)R(s,x,y,18,4.5,"#fff");}
+function zebraAcrossV(s,y){for(let x=133;x<188;x+=9)R(s,x,y,4.5,18,"#fff");}
+let s=$("z-bad");junction(s);[20,60,106,150,196,240,280].forEach(x=>zebraAcrossH(s,x));[6,48,90,160].forEach(y=>zebraAcrossV(s,y));
+s=$("z-ok");junction(s);zebraAcrossH(s,104);zebraAcrossH(s,198);zebraAcrossV(s,46);zebraAcrossV(s,136);
+R(s,96,100,4,30,"#fff");R(s,220,70,4,30,"#fff");R(s,130,38,30,4,"#fff");R(s,160,158,30,4,"#fff");
+[[122,62],[198,62],[122,138],[198,138]].forEach(p=>{el(s,"circle",{cx:p[0],cy:p[1],r:5,fill:"#222"});el(s,"circle",{cx:p[0],cy:p[1],r:2.5,fill:"#e33"});});
+function side(s,ok){R(s,0,0,320,200,"#cfe3ee");R(s,0,170,320,30,"#47464a");R(s,0,166,70,8,"#c9bda2");
+  const tx=ok?34:66;R(s,tx-6,ok?70:95,12,ok?100:75,"#7a5233");
+  const blobs=ok?[[34,45,40],[78,38,34],[112,34,24]]:[[80,90,40],[122,104,34],[160,112,24]];
+  blobs.forEach(b=>el(s,"circle",{cx:b[0],cy:b[1],r:b[2],fill:"#3f7d3a"}));
+  R(s,140,90,130,70,"#d94f30",{rx:8});for(let x=150;x<260;x+=28)R(s,x,100,22,20,"#cfe3ee");
+  [165,245].forEach(x=>el(s,"circle",{cx:x,cy:162,r:11,fill:"#111"}));}
+side($("t-bad"),false);T($("t-bad"),212,76,"✕ branches hit the bus",13,"#c0392b");
+s=$("t-ok");side(s,true);el(s,"line",{x1:140,y1:68,x2:310,y2:68,stroke:"#2f7d4a","stroke-width":2,"stroke-dasharray":"6 5"});T(s,236,60,"5.5 m clear",13,"#1f6b46");
+s=$("end");R(s,0,0,320,200,"#b9a98c");R(s,100,60,120,140,"#47464a");for(let y=110;y<200;y+=26)R(s,159,y,2,14,"#e8e2d0");
+for(let i=0;i<8;i++){R(s,100+i*15,56,15,18,i%2?"#fff":"#d63b2a");}[108,160,212].forEach(x=>el(s,"circle",{cx:x,cy:65,r:3,fill:"#ffd400"}));
+R(s,118,18,84,26,"#d63b2a",{rx:4});T(s,160,36,"வழி இல்லை · NO ROAD",8,"#fff");
+s=$("fly");R(s,0,0,320,200,"#cfe3ee");R(s,0,150,320,50,"#47464a");[46,274].forEach(x=>R(s,x-3,40,6,115,"#777"));
+R(s,24,24,272,84,"#146c43",{rx:6,stroke:"#fff","stroke-width":3});el(s,"line",{x1:160,y1:30,x2:160,y2:102,stroke:"#fff","stroke-width":1.5});
+T(s,92,50,"↑ கிண்டி",15,"#fff");T(s,92,68,"Guindy",14,"#fff");T(s,92,94,"FLYOVER",11,"#ffd400");
+T(s,228,50,"↖ சைதாப்பேட்டை",11,"#fff");T(s,228,68,"Saidapet",14,"#fff");T(s,228,94,"SERVICE ROAD",11,"#ffd400");
+s=$("area");R(s,0,0,640,170,"#cfe3ee");R(s,0,145,640,25,"#47464a");
+[90,230].forEach(x=>R(s,x,70,6,76,"#777"));R(s,60,30,206,60,"#ffd400",{rx:5,stroke:"#222","stroke-width":3});T(s,163,55,"அடையாறு",20,"#201800");T(s,163,79,"ADYAR",17,"#201800");
+[420,560].forEach(x=>R(s,x,80,8,66,"#555"));R(s,370,14,250,82,"#7a2f6b",{rx:4});T(s,495,48,"கமலா பில்டர் காபி",19,"#ffe9a8");T(s,495,74,"Kamala filter coffee (invented)",12,"#fff");
+</script>
+</body>
+</html>

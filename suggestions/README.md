@@ -14,6 +14,8 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-07 | [Godot: getting in and out of vehicles (doors, carjack, bus, bike), the head through the roof, hands on the bars](2026-12-07-godot-enter-exit-vehicles.md) | In progress: option A built on the recorded clips (G-1371), the carjack pull (G-1460, 8 Dec); seating fixes built |
+| 2026-12-07 | [Godot: collision gaps the collision audit found and that are not fixed yet (pack buildings inside their colliders, place kits, tree trunks, slow pushes)](2026-12-07-godot-collision-gaps-left.md) | Proposed; measured with `tests/tools/collision_audit.gd` |
 | 2026-12-07 | [Godot: pending bugs and enhancements, one list](2026-12-07-godot-pending-bugs-and-enhancements.md) | Open: the working list |
 | 2026-12-07 | [Godot: why Madras 24/7 is not smooth on the phone yet, and the mobile performance architecture plan (Now/Next/Later/Decide, budgets, measuring protocol)](2026-12-07-godot-mobile-performance-architecture.md) | Proposed; top Now items sent to the performance and loading agents |
 | 2026-12-07 | [Godot: where a new game starts (7 opening scenarios on real Chennai places) and where the player wakes or resumes](2026-12-07-godot-start-and-respawn-places.md) | Proposed |
@@ -63,3 +65,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 | 2026-11-28 | [Godot: YouTube reveal trailer, Short, thumbnail and upload text (built from in-engine footage)](2026-11-28-godot-youtube-reveal-trailer.md) | Built; owner to review music and Tamil before upload |
 | 2026-12-04 | [Godot: start-up time and the main thread's waits on worker threads](2026-12-04-godot-boot-time-and-main-thread-waits.md) | Proposed; measured on desktop only |
 | 2026-12-04 | [Godot: vehicle damage, street knock-downs and traffic overlap, what is still open](2026-12-04-godot-vehicle-damage-open-issues.md) | Proposed; found while building G-990 to G-992 |
+| 2026-12-08 | [Godot: the tea kadai as the hub (engagement loop, enterable buildings)](2026-12-08-godot-tea-kadai-engagement-hub.md) | Proposed; prototype published, owner to choose |
+| 2026-12-08 | [Godot: shops, petrol, radio, loading screen and the plan to 1 January](2026-12-08-godot-shops-petrol-radio-release-plan.md) | Proposed; prototype published, owner to choose |
+| 2026-12-08 | [Godot: what a flyable aeroplane would need (runway, flight model, far city)](2026-12-08-godot-aeroplane-runway.md) | Proposed; not built (owner: write it down, do not build) |
+| 2026-12-08 | [Godot: road guidelines, zebra crossings, barricades, direction boards, trees in the road](2026-12-08-godot-road-guidelines-signs-trees.md) | Built 8 Dec (G-1900…G-1906); partly open |

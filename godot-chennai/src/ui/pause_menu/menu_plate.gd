@@ -51,7 +51,20 @@ func _layout() -> void:
 	# Big plates in the display face; the small ones (PHONE, JOURNAL, CHARACTER) in the body face at
 	# 16, where a Tamil word still fits beside the icon.
 	add_theme_font_override("font", UiTheme.display_font() if tall else UiTheme.font(true))
-	add_theme_font_size_override("font_size", 20 if tall else UiTheme.BUTTON_SIZE)
+	# A small plate's icon room comes from the height asked for, not the height it has now: in both
+	# languages the two lines make the plate as tall as the font, so a size that followed the height
+	# changed it back again, without end (the process died of a stack overflow, 7 Dec 2026).
+	var h := maxf(custom_minimum_size.y, UiTheme.MIN_TARGET)
+	var px := 20
+	if not tall:
+		# A long Tamil word on a small plate: 16, else 15, else 14 (never under the buttons' minimum).
+		# Chosen before it is set: every change of size lays the plate out again at once.
+		var room := size.x - (h * 0.64 + 14.0) - 8.0
+		var f := UiTheme.font(true)
+		px = UiTheme.BUTTON_SIZE
+		while px > 14 and room > 0.0 and f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+			px -= 1
+	add_theme_font_size_override("font_size", px)
 	# A long word (Tamil, both languages) never widens a plate past the screen: a big plate wraps it,
 	# a small one ends it with an ellipsis (the plates share the width equally).
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
@@ -64,14 +77,6 @@ func _layout() -> void:
 			continue
 		box.content_margin_top = size.y * 0.42 if tall else 6.0
 		box.content_margin_bottom = 6.0
-		box.content_margin_left = 8.0 + UiTheme.EDGE if tall else size.y * 0.64 + 14.0
+		box.content_margin_left = 8.0 + UiTheme.EDGE if tall else h * 0.64 + 14.0
 		box.content_margin_right = 8.0 + UiTheme.SLANT * 0.5
-	if not tall:
-		# A long Tamil word on a small plate: 16, else 15, else 14 (never under the buttons' minimum).
-		var room := size.x - (size.y * 0.64 + 14.0) - 8.0
-		var f := UiTheme.font(true)
-		var px := UiTheme.BUTTON_SIZE
-		while px > 14 and room > 0.0 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
-			px -= 1
-		add_theme_font_size_override("font_size", px)
 	_icon.queue_redraw()

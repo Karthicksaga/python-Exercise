@@ -76,6 +76,73 @@ def prep_lod0(wheel_tris: int = 500, budget: int = 12000, planar_deg: float = 4.
     return hook
 
 
+def weld_visible(min_escapes: int = 2):
+    """post_hook before `prep_lod0` for a source made of split, layered panels (G-1911): decimating it as imported tore
+    the panels apart at every split vertex and left the dark liners under the paint poking through (black speckles,
+    ragged panels). The body is welded first, then every face that cannot be seen from outside is deleted, so the
+    whole triangle budget goes to the surfaces a camera sees. A face is seen when `min_escapes` rays from it leave
+    the car (directions all round; none far below the horizon: no camera looks from under the road)."""
+    def hook(body, wheels, log):
+        import bmesh
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        wobjs = [w["object"] for w in wheels if w.get("object") is not None]
+        bobjs = [o for o in c.meshes() if o not in wobjs and o.data.polygons]
+        c.weld(bobjs)
+        verts, polys = [], []
+        for o in c.meshes():
+            base = len(verts)
+            verts.extend(o.matrix_world @ vtx.co for vtx in o.data.vertices)
+            polys.extend([base + i for i in p.vertices] for p in o.data.polygons)
+        tree = BVHTree.FromPolygons(verts, polys)
+        golden = math.pi * (3.0 - math.sqrt(5.0))
+        dirs = []
+        for i in range(64):
+            z = 1.0 - 2.0 * (i + 0.5) / 64
+            r = math.sqrt(1.0 - z * z)
+            if z > -0.25:
+                dirs.append(Vector((r * math.cos(golden * i), r * math.sin(golden * i), z)))
+        removed = 0
+        for o in bobjs:
+            bm = bmesh.new(); bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            mw = o.matrix_world
+            dead = []
+            for f in bm.faces:
+                p = mw @ f.calc_center_median()
+                seen = 0
+                for d in dirs:
+                    if tree.ray_cast(p + d * 0.002, d)[0] is None:
+                        seen += 1
+                        if seen >= min_escapes:
+                            break
+                if seen < min_escapes:
+                    dead.append(f)
+            removed += len(dead)
+            bmesh.ops.delete(bm, geom=dead, context="FACES")
+            bm.to_mesh(o.data); bm.free()
+        log["hidden_faces_deleted"] = removed
+        print("WELD_VISIBLE removed", removed, "left", c.tri_count(bobjs))
+    return hook
+
+
+def fresh_normals(degrees: float = 35.0):
+    """post_hook after `prep_lod0`: drop the source's stored normals (they no longer fit the collapsed triangles) and
+    shade smooth except across edges sharper than `degrees`."""
+    def hook(body, wheels, log):
+        import bpy
+        for o in c.meshes():
+            if not o.data.polygons:
+                continue
+            bpy.context.view_layer.objects.active = o
+            if o.data.has_custom_normals:
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            for p in o.data.polygons:
+                p.use_smooth = True
+            o.data.set_sharp_from_angle(angle=math.radians(degrees))
+    return hook
+
+
 def drop_box(zmin: float, ymax: float):
     """post_hook: delete every face of the model whose centre is above zmin and behind ymax (metres, front +Y).
     Removes a rear wing whose maker lettering is cut into the blade."""
@@ -256,7 +323,7 @@ CONFS = {
     "hatch_a": {"name": "hatch_a", "kind": "car", "replaces": "sedan", "physics_from": "sedan", "length_m": 3.995,
                 "front": "+y", "layout": "car", "atlas": True, "paint_material": r"^primary$",
                 "delete": r"^(seats|dashboard|speedometer|movsteer|steering)", "delete_mat": r"^(chassis\.[0-9]|seats_|movsteer)",
-                "post_hooks": [prep_lod0()],
+                "post_hooks": [weld_visible(), prep_lod0(), fresh_normals()],
                 # the model name plate on the grille sheet
                 "mat_paint": {r"^grille\.2$": [(0.14, 0.12, 0.42, 0.23, "border")]},
                 "paints": [{"name": "white", "srgb": [0.9, 0.9, 0.88]}, {"name": "silver", "srgb": [0.7, 0.71, 0.72]},

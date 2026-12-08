@@ -154,6 +154,7 @@ static func decode_roads(bytes: PackedByteArray, names: PackedStringArray) -> Ro
 		road.oneway = (flags & 1) == 1
 		road.bridge = (flags & 4) != 0
 		road.tunnel = (flags & 8) != 0
+		road.roundabout = (flags & 16) != 0
 		r.u8()  # width from
 		r.u8()  # surface
 		r.u8()  # sidewalk

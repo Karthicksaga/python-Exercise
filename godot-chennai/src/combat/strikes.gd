@@ -24,14 +24,24 @@ const BODY_CLEARANCE := 0.4
 
 ## The blow a melee weapon throws: the bat swings, anything else (fists, a gun up close) punches.
 static func strike_kind(weapon: String) -> String:
-	return "bat" if weapon == "bat" else "punch"
+	return "bat" if weapon == "bat" or FightProps.is_prop(weapon) else "punch"
+
+
+## The swing HIT starts with melee weapon `melee_id`: "bat", a street prop's own id (its own timing,
+## G-1600), or "punch".
+static func swing_of(melee_id: String) -> String:
+	return melee_id if melee_id == "bat" or FightProps.is_prop(melee_id) else "punch"
 
 
 static func windup(kind: String) -> float:
+	if FightProps.is_prop(kind):
+		return FightProps.windup(kind)
 	return float((STRIKES[kind] as Dictionary)["windup"])
 
 
 static func recover(kind: String) -> float:
+	if FightProps.is_prop(kind):
+		return FightProps.recover(kind)
 	return float((STRIKES[kind] as Dictionary)["recover"])
 
 

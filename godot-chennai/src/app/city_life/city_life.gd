@@ -419,7 +419,7 @@ static func vehicle_files(names: Array[StringName]) -> PackedStringArray:
 
 
 ## The models `prepare` loads, known before it runs (the cast pick is fixed; the traffic is the
-## Chennai mix and its night tail), so loading can request them early (phones, G-1342).
+## Chennai mix and its night tail), so loading can request them early (phones, G-1482).
 static func start_model_files() -> PackedStringArray:
 	var names: Array[StringName] = []
 	for k in AgentPresets.chennai_mix():

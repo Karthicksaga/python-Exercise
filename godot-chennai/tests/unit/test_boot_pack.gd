@@ -1,5 +1,5 @@
 extends TestCase
-## Build-time packed start data (G-1340): every packed item equals what the game computes at load
+## Build-time packed start data (G-1480): every packed item equals what the game computes at load
 ## (`tools/boot_pack/boot_pack_build.gd` writes them; a stale or missing file falls back to the
 ## computed path), and the lazy reads give the same objects as the whole-file decoders.
 
@@ -102,7 +102,7 @@ func test_packed_tile_roads_equal_the_decoded_ones() -> bool:
 				var a := packed.roads[i]
 				var b := want.roads[i]
 				if not (a.id == b.id and a.piece == b.piece and a.kind == b.kind and a.highway == b.highway and a.oneway == b.oneway
-						and a.bridge == b.bridge and a.tunnel == b.tunnel and a.layer == b.layer and a.lanes == b.lanes and a.width == b.width
+						and a.bridge == b.bridge and a.tunnel == b.tunnel and a.roundabout == b.roundabout and a.layer == b.layer and a.lanes == b.lanes and a.width == b.width
 						and a.offset_along == b.offset_along and a.total_length == b.total_length and a.height_step == b.height_step
 						and a.name == b.name and a.ref == b.ref and a.points == b.points and a.heights == b.heights and a.along == b.along):
 					bad += 1

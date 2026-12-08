@@ -34,6 +34,14 @@ static func is_minor(e: Dictionary) -> bool:
 	return bool(e.get("child", false)) or age == "child" or age == "teen"
 
 
+## A student or school pupil, whatever age the cast gives (the id says so, as in
+## `FightSafety.protected`). Students walk and stand about but never drive: a driver can be carjacked
+## or knocked off, and no student can be (G-1604).
+static func is_student(e: Dictionary) -> bool:
+	var id := str(e.get("id", ""))
+	return id.contains("student") or id.contains("school")
+
+
 static func is_child(e: Dictionary) -> bool:
 	return bool(e.get("child", false)) or str(e.get("age", "")) == "child"
 
@@ -63,7 +71,7 @@ static func create(people: Array[Dictionary]) -> CastPicker:
 	for kind: StringName in DRIVER_ROLES:
 		var list := PackedStringArray()
 		for e in people:
-			if is_minor(e):
+			if is_minor(e) or is_student(e):
 				continue
 			for r: String in DRIVER_ROLES[kind]:
 				if has_role(e, r):
@@ -71,7 +79,7 @@ static func create(people: Array[Dictionary]) -> CastPicker:
 					break
 		if list.is_empty():
 			for e in people:
-				if not is_minor(e) and str(e.get("sex", "")) == "male":
+				if not is_minor(e) and not is_student(e) and str(e.get("sex", "")) == "male":
 					list.append(str(e["id"]))
 		c._drivers[kind] = list
 	c.walkers = _mixed(c.walkers, people)
@@ -116,6 +124,16 @@ func walker(id: int) -> String:
 func driver(kind: StringName, id: int) -> String:
 	var list: PackedStringArray = _drivers.get(kind, _drivers.get(&"car", PackedStringArray()))
 	return list[posmod(id, list.size())] if not list.is_empty() else ""
+
+
+## Everyone who drives traffic of these kinds, each once.
+func drivers_of(kinds: Array[StringName]) -> PackedStringArray:
+	var out := PackedStringArray()
+	for kind in kinds:
+		for id: String in _drivers.get(kind, PackedStringArray()):
+			if not out.has(id):
+				out.append(id)
+	return out
 
 
 ## A crowd look (`look` is the spot's stable number): an adult or teen, a child for a child

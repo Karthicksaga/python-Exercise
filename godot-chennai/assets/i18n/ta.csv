@@ -420,10 +420,16 @@ cheat.toggle,ரகசிய குறியீடுகள்: {0},needs native
 cheat.unavailable,இன்னும் கிடைக்கவில்லை,needs native review
 cheat.unknown,நீங்கள் அழைத்த எண் சேவையில் இல்லை.,needs native review
 ctl.action,செயல்,needs native review
+ctl.block,தடு,needs native review
 ctl.brake,பிரேக்,needs native review
+ctl.dodge,விலகு,needs native review
+ctl.draw,எடு,needs native review
 ctl.exit,இறங்கு,needs native review
 ctl.exit_tip,இறங்கு,needs native review
+ctl.fire,சுடு,needs native review
 ctl.get_out,இறங்கு,needs native review
+ctl.hit,அடி,needs native review
+ctl.kick,உதை,needs native review
 ctl.vehicle_smoking,என்ஜினில் புகை,needs native review
 ctl.vehicle_fire,தீ! உடனே இறங்கு,needs native review
 ctl.vehicle_burned,எரிந்துவிட்டது,needs native review
@@ -433,11 +439,14 @@ ctl.gear_r,R,needs native review
 ctl.handbrake,HB,needs native review
 ctl.handbrake_tip,கை பிரேக்,needs native review
 ctl.hold_reverse,பின்னால் செல்ல பிடியுங்கள்,needs native review
+ctl.holster,உள்ளே வை,needs native review
 ctl.horn,ஹாரன்,needs native review
 ctl.jump,குதி,needs native review
+ctl.punch,குத்து,needs native review
 ctl.reverse,பின்னால்,needs native review
 ctl.run,ஓடு,needs native review
 ctl.siren,சைரன்,needs native review
+ctl.swing,வீசு,needs native review
 ctl.view.driver,ஓட்டுநர் இருக்கை பார்வை,needs native review
 cul.act.get_out,வெளியேறு,needs native review
 cul.act.leave_shoes,செருப்பை விடு,needs native review
@@ -689,6 +698,10 @@ item.tea,டீ,needs native review
 item.tender_coconut,இளநீர்,needs native review
 item.tomato,தக்காளி,needs native review
 item.vadai,வடை,needs native review
+jack.say.help,ஐயோ! யாராவது காப்பாத்துங்க!,needs native review
+jack.say.my_car,டேய்! அது என் வண்டி!,needs native review
+jack.say.take_it,"சரி சரி! எடுத்துக்கோ, எடுத்துக்கோ!",needs native review
+jack.say.thief,திருடன்! திருடன்! பிடிங்க!,needs native review
 job.avoid_kept,{0}-ஐத் தவிர்த்தீர்கள்: +{1}%,needs native review
 job.avoid_stuck,{0}-இல் {1} வினாடி சிக்கினீர்கள்: -{2}%,needs native review
 job.needs_rep,நற்பெயர் {0} தேவை,needs native review
@@ -713,6 +726,7 @@ ko.bill,மருத்துவமனைக் கட்டணம்,needs nati
 ko.bill_amount,₹{0},needs native review
 ko.hospital,அருகிலுள்ள மருத்துவமனை,needs native review
 ko.hospital_at,அருகிலுள்ள மருத்துவமனை · {0},needs native review
+ko.hospital_government,அரசு மருத்துவமனை,needs native review
 ko.keep,உங்களிடம் இருப்பவை,needs native review
 ko.keep_list,"ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
 ko.load_save,சேமிப்பைத் திற,needs native review
@@ -1561,8 +1575,14 @@ set.walkers,பாதசாரிகள் அடர்த்தி: {0}%,needs 
 title.row.saves,சேமிப்புகள்,needs native review
 title.sub.saves,சேமித்த ஆட்டத்தை ஏற்று,needs native review
 toast.busted_detail,{0} · {1} · ஆயுதங்கள் பறிமுதல். {2} வெளியே விடுவிக்கப்பட்டீர்கள்.,needs native review
+toast.drawn_melee,அடி அழுத்தினால் வீசும்,needs native review
+toast.drawn_rounds,{0} குண்டுகள் · சுடு அழுத்தினால் சுடும்,needs native review
+toast.holstered,ஆயுதம் உள்ளே,needs native review
+toast.holstered_detail,"கைகள் காலி. எடு (Q, பேட் Y) மீண்டும் எடுக்கும்.",needs native review
 toast.ko_woke,{0}-இல் கண் விழித்தீர்கள். மருத்துவமனைக் கட்டணம் ₹{1}. கட்டம் மீண்டும் தொடங்குகிறது.,needs native review
 toast.ko_woke_free,{0}-இல் கண் விழித்தீர்கள். கட்டம் மீண்டும் தொடங்குகிறது.,needs native review
+toast.ko_place_in,{0} பகுதி மருத்துவமனை,needs native review
+toast.ko_place_nearest,அருகிலுள்ள மருத்துவமனை,needs native review
 tune.curve,பதில் வளைவு,needs native review
 tune.curve.dynamic,இயக்க,needs native review
 tune.curve.linear,நேர்,needs native review
@@ -1773,6 +1793,7 @@ transit.strip.next,அடுத்த நிறுத்தம்,needs native r
 transit.strip.now,வந்துவிட்டது,needs native review
 transit.strip.via,வழி,needs native review
 signage.stop.header,பேருந்து நிறுத்தம்,needs native review
+signage.flyover,மேம்பாலம்,needs native review
 signage.brand.kadalalai_silks.name,கடலலை சில்க்ஸ்,needs native review
 signage.brand.kadalalai_silks.slogan,"கல்யாணப் பட்டு, கைத்தறி அழகு",needs native review
 signage.brand.mazhaithuli_tea.name,மழைத்துளி டீ,needs native review
@@ -1825,3 +1846,132 @@ tune.listening,காத்திருக்கிறது…,needs native rev
 tune.preset.precision,துல்லியம்,needs native review
 tune.swapped,{0} அமைக்கப்பட்டது; {1} உடன் மாற்றப்பட்டது.,needs native review
 wake.opening_title,சென்னையில் கண் விழிக்கிறீர்கள்,needs native review
+shop.close,மூடு,needs native review
+shop.act.shop,கடை,needs native review
+shop.act.petrol,பெட்ரோல்,needs native review
+shop.act.fill,நிரப்பு ₹{0},needs native review
+shop.kind.fruit,பழக்கடை,needs native review
+shop.kind.juice,ஜூஸ் கடை,needs native review
+shop.kind.vegetables,காய்கறிக் கடை,needs native review
+shop.kind.fish,மீன் கடை,needs native review
+shop.kind.snacks,"தின்பண்டம், இனிப்பு",needs native review
+shop.kind.tea,டீக்கடை,needs native review
+shop.kind.grocery,மளிகைக் கடை,needs native review
+shop.kind.medical,மருந்துக் கடை,needs native review
+shop.kind.mobile,"மொபைல், எலக்ட்ரானிக்ஸ்",needs native review
+shop.kind.carrom,கேரம் கிளப்,needs native review
+shop.kind.bakery,பேக்கரி,needs native review
+shop.kind.textiles,ஜவுளிக் கடை,needs native review
+shop.kind.hardware,ஹார்டுவேர் கடை,needs native review
+shop.kind.salon,சலூன்,needs native review
+shop.kind.tailor,தையல் கடை,needs native review
+shop.kind.flowers,பூக்கடை,needs native review
+shop.kind.books,புத்தகக் கடை,needs native review
+shop.kind.footwear,செருப்புக் கடை,needs native review
+shop.kind.repair,வாகனப் பழுது பார்ப்பு,needs native review
+shop.kind.petrol,பெட்ரோல் பங்க்,needs native review
+shop.detail.health,+{0} உடல்நலம்,needs native review
+shop.detail.service,உடனே செய்யப்படும்,needs native review
+shop.detail.prize,ஒரு ஆட்டம்; வென்றால் ₹{0},needs native review
+shop.detail.bag,பையில் ({0} உள்ளது),needs native review
+shop.detail.bag_heal,பையில் ({0} உள்ளது); பிறகு: +{1} உடல்நலம்,needs native review
+shop.detail.can,காலி டேங்குக்கு {0} லி ({1} உள்ளது),needs native review
+shop.petrol.full,டேங்க் நிறைய,needs native review
+shop.petrol.worth,₹{0}க்கு பெட்ரோல்,needs native review
+shop.petrol.none,வாகனத்தை பம்ப் அருகே கொண்டு வாருங்கள்,needs native review
+shop.petrol.tank_full,டேங்க் நிறைந்துள்ளது,needs native review
+shop.petrol.litres,லிட்டர் ₹{1}க்கு {0} லி,needs native review
+shop.toast.won,ஆட்டத்தில் வெற்றி: ₹{0},needs native review
+shop.toast.lost,ஆட்டத்தில் தோல்வி,needs native review
+shop.toast.done,முடிந்தது: {0},needs native review
+shop.toast.filled,{0} லி பெட்ரோல் நிரப்பப்பட்டது,needs native review
+fuel.pour,கேனை ஊற்று,needs native review
+fuel.low_toast,பெட்ரோல் குறைவு: பங்க் தேடுங்கள்,needs native review
+fuel.empty_toast,"பெட்ரோல் தீர்ந்தது: தள்ளுங்கள், கேன் ஊற்றுங்கள் அல்லது வேறு வாகனம்",needs native review
+fuel.low_line,குறைவு · பங்க் {0} கி.மீ,needs native review
+fuel.empty_line,காலி · தள்ள GAS அழுத்திப் பிடி,needs native review
+fuel.poured,கேனிலிருந்து {0} லி ஊற்றப்பட்டது,needs native review
+item.apple,ஆப்பிள்,needs native review
+item.pomegranate,மாதுளை,needs native review
+item.sugarcane_juice,கரும்புச் சாறு,needs native review
+item.lime_soda,எலுமிச்சை சோடா,needs native review
+item.water_bottle,தண்ணீர் பாட்டில்,needs native review
+item.samosa,சமோசா,needs native review
+item.snack_pack,தின்பண்டப் பொட்டலம்,needs native review
+item.sweet_box,இனிப்புப் பெட்டி,needs native review
+item.rice_bag,"அரிசி, 5 கிலோ பை",needs native review
+item.dal,பருப்பு,needs native review
+item.cooking_oil,சமையல் எண்ணெய்,needs native review
+item.soap,சோப்பு,needs native review
+item.first_aid,முதலுதவிப் பெட்டி,needs native review
+item.bandage,கட்டுத்துணி,needs native review
+item.ors,ஓ.ஆர்.எஸ் பானம்,needs native review
+item.pain_balm,வலி தைலம்,needs native review
+item.earphones,இயர்போன்,needs native review
+item.charger,போன் சார்ஜர்,needs native review
+item.power_bank,பவர் பேங்க்,needs native review
+item.torch,டார்ச்,needs native review
+item.carrom_game,கேரம் ஆட்டம்,needs native review
+item.puff,வெஜ் பஃப்,needs native review
+item.cake,கேக் துண்டு,needs native review
+item.bread,ரொட்டி,needs native review
+item.towel,துண்டு,needs native review
+item.lungi,லுங்கி,needs native review
+item.shirt,சட்டை,needs native review
+item.saree,புடவை,needs native review
+item.rope,கயிறு,needs native review
+item.bucket,வாளி,needs native review
+item.tool_kit,கருவிப் பெட்டி,needs native review
+item.haircut,முடி வெட்டுதல்,needs native review
+item.shave,சவரம்,needs native review
+item.stitched_shirt,தைத்த சட்டை,needs native review
+item.button_fix,பொத்தான் தைப்பு,needs native review
+item.newspaper,செய்தித்தாள்,needs native review
+item.notebook,நோட்டுப் புத்தகம்,needs native review
+item.city_map,நகர வரைபடம்,needs native review
+item.novel,நாவல்,needs native review
+item.slippers,செருப்பு,needs native review
+item.sandals,சாண்டல்,needs native review
+item.engine_oil,இன்ஜின் ஆயில்,needs native review
+item.spark_plug,ஸ்பார்க் பிளக்,needs native review
+item.puncture_kit,பஞ்சர் கிட்,needs native review
+item.petrol_can,"பெட்ரோல் கேன், 5 லி",needs native review
+unit.bottle,பாட்டில்,needs native review
+unit.packet,பொட்டலம்,needs native review
+unit.box,பெட்டி,needs native review
+unit.bag,பை,needs native review
+unit.litre,லிட்டர்,needs native review
+unit.kit,பெட்டி,needs native review
+unit.turn,முறை,needs native review
+unit.pair,ஜோடி,needs native review
+unit.can,கேன்,needs native review
+prop.broom,துடைப்பம்,needs native review
+prop.ladle,கரண்டி,needs native review
+prop.pan,வாணலி,needs native review
+prop.chappal,செருப்பு,needs native review
+prop.umbrella,குடை,needs native review
+prop.racket,ராக்கெட்,needs native review
+prop.stool,பிளாஸ்டிக் ஸ்டூல்,needs native review
+prop.tiffin,டிபன் பாக்ஸ்,needs native review
+prop.dried_fish,கருவாடு,needs native review
+prop.banana_stem,வாழைத்தண்டு,needs native review
+brawl.trouble,வம்பு,needs native review
+brawl.trouble_detail,"சண்டைக்கு வருகிறான். விலகிச் செல்லுங்கள், அல்லது எதிர்த்து நில்லுங்கள்.",needs native review
+brawl.cash,+₹{0},needs native review
+brawl.cash_detail,தரையிலிருந்து எடுத்தது.,needs native review
+brawl.cash_seen,நீங்கள் எடுத்ததை யாரோ பார்த்தார்கள்.,needs native review
+brawl.broke,{0} உடைந்தது,needs native review
+act.fly,பற,needs native review
+flight.up,மேலே,needs native review
+flight.down,கீழே,needs native review
+flight.readout,{0} மீ · {1} கிமீ/ம,needs native review
+flight.ceiling,இங்கே இதுவே அதிக உயரம்,needs native review
+flight.land_first,முதலில் தரையிறங்குங்கள்,needs native review
+flight.crashed_title,ஹெலிகாப்டர் விழுந்தது,needs native review
+flight.crashed_detail,விரைவில் அது தன் தளத்துக்குத் திரும்பும்.,needs native review
+police_heli.arrived_title,காவல்துறை ஹெலிகாப்டர்,needs native review
+police_heli.arrived_detail,அதன் தேடொளியில் சிக்காதீர்கள்.,needs native review
+police_heli.warn_title,குறிபார்த்துச் சுடப்போகிறார்!,needs native review
+police_heli.warn_detail,மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும்.,needs native review
+shop.act.use,பயன்படுத்து {0},needs native review
+shop.toast.used,பயன்படுத்தப்பட்டது: {0},needs native review

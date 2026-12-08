@@ -56,5 +56,16 @@ Campaign missions (PR 19), Kurinji Hill (20), monsoon flood (21), traffic signal
 8. Legs and arms go into buildings.
 9. Cars pass through props; every solid object should collide and react.
 
+## F. Left over inside the PRs (owner's status note, 7 Dec)
+1. In-game phone (PR 23): camera, radio, news, weather, garage delivery, send money, Rocket Vandi cheat not built;
+   parts 1-4 not checked in the running game.
+2. Hill (PR 20): real waterfall sound, map and navigation for the ghat road, phone check.
+3. Signals (PR 22): late-night flashing amber, pedestrian heads, mast arms on wide roads.
+
+## G. Cloud threads reported finished, with no PR (to confirm)
+Animals in the city, street AI and grounding, bus conductor job, desktop frame rate, carjack sequence, game map,
+monsoon puddles and floods, traffic constable job, fix all failing tests. On GitHub no unmerged branch beyond
+PR 19-23 exists (checked 7 Dec); no bus conductor job or traffic constable job was found on any branch.
+
 ## Recommended order
 1. Merge D. 2. Install on the phone and check A with the owner. 3. B1-B3 (release gates). 4. Rest of B. 5. C1, C2.

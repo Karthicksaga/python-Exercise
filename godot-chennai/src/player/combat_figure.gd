@@ -20,6 +20,11 @@ var held_id: StringName = &""
 var held_node: Node3D = null
 var _strike: StrikePose = null
 var _carry: CarryPose = null
+## Hands holding on to points in the scene (G-1460: the carjacker's grip on the driver's wrist and
+## upper arm while dragging him out): [left, right] palm targets in scene space (x NAN: that hand
+## free) and how far the hands have gone to them, 0..1. `apply_grip()` poses it after the clip.
+var grip_palms: PackedVector3Array = PackedVector3Array([Vector3(NAN, 0, 0), Vector3(NAN, 0, 0)])
+var grip_weight: float = 0.0
 ## The hold and aim of the weapon in hand (G-1031), made on the first hold.
 var _aim: AimPose = null
 var _flinch_t: float = StrikePose.FLINCH_TIME
@@ -170,6 +175,35 @@ func carry(on: bool, kind: StringName = &"box") -> void:
 	_carry.set_carry(on, kind, self)
 
 
+## Holds on (`grip_palms`, `grip_weight`) or lets go: call once per update after the clip and the
+## carry pose. Each held palm moves from where the clip put it towards its target by the weight,
+## the elbow out and down; a target out of reach leaves the arm stretched towards it.
+func apply_grip() -> void:
+	if poser == null or grip_weight <= 0.001:
+		return
+	var w := clampf(grip_weight, 0.0, 1.0)
+	for side in 2:
+		var p := grip_palms[side]
+		if is_nan(p.x):
+			continue
+		var target := to_local(p)
+		var now := poser.palm(side)
+		var aim := now.lerp(target, w)
+		var out := 1.0 if side == 1 else -1.0
+		var shoulder := poser.at(PoseRig.ARM[side])
+		var fingers := aim - shoulder
+		if fingers.length() < 0.05:
+			continue
+		HandReach.place_palm(poser, side, aim, shoulder + Vector3(out * 0.7, -0.6, 0.2), fingers.normalized())
+
+
+## Lets go of whatever `apply_grip` held.
+func release_grip() -> void:
+	grip_weight = 0.0
+	grip_palms[0] = Vector3(NAN, 0, 0)
+	grip_palms[1] = Vector3(NAN, 0, 0)
+
+
 ## What is carried now (&"" when empty-handed or put down).
 func carrying() -> StringName:
 	return _carry.kind if _carry != null and _carry.on else &""
@@ -199,6 +233,23 @@ func aim_gun(world_dir: Vector3, seconds: float) -> void:
 func gun_kick() -> void:
 	if _aim != null:
 		_aim.shot()
+	_play_shot_clip()
+
+
+## Fresh rounds into the gun in hand: the reload, drawn by a clip where the figure has one
+## (G-1381; cosmetic, the rules have no magazine).
+func play_reload() -> void:
+	pass
+
+
+## A clip over the shot (the body's recoil; the solved aim keeps the hands on the target).
+func _play_shot_clip() -> void:
+	pass
+
+
+## A clip is working the weapon (the reload): the solved hold lets the hands go meanwhile.
+func _hands_on_clip() -> bool:
+	return false
 
 
 ## The hold and aim (tests, debugging); null before the first hold.
@@ -239,8 +290,8 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 		if (held_node != null and AimPose.poses(held_id)) or (_aim != null and _aim.active()):
 			if _aim == null:
 				_aim = AimPose.new()
-			var busy := is_striking() or _blocking or (_kick != null and _kick.active) or (_carry != null and _carry.active())
-			_aim.apply(poser, dt, self, held_id if held_node != null else &"", busy)
+			var busy := is_striking() or _blocking or (_kick != null and _kick.active) or (_carry != null and _carry.active()) or _hands_on_clip()
+			_aim.apply(poser, dt, self, held_id if held_node != null else &"", busy, held_node != null and _holds_by_clip(held_id))
 		if held_node != null and not is_striking():
 			poser.curl_fingers(1, GRIP)
 	if _strike != null and _strike.active:
@@ -357,6 +408,12 @@ func _apply_block_pose() -> void:
 
 
 # ---- Hooks for a subclass with action clips (G-628; `HumanFigure`, `PersonView`) ----
+
+## Whether a clip holds weapon `id` in the hands now (the Mixamo pistol idle), so the solved hold
+## only aims (`AimPose.apply`'s `clip_hold`).
+func _holds_by_clip(_id: StringName) -> bool:
+	return false
+
 
 ## Whether action clip `name` is ready on this figure (false: everything is posed).
 func has_action(_name: StringName) -> bool:

@@ -26,6 +26,8 @@ var bridge: bool = false
 var tunnel: bool = false
 var layer: int = 0
 var ref: String = ""
+## Part of a roundabout ring (OSM `junction=roundabout`, format 2 flag 16; G-1900).
+var roundabout: bool = false
 ## Format 2.1 (`infra.bin`, G-150): height of the road surface above the ground every
 ## `height_step` metres along this piece from its first point, the last sample at its end; empty
 ## when the road lies on the ground. Estimated by rule at build time (OSM maps no heights).

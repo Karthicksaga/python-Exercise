@@ -9,6 +9,16 @@ var _rounds: Dictionary = {}
 var _current := "pistol"
 var _gun_cooldown := 0.0
 var _melee_cooldown := 0.0
+## Whether an owned bat is in hand for HIT (owner, 7 Dec 2026: hands free until a weapon is drawn).
+## True by default so the rules on their own swing the bat once owned (TD-27); the game's
+## `ArmsWiring` sets it from what the player has drawn.
+var bat_drawn := true
+## A street prop in the hand (G-1600, `FightProps`): "" none. Held, not owned: never saved, dropped
+## when something else is drawn; `prop_uses` hits left before it breaks (0: never). `prop_drawn`
+## as `bat_drawn` (the game's `ArmsWiring` sets it).
+var prop := ""
+var prop_uses := 0
+var prop_drawn := true
 
 
 func has(id: String) -> bool:
@@ -20,9 +30,11 @@ func gun() -> Dictionary:
 	return Weapons.spec(_current)
 
 
-## What HIT swings: the bat once owned.
+## What HIT swings: the bat once owned and drawn (`bat_drawn`), else the fists.
 func melee() -> Dictionary:
-	return Weapons.spec("bat") if _owned.has("bat") else Weapons.spec("fists")
+	if prop != "" and prop_drawn:
+		return Weapons.spec(prop)
+	return Weapons.spec("bat") if _owned.has("bat") and bat_drawn else Weapons.spec("fists")
 
 
 func ammo_of(id: String) -> int:
@@ -35,6 +47,9 @@ func set_ammo(id: String, rounds: float) -> void:
 
 ## Add a weapon (or rounds for one owned). Returns the rounds actually added. `rounds` < 0: a clip.
 func give(id: String, rounds: int = -1) -> int:
+	if FightProps.is_prop(id):
+		take_prop(id)
+		return 0
 	if not _owned.has(id):
 		_owned.append(id)
 	var w := Weapons.spec(id)
@@ -99,6 +114,35 @@ func try_swing() -> Dictionary:
 	return m
 
 
+## Takes street prop `id` in hand (the one held before is let go: the caller drops it). Returns
+## the prop that was held, "" none.
+func take_prop(id: String) -> String:
+	var before := prop
+	prop = id
+	prop_uses = FightProps.uses(id)
+	prop_drawn = true
+	return before
+
+
+## Lets go of the prop in hand; returns it ("" none).
+func drop_prop() -> String:
+	var before := prop
+	prop = ""
+	prop_uses = 0
+	return before
+
+
+## A blow with the prop landed: it wears. True when it broke (it is gone from the hand).
+func wear_prop() -> bool:
+	if prop == "" or prop_uses <= 0:
+		return false
+	prop_uses -= 1
+	if prop_uses > 0:
+		return false
+	prop = ""
+	return true
+
+
 func save() -> Dictionary:
 	var ammo := {}
 	for id in Weapons.GUNS:
@@ -116,7 +160,7 @@ func load_save(data: Variant) -> void:
 	var owned: Variant = d.get("owned")
 	if owned is Array:
 		for id: Variant in owned:
-			if Weapons.is_weapon(id) and not _owned.has(str(id)):
+			if Weapons.is_weapon(id) and not FightProps.is_prop(id) and not _owned.has(str(id)):
 				_owned.append(str(id))
 	var ammo_value: Variant = d.get("ammo")
 	if ammo_value is Dictionary:
@@ -135,3 +179,5 @@ func reset() -> void:
 	_current = "pistol"
 	_gun_cooldown = 0.0
 	_melee_cooldown = 0.0
+	prop = ""
+	prop_uses = 0

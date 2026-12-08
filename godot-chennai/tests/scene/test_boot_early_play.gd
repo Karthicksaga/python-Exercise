@@ -1,5 +1,5 @@
 extends TestCase
-## G-1343: on a phone PLAY pressed behind the title waits only for the essentials (parking, driving,
+## G-1483: on a phone PLAY pressed behind the title waits only for the essentials (parking, driving,
 ## combat, transit); places, road works, stations, the trains and the warm-up finish during play and
 ## come up in the play state.
 

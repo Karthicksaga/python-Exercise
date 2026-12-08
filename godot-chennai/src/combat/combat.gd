@@ -93,6 +93,32 @@ class Enemy:
 	var goal_z := 0.0
 	var sees := false
 	var look_in := 0.0
+	## Street hard cases (G-1601, `StreetToughs`, set by `apply_profile`): the profile ("" none),
+	## their blows' and stuns' multipliers, the guard (chance to block a light blow), the blocks in
+	## a row and the seconds the guard is shown, when they give up (health share, knock-downs, the
+	## group's morale), whether they spread round the player, seconds squaring up before the first
+	## blow, chappals left to throw, rupees dropped when first knocked down.
+	var profile := ""
+	var hit_mult := 1.0
+	var stun_mult := 1.0
+	var guard := 0.0
+	var guard_streak := 0
+	var guard_up := 0.0
+	var give_up_below := 0.0
+	var floors_to_quit := 0
+	var morale := 0.0
+	var knockdowns := 0
+	var surround := false
+	var taunt := 0.0
+	var taunted := false
+	var throws := 0
+	## The wind-up under way is a throw.
+	var throwing := false
+	## Seconds since giving up and running, or -1 while still in the fight.
+	var fleeing := -1.0
+	var cash := 0
+	## Knocked out by blows (a hard case is not killed by fists or props): gets up and runs.
+	var ko := false
 
 
 ## The player as the rules see them this step.
@@ -147,6 +173,12 @@ var _shooters: Dictionary[int, bool] = {}
 ## The shooters are chosen again every SHOOTERS_EVERY s (G-1013).
 const SHOOTERS_EVERY := 0.3
 var _shooters_in := 0.0
+## Thrown chappals in flight (G-1600): [{x, z, dx, dz, left, by_player, enemy, prop}], world metres.
+var projectiles: Array[Dictionary] = []
+## Where each waiting hard case stands round the player (G-1601): enemy id -> bearing (radians).
+var _slots: Dictionary[int, float] = {}
+## The most members each group has had (its morale counts those down or gone against it).
+var _group_peak: Dictionary[String, int] = {}
 
 
 func _init(world: CombatWorld = null, random: Variant = null) -> void:
@@ -174,24 +206,64 @@ func spawn_group(group: String, spots: Array) -> void:
 		if e.group == group:
 			return
 	for spot: EnemySpot in spots:
-		var hp := spot.health if spot.health > 0.0 else ENEMY_HEALTH
-		var asked := spot.weapon if spot.weapon != "" and Weapons.is_weapon(spot.weapon) and Weapons.is_gun(spot.weapon) == spot.armed else ""
-		var e := Enemy.new()
-		e.id = _next_id
-		_next_id += 1
-		e.group = group
-		e.armed = spot.armed
-		e.max_health = hp
-		e.weapon = asked if asked != "" else ("pistol" if spot.armed else "fists")
-		e.tint = spot.tint
-		e.calm = spot.calm
-		e.x = spot.x
-		e.z = spot.z
-		e.health = hp
-		e.strafe = 1.0 if e.id % 2 == 0 else -1.0
-		e.strafe_for = 1.0 + (e.id % 3) * 0.6
-		e.style = Melee.style_of(e.id)
-		enemies.append(e)
+		join_group(group, spot)
+
+
+## Add one enemy to `group`, there or not yet (G-1601: a street group is lent person by person).
+func join_group(group: String, spot: EnemySpot) -> Enemy:
+	var hp := spot.health if spot.health > 0.0 else ENEMY_HEALTH
+	var asked := spot.weapon if spot.weapon != "" and Weapons.is_weapon(spot.weapon) and Weapons.is_gun(spot.weapon) == spot.armed else ""
+	var e := Enemy.new()
+	e.id = _next_id
+	_next_id += 1
+	e.group = group
+	e.armed = spot.armed
+	e.max_health = hp
+	e.weapon = asked if asked != "" else ("pistol" if spot.armed else "fists")
+	e.tint = spot.tint
+	e.calm = spot.calm
+	e.x = spot.x
+	e.z = spot.z
+	e.health = hp
+	e.strafe = 1.0 if e.id % 2 == 0 else -1.0
+	e.strafe_for = 1.0 + (e.id % 3) * 0.6
+	e.style = Melee.style_of(e.id)
+	enemies.append(e)
+	var n := 0
+	for o in enemies:
+		if o.group == group:
+			n += 1
+	_group_peak[group] = maxi(int(_group_peak.get(group, 0)), n)
+	return e
+
+
+## Make `e` a street hard case of `profile` (G-1601, `StreetToughs.PROFILES`): health, guard, nerve,
+## style, a prop (`prop` "?": the profile's pick for `key`; "" fists; else that prop; an armed
+## enemy keeps its gun), chappals to throw, cash, squaring up. `key` (-1: the enemy's id) keeps the
+## same person deciding the same way. `keep_health`: a person lent with the health they have left.
+func apply_profile(e: Enemy, profile: String, prop: String = "?", key: int = -1, keep_health: bool = false) -> void:
+	if not StreetToughs.has(profile):
+		return
+	var k := key if key >= 0 else e.id
+	var pr: Dictionary = StreetToughs.PROFILES[profile]
+	e.profile = profile
+	if not keep_health:
+		e.max_health = float(pr["health"])
+		e.health = e.max_health
+	e.hit_mult = float(pr["hit_mult"])
+	e.stun_mult = float(pr["stun_mult"])
+	e.guard = float(pr["guard"])
+	e.give_up_below = float(pr["give_up_below"])
+	e.floors_to_quit = int(pr["floors_to_quit"])
+	e.morale = float(pr["morale"])
+	e.surround = bool(pr["surround"])
+	e.taunt = float(pr["taunt"])
+	e.style = StreetToughs.style_for(profile, k)
+	e.cash = StreetToughs.cash_of(profile, k)
+	var chosen := StreetToughs.prop_for(profile, k) if prop == "?" else prop
+	if not e.armed:
+		e.weapon = chosen if FightProps.is_prop(chosen) else e.weapon
+		e.throws = int(pr["throws"]) if FightProps.throwable(e.weapon) else 0
 
 
 ## Take a group off the map at once.
@@ -281,12 +353,27 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		amount *= float(FEEL["counter_mult"])
 		_counter_window = 0.0
 	var reaction := Melee.hit_reaction(amount, move)
+	# Squaring up ends with the first blow: the whole group comes at once (G-1601).
+	if e.taunt > 0.0:
+		_end_taunt(e.group, events)
+	# A hard case's guard (G-1601): a light blow from the front may be blocked; two in a row, a heavy
+	# blow, a kick or a counter always goes through.
+	if _guards(e, fx, fz, move, counter, finisher, bool(reaction["heavy"])):
+		amount *= StreetToughs.GUARD_SHARE
+		e.guard_streak += 1
+		e.guard_up = 0.45
+		e.since_hit = 0.0
+		events.append({"type": "enemyBlocked", "enemy": e, "damage": amount, "weapon": weapon, "move": move})
+		_damage_enemy(e, minf(amount, e.health - 1.0) if e.health > 1.0 else 0.0, events)
+		return
+	e.guard_streak = 0
 	# Just over a stun, a light blow is traded, not a stagger (G-952): no stun, the blow under way
 	# goes on.
 	var trades := e.poise > 0.0 and not counter and not finisher and not bool(reaction["heavy"])
 	if not trades:
-		e.stun = maxf(e.stun, reaction["stun"])
+		e.stun = maxf(e.stun, float(reaction["stun"]) * e.stun_mult)
 		e.windup = -1.0
+		e.throwing = false
 	e.since_hit = 0.0
 	e.heavy_hit = counter or bool(reaction["heavy"])
 	var away := RulesMath.hypot(e.x - fx, e.z - fz)
@@ -302,12 +389,22 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 		e.knock_z = nz * knock
 	# The chain's finisher takes a standing enemy off their feet (G-950): they fall back, lie a
 	# moment and get up, out of the fight meanwhile.
-	var floors := finisher and e.health - amount > 0.0
+	# A hard case emptied by blows (not a gun, a vehicle or a blast) is knocked out, not killed
+	# (G-1601): down a while, then up and running.
+	var ko := e.profile != "" and move != "" and not Weapons.is_gun(weapon) and e.health - amount <= 0.0
+	if ko:
+		amount = maxf(0.0, e.health - 1.0)
+	# The pan and the stool take a standing fighter off their feet like the finisher (G-1600).
+	var floors := ((finisher or FightProps.floors(weapon)) and e.health - amount > 0.0) or ko
 	if floors:
-		e.floored = float(FEEL["floored_for"])
+		e.floored = StreetToughs.KO_FOR if ko else float(FEEL["floored_for"])
+		e.ko = e.ko or ko
+		e.knockdowns += 1
 		e.heavy_hit = true
 		e.knock_x *= 1.3
 		e.knock_z *= 1.3
+		e.taunt = 0.0
+		_knocked_down(e, ko, events)
 	var band := NpcReactions.enemy_band(e.heavy_hit, counter, e.health - amount <= 0.0, floors)
 	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon, "finisher": finisher, "band": band, "trades": trades})
 	_damage_enemy(e, amount, events)
@@ -321,12 +418,192 @@ func _damage_enemy(e: Enemy, amount: float, events: Array[Dictionary]) -> void:
 		provoke(e.group, events)
 	e.alerted = true
 	if e.health > 0.0:
+		if e.profile != "" and e.floored <= 0.0:
+			_maybe_give_up(e, events)
 		return
 	e.down_for = 0.0
 	e.speed = 0.0
 	events.append({"type": "enemyDown", "enemy": e})
 	if remaining(e.group) == 0:
 		events.append({"type": "groupCleared", "group": e.group})
+	elif e.profile != "":
+		_morale_check(e.group, events)
+
+
+# --- Street hard cases (G-1600, G-1601) ------------------------------------------------------
+
+## Whether `e`'s guard turns a blow from (fx, fz) aside: a hard case with a guard, on their feet,
+## not winding up or reeling, facing the blow, a light blow from the player (not a kick, a counter,
+## the finisher or a heavy one), fewer than `GUARD_STREAK` blocked in a row, and the roll.
+func _guards(e: Enemy, fx: float, fz: float, move: String, counter: bool, finisher: bool, heavy: bool) -> bool:
+	if e.guard <= 0.0 or move == "" or counter or finisher or heavy or move == "front_kick" or move == "low_kick":
+		return false
+	if e.stun > 0.0 or e.windup >= 0.0 or e.floored > 0.0 or e.fleeing >= 0.0 or e.guard_streak >= StreetToughs.GUARD_STREAK:
+		return false
+	var toward := atan2(-(fx - e.x), -(fz - e.z))
+	if RulesMath.angle_between(toward, e.heading) > StreetToughs.GUARD_ARC:
+		return false
+	return float(_random.call()) < e.guard
+
+
+## Knocked off their feet: the cash they carry falls (once), and a knock-out loses the prop too.
+func _knocked_down(e: Enemy, ko: bool, events: Array[Dictionary]) -> void:
+	if e.cash > 0:
+		events.append({"type": "cashDropped", "enemy": e, "amount": e.cash, "x": e.x, "z": e.z})
+		e.cash = 0
+	if ko:
+		events.append({"type": "enemyKnockedOut", "enemy": e})
+		_drop_prop(e, events)
+
+
+func _drop_prop(e: Enemy, events: Array[Dictionary]) -> void:
+	if FightProps.is_prop(e.weapon):
+		events.append({"type": "enemyDropped", "enemy": e, "weapon": e.weapon, "x": e.x + cos(e.heading) * 0.7, "z": e.z - sin(e.heading) * 0.7})
+		e.weapon = "fists"
+		e.throws = 0
+
+
+## Gives up when hurt past their nerve or knocked down too often (or knocked out); with half the
+## group down or gone, sooner (`morale`).
+func _maybe_give_up(e: Enemy, events: Array[Dictionary]) -> void:
+	if e.profile == "" or e.fleeing >= 0.0 or e.health <= 0.0:
+		return
+	var below := e.give_up_below
+	if _group_broken(e.group):
+		below = maxf(below, e.morale)
+	if e.ko or e.knockdowns >= maxi(1, e.floors_to_quit) or e.health < e.max_health * below:
+		_give_up(e, events)
+
+
+func _give_up(e: Enemy, events: Array[Dictionary]) -> void:
+	e.fleeing = 0.0
+	e.windup = -1.0
+	e.throwing = false
+	e.taunt = 0.0
+	e.alerted = false
+	e.stun = 0.0
+	events.append({"type": "enemyGaveUp", "enemy": e})
+	_drop_prop(e, events)
+	_morale_check(e.group, events)
+
+
+## Half the group (by the most it has had) is down, knocked out or running.
+func _group_broken(group: String) -> bool:
+	var peak := int(_group_peak.get(group, 0))
+	if peak < 2:
+		return false
+	var standing := 0
+	for o in enemies:
+		if o.group == group and o.health > 0.0 and o.fleeing < 0.0 and not o.ko:
+			standing += 1
+	return float(standing) <= float(peak) * 0.5
+
+
+func _morale_check(group: String, events: Array[Dictionary]) -> void:
+	if not _group_broken(group):
+		return
+	for o in enemies:
+		if o.group == group and o.profile != "" and o.floored <= 0.0 and o.fleeing < 0.0 and o.health > 0.0 and o.health < o.max_health * o.morale:
+			_give_up(o, events)
+
+
+## The first blow ends the squaring up of the whole group.
+func _end_taunt(group: String, events: Array[Dictionary]) -> void:
+	for o in enemies:
+		if o.group == group and o.taunt > 0.0:
+			o.taunt = 0.0
+			o.alerted = true
+			events.append({"type": "enemyTauntOver", "enemy": o})
+
+
+## A chappal thrown from (x, z) at (tx, tz) (G-1600): it flies straight at `THROW_SPEED`.
+func _launch(x: float, z: float, tx: float, tz: float, by_player: bool, enemy_id: int, prop: String) -> void:
+	var d := Vector2(tx - x, tz - z)
+	if d.length() < 0.01:
+		d = Vector2(0.0, -1.0)
+	d = d.normalized()
+	projectiles.append({"x": x + d.x * 0.5, "z": z + d.y * 0.5, "dx": d.x, "dz": d.y, "left": FightProps.THROW_RANGE, "by_player": by_player, "enemy": enemy_id, "prop": prop})
+
+
+## Thrown chappals fly on: one meets the first body in its way (a fighter's for the player's, the
+## player's for a fighter's: a dodge lets it pass, a block stops it), else lands where its flight
+## ends. Either way it lies there to be picked up (`propLanded`).
+func _step_projectiles(dt: float, p: PlayerState, events: Array[Dictionary]) -> void:
+	for i in range(projectiles.size() - 1, -1, -1):
+		var pr := projectiles[i]
+		var step := FightProps.THROW_SPEED * dt
+		pr["x"] = float(pr["x"]) + float(pr["dx"]) * step
+		pr["z"] = float(pr["z"]) + float(pr["dz"]) * step
+		pr["left"] = float(pr["left"]) - step
+		var x := float(pr["x"])
+		var z := float(pr["z"])
+		var done := float(pr["left"]) <= 0.0 or _world.solid_distance(x, z, float(pr["dx"]), float(pr["dz"]), 0.3) != null
+		if bool(pr["by_player"]):
+			for e in enemies:
+				if e.health > 0.0 and e.floored <= 0.0 and RulesMath.hypot(e.x - x, e.z - z) <= FightProps.THROW_RADIUS:
+					_hit_enemy(e, FightProps.THROW_DAMAGE, events, x - float(pr["dx"]), z - float(pr["dz"]), str(pr["prop"]), str(pr["prop"]))
+					done = true
+					break
+		elif not p.in_vehicle and not p.shielded and not bool(pr.get("dodged", false)) and RulesMath.hypot(p.x - x, p.z - z) <= FightProps.THROW_RADIUS:
+			if _dodging > 0.0:
+				# Ducked: it flies past and on.
+				_counter_window = float(FEEL["counter_window"])
+				events.append({"type": "dodged"})
+				pr["dodged"] = true
+			else:
+				events.append({"type": "propHitPlayer", "prop": pr["prop"], "fromX": x - float(pr["dx"]), "fromZ": z - float(pr["dz"])})
+				_hurt_player(FightProps.THROW_DAMAGE * 0.5, events, true, p.blocking)
+				done = true
+		if done:
+			events.append({"type": "propLanded", "prop": pr["prop"], "x": x, "z": z, "by_player": pr["by_player"]})
+			projectiles.remove_at(i)
+
+
+## Where each waiting hard case should stand (G-1601): evenly round the player, starting across from
+## the one attacking (behind the player when nobody is), so they surround instead of queueing.
+func _choose_slots(p: PlayerState) -> void:
+	_slots.clear()
+	var waiting: Array[Enemy] = []
+	var base := p.heading + PI
+	var based := false
+	for e in enemies:
+		if e.health <= 0.0 or e.calm or not e.alerted or e.armed or e.fleeing >= 0.0 or e.floored > 0.0:
+			continue
+		if _attackers.has(e.id):
+			if not based:
+				base = atan2(-(e.x - p.x), -(e.z - p.z))
+				based = true
+		elif e.surround and e.taunt <= 0.0:
+			waiting.append(e)
+	var n := waiting.size()
+	for k in n:
+		_slots[waiting[k].id] = base + float(k + 1) * TAU / float(n + 1)
+
+
+## A waiting hard case works round to its slot (along the circle when it is far round, so it does
+## not cut across the player) and holds there facing the player.
+func _surround_step(e: Enemy, p: PlayerState, distance: float, dt: float) -> void:
+	var want: float = _slots[e.id]
+	var here := atan2(-(e.x - p.x), -(e.z - p.z))
+	var off := wrapf(want - here, -PI, PI)
+	var ring := float(FEEL["circle_at"])
+	var radial := clampf(distance - ring, -1.0, 1.0)
+	# Towards the player is -(the bearing's direction); round the circle is its derivative.
+	var out_x := -sin(here)
+	var out_z := -cos(here)
+	if absf(off) > 0.45:
+		var side := signf(off)
+		var mx := -cos(here) * side - out_x * radial
+		var mz := sin(here) * side - out_z * radial
+		var length := maxf(0.001, RulesMath.hypot(mx, mz))
+		if not _step_round_walls(e, Vector2(mx, mz) / length, float(FEEL["circle_speed"]) * 1.4, dt):
+			_slots.erase(e.id)
+		return
+	var tx := p.x - sin(want) * ring
+	var tz := p.z - cos(want) * ring
+	var to := Vector2(tx - e.x, tz - e.z)
+	if to.length() > 0.35:
+		_step_round_walls(e, to.normalized(), float(FEEL["circle_speed"]), dt)
 
 
 ## Throw the next punch of the combo or swing the bat. Returns the enemy hit; null for a miss
@@ -369,14 +646,30 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 		var combo: Dictionary = FEEL["combo"]
 		if melee["id"] == "bat":
 			move = "bat"
+		elif FightProps.is_prop(melee["id"]):
+			# A street prop's blow is the prop itself (G-1600): its own reaction, feel and sound.
+			move = str(melee["id"])
 		elif chain_move != "" and combo.has(chain_move):
 			move = chain_move
 		else:
 			move = Melee.next_combo_move(_combo_last, _since_swing)
-		_combo_last = "" if move == "bat" else move
-		damage *= (1.0 if move == "bat" else float(FEEL["combo"][move]))
+		var plain := move == "bat" or FightProps.is_prop(move)
+		_combo_last = "" if plain else move
+		damage *= (1.0 if plain else float(FEEL["combo"][move]))
 	_since_swing = 0.0
 	last_swing = move
+	# A chappal in hand and the aimed fighter out of reach (G-1600): it is thrown at them instead.
+	if kick_kind == "" and FightProps.throwable(move) and aim.has("enemy"):
+		for e in enemies:
+			if e.id == int(aim["enemy"]) and e.health > 0.0:
+				var far := RulesMath.hypot(e.x - p.x, e.z - p.z)
+				if far > best_distance + 0.3 and far <= FightProps.THROW_RANGE and _world.line_of_sight(p.x, p.z, e.x, e.z):
+					_launch(p.x, p.z, e.x, e.z, true, -1, move)
+					arsenal.drop_prop()
+					events.append({"type": "propThrown", "prop": move, "x": p.x, "z": p.z})
+					_emit_from(events, start)
+					return null
+				break
 	var best: Enemy = null
 	var best_civilian: Dictionary = {}
 	var assist: float = melee["aim_assist"]
@@ -416,6 +709,15 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 		_hit_enemy(best, damage, events, p.x, p.z, String(melee["id"]) if kick_kind == "" else "fists", move, finisher)
 	elif not best_civilian.is_empty():
 		events.append({"type": "civilianHit", "id": best_civilian["id"], "source": str(best_civilian.get("source", "")), "damage": damage, "heavy": Melee.hit_reaction(damage, move)["heavy"], "weapon": melee["id"], "move": move, "fromX": p.x, "fromZ": p.z, "toX": best_civilian["x"], "toZ": best_civilian["z"]})
+	if kick_kind == "" and FightProps.is_prop(move):
+		# The broom and the banana stem sweep (G-1600): every other fighter in the arc is hit too.
+		if best != null and FightProps.sweeps(move):
+			for e in enemies:
+				if e != best and e.health > 0.0 and e.floored <= 0.0 and _reach(p, e.x, e.z, float(melee["range"]), assist) >= 0.0:
+					_hit_enemy(e, damage, events, p.x, p.z, move, move)
+		# A prop that landed wears; some break (a stool cracks, a banana stem splits).
+		if (best != null or not best_civilian.is_empty()) and arsenal.wear_prop():
+			events.append({"type": "propBroke", "prop": move, "x": p.x, "z": p.z})
 	_emit_from(events, start)
 	return best
 
@@ -585,13 +887,16 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 	# Melee fighters take turns: a couple attack, the rest circle and wait.
 	var brawlers: Array = []
 	for e in enemies:
-		if e.health > 0.0 and not e.calm and e.alerted and not e.armed:
+		if e.health > 0.0 and not e.calm and e.alerted and not e.armed and e.fleeing < 0.0 and e.taunt <= 0.0:
 			brawlers.append({"id": e.id, "distance": RulesMath.hypot(p.x - e.x, p.z - e.z)})
 	_attackers = Melee.choose_attackers(brawlers, _attackers)
 	_shooters_in -= dt
 	if _shooters_in <= 0.0:
 		_shooters_in = SHOOTERS_EVERY
 		_choose_shooters(p)
+	if not projectiles.is_empty():
+		_step_projectiles(dt, p, events)
+	_choose_slots(p)
 
 	for i in range(enemies.size() - 1, -1, -1):
 		var e := enemies[i]
@@ -622,10 +927,26 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		if p.in_vehicle and p.speed > RUN_OVER_SPEED and distance < 1.9:
 			_damage_enemy(e, 70.0, events)
 			continue
+		e.guard_up = maxf(0.0, e.guard_up - dt)
 		if e.floored > 0.0:
-			# Down after the finisher: lies, gets up, then fights on.
+			# Down after the finisher: lies, gets up, then fights on (a hard case up again may give up).
 			e.floored = maxf(0.0, e.floored - dt)
 			e.windup = -1.0
+			if e.floored == 0.0 and e.profile != "":
+				_maybe_give_up(e, events)
+			continue
+		if e.fleeing >= 0.0:
+			# Gave up (G-1601): runs from the player, round walls, and is gone once far enough.
+			e.fleeing += dt
+			if e.fleeing > StreetToughs.FLEE_FOR or distance > StreetToughs.FLEE_GONE:
+				events.append({"type": "enemyFled", "enemy": e})
+				enemies.remove_at(i)
+				if remaining(e.group) == 0:
+					events.append({"type": "groupCleared", "group": e.group})
+				continue
+			if distance > 0.01:
+				e.heading = atan2(dx, dz)
+				_step_round_walls(e, Vector2(-dx, -dz) / distance, StreetToughs.FLEE_SPEED, dt)
 			continue
 		if e.calm:
 			var before := e.unease
@@ -651,6 +972,24 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		var uz := dz / distance
 		if e.stun > 0.0:
 			continue
+		# Squaring up (G-1601): walks up, stands in the player's face shouting, no blow yet. The first
+		# blow either way, or the time running out, starts the fight. The time runs while he is in the
+		# player's face (a quarter as fast further off); he walks up faster than the player walks, so
+		# jogging off is what leaves him behind (`StreetToughs.TAUNT_LEAVE`).
+		if e.taunt > 0.0:
+			if not e.taunted:
+				e.taunted = true
+				events.append({"type": "enemyTaunt", "enemy": e})
+			if distance > StreetToughs.TAUNT_DISTANCE:
+				var pace := StreetToughs.TAUNT_WALK if distance > StreetToughs.TAUNT_DISTANCE + 2.0 else float(FEEL["strafe_speed"])
+				_step_round_walls(e, Vector2(ux, uz), pace, dt)
+			var spent := dt if distance <= StreetToughs.TAUNT_DISTANCE + 1.5 else dt * 0.25
+			if e.taunt <= spent:
+				_end_taunt(e.group, events)
+				e.cooldown = maxf(e.cooldown, 0.4)
+			else:
+				e.taunt -= spent
+			continue
 		# Badly hurt: shout for the rest of the group (G-953), who come even without seeing the player.
 		if not e.called and e.health < e.max_health * float(FEEL["call_below"]):
 			e.called = true
@@ -659,6 +998,18 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		# A wound-up punch or swing lands now, if the player is still in reach.
 		if e.windup >= 0.0:
 			e.windup -= dt
+			if e.throwing:
+				# A chappal's throw (G-1600): it leaves the hand at the player and flies on its own.
+				if e.windup <= 0.0:
+					e.windup = -1.0
+					e.throwing = false
+					e.cooldown = 1.2
+					e.throws = maxi(0, e.throws - 1)
+					_launch(e.x, e.z, p.x, p.z, false, e.id, "chappal")
+					events.append({"type": "enemyThrow", "enemy": e, "prop": "chappal"})
+					if e.weapon == "chappal":
+						e.weapon = "fists"
+				continue
 			if e.feint and e.windup <= e.windup_total * (1.0 - float(FEEL["feint_at"])):
 				# A feint (G-952): the blow is broken off half way; the real one follows shortly.
 				e.feint = false
@@ -677,12 +1028,28 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 					events.append({"type": "enemyPunch", "enemy": e, "move": e.next_move})
 					var fist: float = ENEMY_MELEE["fists"]
 					var share := float((Melee.ENEMY_MOVES.get(e.next_move, Melee.ENEMY_MOVES["jab"]) as Dictionary)["damage"])
-					var amount := fist * 0.7 if e.armed else float(ENEMY_MELEE.get(e.weapon, fist)) * (share if e.weapon == "fists" else 1.0)
+					var hand := FightProps.enemy_damage(e.weapon) if FightProps.is_prop(e.weapon) else float(ENEMY_MELEE.get(e.weapon, fist))
+					var amount := (fist * 0.7 if e.armed else hand * (share if e.weapon == "fists" else 1.0)) * e.hit_mult
 					_hurt_player(amount, events, true, p.blocking, e, p.block_for)
 			continue
 
-		# Badly hurt: back off once (not the boss), only with open ground behind.
-		if not e.retreated and e.max_health <= 150.0 and e.health < e.max_health * float(FEEL["retreat_below"]):
+		# A chappal thrown from out of reach first (G-1600): the wind-up is the tell, it can be dodged.
+		if e.throws > 0 and not e.armed and distance >= StreetToughs.THROW_FROM and distance <= StreetToughs.THROW_TO \
+				and not p.in_vehicle and not p.shielded and _world.line_of_sight(e.x, e.z, p.x, p.z):
+			if e.cooldown > 0.0:
+				# Stands off, facing the player, until the throw is ready.
+				continue
+			e.throwing = true
+			e.feint = false
+			e.next_move = "throw"
+			e.windup = StreetToughs.THROW_WINDUP
+			e.windup_total = e.windup
+			events.append({"type": "enemyWindup", "enemy": e, "move": "throw", "windup": e.windup, "behind": false, "feint": false})
+			continue
+
+		# Badly hurt: back off once (not the boss), only with open ground behind. A hard case gives up
+		# instead (G-1601).
+		if not e.retreated and e.profile == "" and e.max_health <= 150.0 and e.health < e.max_health * float(FEEL["retreat_below"]):
 			e.retreated = true
 			if _world.solid_distance(e.x, e.z, -ux, -uz, 3.0) == null:
 				e.retreat = FEEL["retreat_for"]
@@ -720,7 +1087,8 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		if distance <= ENEMY_PUNCH_RANGE:
 			if e.cooldown == 0.0 and not p.in_vehicle and not p.shielded and (e.armed or _attackers.has(e.id)):
 				e.attacks += 1
-				if e.weapon == "bat":
+				var swings := e.weapon == "bat" or FightProps.is_prop(e.weapon)
+				if swings:
 					e.next_move = "bat"
 				else:
 					# One roll a blow, as before: the cross of a brawler's one-two, else its style's move.
@@ -728,6 +1096,9 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 					e.next_move = "cross" if e.follow_up else Melee.enemy_move(e.style, roll)
 				e.follow_up = false
 				var windup := float(FEEL["windup"]) + float((Melee.ENEMY_MOVES.get(e.next_move, Melee.ENEMY_MOVES["jab"]) as Dictionary)["windup"])
+				# A heavy prop is a longer, more readable swing (G-1600).
+				if FightProps.is_prop(e.weapon):
+					windup += FightProps.enemy_windup(e.weapon)
 				# From outside the player's view the blow is telegraphed longer (fair to a player
 				# who cannot see it coming; the grunt is heard).
 				var bearing := atan2(-(e.x - p.x), -(e.z - p.z))
@@ -737,8 +1108,13 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.windup = windup
 				e.windup_total = windup
 				var style: Dictionary = Melee.STYLES.get(e.style, Melee.STYLES["brawler"])
-				e.feint = bool(style["feints"]) and e.weapon != "bat" and e.attacks % int(FEEL["feint_every"]) == 0
+				e.feint = bool(style["feints"]) and not swings and e.attacks % int(FEEL["feint_every"]) == 0
 				events.append({"type": "enemyWindup", "enemy": e, "move": e.next_move, "windup": windup, "behind": behind, "feint": e.feint})
+			continue
+		# A waiting hard case takes its place round the player (G-1601), from further out than the
+		# ring so the group closes round instead of queueing.
+		if e.surround and not e.armed and not _attackers.has(e.id) and _slots.has(e.id) and distance < float(FEEL["circle_at"]) + 6.0:
+			_surround_step(e, p, distance, dt)
 			continue
 		if not e.armed and not _attackers.has(e.id) and distance < float(FEEL["circle_at"]) + 3.0:
 			var radial := maxf(-1.0, minf(1.0, distance - float(FEEL["circle_at"])))

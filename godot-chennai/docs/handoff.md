@@ -2650,3 +2650,381 @@ Decisions G-1230…G-1234. Every action and binding, and what cannot be rebound:
   tests one by one, `scene/test_street_reactions`.
 
 **7 Dec 2026 21:30: the current handoff is `docs/handoff_next_session.md`.**
+
+## Combat play-test fixes: carjack duel, hitting people, draw/holster, aim assist, Mixamo gun clips (G-1340…G-1344), 7 Dec 2026, uncommitted
+- **Owns:** `src/ai/carjack_fight.gd`, the duel parts of `src/app/city_life/carjacking.gd`, the draw/holster and duel sections of
+  `src/app/combat_wiring/combat_wiring.gd` (`_draw_next`, `_latch_duel`, `_duel_hit_fx`, the carjacking wiring in `prepare`), `arms_wiring.gd`,
+  `gun_play.gd`, `Arsenal.bat_drawn`, `GunAim.pick_civilian`, `FollowCamera.AIM_LOOK_SCALE`, `TouchControls.set_carjack_fight`, the pistol
+  upper-body layer in `HumanFigure`, `CombatFigure._holds_by_clip`, `AimPose.apply(clip_hold)`, `Knockdown.use_fall_clip`, the duel clips in
+  `PersonView`, `ActionClips` additions, `tools/blender/bake_mixamo_combat.py` (`MIXAMO_EXTRA_DIR`) and `convert_fbx.py` (folder argument),
+  `tests/tools/fight_probe*.gd`, `tests/scene/test_carjack_duel_main.gd`. Not touched: hospital files, sound files, locomotion clips.
+- Carjack duel root cause and fix: G-1341 (nothing wired the duel's KICK/BLOCK/DODGE or its touch controls; half the HIT taps were lost
+  between the AI's steps). Auto-defence: G-1343. Measured on the rules: no input 18.7-32.4 s per duel; tapping 4.8-15.5 s.
+- Draw/holster: G-1340 (the weapon button cycles hands free -> guns -> bat -> hands free; FIRE only with a gun out). Scene tests that fire
+  now draw first (`ArmsWiring.take_out`), and `test_combat_play` checks DRAW/HOLSTER labels instead of the bat being in hand at pickup.
+- Hitting people (item 2): G-1345. The probe (`godot --headless --path . --script res://tests/tools/fight_probe.gd -- [--only=civilians|gun|carjack]`,
+  a fresh APPDATA, heavy slot, about 4 min) prints every blow: walkers flinch, fall on the 2nd blow and die on the next; shots now reach
+  adults up to 45 m. In the same run the duel started with the touch buttons shown, the fighters 1.30 m apart, the player's fighter blocking
+  and throwing on its own with no input, and 10 taps won it in 7.3 s.
+- The bag carry: G-1346. Tests changed on purpose (behaviour changed): `test_knockdown` push waits `Knockdown.LONGEST_FALL` and
+  checks snaps on the head, hips and feet; `test_movement` big blow accepts `hit_big`, its get-up waits `getup_ease()`;
+  `test_gun_play`/`test_combat_play`/`test_combat_main` draw the gun first. `test_gun_hold` checks the pistol once its draw clip is over and accepts the
+  Mixamo idle's low ready (barrel 16 degrees below level; the procedural hold needed 17.5 or more); `test_gun_play` adds the aim-snap test.
+- Not this work's failures (7 Dec, measured): `test_movement.test_standing_blows_and_hits_keep_the_feet_still` and
+  `test_combat_visuals` "arms back where they were" / "jab at shoulder height": the player's new Mixamo idle (G-1370) moves the
+  feet by itself, 0.048 / 0.018 / 0.073 / 0.049 m over four 1 s windows with NO blow, exactly the numbers the test reports with
+  blows. `test_i18n` / `test_i18n_layout` rc=127: Godot exits silently right after the pause menu loads its fonts (Noto Tamil,
+  Barlow), before the first assertion, in a single-test run too (`--filter=test_pause_menu_and_title`); `PauseMenu` and the fonts
+  are untouched by this work.
+- Aim assist: G-1342. Mixamo clips: G-1344 (rebake: `blender -b --python tools/blender/mixamo_raw/convert_fbx.py -- <folder>`, then
+  `MIXAMO_EXTRA_DIR=<folder> blender -b --python tools/blender/bake_mixamo_combat.py`; raws stay outside the repository).
+
+## Built hospital and safe wake spots (G-1350, G-1351), 7 Dec 2026, uncommitted
+- **Owns:** `src/game_world/hospitals/`, `src/game_engine/hospital/`, `src/app/combat_wiring/{wake_spot,respawn_flow,respawn_places}.gd`
+  (one line in `combat_wiring._hospital`), the hospital filters in `chunk_builder.gd` and `city_world.gd`,
+  `assets/buildings/hospital/`, `tools/blender/buildings/hospital.py`, `tools/places/plan_hospitals.gd`,
+  `tests/unit/test_wake_spot.gd`, `test_hospital_sites.gd`, `tests/scene/test_hospital_layer.gd`, `tests/tools/hospital_shots*.gd`.
+- Rebuild: `plan_hospitals.gd` (sites), then Blender `hospital.py -- <folder with the three Poly Haven 1k glTFs>` (see
+  `assets/LICENSES.md`).
+
+## Collision: props that had no collider, the body in walls (G-1450, G-1451), 7-8 Dec 2026 (uncommitted, on `feat/godot-chennai`)
+- **Tool:** `tests/tools/collision_audit.gd`. Modes:
+  - `--mode=city`: every drawn face against the colliders, per kind; the pack fit; collider counts.
+  - `--mode=body`: the skin against the cylinder and walls.
+  - `--mode=kits`: place kits and parked vehicles.
+  - `--before` switches the fixes off.
+  - Helpers: `tests/support/collision_coverage.gd` and `tests/support/skin_points.gd`.
+- **Props (G-1450):** behind `Kit.prop_colliders`; `--no-prop-colliders` turns it off.
+  - New colliders: bus stop poles and waste baskets that give way, benches, km stones, tree guards, median railings, the
+    shelter's screens, bench and bin, mast shafts, and the lamp poles' foot blocks.
+  - The street dressing gets its own `DressingSolids`, near the focus only: cones, bins, drums and rails give way; benches stop.
+  - Tests: `test_street_solids.gd` (fails with the flag off) and `test_prop_hits.gd`.
+- **Body (G-1451):** `PlayerController._hold_off_walls`, sliding along walls only; `--no-keep-clear` turns it off.
+  - Test: `test_body_clear_of_walls.gd`.
+  - Straight-in contact is unchanged on purpose: tests need the body to reach walls.
+- **Measured, not fixed:** see `suggestions/2026-12-07-godot-collision-gaps-left.md`.
+  - Pack buildings sit 0.3 m or more inside their outline colliders, which act as invisible walls.
+  - The place kits are 7-89% open.
+  - Palm trunks are 57% shrunk.
+  - The gait's stopping pose goes 0.11-0.2 m into a wall straight on.
+- **Seen in passing (other areas):** while these tests ran, `tests/scene/test_combat_visuals.gd:361` did not parse, and
+  `PersonView.stride_length` did not parse at one point. Both are other agents' in-progress work.
+  - `test_movement` failures are the same with and without G-1451.
+  - `test_city_streaming::test_main_thread_budget_under_cpu_load` failed with and without G-1450 on this loaded PC.
+  - 8 Dec, with the tree as it stood: the full `./run_tests.sh` dies silently (exit 127, no Results line) in
+    `unit/test_i18n.gd::test_pause_menu_and_title_follow_the_language`. It does the same when `test_i18n` runs alone, so
+    every test file after it never runs in a full run.
+  - `unit/test_boot_pack.gd` fails 3 tests, so the packed boot data is stale against the data
+    (`tools/boot_pack/boot_pack_build.gd`).
+  - `unit/test_driver_view.gd` fails 2 tests.
+  - `test_walk_bridges_and_stairs::test_walkers_on_footbridges_and_flyovers_stand_on_the_colliders`: Egmore FOB, 184
+    samples at "a hole in the deck of steps 6041357520". The limit is 60. The count is the same 184 with
+    `--no-prop-colliders --no-keep-clear`, so it is the deck data, not G-1450 or G-1451.
+  - Many game-loading scene tests segfault in the headless run. In 17 of them the segfault comes at quit, after "TESTS
+    PASSED". `PeoplePool` cannot `make` because `PersonView` does not compile.
+- Verified: filtered test files and a Compatibility-renderer run of `main.tscn` (knock-out, WAKE UP, both sites). Not run: the full
+  suite, a phone, the Forward renderer, the NEW GAME start check in the game. No hospital is built farther than 3 km from the two.
+
+## Test and phone play-test fixes, branch `feat/godot-chennai`, 8 Dec 2026
+**Done.** G-1380 to G-1386 (burning traffic, three Mixamo clips, seat sink, wanted pacing, chase
+ends on the title, FIRE taps, Egmore footbridge stairs); the wake-up message names the hospital; the
+pause menu's stack overflow in both-language mode (`MenuPlate._layout` changed the font size from the
+height it was changing); a save load where Main is not the current scene (tests, tools) plays instead
+of calling `reload_current_scene`; the police siren no longer needs the car's model.
+
+**Weak.** Process teardown (exit 139) not reproduced or fixed: `BackgroundTask` tasks are never joined
+at quit. Combat idle-step budget: see the latest `test_combat_main` run, not compared on a quiet
+machine. The gun fixes are tested headless with injected touches, not on a phone. The engine sound is
+not gated on the title when the player left the game seated in a vehicle.
+
+## Phone performance and loading: packed start data checked, MissionsLayer throttle (G-1480 to G-1484), 8 Dec 2026, uncommitted
+Nothing here is verified on the phone. All numbers are from the PC.
+- Packed start data (G-1480): built, `test_boot_pack` 6/6 (packed == computed for all tiles), in the APK (306.5 MB). On the
+  PC it cuts the start tile fusion from 7.1 s to 12 ms, the 9 start tiles' roads from about 13 s to 2.2 s and the building
+  pack from 2.8 s to 0.5 s. Rebuild with `tools/boot_pack/boot_pack_build.gd` after road, fusion or building pack changes.
+- The phone build of 8 Dec still showed the title at about 70 s on a first start (step 3/5, building the streets, about
+  50 s) and about 26 FPS on the title, GPU-bound. Next for load time: time each part of step 3 on the phone (`[boot]` and
+  `[load]` lines), then pack or defer the start layout, the clearway and the first chunk (about 6 s on the PC).
+- Early PLAY: a failed loading step no longer leaves PLAY waiting under the failure screen (G-1483).
+- MissionsLayer (G-1484): on Low its text, rings and prompts are rebuilt every 0.25 s or after 3 m; marker, distance, arrow
+  and minimap every update. Not measured end to end (the A/B runs were stopped by low memory).
+- `test_boot_early_play`, `test_boot_background`, `test_chunk_levels` and `test_missions_layer` pass (the first three exit
+  139 at teardown after "0 failed", the known crash on exit).
+- Picture behind the title on Low (PC): the quick first level shows plain boxes on a pale sand ground with no road drawn,
+  and the haze washes out the right half with the wordmark on it. That is the likely "white roads" the owner saw. Not fixed.
+- Not done: a full-game frame profile (the tool, `frame_profile.gd`, was written but never ran to the end and is not in the
+  tree), CityWorld and CityLife per-frame work, the GPU side.
+
+## Carjack on the clip, doors that open (G-1460, G-1461), `feat/godot-chennai`, 8 Dec 2026, uncommitted
+**Done.** Taking an occupied car, auto or two-wheeler now plays: walk to the door, the door swings open, the player's
+hands close on the driver's wrist and upper arm, he is dragged out on the Mixamo "pulled from seat" clip and thrown down
+on the road, the player climbs in while he lies there, the door shuts, drive; the driver gets up and runs (half of the
+runners first say "take it" with hands up), fights (the duel of G-1341) or chases the car, with a caption
+(`jack.say.*`, Tamil needs native review). Witnesses and the police follow G-720 as before.
+
+**Why the owner saw no door (9:19 phone build).** About three carjacks in four could not show one: two-wheelers (32% of
+traffic) and autos (18%) have none, and 11 of the owner's car models have no door leaf (about 44% of the cars). Those cars
+are now taken as the nearest look with a door, in their paint (`Carjacking.DOOR_LOOKS`). The game camera kept the on-foot
+heading, so from the kerb side the car hid the door: it now swings to the door side during the pull
+(`DrivingWiring._carjack_view`). The clip is retargeted per person and was probably not ready within 1 s on the phone, so
+the old beat ran: drivers are now warmed in the background from 6 s and the grab waits up to 2.5 s.
+
+**Check it.** `tests/tools/carjack_shots.gd` renders takes from `main.tscn` at 915x412 (heavy slot, about 8 min for five):
+frames in `D:/tmp-build/carjack-shots/run2/` (taxi, SUV, auto, cruiser) and `run1/` (hatchback, hatch_a swapped,
+plead, fight, chase, parked). `tests/tools/door_probe.gd` lists which looks have a door that moves.
+Tests: `unit/test_carjack_pull.gd` (new), `scene/test_city_life.gd` (new door-angle test, new auto test).
+
+**Next / weak.** Not checked on the phone. Lorries (truck_a/b) and buses have no door that opens (bus drivers keep the
+old beat). The door-look swap changes a car's shape when it is taken; the real fix is door leaves cut from those 9 GLBs.
+The player does not step back with the drag. A thrown rider's hips lie 7 cm over the road (cars 12-15 cm). Parked
+theft has no lock, window or alarm beat. Voices are the wordless recordings plus captions.
+
+## Rugged street fights: hard cases, blunt props, tells, cash (G-1600 to G-1603), `feat/godot-chennai`, 8 Dec 2026, uncommitted
+**What is in.**
+- **Props** (`FightProps`): ten blunt street props as melee weapons, each with a code-built model, a hold, a
+  synthesised hit sound (`PropSounds`) and its own feel. The pan and stool floor, the broom and banana stem sweep, some
+  break, the chappal is thrown. The broken bottle is retired: nothing sharp.
+- **Hard cases** (`StreetToughs`, rules in `Combat`): they square up first, guard light blows, surround (two attack,
+  the rest take places round), are knocked out rather than killed by blows, give up and run.
+- **Trouble** (`StreetBrawls`, a node under CombatWiring): bumping a short-tempered man, or rowdies now and then.
+  Props lie at hand, tell chevrons show over wind-ups, cash bundles are picked up, and looting is reported when seen.
+- **Gangs:** a crew's unarmed member now carries a gang prop and every unarmed member is a gang hard case.
+
+**Files.**
+- New: src/combat/fight_props.gd, src/combat/street_toughs.gd, src/audio/prop_sounds.gd,
+  src/app/combat_wiring/street_brawls.gd, tests/unit/rules/test_street_fights.gd, tests/tools/brawl_shots(.gd,
+  _run.gd).
+- Small edits: combat.gd, melee.gd, melee_feel.gd, strikes.gd, weapons.gd, arsenal.gd, npc_rules.gd, wanted.gd
+  (looting), weapon_models.gd, aim_pose.gd, civilian_defenders.gd, street_reactions.gd (`lend_walker`),
+  dropped_weapons.gd (`may_take`, `wait`), arms_wiring.gd (props in the DRAW list, `prop_dropped`, gang profile),
+  fighters.gd (holding a prop), combat_wiring.gd (hooks), both i18n CSVs (`prop.*`, `brawl.*`, Tamil needs native
+  review).
+- The class is `FightProps`, not `StreetProps`: that name is the street dressing's (src/game_world/city/street_props.gd).
+
+**Check it.** `./run_tests.sh --filter=test_street_fights`; screenshots with `tests/tools/brawl_shots.gd` (heavy slot).
+
+## Police helicopter, police bikes, a flyable helicopter (G-1500 to G-1503), `feat/godot-chennai`, 8 Dec 2026, uncommitted
+Owner's request of 8 Dec, in order. Decisions in `docs/technical-decisions.md` G-1500 to G-1503.
+- **Police helicopter at five stars** (G-1500): rules `src/combat/police_air.gd`; drawn, lit and heard by
+  `src/app/combat_wiring/police_air_wiring.gd`; both extras wired by `police_extras.gd` (made and stepped by `CombatWiring`,
+  gone on `PoliceWiring.stood_down`). Sound `heli.rotor` (CC0, `tools/audio/add_heli_sfx.py`).
+- **Police bikes from three stars** (G-1501): rules `src/combat/police_bikes.gd`, play `police_bikes_wiring.gd`.
+- **Flyable helicopter** (G-1502): `src/vehicles/aircraft/` (`heli_model.gd`, `heli_flight.gd`, `player_heli.gd`),
+  `src/app/flight_wiring/` (`flight_wiring.gd`: `FlightWiring.add(main)` is the one line in `main.gd`; `pad_finder.gd`,
+  `pad_marker.gd`), `src/ui/flight_controls/`. `driving.gd` has a small held mode (`hold_for`, `release_hold`,
+  `hold_target`; `cancel_boarding` ejects the pilot first).
+- **Aeroplane**: not built; what it needs is in `suggestions/2026-12-08-godot-aeroplane-runway.md` (G-1503).
+- Tests: `tests/unit/test_police_air.gd`, `test_police_bikes.gd`, `test_heli_flight.gd`; `tests/scene/test_police_extras.gd`,
+  `test_player_heli.gd`, `test_flight_controls_layout.gd`. Shots and costs: `tests/tools/flight_shots.gd` (needs a display).
+- i18n: `act.fly`, `flight.*`, `police_heli.*` in both CSVs (Tamil needs native review). Not `heli.*`: the i18n test
+  would then read the sound id `heli.rotor` as a missing key.
+- Tests added: `tests/scene/test_pad_finder.gd` (the pad's place and its scene point) and
+  `tests/scene/test_flight_wiring.gd` (FLY offered, board, fly, no GET OUT in the air, land, out by the door, a teleport
+  or the title puts it back on its pad), on the vehicle yard.
+
+**Check it.** `./run_tests.sh --filter=test_police_air` (and `test_police_bikes`, `test_heli_flight`,
+`test_police_extras`, `test_player_heli`, `test_pad_finder`, `test_flight_wiring`, `test_flight_controls_layout`);
+pictures and costs with `tests/tools/flight_shots.gd` (heavy slot, a display, about 4 minutes; `--only=ui` stops after
+the landing).
+
+**Measured (desktop PC only, Windows, 915x412, Low held, the real city at the start; frame times are capped near 33 ms
+here so only draw calls and primitives mean anything; 240 frames each).** On foot at the start 288-293 draws,
+212-222k primitives; by the parked helicopter 289, 194k; hovering at 65 m 212, 174k; at 144 km/h 203, 202k; at the
+ceiling 202, 249k; five stars with the police helicopter 315-328, 208-210k; three stars with one bike 316-318,
+199-216k. Main-thread step at most: flying 1.1 ms, police helicopter 2.3 ms, bikes 4-5 ms (one dispatch 0.8-1.8 ms);
+video memory 519-538 MB.
+**Closed out (later on 8 Dec):** soft searchlight shaders (the cone read as a solid wedge at night); a bike start now
+needs a short way by road (bikes were riding off down one-way streets and never seen; G-1501). Per-file runs, 0 failed:
+the eight files above, police wiring, crew, reinforcements, stations, wanted, combat play, combat main, gun play,
+respawn flow, title wiring (the last two game-loading ones end in the known exit-139 teardown crash), i18n, desktop
+quality frozen. Not run: the whole suite in one process. `flight_shots.gd -- --only=police` takes just the police shots.
+
+**Weak / not done.**
+- Nothing was measured or played on the phone. The flying cost is draw calls and primitives on the desktop only.
+- The police on the ground still shoot a flying player: the combat rules are 2D and do not know the height. The police
+  helicopter's own rules do use the height (its line of sight is a 3D ray).
+- The pad is found at run time by `PadFinder` (no helipad in OSM near the start); on the current start it is 32 m away
+  on open ground by Anna Nagar 2nd Avenue. A first build parked it 60 m up (world z read as the height): fixed, and
+  `test_pad_finder` checks it.
+- The helicopter collision boxes are copied into `PlayerHeli.BOXES` because the export leaves `assets/aircraft/*.json`
+  out of the APK; `test_player_heli` checks they still match the manifest.
+- The police bike is the traffic `cruiser_bike` in its own olive paint with a small flasher mast, not a police model; the police
+  helicopter is the same model in police blue (no markings).
+- The rotor loop was chosen from spectrograms and lengths, not listened to by a person.
+- A bike's step can cost 1-3 ms when its `Pursuer` replans (nearest-node scans and A*, the same code and cost as a police
+  car's); choosing a spawn now scans at most about 300 graph nodes (it was every node: about 7 ms).
+- Flying at 144 km/h, chunks stream in at the edge of the haze: the worst frame went to 476 ms in one run and 81 ms in the
+  next (streaming, not the helicopter); not traced further.
+- Tamil strings need native review.
+
+## Open shops, keepers, buying and petrol (G-1700, G-1710, G-1711), `feat/godot-chennai`, 8 Dec 2026, uncommitted
+**Built.** Ground-floor shop bays open into real rooms with goods, a keeper behind the counter and a touch panel to buy;
+cars, autos and two-wheelers burn petrol, run dry and are filled at petrol bunks placed from the map's fuel stations.
+- City: `src/game_engine/city/shop_fronts/open_fronts.gd` (which bays open, the room), small hooks in
+  `building_meshes.gd` (`_open_bay`) and `chunk_builder.gd` (`Build.shop_spots`). New board 48 CARROM CLUB.
+- Data: `data/shops/shops.json` (20 kinds, about 70 items, adult keepers), `start_shops.json` and `petrol_bunks.json`
+  written by `tools/shops/bake_shops.gd` (headless, light slot, about 4 min).
+- Layer and UI: `src/app/shops_layer/` (ShopsLayer, ShopsWiring, ShopModels, ShopInstances),
+  `src/app/fuel_wiring/`, `src/ui/shop_panel/`, `src/ui/fuel_gauge/`, rules in `src/places/shops/` and
+  `src/vehicles/fuel/`. Hooked in `main.gd` after the places layer (`ShopsWiring.add`).
+- Assets: `assets/shops/` (kit, 19 goods sets, petrol bunk, jerrycan, one 2048 atlas; `shops_manifest.json` lists the
+  Poly Haven CC0 sources). Built in Blender by script outside the repo.
+- Tests: `unit/test_shops.gd`, `unit/test_fuel_wiring.gd`, `scene/test_shops_layer.gd`, `scene/test_shop_panel_layout.gd`.
+  Pictures: `tests/tools/shops_shot.gd` (needs a display, heavy slot).
+
+**Weak / not done.** Pushing has no animation (the vehicle just creeps). Tanks are not saved across sessions. Shops do
+not close at night (the back-wall picture is lit by the chunk's own rule). The repair shop does not repair vehicles,
+mobile-shop items only go in the bag. The carrom-club board (cell 48) was painted into `kit.png`/`kit_glow.png` with
+`tools/bake_city_textures.gd --only=signs --ids=48` (only that cell changes). The shop atlas imports VRAM-compressed with
+mipmaps; its 4 px padding means the smallest mips bleed between cells (far goods use the far mesh, so little shows). Tamil strings need native review.
+Not measured on the phone.
+
+**Measured (desktop PC only; `brawl_shots.gd`, 300 physics frames each, the start street at 17:49).** Combat step
+median and p95:
+- idle: 425 and 814 µs
+- two plain fighters: 560 and 980 µs
+- three hard cases squaring up: 566 and 1059 µs
+- three hard cases fighting: 722 and 1155 µs; one 28 ms spike, probably the first build of a prop's mesh or a figure's
+  clips, not traced
+
+`StreetBrawls.draw` costs 27 to 58 µs a frame. Nothing was measured on the phone. On the phone presets the cap is two
+trouble-makers (plus the two defenders' cap), so a street fight there is at most two hard cases. The phone gate (about
+26 FPS against 30) is not known to be met with them.
+
+**Weak / not done.**
+- Not played on the phone; nobody has listened to the synthesised prop sounds.
+- Enemies swing every prop with the bat's strike clip; the player's prop swings use the bat clip too.
+- The umbrella and tiffin are hard to make out at chase-camera distance.
+- The tell chevron is a billboard over the head; it is the only new visual tell (the existing 0.4 s wind-up poses stay).
+- The auto driver only throws his chappal when the player is 4 to 11 m off; inside that he fights hand to hand.
+- Trouble from bumps and rowdies was exercised in the rules tests and by hand-built groups in the screenshot tool; the
+  random trigger itself (`_between_steps`) has no scene test yet.
+- `FightSafety.protected` keeps minors and the cast's adult college students out of combat, vehicle hits, blasts and
+  driver seats (G-1604). Fare passengers (`FareFigures.RIDERS` has a college student) were not audited for harm paths.
+
+## Night lamps, headlights and the night storm's sound (8 Dec 2026, G-1800 to G-1802, uncommitted)
+- Files: `src/vehicles/lamps/vehicle_lights.gd`, `vehicle_beams.gdshader`, `street_lights.gd`, `street_glow.gdshader`,
+  `road_lamps.gd`, `ground/walls.gdshader`, `city_environment.gd` (night bloom), `sound_profiles.gd`, `ambience.gd`.
+- Tests: `tests/scene/test_vehicle_lights.gd`, `tests/unit/test_night_sound.gd`.
+- Shots: `tests/tools/night_vehicle_shot.gd` (`--preset=low`, `--shots=…,lamp,lampfront`, `--focus=x,z --yaw=`;
+  `--before` restores only the old halo, pool, streak and road knee, and hides the vehicle lamps).
+- Verified on the desktop PC: `test_vehicle_lights` 5/5. It failed because the headless renderer ignores MultiMesh
+  per-instance setters (only the whole `buffer` is kept); the lamps now upload one buffer a frame. Night shots on
+  Compatibility (Low) and Mobile/Vulkan (Low and High): `vehicle_beams.gdshader` compiles on both, a car at a lamp is
+  readable, headlight pools and tail lamps show. Beam shader and headlight added to `ShaderWarmup`.
+- The owner's glare was not reproduced: with `--before` the same spots do not glare either (old tints, real light
+  energy and night bloom are constants and are not restored).
+- Seen in before and after alike, not from this work: black speckles and ragged panels on the white hatchback, dark
+  mustard walls in the T. Nagar lane on Compatibility.
+- Not checked on the phone: frame time, warm-up time, the look on its screen, and the sound by ear.
+
+## Road joins, ends, lane paint, zebras, trees, barricades and boards (G-1900 to G-1905), 8 Dec 2026
+
+Owner: junctions, joins, roundabouts and road ends were badly built all over the city; lanes must follow the rules;
+zebras on every road; branches into the road (lighthouse); barricades at dead ends; boards at flyovers and areas.
+Spec: `suggestions/2026-12-08-godot-road-guidelines-signs-trees.md`.
+
+- **Audit first** (`tests/tools/road_audit.gd`, `tests/support/road_audit_probe.gd`): every tile, from the centre lines
+  and the chunk ground meshes the game draws; `--rules=off` is the same build with the new rules off, so before and
+  after are one code base. `--tiles=all|x_z,..|none`, `--trees=places|off`, `--worst=N`. Whole city before / after
+  (numbers in G-1900, re-measured 8 Dec 20:10 after G-1906; a whole-city run takes 5 min): uncovered wedges 51,969
+  nodes / 74,277 m² → 232 / 758 m²; zebras 22,618 → 3,198, inside a junction box 5,367 → 83 (OSM-mapped only); joins
+  with no lane paint 665 → 378; open short ends 610 → 376; ring gaps 54 → 0; islands 0 → 75 of 80; trees over the
+  carriageway below 5.5 m at 8 places 1,499 → 31; paint at ramp feet 11,240 → 3,641 m², edge lines across side
+  streets 4,582 → 103 m².
+- **Builder rules** (`RoadJoints`, `GroundMeshes.joints`, all in the chunk's one ground mesh): exact wedge fills at
+  joins, junctions and chunk-edge bends; exact bend wedges replace the ribbon discs; short ends carried on; dead-end
+  aprons; roundabout islands (kerbed lawn, bounded by every road through the ring); barricades on dead ends of streets
+  6 m+ wide and 25 m+ long (main roads only with no road within 30 m). `GroundMeshes.joint_rules`/`paint_rules`,
+  `RoadDetail.zebra_rules`, `TreePlan.clear_rules` switch them off for before/after tools only
+  (`city_shot.gd --road-rules-off`).
+- **Paint** goes on across joins of one road (`RoadJoints.continuation`) and stops clear of zebras; **zebras** only at
+  junctions of two different main roads, stepped out of the box, stop line 1.5 m before; infrastructure zebra spots
+  dropped on raised roads and (invented ones) on service lanes and in junction boxes (`CityLayout.zebra_allowed`).
+- **Trees**: reach below each metre measured from the models (`TreeSpecies.measure_reach`); a tree whose foliage
+  below 5.5 m would reach a carriageway loses its lean, moves back up to 3 m, is planted younger, becomes a rain tree
+  or a palm (unnamed trees), or is left out.
+- **Boards** (`SignagePlan._directions`, `_areas`): green direction boards 55 m before a flyover ramp's foot and before
+  forks of two named main roads; blue area boards at the main junction nearest each district point. New key
+  `signage.flyover` (Tamil needs native review).
+- **Paint (G-1906, second session)**: ground paint keeps off a ramp's foot while the ramp is under 0.5 m (decks
+  higher up do not stop it), a ramp's own low paint keeps off the ground roads, edge lines are broken across side
+  streets' mouths (IRC 35), lines run from a ground road onto the ramp it becomes. The audit splits "paint in the box"
+  by kind (`paint_in_box_main|ramp|mouth|mouth_edge`) and counts only ground-level paint.
+- **Boot pack** rebuilt (roundabout flag); `BootPack.ROAD_FIELDS` 2 makes older road records stale. Rebuilt again at
+  20:15 (identical bytes); `test_boot_pack` now also compares the roundabout flag.
+- **Tests**: `unit/test_road_joints.gd` 11 (3 new for G-1906), `test_road_detail` 14, `test_lane_paint` 4,
+  `test_signage` 8 (it failed on the new `signage.flyover` key: the key is now allowed like the bus-stop header, and its
+  glyphs are checked), `test_boot_pack` 6. `test_crossings_stand_on_junction_arms` passed in every run today (the
+  earlier failure was before its reach took the box step-out into account).
+- **Cost** (`tests/tools/road_rules_cost.gd`, desktop, one thread, 8 cells, rounds 2-3): chunk build 5,169 ms off /
+  5,278 ms on (+2 %, within the shared machine's noise); ground triangles 84,596 → 78,332 (fewer zebras outweigh the
+  fills); no new draw call (screens: 71-106 draw calls before, fewer after). Layout build with the zebra filter: no
+  difference above noise. On Low (`--preset=low`, after G-1906): chunk surfaces 65 / 65, near triangles 393,926 →
+  375,485 (trees 84k → 51k, palms 13k → 31k, ground 39k → 36k), build 4,506 / 4,500 ms. No phone was connected: the
+  phone's frame rate and load time were not measured.
+- **Screens (8 Dec 20:11-20:27, Compatibility renderer, 1280x576, scratch `D:/tmp-build/roadfin/shots/`, not in the
+  repo)**: `compare_join_padavattamman.png`, `compare_deadend_kutchery.png`, `compare_roundabout_2925_low.png`,
+  `compare_junction_mmv_salai.png` (before = `city_shot.gd --road-rules-off`, changes ringed in red), plus
+  `roundabout_1709_*.png` (rain-tree canopies over the junction, see weak). Draw calls in those frames were lower after
+  at every place (65 → 52, 105 → 96, 150 → 121, 69 → 65, 52 → 37; fewer tree species per chunk), desktop GL only.
+
+**Weak / not done.**
+- 232 wedges remain (mostly chunk-edge nodes of rural 10 m roads where the arms differ in height or width), 237
+  height steps (data ramp heights; worst 6.5 m at the airport departure ramps), 5,294 width notches at joins.
+- 376 short ends stay open: the gap is beside the end, not ahead of it (only the three rays along the road are tried).
+- 378 joins still lose their lines (a 6 m side road at the join counts as a junction; merges where a ramp lands
+  beside a road whose estimated width overlaps it); dash phase can jump at a join. Paint left in boxes: 101 nodes /
+  146 m² in boxes of two main roads (bent roads the audit's straight arms misjudge, paint under 1 m on ramps), 2,613 /
+  3,641 m² at ramp feet (the part of a ramp between 0.5 and 1 m, and forks where the estimated widths overlap far out),
+  and centre and lane lines across side streets (kept on purpose, G-910).
+- Zebras at schools, hospitals, bus stops and station entrances are not added; AI pedestrians cross where the old
+  rule spots were, not only at the painted zebras.
+- The tree rule changes the look: many broadleaf trees near main roads become rain trees or palms; one lighthouse
+  chunk's near triangles went up (more palms). The tree audit uses LOD 0 model vertices, not the real-plant models.
+- Direction boards name only the flyover or the two fork roads (no destinations: OSM `destination` is not in the
+  data); area boards are English-only where OSM has no Tamil name; both unit-tested and probed, seen in one shot only.
+- Barricades have no animation of being knocked down (solid box collider only).
+- Seen in the screens, not in the audit: footpath strips and kerbs that cross a carriageway where several ways meet
+  (Basin Bridge Road at 7113, -2150); the rain trees the tree rule plants instead of lower trees cover whole junctions
+  with canopy from above (1709, -8167); the roundabout at 2925, 5973 lost all its zebras (none of its arms is a second
+  main road), so a ring with heavy foot traffic has no crossing.
+  (The first two are fixed by G-1907 and G-1908, section below.)
+
+## Kerbs and footpaths off other carriageways, junction trees (G-1907 to G-1909), 8 Dec 2026, uncommitted
+
+Follow-up to the road section above: the two faults seen in its screens.
+- **Kerbs and footpaths (G-1907)**: `GroundMeshes.build` cuts every yellow-black kerb, footpath slab and country kerb
+  block out of any other road's ground-level carriageway (`Carriage.near`: segment rectangles, bend discs, wedge
+  fills, ramp feet under 0.5 m, short ends carried on; `clear_runs`). Kerb and footpath runs now carry `road_id`.
+  Medians are not cut (measured only). Flag `GroundMeshes.kerb_rules`; `road_audit.gd --kerb-rules=off`,
+  `city_shot.gd --kerb-rules-off`.
+- **Junction trees (G-1908)**: `TreePlan._clear_of_junctions`: a broadleaf crown that would reach a junction box (two
+  or more wide roads) or a roundabout ring is planted younger, else becomes a coconut or palmyra palm; the G-1904
+  fallback is now younger, palms, rain tree last (never at a junction). Flag `TreePlan.junction_rules`;
+  `--junction-trees=off`, `--junction-trees-off`.
+- **Audit** (`road_audit.gd`): new `--kerbs=1` measure (every chunk with a main road; `RoadAuditProbe.street_runs`,
+  `run_over_carriageway`, `on_drawn_carriageway`), the tree section counts rain trees, young trees and crowns over a
+  junction box or ring, and two places were added (`roundabout_1709`, `basin_bridge`). A whole-city run now takes
+  about 13 min. `road_rules_cost.gd --new-only` measures G-1907/G-1908 alone. Numbers: G-1907, G-1908, G-1909.
+- **Tests**: `unit/test_road_joints.gd` 15 (4 new: kerbs and footpaths off a crossing street and a lane beside,
+  a ramp's low part, clipping round a wedge fill and a bend, junction trees).
+- **Boot pack**: not rebuilt; its data (roads, fusion index, building meshes) did not change.
+- **Screens** (scratch `D:/tmp-build/roadjoin2/shots/`, not in the repo; before = `--kerb-rules-off
+  --junction-trees-off`): `compare_join_padavattamman.png`, `compare_roundabout_1709.png`, `compare_ramp_gnt_road.png`,
+  `compare_footpath_399.png`.
+
+**Weak / not done.**
+- Divided roads mapped as two one-way ways with overlapping estimated widths now show no kerb or footpath between the
+  carriageways: one wide asphalt with both roads' lane lines, which can lie on top of each other
+  (`compare_ramp_gnt_road.png`). The real fix is narrower estimated widths or a median between such pairs: not done.
+- The final whole-city audit (with the wedge fills) was stopped after 8 of 47 tiles when the PC ran out of memory; the
+  G-1907 "after" numbers are from the run just before the fills were added (an upper bound). The cost runs were also
+  before the fills; the fills reuse the chunk's joint pass, but that was not timed.
+- The full test suite was stopped by the same memory shortage after 1,400 tests passed and none failed (it had reached
+  `scene/test_boot_early_play`); the suites the change touches were run on their own (see the agent's report).
+- The Basin Bridge screen still shows a short footpath end on the asphalt at the junction (a wedge fill of the
+  neighbouring chunk, or one the fills fix: the final screens were not taken); 9 crowns at the ten places still reach a
+  junction box (not examined); medians are not cut (28 runs, 117 m²).
+- Many corner rain trees became coconut or palmyra palms (palms 1,967 → 2,101 at the ten places): busy junctions now
+  have a coastal look; no young trees were chosen there. Phone frame rate and load time not measured (no phone).

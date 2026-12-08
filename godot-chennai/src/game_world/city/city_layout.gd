@@ -71,6 +71,8 @@ static func build(network: RoadNetwork, world_bounds: Rect2, size: float, bus_st
 	layout.shelters = StreetFurniture.place_shelters(layout, bus_stops, stop_table, estimate_stops)
 	layout._add_water(water)
 	for sp in street_spots:
+		if sp.is_zebra() and RoadDetail.zebra_rules and not layout.zebra_allowed(sp):
+			continue
 		var cell := layout.cell_at(sp.position)
 		if not layout.spots.has(cell):
 			layout.spots[cell] = []
@@ -115,6 +117,45 @@ func water_in(cell: Vector2i) -> Array[WorldWaterway]:
 	for wi: int in water_cells.get(cell, PackedInt32Array()):
 		out.append(waterways[wi])
 	return out
+
+
+## Whether a zebra spot from the infrastructure file may be painted (G-1903): not on a flyover, ramp
+## or bridge (its road raised at the spot), and for the build's invented ones (`mapped` false) not on
+## a service lane and not reaching into another carriageway (a junction box).
+func zebra_allowed(sp: WorldSpot) -> bool:
+	# Lambdas capture locals by value: the best hit lives in an array they share.
+	var hit: Array = [INF, null, 0]
+	segments_near(sp.position, 20.0, func(ri: int, i: int) -> bool:
+		var road := roads[ri]
+		if road.kind == &"footway":
+			return false
+		var d := Geometry2D.get_closest_point_to_segment(sp.position, road.points[i], road.points[i + 1]).distance_to(sp.position)
+		if d < float(hit[0]) or (road.id == sp.road_id and d < float(hit[0]) + 0.5):
+			hit[0] = d
+			hit[1] = road
+			hit[2] = i
+		return false)
+	var on := hit[1] as Road
+	var seg := int(hit[2])
+	if on == null:
+		return true
+	if on.is_raised():
+		var a := on.points[seg]
+		var b := on.points[seg + 1]
+		var t := 0.0 if a.distance_to(b) < 0.01 else clampf(a.distance_to(Geometry2D.get_closest_point_to_segment(sp.position, a, b)) / a.distance_to(b), 0.0, 1.0)
+		if on.height_at(seg, t) > 0.05:
+			return false
+	if sp.mapped:
+		return true
+	if on.kind == &"service":
+		return false
+	var dir := sp.direction()
+	var across := Vector2(-dir.y, dir.x) * maxf(0.5, sp.width / 2.0 - 0.5)
+	for s: float in [-1.5, 1.5]:
+		for t2: float in [-1.0, 1.0]:
+			if on_carriageway(sp.position + dir * s + across * t2, -0.3, on.id):
+				return false
+	return true
 
 
 ## Street spots (crossings, speed breakers) standing in a chunk.

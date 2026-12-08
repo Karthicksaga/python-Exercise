@@ -14,6 +14,11 @@ const GAITS: PackedStringArray = ["idle", "walk", "run"]
 ## 25% slow) was 2.1-3.4 (idle), 3.1-3.9 (walk), 5.3-5.9 (run) from these references; the CC0
 ## clips are 15.9-16.0, 10.4-10.9 and 22.1-22.3 away.
 const MIXAMO_NEAR := 7.0
+## Files the owner approved that carry the online library's own idle, walk and run (owner, 7 Dec
+## 2026: "use Mixamo, we have a lot of resources we are not utilizing"; decision G-1370, which
+## reverses G-101 for these files only). Each needs its row in LICENSES.md; the product name stays
+## out of every asset (the first test), and every other gait under assets/ is still checked.
+const OWNER_APPROVED: PackedStringArray = ["res://assets/animations/mixamo_moves.glb"]
 ## The Mixamo idle, walk and run of the old `locomotion.glb` (git history before G-100) as
 ## GaitFingerprint values: joint angles only, not the clips (tests/tools/gait_fingerprints.gd).
 const MIXAMO: Dictionary = {
@@ -53,6 +58,8 @@ func test_no_clip_moves_like_the_mixamo_clips() -> bool:
 	for path in _files(ROOT):
 		if path.get_extension().to_lower() != "glb" or not ResourceLoader.exists(path, "PackedScene"):
 			continue
+		if OWNER_APPROVED.has(path):
+			continue
 		var packed := load(path) as PackedScene
 		if packed == null:
 			continue
@@ -70,6 +77,15 @@ func test_no_clip_moves_like_the_mixamo_clips() -> bool:
 	check(checked >= 71 * 3, "fingerprinted the gait clips (%d)" % checked)
 	check(PackedFloat32Array(MIXAMO["walk"] as Array).size() == GaitFingerprint.SAMPLES * 6, "reference has every sample")
 	print("    licences: %d gait clips, closest to a Mixamo clip %.1f° (limit %.1f°)" % [checked, closest, MIXAMO_NEAR])
+	return true
+
+
+## Every owner-approved file of the online library's gaits is in the licence table (G-1370).
+func test_owner_approved_gaits_have_licence_rows() -> bool:
+	var licences := FileAccess.get_file_as_string(ROOT.path_join("LICENSES.md"))
+	for path in OWNER_APPROVED:
+		var row := "`" + path.trim_prefix(ROOT + "/")
+		check(licences.contains(row), "LICENSES.md has a row for %s" % path)
 	return true
 
 

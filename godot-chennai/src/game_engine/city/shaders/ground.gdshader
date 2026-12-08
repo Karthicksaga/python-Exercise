@@ -26,8 +26,10 @@ uniform bool lite = false;
 // Lamp light baked into UV2 at chunk build (LampBake, G-760): x sodium, y white; added as
 // albedo x light x night. On a wet road at night the pools shine more (G-764).
 uniform vec3 lamp_sodium : source_color = vec3(1.0, 0.651, 0.302);
-uniform vec3 lamp_white : source_color = vec3(1.0, 0.9, 0.72);
+uniform vec3 lamp_white : source_color = vec3(1.0, 0.8, 0.54);
 uniform float lamp_gain = 2.0;
+// Where several lamps add up the road stops short of white (G-1800): light x / (1 + knee x).
+uniform float lamp_knee = 0.4;
 uniform float lamp_wet_gain = 0.8;
 global uniform float city_night;
 
@@ -144,5 +146,6 @@ void fragment() {
 	}
 	SPECULAR = 0.3;
 	vec3 lamp = UV2.x * lamp_sodium + UV2.y * lamp_white;
+	lamp /= 1.0 + lamp_knee * (UV2.x + UV2.y);
 	EMISSION = ALBEDO * lamp * (lamp_gain * city_night * (1.0 + lamp_wet_gain * wet * paved));
 }

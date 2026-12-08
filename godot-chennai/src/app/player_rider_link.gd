@@ -141,8 +141,35 @@ func pose_pull(on: bool) -> void:
 	player.figure.carry(on, &"pull")
 
 
+func pose_grip(left: Vector3, right: Vector3, weight: float) -> void:
+	if player.figure == null:
+		return
+	if weight <= 0.0:
+		player.figure.release_grip()
+		return
+	player.figure.grip_palms[0] = left
+	player.figure.grip_palms[1] = right
+	player.figure.grip_weight = weight
+
+
 func set_walk_pace(speed: float) -> void:
 	player.vehicle_gait = speed
+
+
+func has_board_clip(clip: StringName) -> bool:
+	return player.figure != null and player.figure.has_action(clip)
+
+
+func pose_board_clip(clip: StringName, t: float, turn: float) -> void:
+	var f := player.figure
+	if f == null:
+		return
+	if clip == &"":
+		f.body_turn = 0.0
+		f.release_action()
+		return
+	f.body_turn = turn
+	f.pose_action_at(clip, t)
 
 
 ## On foot the figure turns on its own (`PlayerController.yaw`), not with the body.

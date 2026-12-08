@@ -399,6 +399,10 @@ func reverse_beeper_on() -> bool:
 	return _beeper != null and _beeper.playing
 
 
+func police_siren_on() -> bool:
+	return _police != null and _police.playing
+
+
 ## A police siren somewhere near: 0 off … 1 right beside the player.
 func set_police_siren(level: float) -> void:
 	_loop(_police, clampf(level, 0.0, 1.0) * 0.5, 1.0)

@@ -67,6 +67,8 @@ func test_a_shot_leaves_the_muzzle_along_the_barrel_and_hits_the_locked_thief() 
 	var e: Combat.Enemy = _cw().combat.enemies[0]
 	# Seven metres south of the thief, the camera a little off to the side: the lock takes the shot.
 	g.put(e.x + 1.0, e.z + 7.0, 0.25)
+	# Hands are free until a weapon is drawn (G-1340): DRAW the issued pistol first.
+	_cw().arms.take_out(str(_cw().combat.arsenal.gun()["id"]))
 	_cw()._lock = e.id
 	_cw()._manual_lock_for = 4.0
 	await wait_physics_frames(20)
@@ -90,6 +92,8 @@ func test_a_shot_leaves_the_muzzle_along_the_barrel_and_hits_the_locked_thief() 
 func test_with_nobody_to_lock_on_the_shot_follows_the_crosshair() -> bool:
 	_cw().combat.arsenal.give("pistol", 20)
 	_cw().combat.arsenal.select("pistol")
+	# Hands are free until a weapon is drawn (owner, 7 Dec 2026, G-1340): DRAW it first.
+	_cw().arms.take_out("pistol")
 	g.put(0.0, 0.0, 0.0)
 	g.rig.camera.yaw = 1.2
 	await wait_physics_frames(20)
@@ -113,6 +117,8 @@ const FACE_LIMIT := 0.5
 func test_aiming_puts_the_camera_over_the_shoulder_and_shows_the_crosshair() -> bool:
 	_cw().combat.arsenal.give("pistol", 20)
 	_cw().combat.arsenal.select("pistol")
+	# Hands are free until a weapon is drawn (owner, 7 Dec 2026, G-1340): DRAW it first.
+	_cw().arms.take_out("pistol")
 	g.put(0.0, 0.0, 0.0)
 	await wait_physics_frames(30)
 	var cam := g.rig.camera
@@ -136,4 +142,56 @@ func test_aiming_puts_the_camera_over_the_shoulder_and_shows_the_crosshair() -> 
 	check(not ch.visible, "gone after the aim is let go")
 	var side_after := (cam.camera.global_position - _feet()).dot(right)
 	check(absf(side_after - side_before) < 0.1, "the camera back behind (%.2f m)" % side_after)
+	return true
+
+
+## G-1342 (owner, 7 Dec 2026: "very hard to aim"): raising the gun with the thieves well off the
+## crosshair (the nearest 0.35-0.8 rad off) snaps the camera onto the fighting thief nearest the
+## crosshair within the snap, and the crosshair shows on target, where the shot goes.
+func test_raising_the_gun_snaps_the_aim_onto_a_thief_near_the_crosshair() -> bool:
+	g.to_stage("bike-thieves", 3400)
+	await wait_physics_frames(3)
+	var o := g.layer.session.objective()
+	g.put(o.x, o.z)
+	assert_true(await wait_until(func() -> bool: return _cw().combat.enemies.size() >= 3, 240), "three thieves")
+	var e: Combat.Enemy = _cw().combat.enemies[0]
+	for t in _cw().combat.enemies:
+		t.calm = false
+	g.put(e.x, e.z + 8.0, 0.0)
+	_cw().arms.take_out(str(_cw().combat.arsenal.gun()["id"]))
+	await wait_physics_frames(2)
+	var me := _feet()
+	# Turn the camera so the thief nearest the crosshair is 0.35-0.8 rad off it: outside the plain
+	# plain aim cone's middle, inside the snap's wider one (`GunPlay.ACQUIRE_SCALE`).
+	var base := GunAim.yaw_to(me.x, me.z, e.x, e.z)
+	var turn := 0.7
+	for k in 25:
+		var cand := base + (0.3 + 0.05 * float(k / 2)) * (1.0 if k % 2 == 0 else -1.0)
+		var nearest := INF
+		for t in _cw().combat.enemies:
+			nearest = minf(nearest, RulesMath.angle_between(cand, GunAim.yaw_to(me.x, me.z, t.x, t.z)))
+		if nearest >= 0.35 and nearest <= 0.8:
+			turn = cand - base
+			break
+	g.rig.camera.yaw = base + turn
+	await wait_physics_frames(10)
+	var cam_before := g.rig.camera.yaw
+	g.rig.controls.fire_held = true
+	await wait_game_seconds(GunPlay.SNAP_TIME + 0.15)
+	var t: Combat.Enemy = _cw().gunplay.target
+	if not check(t != null, "locked on a thief"):
+		g.rig.controls.fire_held = false
+		return true
+	me = _feet()
+	var to_t := GunAim.yaw_to(me.x, me.z, t.x, t.z)
+	var was := RulesMath.angle_between(cam_before, to_t)
+	var off := RulesMath.angle_between(g.rig.camera.yaw, to_t)
+	print("    aim snap: thief %d was %.3f rad off the camera, %.3f rad after %.2f s" % [t.id, was, off, GunPlay.SNAP_TIME + 0.15])
+	check(was > 0.3, "it was well off the crosshair (%.3f rad)" % was)
+	check(off < 0.12, "the camera snapped onto it (%.3f rad off)" % off)
+	await wait_frames(2)
+	var ch := _cw().hud.crosshair
+	var cross := _cw().gunplay.crosshair(ch.get_viewport_rect().size.y)
+	check(bool(cross.get("on_enemy", false)), "the crosshair shows on target")
+	g.rig.controls.fire_held = false
 	return true

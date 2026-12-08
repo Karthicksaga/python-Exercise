@@ -8,8 +8,10 @@ extends Node3D
 ##
 ## Models: the bench and the bin are the scripted ones of the mapped street objects
 ## (`DetailModels`, G-191); the cone and the guard rail the owner-approved RDF1 set (G-640,
-## `assets/props/road_works/`); the water drum the WAT1 model (copied to `assets/props/street/`: `assets/real/` does not ship). No collider:
-## like the mapped benches and bins they do not block walking. The heights come from the drawn
+## `assets/props/road_works/`); the water drum the WAT1 model (copied to `assets/props/street/`: `assets/real/` does not ship).
+## Colliders (G-1450, was none): the items within `DressingSolids.REACH` of the camera get a box the
+## size of their model in one pooled body: benches stand, bins, cones, drums and rails give way to a
+## vehicle (knocked over by `StreetKnocks`) and are not drawn again. The heights come from the drawn
 ## ground (`GroundSurface`), read on the main thread when a chunk's plan arrives.
 ## Holds no gameplay.
 
@@ -50,6 +52,13 @@ var _clock := 0.0
 var _last_at := Vector3(INF, INF, INF)
 var _dirty := true
 var _tri_cache: Dictionary[Mesh, int] = {}
+## Colliders near the camera (G-1450); `collide` off: none, as before (a before and after comparison).
+var solids: DressingSolids
+var collide: bool = true
+## Items knocked over: Vector3i(cell x, cell y, index in the cell's plan) (plans are the same every time).
+var down: Dictionary[Vector3i, bool] = {}
+## Kind -> [half size, centre] of its box, from its near model's bounds.
+var _boxes: Dictionary[StringName, Array] = {}
 
 
 static func make(city: CityWorld) -> StreetDressingLayer:
@@ -87,6 +96,11 @@ func _ready() -> void:
 			add_child(mi)
 			pair.append(mi)
 		instances[kind] = pair
+	solids = DressingSolids.make()
+	solids.on_down = func(key: Vector3i) -> void:
+		down[key] = true
+		_dirty = true
+	add_child(solids)
 	world.streamer.chunk_shown.connect(_on_chunk_shown)
 	world.streamer.chunk_hidden.connect(_on_chunk_hidden)
 	for cell in world.streamer.shown_cells():
@@ -194,7 +208,7 @@ func _refresh(at: Vector3) -> void:
 			var hs: PackedFloat32Array = heights[cell]
 			for i in list.size():
 				var it := list[i] as StreetDressing.Item
-				if not meshes.has(it.kind):
+				if not meshes.has(it.kind) or down.has(Vector3i(cell.x, cell.y, i)):
 					continue
 				var p := WorldOrigin.to_scene(it.position, hs[i])
 				var d2 := Vector2(p.x - at.x, p.z - at.z).length_squared()
@@ -237,6 +251,45 @@ func _refresh(at: Vector3) -> void:
 	stats["drawn"] = drawn
 	stats["draw_calls"] = calls
 	stats["triangles"] = tris
+	update_solids(at)
+
+
+## The boxes of the items within `DressingSolids.REACH` of `at` (scene), nearest first (G-1450).
+func update_solids(at: Vector3) -> void:
+	if solids == null:
+		return
+	var near: Array = []
+	if collide and active:
+		var here := global_position
+		var reach := DressingSolids.REACH
+		var at_world := WorldOrigin.to_world(at)
+		for cell: Vector2i in items:
+			if world.streamer.kit != null and world.streamer.distance_to_cell(cell, at_world) > reach:
+				continue
+			var list: Array = items[cell]
+			var hs: PackedFloat32Array = heights[cell]
+			for i in list.size():
+				var it := list[i] as StreetDressing.Item
+				var key := Vector3i(cell.x, cell.y, i)
+				if down.has(key) or not meshes.has(it.kind):
+					continue
+				var p := WorldOrigin.to_scene(it.position, hs[i])
+				var d2 := Vector2(p.x - at.x, p.z - at.z).length_squared()
+				if d2 > reach * reach:
+					continue
+				var box := _box_of(it.kind)
+				near.append([key, it.kind, p - here, it.yaw, box[0], box[1], (meshes[it.kind] as Array)[0], d2])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[7]) < float(b[7]))
+	solids.update(at, near)
+
+
+## Half size and centre (x, z middle; y bottom) of a kind's box: its near model's bounds.
+func _box_of(kind: StringName) -> Array:
+	if not _boxes.has(kind):
+		var mesh := (meshes[kind] as Array)[0] as Mesh
+		var aabb := mesh.get_aabb() if mesh != null else AABB(Vector3(-0.3, 0.0, -0.3), Vector3(0.6, 0.8, 0.6))
+		_boxes[kind] = [aabb.size / 2.0, Vector3(aabb.get_center().x, aabb.position.y, aabb.get_center().z)]
+	return _boxes[kind]
 
 
 ## The most triangles the layer can draw with the loaded meshes (the phone budget's bound).
@@ -273,6 +326,9 @@ func _process(dt: float) -> void:
 	if _dirty or (_clock <= 0.0 and at.distance_to(_last_at) > REFRESH_MOVE):
 		_clock = REFRESH
 		_refresh(at)
+	elif solids != null and solids.wants_update(at):
+		# The boxes follow the camera more closely than the drawing (a fast car must not outrun them).
+		update_solids(at)
 
 
 func _exit_tree() -> void:

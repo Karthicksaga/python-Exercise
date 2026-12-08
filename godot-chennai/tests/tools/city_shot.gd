@@ -45,6 +45,18 @@ func _run() -> void:
 	# --forks-off: the road heights as read, without G-760 (before/after shots of forks).
 	if OS.get_cmdline_user_args().has("--forks-off"):
 		ForkHeights.enabled = false
+	# --road-rules-off: the joins, ends, paint, zebras and trees as before G-1901…G-1904.
+	if OS.get_cmdline_user_args().has("--road-rules-off"):
+		GroundMeshes.joint_rules = false
+		GroundMeshes.paint_rules = false
+		RoadDetail.zebra_rules = false
+		TreePlan.clear_rules = false
+	# --kerb-rules-off / --junction-trees-off: only the rules of G-1907 (kerbs and footpaths off other
+	# carriageways) or G-1908 (junction trees) off, for before/after shots of each.
+	if OS.get_cmdline_user_args().has("--kerb-rules-off") or OS.get_cmdline_user_args().has("--road-rules-off"):
+		GroundMeshes.kerb_rules = false
+	if OS.get_cmdline_user_args().has("--junction-trees-off") or OS.get_cmdline_user_args().has("--road-rules-off"):
+		TreePlan.junction_rules = false
 	var today := FileWorldSource.new()
 	var err := today.open()
 	var source: WorldSource = today

@@ -1,5 +1,5 @@
 extends SceneTree
-## Writes the build-time packed start data (`BootPack`, G-1340): what the game would otherwise
+## Writes the build-time packed start data (`BootPack`, G-1480): what the game would otherwise
 ## compute while the player waits. Run after the world data or the packed code paths change, then
 ## run `tests/unit/test_boot_pack.gd` (packed == computed):
 ##

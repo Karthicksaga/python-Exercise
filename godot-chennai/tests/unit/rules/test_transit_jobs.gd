@@ -136,6 +136,7 @@ func test_taking_a_bus_is_a_carjacking_and_a_little_more() -> bool:
 	gt(float(Wanted.CRIMES["busHijack"]["points"]), float(Wanted.CRIMES["carjacking"]["points"]), "more heat than a car")
 	var w2 := Wanted.new()
 	w2.report("busHijack")
+	w2.update(Wanted.RISE_GAP[1] + 0.1, true, false)
 	w2.report("carjacking")
 	eq(w2.stars, 2, "a bus then a car: two stars")
 	return true

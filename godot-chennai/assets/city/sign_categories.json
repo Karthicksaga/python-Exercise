@@ -706,6 +706,16 @@
    "tags": [
     "shop=*"
    ]
+  },
+  {
+   "id": 48,
+   "key": "carrom",
+   "english": "CARROM CLUB",
+   "tamil": "கேரம் கிளப்",
+   "board": "#2e5d34",
+   "ink": "#fff2c4",
+   "trim": "#e8c27a",
+   "tags": []
   }
  ]
 }

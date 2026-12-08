@@ -64,7 +64,7 @@ var _bound: PoseRig = null
 
 
 static func poses(id: StringName) -> bool:
-	return GUNS.has(id) or CLUBS.has(id)
+	return GUNS.has(id) or CLUBS.has(id) or WeaponModels.hold_kind(id) != &""
 
 
 ## Aim along `world_dir` (scene, any length) for `seconds`; called each step while aiming.
@@ -108,8 +108,10 @@ func _bind(r: PoseRig) -> void:
 
 ## Lays the hold on `r` after the clip (and the walk's swing). `holding`: the weapon in hand (&""
 ## none); `blocked`: something else has the arms (a blow, the guard, a carry): the hold lets go.
-## `host` is the figure node (its frame is the figure frame).
-func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bool) -> void:
+## `host` is the figure node (its frame is the figure frame). `clip_hold` (7 Dec 2026, the owner's
+## "when I hold the gun, that hand is not good"): the figure holds the weapon with a Mixamo clip
+## (the pistol idle on its upper body), so the solved hold only comes in as the gun is raised to aim.
+func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bool, clip_hold: bool = false) -> void:
 	var want := poses(holding) and not blocked
 	if want:
 		weapon = holding
@@ -123,6 +125,11 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 	_bind(r)
 	r.capture(_clip)
 	var w := smoothstep(0.0, 1.0, amount)
+	if clip_hold:
+		w *= smoothstep(0.0, 1.0, raise)
+		if w <= 0.0:
+			last_miss = 0.0
+			return
 	# The aim in the figure frame, as a turn from the facing and a pitch, kept within reach.
 	var d := Vector3.FORWARD
 	if aim_world != Vector3.ZERO and host != null:
@@ -141,10 +148,17 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 	var mid := (sh_r + sh_l) * 0.5
 	var miss := 0.0
 	left_weight = 0.0
-	if CLUBS.has(weapon):
+	var hold := WeaponModels.hold_kind(weapon)
+	if CLUBS.has(weapon) or hold == &"shoulder":
 		# On the right shoulder: the hand at the chest's side, the club up and back over the shoulder.
 		anchors[1] = sh_r + Vector3(0.02, -0.27, -0.2)
 		aim_fig = Vector3(0.08, 0.62, 0.78).normalized()
+		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.45, -0.6, 0.15), _axes[1][1], aim_fig)
+	elif hold == &"low":
+		# A street prop hanging from the right hand by the hip (G-1600): a pan by its handle, a stool
+		# by a leg, the far end down and a little forward, clear of the leg.
+		anchors[1] = sh_r + Vector3(0.07, -0.5, -0.1)
+		aim_fig = Vector3(0.12, -0.72, -0.68).normalized()
 		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.45, -0.6, 0.15), _axes[1][1], aim_fig)
 	else:
 		var aimed := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD

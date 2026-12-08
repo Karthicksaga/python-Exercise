@@ -1,0 +1,22 @@
+{
+	"sites": [
+		{
+			"id": "hospital-start",
+			"x": 313.35,
+			"z": 53.52,
+			"yaw": -1.5973,
+			"place": "",
+			"name_en": "GOVERNMENT HOSPITAL",
+			"name_ta": "அரசு மருத்துவமனை"
+		},
+		{
+			"id": "hospital-sugam",
+			"x": 3584.65,
+			"z": 197.4,
+			"yaw": -2.8852,
+			"place": "hospital",
+			"name_en": "SUGAM HOSPITAL",
+			"name_ta": "சுகம் மருத்துவமனை"
+		}
+	]
+}

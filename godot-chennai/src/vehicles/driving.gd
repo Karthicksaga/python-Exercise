@@ -129,6 +129,12 @@ var _entry: VehicleType.Entry = null
 var _leaf := 0
 ## The rider's heading on the walk to the door (turned at `WALK_TURN_RATE`).
 var _walk_yaw := 0.0
+## Getting in and out of cars on the motion-capture clips when the rider can (G-1371; false: the
+## timed poses always). `_on_clip`: the sequence under way follows one.
+var use_board_clips := true
+var _on_clip := false
+## A carjack's pull is over: the climb-in goes on the clip at the next step nothing holds it.
+var _clip_after_pull := false
 ## Seconds of `SHIELD_TIME` left once off the boarding.
 var _shield := 0.0
 var _thrown_from: Vehicle = null
@@ -208,6 +214,8 @@ func enter(v: Vehicle, pull: bool = false) -> bool:
 	_leaf = leaf
 	_path = Boarding.approach_path(from, entry, half)
 	boarding = Boarding.new("in", entry, Boarding.path_length(_path), _aisle_length(v.type), pull)
+	_clip_after_pull = false
+	_use_board_clip(v, boarding, entry)
 	boarding_vehicle = v
 	_walk_yaw = rider.facing()
 	_shield = SHIELD_TIME
@@ -286,14 +294,48 @@ func exit() -> bool:
 	_entry = entry
 	_leaf = leaf
 	boarding = Boarding.new("out", entry, 0.0, _aisle_length(v.type))
+	_use_board_clip(v, boarding, entry)
 	_set_mode(&"boarding")
 	return true
 
 
+## Something outside the vehicles holds the rider (the flown helicopter, G-1502): `m` the mode while
+## it lasts (not &"foot"/&"driving"/&"boarding"/&"thrown"), the camera follows `target`, and
+## `cancel` takes the rider out when a sequence must stop at once (teleport, respawn, NEW GAME).
+var hold_target: Node3D = null
+var _hold_cancel: Callable = Callable()
+
+
+## Takes the rider from their feet into a held mode. False unless on foot.
+func hold_for(m: StringName, target: Node3D, cancel: Callable) -> bool:
+	if _mode != &"foot" or boarding != null:
+		return false
+	hold_target = target
+	_hold_cancel = cancel
+	_set_mode(m)
+	return true
+
+
+## Back on foot from a held mode.
+func release_hold() -> void:
+	if hold_target == null:
+		return
+	hold_target = null
+	_hold_cancel = Callable()
+	_set_mode(&"foot")
+
+
 ## Stop a sequence at once (teleport, new game): getting in, back on foot; getting out, seated.
 func cancel_boarding() -> void:
+	if hold_target != null:
+		var stop := _hold_cancel
+		if stop.is_valid():
+			stop.call()
+		release_hold()
+		return
 	if boarding == null:
 		return
+	_let_go_of_clip()
 	var v := boarding_vehicle
 	var dir := boarding.direction
 	boarding = null
@@ -352,6 +394,8 @@ func _physics_process(delta: float) -> void:
 
 ## What the camera should follow now: the vehicle driven or being boarded, else the rider.
 func camera_target() -> Node3D:
+	if hold_target != null:
+		return hold_target
 	if _mode == &"driving" and vehicle != null:
 		return vehicle
 	if boarding_vehicle != null and _mode == &"boarding":
@@ -523,8 +567,17 @@ func _boarding_step(dt: float) -> void:
 	for e in b.step(dt):
 		boarding_event.emit(v, e)
 		if e == &"free":
+			_let_go_of_clip()
 			_stand_beside(v)
+		if e == &"pulled":
+			# The driver is out: the climb-in follows the car clip (G-1460), once nothing holds the
+			# boarding (a driver who fights back pauses it in his handler above).
+			_clip_after_pull = true
+	if _clip_after_pull and not b.paused and boarding == b:
+		_clip_after_pull = false
+		_use_board_clip_after_pull(v, b)
 	if b.done():
+		_let_go_of_clip()
 		boarding = null
 		boarding_vehicle = null
 		v.set_passenger_door(_leaf, 0.0)
@@ -541,6 +594,9 @@ func _boarding_step(dt: float) -> void:
 
 ## Where the rider is during a sequence: on the walk, at the door, along the aisle, sitting down.
 func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
+	if b.on_clip():
+		_pose_board_clip(v, b)
+		return
 	var heading := v.yaw()
 	var phase := b.phase()
 	var e := _entry_of(v)
@@ -581,6 +637,69 @@ func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
 		_walk_yaw = _turn_toward(_walk_yaw, yaw, WALK_TURN_RATE * dt)
 		yaw = _walk_yaw
 	rider.place(standing.lerp(hips, Boarding.ease_in_out(sit)), yaw)
+
+
+## The car clip is over (or cut short): the figure's own clips again.
+func _let_go_of_clip() -> void:
+	if _on_clip:
+		_on_clip = false
+		rider.pose_board_clip(&"", 0.0, 0.0)
+
+
+## Getting in or out of a car on the motion-capture clips when the rider can play them (G-1371,
+## `BoardClips`): the full clip the first time each way into this vehicle, the quick one after
+## (suggestion 2026-12-07, option A). A carjack's pull, a bus aisle and seats without a hinged door
+## (autos, bikes) keep the timed poses.
+func _use_board_clip(v: Vehicle, b: Boarding, e: VehicleType.Entry) -> void:
+	_on_clip = false
+	if not use_board_clips or e.door != "hinged" or not e.aisle.is_empty() or b.duration_of(&"pull") > 0.0:
+		return
+	var getting_in := b.direction == "in"
+	if not rider.has_board_clip(BoardClips.clip_name(getting_in, e.side)):
+		return
+	var seen := &"boarded_in_on_clip" if getting_in else &"boarded_out_on_clip"
+	var full := not bool(v.get_meta(seen, false))
+	var doors := v.model != null and v.model.has_doors()
+	b.use_clip(BoardClips.enter(e.side, full, doors) if getting_in else BoardClips.exit(e.side, full, doors))
+	v.set_meta(seen, true)
+	_on_clip = b.plan != null
+
+
+## A carjack's climb-in once the driver is out (G-1460): the quick car clip from the step in, through
+## the door already yanked open (a seat without a hinged door keeps the timed poses).
+func _use_board_clip_after_pull(v: Vehicle, b: Boarding) -> void:
+	var e := _entry_of(v)
+	if not use_board_clips or b.direction != "in" or e.door != "hinged" or not e.aisle.is_empty():
+		return
+	if not rider.has_board_clip(BoardClips.clip_name(true, e.side)):
+		return
+	var doors := v.model != null and v.model.has_doors()
+	b.use_clip_after_pull(BoardClips.enter(e.side, false, doors))
+	v.set_meta(&"boarded_in_on_clip", true)
+	_on_clip = b.plan != null
+	if _on_clip:
+		# The hands let go of the driver: the clip draws the arms from here.
+		rider.pose_pull(false)
+
+
+## The rider on a car clip during `_pose_boarding` (G-1371): the clip at the sequence's clock, the
+## body along the clip's own way from the door to the seat, turned so the clip faces the door
+## while the body already faces the seat; the seat pose takes over as the clip sits.
+func _pose_board_clip(v: Vehicle, b: Boarding) -> void:
+	var heading := v.yaw()
+	var t := b.clip_time()
+	var getting_in := b.direction == "in"
+	rider.set_walk_pace(0.0)
+	rider.set_figure_visible(true)
+	var sit := b.seated()
+	rider.set_seated(v.type if sit > 0.0 else null, sit)
+	rider.pose_board_clip(b.plan.clip, t, b.plan.turn if getting_in else 0.0)
+	var standing := _standing_point(v, 0.0)
+	var hips := v.rider_transform().origin
+	var at := standing.lerp(hips, b.seat_share())
+	at.y = lerpf(standing.y, hips.y, Boarding.ease_in_out(sit))
+	_walk_yaw = heading
+	rider.place(at, heading)
 
 
 ## `from` turned towards `to` by at most `step` radians, the short way round.

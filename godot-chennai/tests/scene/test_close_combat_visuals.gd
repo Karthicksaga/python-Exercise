@@ -40,13 +40,19 @@ func test_hits_react_by_band_a_stagger_and_a_big_hit_last_longer() -> bool:
 	var lasted: Array[int] = []
 	for strength: float in [1.0, 1.4, 1.6]:
 		figure.play_flinch(from, strength)
-		check(figure.action == &"hit_head" or figure.action == &"hit_chest", "a hit clip plays for %.1f (%s)" % [strength, figure.action])
+		# A stagger and a big hit play their own Mixamo clips when the figure has them (G-954, G-1344),
+		# else the chest hit.
 		if strength > 1.0:
-			check(figure.action == &"hit_chest", "a stagger or big hit rocks the chest")
+			var own: StringName = &"hit_big" if strength >= ActionClips.BIG_FROM else &"hit_stagger"
+			var want: StringName = own if figure.has_action(own) else &"hit_chest"
+			check(figure.action == want, "the %.1f blow plays %s (%s)" % [strength, want, figure.action])
+		else:
+			check(figure.action == &"hit_head" or figure.action == &"hit_chest", "a flinch plays a hit clip (%s)" % figure.action)
 		lasted.append(_until_idle())
 		for i in 10:
 			figure.advance(DT, 0.0, true)
 	check(lasted[2] > lasted[1], "a big hit reels longer than a stagger (%s steps)" % [lasted])
+	check(lasted[1] > lasted[0], "a stagger reels longer than a flinch (%s steps)" % [lasted])
 	return true
 
 

@@ -46,9 +46,13 @@ func _player() -> Vector2:
 	return WorldOrigin.to_world(g.rig.body.global_position)
 
 
+## Where the game's hospital wakes the player: the forecourt of its built compound (G-1350),
+## outside the entrance, no longer the content's own point.
 func _hospital() -> Vector2:
-	var p := g.layer.session.content.place("hospital")
-	return Vector2(float(p["x"]), float(p["z"]))
+	for site in HospitalSites.all():
+		if site.place == "hospital":
+			return site.wake()
+	return Vector2.INF
 
 
 func test_knocked_out_slows_falls_fades_and_wakes_at_the_hospital() -> bool:
@@ -171,4 +175,31 @@ func test_the_time_scale_is_put_back_when_the_flow_is_cut_short() -> bool:
 	await wait_frames(3)
 	assert_near(Engine.time_scale, 1.0, 0.0001, "and when the scene goes")
 	assert_false(tree.paused, "never left paused")
+	return true
+
+
+## A hollow house (walls only, as the city's are) round the spot the player would be put: never
+## inside it (owner, 7 Dec: "I'm stuck inside the home", G-1351).
+func test_never_woken_inside_walls() -> bool:
+	var f := _flow()
+	var at := _hospital()
+	var house := StaticBody3D.new()
+	house.collision_layer = PhysicsLayers.WORLD
+	for wall: Array in [[Vector3(0, 1.5, -4), Vector3(8.2, 3, 0.2)], [Vector3(0, 1.5, 4), Vector3(8.2, 3, 0.2)], [Vector3(-4, 1.5, 0), Vector3(0.2, 3, 8.2)], [Vector3(4, 1.5, 0), Vector3(0.2, 3, 8.2)]]:
+		var shape := BoxShape3D.new()
+		shape.size = wall[1] as Vector3
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.position = wall[0] as Vector3
+		house.add_child(cs)
+	g.put(3000.0, 120.0)
+	await wait_physics_frames(2)
+	WorldOrigin.recentre(at.x, at.y)
+	g.add_child(house)
+	house.global_position = WorldOrigin.to_scene_xz(at.x, at.y, 0.0)
+	await wait_physics_frames(3)
+	var spot := f._find_spot(at)
+	var local := Vector2(spot.x, spot.z) - at
+	assert_true(absf(local.x) > 4.0 or absf(local.y) > 4.0, "outside the walls, not in the room (%s)" % local)
+	house.queue_free()
 	return true

@@ -24,6 +24,8 @@ const PAPER := 10
 const LABEL := 11
 const STICK := 12
 const GREY := 13
+## The yellow of a Chennai cloth shopping bag (manjappai, the carried bag of G-1346).
+const CLOTH_YELLOW := 14
 
 static var _material: StandardMaterial3D = null
 static var _texture: ImageTexture = null

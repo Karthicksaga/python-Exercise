@@ -222,7 +222,8 @@ func _physics_process(dt: float) -> void:
 	if _step_street_and_nav(dt, at):
 		_step_turn_strip(at)
 	if hud != null:
-		hud.set_driving(driven() != null)
+		# Flying (G-1502) uses the driving corner too: GET OUT where EXIT is, JOBS packed clear of it.
+		hud.set_driving(driven() != null or (driving != null and driving.mode() == &"flying"))
 		if hud.rear_mirror != null:
 			# The mirror is its own setting (owner, 30 Nov 2026), not tied to the graphics quality
 			# preset: off there is a deliberate player choice, not Low quality turning it off; on,
@@ -439,7 +440,19 @@ func _process(dt: float) -> void:
 	_hud_dt = 0.0
 	var st := status()
 	var at := Vector2(st.x, st.z)
-	target = session.target(at, st.mode, vehicles())
+	# Phones (G-1484): what only changes now and then (the lines, the rings, the prompts, the
+	# vehicles the marker may lead to) is rebuilt SLOW_STEP apart, not every update.
+	var slim := lean and hud_every > 1
+	_slow_left -= dt
+	_slow_dt += dt
+	var slow := not slim or _slow_left <= 0.0 or _slow_at.distance_squared_to(at) > SLOW_MOVE * SLOW_MOVE
+	var slow_dt := _slow_dt
+	if slow:
+		_slow_left = SLOW_STEP
+		_slow_at = at
+		_slow_dt = 0.0
+		_vehicles = vehicles()
+	target = session.target(at, st.mode, _vehicles)
 	var distance := -1.0
 	var bearing := NAN
 	if not target.is_empty():
@@ -454,13 +467,22 @@ func _process(dt: float) -> void:
 		bearing = _bearing(spot)
 	else:
 		beacon.clear()
+	var side_on := side_job.is_valid() and bool(side_job.call())
+	if not slow:
+		# Only the distance moves between slow updates.
+		if not _view.is_empty():
+			_view["distance"] = distance
+		hud.set_mission({} if side_on else _view, bearing)
+		_show_figures(dt)
+		_update_minimap(dt, at, st)
+		return
 	# Places you can go inside: a label and a small ring, only within a short walk (no circles from afar).
 	var entrances: Array[Dictionary] = []
 	for p in session.content.places:
 		var where := Vector2(float(p["x"]), float(p["z"]))
 		if where.distance_to(at) <= PLACE_SHOW:
 			entrances.append({"position": WorldOrigin.to_scene_xz(where.x, where.y, _ground_y()), "radius": float(p["radius"]), "name": str(p["name"])})
-	_offers_clock -= dt
+	_offers_clock -= slow_dt
 	if _offers_clock <= 0.0:
 		_offers_clock = OFFERS_STEP
 		offers = session.offers(GameLoop.clock.hour, session.life.day())
@@ -477,13 +499,32 @@ func _process(dt: float) -> void:
 	hud.set_talk_prompt(Tr.line("ow.talk_to", [str(near["name"])]) if not near.is_empty() else "")
 	hud.set_stats(MissionSession.rupees(session.runner.balance()), session.runner.stages_done(), session.runner.stage_count(), session.jobs.reputation())
 	hud.set_clock(GameLoop.clock.text())
-	var side_on := side_job.is_valid() and bool(side_job.call())
-	hud.set_mission({} if side_on else session.view(st.mode, distance), bearing)
+	_view = session.view(st.mode, distance)
+	hud.set_mission({} if side_on else _view, bearing)
 	var place := session.place_near(at, st.mode)
 	hud.set_place_prompt(Tr.src_line(str(place.get("name", ""))) if not held else "")
+	_show_figures(dt)
+	_update_minimap(dt, at, st)
+
+
+func _show_figures(dt: float) -> void:
 	figures.watch = (driven().global_position if driven() != null else rig.body.global_position)
 	figures.show_scene(dt, session.fare_scene(), session.goods_scene(), driven(), _ground_y(), session.upcoming_fare())
-	_update_minimap(dt, at, st)
+
+
+## Phones (G-1484): the slow part of the per-frame update (lines, rings, prompts, the vehicle list)
+## runs this many game seconds apart, or sooner once the player has moved SLOW_MOVE metres; the
+## marker, its distance, the arrow, the fare's people and the minimap still follow every update.
+## `-- --no-lean-hud` (or `lean = false`) runs it every update, as before, for measurements.
+const SLOW_STEP := 0.25
+const SLOW_MOVE := 3.0
+static var lean: bool = not OS.get_cmdline_user_args().has("--no-lean-hud")
+var _slow_left: float = 0.0
+var _slow_at: Vector2 = Vector2.INF
+var _slow_dt: float = 0.0
+var _vehicles: Array = []
+## The mission panel as last built (`MissionSession.view`); its distance is kept current.
+var _view: Dictionary = {}
 
 
 ## Radians clockwise from where the camera looks to `spot` (scene position).
@@ -1094,6 +1135,8 @@ var _turn_index := -1
 var _turn_street := ""
 ## The route's distance left and minutes for the strip's third line ("" with no route).
 var _nav_left := ""
+## Farther than this from the route's line (m) asks for a new one.
+const OFF_ROUTE_M := 30.0
 ## Monotonic distance driven along the active route (m) and reroute throttle (s).
 var _route_progress_m := 0.0
 var _reroute_cooldown := 0.0
@@ -1168,8 +1211,9 @@ func _step_street_and_nav(dt: float, at: Vector2) -> bool:
 		return true
 	var proj := NextTurn.project(poly, at, _route_progress_m)
 	_route_progress_m = float(proj["along"])
-	# Off-route check (> 65 m from route polyline, throttled to avoid per-frame A* spikes)
-	if float(proj["dist"]) > 65.0 and _reroute_cooldown <= 0.0 and geo_index != null and _reroute_task == null:
+	# Off-route check, throttled to avoid per-frame A* spikes. 30 m clears the widest road but not a
+	# parallel street, which 65 m often did (owner, 8 Dec: another road never redirected).
+	if float(proj["dist"]) > OFF_ROUTE_M and _reroute_cooldown <= 0.0 and geo_index != null and _reroute_task == null:
 		var stops: Array = _player_route.get("stops", [])
 		if stops.size() >= 2:
 			var new_stops: Array[Dictionary] = [{"role": "start", "name": "Current Position", "pos": at}]

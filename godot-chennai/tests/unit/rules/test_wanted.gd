@@ -92,6 +92,7 @@ func test_once_wanted_each_incident_raises_heat_more() -> bool:
 	var before := w.points
 	w.report("pedestrianInjured")
 	eq(w.points - before, C["pedestrianInjured"]["points_wanted"])
+	run(w, Wanted.RISE_GAP[1] + 0.1, true)
 	for i in 3:
 		w.report("pedestrianInjured")
 	eq(w.stars, 2)
@@ -110,9 +111,14 @@ func test_an_incident_the_police_see_gives_a_star_at_once() -> bool:
 func test_killing_a_pedestrian_star_at_once_two_kills_two_seen_two() -> bool:
 	var killed := Wanted.new()
 	eq(killed.report("pedestrianKilled"), {"type": "raised", "stars": 1, "crime": "pedestrianKilled"})
+	run(killed, Wanted.RISE_GAP[1] + 0.1, true)
 	killed.report("pedestrianKilled")
 	eq(killed.stars, 2)
+	# Owner's rule, 8 Dec 2026 (G-1383; was two stars at once): one incident, one star.
 	var seen_kill := Wanted.new()
+	seen_kill.report("pedestrianKilled", true)
+	eq(seen_kill.stars, 1)
+	run(seen_kill, Wanted.RISE_GAP[1] + 0.1, true)
 	seen_kill.report("pedestrianKilled", true)
 	eq(seen_kill.stars, 2)
 	return true
@@ -125,19 +131,63 @@ func test_being_seen_does_not_change_crimes_that_give_a_star_anyway() -> bool:
 	return true
 
 
+## Owner's rule, 8 Dec 2026 (G-1383; replaces two and three stars at once on purpose): attacking
+## officers is still the fastest way up, a star for every attack, but one star at a time.
 func test_attacking_officers_escalates_fastest() -> bool:
 	var w := Wanted.new()
 	w.report("officerAssaulted")
-	eq(w.stars, 2)
-	w.report("officerDown")
-	eq(w.stars, 3)
-	w.report("officerDown")
-	eq(w.stars, 4)
-	w.report("officerDown")
-	w.report("officerDown")
-	eq(w.stars, 5)
+	eq(w.stars, 1)
+	for want: int in [2, 3, 4, 5]:
+		run(w, Wanted.RISE_GAP[want - 1] + 0.1, true)
+		w.report("officerDown")
+		eq(w.stars, want)
+	run(w, 5, true)
 	w.report("officerDown")
 	eq(w.stars, Wanted.MAX_STARS)
+	return true
+
+
+## G-1383: a burst of the worst crimes in one instant is one star; the next needs its gap, and what
+## happened during the gap does not queue up more than one.
+func test_one_incident_raises_at_most_one_star() -> bool:
+	var w := Wanted.new()
+	for crime: String in ["gunfire", "pedestrianKilled", "officerAssaulted", "officerDown", "officerDown", "officerDown"]:
+		w.report(crime, true)
+	eq(w.stars, 1)
+	run(w, Wanted.RISE_GAP[1] - 1.0, true)
+	w.report("officerDown")
+	eq(w.stars, 1)
+	run(w, 1.1, true)
+	eq(w.stars, 1, "time alone raises nothing")
+	w.report("officerDown")
+	eq(w.stars, 2)
+	w.report("officerDown")
+	eq(w.stars, 2)
+	for i in range(2, Wanted.MAX_STARS + 1):
+		gt(Wanted.STAR_AT[i] - Wanted.STAR_AT[i - 1], Wanted.STAR_AT[i - 1] - Wanted.STAR_AT[i - 2], "each star costs more")
+	return true
+
+
+## G-1383: the timeline of a rampage, a crime every second: a star at once, then 12, 32, 62, 107 s.
+func test_the_star_timeline_of_a_rampage() -> bool:
+	var w := Wanted.new()
+	var at: Array[int] = []
+	var stars := 0
+	for second in 130:
+		w.report("officerDown", true)
+		w.report("pedestrianKilled", true)
+		w.report("gunfire", true)
+		if w.stars != stars:
+			eq(w.stars, stars + 1, "one at a time")
+			stars = w.stars
+			at.append(second)
+		run(w, 1.0, true)
+	eq(at.size(), Wanted.MAX_STARS, "reaches five")
+	var total := 0.0
+	for i in at.size():
+		total += Wanted.RISE_GAP[i]
+		ge(at[i], total - 0.01, "star %d not before %.0f s" % [i + 1, total])
+		le(at[i], total + i + 0.01, "and soon after")
 	return true
 
 
@@ -372,5 +422,6 @@ func test_carjacking_gives_a_star_weighs_more_and_two_make_two() -> bool:
 	var w := Wanted.new()
 	eq(w.report("carjacking"), {"type": "raised", "stars": 1, "crime": "carjacking"})
 	gt(C["carjacking"]["points"], C["vehicleTheft"]["points"])
+	run(w, Wanted.RISE_GAP[1] + 0.1, true)
 	eq(w.report("carjacking"), {"type": "raised", "stars": 2, "crime": "carjacking"})
 	return true

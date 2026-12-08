@@ -30,6 +30,10 @@ func _run() -> void:
 	_latin = bold
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var only := _only()
+	if only == "signs":
+		await _bake_signs()
+		quit(0)
+		return
 	if only == "ground":
 		await _bake("ground.png", Vector2i(CityAtlas.GROUND_TILE_PX * CityAtlas.GROUND_TILES, 256), _ground, false)
 		quit(0)
@@ -53,7 +57,31 @@ func _only() -> String:
 	return ""
 
 
-func _bake(file: String, size: Vector2i, painter: Callable, transparent: bool) -> Image:
+## `-- --only=signs --ids=48,..` (G-1700): paints the kit atlas off screen and copies only those
+## categories' sign cells into the committed `kit.png` and `kit_glow.png`, so a new category does
+## not repaint (and churn) the rest of the atlas.
+func _bake_signs() -> void:
+	var ids: PackedInt32Array = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ids="):
+			for s in arg.trim_prefix("--ids=").split(","):
+				ids.append(int(s))
+	var fresh := await _bake("", Vector2i(CityAtlas.KIT_PX, CityAtlas.KIT_H), _kit, true, false)
+	var fresh_glow := _kit_glow(fresh)
+	for pair: Array in [["kit.png", fresh], ["kit_glow.png", fresh_glow]]:
+		var path := ProjectSettings.globalize_path(OUT.path_join(str(pair[0])))
+		var img := Image.load_from_file(path)
+		var src := pair[1] as Image
+		if src.get_format() != img.get_format():
+			src.convert(img.get_format())
+		for id in ids:
+			var r := CityAtlas.sign_rect(id)
+			img.blit_rect(src, r, r.position)
+		img.save_png(path)
+		print("signs %s into %s" % [ids, pair[0]])
+
+
+func _bake(file: String, size: Vector2i, painter: Callable, transparent: bool, save: bool = true) -> Image:
 	var vp := SubViewport.new()
 	vp.size = size
 	vp.transparent_bg = transparent
@@ -68,8 +96,9 @@ func _bake(file: String, size: Vector2i, painter: Callable, transparent: bool) -
 	var img := vp.get_texture().get_image()
 	if not transparent:
 		img.convert(Image.FORMAT_RGB8)
-	img.save_png(OUT.path_join(file))
-	print("baked %s %dx%d" % [file, img.get_width(), img.get_height()])
+	if save:
+		img.save_png(OUT.path_join(file))
+		print("baked %s %dx%d" % [file, img.get_width(), img.get_height()])
 	vp.queue_free()
 	return img
 

@@ -307,3 +307,39 @@ func test_route_speed_follows_the_real_travel_mode() -> bool:
 
 	assert_eq(g.layer._route_speed(), 1.4, "back to walking speed on foot")
 	return true
+
+
+## Low preset (G-1484): with the HUD drawn every 2nd frame, the slow lines (money, prompts, rings,
+## panel text) are rebuilt MissionsLayer.SLOW_STEP apart, while the marker's distance keeps up
+## with every update; on desktop (every frame) nothing waits.
+func test_on_low_the_slow_lines_wait_but_the_distance_keeps_up() -> bool:
+	var was_every := MissionsLayer.hud_every
+	MissionsLayer.hud_every = 2
+	await wait_frames(4)
+	var target := g.layer.target
+	assert_false(target.is_empty(), "a marker to walk to")
+	var tx := float(target["x"])
+	var tz := float(target["z"])
+	g.put_player(tx + 40.0, tz)
+	await wait_game_seconds(MissionsLayer.SLOW_STEP * 2.0)
+	assert_contains(g.layer.hud.meta_label.text, "40 m", "the distance after a jump")
+	assert_eq(g.layer.hud.objective_label.text, "Walk to the marker", "the panel text")
+	# Two metres: under SLOW_MOVE, so only the timer brings the slow part round.
+	g.put_player(tx + 38.0, tz)
+	await wait_frames(4)
+	assert_contains(g.layer.hud.meta_label.text, "38 m", "the distance follows the next updates")
+	# Just after a slow update, money earned waits for the next one (a quarter of a second).
+	assert_true(await wait_until(func() -> bool: return g.layer._slow_left == MissionsLayer.SLOW_STEP, 120), "a slow update")
+	var before := g.layer.hud.money_label.text
+	_session().runner.earn(25.0)
+	await wait_frames(2)
+	assert_eq(g.layer.hud.money_label.text, before, "not rebuilt on the very next update")
+	assert_true(await wait_until(func() -> bool: return g.layer.hud.money_label.text == "₹25", 60), "the money shows within a slow step")
+	# Desktop: every frame rebuilds everything.
+	MissionsLayer.hud_every = 1
+	await wait_frames(2)
+	_session().runner.earn(5.0)
+	await wait_frames(2)
+	assert_eq(g.layer.hud.money_label.text, "₹30", "the money shows on the next frame")
+	MissionsLayer.hud_every = was_every
+	return true

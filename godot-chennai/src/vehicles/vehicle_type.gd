@@ -60,6 +60,10 @@ class RidePose:
 	## under the roof (G-1100, `VehicleManifest.fit_headroom`); `hand`, `foot` and `hub` are relative
 	## to the lowered hips.
 	var seat_drop: float = 0.0
+	## How far the drawn body sits below `VehicleType.driver` (G-1382, `fit_headroom`): the cushion
+	## gives under the driver. Only the figure uses it (`RidePoses.driver`); the seat point, the
+	## driver's view and the cab's measures stay on top of the cushion.
+	var sink: float = 0.0
 
 
 ## What a hard impact does to the driver (TD-29).

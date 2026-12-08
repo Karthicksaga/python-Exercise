@@ -157,6 +157,9 @@ static func next_combo_move(last: String, since_last: float) -> String:
 
 ## {stun, knock, heavy} for a hit of this damage; `move` a combo punch, kick, "bat", or "".
 static func hit_reaction(damage: float, move: String = "") -> Dictionary:
+	if FightProps.is_prop(move):
+		# A street prop gives its own reaction (G-1600): a broom pushes, a pan floors, a chappal stings.
+		return FightProps.reaction(move)
 	var heavy := move == "hook" or move == "uppercut" or move == "bat" or move == "front_kick" or damage >= float(COMBAT_FEEL["heavy_from"])
 	var feel: Dictionary = COMBAT_FEEL["heavy"] if heavy else COMBAT_FEEL["light"]
 	return {"stun": feel["stun"], "knock": feel["knock"], "heavy": heavy}
@@ -167,9 +170,9 @@ static func hit_reaction(damage: float, move: String = "") -> Dictionary:
 static func attack_outcome(health: float, damage: float, weapon: String) -> Dictionary:
 	var left := maxf(0.0, health - damage)
 	if left > 0.0:
-		var heavy: bool = hit_reaction(damage, "bat" if weapon == "bat" else "")["heavy"]
+		var heavy: bool = hit_reaction(damage, weapon if weapon == "bat" or FightProps.is_prop(weapon) else "")["heavy"]
 		return {"health": left, "outcome": "stumble" if heavy else "flinch"}
-	var melee := weapon == "fists" or weapon == "bat"
+	var melee := weapon == "fists" or weapon == "bat" or FightProps.is_prop(weapon)
 	return {"health": 0.0, "outcome": "injured" if melee else "killed"}
 
 

@@ -40,7 +40,10 @@ if (-not $NoBuild) {
         godot --headless --import --path . | Out-Null
         # Never export from a half-edited tree (7 Dec: an APK built while another agent was mid-edit had a combat_wiring.gd that
         # did not compile, so the HIT button did nothing on the phone). Compile-check first; stop on any broken script.
-        $check = (& bash -c "cd '$($root.Replace('\','/'))' && SKIP_IMPORT=1 TEST_TIMEOUT=300 ./run_tests.sh --filter=test_threaded_loads 2>&1") | Out-String
+        # Git's bash by path: a plain `bash` can resolve to WSL's, which has no /bin/bash here (8 Dec).
+        $bash = Join-Path $env:ProgramFiles "Git\bin\bash.exe"
+        if (-not (Test-Path $bash)) { $bash = "bash" }
+        $check = (& $bash -c"cd '$($root.Replace('\','/'))' && SKIP_IMPORT=1 TEST_TIMEOUT=300 ./run_tests.sh --filter=test_threaded_loads 2>&1") | Out-String
         if ($check -notmatch "broken: 0") { throw "Compile check failed, not exporting. Output:`n$check" }
         Write-Host "Compile check ok: $(([regex]::Match($check,'scripts compiled: \d+, broken: \d+')).Value)"
         godot --headless --path . --export-debug $Preset $apk

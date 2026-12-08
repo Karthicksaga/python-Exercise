@@ -16,6 +16,9 @@ const MAX := 8
 const DRAW_REACH := 60.0
 
 var combat: Combat = null
+## Whether the player may take a drop of `weapon` now (G-1600: a street prop only with the hands
+## free, `StreetBrawls`); invalid: always.
+var may_take: Callable = Callable()
 ## False: no views (headless rules tests).
 var load_models := true
 ## [{id, weapon, ammo, x, z, y, left}] world metres, y the ground's scene height.
@@ -33,12 +36,13 @@ static func make(rules: Combat) -> DroppedWeapons:
 	return d
 
 
-## `weapon` ("pistol", "shotgun", "smg", "bat") left at world (x, z) on ground `y` with `ammo`
-## rounds (guns). Fists drop nothing.
-func drop(weapon: String, ammo: int, x: float, z: float, y: float = 0.0) -> void:
+## `weapon` ("pistol", "shotgun", "smg", "bat", or a street prop, G-1600) left at world (x, z) on
+## ground `y` with `ammo` rounds (guns). Fists drop nothing. `wait`: seconds before it can be taken
+## (a prop the player just let go lies at their feet).
+func drop(weapon: String, ammo: int, x: float, z: float, y: float = 0.0, wait: float = 0.0) -> void:
 	if not Weapons.is_weapon(weapon) or weapon == "fists":
 		return
-	drops.append({"id": _next, "weapon": weapon, "ammo": ammo, "x": x, "z": z, "y": y, "left": STAY})
+	drops.append({"id": _next, "weapon": weapon, "ammo": ammo, "x": x, "z": z, "y": y, "left": STAY, "wait": wait})
 	_next += 1
 	while drops.size() > MAX:
 		drops.remove_at(0)
@@ -53,7 +57,12 @@ func step(dt: float, at: Vector2, on_foot: bool) -> Array[Dictionary]:
 		if float(d["left"]) <= 0.0:
 			drops.remove_at(i)
 			continue
+		if float(d.get("wait", 0.0)) > 0.0:
+			d["wait"] = float(d["wait"]) - dt
+			continue
 		if not on_foot or Vector2(float(d["x"]), float(d["z"])).distance_to(at) > WeaponPickups.PICKUP_RADIUS:
+			continue
+		if may_take.is_valid() and not bool(may_take.call(str(d["weapon"]))):
 			continue
 		drops.remove_at(i)
 		taken.append(d)

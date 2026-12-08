@@ -77,3 +77,19 @@ func test_the_shot_goes_to_the_aimed_enemy_and_without_assist_along_the_heading(
 	is_nil(miss["hit"], "nobody east")
 	gt(float(miss["to_x"]), 10.0, "the shot flew east")
 	return true
+
+
+## G-1342: with no fighting enemy, an adult civilian close to the crosshair is the aim; one further
+## off is never swung onto.
+func test_a_civilian_near_the_crosshair_is_the_aim_one_far_off_is_not() -> bool:
+	var sees := func(_x: float, _z: float) -> bool: return true
+	var people: Array = [{"id": 4, "x": 0.5, "z": -10.0}, {"id": 5, "x": 6.0, "z": -10.0}]
+	var c := GunAim.pick_civilian(0.0, 0.0, 0.0, 30.0, people, 0.12, sees)
+	eq(int(c.get("id", -1)), 4, "the one 3 degrees off the aim")
+	var none := GunAim.pick_civilian(0.0, 0.0, 0.0, 30.0, [people[1]], 0.12, sees)
+	ok(none.is_empty(), "nobody 31 degrees off")
+	var hidden := GunAim.pick_civilian(0.0, 0.0, 0.0, 30.0, people, 0.12, func(_x: float, _z: float) -> bool: return false)
+	ok(hidden.is_empty(), "nobody behind a wall")
+	var far := GunAim.pick_civilian(0.0, 0.0, 0.0, 5.0, people, 0.12, sees)
+	ok(far.is_empty(), "nobody beyond the gun's range")
+	return true

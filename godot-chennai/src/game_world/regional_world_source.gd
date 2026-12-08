@@ -10,7 +10,7 @@ extends WorldSource
 ## the same in every tile.
 
 const DEFAULT_DIR := "res://world"
-## Build-time packed data (G-1340); preloaded so this file compiles before the class cache knows it.
+## Build-time packed data (G-1480); preloaded so this file compiles before the class cache knows it.
 const _BootPack := preload("res://src/game_world/boot_pack.gd")
 ## `-- --no-boot-pack`: compute everything at load as before the packed data (measurements, tests).
 static var NO_BOOT_PACK: bool = OS.get_cmdline_user_args().has("--no-boot-pack")
@@ -333,7 +333,7 @@ func tile_roads(tile: Vector2i) -> RoadNetwork:
 		return net
 	if not tiles.has(tile):
 		return null
-	# The tile's roads as the build tools decoded them (G-1340): one read, no per-point decoding.
+	# The tile's roads as the build tools decoded them (G-1480): one read, no per-point decoding.
 	net = null if NO_BOOT_PACK else _BootPack.tile_roads(dir, tile, roads_path(tile), infra_path(tile))
 	if net == null:
 		net = decode_tile_roads(tile)
@@ -346,7 +346,7 @@ func tile_roads(tile: Vector2i) -> RoadNetwork:
 
 
 ## A tile's road pieces decoded from `roads.bin`, with their deck heights from `infra.bin` and the
-## fork ramps (the computed path of `tile_roads`; the build tools pack its result, G-1340).
+## fork ramps (the computed path of `tile_roads`; the build tools pack its result, G-1480).
 func decode_tile_roads(tile: Vector2i) -> RoadNetwork:
 	var path := roads_path(tile)
 	var bytes := FileAccess.get_file_as_bytes(path)
@@ -449,7 +449,7 @@ func tile_fusion(tile: Vector2i) -> FusionTile:
 		t = FusionTile.new()
 		t.error = "%s not found or empty." % path
 	else:
-		# Squares decoded when a chunk asks, from the build-time index beside the file (G-1340);
+		# Squares decoded when a chunk asks, from the build-time index beside the file (G-1480);
 		# `-- --no-boot-pack` decodes the whole tile as before (before/after measurements).
 		t = FusionTile.decode(bytes, grid_origin, chunk_size) if NO_BOOT_PACK else FusionTile.open(bytes, grid_origin, chunk_size, _BootPack.fusion_index(dir, tile))
 	if not t.ok():

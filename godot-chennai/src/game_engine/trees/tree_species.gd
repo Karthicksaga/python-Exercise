@@ -82,3 +82,47 @@ static func is_understory(species: StringName) -> bool:
 
 static func solid(species: StringName) -> bool:
 	return TABLE.has(species) and number(species, "trunk") > 0.0
+
+
+## How far each tree's low foliage reaches (G-1904): per tree, palm and dead-wood species, the largest
+## horizontal distance from the trunk of any part of its LOD 0 model at or below each whole metre of
+## height (index k: k + 1 m, the model's own size). Measured from the models when the kit is built
+## (`measure_reach`, on the worker that builds them, before any chunk); `low_reach` falls back to the
+## table's crown width until then.
+static var reach_profile: Dictionary[StringName, PackedFloat32Array] = {}
+const PROFILE_TOP := 24
+
+
+static func measure_reach(models: TreeModels) -> void:
+	var out: Dictionary[StringName, PackedFloat32Array] = {}
+	for id in IDS:
+		var k := kind_of(id)
+		if k != TREE and k != PALM and k != DEAD:
+			continue
+		var prof := PackedFloat32Array()
+		prof.resize(PROFILE_TOP)
+		prof.fill(0.0)
+		var core := number(id, "trunk") * 1.6
+		for v in models.builder(id, 0).positions:
+			var r := Vector2(v.x, v.z).length()
+			if r <= core:
+				continue
+			for h in range(clampi(ceili(v.y) - 1, 0, PROFILE_TOP - 1), PROFILE_TOP):
+				prof[h] = maxf(prof[h], r)
+		out[id] = prof
+	reach_profile = out
+
+
+## Largest horizontal reach (m) of a tree's parts below `height` metres when drawn at `scale`.
+static func low_reach(species: StringName, scale: float, height: float) -> float:
+	var prof: PackedFloat32Array = reach_profile.get(species, PackedFloat32Array())
+	var model_h := height / maxf(scale, 0.01)
+	if prof.is_empty():
+		var k := kind_of(species)
+		if k == BUSH or k == GRASS:
+			return number(species, "width") / 2.0 * scale
+		return number(species, "width") / 2.0 * scale if model_h > 2.0 else 0.0
+	var idx := clampi(ceili(model_h) - 1, -1, PROFILE_TOP - 1)
+	if idx < 0:
+		return 0.0
+	return prof[idx] * scale

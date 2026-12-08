@@ -17,6 +17,11 @@ signal notice(title: String, detail: String, seconds: float)
 ## A pickup that is a crime to take was taken (G-917: a police station's rack); the combat wiring
 ## reports it to the police.
 signal crime_committed(crime: String)
+## Rounds were picked up for the gun in the hand (G-1381): the figure reloads.
+signal reloaded(weapon: String)
+## The street prop in hand was let go (G-1600: another weapon drawn, holstered, into a vehicle):
+## `StreetBrawls` lays it at the player's feet.
+signal prop_dropped(prop: String)
 
 var combat: Combat
 var content: GameContent
@@ -27,6 +32,8 @@ var max_crews: int = int(Gangs.GANG_RULES["max_crews"])
 var out: Dictionary[String, bool] = {}
 var regrouping: Dictionary[String, float] = {}
 var _views: Dictionary[String, Node3D] = {}
+## What the player has drawn: "" hands free (the default), a gun id or "bat" (owner, 7 Dec 2026).
+var drawn := ""
 var _spin := 0.0
 var _ring_mesh: TorusMesh = null
 
@@ -39,6 +46,7 @@ static func make(rules: Combat, game: GameContent, path: String = DEFAULT_SAVE) 
 	a.save_path = path
 	a.pickups = WeaponPickups.new(game.pickups)
 	a.load_saved()
+	a.holster()
 	return a
 
 
@@ -117,12 +125,14 @@ func save() -> void:
 ## Busted: every weapon and round is taken (fists and an empty pistol), and saved.
 func confiscate() -> void:
 	combat.arsenal.reset()
+	holster()
 	save()
 
 
 ## New game: fists and an empty pistol, every pickup back, no crews out.
 func reset() -> void:
 	combat.arsenal.reset()
+	holster()
 	pickups.reset()
 	out.clear()
 	regrouping.clear()
@@ -177,13 +187,24 @@ func step(dt: float, at: Vector2, on_foot: bool, objective: Dictionary) -> Array
 			spots.append(EnemySpot.from_dict(m))
 		combat.remove_group(id)
 		combat.spawn_group(id, spots)
+		# A crew's unarmed hands are gang hard cases with a street prop; the bat stays a bat (G-1601).
+		var k := 0
+		for e in combat.enemies:
+			if e.group == id and not e.armed:
+				combat.apply_profile(e, "gang", "?" if e.weapon == "fists" else e.weapon, absi(id.hash()) % 10000 + k)
+				k += 1
 		out[id] = true
 	for spot in pickups.update(dt, at.x, at.y, on_foot):
 		var weapon := str(spot["weapon"])
 		var added := combat.arsenal.give(weapon, int(spot.get("ammo", -1)))
 		var w := Weapons.spec(weapon)
 		if w["kind"] == "gun":
-			combat.arsenal.select(weapon)
+			# With another gun in the hand, that one stays (G-1385: selecting the new one put the
+			# drawn gun away and FIRE vanished).
+			if not Weapons.is_gun(drawn) or drawn == weapon:
+				combat.arsenal.select(weapon)
+			if drawn == weapon and added > 0:
+				reloaded.emit(weapon)
 		notice.emit("Picked up: %s" % w["name"], "+%d rounds · %d carried" % [added, combat.arsenal.ammo_of(weapon)] if w["kind"] == "gun" else "HIT swings it", 2.5)
 		save()
 		if str(spot.get("crime", "")) != "":
@@ -246,20 +267,108 @@ func reward(m: MissionData.Mission) -> String:
 	return " · ".join(lines)
 
 
-## The weapon to show in the hand: the gun in hand when loaded, else the bat if owned, else "".
+## The weapon to show in the hand (owner, 7 Dec 2026: "I should pick the gun only when I tap some
+## button, otherwise I should be free"): only what the player has drawn (`drawn`), a loaded gun or
+## the bat; hands free ("") otherwise. A drawn gun that runs dry is put away.
 func shown(swinging: bool) -> String:
 	var a := combat.arsenal
-	var gun := str(a.gun()["id"])
-	if swinging and a.has("bat"):
-		return "bat"
-	if Weapons.is_gun(gun) and a.ammo_of(gun) > 0:
-		return gun
-	return "bat" if a.has("bat") else ""
+	if drawn == "bat":
+		return "bat" if a.has("bat") else ""
+	if FightProps.is_prop(drawn):
+		return drawn if a.prop == drawn else ""
+	if swinging:
+		return ""
+	if drawn != "" and Weapons.is_gun(drawn) and a.ammo_of(drawn) > 0 and str(a.gun()["id"]) == drawn:
+		return drawn
+	return ""
 
 
 ## A weapon in hand (gang members don't like it).
 func armed() -> bool:
 	return shown(false) != ""
+
+
+## A loaded gun is drawn now (FIRE shows, the gun is held and aimed).
+func gun_drawn() -> bool:
+	var s := shown(false)
+	return s != "" and Weapons.is_gun(s)
+
+
+## What the DRAW button can take out, in order: every loaded gun, then the bat.
+func drawable() -> Array[String]:
+	var out: Array[String] = []
+	var a := combat.arsenal
+	for g in a.guns():
+		if a.ammo_of(g) > 0:
+			out.append(g)
+	if a.has("bat"):
+		out.append("bat")
+	# A street prop held (G-1600) is last: DRAW past it lets it go.
+	if a.prop != "":
+		out.append(a.prop)
+	return out
+
+
+## DRAW / HOLSTER (the weapon pill, Q, pad Y): hands free -> the first weapon -> the next ... ->
+## hands free again. Returns what is in hand now ("" free).
+func draw_next() -> String:
+	var list := drawable()
+	var was := drawn
+	if list.is_empty():
+		drawn = ""
+	else:
+		var at := list.find(drawn)
+		if at < 0:
+			drawn = list[0]
+		elif at + 1 < list.size():
+			drawn = list[at + 1]
+		else:
+			drawn = ""
+	if drawn != "" and Weapons.is_gun(drawn):
+		combat.arsenal.select(drawn)
+		combat.arsenal.bat_drawn = false
+	else:
+		combat.arsenal.bat_drawn = drawn == "bat"
+	if FightProps.is_prop(was) and drawn != was:
+		_let_go_prop()
+	return drawn
+
+
+## The street prop in hand is let go (it is not carried away like a gun).
+func _let_go_prop() -> void:
+	var p := combat.arsenal.drop_prop()
+	if p != "":
+		prop_dropped.emit(p)
+
+
+## Takes out weapon `id` directly (the cheat phone, tests): false when it cannot be drawn (not owned,
+## or a gun with no rounds).
+func take_out(id: String) -> bool:
+	if not drawable().has(id):
+		return false
+	if FightProps.is_prop(drawn) and id != drawn:
+		_let_go_prop()
+	drawn = id
+	if Weapons.is_gun(id):
+		combat.arsenal.select(id)
+	combat.arsenal.bat_drawn = id == "bat"
+	combat.arsenal.prop_drawn = FightProps.is_prop(id)
+	return true
+
+
+## Hands free (a respawn, a vehicle, a new game).
+func holster() -> void:
+	drawn = ""
+	combat.arsenal.bat_drawn = false
+	_let_go_prop()
+
+
+## Keeps `drawn` true to what is owned and loaded: a gun that ran dry or was taken is put away.
+func keep_drawn() -> void:
+	if drawn != "" and not drawable().has(drawn):
+		holster()
+	combat.arsenal.bat_drawn = drawn == "bat"
+	combat.arsenal.prop_drawn = drawn != "" and drawn == combat.arsenal.prop
 
 
 ## Each frame: the pickups near the player turn and bob.

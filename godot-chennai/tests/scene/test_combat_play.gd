@@ -89,6 +89,9 @@ func _fight(mission: String, rounds: int, use_gun: bool, heal: bool) -> float:
 			await wait_physics_frames(3)
 			continue
 		if use_gun and _cw().combat.arsenal.ammo_of(str(_cw().combat.arsenal.gun()["id"])) > 0:
+			# Hands are free until a gun is drawn (G-1340): DRAW it first.
+			if not _cw().arms.gun_drawn():
+				_cw().arms.take_out(str(_cw().combat.arsenal.gun()["id"]))
 			g.put(e.x, e.z + 6.0, 0.0)
 			g.rig.controls.fire_held = true
 			await wait_game_seconds(0.5)
@@ -134,7 +137,14 @@ func test_hud_health_bar_stars_and_the_fight_buttons() -> bool:
 	_cw().combat.arsenal.give("pistol", 24)
 	_cw().combat.arsenal.give("smg", 30)
 	await wait_frames(2)
-	assert_true(c.fight_button(&"fire").visible, "FIRE with a loaded gun")
+	# G-1340 (owner, 7 Dec 2026: "I should pick the gun only when I tap some button, otherwise I
+	# should be free"): a loaded gun stays away until DRAW; FIRE shows once it is drawn.
+	assert_false(c.fight_button(&"fire").visible, "no FIRE while the gun is away")
+	assert_true(c.fight_button(&"weapon").visible and c.fight_button(&"weapon").text == Tr.t("ctl.draw"), "the weapon pill says DRAW")
+	c.press_weapon()
+	await wait_physics_frames(2)
+	await wait_frames(2)
+	assert_true(c.fight_button(&"fire").visible, "FIRE with a loaded gun drawn")
 	assert_true(c.fight_button(&"weapon").visible, "the weapon pill with two guns")
 	# None of the fight's buttons overlaps another control, the minimap, JOBS or the column.
 	var rects: Dictionary = {"minimap": hud.minimap.get_global_rect(), "jobs": hud.jobs_button.get_global_rect(), "column": hud.column.get_global_rect()}
@@ -293,7 +303,13 @@ func test_a_crew_hangs_about_calm_carrying_weapons_and_turns_when_one_is_punched
 		weapons.append(m.weapon)
 		assert_true(m.calm, "calm on their corner")
 	weapons.sort()
-	assert_eq(weapons, ["bat", "fists", "pistol"] as Array[String], "their weapons")
+	# The unarmed hand carries a street prop (G-1601: gangs with props; it was fists before).
+	assert_true(weapons.has("bat") and weapons.has("pistol") and weapons.size() == 3, "their weapons %s" % [weapons])
+	var props := 0
+	for w in weapons:
+		if FightProps.is_prop(w):
+			props += 1
+	assert_eq(props, 1, "one carries a street prop")
 	assert_true(_cw().arms.out.size() <= 2, "at most two crews out")
 	await wait_game_seconds(3.0)
 	for m in _standing("gang:nandu:0"):
@@ -301,7 +317,7 @@ func test_a_crew_hangs_about_calm_carrying_weapons_and_turns_when_one_is_punched
 	assert_near(_cw().combat.health, 100.0, 0.01, "unhurt")
 	var target: Combat.Enemy = null
 	for m in members:
-		if m.weapon == "fists":
+		if FightProps.is_prop(m.weapon):
 			target = m
 	g.put(target.x, target.z + 1.1, 0.0)
 	g.rig.controls.press_hit()
@@ -317,6 +333,8 @@ func test_a_crew_hangs_about_calm_carrying_weapons_and_turns_when_one_is_punched
 
 func test_standing_armed_on_their_corner_draws_a_warning_then_the_crew_turns() -> bool:
 	_cw().combat.arsenal.give("pistol", 24)
+	# A gun only counts as on show once drawn (G-1340).
+	_cw().arms.take_out("pistol")
 	var crew: Dictionary = {}
 	for c: Dictionary in _session().content.crews:
 		if str(c["id"]) == "gang:paambu:1":
@@ -357,16 +375,30 @@ func test_pick_up_a_shotgun_switch_guns_and_each_blast_uses_a_round() -> bool:
 	assert_eq(arsenal.ammo_of("shotgun"), 10, "ten rounds")
 	assert_false(_cw().arms.pickups.available("shotgun-royapettah"), "taken")
 	await wait_frames(2)
+	# G-1340: picked up, it is put away (hands free) until DRAW takes it out.
+	assert_eq(_cw().snapshot()["shown"], "", "away until drawn")
+	assert_eq(g.rig.controls.fight_button(&"weapon").text, Tr.t("ctl.draw"), "the weapon pill says DRAW")
+	g.rig.controls.press_weapon()
+	await wait_physics_frames(2)
+	await wait_frames(2)
 	assert_eq(_cw().snapshot()["shown"], "shotgun", "in hand")
-	assert_contains(g.rig.controls.fight_button(&"weapon").text, "SHOTGUN", "the weapon pill says SHOTGUN")
+	assert_eq(g.rig.controls.fight_button(&"weapon").text, Tr.t("ctl.holster"), "with nothing else to draw the pill says HOLSTER")
 	_cw().combat.arsenal.give("pistol", 5)
 	await wait_physics_frames(1)
+	# The cycle: the loaded guns in order (pistol, shotgun), then hands free.
+	g.rig.controls.press_weapon()
+	await wait_physics_frames(2)
+	# The hand is refreshed in `_process` (a slow machine runs several physics steps a frame).
+	await wait_frames(2)
+	assert_eq(_cw().snapshot()["shown"], "", "after the last gun the button puts it away")
 	g.rig.controls.press_weapon()
 	await wait_physics_frames(2)
 	assert_eq(str(arsenal.gun()["id"]), "pistol", "the button cycles to the pistol")
+	await wait_frames(2)
+	assert_contains(g.rig.controls.fight_button(&"weapon").text, "PISTOL", "the weapon pill says PISTOL")
 	g.rig.controls.press_weapon()
 	await wait_physics_frames(2)
-	assert_eq(str(arsenal.gun()["id"]), "shotgun", "and back")
+	assert_eq(str(arsenal.gun()["id"]), "shotgun", "and on to the shotgun")
 	await wait_game_seconds(0.4)
 	g.rig.controls.fire_held = true
 	await wait_game_seconds(1.5)
@@ -380,12 +412,14 @@ func test_the_smg_empties_far_faster_than_the_pistol() -> bool:
 	var arsenal := _cw().combat.arsenal
 	arsenal.give("pistol", 50)
 	arsenal.select("pistol")
+	_cw().arms.take_out("pistol")
 	g.rig.controls.fire_held = true
 	await wait_game_seconds(1.0)
 	g.rig.controls.fire_held = false
 	var pistol := 50 - arsenal.ammo_of("pistol")
 	arsenal.give("smg", 50)
 	arsenal.select("smg")
+	_cw().arms.take_out("smg")
 	await wait_game_seconds(0.3)
 	g.rig.controls.fire_held = true
 	await wait_game_seconds(1.0)
@@ -404,8 +438,14 @@ func test_a_bat_lies_near_home_is_in_hand_once_picked_up_and_weapons_are_saved()
 	g.put(float(bat["x"]), float(bat["z"]))
 	assert_true(await wait_until(func() -> bool: return _cw().combat.arsenal.has("bat"), 60), "picked up the bat")
 	await wait_frames(2)
+	# G-1340: hands free until DRAW takes the bat out; then HIT swings it.
+	assert_eq(_cw().snapshot()["shown"], "", "away until drawn")
+	assert_eq(g.rig.controls.fight_button(&"hit").text, Tr.t("ctl.hit"), "HIT punches meanwhile")
+	g.rig.controls.press_weapon()
+	await wait_physics_frames(2)
+	await wait_frames(2)
 	assert_eq(_cw().snapshot()["shown"], "bat", "in hand")
-	assert_eq(g.rig.controls.fight_button(&"hit").text, "SWING", "HIT swings it")
+	assert_eq(g.rig.controls.fight_button(&"hit").text, Tr.t("ctl.swing"), "HIT swings it")
 	var again := Arsenal.new()
 	var text := FileAccess.get_file_as_string(WEAPONS)
 	again.load_save(JSON.parse_string(text))
@@ -422,6 +462,7 @@ func test_firing_in_the_street_gives_a_star_a_car_comes_and_standing_still_gets_
 	await wait_physics_frames(3)
 	assert_false(_cw().hud.stars.visible, "no stars")
 	_cw().combat.arsenal.give("pistol", 6)
+	_cw().arms.take_out("pistol")
 	g.rig.controls.fire_held = true
 	assert_true(await wait_until(func() -> bool: return _cw().combat.arsenal.ammo_of("pistol") < 6, 60), "a shot")
 	g.rig.controls.fire_held = false
@@ -463,6 +504,7 @@ func test_firing_in_the_street_gives_a_star_a_car_comes_and_standing_still_gets_
 
 func test_far_away_and_out_of_sight_the_star_fades_but_not_before_its_time() -> bool:
 	_cw().combat.arsenal.give("pistol", 6)
+	_cw().arms.take_out("pistol")
 	g.put(500.0, 500.0)
 	await wait_physics_frames(2)
 	g.rig.controls.fire_held = true
@@ -511,3 +553,30 @@ func test_taking_someone_elses_parked_car_is_no_star_and_at_two_stars_the_board_
 	assert_false(g.layer.held, "at two stars it does not")
 	assert_contains(g.layer.hud.toast_text(), "Lose them first", "and says why")
 	return true
+
+
+## 8 Dec 2026 (owner's phone): the police siren was heard on the title screen. Leaving the streets
+## (the title, home) ends the chase and its sound, and it stays quiet while the world runs behind.
+func test_leaving_play_ends_the_chase_and_the_siren() -> bool:
+	var game := _GameState.new()
+	root.add_child(game)
+	# As `_watch_the_game_state` does with the game's root (checked in `test_combat_main.gd`).
+	game.state_changed.connect(_cw().on_game_state)
+	g.put(500.0, 500.0)
+	await wait_physics_frames(2)
+	for state: StringName in [&"title", &"home"]:
+		_cw().police.set_stars(2)
+		assert_true(await wait_until(func() -> bool: return Sound.police_siren_on(), 60 * 60), "%s: the siren as the car comes" % state)
+		game.state_changed.emit(state)
+		await wait_game_seconds(3.0)
+		assert_false(Sound.police_siren_on(), "%s: quiet" % state)
+		assert_eq(_cw().police.wanted.stars, 0, "%s: not wanted" % state)
+		assert_eq(_cw().police.cars().size(), 0, "%s: no cars" % state)
+		assert_eq(_cw().police.officers().size(), 0, "%s: no officers" % state)
+		game.state_changed.emit(&"play")
+	return true
+
+
+class _GameState:
+	extends Node
+	signal state_changed(state: StringName)

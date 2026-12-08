@@ -106,6 +106,8 @@ const AIM_FOV := 6.0
 ## ahead, not the ground at the player's feet.
 const AIM_PITCH_MAX := 0.05
 const AIM_RATE := 10.0
+## The look is this much as fast at full aim (G-1342: a thumb can hold the crosshair on someone).
+const AIM_LOOK_SCALE := 0.55
 ## Recoil: the view kicks up (radians) and settles at RECOIL_RATE (1/s); none with shake off.
 const RECOIL_RATE := 12.0
 const RECOIL_MAX := 0.2
@@ -359,8 +361,10 @@ func look(dx: float, dy: float) -> void:
 		driver_look.x = clampf(driver_look.x - dx * SENSITIVITY, -driver_yaw_limit, driver_yaw_limit)
 		driver_look.y = clampf(driver_look.y - dy * SENSITIVITY, -driver_pitch_down, driver_pitch_up)
 		return
-	yaw -= dx * SENSITIVITY
-	pitch = clampf(pitch + dy * SENSITIVITY, MIN_PITCH, MAX_PITCH)
+	# Slower while aiming a gun (G-1342), so a drag can settle the crosshair on someone.
+	var k := lerpf(1.0, AIM_LOOK_SCALE, _aim_k)
+	yaw -= dx * SENSITIVITY * k
+	pitch = clampf(pitch + dy * SENSITIVITY * k, MIN_PITCH, MAX_PITCH)
 
 
 ## An impact: adds to the trauma (hits add, they don't reset), at most 1.

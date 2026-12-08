@@ -33,6 +33,8 @@ var pole_rural := MeshBuilder.new()
 var pole_twin := MeshBuilder.new()
 var pole_mast := MeshBuilder.new()
 var stone := MeshBuilder.new()
+## Dead-end barricade (G-1901).
+var barricade := MeshBuilder.new()
 ## Prop name -> MeshBuilder (empty when its GLB is missing).
 var props: Dictionary[StringName, MeshBuilder] = {}
 ## Mapped street objects (G-191).
@@ -58,6 +60,7 @@ static func create(with_props: bool = true) -> CityModels:
 	RoadModels.twin_pole(m.pole_twin)
 	RoadModels.high_mast(m.pole_mast)
 	RoadModels.stone(m.stone)
+	RoadModels.barricade(m.barricade)
 	m.detail = DetailModels.create()
 	if with_props:
 		for name in PROP_FILES:

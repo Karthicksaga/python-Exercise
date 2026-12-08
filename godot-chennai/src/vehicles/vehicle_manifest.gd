@@ -245,17 +245,26 @@ const MAX_SEAT_DROP := 0.2
 ## Lowers a closed cabin's driver until the head fits under the roof (`HEADROOM`), keeping the
 ## grips, pedals and wheel where they are (their offsets from the hips rise by the same amount).
 ## Two-wheelers, autos and the open race car have no roof over the head to fit by that rule.
-## A manifest's `seat_drop_m` (metres, autos too) is the drop measured against the drawn roof liner
-## with the real figures (`tests/scene/test_seating.gd`, 7 Dec 2026: the bounding box's height is
-## up to 0.4 m above the roof over the driver, and 0.8 m leaves no room for a 1.75 m head); the
-## larger of the two is used.
+## A manifest's `seat_drop_m` (metres, autos too) is how low the drawn body must sit under the drawn
+## roof liner with the real figures (`tests/scene/test_seating.gd`, 7 Dec 2026: the bounding box's
+## height is up to 0.4 m above the roof over the driver, and 0.8 m leaves no room for a 1.75 m head).
+## What it asks beyond the rule above is `pose.sink` (G-1382): the body sinks into the cushion, the
+## seat point does not move. Moving the point too put the hips inside the cushion mesh and the
+## driver's view behind the dashboard (saloon, coupes). Autos are the exception (G-1387): their seat
+## point moves by `seat_drop_m`.
 func fit_headroom(t: VehicleType) -> void:
 	t.pose.seat_drop = 0.0
-	var d := clampf(float(data.get("seat_drop_m", 0.0)), 0.0, MAX_SEAT_DROP)
-	if not (t.leans or t.open_seat or t.kind == &"race" or t.kind == &"auto" or t.roof <= 0.0):
+	var drawn := clampf(float(data.get("seat_drop_m", 0.0)), 0.0, MAX_SEAT_DROP)
+	var d := 0.0
+	if t.kind == &"auto":
+		# An open cab with a handlebar: no dashboard to hide the view, so the seat point goes down with
+		# the body and the hips stay on it (G-1387).
+		d = drawn
+	elif not (t.leans or t.open_seat or t.kind == &"race" or t.roof <= 0.0):
 		var room := t.roof - t.driver.y
 		if room < HEADROOM:
-			d = maxf(d, minf(HEADROOM - room, MAX_SEAT_DROP))
+			d = minf(HEADROOM - room, MAX_SEAT_DROP)
+	t.pose.sink = maxf(0.0, drawn - d)
 	if d <= 0.0:
 		return
 	t.pose.seat_drop = d

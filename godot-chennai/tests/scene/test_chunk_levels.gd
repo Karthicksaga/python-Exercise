@@ -1,5 +1,5 @@
 extends TestCase
-## Chunks at levels on phones (G-1155 L0, G-1341, `ChunkStreamer.quick_first`): every chunk shows its
+## Chunks at levels on phones (G-1155 L0, G-1481, `ChunkStreamer.quick_first`): every chunk shows its
 ## quick level first (ground and roads in the ground material, one box per building, colliders) and
 ## the full build replaces it in one step; while the focus walks (1.4 m/s) and drives (15 m/s), no
 ## shown chunk lacks the ground with its material or its buildings, and the chunks round the focus

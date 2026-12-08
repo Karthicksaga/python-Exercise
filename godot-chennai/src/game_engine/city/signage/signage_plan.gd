@@ -59,9 +59,9 @@ const STREET_W := 1.2
 const STREET_BOTTOM := 2.2
 const STREET_DEDUPE := 150.0
 ## Most of each kind a chunk keeps (the lettering image and the draw budget).
-const MAX: Dictionary[StringName, int] = {&"hoarding": 8, &"rooftop": 4, &"flyover": 6, &"paint": 3, &"shop": 10, &"gantry": 4, &"road_name": 2, &"street": 8, &"flex": 4, &"kiosk": 8, &"pillar": 6}
+const MAX: Dictionary[StringName, int] = {&"hoarding": 8, &"rooftop": 4, &"flyover": 6, &"paint": 3, &"shop": 10, &"gantry": 4, &"road_name": 2, &"street": 8, &"flex": 4, &"kiosk": 8, &"pillar": 6, &"direction": 3, &"area": 2}
 ## Night glow of each kind (0 unlit, 1 a lit hoarding), carried to the shader in the vertex alpha.
-const LIT: Dictionary[StringName, float] = {&"hoarding": 1.0, &"rooftop": 1.0, &"flyover": 0.6, &"paint": 0.0, &"shop": 0.7, &"gantry": 0.35, &"street": 0.25, &"stop": 0.9, &"stop_ad": 1.0, &"route": 0.35, &"stop_header": 0.35, &"stop_side": 1.0, &"flex": 0.3, &"kiosk": 0.9, &"pillar": 0.5, &"road_name": 0.35}
+const LIT: Dictionary[StringName, float] = {&"hoarding": 1.0, &"rooftop": 1.0, &"flyover": 0.6, &"paint": 0.0, &"shop": 0.7, &"gantry": 0.35, &"street": 0.25, &"stop": 0.9, &"stop_ad": 1.0, &"route": 0.35, &"stop_header": 0.35, &"stop_side": 1.0, &"flex": 0.3, &"kiosk": 0.9, &"pillar": 0.5, &"road_name": 0.35, &"direction": 0.35, &"area": 0.25}
 
 ## Arrow flags of a gantry.
 const ARROW_LEFT := 1
@@ -85,6 +85,15 @@ const ROAD_NAME_MIN_WIDTH := 7.0
 ## The chunk's lettering image holds 1,024 rows: a stop board or gantry takes 2 units of 64 rows,
 ## a street sign or route plate half of one (two a row).
 const TEXT_UNITS := 15.5
+## Direction boards before a flyover's ramp or a fork of main roads (G-1905): the turn (radians) up to
+## which a way counts as "ahead", and the widest turn a fork's branches may make.
+const AHEAD_TURN := 0.3
+const FORK_TURN := 0.8
+## Area name boards (G-1905): at the main junction nearest a district's point, within this many metres.
+const AREA_REACH := 450.0
+const AREA_W := 2.6
+const AREA_H := 0.9
+const AREA_BOTTOM := 2.4
 
 
 class Board:
@@ -143,6 +152,11 @@ class Context:
 	var poles: Array[StreetFurniture.Pole] = []
 	var pier_spots: PackedVector4Array = PackedVector4Array()
 	var pier_sizes: PackedVector3Array = PackedVector3Array()
+	## The named areas of the tile (`WorldIndex.districts`) for the area boards; the word for a
+	## flyover in both languages (`signage.flyover`, read with the atlas).
+	var districts: Array[Place] = []
+	var flyover_ta: String = ""
+	var flyover_en: String = ""
 
 
 const PLATE_CLEAR := 6.0
@@ -189,7 +203,9 @@ func _text_room(style: StringName) -> bool:
 static func for_chunk(ctx: Context) -> SignagePlan:
 	var plan := SignagePlan.new()
 	plan._stops(ctx)
+	plan._directions(ctx)
 	plan._junctions(ctx)
+	plan._areas(ctx)
 	plan._road_names(ctx)
 	plan._hoardings(ctx)
 	plan._flex(ctx)
@@ -593,6 +609,196 @@ func _shop_board(ctx: Context, b: Building) -> void:
 		board.art = SignageCatalog.pick(ctx.catalog.shops, CityHash.unit(b.id, 946))
 		_add(board)
 		return
+
+
+# --- Direction boards and area boards (G-1905) ------------------------------------------------------
+
+## The ways out of a node: [road, point index k, step to the neighbour, unit direction away].
+func _ways_out(ctx: Context, p: Vector2) -> Array[Array]:
+	var out: Array[Array] = []
+	for arm in _arms_at(ctx, p):
+		var road := ctx.layout.roads[arm.x]
+		for step: int in [-1, 1]:
+			var n := arm.y + step
+			if n < 0 or n >= road.points.size():
+				continue
+			var d := road.points[n] - road.points[arm.y]
+			if d.length() > 0.01:
+				out.append([road, arm.y, step, d.normalized()])
+	return out
+
+
+## Main-road nodes of degree 3 or more whose approaches may hold this chunk's boards.
+func _nodes_near(ctx: Context, grow: float) -> Dictionary[int, Vector2]:
+	var out: Dictionary[int, Vector2] = {}
+	var area := ctx.square.grow(grow)
+	for span: CityLayout.RoadSpan in ctx.spans:
+		if not span.road.is_main():
+			continue
+		for i in range(maxi(0, span.start - 3), mini(span.road.points.size(), span.end + 4)):
+			var p := span.road.points[i]
+			var key := CityLayout.node_key(p)
+			var node: CityLayout.RoadNode = ctx.layout.nodes.get(key)
+			if node != null and node.degree >= 3 and area.has_point(p):
+				out[key] = p
+	return out
+
+
+## Whether traffic may drive along `road` from its point k + step towards point k.
+static func _drives_in(road: Road, step: int) -> bool:
+	return not road.oneway or step == -1
+
+
+## The arrow a turn from heading `to_j` onto `dir` gets.
+static func _arrow_for(to_j: Vector2, dir: Vector2) -> int:
+	if absf(to_j.angle_to(dir)) < AHEAD_TURN:
+		return ARROW_AHEAD
+	return ARROW_LEFT if dir.dot(Vector2(to_j.y, -to_j.x)) > 0.0 else ARROW_RIGHT
+
+
+## A gantry GANTRY_BEFORE metres before node `j` on the approach along `road` (from point k + step).
+func _direction_board(ctx: Context, road: Road, k: int, step: int, ta: String, en: String, arrows: int) -> void:
+	if _full(&"direction") or not _text_room(&"gantry"):
+		return
+	var walk := _walk(road.points, k, step, GANTRY_BEFORE)
+	if walk.is_empty():
+		return
+	var at: Vector2 = walk["p"]
+	var to_j: Vector2 = walk["dir"]
+	var left := Vector2(to_j.y, -to_j.x)
+	var width := clampf((road.width if road.oneway else road.width / 2.0) - 0.6, 3.6, 7.2)
+	var centre := at + (left * (road.width / 4.0) if not road.oneway else Vector2.ZERO)
+	var post := at + left * (road.width / 2.0 + 1.0)
+	if not ctx.square.has_point(post) or not _clear(ctx, post, 0.4) or not _far_from([&"gantry", &"direction", &"hoarding"], post, 30.0):
+		return
+	var b := Board.new()
+	b.kind = &"direction"
+	b.at = centre
+	b.post = post
+	b.normal = -to_j
+	b.width = width
+	b.height = width / 4.0
+	b.bottom = GANTRY_BOTTOM
+	b.mount = &"cantilever"
+	b.style = &"gantry"
+	b.text_en = en
+	b.text_ta = ta
+	b.arrows = arrows
+	_add(b)
+
+
+## What a flyover's board says: its name, with the word for a flyover when the name lacks it.
+func _flyover_text(ctx: Context, road: Road) -> PackedStringArray:
+	var en := road.name
+	var ta := tamil_of(ctx, road.name)
+	var says_it := en.containsn("flyover") or en.containsn("bridge")
+	if en == "":
+		return PackedStringArray([ctx.flyover_ta, ctx.flyover_en])
+	if not says_it:
+		en = "%s %s" % [en, ctx.flyover_en]
+		ta = ("%s %s" % [ta, ctx.flyover_ta]) if ta != "" else ctx.flyover_ta
+	return PackedStringArray([ta, en])
+
+
+## Boards before the foot of a flyover's ramp and before a fork of two named main roads: drivers see
+## which way goes up (or which road is which) before they must choose.
+func _directions(ctx: Context) -> void:
+	var points := _nodes_near(ctx, GANTRY_BEFORE + 10.0)
+	var keys: Array[int] = []
+	keys.assign(points.keys())
+	keys.sort()
+	for key in keys:
+		var j := points[key]
+		var ways := _ways_out(ctx, j)
+		for w: Array in ways:
+			var road: Road = w[0]
+			var step: int = w[2]
+			if not road.is_main() or road.is_raised() or road.width < 6.0 or not _drives_in(road, step):
+				continue
+			var to_j: Vector2 = -(w[3] as Vector2)
+			var ramp: Array = []
+			var branches: Array[Array] = []
+			for o: Array in ways:
+				var other: Road = o[0]
+				if other == road or not other.is_main() or other.width < 6.0:
+					continue
+				var dir: Vector2 = o[3]
+				if (other.oneway and int(o[2]) != 1) or absf(to_j.angle_to(dir)) > FORK_TURN:
+					continue
+				# The foot of a ramp: a raised road leaving the node near the ground.
+				if other.is_raised() and other.height_at(int(o[1]) if int(o[2]) == 1 else int(o[1]) - 1, 0.0 if int(o[2]) == 1 else 1.0) < 1.0:
+					ramp = o
+				branches.append(o)
+			if not ramp.is_empty():
+				var text := _flyover_text(ctx, ramp[0] as Road)
+				_direction_board(ctx, road, int(w[1]), step, text[0], text[1], _arrow_for(to_j, ramp[3] as Vector2))
+			elif branches.size() == 2:
+				var a: Road = branches[0][0]
+				var b: Road = branches[1][0]
+				if a.name == "" or b.name == "" or a.name == b.name:
+					continue
+				var da: Vector2 = branches[0][3]
+				var db: Vector2 = branches[1][3]
+				# Left branch first: the larger turn to the left.
+				if to_j.angle_to(da) > to_j.angle_to(db):
+					var tmp := a
+					a = b
+					b = tmp
+				var ta_a := tamil_of(ctx, a.name)
+				var ta_b := tamil_of(ctx, b.name)
+				var ta := ("%s / %s" % [ta_a, ta_b]) if ta_a != "" and ta_b != "" else ""
+				_direction_board(ctx, road, int(w[1]), step, ta, "%s / %s" % [a.name, b.name], ARROW_LEFT | ARROW_RIGHT)
+
+
+## An area name board at the main junction nearest each named area's point (one place, so every
+## chunk agrees which junction it is): blue, both faces, on the widest road's left corner.
+func _areas(ctx: Context) -> void:
+	for d in ctx.districts:
+		if d.name == "" or _full(&"area") or not ctx.square.grow(AREA_REACH).has_point(d.position):
+			continue
+		var best: Array = [AREA_REACH, Vector2.INF]
+		ctx.layout.segments_near(d.position, AREA_REACH, func(ri: int, i: int) -> bool:
+			var road := ctx.layout.roads[ri]
+			if not road.is_main() or road.is_raised():
+				return false
+			for p: Vector2 in [road.points[i], road.points[i + 1]]:
+				var node: CityLayout.RoadNode = ctx.layout.nodes.get(CityLayout.node_key(p))
+				var dist := p.distance_to(d.position)
+				if node != null and node.degree >= 3 and dist < float(best[0]):
+					best[0] = dist
+					best[1] = p
+			return false)
+		var j: Vector2 = best[1]
+		if j == Vector2.INF or not ctx.square.has_point(j) or not _text_room(&"street"):
+			continue
+		var widest: Array = []
+		for w: Array in _ways_out(ctx, j):
+			var road: Road = w[0]
+			if road.is_main() and not road.is_raised() and (widest.is_empty() or road.width > (widest[0] as Road).width):
+				widest = w
+		if widest.is_empty():
+			continue
+		var road: Road = widest[0]
+		var walk := _walk(road.points, int(widest[1]), int(widest[2]), 14.0)
+		if walk.is_empty():
+			continue
+		var to_j: Vector2 = walk["dir"]
+		var foot: Vector2 = (walk["p"] as Vector2) + Vector2(to_j.y, -to_j.x) * (road.width / 2.0 + 1.6)
+		if not _clear(ctx, foot, 0.5) or not _far_from([&"area", &"street"], foot, 4.0):
+			continue
+		var b := Board.new()
+		b.kind = &"area"
+		b.at = foot
+		b.normal = -to_j
+		b.width = AREA_W
+		b.height = AREA_H
+		b.bottom = AREA_BOTTOM
+		b.mount = &"blade"
+		b.style = &"street"
+		b.both_faces = true
+		b.text_en = d.name
+		b.text_ta = tamil_of(ctx, d.name)
+		_add(b)
 
 
 # --- Junctions: gantries and street name signs ------------------------------------------------------

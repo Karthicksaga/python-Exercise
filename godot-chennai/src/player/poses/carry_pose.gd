@@ -24,6 +24,10 @@ const KINDS: Array[StringName] = [&"box", &"shoulder", &"bag", &"push", &"pull"]
 ## Prop sizes (width, height, depth), metres: a parcel carton and a small box on the shoulder.
 const BOX_SIZE := Vector3(0.36, 0.26, 0.28)
 const SHOULDER_SIZE := Vector3(0.26, 0.2, 0.24)
+## The cloth bag (G-1346): thickness, height, width (figure X, Y, Z) and its handles' drop from the
+## grip to the bag's mouth, metres.
+const BAG_SIZE := Vector3(0.08, 0.34, 0.3)
+const BAG_HANDLE := 0.12
 
 var on: bool = false
 var kind: StringName = BOX
@@ -65,7 +69,7 @@ func _make_prop(host: Node3D) -> void:
 	if prop != null:
 		prop.queue_free()
 		prop = null
-	if kind != BOX and kind != SHOULDER:
+	if kind != BOX and kind != SHOULDER and kind != BAG:
 		return
 	prop = MeshInstance3D.new()
 	prop.name = "CarriedProp"
@@ -79,6 +83,9 @@ func _make_prop(host: Node3D) -> void:
 static func _mesh(k: StringName) -> ArrayMesh:
 	if _meshes.has(k):
 		return _meshes[k]
+	if k == BAG:
+		_meshes[k] = _bag_mesh()
+		return _meshes[k]
 	var size := BOX_SIZE if k == BOX else SHOULDER_SIZE
 	var b := LowPoly.Builder.new()
 	b.add_box(size.x, size.y, size.z, 0, 0, 0, LowPoly.CARDBOARD)
@@ -87,6 +94,20 @@ static func _mesh(k: StringName) -> ArrayMesh:
 	var m := b.build()
 	_meshes[k] = m
 	return m
+
+
+## The carried bag (G-1346; 7 Dec 2026, the owner: the hand closed round nothing): a yellow cloth
+## shopping bag (manjappai) hanging from its two handles, the grip at the origin, flat side facing
+## out from the thigh. About 0.08 x 0.34 x 0.30 m, one draw call.
+static func _bag_mesh() -> ArrayMesh:
+	var b := LowPoly.Builder.new()
+	var top := -BAG_HANDLE
+	b.add_box(BAG_SIZE.x, BAG_SIZE.y, BAG_SIZE.z, 0.0, top - BAG_SIZE.y * 0.5, 0.0, LowPoly.CLOTH_YELLOW)
+	for s: float in [-1.0, 1.0]:
+		# Each handle: up from the bag's mouth to the hand, then across under the palm.
+		b.add_box(0.012, BAG_HANDLE, 0.025, 0.0, top * 0.5, s * BAG_SIZE.z * 0.22, LowPoly.CLOTH_YELLOW)
+	b.add_box(0.016, 0.016, BAG_SIZE.z * 0.44 + 0.025, 0.0, 0.0, 0.0, LowPoly.CLOTH_YELLOW)
+	return b.build()
 
 
 func _bind(r: PoseRig) -> void:
@@ -144,8 +165,10 @@ func apply(r: PoseRig, dt: float) -> void:
 			HandReach.roll_palm(r, 1, _axes[1], Vector3(0.0, 0.0, 1.0))
 			r.curl_fingers(1, 0.3)
 		BAG:
-			# A bag or tiffin carrier by its handle in the right hand, the arm a little forwards.
+			# A bag or tiffin carrier by its handle in the right hand, the arm a little forwards;
+			# the bag hangs from the palm (G-1346).
 			anchors[1] = shoulder_r + Vector3(0.05, -big * 0.9, -big * 0.12)
+			prop_centre = anchors[1]
 			miss = HandReach.place_palm(r, 1, anchors[1], shoulder_r + Vector3(0.2, -0.9, 0.5), Vector3(0.0, -1.0, -0.1))
 			r.curl_fingers(1, 0.9)
 		PUSH:

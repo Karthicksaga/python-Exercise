@@ -208,7 +208,9 @@ func test_hits_play_a_reaction_and_the_jump_its_three_parts() -> bool:
 		_step_player(0.0)
 	check(figure.action == &"", "the reaction ends (%s)" % figure.action)
 	figure.play_flinch(figure.global_position + Vector3(0, 1.0, -1.0), 2.0)
-	check(figure.action == &"hit_chest", "a bat's blow takes it in the chest (%s)" % figure.action)
+	# A big blow plays the Mixamo big hit when the figure has it (G-1344), else the chest hit.
+	var big: StringName = &"hit_big" if figure.has_action(&"hit_big") else &"hit_chest"
+	check(figure.action == big, "a bat's blow takes it in the chest (%s, want %s)" % [figure.action, big])
 	for i in 120:
 		_step_player(0.0)
 	figure.play_jump()
@@ -278,14 +280,23 @@ func test_a_street_persons_walk_does_not_slide() -> bool:
 	for i in picks:
 		ids.append(cast.walkers[i])
 	check(await pool.prepare(ids) == "", "street people load")
+	# The motion-capture gaits (G-1370) arrive from worker threads after loading: wait for them so
+	# every view below walks on them.
+	await pool.gaits_ready(ids)
 	var top := float((m.entry(cast.walkers[quick])["clipSpeedsMps"] as Dictionary)["walk"])
 	for i in picks:
 		var id := cast.walkers[i]
 		var v := pool.make_view(id)
 		root.add_child(v)
-		var clip_speed := float((m.entry(id)["clipSpeedsMps"] as Dictionary)["walk"])
+		var manifest_speed := float((m.entry(id)["clipSpeedsMps"] as Dictionary)["walk"])
+		# Changed on purpose (G-1370): with the motion-capture gaits the walk's speed is the one
+		# measured on this person's retargeted clip, not the manifest's (that of their own clip).
+		var gaits := pool.gaits_of(id)
+		var clip_speed := float(gaits.speeds["walk"]) if gaits != null else manifest_speed
+		if LocomotionClips.from_moves():
+			check(gaits != null and v.gaits == gaits, "%s walks on the motion-capture gaits" % id)
 		check(is_equal_approx(v.walk_clip_speed, clip_speed), "%s walks on its measured clip speed (%.3f)" % [id, v.walk_clip_speed])
-		check(is_equal_approx(settings.pace(i), clip_speed / top), "%s: pace %.2f from the clip" % [id, settings.pace(i)])
+		check(is_equal_approx(settings.pace(i), manifest_speed / top), "%s: pace %.2f from the clip" % [id, settings.pace(i)])
 		for variation: float in [0.0, 1.0]:
 			# Cruising (`AgentPresets.Settings.speed` does not read the road for walkers).
 			var speed := settings.speed(null, 0, variation) * settings.pace(i)
@@ -310,6 +321,8 @@ func test_a_street_persons_walk_does_not_slide() -> bool:
 	return true
 
 
+## The gait clip's name is `gait_anim` (G-1370): the motion-capture gaits live in their own library
+## once retargeted, so the name may be "mx/walk" rather than "walk".
 func test_a_street_person_fights_with_the_clips_once_loaded() -> bool:
 	var pool := PeoplePool.new()
 	root.add_child(pool)
@@ -347,7 +360,7 @@ func test_a_street_person_fights_with_the_clips_once_loaded() -> bool:
 	check(hit_at.size() == 1, "one hit (%d)" % hit_at.size())
 	if hit_at.size() == 1:
 		check(absf(best_t - hit_at[0]) <= CONTACT_TOLERANCE, "fist arrives at %.3f s, hit at %.3f s" % [best_t, hit_at[0]])
-	check(v.action == &"" and v.player.current_animation == "idle", "back to the idle clip (%s, %s)" % [v.action, v.player.current_animation])
+	check(v.action == &"" and v.player.current_animation == String(v.gait_anim(&"idle")), "back to the idle clip (%s, %s)" % [v.action, v.player.current_animation])
 	# Hit standing: a reaction clip; setting off during it, the walk takes over at its own pace
 	# (G-632: the clips stand on the idle's legs, so a walking body must not glide on them).
 	v.play_flinch(v.global_position + Vector3(0, 1.5, -1.0), 1.0)
@@ -355,11 +368,13 @@ func test_a_street_person_fights_with_the_clips_once_loaded() -> bool:
 	v.play(&"walk", 1.2)
 	for i in 10:
 		v.advance(DT, 3.0)
-	check(v.action == &"" and v.player.current_animation == "walk", "setting off ends the reaction (%s, %s)" % [v.action, v.player.current_animation])
-	check(is_equal_approx(v.player.speed_scale, 1.2 / v.walk_clip_speed), "at the walk's own pace (%.2f)" % v.player.speed_scale)
+	check(v.action == &"" and v.player.current_animation == String(v.gait_anim(&"walk")), "setting off ends the reaction (%s, %s)" % [v.action, v.player.current_animation])
+	# Changed on purpose (G-1370): a pace well under the motion-capture walk's own takes shorter
+	# steps, so the rate times the stride (not the rate alone) carries the body at 1.2 m/s.
+	check(is_equal_approx(v.player.speed_scale * v.stride_length() * v.walk_clip_speed, 1.2), "at the walk's own pace (rate %.2f, stride %.2f)" % [v.player.speed_scale, v.stride_length()])
 	# Hit while walking, and a blow thrown walking: posed over the walk, no clip.
 	v.play_flinch(v.global_position + Vector3(0, 1.5, -1.0), 1.0)
-	check(v.action == &"" and v.player.current_animation == "walk", "a walker reels over the walk (%s)" % v.action)
+	check(v.action == &"" and v.player.current_animation == String(v.gait_anim(&"walk")), "a walker reels over the walk (%s)" % v.action)
 	for i in 40:
 		v.advance(DT, 3.0)
 	v.play_strike(&"jab", 1)
@@ -369,7 +384,7 @@ func test_a_street_person_fights_with_the_clips_once_loaded() -> bool:
 	v.play(&"idle")
 	for i in 20:
 		v.advance(DT, 3.0)
-	check(v.action == &"" and v.player.current_animation == "idle", "standing again (%s)" % v.player.current_animation)
+	check(v.action == &"" and v.player.current_animation == String(v.gait_anim(&"idle")), "standing again (%s)" % v.player.current_animation)
 	check(is_equal_approx(v.player.speed_scale, 1.0), "at its own pace (%.2f)" % v.player.speed_scale)
 	# Knocked down mid-reaction: the clip gives way to the fall.
 	v.play_flinch(v.global_position + Vector3(0, 1.5, -1.0), 1.0)
@@ -576,9 +591,12 @@ func test_a_knocked_down_figure_gets_up_on_the_get_up_clip() -> bool:
 	var jump := 0.0
 	var low := INF
 	var n := roundi(Knockdown.GETUP_TIME / DT)
+	# After the Mixamo fall (7 Dec 2026) the body first eases from the fall's own lying pose into the
+	# clip's first pose (`Knockdown.RISE_FROM_CLIP`); the clip then plays as before.
+	var ease := roundi(figure.getup_ease() / DT)
 	var off := 0.0
 	var mid_hips := 0.0
-	for i in n + 3:
+	for i in ease + n + 3:
 		_step_player(0.0)
 		var k := 0
 		for b: int in [PoseRig.HEAD, PoseRig.HIPS, PoseRig.HAND[0], PoseRig.HAND[1], PoseRig.FOOT[0], PoseRig.FOOT[1]]:
@@ -591,9 +609,9 @@ func test_a_knocked_down_figure_gets_up_on_the_get_up_clip() -> bool:
 			k += 1
 		if figure.knockdown_state() != &"":
 			low = minf(low, r.lowest_joint())
-		if i == n / 2 - 1:
+		if i == ease + n / 2 - 1:
 			# Halfway: the clip's own pose (the lying pose has blended in, the gait not yet).
-			var ct := lerpf(Knockdown.CLIP_FROM, clip.length, float(i + 1) / float(n))
+			var ct := lerpf(Knockdown.CLIP_FROM, clip.length, float(i + 1 - ease) / float(n))
 			for b in bones:
 				var want := clip.rotation_track_interpolate(_rot_track(clip, r, b), ct)
 				off = maxf(off, r.skeleton.get_bone_pose_rotation(r.index[b]).angle_to(want))

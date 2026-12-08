@@ -144,7 +144,8 @@ func test_heat_numbers_as_td28_documents_them() -> bool:
 	eq(w.stars, 0)
 	w.report("pedestrianInjured")
 	eq(w.stars, 1)
-	# Once wanted, about four more knock-downs make two stars.
+	# Once wanted, about four more knock-downs make two stars (G-1383: not before the gap).
+	w.update(Wanted.RISE_GAP[1] + 0.1, true, false)
 	for i in 3:
 		w.report("pedestrianInjured")
 	eq(w.stars, 1)

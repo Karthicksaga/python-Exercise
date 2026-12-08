@@ -1,8 +1,8 @@
 # Godot: getting in and out of vehicles (doors, carjack, bus, bike), the head through the roof, hands on the bars
 
 - **Date:** 7 Dec 2026
-- **Status:** Proposed (the enter/exit sequence redesign). The seating data fixes in "What was fixed" are built
-  (uncommitted, desktop only, see "What is weak").
+- **Status:** In progress. Option A is built on the recorded clips (G-1371) and the carjack on the pulled-from-seat clip
+  (G-1460, G-1461, 8 Dec); the seating data fixes are built. All uncommitted; the phone is not checked since 8 Dec 9:19.
 - **Scope:** `godot-chennai/` (Madras 24/7): `src/vehicles/boarding.gd`, `driving.gd`, `src/app/player_rider_link.gd`,
   `src/app/city_life/carjacking.gd`, `src/app/driving_wiring.gd`, `src/player/follow_camera.gd`,
   `src/player/poses/seat_pose.gd`, the manifests in `assets/vehicles/*.json`.
@@ -78,7 +78,41 @@ crown (head joint + the figure's crown offset along the head's up axis) to the f
 centre to the nearest drawn triangle (1.5 cm is a palm resting on a bar); hips = hip joint to the surface under it.
 Before and after are the hero (1.75 m) / the tallest selectable character (it-professional-m, 1.83 m).
 
-TABLE_PLACEHOLDER
+Measured 8 Dec 2026 on the current tree (after the fixes in section 3), `test_seating` passing (1 test, 164 assertions). Head room is positive when the crown is under the roof liner ("-" = open: bikes, race car). The "before" values were not kept as a full table; the ones that were wrong are in section 3 with their causes.
+
+| Variant | Head room, cm (hero / tallest) | Palms off the grip, cm | Ankles, cm | Hips over the seat, cm |
+|---|---|---|---|---|
+| hatchback | +6.1 / +4.1 | 0.7 / 0.7 | 0.0 / 0.0 | 15.1 / 15.3 |
+| taxi | +5.3 / +3.3 | 0.7 / 0.7 | 0.0 / 0.0 | 12.2 / 12.3 |
+| police | +7.1 / +5.0 | 28.9 / 28.9 | 0.0 / 0.0 | 41.1 / 41.3 |
+| gang | +6.1 / +4.1 | 0.7 / 0.7 | 0.0 / 0.0 | 15.1 / 15.3 |
+| auto | +3.1 / +1.1 | 1.2 / 1.2 | 0.0 / 0.0 | 9.1 / 9.2 |
+| motorbike | - / - | 1.4 / 1.5 | 0.0 / 0.0 | 13.8 / 13.9 |
+| ambulance | +47.2 / +45.1 | 0.7 / 0.7 | 0.0 / 0.0 | 15.2 / 15.3 |
+| bus | +64.0 / +61.8 | 0.7 / 0.7 | 0.0 / 0.0 | 12.0 / 12.3 |
+| saloon | +6.0 / +3.8 | 0.7 / 0.7 | 0.0 / 0.0 | 2.7 / 2.8 |
+| suv | +5.8 / +3.8 | 0.2 / 0.2 | 0.0 / 0.0 | 10.7 / 10.8 |
+| coupe | +4.6 / +2.4 | 0.7 / 0.8 | 0.0 / 0.0 | 1.2 / 1.3 |
+| race_car | - / - | 10.6 / 10.6 | 9.1 / 5.1 | 25.7 / 25.9 |
+| sedan | +5.8 / +3.8 | 0.7 / 0.7 | 0.0 / 0.0 | 11.7 / 11.8 |
+| share_auto | +5.8 / +3.7 | 1.2 / 1.3 | 0.0 / 0.0 | 8.2 / 8.4 |
+| goods_carrier | +5.7 / +3.6 | 0.1 / 0.1 | 0.0 / 0.0 | 8.7 / 8.8 |
+| bus_lowfloor | +95.0 / +92.8 | 0.7 / 0.7 | 0.0 / 0.0 | 12.0 / 12.3 |
+| bus_mofussil | +68.0 / +65.8 | 0.7 / 0.7 | 0.0 / 0.0 | 12.0 / 12.3 |
+| hatch_a | +5.8 / +3.7 | 11.3 / 11.2 | 0.0 / 0.0 | 27.9 / 28.0 |
+| hatch_b | +6.0 / +3.9 | 26.4 / 26.4 | 0.0 / 0.0 | 40.2 / 40.4 |
+| sedan_b | +6.1 / +4.0 | 31.6 / 31.6 | 0.0 / 0.0 | 49.1 / 49.3 |
+| electric_suv | +6.4 / +4.3 | 10.4 / 10.2 | 0.0 / 0.0 | 45.5 / 45.7 |
+| sport_coupe_b | +4.5 / +2.3 | 20.5 / 20.5 | 0.0 / 0.0 | 28.8 / 29.0 |
+| compact_coupe | +4.4 / +3.7 | 9.6 / 9.6 | 0.0 / 0.0 | 33.2 / 33.4 |
+| widebody_coupe | +3.8 / +3.0 | 10.7 / 10.7 | 0.0 / 0.0 | 34.1 / 34.3 |
+| auto_chennai | +5.1 / +2.4 | 3.1 / 3.1 | 0.0 / 0.0 | 12.6 / 12.7 |
+| super_gt | +6.6 / +4.4 | 13.0 / 13.0 | 0.0 / 0.0 | 23.6 / 23.8 |
+| truck_a | +5.0 / +2.8 | 9.1 / 8.9 | 0.0 / 0.0 | 9.6 / 9.8 |
+| truck_b | -100.0 / -100.0 | 3.7 / 3.7 | 0.0 / 0.0 | 9.2 / 9.4 |
+| sport_coupe | +6.0 / +3.8 | 11.4 / 11.4 | 0.0 / 0.0 | 21.5 / 21.7 |
+| sport_bike | - / - | 1.2 / 1.2 | 0.0 / 0.0 | 11.7 / 11.9 |
+| cruiser_bike | - / - | 0.3 / 0.3 | 0.0 / 0.0 | 9.4 / 9.6 |
 
 Notes: "opaque glass" bodies (every closed model: the owner's scans and the scripted palette glass) show only a head
 that pokes out, so their hands and hips are invisible from outside (the driver's view draws a wheel at the grips).
@@ -158,8 +192,34 @@ existing door recordings. C adds one retargeted clip per entry type (the retarge
   glass); the owner's bikes have welded handlebars (they cannot turn, the palms stay still); truck_a/b are about
   0.75 scale.
 
-## What was fixed (built 7 Dec 2026, uncommitted)
-FIXED_PLACEHOLDER
+## What was fixed (built 7-8 Dec 2026, uncommitted)
+Seating data (7 Dec, section 3's "done" rows):
+- `seat_drop_m` per manifest, measured against the drawn roof liner; `VehicleManifest.fit_headroom` takes the larger drop.
+  The head no longer shows through the roof in any variant but the two lorries (model scale, not done).
+- auto_chennai's driver moved onto its own bench (hip [0, 0.81, -0.12]); auto_rickshaw lean 0.55 and a 4.5 cm drop.
+- Grip points measured on the meshes: cruiser_bike (±0.32, 1.055, -0.205), rider upright; sport_bike hip y 0.79, grips
+  (±0.27, 0.92, -0.41), feet on the pegs; a welded handlebar no longer turns the palms (`VehicleModel.measure_ride_pose`).
+- `tests/scene/test_seating.gd` measures crown, palms and hips against the drawn triangles (the 6 Dec test compared the pose
+  with its own data).
+
+Getting in and out (option A on the recorded clips, G-1371, 7 Dec): full the first time each way into a spawned vehicle,
+quick after; the door opens as the hand pulls it and shuts as the far leg comes in; the 12 models without door nodes play
+a shorter window without the door's part.
+
+The carjack (G-1460 and G-1461, 8 Dec, top priority from the owner):
+- The player walks to the driver's door and yanks it open; his hands take the driver's near wrist and upper arm; the
+  driver is dragged out on the motion-capture "pulled from seat" clip (`car_pulled_r`/`_l`) along the recorded hips path,
+  thrown down behind the door, lies a moment, gets up, turns to the player and shouts (caption, Tamil "needs native
+  review"); then he runs, gives up with his hands up first ("take it"), fights (the duel) or chases the car on foot.
+- The player climbs in on the quick car clip through the door already open, once the driver is down, and drives off.
+- Autos and two-wheelers: dragged off the bench or saddle on the same clip, out of the side the player stands.
+- The door did not open on the phone build of 8 Dec 9:19: about three carjacks in four were of looks with no door node
+  (bikes, autos and 11 owner car models without door leaves). A door-less closed car is now taken as the nearest look of its
+  class with a door (G-1461); a new test measures the drawn door's angle.
+- Bus drivers keep the timed beat; lorries have no door that moves; parked theft is the car-enter clip with no lock or
+  alarm beat; the shouts are wordless recordings plus a caption.
+- Evidence: frame sequences at phone size from `main.tscn`, `D:/tmp-build/carjack-shots/run1/` (contact sheets
+  `sheet_<take>_<side|game>.png`), and the review page linked in the handoff.
 
 ## Open questions for the owner
 1. Option A (quick by default, full the first time per vehicle) or B (always quick)?

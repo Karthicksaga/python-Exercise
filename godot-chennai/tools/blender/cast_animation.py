@@ -46,6 +46,9 @@ ARM_IN_BY_CLIP = {"idle": 11.0, "talk": 11.0, "walk": 7.0, "run": 12.0}
 # The jog swings the upper arms out to ~38° at each step (elbows winged): at most this far out
 # from straight down in the body's front plane, degrees (G-104).
 ARM_OUT_MAX = {"run": 22.0}
+# At least this far out from straight down, degrees (G-1370: the motion-capture gaits swing the
+# upper arms across the body, which the hands would pass through). None for the cast's clips.
+ARM_OUT_MIN = {}
 # How much of the clips' forward lean of the upper body to take out, and of the head's pitch.
 SPINE_UPRIGHT = {"idle": 0.8, "talk": 0.8, "walk": 0.7, "run": 0.35}
 NECK_LEVEL = 0.7
@@ -59,6 +62,17 @@ WRIST_TO_REST = {"idle": 0.5}
 # 1 for the cast; the player's clip rig (assets/animations/locomotion.glb) sets 0, because the
 # player module settles the arms itself at run time (HumanFigure.ARM_SETTLE).
 ARM_IN_SCALE = 1.0
+# Per clip, optional (G-1372): the mean forward angle, degrees, each arm's shoulder-to-wrist line
+# keeps over the clip (from straight down, + forwards, seen from the side): the whole arm is pitched
+# about the body's side-to-side axis by a constant, so the swing stays in step with the legs.
+ARM_FORWARD_MEAN = {}
+# Per clip, optional: the swing about that mean scaled (below 1 a smaller swing at the sides).
+ARM_SWING_SCALE = {}
+# Per clip, optional: share of the way each forearm turns back to its rest (straight) line.
+ELBOW_TO_REST = {}
+# Per clip, optional: degrees the pelvis tips back (the upper body with it), the thighs turned the
+# other way so the legs and feet stay where they were.
+HIPS_BACK_DEG = {}
 P = "mixamorig:"
 
 # glTF (x, y, z) -> Blender (x, -z, y)
@@ -519,6 +533,13 @@ def retarget_pose(src, tgt, align, clip, t):
     local = locals_from_world(tgt, world)
     if clip not in KEEP_POSTURE:
         straighten(tgt, local, SPINE_UPRIGHT.get(clip, 0.7))
+    if HIPS_BACK_DEG.get(clip):
+        # Rx(+a) tips an upward vector forwards: the pelvis turns by -a, each thigh back by +a.
+        world = world_from_locals(tgt, local)
+        turn_subtree(tgt, local, world, "Hips", Vector((1, 0, 0)), -HIPS_BACK_DEG[clip])
+        for side in ("Left", "Right"):
+            world = world_from_locals(tgt, local)
+            turn_subtree(tgt, local, world, side + "UpLeg", Vector((1, 0, 0)), HIPS_BACK_DEG[clip])
     world = world_from_locals(tgt, local)
     arm_in = ARM_IN_BY_CLIP.get(clip, ARM_IN_DEG) * ARM_IN_SCALE
     for side, sign in (("Left", 1), ("Right", -1)):
@@ -530,6 +551,17 @@ def retarget_pose(src, tgt, align, clip, t):
             if out > ARM_OUT_MAX[clip]:
                 turn_subtree(tgt, local, world, side + "Arm", Vector((0, 1, 0)), sign * (out - ARM_OUT_MAX[clip]))
                 world = world_from_locals(tgt, local)
+    if ARM_OUT_MIN.get(clip) is not None:
+        for side, sign in (("Left", 1), ("Right", -1)):
+            out = arm_out(tgt, world, side, sign)
+            if out < ARM_OUT_MIN[clip]:
+                turn_subtree(tgt, local, world, side + "Arm", Vector((0, 1, 0)), sign * (out - ARM_OUT_MIN[clip]))
+                world = world_from_locals(tgt, local)
+    if ELBOW_TO_REST.get(clip):
+        for side in ("Left", "Right"):
+            nm = side + "ForeArm"
+            rest = (tgt.rest_rot[tgt.parent[nm]].transposed() @ tgt.rest_rot[nm]).to_quaternion()
+            local[nm] = local[nm].to_quaternion().slerp(rest, ELBOW_TO_REST[clip]).to_matrix()
     if WRIST_TO_REST.get(clip):
         for side in ("Left", "Right"):
             nm = side + "Hand"
@@ -663,6 +695,31 @@ def hand_on_thigh(tgt, local, side, sign):
     aim_bone(tgt, local, side + "Hand", side + "HandMiddle1", wrist + want)
 
 
+def arm_forward(tgt, local, side):
+    """Degrees the shoulder-to-wrist line points forwards of straight down, seen from the side
+    (the model faces -Y, Z up)."""
+    mats = pose_matrices(tgt, local, Vector((0, 0, 0)))
+    v = mats[side + "Hand"].translation - mats[side + "Arm"].translation
+    return math.degrees(math.atan2(-v.y, -v.z))
+
+
+def arms_to_mean(tgt, frames, mean_deg, swing_scale=1.0):
+    """Pitches each arm about the side-to-side axis (X) in every frame of a clip so its forward angle
+    averages `mean_deg` over the clip, with the swing about it scaled by `swing_scale`. A turn about
+    X changes the side view's angle by exactly the turn (Rx(+a) takes a hanging arm back by a)."""
+    for side in ("Left", "Right"):
+        angles = [arm_forward(tgt, local, side) for local in frames]
+        mean = sum(angles) / len(angles)
+        for local, a in zip(frames, angles):
+            want = mean_deg + (a - mean) * swing_scale
+            if abs(a - want) < 0.01:
+                continue
+            world = world_from_locals(tgt, local)
+            turn_subtree(tgt, local, world, side + "Arm", Vector((1, 0, 0)), a - want)
+        print("ARMS %-5s mean %.1f -> %.1f deg, swing x%.2f (range %.1f..%.1f)" % (
+            side, mean, mean_deg, swing_scale, min(angles), max(angles)))
+
+
 def frames_for(duration, fps=FPS):
     return max(2, int(round(duration * fps)))
 
@@ -732,10 +789,13 @@ def make_action_clips(sources, tgt, body):
         dur = src.duration(clip)
         fps = CLIP_FPS.get(clip, FPS)
         n = frames_for(dur, fps)
+        locals_ = [retarget_pose(src, tgt, aligns[id(src)], clip, 0.0 if (loops and k == n) else min(dur * k / n, dur))
+                   for k in range(n + 1)]
+        if ARM_FORWARD_MEAN.get(clip) is not None:
+            print("ARMS clip %s" % clip)
+            arms_to_mean(tgt, locals_, ARM_FORWARD_MEAN[clip], ARM_SWING_SCALE.get(clip, 1.0))
         frames = []
-        for k in range(n + 1):
-            t = dur * k / n
-            local = retarget_pose(src, tgt, aligns[id(src)], clip, 0.0 if (loops and k == n) else min(t, dur))
+        for k, local in enumerate(locals_):
             mats, off = solve_frame(tgt, sampler, local)
             frames.append((k / fps, mats, off))
         clips[clip] = frames

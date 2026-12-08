@@ -62,6 +62,24 @@ static func chevron(b: MeshBuilder) -> void:
 	CityModels.box(b, Vector3(0.0, 1.28, -0.10), Vector3(0.16, 1.5, -0.085), 0x1c1b1d)
 
 
+## A dead-end barricade (G-1901): two steel legs on feet and two boards 2.4 m wide striped red and
+## white, a row of amber reflectors along the top board, facing -Z (the oncoming traffic).
+static func barricade(b: MeshBuilder) -> void:
+	const W := 1.15
+	for sx: float in [-1.0, 1.0]:
+		CityModels.box(b, Vector3(sx * W - 0.03, 0, -0.03), Vector3(sx * W + 0.03, 1.15, 0.03), 0x3a3d40)
+		CityModels.box(b, Vector3(sx * W - 0.05, 0, -0.32), Vector3(sx * W + 0.05, 0.05, 0.32), 0x3a3d40)
+	for row: float in [0.45, 0.85]:
+		var stripes := 6
+		for k in stripes:
+			var x0 := -W - 0.05 + (2.0 * W + 0.1) * k / stripes
+			var x1 := -W - 0.05 + (2.0 * W + 0.1) * (k + 1) / stripes
+			CityModels.box(b, Vector3(x0, row, -0.07), Vector3(x1, row + 0.24, -0.035), 0xc8231e if k % 2 == 0 else 0xf1efe8)
+	for k in 3:
+		var x := -0.8 + 0.8 * k
+		CityModels.box(b, Vector3(x - 0.05, 1.12, -0.08), Vector3(x + 0.05, 1.2, -0.035), 0xf2a900)
+
+
 ## A kilometre stone: a 0.7 m white post with a yellow top.
 static func stone(b: MeshBuilder) -> void:
 	CityModels.box(b, Vector3(-0.17, 0, -0.08), Vector3(0.17, 0.55, 0.08), 0xe6e3d8)

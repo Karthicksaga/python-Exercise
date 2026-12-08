@@ -36,6 +36,10 @@ const HOSPITAL_BILL := 100
 const CHEST := 1.2
 ## Civilians the rules may hit: walkers and crowd adults this near the player.
 const CIVILIAN_REACH := 6.0
+## Civilians a shot may hit: this near (the pistol's range, the longest gun's). Before (7 Dec 2026,
+## owner: "I am not able to attack any NPC"), shots were given only the CIVILIAN_REACH list, so a
+## bullet went through every person more than 6 m away (seen in `tests/tools/fight_probe.gd`).
+const SHOT_REACH := 45.0
 ## A bystander this close sees a vehicle theft (metres; an estimate, no line-of-sight test).
 const WITNESS_REACH := 15.0
 ## People the player can strike are within this height of the player's feet (metres): not the
@@ -55,6 +59,8 @@ const PARRY_HIT_STOP := 0.06
 const TRAUMA := {"taken": 0.45, "taken_bat": 0.6, "shot": 0.2, "blocked": 0.16, "parried": 0.2}
 ## A manual lock (the switch, G-951) is kept this long before the automatic choice takes over again.
 const MANUAL_LOCK_FOR := 4.0
+## A driver still in a burning vehicle is hurt in steps this long (seconds), G-1380.
+const BURN_TICK := 0.5
 ## The player faces the locked enemy while walking (strafing, G-951) within this distance, metres.
 const STRAFE_REACH := 6.0
 ## The player's look of injury (`HumanFigure.injury`) starts below this share of health and is
@@ -76,12 +82,16 @@ var combat: Combat
 var arms: ArmsWiring
 var fighters: Fighters
 var police: PoliceWiring
+## The helicopter and the motorbikes (G-1500, G-1501).
+var extras: PoliceExtras
 var hud: CombatHud
 ## The player's guns: aim, lock-on, the shot from the muzzle and its effects (G-1031).
 var gunplay: GunPlay
 ## Weapons the dead dropped (G-1014) and civilians fighting back (G-1015).
 var dropped: DroppedWeapons
 var defenders: CivilianDefenders
+## Street hard cases, props at hand, tells and cash (G-1600…G-1603).
+var brawls: StreetBrawls
 var puffs: HitPuffs = null
 ## The hit-stop of landed blows (G-1302), a child of this node.
 var hit_stop: HitStop = null
@@ -94,6 +104,8 @@ var load_models := true
 ## Main-thread cost of the fixed step, µs: last, max, total, steps (the 2.5 ms budget).
 var stats: Dictionary = {"usec": 0, "usec_max": 0, "usec_total": 0, "steps": 0}
 var _civilians: Array[Dictionary] = []
+## Adults within SHOT_REACH at the player's level (the guns' list; `FightSafety.adults_only`).
+var _shot_civilians: Array[Dictionary] = []
 ## Bystanders within `WITNESS_REACH` of the player, taken between AI steps (world metres).
 var _witnesses := PackedVector2Array()
 var _minors: Dictionary = {}
@@ -101,6 +113,8 @@ var _shots := PackedVector3Array()
 var _shown := ""
 var _down_now := false
 var _respawn_pending := Vector3.INF
+## Seconds sat in the flames since the last burn step.
+var _burn_owed := 0.0
 var _lock := -1
 var _last_objective: MissionData.Objective = null
 var _space: PhysicsDirectSpaceState3D = null
@@ -126,6 +140,15 @@ const SAMPLES := 300
 var _samples := PackedInt32Array()
 var _sample_at := 0
 var _runner: MissionRunner = null
+## The carjacking, whose pulled driver may fight back (`Carjacking.in_fight`): while that duel is
+## on, the fight's presses are kept here for it (its step runs only between the AI's steps, every
+## other physics frame, and a press read and dropped here in between never reached it: the owner's
+## "I'm just idling" of 7 Dec 2026).
+var _jack: Carjacking = null
+var _duel_hit := false
+var _duel_kick := false
+var _duel_dodge := false
+var _duel_block := false
 
 
 ## The session makes a new runner when it reloads (NEW GAME, a test's save): follow it.
@@ -149,11 +172,13 @@ static func make(city: CityWorld, player: PlayerRig, drive: Driving, missions: M
 	w.combat = Combat.new(w._combat_world(), SeededRandom.new(4091))
 	w.arms = ArmsWiring.make(w.combat, w.content, save_path)
 	w.police = PoliceWiring.make(w.combat)
+	w.extras = PoliceExtras.make(w.combat, w.police)
 	w.fighters = Fighters.make(w.combat, streets.pool if streets != null else null)
 	w.hud = CombatHud.make()
 	w.gunplay = GunPlay.make(player, w.combat, w.fighters)
 	w.dropped = DroppedWeapons.make(w.combat)
 	w.defenders = CivilianDefenders.make(w.combat, w.fighters)
+	w.brawls = StreetBrawls.make(w.combat, w.fighters, w.dropped, w.defenders, w.police, w.arms, missions)
 	w.hit_stop = HitStop.new()
 	w.add_child(w.hit_stop)
 	# After the player, Driving (-10) and the rig, before the missions (10) read `cleared`.
@@ -171,6 +196,7 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	holder.add_child(fighters)
 	holder.add_child(arms)
 	holder.add_child(police)
+	_watch_the_game_state()
 	dropped.load_models = load_models
 	holder.add_child(dropped)
 	defenders.report_seen = func(crime: String, seen: bool) -> void: police.report(crime, seen)
@@ -178,7 +204,7 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		arms.save()
 		Sound.cue("select")
 		var spec := Weapons.spec(weapon)
-		layer.hud.toast(Tr.t("toast.picked_up", [str(spec["name"])]), Tr.t("toast.picked_rounds", [added, combat.arsenal.ammo_of(weapon)]) if Weapons.is_gun(weapon) else Tr.t("toast.picked_melee"), 2.5))
+		layer.hud.toast(Tr.t("toast.picked_up", [StreetBrawls.label(weapon) if FightProps.is_prop(weapon) else str(spec["name"])]), Tr.t("toast.picked_rounds", [added, combat.arsenal.ammo_of(weapon)]) if Weapons.is_gun(weapon) else Tr.t("toast.picked_melee"), 2.5))
 	var err := await fighters.prepare()
 	if err != "":
 		return err
@@ -204,12 +230,18 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	gunplay.line_clear = func(a: Vector2, b: Vector2) -> bool: return _line_clear_2d(a, b)
 	gunplay.fx = GunFx.new()
 	holder.add_child(gunplay.fx)
+	var extras_err := await _prepare_extras(holder)
+	if extras_err != "":
+		return extras_err
 	hud.attach(layer.hud)
 	layer.combat_status = _fill_status
 	layer.board_refusal = func() -> String: return police.job_refusal(layer.session.jobs.job() != null)
 	_watch_runner()
 	layer.session.heat_raised.connect(func(stars: int) -> void: police.set_stars(mini(Wanted.MAX_STARS, police.wanted.stars + stars)))
 	arms.notice.connect(func(t: String, d: String, s: float) -> void: layer.hud.toast(t, d, s))
+	arms.reloaded.connect(func(_w: String) -> void:
+		if rig.body.figure != null:
+			rig.body.figure.play_reload())
 	# G-917: a gun taken from a police station's rack is seen by the station itself.
 	arms.crime_committed.connect(func(crime: String) -> void:
 		police.report(crime, true)
@@ -222,12 +254,38 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		reactions.report_seen = func(crime: String, seen: bool) -> void: police.report(crime, seen)
 		reactions.lend_to = defenders.lend
 		defenders.street = reactions
+	brawls.load_models = load_models
+	holder.add_child(brawls)
+	brawls.line_clear = func(a: Vector2, b: Vector2) -> bool: return _line_clear_2d(a, b)
+	brawls.quiet_now = func() -> bool:
+		var s := layer.session
+		if s.jobs.job() != null or s.stories.story() != null or (_jack != null and _jack.in_fight()):
+			return false
+		var o := s.objective()
+		return o == null or (o.type != "defeat" and o.hostiles == "")
+	brawls.prepare(life, reactions, rig)
 	if carjacking != null:
 		carjacking.wanted = police.wanted
 		# G-720: a theft reaches the police only when they see it or a witness reports it.
 		carjacking.report_theft = police.report_theft
-		# The pulled driver's struggle (holds the wheel, fights back): HIT taps count.
-		carjacking.consume_hit = func() -> bool: return rig.controls.consume_hit() or Input.is_action_just_pressed(&"player_hit")
+		# The pulled driver's duel (he fights back): PUNCH, KICK, DODGE and BLOCK, kept by
+		# `_latch_duel` until the duel's own step reads them.
+		_jack = carjacking
+		carjacking.controls = rig.controls
+		carjacking.consume_hit = func() -> bool:
+			var out := _duel_hit
+			_duel_hit = false
+			return out
+		carjacking.consume_kick = func() -> bool:
+			var out := _duel_kick
+			_duel_kick = false
+			return out
+		carjacking.consume_dodge = func() -> bool:
+			var out := _duel_dodge
+			_duel_dodge = false
+			return out
+		carjacking.is_blocking = func() -> bool: return _duel_block
+		carjacking.hit_fx = _duel_hit_fx
 	police.witness_shouted.connect(func(_crime: String, at: Vector2, seconds: float) -> void:
 		# The witness is heard (G-884): a shout from where they stand.
 		_voice(NpcReactions.SHOUT, at, "", WITNESS_SPEAKER)
@@ -236,7 +294,8 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		life.between_steps.connect(_between_steps)
 		if life.cast != null:
 			for e in life.cast.entries:
-				if CastPicker.is_minor(e):
+				# Never a target: minors and students (`FightSafety.protected`).
+				if FightSafety.protected(str(e.get("id", "")), e):
 					_minors[str(e["id"])] = true
 	# The knock-out, arrest and wake-up screens, the hit buzz and the star stinger (G-1170).
 	_respawn_flow()
@@ -306,24 +365,36 @@ func _between_steps(_dt: float) -> void:
 	if life.population.area != null:
 		_graph_cache = life.population.area.drive
 	_civilians.clear()
+	_shot_civilians.clear()
 	_witnesses.clear()
 	var at := _player_at()
 	var r2 := CIVILIAN_REACH * CIVILIAN_REACH
+	var s2 := SHOT_REACH * SHOT_REACH
 	var w2 := WITNESS_REACH * WITNESS_REACH
 	# The player's feet (world height): only people at this level can be struck.
 	var feet := rig.body.global_position.y
 	var walkers := life.population.walkers
+	# The shot list (up to SHOT_REACH, often a hundred people in a busy street) is only filled while a
+	# gun is out: with hands free or a bat, no Dictionary per passer-by each step.
+	if arms == null or not arms.gun_drawn():
+		s2 = r2
 	for a in walkers.agents:
 		if a.active and a.pos.distance_squared_to(at) < w2 and not life.downed.has(a.id):
 			_witnesses.append(a.pos)
-		if a.active and a.pos.distance_squared_to(at) < r2 and not life.downed.has(a.id) and absf(a.y - feet) <= LEVEL_REACH:
-			_civilians.append({"id": a.id, "x": a.pos.x, "z": a.pos.y, "person": life.cast.walker(a.id), "source": STREET_SOURCE})
+		if a.active and a.pos.distance_squared_to(at) < s2 and not life.downed.has(a.id) and absf(a.y - feet) <= LEVEL_REACH:
+			var c := {"id": a.id, "x": a.pos.x, "z": a.pos.y, "person": life.cast.walker(a.id), "source": STREET_SOURCE}
+			_shot_civilians.append(c)
+			if a.pos.distance_squared_to(at) < r2:
+				_civilians.append(c)
 	for p in life.population.people:
 		if p.pos.distance_squared_to(at) < w2 and not life.downed_crowd.has(p.key):
 			_witnesses.append(p.pos)
-		if p.child or p.play or p.pos.distance_squared_to(at) > r2 or life.downed_crowd.has(p.key):
+		if p.child or p.play or p.pos.distance_squared_to(at) > s2 or life.downed_crowd.has(p.key):
 			continue
-		_civilians.append({"id": -1 - p.key, "x": p.pos.x, "z": p.pos.y, "person": life.cast.crowd_person(p.look, p.child, p.play), "source": STREET_SOURCE})
+		var cp := {"id": -1 - p.key, "x": p.pos.x, "z": p.pos.y, "person": life.cast.crowd_person(p.look, p.child, p.play), "source": STREET_SOURCE}
+		_shot_civilians.append(cp)
+		if p.pos.distance_squared_to(at) <= r2:
+			_civilians.append(cp)
 	if railway != null:
 		# Platform passengers (G-884): tagged so their blows go to the railway (street crowd ids are
 		# negative too and once fell in the railway's id range: no crowd adult could be struck),
@@ -331,9 +402,13 @@ func _between_steps(_dt: float) -> void:
 		for rc in railway.crowd_targets(at, WITNESS_REACH):
 			var wp := Vector2(float(rc["x"]), float(rc["z"]))
 			_witnesses.append(wp)
-			if wp.distance_squared_to(at) <= r2 and absf(float(rc["y"]) - feet) <= LEVEL_REACH:
-				_civilians.append({"id": int(rc["id"]), "x": wp.x, "z": wp.y, "person": str(rc["person"]), "source": RAIL_SOURCE})
+			if absf(float(rc["y"]) - feet) <= LEVEL_REACH:
+				var rcv := {"id": int(rc["id"]), "x": wp.x, "z": wp.y, "person": str(rc["person"]), "source": RAIL_SOURCE}
+				_shot_civilians.append(rcv)
+				if wp.distance_squared_to(at) <= r2:
+					_civilians.append(rcv)
 	_civilians = FightSafety.adults_only(_civilians, _minors)
+	_shot_civilians = FightSafety.adults_only(_shot_civilians, _minors)
 
 
 # --- The fixed step -----------------------------------------------------------------------
@@ -341,6 +416,19 @@ func _between_steps(_dt: float) -> void:
 func _player_at() -> Vector2:
 	var v := _vehicle()
 	return WorldOrigin.to_world(v.global_position if v != null else rig.body.global_position)
+
+
+## The fire reaches whoever stays in the seat (G-990, G-1380): `VehicleHealth.DRIVER_BURN` a second
+## off the player's real health (`RiderLink.health`, which `Driving` also lowers, is read by
+## nothing), so staying in can knock the player out.
+func _burn_driver(dt: float, v: Vehicle, events: Array[Dictionary]) -> void:
+	if v == null or v.body.stage() != VehicleHealth.Stage.BURNING:
+		_burn_owed = 0.0
+		return
+	_burn_owed += dt
+	if _burn_owed >= BURN_TICK - 0.0001:
+		events.append_array(combat.hurt(VehicleHealth.DRIVER_BURN * _burn_owed))
+		_burn_owed = 0.0
 
 
 func _vehicle() -> Vehicle:
@@ -411,16 +499,24 @@ func _physics_process(dt: float) -> void:
 	state.shielded = driving != null and driving.shielded()
 	state.speed = absf(v.forward_speed()) if v != null else rig.body.speed
 	state.armed = on_foot and arms.armed()
+	gunplay.drawn = arms.gun_drawn()
 	var events: Array[Dictionary] = []
+	_burn_driver(dt, v, events)
 	var reads := rig.reads_devices
-	if (rig.controls.consume_weapon() or (reads and Input.is_action_just_pressed(&"player_weapon"))) and on_foot and combat.arsenal.guns().size() > 1:
-		arms.switch_weapon()
+	_latch_duel(reads)
+	arms.keep_drawn()
+	if not on_foot and arms.drawn != "":
+		# Into a vehicle: the weapon is put away (drawn again on foot with the button).
+		arms.holster()
+	if (rig.controls.consume_weapon() or (reads and Input.is_action_just_pressed(&"player_weapon"))) and on_foot and not arms.drawable().is_empty():
+		_draw_next()
 	var hit := rig.controls.consume_hit() or (reads and Input.is_action_just_pressed(&"player_hit"))
 	var kick := on_foot and reads and Input.is_action_just_pressed(&"player_kick")
 	var block := on_foot and reads and Input.is_action_pressed(&"player_block")
 	var dodge := on_foot and reads and Input.is_action_just_pressed(&"player_dodge")
 	var switch_lock := on_foot and reads and Input.is_action_just_pressed(&"player_lock_switch")
-	var fire := rig.controls.fire_held or (reads and Input.is_action_pressed(&"player_fire"))
+	var tapped := rig.controls.consume_fire()
+	var fire := rig.controls.fire_held or tapped or (reads and Input.is_action_pressed(&"player_fire"))
 	_block_for = (_block_for + dt if _blocking else 0.0) if block else 99.0
 	state.blocking = block
 	state.block_for = _block_for
@@ -456,21 +552,22 @@ func _physics_process(dt: float) -> void:
 		swing.press("kick" if kick else "hit")
 	if on_foot and not block and swing.pending() != "" and swing.kind() == "":
 		var melee_id := str(combat.arsenal.melee()["id"])
-		var probe := "bat" if swing.pending() == "hit" and melee_id == "bat" else "punch"
+		var probe := Strikes.swing_of(melee_id) if swing.pending() == "hit" else "punch"
 		if combat.arsenal.melee_ready_in() <= Strikes.windup(probe):
 			_face_target(at)
 			state.heading = rig.body.yaw
 			_begin_swing(swing.pending(), melee_id, state)
 	# FIRE (G-1031): the gun aims at the crosshair or the locked enemy and the shot leaves the muzzle
 	# once the gun is up and the body faces the aim (`GunPlay`; it draws the tracer, flash and puffs).
-	var shot := gunplay.step(dt, at, on_foot and not block, fire and not block, state, events, _civilians, _lock)
+	var shot := gunplay.step(dt, at, on_foot and not block, fire and not block, state, events, _shot_civilians, _lock)
 	if bool(shot["fired"]):
 		Sound.cue("shot")
 		_shots.append(Vector3(at.x, at.y, 0.0))
 		police.gunfire(at, Vector2(float(shot["to_x"]), float(shot["to_z"])))
 		# Rounds that met a police car hit its body and maybe someone inside (G-1161).
 		for vh: Array in shot.get("vehicles", []) as Array:
-			police.shoot_car(vh[0] as Object, float(vh[1]))
+			if not police.shoot_car(vh[0] as Object, float(vh[1])) and extras.bikes.shoot(vh[0] as Object, float(vh[1]), police.wanted.stars):
+				police.report("officerAssaulted")
 		if railway != null:
 			railway.disturb_near(at, 24.0)
 	_strafe_and_injury(at, on_foot)
@@ -479,10 +576,14 @@ func _physics_process(dt: float) -> void:
 	if ground:
 		events.append_array(combat.update(dt, state))
 	_handle(events, at)
-	police.step(dt, _police_view(at, state.speed, v, on_foot))
+	brawls.handle(events, at)
+	var seen_as := _police_view(at, state.speed, v, on_foot)
+	police.step(dt, seen_as)
+	extras.step(dt, seen_as, rig.body.global_position, _space)
 	defenders.step(dt, at)
+	brawls.step(dt, at, on_foot, state.speed)
 	dropped.step(dt, at, on_foot)
-	var gun_in_hand := state.armed and Weapons.is_gun(str(combat.arsenal.gun()["id"])) and combat.arsenal.ammo_of(str(combat.arsenal.gun()["id"])) > 0 and arms.shown(false) != "bat"
+	var gun_in_hand := state.armed and arms.gun_drawn()
 	if street_reactions != null:
 		street_reactions.player_has_gun = gun_in_hand
 	if railway != null:
@@ -536,15 +637,16 @@ func _begin_swing(input: String, melee_id: String, state: Combat.PlayerState) ->
 	var finisher := false
 	if input == "kick":
 		move = chain.next_kick()
-	elif melee_id == "bat":
-		move = "bat"
+	elif Strikes.strike_kind(melee_id) == "bat":
+		# The bat, or a street prop's own swing (G-1600).
+		move = melee_id
 	else:
 		var counter := _counter_ready > 0.0
 		move = chain.next_hit(state.speed >= 4.0, counter)
 		if counter:
 			_counter_ready = 0.0
 		finisher = chain.finisher
-	var kind := move if move in ["front_kick", "low_kick", "bat"] else "punch"
+	var kind := move if move in ["front_kick", "low_kick", "bat"] or FightProps.is_prop(move) else "punch"
 	if not swing.begin(kind):
 		return
 	swing.consume()
@@ -557,12 +659,14 @@ func _begin_swing(input: String, melee_id: String, state: Combat.PlayerState) ->
 	else:
 		var shown := _shown_move(move, fig)
 		var side := 1 if shown in ["cross", "mix_cross", "mix_hook", "bat"] else 0
-		CombatFx.strike(fig, StringName(shown), side)
+		CombatFx.strike(fig, StringName(shown), side, Strikes.windup(move) if FightProps.is_prop(move) else -1.0)
 
 
 ## The clip name a chain move is drawn with on the player: the combat file's cross, hook and
 ## uppercut where the figure has them, else the poses' jab, cross and hook.
 static func _shown_move(move: String, fig: HumanFigure) -> String:
+	if FightProps.is_prop(move):
+		return "bat"
 	var has_clips := fig != null and fig.has_action(&"mix_cross")
 	match move:
 		"cross":
@@ -968,7 +1072,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 					_camera_trauma(float(TRAUMA["shot"]))
 			"enemyPunch":
 				var e := ev["enemy"] as Combat.Enemy
-				var bat := e.weapon == "bat"
+				var bat := Strikes.strike_kind(e.weapon) == "bat"
 				if _blocking or combat.dodging_now():
 					continue
 				# The player reels by the enemy's blow (G-1301): a jab rocks, a hook staggers, a kick shoves.
@@ -1050,9 +1154,36 @@ func _police_view(at: Vector2, speed: float, v: Vehicle, on_foot: bool) -> Dicti
 		"half_length": v.type.spec.half_extents.z if v != null else 0.0, "impact": 0.0, "allowed_kinds": allowed}
 
 
+## True on the title screen and at home: nothing chases there.
+var _out_of_play := false
+
+
+## The game's state (`state_changed` on an ancestor, the composition root) ends the chase on leaving
+## the streets.
+func _watch_the_game_state() -> void:
+	var n := get_parent()
+	while n != null:
+		if n.has_signal(&"state_changed"):
+			n.connect(&"state_changed", on_game_state)
+			return
+		n = n.get_parent()
+
+
+## &"title" and &"home" end the police chase and its sound (owner, 8 Dec 2026: the siren was heard
+## on the title screen; G-1384). The world goes on running behind the title, so silencing alone was
+## undone on the next frame. An "evade" stage raises its stars again once back in play.
+func on_game_state(state: StringName) -> void:
+	_out_of_play = state == &"title" or state == &"home"
+	if not _out_of_play or police == null:
+		return
+	police.clear()
+	_last_objective = null
+	Sound.set_police_siren(0.0)
+
+
 ## A stage objective that has just started may call for the police: an "evade" raises the level.
 func _story_police(o: MissionData.Objective) -> void:
-	if o == _last_objective:
+	if o == _last_objective or _out_of_play:
 		return
 	_last_objective = o
 	if o != null and o.type == "evade":
@@ -1084,7 +1215,7 @@ func _hospital() -> Dictionary:
 	if world != null and world.source != null:
 		index = world.source.index_at(at)
 		bounds = world.source.get_bounds()
-	return RespawnPlaces.hospital_for(index, content.places, content.spawn, at, bounds)
+	return RespawnPlaces.hospital_for(index, content.places, content.spawn, at, bounds, HospitalSites.respawn_entries())
 
 
 ## Behind the knock-out's black: the fight, the police and the wanted level are gone, health back.
@@ -1194,6 +1325,7 @@ func _process(dt: float) -> void:
 	var at := _player_at()
 	arms.draw(dt, at)
 	dropped.draw(dt, at)
+	brawls.draw(dt, at)
 	# A box carried on foot for a goods objective with no vehicle (`carryPose`).
 	var goods := layer.session.goods_scene()
 	var carry := not goods.is_empty() and str(goods.get("kind", "")) == "" and _on_foot()
@@ -1204,9 +1336,24 @@ func _process(dt: float) -> void:
 	hud.set_wanted(police.wanted.stars, police.wanted.seen)
 	var a := combat.arsenal
 	var gun := str(a.gun()["id"])
-	var loaded := a.ammo_of(gun) > 0
-	rig.controls.set_weapons("SWING" if a.has("bat") else "HIT", loaded, "%s %d" % [str(Weapons.spec(gun)["name"]).to_upper().left(7), a.ammo_of(gun)], a.guns().size() > 1)
-	var show := arms.shown(swing.kind() == "bat") if _on_foot() else ""
+	# FIRE only with a loaded gun drawn; the weapon pill is DRAW while the hands are free, then the
+	# drawn gun's name and rounds (a tap takes out the next weapon, and after the last puts it away),
+	# HOLSTER when nothing else follows (owner, 7 Dec 2026).
+	var drawn_gun := arms.gun_drawn()
+	var can_draw := not arms.drawable().is_empty()
+	var pill := Tr.t("ctl.draw")
+	if arms.drawn != "":
+		var list := arms.drawable()
+		var last := list.find(arms.drawn) == list.size() - 1
+		if last:
+			pill = Tr.t("ctl.holster")
+		elif drawn_gun:
+			pill = "%s %d" % [str(Weapons.spec(gun)["name"]).to_upper().left(7), a.ammo_of(gun)]
+		else:
+			pill = StreetBrawls.label(arms.drawn).to_upper().left(7)
+	if _jack == null or not _jack.in_fight():
+		rig.controls.set_weapons(Tr.t("ctl.swing") if Strikes.strike_kind(arms.drawn) == "bat" else Tr.t("ctl.hit"), drawn_gun, pill, can_draw and _on_foot())
+	var show := arms.shown(swing.kind() == "bat" or FightProps.is_prop(swing.kind())) if _on_foot() else ""
 	if show != _shown:
 		_shown = show
 		CombatFx.hold(rig.body.figure, StringName(show))
@@ -1235,6 +1382,8 @@ func _hook_obstacles() -> void:
 	# Police cars brake for AI traffic and never stand inside it (G-992).
 	police.traffic_ahead = life.traffic_clear_ahead
 	life.add_obstacles(police.obstacles, police.boxes)
+	extras.bikes.traffic_ahead = life.traffic_clear_ahead
+	life.add_obstacles(extras.bikes.obstacles, extras.bikes.boxes)
 
 
 ## For tests and the debug panel: the fight as the Three.js snapshot showed it.
@@ -1256,6 +1405,60 @@ func snapshot() -> Dictionary:
 	return {"health": combat.health, "ammo": combat.ammo, "enemies": enemies, "crews": crews, "weapon": str(combat.arsenal.gun()["id"]),
 		"weapons": owned, "weapon_ammo": ammo, "shown": _shown, "stars": police.wanted.stars, "seen": police.wanted.seen,
 		"cars": police.cars(), "officers": police.officers().size(), "last_bust": police.last_bust, "last_crime": police.last_crime}
+
+
+# --- Draw and holster, the carjack duel (7 Dec 2026) ----------------------------------------------
+
+## DRAW / HOLSTER pressed (G-1340): the next weapon out, or hands free after the last; the sound and a
+## short note of what is in hand.
+func _draw_next() -> void:
+	var now := arms.draw_next()
+	Sound.cue("select")
+	if now == "":
+		layer.hud.toast(Tr.t("toast.holstered"), Tr.t("toast.holstered_detail"), 1.2)
+	elif Weapons.is_gun(now):
+		layer.hud.toast(str(Weapons.spec(now)["name"]), Tr.t("toast.drawn_rounds", [combat.arsenal.ammo_of(now)]), 1.2)
+	else:
+		layer.hud.toast(StreetBrawls.label(now), Tr.t("toast.drawn_melee"), 1.2)
+
+
+## While the pulled driver's duel is on (G-1341), the fight's presses are kept for it until its step
+## reads them: HIT punches, KICK (K, or the weapon pill relabelled KICK), DODGE (X, or JUMP relabelled
+## DODGE), BLOCK held (B, or FIRE relabelled BLOCK).
+func _latch_duel(reads: bool) -> void:
+	if _jack == null or not _jack.in_fight():
+		_duel_hit = false
+		_duel_kick = false
+		_duel_dodge = false
+		_duel_block = false
+		return
+	if rig.controls.consume_hit() or (reads and Input.is_action_just_pressed(&"player_hit")):
+		_duel_hit = true
+	if rig.controls.consume_weapon() or (reads and Input.is_action_just_pressed(&"player_kick")):
+		_duel_kick = true
+	if rig.controls.consume_jump() or (reads and (Input.is_action_just_pressed(&"player_dodge") or Input.is_action_just_pressed(&"player_jump"))):
+		_duel_dodge = true
+	_duel_block = rig.controls.fire_held or (reads and Input.is_action_pressed(&"player_block"))
+
+
+## A blow of the duel met the other fighter (or their guard): the puff, the impact, and the camera's
+## shake when the player is the one hit.
+func _duel_hit_fx(at: Vector3, from: Vector3, by_player: bool, heavy: bool, blocked: bool) -> void:
+	var n := Vector3(from.x - at.x, 0.0, from.z - at.z).normalized()
+	CombatFx.puff(puffs, at, n, 0.8 if blocked else (1.3 if heavy else 1.0))
+	if blocked:
+		Sound.cue("block")
+	else:
+		Sound.melee_impact("punch", 0.8 if heavy else 0.55)
+	if by_player:
+		if not blocked:
+			_camera_trauma(0.12)
+			if hit_stop != null:
+				hit_stop.stop(0.04)
+	else:
+		_camera_trauma(float(TRAUMA["blocked"]) if blocked else float(TRAUMA["taken_bat" if heavy else "taken"]))
+		if not blocked:
+			hud.flash_hurt()
 
 
 # --- Vehicle blasts (G-1320) -------------------------------------------------------------------
@@ -1298,3 +1501,12 @@ func blast(node: Node3D, at: Vector3) -> void:
 		railway.disturb_near(w, 30.0)
 	last_blast = {"inside": inside, "distance": d, "damage": damage, "killed": killed}
 	_handle(events, w)
+
+
+# --- The helicopter and the motorbikes (G-1500, G-1501) -----------------------------------------
+
+## Hooks `PoliceExtras` to the world, the police, the shots' effects, the hurt and the HUD.
+func _prepare_extras(holder: Node) -> String:
+	extras.hurt_player = func(d: float) -> void: _handle(combat.hurt(d), _player_at())
+	extras.toast = func(t: String, d: String, s: float) -> void: layer.hud.toast(t, d, s)
+	return await extras.prepare(holder, world, load_models, gunplay.fx, puffs, fighters.pool)

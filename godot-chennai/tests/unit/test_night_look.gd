@@ -81,11 +81,13 @@ func test_lamp_colours_sodium_on_main_roads_led_on_masts_and_motorways() -> bool
 	assert_eq(RoadLamps.tint_of(arm), RoadLamps.WARM, "a residential street's is warm white")
 	var mast := StreetFurniture.Pole.new()
 	mast.kind = &"mast"
-	assert_eq(RoadLamps.tint_of(mast), RoadLamps.LED, "a high mast is a white LED")
+	assert_eq(RoadLamps.tint_of(mast), RoadLamps.LED, "a high mast is an LED")
 	var motorway := StreetFurniture.Pole.new()
 	motorway.led = true
 	assert_eq(RoadLamps.tint_of(motorway), RoadLamps.LED, "the motorway's new poles are LED")
-	assert_true(RoadLamps.LED.b > RoadLamps.LED.r, "LED is the cool one")
+	assert_true(RoadLamps.LED.b > RoadLamps.WARM.b, "LED is the whitest of the lamps")
+	for c: Color in [RoadLamps.COOL, RoadLamps.WARM, RoadLamps.LED]:
+		assert_true(c.r > c.g and c.g > c.b and c.b <= 0.7, "every street lamp is warm, none blue-white (%s)" % c)
 	assert_false(LampBake.is_white(RoadLamps.COOL), "sodium bakes into the sodium channel")
 	assert_true(LampBake.is_white(RoadLamps.WARM) and LampBake.is_white(RoadLamps.LED), "the whites into the white one")
 	return true

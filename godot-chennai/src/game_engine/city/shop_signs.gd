@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The only English words a sign may say; a test checks the category table against it so no brand
 ## or business name slips in (TD-18).
-const SIGN_WORDS: PackedStringArray = ["ATM", "BAKERY", "BANK", "BOOKS", "BUS", "CHURCH", "CINEMA", "CLINIC", "COFFEE", "COLLEGE", "DENTAL", "ELECTRONICS", "FISH", "FLOWERS", "FOOTWEAR", "FURNITURE", "GROCERY", "HALL", "HARDWARE", "HOSPITAL", "JEWELLERY", "LAUNDRY", "LIBRARY", "LODGE", "MARRIAGE", "MEAT", "MOBILE", "MOSQUE", "OFFICE", "PETROL", "PHARMACY", "POLICE", "POST", "RAILWAY", "REPAIR", "RESTAURANT", "SALON", "SCHOOL", "SHOP", "SNACKS", "STAND", "STATION", "STATIONERY", "SUPERMARKET", "SWEETS", "TAILOR", "TEA", "TEMPLE", "TEXTILES", "VEGETABLES", "VEHICLE"]
+const SIGN_WORDS: PackedStringArray = ["ATM", "BAKERY", "BANK", "BOOKS", "BUS", "CARROM", "CHURCH", "CINEMA", "CLINIC", "CLUB", "COFFEE", "COLLEGE", "DENTAL", "ELECTRONICS", "FISH", "FLOWERS", "FOOTWEAR", "FURNITURE", "GROCERY", "HALL", "HARDWARE", "HOSPITAL", "JEWELLERY", "LAUNDRY", "LIBRARY", "LODGE", "MARRIAGE", "MEAT", "MOBILE", "MOSQUE", "OFFICE", "PETROL", "PHARMACY", "POLICE", "POST", "RAILWAY", "REPAIR", "RESTAURANT", "SALON", "SCHOOL", "SHOP", "SNACKS", "STAND", "STATION", "STATIONERY", "SUPERMARKET", "SWEETS", "TAILOR", "TEA", "TEMPLE", "TEXTILES", "VEGETABLES", "VEHICLE"]
 
 ## Category id for the shop at `point` on `building`: the mapped category of the building, else
 ## the nearest mapped sign within `REACH` metres, else an estimated street shop.

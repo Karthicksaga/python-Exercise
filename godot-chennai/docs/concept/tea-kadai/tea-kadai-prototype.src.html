@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tea Kadai Hub — Madras 24/7 prototype</title>
+<meta name="claude:search" content="A playable prototype for a Chennai open-world game idea: walk into a tea stall, talk to regulars, take jobs, earn money and trust, eat, sleep and unlock more. 3D room you can look around, built for a phone held sideways. A game design mock-up of an engagement loop.">
+<style>
+:root{--ink:#14110d;--panel:#1d1914ee;--line:#4a4136;--text:#f4ecdc;--dim:#b9ad98;--yellow:#f2b705;--red:#d9442b;--green:#3f9d5a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:15px/1.35 system-ui,"Noto Sans Tamil",sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;touch-action:none}
+#hud{position:fixed;top:6px;left:6px;right:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 9px;white-space:nowrap}
+.chip b{color:var(--yellow)}
+#stars{letter-spacing:2px;color:var(--red)}
+#goal{margin-left:auto}
+#goal i{display:block;height:4px;background:#0008;border-radius:2px;margin-top:2px}
+#goal i s{display:block;height:100%;background:var(--green);border-radius:2px}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:6px;overflow-x:auto;justify-content:safe center}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yellow)}
+button.go{background:var(--yellow);color:#201800;border-color:var(--yellow);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+#bar button{flex:0 0 auto}
+#card{position:fixed;right:8px;top:48px;bottom:62px;width:min(390px,calc(100% - 16px));background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--yellow);border-radius:10px;padding:10px 12px;overflow:auto;display:none}
+#card h2{margin:0 0 4px;font-size:17px}
+#card p{margin:0 0 8px}
+#card .dim{color:var(--dim);font-size:13px}
+#card .opts{display:flex;flex-direction:column;gap:6px}
+#card .opts button{text-align:left}
+#card .opts small{display:block;color:var(--dim)}
+#card button.go small{color:#4a3a00}
+#timer{height:6px;background:#0008;border-radius:3px;margin:0 0 8px}
+#timer s{display:block;height:100%;background:var(--red);border-radius:3px;width:100%}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:66px;background:#000d;border-radius:8px;padding:8px 14px;max-width:90%;display:none;text-align:center}
+#err{position:fixed;inset:20% 10%;display:none}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the tea stall. Drag to look around."></canvas>
+<div id="hud"></div>
+<div id="card" role="dialog" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="bar"></div>
+<div id="fade"></div>
+<p id="err" class="chip">The 3D library did not load. Check the connection and reload.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+if(!window.THREE){document.getElementById("err").style.display="block";throw new Error("no three");}
+const $=id=>document.getElementById(id);
+const ATLAS="data:image/jpeg;base64,__ATLAS__";
+const KEY="teakadai-proto-v1";
+const fresh=()=>({day:1,money:150,hp:80,trust:0,stars:0,bike:false,room:false,done:{},ate:0,inside:false,talk:{}});
+let S=fresh();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.day)S=Object.assign(fresh(),j);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+
+/* ---------- 3D ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+const camera=new THREE.PerspectiveCamera(62,1,0.1,80);
+const street=new THREE.Scene(), room=new THREE.Scene();
+let scene=street, yaw=0, pitch=-0.08, fan=null;
+const target=new THREE.Vector3(), pos=new THREE.Vector3();
+let tYaw=0,tPitch=-0.08;
+const img=new Image();
+
+function cut(x,y,w,h,key){
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const g=c.getContext("2d");g.drawImage(img,x,y,w,h,0,0,w,h);
+  if(key){const d=g.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4){if(d.data[i]+d.data[i+1]+d.data[i+2]<60)d.data[i+3]=0;}g.putImageData(d,0,0);}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function rep(t,x,y){const n=t.clone();n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(x,y);n.needsUpdate=true;return n;}
+function paint(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+const mat=o=>new THREE.MeshLambertMaterial(typeof o==="object"&&!o.isTexture?o:{map:o});
+const col=c=>new THREE.MeshLambertMaterial({color:c});
+function box(sc,w,h,d,m,x,y,z){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);sc.add(b);return b;}
+function cyl(sc,r,h,m,x,y,z,r2){const b=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,14),m);b.position.set(x,y,z);sc.add(b);return b;}
+function plane(sc,w,h,m,x,y,z,ry,rx){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.set(rx||0,ry||0,0);sc.add(p);return p;}
+const hot=[];
+function tag(sc,text,x,y,z,id){
+  const t=paint(256,64,(g,w,h)=>{g.fillStyle="#000b";g.fillRect(0,0,w,h);g.fillStyle="#f2b705";g.fillRect(0,0,6,h);g.fillStyle="#fff";g.font="600 28px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(text,w/2+3,h/2);});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.position.set(x,y,z);s.scale.set(0.9,0.225,1);s.userData.id=id;sc.add(s);hot.push(s);return s;
+}
+function person(sc,x,z,ry,shirt,low,sit){
+  const g=new THREE.Group(),skin=col(0x8a5a3c),sh=col(shirt),lo=col(low);
+  const hip=sit?0.52:0.92;
+  cyl(g,0.15,0.55,sh,0,hip+0.28,0,0.2);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.125,16,12),skin);head.position.set(0,hip+0.72,0);g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.132,16,8,0,Math.PI*2,0,Math.PI*0.52),col(0x141110));hair.position.set(0,hip+0.73,-0.01);g.add(hair);
+  [-0.22,0.22].forEach(ax=>{const a=cyl(g,0.045,0.52,skin,ax,hip+0.24,0.04);a.rotation.z=ax>0?0.12:-0.12;a.rotation.x=sit?-0.5:0;});
+  if(sit){box(g,0.34,0.16,0.42,lo,0,hip,0.17);[-0.09,0.09].forEach(lx=>cyl(g,0.065,0.5,lo,lx,0.25,0.36));}
+  else cyl(g,0.19,0.9,lo,0,0.46,0,0.15);
+  g.position.set(x,0,z);g.rotation.y=ry;sc.add(g);return g;
+}
+function bench(sc,x,z,ry,wood){const g=new THREE.Group();box(g,1.5,0.06,0.34,wood,0,0.46,0);[-0.65,0.65].forEach(px=>box(g,0.08,0.44,0.3,wood,px,0.22,0));g.position.set(x,0,z);g.rotation.y=ry;sc.add(g);}
+
+function build(){
+  const wall=cut(0,0,256,256),shelf=cut(256,0,256,256),steel=cut(512,0,256,128),roof=cut(512,128,256,128);
+  const jarA=cut(0,256,128,128),jarB=cut(128,256,128,128),sach=cut(256,256,256,256,true),lemon=cut(512,256,128,128);
+  const strips=cut(640,256,128,128),wood=mat(cut(768,256,128,128)),blue=col(0x2150a0),vada=cut(640,384,128,128),floor=cut(768,384,256,128);
+  const sign=paint(1024,180,(g,w,h)=>{g.fillStyle="#1f6b46";g.fillRect(0,0,w,h);g.strokeStyle="#f2b705";g.lineWidth=8;g.strokeRect(10,10,w-20,h-20);g.fillStyle="#f6e9b0";g.textAlign="center";g.font="700 76px 'Noto Sans Tamil',system-ui";g.fillText("செல்வம் டீ கடை",w/2,96);g.font="600 40px system-ui";g.fillText("SELVAM TEA & TIFFIN",w/2,150);});
+  const menu=paint(512,512,(g,w,h)=>{g.fillStyle="#f5f2e6";g.fillRect(0,0,w,h);g.fillStyle="#1f6b46";g.fillRect(0,0,w,80);g.fillStyle="#fff";g.font="700 44px system-ui";g.fillText("TODAY",24,56);g.fillStyle="#222";g.font="600 38px system-ui";[["Tea","₹12"],["Filter coffee","₹20"],["Vada","₹10"],["Idli (2)","₹30"],["Pongal","₹50"],["Meals","₹80"]].forEach((r,i)=>{g.fillText(r[0],24,150+i*62);g.fillStyle="#b3201a";g.fillText(r[1],390,150+i*62);g.fillStyle="#222";});});
+
+  /* street */
+  street.background=new THREE.Color(0xf3cf95);street.fog=new THREE.Fog(0xf3cf95,18,48);
+  street.add(new THREE.HemisphereLight(0xfff0d8,0x6b5a48,0.95));
+  const sun=new THREE.DirectionalLight(0xffc98a,0.7);sun.position.set(-4,6,5);street.add(sun);
+  plane(street,60,60,col(0xb09a7c),0,0,0,0,-Math.PI/2);
+  plane(street,60,5,col(0x47464a),0,0.01,3.6,0,-Math.PI/2);
+  for(let i=-28;i<30;i+=3)plane(street,1.4,0.12,col(0xe8e2d0),i,0.02,3.6,0,-Math.PI/2);
+  plane(street,6,3.6,mat(rep(floor,2,1)),0,0.02,-0.4,0,-Math.PI/2);
+  box(street,4,2.9,0.2,mat(rep(wall,2,1)),0,1.45,-2.6);
+  [-2,2].forEach(x=>box(street,0.2,2.9,1.9,mat(wall),x,1.45,-1.7));
+  box(street,3.6,0.95,0.55,mat(rep(steel,3,1)),0,0.475,-0.85);
+  plane(street,3.6,1.5,mat(shelf),0,1.8,-2.48);
+  [-1.25,-0.75,-0.25].forEach((x,i)=>cyl(street,0.16,0.34,mat(i%2?jarA:jarB),x,1.12,-0.8));
+  box(street,0.8,0.45,0.4,mat(vada),0.8,1.18,-0.85);
+  plane(street,1.5,0.9,new THREE.MeshBasicMaterial({map:sach,transparent:true,alphaTest:0.4,side:THREE.DoubleSide}),-1.1,2.0,-0.55);
+  const rf=box(street,4.6,0.08,3.2,mat(rep(roof,3,2)),0,2.95,-1.2);rf.rotation.x=0.07;
+  [-2.2,2.2].forEach(x=>cyl(street,0.05,2.8,col(0xd9a514),x,1.4,0.35));
+  plane(street,4.4,0.62,new THREE.MeshBasicMaterial({map:sign}),0,2.58,0.4);
+  cyl(street,0.3,0.85,blue,-2.7,0.43,-0.4);
+  bench(street,2.7,0.5,-0.5,wood);
+  box(street,0.8,2.1,0.08,col(0x6b3d22),1.55,1.05,-2.45);
+  const bcol=[0xd98c5f,0x7fa7a0,0xe3c16f,0xc9707a,0x9db36b,0xb8a1c9];
+  for(let i=0;i<14;i++){
+    const w=3+((i*7)%3),h=3.5+((i*5)%4),x=-22+i*3.6,front=i%2===0;
+    const t=paint(128,192,(g,W,H)=>{g.fillStyle="#"+bcol[i%6].toString(16).padStart(6,"0");g.fillRect(0,0,W,H);for(let r=0;r<4;r++)for(let c=0;c<3;c++){g.fillStyle="#3a3530";g.fillRect(14+c*38,16+r*44,24,26);g.fillStyle="#fff7";g.fillRect(14+c*38,42+r*44,24,4);}});
+    if(Math.abs(x)>4||!front)box(street,w,h,3,mat(t),x,h/2,front?-5:9.5);
+  }
+  person(street,2.45,0.6,-0.5,0xc8a12c,0x2d3d63,true);
+  person(street,-0.2,-1.55,0,0xe8e4da,0x2f5d50,false);
+  tag(street,"Go inside ▸",1.55,2.25,-0.4,"enter");
+
+  /* room */
+  room.background=new THREE.Color(0x1a140f);
+  room.add(new THREE.HemisphereLight(0xfff1d6,0x53402f,0.85));
+  const tube=new THREE.PointLight(0xfff6e0,0.55,12);tube.position.set(0,2.7,0);room.add(tube);
+  plane(room,8,7,mat(rep(floor,3,4)),0,0,0,0,-Math.PI/2);
+  plane(room,8,7,col(0xd8d0bd),0,3.1,0,0,Math.PI/2);
+  const paintwall=mat({map:rep(wall,3,1),color:0xbfe0cf});
+  plane(room,8,3.1,paintwall,0,1.55,-3.5);plane(room,8,3.1,paintwall,0,1.55,3.5,Math.PI);
+  plane(room,7,3.1,paintwall,-4,1.55,0,Math.PI/2);plane(room,7,3.1,paintwall,4,1.55,0,-Math.PI/2);
+  [-3.49,3.49].forEach((z,i)=>plane(room,8,0.5,col(0x7a2f22),0,0.25,z,i?Math.PI:0));
+  box(room,3.4,0.95,0.6,mat(rep(steel,3,1)),-1.3,0.475,-2.4);
+  plane(room,3.2,1.5,mat(shelf),-1.3,1.9,-3.47);
+  [-2.7,-2.25,-1.8].forEach((x,i)=>cyl(room,0.15,0.32,mat(i%2?jarA:jarB),x,1.11,-2.35));
+  box(room,0.75,0.42,0.4,mat(vada),-0.3,1.16,-2.4);
+  cyl(room,0.22,0.55,col(0xc9cdd1),0.25,1.22,-2.45,0.18);
+  plane(room,0.9,0.6,new THREE.MeshBasicMaterial({map:lemon}),-2.9,2.25,-3.4);
+  plane(room,1.1,1.1,new THREE.MeshBasicMaterial({map:menu}),1.2,1.95,-3.47);
+  const board=paint(512,384,(g,w,h)=>{g.fillStyle="#6d4a2c";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="700 38px system-ui";g.fillText("WORK / வேலை",30,54);[["#f6e27a",24,84],["#bfe3f2",268,100],["#f7c3c3",40,232],["#d4efc0",276,236]].forEach(p=>{g.fillStyle=p[0];g.fillRect(p[1],p[2],210,126);g.fillStyle="#333";for(let i=0;i<4;i++)g.fillRect(p[1]+18,p[2]+26+i*24,150-i*18,7);});});
+  plane(room,1.9,1.42,new THREE.MeshBasicMaterial({map:board}),3.96,1.75,-0.8,-Math.PI/2);
+  plane(room,1.6,0.9,new THREE.MeshBasicMaterial({map:strips}),-3.96,2.0,-1.8,Math.PI/2);
+  box(room,0.09,2.2,1.0,col(0x5c3a22),3.96,1.1,1.8);
+  [[-2.4,0.1],[2.0,0.9]].forEach(p=>{box(room,1.3,0.06,0.7,wood,p[0],0.76,p[1]);cyl(room,0.05,0.74,col(0x555555),p[0],0.37,p[1]);bench(room,p[0],p[1]-0.62,0,wood);[-0.3,0.3].forEach(o=>cyl(room,0.045,0.11,col(0xd8a46a),p[0]+o,0.85,p[1]));});
+  fan=new THREE.Group();for(let i=0;i<3;i++){const arm=new THREE.Group();box(arm,0.85,0.02,0.16,col(0x8b7a60),0.5,0,0);arm.rotation.y=i*Math.PI*2/3;fan.add(arm);}cyl(fan,0.13,0.12,col(0x6b5a44),0,0,0);fan.position.set(0,2.75,-0.2);room.add(fan);
+  box(room,1.2,0.07,0.07,new THREE.MeshBasicMaterial({color:0xffffff}),0,2.9,-3.4);
+  person(room,-1.2,-2.95,0,0xe8e4da,0x2f5d50,false);tag(room,"Selvam anna",-1.2,2.0,-2.7,"selvam");
+  person(room,-2.4,-0.52,0,0xc8a12c,0x2d3d63,true);tag(room,"Ravi (auto)",-2.4,1.65,-0.45,"ravi");
+  person(room,2.0,0.28,0,0x8e2f6b,0x6b2148,true);tag(room,"Kala akka",2.0,1.65,0.3,"kala");
+  tag(room,"Work board",3.7,2.65,-0.8,"board");
+  tag(room,"Back room",3.7,2.35,1.8,"back");
+}
+
+const VIEWS={street:{p:[0.5,1.65,4.3],y:0.05,x:-0.05},room:{p:[0,1.6,2.9],y:0,x:-0.1},selvam:{p:[-0.5,1.55,-0.4],y:0.3,x:-0.08},ravi:{p:[-1.1,1.4,1.3],y:0.6,x:-0.17},kala:{p:[0.8,1.4,1.9],y:-0.62,x:-0.17},board:{p:[1.4,1.6,-0.5],y:-1.5,x:0},back:{p:[1.6,1.6,1.4],y:-1.72,x:-0.05}};
+function view(name,snap){
+  const v=VIEWS[name];target.set(v.p[0],v.p[1],v.p[2]);
+  /* the card covers the right side: turn a little so the subject stays visible */
+  const shift=(name!=="room"&&name!=="street"&&innerWidth>innerHeight)?-0.28:0;
+  tYaw=v.y+shift;tPitch=v.x;
+  if(snap){pos.copy(target);yaw=tYaw;pitch=tPitch;}
+}
+
+let drag=null;
+const cv=$("view");
+cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);tYaw+=dx*0.005;tPitch=Math.max(-0.6,Math.min(0.45,tPitch+dy*0.004));});
+cv.addEventListener("pointerup",e=>{
+  if(drag&&drag.moved<8){
+    const ray=new THREE.Raycaster();ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:-(e.clientY/innerHeight)*2+1},camera);
+    const hit=ray.intersectObjects(hot.filter(h=>h.parent===scene))[0];if(hit)act(hit.object.userData.id);
+  }
+  drag=null;
+});
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?78:62;camera.updateProjectionMatrix();}
+addEventListener("resize",resize);
+function loop(){
+  pos.lerp(target,0.07);yaw+=(tYaw-yaw)*0.1;pitch+=(tPitch-pitch)*0.1;
+  camera.position.copy(pos);camera.rotation.set(pitch,yaw,0,"YXZ");
+  if(fan)fan.rotation.y+=0.09;
+  renderer.render(scene,camera);requestAnimationFrame(loop);
+}
+
+/* ---------- game rules ---------- */
+const rank=()=>S.trust>=8?"Family":S.trust>=4?"Regular":S.trust>=1?"Known face":"Stranger";
+const GOAL=2000;
+function hud(){
+  $("hud").innerHTML=`<span class="chip">Day <b>${S.day}</b></span><span class="chip"><b>₹${S.money}</b></span><span class="chip">Health <b>${S.hp}</b></span><span class="chip">${rank()} · trust <b>${S.trust}</b></span><span class="chip" id="stars" aria-label="Police stars ${S.stars} of 5">${"★".repeat(S.stars)}${"☆".repeat(5-S.stars)}</span><span class="chip" id="goal">${S.room?"Your own room ✓":"Goal: your own room ₹"+GOAL}<i><s style="width:${S.room?100:Math.min(100,S.money/GOAL*100)}%"></s></i></span>`;
+}
+let toastT=0;
+function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>el.style.display="none",2800);}
+let timerId=0;
+function close(){clearInterval(timerId);$("card").style.display="none";if(scene===room)view("room");}
+function card(title,body,opts,seconds){
+  clearInterval(timerId);
+  const c=$("card");c.style.display="block";c.scrollTop=0;
+  c.innerHTML=`<h2></h2>${seconds?'<div id="timer"><s></s></div>':""}<div class="body"></div><div class="opts"></div>`;
+  c.querySelector("h2").textContent=title;c.querySelector(".body").innerHTML=body;
+  opts.forEach(o=>{const b=document.createElement("button");b.innerHTML=o.t+(o.s?`<small>${o.s}</small>`:"");if(o.go)b.className="go";b.disabled=!!o.off;b.onclick=o.f;c.querySelector(".opts").appendChild(b);});
+  if(seconds){const end=performance.now()+seconds*1000;timerId=setInterval(()=>{const left=(end-performance.now())/(seconds*1000);const s=c.querySelector("#timer s");if(s)s.style.width=Math.max(0,left*100)+"%";if(left<=0){clearInterval(timerId);opts[opts.length-1].f();}},100);}
+}
+const leave={t:"Close",f:close};
+function say(who,line,opts){card(who,`<p>“${line}”</p>`,opts||[leave]);}
+
+const GOSSIP=["Water tanker is late again. Everyone's angry at the corner.","Heard the police are checking bikes near the signal after 8.","A big wedding on the next street. Flower rates doubled.","Rain is coming tonight. Autos will charge what they like."];
+
+const JOBS={
+  tiffin:{name:"Tiffin run",from:"Selvam anna",need:0,pay:140,trust:1,risk:"Safe · learn the streets",
+    beats:[["The signal is jammed. Idlis are getting cold.",[["Cut through the market lane","Faster, crowded",0.7,{hp:-5}],["Wait at the signal","Slow and safe",1,{}]],"Wait at the signal"],
+           ["The customer says they ordered pongal, not idli.",[["Apologise and offer vada free","Costs ₹10",1,{money:-10,trust:1}],["Argue","They may complain",0.4,{trust:-1}]]]]},
+  flowers:{name:"Wedding flowers",from:"Kala akka",need:1,pay:320,trust:2,risk:"Against the clock",
+    beats:[["Two strings of jasmine are slipping off the carrier.",[["Stop and tie them","Lose a minute",1,{}],["Hold with one hand and ride","Risky on a bike",0.55,{hp:-15}]]],
+           ["The wedding hall gate is blocked by a lorry.",[["Carry the baskets in on foot","Tiring",0.95,{hp:-5}],["Sound the horn until it moves","Slow",0.5,{}]]]]},
+  auto:{name:"Find Ravi's stolen auto",from:"Ravi",need:2,pay:600,trust:3,risk:"Chase · possible fight",
+    beats:[["A boy at the petrol bunk saw a yellow auto go toward the canal.",[["Ask around quietly","Takes longer",1,{}],["Race straight there","May miss the turn",0.6,{}]]],
+           ["There's the auto. Two men are taking off its wheels.",[["Call Ravi and the stand drivers","They back you up",1,{trust:1}],["Take them on alone","You may get hurt",0.5,{hp:-30}]]],
+           ["One man runs off with the meter.",[["Let him go","The auto matters",1,{}],["Chase him through the traffic","Police will notice",0.65,{money:150,stars:1}]]]]},
+  parcel:{name:"The sealed parcel",from:"A stranger at the door",need:1,pay:900,trust:-1,risk:"Big money · police",
+    beats:[["A constable is stopping bikes ahead.",[["Turn into a side street","He may see you turn",0.6,{stars:1}],["Ride past calmly","Stay cool",0.7,{}]]],
+           ["The parcel is ticking. It is… alarm clocks. Smuggled ones.",[["Deliver it and take the money","Selvam anna will hear",0.8,{stars:1}],["Hand it to the police","No pay, Selvam is proud",1,{money:-900,trust:5}]]]]}
+};
+
+function apply(e){if(e.money)S.money=Math.max(0,S.money+e.money);if(e.hp)S.hp=Math.max(0,S.hp+e.hp);if(e.trust)S.trust=Math.max(0,S.trust+e.trust);}
+function runJob(id){
+  const J=JOBS[id];let i=0,starUp=false;
+  const next=note=>{
+    save();hud();
+    if(S.hp<=0)return knocked();
+    if(i>=J.beats.length){
+      let pay=J.pay;apply({money:pay,trust:J.trust});
+      if(starUp)S.stars=Math.min(5,S.stars+1);
+      S.done[id]=S.day;save();hud();
+      return card("Job done",`<p>${note||""}</p><p><b>+₹${pay}</b> · trust ${J.trust>0?"+":""}${J.trust} · you are now a <b>${rank()}</b>.</p>${starUp?'<p>The police noticed: <b>one</b> more star. Never more than one per job.</p>':""}`,[{t:"Back to the kadai",go:true,f:close}]);
+    }
+    const b=J.beats[i];
+    card(J.name+" · "+(i+1)+"/"+J.beats.length,`${note?`<p class="dim">${note}</p>`:""}<p>${b[0]}</p><p class="dim">Decide before the bar runs out.</p>`,
+      b[1].map(o=>({t:o[0],s:o[1],f:()=>{
+        const ok=Math.random()<Math.min(1,o[2]+(S.bike?0.2:0));
+        const e=Object.assign({},o[3]);let msg;
+        if(e.stars){starUp=true;delete e.stars;}
+        if(ok){if(e.hp<0&&o[2]>0.6)delete e.hp;msg="It worked.";}else{msg="It went wrong.";if(!e.hp)e.hp=-10;if(e.money>0)delete e.money;}
+        apply(e);i++;next(msg);
+      }})),10);
+  };
+  next();
+}
+function knocked(){
+  clearInterval(timerId);const bill=Math.min(S.money,150);S.money-=bill;S.hp=60;S.day++;S.stars=Math.max(0,S.stars-1);S.done={};save();hud();
+  card("You woke up in the hospital",`<p>Selvam anna brought you in. The bill was ₹${bill}. The job is lost.</p>`,[{t:"Walk back to the kadai",go:true,f:close}]);
+}
+function jobCard(id){
+  const J=JOBS[id],done=S.done[id]===S.day,locked=S.trust<J.need;
+  return {t:J.name+" · ₹"+J.pay,s:done?"Done today. Back tomorrow.":locked?"Locked · needs trust "+J.need:J.from+" · "+J.risk,off:done||locked,f:()=>runJob(id)};
+}
+function eat(name,cost,hp){
+  if(S.money<cost)return toast("Not enough money. Selvam anna: “Account la ezhuthuren” — next time.");
+  S.money-=cost;S.hp=Math.min(100,S.hp+hp);if(S.ate!==S.day){S.ate=S.day;S.trust++;toast(name+". Health +"+hp+". Eating here daily builds trust.");}else toast(name+". Health +"+hp+".");
+  save();hud();act("selvam");
+}
+function sleep(){
+  S.day++;S.hp=Math.min(100,S.hp+20);S.stars=Math.max(0,S.stars-1);S.done={};save();hud();
+  fade(()=>{close();toast("Day "+S.day+". New work on the board"+(S.stars?", and the police are still looking.":"."));});
+}
+function fade(fn){$("fade").style.opacity=1;setTimeout(()=>{fn();$("fade").style.opacity=0;},380);}
+
+function act(id){
+  if(id==="enter")return fade(()=>{scene=room;S.inside=true;view("room",true);bar();close();toast("Drag to look around. Tap a name to talk.");});
+  if(id==="exit")return fade(()=>{scene=street;view("street",true);bar();$("card").style.display="none";});
+  if(id==="sleep")return sleep();
+  view(id);
+  if(id==="selvam")return card("Selvam anna",`<p>“${S.day===1?"New in this street? Sit, drink tea first. Work comes to people who sit here.":"Vaanga! "+GOSSIP[S.day%4]}”</p>`,[
+    {t:"Tea · ₹12",s:"Health +8",f:()=>eat("Tea",12,8)},
+    {t:"Idli · ₹30",s:"Health +25",f:()=>eat("Idli",30,25)},
+    {t:"Meals · ₹80",s:"Health +60",f:()=>eat("Meals",80,60)},
+    jobCard("tiffin"),leave]);
+  if(id==="ravi")return say("Ravi, auto driver",S.done.auto?"My auto is back, and the whole stand knows your name.":S.trust<2?"I don't tell my problems to strangers. Do a round or two for Selvam first.":"Boss… my auto is gone. Police say come tomorrow. Will you help?",[jobCard("auto"),
+    {t:"Tune up my bike · ₹500",s:S.bike?"Done: jobs go wrong less often":"Ravi knows a mechanic. Better odds on jobs.",off:S.bike||S.money<500,f:()=>{S.money-=500;S.bike=true;save();hud();act("ravi");}},leave]);
+  if(id==="kala")return say("Kala akka, flower seller",S.trust<1?"Have some tea. Then we'll see.":"Muhurtham at six and my delivery boy has vanished. You have a bike?",[jobCard("flowers"),
+    {t:"Ask what's happening",s:GOSSIP[(S.day+1)%4],f:()=>toast(GOSSIP[(S.day+1)%4])},leave]);
+  if(id==="board")return card("Work board",`<p class="dim">New work each day. Trust opens more.</p>`,[jobCard("tiffin"),jobCard("flowers"),jobCard("auto"),jobCard("parcel"),leave]);
+  if(id==="back"){
+    if(S.trust<8)return card("Back room",`<p>Locked. “Only family goes in there.” Reach trust 8.</p>`,[leave]);
+    return card("Back room",`<p>Selvam hands you a key. A cot, a fan, a window on the street.</p>`,[
+      {t:"Take your own room · ₹"+GOAL,s:S.room?"It's yours":"The goal of this demo",go:!S.room&&S.money>=GOAL,off:S.room||S.money<GOAL,f:()=>{S.money-=GOAL;S.room=true;save();hud();card("Your first home in Madras",`<p>Day ${S.day}. From stranger to family. In the full game this opens the next chapter: your own auto stand, then your own kadai.</p>`,[{t:"Keep playing",go:true,f:close}]);}},leave]);
+  }
+}
+function bar(){
+  const b=$("bar");b.innerHTML="";
+  const add=(t,f,go)=>{const e=document.createElement("button");e.textContent=t;if(go)e.className="go";e.onclick=f;b.appendChild(e);};
+  if(scene===street){add("Go inside the kadai",()=>act("enter"),true);add("Why this idea?",why);add("Start again",()=>{S=fresh();save();hud();toast("Fresh start: day 1.");});}
+  else{[["Selvam","selvam"],["Ravi","ravi"],["Kala","kala"],["Work board","board"],["Back room","back"]].forEach(a=>add(a[0],()=>act(a[1])));add("Sleep (next day)",()=>act("sleep"));add("Go outside",()=>act("exit"));}
+}
+function why(){
+  card("Why this idea",`<p><b>The loop:</b> sit → hear → take work → risk → earn → spend → be trusted → bigger work.</p>
+  <p><b>One place, many reasons to return:</b> food heals you, people give work, gossip warns you, trust opens doors.</p>
+  <p><b>Choices cost something:</b> health, police stars, or Selvam's opinion.</p>
+  <p class="dim">Research direction: small dense places full of things to do (as in the Yakuza / Like a Dragon series) hold players better than a large empty map; checklist-style open worlds are criticised as repetitive.</p>
+  <p class="dim">This is a design mock-up. People are plain stand-ins; the game would use its own characters. Jobs here are text choices; in the game you would drive them.</p>
+  <p><b>Reply in chat with one:</b></p><p>A (recommended): build this tea kadai into the game, three jobs first.<br>B: same loop, but start at an auto stand.<br>C: change the idea — say what felt boring.</p>`,[leave]);
+}
+
+img.onload=()=>{build();resize();view("street",true);hud();bar();loop();setTimeout(()=>toast("Your phone: “Selvam anna calling… come to the kadai, there is work.”"),500);};
+img.src=ATLAS;
+</script>
+</body>
+</html>

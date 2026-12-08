@@ -113,7 +113,7 @@ func prepare() -> String:
 		return err
 	for id in ids:
 		var e := pool.manifest.entry(id)
-		if CastPicker.is_minor(e):
+		if CastPicker.is_minor(e) or (not POLICE_CAST.has(id) and FightSafety.protected(id, e)):
 			_minors[id] = true
 			continue
 		for i in (POLICE_WARM if POLICE_CAST.has(id) else WARM):
@@ -318,8 +318,9 @@ func _process(dt: float) -> void:
 			v.play(&"idle")
 			# The fight's clips (G-629), retargeted in the background while the crew squares up.
 			v.load_actions()
-			if e.weapon == "bat":
-				CombatFx.hold(v, &"bat")
+			if Strikes.strike_kind(e.weapon) == "bat":
+				# The bat, or a street prop (G-1600).
+				CombatFx.hold(v, StringName(e.weapon))
 			if e.tint >= 0 and not Wanted.is_police_group(e.group):
 				_band(e.id, v, e.tint)
 			v.scale = Vector3.ONE * (1.12 if e.max_health > 150.0 else 1.0)
@@ -340,7 +341,7 @@ func _process(dt: float) -> void:
 				var lift := 1.7 if e.heavy_hit else 1.3
 				var away := hdir.normalized() * speed + Vector3(0.0, lift, 0.0)
 				v.play(&"idle")
-				v.play_fall(away)
+				v.play_fall(away, true)
 				CombatFx.hold(v, &"")
 		elif e.floored > 0.0 or _floored.has(e.id):
 			_floor_step(e, v)
@@ -353,6 +354,9 @@ func _process(dt: float) -> void:
 				# and use guns"); others draw it when they stop to shoot.
 				var out := e.alerted and (e.speed == 0.0 or Wanted.is_police_group(e.group))
 				CombatFx.hold(v, StringName(e.weapon) if out else &"")
+			elif not e.armed:
+				# A prop let go (given up, knocked out, a chappal thrown) leaves the hand (G-1600).
+				CombatFx.hold(v, StringName(e.weapon) if Strikes.strike_kind(e.weapon) == "bat" else &"")
 		v.advance(0.0 if frozen else dt, eye.distance_to(v.global_position), true)
 	_draw_lock_ring()
 

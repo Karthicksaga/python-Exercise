@@ -5799,3 +5799,982 @@ stops (3 below 360 px of screen height) with the stop the bus is at amber, the n
 way to the next stop, "m and min" to it. Names follow the language setting (Tamil first when Tamil is on, English fallback).
 Strip text is updated every 4th physics frame and only when something visible changed. Keys `transit.strip.*` (Tamil needs
 native review).
+
+## G-1340: Hands free by default; DRAW takes a weapon out, the last press puts it away (7 Dec 2026)
+The owner (play test, 7 Dec 2026): the gun should be in the hand only after a button press, otherwise the hands are free. `ArmsWiring`
+keeps `drawn` ("" hands free, a gun id, or "bat"); a new game, a load, a respawn, being busted, getting into a vehicle and a confiscation
+all put it away (`holster()`). The weapon button (touch pill, Q, pad Y; the existing `player_weapon` action, no new binding) cycles
+hands free -> each loaded gun -> the bat -> hands free (`draw_next`, `drawable`); its label is DRAW while hands are free, the gun's
+name and rounds while one is out, HOLSTER on the last weapon of the cycle. FIRE shows only while a gun is drawn; HIT says SWING only
+while the bat is drawn (`Arsenal.bat_drawn`, default true so the rules and their tests behave as before; the wiring sets it). A picked-up
+gun is owned but stays away. `ArmsWiring.take_out(id)` draws directly (tests, tools). Toasts `toast.holstered`, `toast.drawn_rounds`,
+`toast.drawn_melee`; labels `ctl.hit/swing/fire/draw/holster` (both CSVs; Tamil for native review).
+
+## G-1341: The carjack duel gets its buttons and every press (7 Dec 2026)
+Root cause of "the driver fights, I just idle": `Carjacking.controls`, `consume_kick`, `consume_dodge` and `is_blocking` were never
+assigned by anyone, so during the boarding the touch controls stayed hidden and KICK/BLOCK/DODGE did nothing; HIT was consumed by
+`CombatWiring` every physics frame while the duel only looks every second frame (`CityLife.between_steps`), so about half the taps
+were lost (a keyboard press is "just pressed" for one frame only). Now `CombatWiring` latches the duel's presses each frame
+(`_latch_duel`: HIT -> punch, weapon pill or K -> kick, jump or X -> dodge, FIRE held or B -> block) and the duel reads and clears them;
+the touch controls are handed to `Carjacking` and relabelled PUNCH / BLOCK / KICK / DODGE for the duel (`TouchControls.set_carjack_fight`),
+then put back. Both fighters face each other `DUEL_GAP` (1.3 m) apart in their guard; blows, blocks and dodges play the Mixamo clips
+(`CLIP_FOR_MOVE`, guard, block, dodge_left/right, hit_stagger/hit_big); each landed or blocked blow gets a puff, the impact or block
+sound, camera trauma, a short hit-stop on the player's hits and the hurt flash on the player's. `CarjackFight` keeps a PUNCH/KICK
+pressed during the last move for 0.4 s (as the street fight's HIT, G-950) and a knocked-down fighter gets up after `DOWN_TIME` 1.4 s
+(before, `down` was never cleared).
+
+## G-1342: Aim assist: snap on aim, magnetism, softer look, adults only (7 Dec 2026)
+Raising a gun looks for a target in a cone `ACQUIRE_SCALE` (2x) the gun's own; the camera yaw is pulled to it fast for `SNAP_TIME`
+(0.25 s, `SNAP_RATE` 18/s), then held by the existing magnetism (`ASSIST_RATE`), with or without FIRE held. With no fight enemy, an
+adult civilian within `CIVILIAN_CONE` (0.12 rad, about 7 degrees) of the crosshair and in clear sight is the aim (`GunAim.pick_civilian`;
+the list is `FightSafety.adults_only`, children are never aimed at); far off-centre people are never swung onto. While aiming the look
+stick/mouse turns `AIM_LOOK_SCALE` (0.55x) as fast (`FollowCamera.look`). The crosshair is drawn where the shot goes (the projected aim
+point) and turns "on target" for a civilian too. Over the shoulder is unchanged (`AIM_SHOULDER`).
+
+## G-1343: With no button pressed, the player's duel fighter fights on its own (7 Dec 2026)
+The owner: "he and I should fight at least a couple of seconds". After `AUTO_AFTER` (0.8 s) without a press, `CarjackFight` raises the
+player's guard against a coming blow (always against a haymaker, otherwise 55%) and throws a jab or cross every 0.85-1.35 s; any press
+hands control back at once. Measured (rules, 8 seeds, no input): duels of 18.7-32.4 s, the player winning 7 of 8; tapping PUNCH every
+0.3 s: 4.8-15.5 s, the player winning 9 of 10. Chosen over "the player just blocks": blocking alone loses slowly and looks passive.
+
+## G-1344: Mixamo pistol hold, draw, hit reactions and the fall (7 Dec 2026)
+Clips from Mixamo (downloaded by the owner's account into `D:/tmp-build/mixamo/`, never copied into the repository) are converted
+(`tools/blender/mixamo_raw/convert_fbx.py -- <folder>`) and baked into `assets/animations/mixamo_combat.glb` by
+`tools/blender/bake_mixamo_combat.py` with `MIXAMO_EXTRA_DIR=<folder>`: pistol_idle (loop), pistol_draw, pistol_lower, pistol_shoot,
+reload, hit_stagger (from hit_small_front), hit_big (hit_large_front), death_back, death_forward. The GLB grew from 0.81 MB to 1.89 MB.
+Used: a drawn pistol plays pistol_draw (at 1.6x) then pistol_idle on the upper-body layer while the legs keep the gait; `AimPose`'s solved
+two-hand hold only takes over as the gun is raised to aim (`CombatFigure._holds_by_clip`), so the shot still leaves along the barrel
+to the crosshair. Hit reactions pick hit_stagger / hit_big by band (`ActionClips.REACTIONS`, already preferred when present);
+hit_stagger plays over the legs. A plain backwards fall (punch, shot, push; not a thrown dive) plays death_back up to the moment the
+hips are down (found by sampling the hips; played in about `Knockdown.FALL_CLIP_TIME` 1.1 s, at most 1.6x), then the rest of the
+clip (the legs coming down), and lies as the clip ends (blending into the procedural lying pose lifted the hips 0.5 m on the way,
+measured); getting up starts from there. Dives stay procedural. Not used yet: pistol_shoot and pistol_lower (the raised aim stays the solved IK hold so the barrel meets the
+crosshair), reload (the game has no reload), death_forward (a face-down body would not match the lying and get-up poses).
+
+## G-1370: Motion-capture gaits and jump from the owner's clips, played at their measured ground speed (7 Dec 2026)
+The owner (7 Dec 2026): "jumping action is not good, running, walking action is not good; use Mixamo, we have a lot of resources we are
+not utilizing". Clips downloaded with the owner's account into `D:/tmp-build/mixamo/` (never in the repository) are converted to GLB and
+baked onto the skin-less MPFB clip rig by `tools/blender/bake_mixamo_moves.py` (the combat bake's pipeline, `cast_animation.py`) into
+`assets/animations/mixamo_moves.glb`: idle, walk, run, sprint (loops), jump_start / jump_air (ping-pong loop) / jump_land cut from one
+standing jump, and the car clips of G-1371. This reverses G-100/G-101 for that file only: `test_asset_licences` skips it in the
+fingerprint test (`OWNER_APPROVED`, which must have a LICENSES.md row) and still checks every other gait under `assets/`.
+- **Player and playable cast** (`HumanFigure`): `LocomotionClips` reads the gaits from the file when it is there (else the CC0
+  `locomotion.glb`) and, on the retarget worker, measures each gait's **ground speed**: the mean speed at which the planted foot (an ankle
+  within 1.5 cm of its own lowest and below the other one, as `test_movement` counts it) goes back under the hips at rate 1
+  (`ground_speed`). The swing-range formula of `cast_animation.ground_speed` understates a run (its feet leave the ground) and a
+  whole-stance median understated it by 15-19 % (heel strike and toe-off turn the ankle about the heel or the ball).
+  Each gait then plays at `speed / ground speed` (`_match`): above its own speed the stride lengthens first (up to `STRIDE_LONGEST` 1.25,
+  thighs scaled by `GaitSwing.lengthen_stride`), below 0.65 of it the steps shorten a little (to 0.85; on the player more drops the swinging
+  foot onto the ground, where `_plant` stands on it) before the cadence drops, and the
+  cadence never exceeds `MATCH_TOP_CADENCE` (walk 140, jog 180, sprint 200; a saree's gentle run 178), past which the feet slip a little
+  rather than scurry. The blend bands, sync and the CC0 path are unchanged.
+- The procedural arm swing, torso turn, nod, lean and bank (G-263) were drawn for the stiff CC0 clips; the recorded gaits swing and lean
+  by themselves, so over them only the turn bank, the style (elbow, lean, stride) and the limp are added (`GaitSwing.apply_over_clip`).
+- **Jump:** the recorded take-off (the end of the crouch and the push, from 30 % at 1.3x), the air loop, and the whole landing (touch-down,
+  the absorbing squat and standing up) at 1.4x and weight 0.6 so the squat stays a knee bend over the gait (`MOCAP_*` in `HumanFigure`).
+- **Street people** (`PeoplePool` / `PersonView`): after the scenes load, each cast member's idle, walk and run are retargeted on a
+  worker thread (planted on the support points, as the fight clips, G-634) into an `mx` library shared by every view of that person;
+  views play them once ready (crossfade) and their own clips until then. `walk_clip_speed` and the new `run_clip_speed` become the
+  measured ground speeds; the walk's top rate before the run is 1.2 (the recorded walk steps at 116 a minute; 1.5 would be 174).
+  Below 0.75 of the walk's pace a street person takes shorter steps (to 0.6 of the recorded stride; measured at 0.8 m/s on six
+  cast members: the planted foot within 12 % of the body). Shorter steps only where the swing runs (`swing_near`, G-1267): farther people slide a little rather than pay for it.
+  No change to the G-1267 budget or the 30 Hz rules: the clips are sampled by the same AnimationPlayers at the same rates.
+- `run_jump.fbx` in the owner's folder is the same data as `sprint.fbx` (not a running jump): not used.
+- **Rebaked 8 Dec:** the idle is the raw idle's calm first 1.3 s played forwards and back (the raw idle sways about 18 cm
+  and the retarget keeps no sideways hips motion, so standing feet slid 5-7 cm). The gait arms no longer close into the body
+  (`ARM_IN_SCALE` 0, `ARM_OUT_MIN` 6°, a small additive option in `cast_animation.py`). The idle and sprint wrists turn
+  towards rest (`WRIST_TO_REST` 0.5 / 0.4). The arms hang at the sides (G-1372).
+
+## G-1371: Getting in and out of cars on the recorded clips, the door in time with the hand (7 Dec 2026)
+The owner: the door's opening and closing looked bad and people should visibly get in and out. Suggestion 2026-12-07 (enter/exit)
+option A is followed with the recorded clips (its option C) as the motion: **full the first time each way into a spawned vehicle, quick
+after** (vehicle meta `boarded_in_on_clip` / `boarded_out_on_clip`).
+- `BoardClips` (pure numbers) holds each clip's windows, measured from the raw clips' hips path (printed by the bake) and checked on
+  contact sheets: getting in, the door opens 0.95-1.6 s, the body steps in from 1.9 s, sits 2.35-3.3 s, draws the far leg in and shuts
+  the door 4.75-5.25 s; getting out, the door opens 0.3-1.1 s, the body stands 0.45-2.75 s and is clear by 3.3 s (the door swings shut
+  behind as before). Full: in 0.9-5.35 s at 1.3x (3.4 s), out 0.15-3.3 s at 1.3x (2.4 s); quick: in 1.25-5.25 s at 2.3x (1.7 s), out
+  0.35-3.25 s at 2.2x (1.3 s). A model without door nodes plays a shorter window without the door's part.
+  The full exit plays its seated stretch (clip 0.45-2.1 s: the near leg swings out, the body moves under a fifth of the way to the
+  door, mostly behind the opening door) twice as fast (`EXIT_HURRY`, `Plan.seconds` / `Plan.clip_at`). Seen from outside, nobody was
+  visible for 1.35 s after the door opened. This saves 0.63 s, so the full exit takes 1.8 s.
+- `Boarding.use_clip(plan)` retimes the phases after the walk to the door from the plan (open, climb, sit, close or settle; open, stand,
+  out, close): the events (`door_opening`, `seated`, `shut`, `free`, `done`) and the phase names stay, so the sounds, the camera and
+  the carjack wiring see the same sequence. `door()` and `seated()` follow the clip time; `seat_share()` is the share of the way from the
+  door to the seat on the clip's hips path.
+- `Driving._pose_board_clip`: the rider's figure plays the clip at the sequence's clock (`HumanFigure.pose_action_at`, on the action
+  layer; the clip does not advance by itself), the body moves along the hips path (the retarget keeps no sideways hips motion), its height
+  follows the seat blend as before, and the node faces the seat while the whole body is turned about the hips (`HumanFigure.body_turn`)
+  so the clip starts facing the door and turns itself onto the seat; the seat pose takes over as the clip sits (`SeatPose` blend, as
+  before). The `_r` clips (mirrored in the bake) are for a door on the vehicle's right, the Indian driver's door.
+- Kept on the timed poses: a carjack's pull (its struggle holds the door on its own timers), bus aisles, autos and bikes (no hinged
+  door), and any rider without the clips (`RiderLink.has_board_clip`; only `PlayerRiderLink` plays them). The car clips are
+  retargeted after the figure stands (`HumanFigure._load_vehicle_moves`, `vehicle_moves_ready`): a boarding before they are ready is
+  posed as before. `car_pulled_l`/`_r` (a driver dragged out of the seat) are baked but not wired yet (the carjack belongs to the
+  combat work). (8 Dec: wired by G-1460; a carjack's climb-in now goes on the quick car clip once the driver is out.)
+
+## G-1372: The arms hang at the sides on the recorded gaits (8 Dec 2026)
+The owner (8 Dec): the player's hands and arms were held out in front after the G-1370 gaits. Measured on the player's figure
+(side view, shoulder to wrist; wrists ahead of the hips):
+
+| Gait | Arm angle mean, L / R | Wrists ahead, mean L / R | Swing front |
+|---|---|---|---|
+| idle | 20° / 20°, elbows 30° | 0.18 / 0.15 m | |
+| walk | 15° / 0° | 0.14 / 0.03 m | 0.31-0.35 m (37° forward) |
+| sprint | 28° / 19° | 0.31 / 0.24 m | up to 94° |
+
+The CC0 gaits it replaced held 9-17° standing and 6-10° walking (0.05 m).
+- **Cause: the recorded gaits as baked, plus one runtime layer at a sprint. No other arm layer is involved.**
+  - On the clip rig, before any correction, the bake printed these mean arm angles: idle 21° / 24°, walk 14° / 10°,
+    jog 13° / 4°, sprint 8° / 9°.
+  - In `main.tscn` (scratch probe, unarmed, gun holstered) no other arm layer is on in any state: no action clip, no upper-body
+    clip (carry, pistol), no aim, no strike or block, standing, walking, running, after stopping, after punches and after
+    holstering. Drawing the gun puts the pistol clip on (arms 47° forward, as wanted); holstering takes it off.
+  - At a sprint the swing's least elbow bend for the CC0 clips (`GaitSwing.ELBOW_RUN`, 86°) bent the recorded
+    sprint's elbows further and put the wrists 14° further forward.
+- **Fix in the bake (`bake_mixamo_moves.py`, new per-clip options in `cast_animation.py`):**
+  - Each gait's whole arm is pitched about the body's side-to-side axis by a constant, so its mean forward angle over the
+    clip is set: idle 3°, walk 3°, jog 10°, sprint 2° (`ARM_FORWARD_MEAN`). The swing stays in step with the legs.
+  - The swing is narrowed (`ARM_SWING_SCALE`): idle 0.4, walk 0.72, sprint 0.75 of the recorded one. The walk keeps a
+    stroll's swing (`test_poses`: the hands 0.3-0.5 m fore and aft). The idle's arms moved the hands 3 cm in 0.7 s, so a
+    blow's arms could not come back to where they hung.
+  - The idle's pelvis tips back 2.5°, with the thighs turned back the other way so the feet do not move (`HIPS_BACK_DEG`).
+    The recorded idle tipped it 2.2° further forward than the CC0 one; blows play over the idle's hips, so a jab came out
+    2.6 cm lower.
+  - The idle's and walk's elbows go half and a quarter of the way back to straight (`ELBOW_TO_REST`).
+  - The street cast plays the same file, so it gets the same arms.
+- **Fix at runtime:** over the recorded gaits, `GaitSwing.apply_over_clip` and `apply_styled_over_clip` add no least elbow
+  bend walking, and a least bend of 72° running (`ELBOW_RUN_OVER_CLIP`, against the CC0 clips' 86°). A gait style's or a
+  limp's extra stiffness still applies.
+- **The old arms were not brought back.** On the corrected clips the arms hang at the sides standing (3°, wrists
+  0.01-0.04 m ahead of the hips) and swing at the sides walking (-14° to 21°). The CC0 walk's arms hardly moved (5° of
+  swing); the old procedural swing laid over the recorded legs would have been that stiff walk again.
+- `test_human_figure::test_unarmed_hands_hang_at_the_sides` fails if either wrist is far ahead of the hips while unarmed
+  (mean / farthest, metres: idle and after stopping 0.10 / 0.12, walk 0.10 / 0.30, jog 0.18 / 0.42). The walk's farthest
+  allows a stroll's swing.
+  - The run (6.2 m/s) is measured ahead of the shoulders, at most 0.10 / 0.40, the CC0 sprint's 0.09 / 0.36 plus about 10 %.
+    A sprinter's 20-26° lean (`test_poses`) alone carries the shoulders about 0.2 m ahead of the hips.
+  - Measured from the shoulders, the recorded sprint's arms are no further forward than the CC0 sprint's (0.06 / 0.34 m
+    against 0.08 / 0.36 m).
+- The recorded idle plays at half speed (`HumanFigure.MOCAP_IDLE_RATE`): one breath in about 5 s. At full speed its chest
+  and arms moved the hands 2.7-3 cm in the 0.7 s a blow takes (CC0 idle 0.6 cm), and
+  `test_combat_visuals::test_the_arms_go_back_to_the_clip_after_a_blow` (2 cm) failed although the blow itself returned.
+
+## G-1350: built hospitals (7 Dec 2026)
+The mapped hospital points lie inside ordinary footprints, which the city draws as hollow houses: a knocked-out player woke inside one
+(owner, 7 Dec). Two hospitals are now built: beside the nearest hospital point to the start, and for the game's own Sugam Hospital.
+- Positions are planned offline from the world data (`tools/places/plan_hospitals.gd` -> `assets/buildings/hospital/sites.json`): a
+  36 x 34 m compound behind the footpath, off roads, rail and water, removing the least mapped building area (start: 3 footprints,
+  Sugam: 4).
+- `ChunkBuilder` leaves out what stands under a site (buildings in both levels, trees, poles, props, mapped walls and objects, signs).
+- One model (`tools/blender/buildings/hospital.py`), one vertex-colour mesh a LOD and one for the paving (about 12,200 / 1,800 / 500 triangles plus the paving, 1.3 MB), colliders
+  from its manifest, boards painted at run time in Tamil and English (`HospitalLayer`). The medical plus is teal, never red.
+- A knock-out within 3 km of a built hospital goes there (`RespawnPlaces.BUILT_REACH`) and wakes in the forecourt facing the street.
+  Farther away the nearest mapped point is used as before, under the G-1351 rule (no hospital is built there).
+
+## G-1351: nobody is put down inside a building or boxed in (7 Dec 2026)
+`WakeSpot`: a spot is refused inside any footprint, or when a walk from it (grid search over footprints and fixed colliders) does not
+reach a road. `RespawnFlow` uses it for the hospital, the police release and the start of a game; the fallback is the nearest road's
+edge.
+
+## G-1450: Colliders for what stood by the street without one; light props give way, benches stop (7 Dec 2026)
+The owner (7 Dec): "If I drive cars and hit somewhere, any object, it should hit, it should react. Some places the car is just going
+inside, like all the props." Measured first with `tests/tools/collision_audit.gd` (`CollisionCoverage`): every drawn face in the
+body band (0.25-1.8 m) is approached from both sides with rays, and the face counts as open (no collider within 0.6 m behind it),
+shrunk (more than 8 cm behind) or covered. The results are per kind, with the street objects named after the nearest planned item.
+Without the new colliders (`--no-prop-colliders`, at Anna Salai, T. Nagar and George Town, three chunks each):
+
+| Kind | Open (no collider) | Shrunk |
+|---|---|---|
+| Benches | 100% | |
+| Median railings | 95.7% | |
+| Mast poles | 50.5% | |
+| Tree guards | 37.7% | 41.1% |
+| Shelters | 19.6% | |
+| Arm poles (their concrete foot block) | 11.4% | 12.1% |
+| Kerb lines | 17.1% | 28.4% |
+
+The bus stop's sign pole, the mapped waste baskets, the kilometre stones and the whole street dressing (cones, bins, water drums,
+crowd rails, benches) had no collider at all.
+
+Now (`ChunkBuilder.Kit.prop_colliders`, default on):
+- Static boxes in the chunk's solids:
+  - kilometre stones
+  - tree guards (the cage, `GUARD_HALF`)
+  - median railings (a wall quad on the median's middle line, `railing_solids`)
+  - the shelter's side screens, bench and litter bin (`shelter_solids`)
+  - mapped benches
+  - a 0.24 m mast shaft
+  - every lamp pole's foot block (`Knockables.FEET`): a second box of the same item in `BreakableBody`, which falls with the pole
+- New knockable kinds (`Knockables.KINDS`): the bus stop's pole `stop_pole` (60 kg, 8 km/h) and the mapped `waste_basket`.
+- The street dressing (`DressingSolids`): the items within 34 m of the focus, at most 64, in one `BreakableBody`. The body is
+  rebuilt only when that set changes; the old one is retired off-layer for a second, so a falling piece can still read its place.
+  - Bins, cones, drums and rails give way like the street's knockables: `Vehicle` shares the hit by mass, and `StreetKnocks`
+    throws the loose piece (`BreakableBody.look` gives its mesh) with dust and the crash sound. The layer stops drawing the item.
+  - Benches stand: a car stops and is dented.
+
+After (same chunks): every listed kind is within 0-5% open:
+- benches, poles, shelters 0%
+- median railing 1.0% open, 8.8% shrunk
+- tree guards 4.5% and 6.3%
+
+`test_street_solids.gd` holds these limits, and `test_prop_hits.gd` drives a hatchback into each new kind:
+- At 27 km/h the cone, bin, drum and rail fall and the car keeps 26-27 km/h, health 100.
+- The bench stops it and dents it.
+
+Cost (headless, `collision_audit.gd --mode=city`):
+
+| Measure | Before | After |
+|---|---|---|
+| Shapes, start (3 chunks) | 169 | 265 |
+| Shapes, George Town (4 chunks) | 139 | 229 |
+| Shapes, Anna Salai (5 chunks) | 105 | 165 |
+| Trimesh triangles, start | 6680 | 7376 |
+| Knockable items, start | 151 | 156 |
+| Adding one chunk's collider bodies to the tree | 0.2-1.0 ms | 0.2-0.8 ms |
+
+The street dressing adds one body of at most 64 boxes, rebuilt only on a set change. The physics step time could not be measured
+cleanly here, because the streamer's own work runs in the same frames. No phone was measured.
+
+Not changed:
+- gates (left open for the walk routes)
+- the Blender pack buildings, the place kits and the tree trunks; measured, see
+  `suggestions/2026-12-07-godot-collision-gaps-left.md`
+
+## G-1345: Shots reach civilians up to the gun's range, adults only (7 Dec 2026)
+The owner: "I am not able to attack any NPC ... after some time they should die". Reproduced in the real game
+(`tests/tools/fight_probe.gd`, `main.tscn`, a new game): **fists work** (an adult walker: jab flinches, the second blow knocks them down,
+the next blow once they are up kills, 2 of 2 walkers; a crowd adult is down on the second blow), but **shots never touched anyone more
+than 6 m away**: `CombatWiring` gave `GunPlay`/`Combat.shoot` the melee list (`CIVILIAN_REACH`, 6 m), so a bullet passed through every
+person beyond it. Now `_between_steps` also builds `_shot_civilians`, adults within `SHOT_REACH` (45 m, the pistol's range) at the
+player's level, through the same `FightSafety.adults_only` filter (children and anyone whose cast entry is unknown are never in it);
+the guns (aim assist and the rules' pellets, which still stop at walls) use it, the fists keep the 6 m list. Station platform crowds
+are still only queried within `WITNESS_REACH` (15 m). The long list is only filled while a gun is out (with hands free or a bat it
+stops at the melee reach), so a busy street costs no Dictionary per passer-by each step. Measured in the probe (`--only=gun`): a walker 7.0 m away is in the shot list (before: in neither list); raising the
+drawn pistol 0.09 rad off them, the aim locked on (camera 0.014 rad off after the snap), two shots hit and the walker died.
+
+## G-1346: The carried bag is drawn: a yellow cloth bag from the right palm (7 Dec 2026)
+`CarryPose` drew no prop for `&"bag"` (the place customers who carry a bag, `PlaceView`): the right hand closed round nothing. Now
+the bag carry hangs a yellow cloth shopping bag (manjappai, the everyday Chennai bag; `LowPoly.CLOTH_YELLOW`, the shared palette's
+yellow, one draw call, 6 boxes) from its handles in the right palm (`BAG_SIZE` 0.08 x 0.34 x 0.30 m, `BAG_HANDLE` 0.12 m). Original
+shape, no asset. Test: `test_combat_visuals.test_a_bag_hangs_from_the_right_palm`.
+
+## G-1451: The player's drawn body is held off walls it slides along (7 Dec 2026)
+The owner (7 Dec): "In some places I am going inside, my legs and arms are going inside the home." Measured with
+`tests/tools/collision_audit.gd --mode=body` (`SkinPoints`: the figure's skinned vertices posed on the CPU every physics step):
+- The collision cylinder has a radius of 0.32 m. The drawn body reaches 0.34-0.40 m from its axis standing, 0.67 m walking
+  (0.64 m ahead) and 0.80 m running (0.73 m ahead). The hips stay over the axis (0.01 m), so the cause is not a root offset.
+- The figure faced the stick, so pushed into a wall at an angle it slid along it facing into it, mid-stride.
+
+Now `PlayerController._hold_off_walls`, with the stick pushing the body along a wall or a pole:
+- A cylinder of radius `SENSE` round the body, from chest height up (`SENSE_FROM` 0.9 m, so stairs and ramps are not sensed),
+  finds the nearest point on the world layer.
+- The velocity towards that point is cut so the body keeps `clear_at(speed)` from it: 0.06 m standing, 0.26 m walking, 0.36 m
+  running. This is scaled by how much the stick slides along the wall (`2 * along`, capped at 1).
+- Pushed straight in, the body still meets the wall, so points by a wall stay reachable (`test_player`'s wall and the
+  footbridge routes of `test_walk_bridges_and_stairs`).
+- Turned aside by a wall, the figure faces the way it actually goes.
+- The gap is measured from the nearest point, not along the face's normal, so a door jamb beside the walker is passed (the
+  0.9 m doorway case).
+
+`--no-keep-clear` on the command line switches it off.
+
+Deepest skin past the wall face, `--before` against after, same build and animations (8 Dec 2026, the frame counts are those
+with skin more than 1 cm in):
+
+| Case | Before | After |
+|---|---|---|
+| Walking at 60 degrees | 0.278 m (116 of 180 frames) | 0.075 m (11) |
+| Walking at 30 degrees | 0.198 m (73) | 0.000 m (0) |
+| Running at 60 degrees | 0.296 m (73 of 96) | 0.037 m (2) |
+| Running at 30 degrees | 0.123 m (64) | 0.000 m (0) |
+| Walking straight in | 0.110 m | 0.135 m (not changed: the gait's stopping pose) |
+| Running straight in | 0.165 m | 0.115 m (not changed: the gait's stopping pose) |
+
+`test_body_clear_of_walls.gd` holds 3 cm at 60 and 30 degrees, walking and running, plus the doorway, the kerb and reaching a
+wall straight in. It fails with `--no-keep-clear`. The audit's longer push (3 s) still finds 0.075 m walking at 60 degrees,
+for 11 frames while the figure turns.
+
+Tried and dropped (each measured):
+- A cast along the velocity only saw a wall within reach * sin(angle), so at 30-60 degrees the body still got to 0.34-0.38 m.
+- Holding off straight-in approaches too, as a fixed clearance, a clearance that eases down, or slowing to a creep: each
+  broke reaching a wall (`test_player`, the Egmore and Park footbridges, the 0.9 m doorway) or walked the stride into the
+  wall while creeping.
+
+Not fixed:
+- The stopping pose walking or running straight into a wall still reaches 0.11-0.2 m in. That is the gait's stop (an
+  animation fix: shorten the stride when blocked).
+- Low things below chest height (benches, bollards, low walls) are not sensed.
+- Vehicles are not sensed (boarding walks the player to the door).
+- One player-only shape query per physics step on the ground; NPCs are untouched.
+
+## G-1380: A burning traffic vehicle: the driver gets out, a wreck is passed (8 Dec 2026)
+An adult driver is drawn in the seat as the flames start, gets out after 1.2 s and runs. Once burned
+out the vehicle is a wreck (`AgentSystem.Agent.wreck`): kept out of as an obstacle, not queued behind
+and not parted from as a box (that took 36 s to pass). The player staying in a burning vehicle loses
+`VehicleHealth.DRIVER_BURN` health a second.
+
+## G-1381: pistol_shoot, reload and death_forward are played (8 Dec 2026)
+A pistol shot plays the first 0.6 s of `pistol_shoot`; ammo picked up for the drawn pistol plays
+`reload` (there is no magazine rule, so it is a gesture); someone killed by a push from behind below
+5 m/s falls on their face.
+
+## G-1382: The seat point stays; the drawn body sinks into the cushion (8 Dec 2026)
+A manifest's `seat_drop_m` beyond the head-room rule is `pose.sink` / `SeatPose.sink`: the pelvis is
+drawn lower, the grips, pedals and `VehicleType.driver` do not move. Lowering the seat point put the
+hips inside the cushion mesh and the driver's view behind the dashboard.
+
+## G-1383: The wanted level climbs one star at a time (owner, 8 Dec 2026)
+One incident raises at most one star; after a rise the next needs `Wanted.RISE_GAP` (12, 20, 30,
+45 s), so five stars take at least 107 s of crime; heat is never banked past the next threshold.
+Thresholds are unchanged (they already rise: 1, 5, 12, 22, 35). A police car's crew killed by their
+own crash counts against the player only with the player's vehicle right there. Replaces the
+two-stars-at-once and three-stars-at-once rules of TD-28, TD-30, G-917 and G-1010 and their tests.
+Missions that set a level (`evade`, `heat_raised`) and cheats still set it directly.
+
+## G-1384: The title screen and home end the chase (owner, 8 Dec 2026)
+The world runs on behind the title, so the police went on chasing and their siren was set again each
+frame after `Sound.suspend()`. `CombatWiring.on_game_state` clears the police on `title` and `home`.
+Consequence: pause, title, continue loses the police.
+
+## G-1385: FIRE under a thumb (owner, 8 Dec 2026)
+A tap shorter than raising the gun fired nothing: a press is now kept until its round has left.
+The thumb on FIRE turns the view when dragged. Picking up a different gun no longer puts the drawn
+one away.
+
+## G-1480 to G-1483: loading decisions renumbered (packed start data, quick first level, early loads, early PLAY) (8 Dec 2026)
+The loading work of 7 Dec used G-1340 to G-1343 in code comments, numbers the combat work had also taken (above). They are
+now G-1480 (packed start data, `BootPack`), G-1481 (phones show each chunk's quick level first), G-1482 (model and landmark
+loads started early) and G-1483 (PLAY behind the title waits only for the essentials). The comments were changed in
+`boot_pack.gd`, `boot_pack_build.gd`, `fusion_tile.gd`, `regional_world_source.gd`, `building_pack.gd`, `building_meshes.gd`,
+`chunk_streamer.gd`, `main.gd`, `city_life.gd` and their tests. `city_world.gd` and `chunk_builder.gd` still say G-1341 and
+G-1342: other agents were editing them, so they were left alone (rename them when those files are next touched).
+
+## G-1480: packed start data, checked and kept (8 Dec 2026)
+`src/game_world/boot_pack.gd` and `tools/boot_pack/boot_pack_build.gd` (left unverified on 7 Dec) were reviewed and the data
+built: 47 `world/tiles/*/fusion_index.bin` (516 KB), 47 `roads_packed.bin` (7.7 MB) and
+`assets/buildings/pack_100/baked_meshes.bin` (4.3 MB), in 43 s. Each record carries a version and the size of the files it
+was made from; a missing, old or stale record falls back to computing (`-- --no-boot-pack` forces that for comparisons).
+`tests/unit/test_boot_pack.gd`: packed == computed for every tile's fusion index, roads and the 100 building meshes, plus the
+two stale cases: 6 tests, 5,624 assertions pass. Rebuild with
+`godot --headless --path . --script res://tools/boot_pack/boot_pack_build.gd` after any change to the roads, the fusion tiles
+or the building pack; `test_boot_pack` fails on stale data.
+
+Measured on the PC (`tests/tools/load_profile.gd`, headless, one piece after another), without and with the packed data:
+
+| Piece | Computed | Packed |
+|---|---|---|
+| Origin tile roads | 1,748 ms | 374 ms |
+| Roads of the 9 start tiles | about 13.2 s | 2.2 s |
+| Start tile fusion | 7,114 ms (+252 MB) | 12 ms (+1 MB) |
+| Building pack | 2,752 ms | 505 ms |
+| Static memory at the end | 726 MB | 473 MB |
+
+Still computed at start: the start tile's layout (about 2.2-2.6 s), the clearway (2.0 s), the first chunk (1.7-2.4 s).
+APK: the owner's build of 8 Dec 09:12 with the packed files is 306.5 MB (293.4 MB before), under the 400 MB gate.
+Not measured: time to title on the phone with and without the packed data. The phone build of 8 Dec still showed the title at
+about 70 s on a first start, with step 3/5 (building the streets) about 50 s of it, so the packed data alone does not reach
+the 30 s gate.
+
+Kept on purpose: the staleness check uses file sizes, not hashes (a hash would read every source file again on the phone);
+`test_boot_pack` compares packed with computed for all tiles, so same-size stale data is caught there.
+
+## G-1483: a failed loading step releases a PLAY that waits for the essentials (8 Dec 2026)
+On phones PLAY behind the title awaits `essentials_ready`. A loading step that failed before it never emitted it, so that
+PLAY waited for ever under the failure screen. The failure path now emits it when the essentials were not reached; `play()`
+then sees the failed state and stops.
+
+## G-1484: MissionsLayer's slow lines are rebuilt four times a second on Low (8 Dec 2026)
+The phone measured MissionsLayer at 12.7 ms a frame. Each piece of its per-frame update, timed on the PC (headless, a flat
+test ground with the real content, ms per update): status 0.16, vehicle list 0.20, target 0.10, marker and arrow 0.35,
+entrance rings and offers 0.35, TALK prompt 0.19, money and clock 0.17, mission panel (`MissionSession.view` plus
+`MissionHud.set_mission`) 1.33, place prompt 0.09, fare people 0.18, minimap 0.43 when due; the whole `_process` 3.5-4.6 ms.
+Nothing in it was a single large cost: it was the sum of strings, dictionaries and label updates built every update.
+
+On Low (`hud_every` > 1) the slow part (vehicle list, entrance rings, offers, TALK and place prompts, money, clock, the panel
+text) is now rebuilt `SLOW_STEP` (0.25 s) apart, or at once after the player moves `SLOW_MOVE` (3 m). The marker, its distance
+on the panel, the arrow, the fare's people and the minimap still follow every update. Desktop and High (`hud_every` 1) are
+unchanged. `-- --no-lean-hud` (or `MissionsLayer.lean = false`) turns it off.
+`test_missions_layer.gd::test_on_low_the_slow_lines_wait_but_the_distance_keeps_up` holds the distance following, money
+waiting at most one slow step, and desktop updating on the next frame.
+
+Not measured end to end: the A/B run in the full game (`frame_profile.gd --ab-lean`) and the standalone A/B bench were both
+stopped (low memory, slots starved). From the pieces above, three updates in four skip about 1.2 ms of the PC's 3.5 ms; the
+phone gain is unknown. Medium (`hud_every` 1) does not get it.
+
+## G-1460: The carjack on the motion-capture clip: dragged out, thrown down, up again, then he reacts (8 Dec 2026)
+The owner (28 Nov): "open the door, pull the driver out, throw him down, get in, shut the door, drive", and the brief of 8 Dec
+(top priority): theft of occupied vehicles that looks and plays real, on the Mixamo "pulled from seat" clip already baked as
+`car_pulled_l`/`_r` in `assets/animations/mixamo_moves.glb` (nothing used it). Before this, the driver was teleported from the
+seat to 0.9 m outside and stood with his hands up (G-128; the test `test_a_driver_who_steps_out_calmly_without_a_fall`); the suggestion of 7 Dec (enter/exit vehicles) called it
+"no grab, no drag; the driver vanishes from the seat and appears beside the car". This replaces that "no fall" step-out for
+every carjack but a bus's.
+
+What happens now (car, taxi, goods carrier, auto, two-wheeler):
+1. The player walks to the door and yanks it open (the boarding's `open`), as before.
+2. **Grab.** `Boarding.step` emits `grab` when its `pull` phase starts. `Carjacking._begin_pull` picks the clip for the side the
+   player stands (`PullOut.clip_name`: `_r` is the raw mirrored), reparents the driver to the street people's pool and plays
+   the clip from 0.9 s (a moment of him seated) on `PersonView.pose_move_at`, at 1.2x the recorded pace. A two-wheeler's
+   rider starts at 1.95 s (the lift), blending in from his own straddle over 0.25 s, so his legs never pass through the tank.
+3. **The hips follow the recording.** The retarget carries rotations only and plants the soles (G-61), which a body in the air
+   or lying cannot use, so `PullOut.PATH` holds the raw clip's hips path (measured from the FBX, in standing-hip heights:
+   about 1.16 out to the side and 1.64 back), scaled by the figure's hip height. Until the lift (1.9-2.6 s) the height is the
+   seat's, after it the clip's own height over the ground; a wall or parked car in the way shortens the throw (`room_scale`,
+   at least 0.45 of it). From the end of the lift (2.6 s) no joint is under 6 cm of the ground (as `Knockdown`).
+4. **The player's hands on him.** From the grab the player's right palm holds the driver's near wrist and the left his
+   near upper arm (`CombatFigure.apply_grip`, `RiderLink.pose_grip`, `PullOut.grip`: closing over 0.25 s, letting go over
+   0.3 s from the throw at 2.85 s of clip); an arm that cannot reach is stretched towards him.
+5. **Pulled.** The boarding's `pull` lasts until the player has thrown him and let go (`PullOut.THROW_AT + GRIP_OUT`,
+   `Boarding.set_duration`; the brief of 8 Dec: drag him out, put him down, then get in); then the crime is reported as
+   before (G-720 rules unchanged) and the reaction is rolled (run 55 / fight 30 / chase 15, J1).
+6. **The player gets in while he is down** (run and chase): the climb-in goes on the quick car clip from the step in, through
+   the door already open (`Boarding.use_clip_after_pull`, `Driving._use_board_clip_after_pull`; G-1371's clips). A driver
+   who will fight holds the climb-in until the duel is decided, as before.
+7. **Lands and lies.** He lands on his back at 3.35 s of clip; at 4.2 s the figure is put down where the hips are
+   (`PersonView.lie_after_move`) and held as posed (`Knockdown.hold_posed`) for `Carjack.lie_time` (run 0.45 s, fight 0.25,
+   chase 0.3). The get-up clip is turned to lie the way he lies (`Knockdown.lying_turn`), so he does not spin on the ground.
+8. **Gets up and reacts** (`_step_rising`), turned to the player, with a caption over his head (the recorded voices are
+   wordless; the words are i18n `jack.say.*`, Tamil marked "needs native review"):
+   - run: "Help! Somebody help!" / "ஐயோ! யாராவது காப்பாத்துங்க!" and runs off; or, for half of the runners
+     (`Carjack.PLEAD_SHARE`), "Okay, okay! Take it, take it!" with his hands up for 1.3 s first (the owner's "gives up");
+   - fight: "Hey! That's my car!" and the duel of `CarjackFight` (unchanged);
+   - chase: "Thief! Stop, thief!" ("திருடன்! திருடன்! பிடிங்க!") and he runs after the car, facing it (he ran facing away
+     before: fixed), for up to 7 s.
+   His reaction goes on after the player has driven off (it no longer stops when the taken vehicle is handed over).
+
+Kept as before, on purpose:
+- A **bus** driver keeps the timed beat (pulled down the steps, set beside the door, hands up): the clip is a car seat's.
+- **Clip not ready**: the old beat, logged `no_clip` in `Carjacking.pull_log`. The clip is retargeted per person (a worker
+  thread, cached): `Carjacking` warms it for every traffic driver of the cast in the background, one at a time from 6 s into
+  play (`WARM_*`, about 9 people), it is asked for again at the swap, and the grab waits up to 2.5 s with the hands on him.
+  On the phone of 8 Dec 9:19 (1 s wait, no warm-up) the old beat probably ran: not checked on the phone since.
+- **Parked vehicles**: GET IN on a parked car is the full car-enter clip the first time, quick later (G-1371, option A of the
+  suggestion); no lock, window or alarm beat (not built, see below); the theft rules are G-720's (no star while not wanted).
+- **Children** are never drivers (`CastPicker`, `test_traffic_drivers_are_never_children`), so never pulled or hurt.
+
+
+Measured in the real game (`tests/tools/carjack_shots.gd`, `main.tscn`, 915x412, Compatibility renderer, 8 Dec; times
+from the take-over in game seconds; frames in `D:/tmp-build/carjack-shots/run1/` (before the camera and out-first fixes)
+and `run2/` (after)):
+- Taxi, a runner (run2): door opening 0.70 s, the hands on him 1.35 s with the door at 65 degrees, out and let go 3.08 s,
+  landed 3.30 s, the player seated 3.80 s, door shut 4.67 s, the driver up 6.10 s with "Help! Somebody help!" and running.
+  He landed 1.45 m out from the car's centre line and 1.62 m behind its centre; hips 0.14 m over the road lying; his hips
+  came no closer than 0.53 m to the player's while he was dragged. The hatchback of run1: the same beats within 0.15 s up to
+  the door shutting.
+- SUV (run2): door 65 degrees at the grab, landed 1.49 m out and 1.40 m back, the player seated 3.93 s, door shut 4.80 s.
+- Auto (no door, run2): dragged off the bench out of the player's side, landed 1.05 m out and 1.46 m back, hips 0.12 m
+  lying, 0.77 m from the player at the closest, the player seated 3.47 s.
+- Two-wheeler (cruiser, run2): lifted off the saddle from 0.70 s, landed 1.09 m out and 1.81 m back, the player seated 2.37 s;
+  hips 0.07 m over the road lying (lower than the cars': see "Not done").
+- hatch_a in traffic (no door leaf, run1): taken as a hatchback (G-1461), the door at 65 degrees.
+- Every take ran the clip, none the old beat (`pull_log` has `clip`, never `no_clip`).
+- The game camera kept the on-foot heading while it followed the car: from the kerb side the car hid the door, the grab
+  and the drag (run1). `DrivingWiring._carjack_view` now eases the camera (2.5/s) to 58 degrees off the car's tail on the
+  door's side while a pull-out boarding goes on: in run2 the open door, the player at it and the driver on the road are in
+  view from the yank to the drive-off.
+- Played as recorded he left through the bodywork behind a front door (the recording's door is further back): the
+  backwards travel now waits for the sideways one (`PullOut.OUT_FIRST`); in run2 he comes out of the door opening.
+
+Tests: `tests/unit/test_carjack_pull.gd` (new: the path starts on the seat and lands out of the door on its side and behind,
+mirrors, never jumps more than 9 cm a step at 60 Hz, the lift, the room scale, the beats in order, the boarding's
+grab/set_duration/clip-after-pull, the door open from the yank to the slam, the plead share and lie times).
+`tests/scene/test_city_life.gd`: `test_a_driver_who_steps_out_calmly_without_a_fall` became
+`test_a_driver_who_runs_is_thrown_down_gets_up_and_runs` (changed on purpose: the old "no fall" is superseded by the owner's
+28 Nov words and the 8 Dec brief; the fallback without the clip still asserts no fall); `_ride_off` waits for the runner once
+he is up (he used to be running when the player sat down); new `test_take_over_a_moving_auto_pulls_the_driver_off_the_bench`;
+the bike test checks the clip's beats. Review frames: `tests/tools/carjack_shots.gd` (not a test).
+
+Not done:
+- Parked theft has no lock, window smash or alarm, and nobody shouts at a parked theft (G-720: no star while not wanted).
+- The voices are the wordless recordings plus a caption; Tamil voice lines need the owner's yes (recording people or paid TTS).
+- The player does not step back with the drag: he stands at the door and the driver is thrown past him (measured in the
+  review shots), and the grip stretches his arms when the driver is beyond reach.
+- Bus drivers keep the timed beat; a lorry (goods) uses the car clip from a high cab (no step-down).
+- A two-wheeler's rider lies with his hips 7 cm over the road (cars' 12-15 cm): it looks right in the frames but is
+  close to the 6 cm floor.
+- Not checked on the phone (POCO M6 Pro): one more retarget per swapped driver on a worker, cached per person.
+
+## G-1461: A carjacked car always has a door that opens (8 Dec 2026)
+The owner played the phone build of 8 Dec 9:19: "THE DOOR DOES NOT OPEN". Found with `tests/tools/door_probe.gd` (builds every
+look's model as the carjack swap builds it and swings leaf 0): the door code works wherever the model has a door node, but
+only 8 looks have one that moves (hatchback, sedan, taxi, suv, saloon, coupe, goods_carrier 65-70 degrees; the ambulance;
+buses fold theirs). 11 of the owner's closed car models have **no door leaf**: hatch_a, hatch_b, sedan_b, electric_suv,
+sport_coupe, sport_coupe_b, compact_coupe, widebody_coupe, super_gt, truck_a, truck_b (about 44% of the cars in
+`AgentPresets.chennai_mix`), and two-wheelers (32% of traffic) and autos (18%) have no door at all. So about three carjacks
+in four could not show a door, and a door-less car's driver was pulled out through the closed bodywork.
+- `Carjacking.DOOR_LOOKS` / `door_look`: a closed car whose model has no door leaf is taken (`_swap`) as the nearest look of
+  its class that has one, in its paint: hatch_a/hatch_b to hatchback, sedan_b to sedan, electric_suv to suv, the four
+  coupes and super_gt to coupe (police to taxi, not in traffic). The driver sits at that model's seat (`last_seat`).
+  This changes the car's shape when it is swapped in (as it stops for the player or at TAKE OVER): visible to someone
+  watching closely. The real fix is door leaves cut from those GLBs (Blender, about half a day each, suggestion
+  2026-12-07 question 3).
+- The lorries (truck_a/b) keep their look and have no door that moves (nothing in their class has one).
+- Autos and two-wheelers have no door: the driver is dragged off the bench or the saddle on the same clip, out of the side
+  the player stands (a two-wheeler's rider from the lift, G-1460).
+- `test_a_carjack_swings_the_drivers_door_open_then_shut` (test_city_life): the drawn door node's angle is over 45 degrees at
+  the grab and when the driver is out, and under 3 degrees once the player drives (the unit tests measured `Boarding.door()`
+  only, which moved while no door did).
+
+## G-1386: Footway colliders by the railway (8 Dec 2026)
+A footway lower than the headroom is left without colliders only where its parapet is within
+`DeckMeshes.FOOT_RAIL` (2.4 m, was 3.2 m) of a ground track's centre line. The 3.2 m rule removed the
+floor of ten segments of the Egmore footbridge stairs, whose parapet stands about 2.9 m off the line.
+
+## G-1700: Open shop fronts are rooms cut into the facade, goods and keepers come from a layer (8 Dec 2026)
+The owner approved the shop prototypes ("Build the 3D models and plug them into our places"). A shop is a bay of a
+ground-floor shop wall whose shutter is replaced by a room 2.4-2.7 m deep, built with the chunk on the worker thread.
+- `OpenFronts` (`src/game_engine/city/shop_fronts/`) decides which bays open: the board's category maps to a kind
+  (`KINDS_BY_CATEGORY`, e.g. vegetables to fruit or vegetables, pharmacy to medical, the new board 48 CARROM CLUB to
+  carrom), picked by a CityHash salt so a building always opens the same bays. A bay opens only when a room of
+  `MIN_DEPTH` fits inside the outline (`room_depth` tests three back points), so shallow buildings keep their shutters.
+- The room (side walls, ceiling, floor and a back wall showing the lit-shop picture) is baked into the chunk's walls and
+  kit meshes: far away the street shows open, lit fronts at no extra draw call. `BuildingMeshes` records an
+  `OpenFronts.Spot` per open bay (`Build.shop_spots`); the shutter and the band over the bay are drawn around it.
+- Guaranteed shops near the start: `tools/shops/bake_shops.gd` lists the open-able bays within 450 m of the spawn and
+  writes `data/shops/start_shops.json` (fruit, tea, juice, vegetables, snacks, grocery, medical, mobile, fish, carrom,
+  then the second tier). A start entry overrides the kind and the board's category.
+- `ShopsLayer` (`src/app/shops_layer/`) draws the counter, awning, rolled shutter, tube light and goods of the shops near
+  the player as MultiMesh instances, one draw call per mesh: levels by preset (near/far/shops/keepers) Low 16/34/10/3,
+  Medium 22/46/16/4, High 30/70/28/6 m and counts. Goods have a near (5k triangles or fewer) and a far (900 or fewer)
+  mesh. Desktop High is a preset like any other; nothing else on desktop changed.
+- Keepers are adults of the trade (`data/shops/shops.json` cast lists, checked against `CastPicker.is_minor` in the
+  data test and again at runtime), for the nearest few only, loaded one figure model at a time through the pool's
+  threaded loads when first needed, never at start.
+- The player does not enter: the wall colliders on the outline stay, the counter is served from the footpath.
+  ACTION (`P_TALK`) within 2.4 m of the opening opens `ShopPanel`, a touch panel over the paused game: rows with price
+  and effect, dimmed when the purse cannot pay. Money is the missions' purse (`MissionRunner.charge`, saved).
+  Food and drinks heal at once, carried things go in the places bag (`PlaceShop.basket`, its save section). Healing bag
+  items (first-aid kit, ORS) are offered as USE on ACTION when health is under 60. Carrom is a paid turn with a prize
+  that loses money on average (no money machine).
+- Assets: one modular kit plus 19 goods sets, built in Blender from Poly Haven CC0 models and textures, one 2048 atlas
+  (`assets/shops/`, `shops_manifest.json` lists every source). No brands, no blades as goods.
+
+## G-1710: Fuel tanks: cars, autos and two-wheelers run dry; buses and service vehicles do not (8 Dec 2026)
+`FuelTank` (`src/vehicles/fuel/`): two-wheeler 10 L, auto 8 L, car 35 L, burned by distance over a game range of
+14 / 12 / 18 km per tank (shortened from real ranges so a fill matters in a play session), plus 0.02 of a tank a
+minute idling. A vehicle the player takes has 25-85% (stable per vehicle id). Low at 15%. `FuelWiring` (priority -5,
+after driving's controls) burns the driven vehicle's tank and, when empty, holds throttle so the vehicle only creeps
+at walking pace (1.3 m/s, "push it"); buses, ambulances, police and trains have no tank. Tanks are not saved yet: a
+vehicle left and taken again keeps its tank in the session only.
+
+## G-1711: Petrol bunks from the map's fuel stations, filled at the pump (8 Dec 2026)
+`tools/shops/bake_shops.gd` fits a forecourt (full 16x14 m, or compact 12x9 m) beside the nearest carriageway of each
+mapped fuel station, clear of buildings and roads, and writes `data/shops/petrol_bunks.json`: 98 of the 261 mapped
+stations fit (the rest sit inside dense blocks). `ShopsLayer` streams the bunk model (canopy, islands, pumps, kiosk,
+colliders) within 220 m, a far mesh beyond 80 m, an attendant within 40 m, and a PETROL board using the city's sign
+atlas (no brand). ACTION is hidden while driving (E exits), so the fuel gauge shows a PETROL button when the vehicle is
+slow on a forecourt; on foot, ACTION at an island opens the same panel (₹100, ₹200, full tank, a 5 L can at ₹600).
+Petrol is ₹105 a litre. With a can in the bag, POUR CAN shows on the gauge (driving) and on ACTION by the last vehicle.
+The gauge is a bar on the speed plate with a line above it ("LOW · bunk 1.2 km" and an arrow, "EMPTY · hold GAS to
+push") shown only when it matters.
+
+## G-1600: Street props as weapons, nothing sharp (owner, 8 Dec 2026)
+The owner asked for "funny, blunt props as weapons: STRICTLY NO knives, sickles, blades or anything sharp". There are ten
+props (`src/combat/fight_props.gd`, class `FightProps`): coconut-leaf broom, dosa ladle, frying pan, chappal, umbrella,
+badminton racket, plastic stool, steel tiffin carrier, dried fish (karuvadu) and banana stem.
+- **Rules.** A prop is a melee weapon in `Weapons`' spec shape (`Weapons.spec`/`is_weapon` take it), so drops, pickups,
+  `Arsenal.melee` and the swing code use it as they use the bat. The blow's move is the prop id: `Melee.hit_reaction`,
+  `MeleeFeel.blow` and `Strikes.windup/recover` give each prop its own reaction, feel and timing.
+  - The pan and the stool floor a standing fighter.
+  - The broom and the banana stem sweep everyone in the arc.
+  - The umbrella, racket, stool, tiffin, fish and banana stem break after 2 to 6 hits (`propBroke`).
+  - A chappal in hand is thrown at a locked fighter out of reach (up to 12 m, a projectile that lands and can be picked
+    up again).
+  - Fighters swing props with the bat's strike and a longer wind-up for heavy ones (`FightProps.ENEMY_WINDUP`).
+  - Every number is a design estimate against fists (34) and the bat (50).
+- **Held, not owned.** `Arsenal.prop` is never saved. It is let go (laid at the feet) when another weapon is drawn, at
+  holster, or in a vehicle. A prop is picked up only with the hands free of a gun and another prop
+  (`DroppedWeapons.may_take`).
+- **Models.** Code-built with `LowPoly.Builder` and the shared 16-colour palette (`WeaponModels`, each within the 160
+  triangle budget, no texture, no licence row needed: original, made in code). Two holds (`WeaponModels.HOLD`, `AimPose`):
+  long props over the shoulder like the bat, short ones low in the hand.
+- **The broken bottle (G-433) is retired** because it reads as sharp. `test_low_poly` checks no sharp-named model exists.
+- **Sounds.** `PropSounds` (src/audio/prop_sounds.gd) synthesises one sample per material in memory: the pan's bong,
+  the ladle's clink, the tiffin's clank and rattle, slap, thwap, twang, plastic knock, thud, swish and a break crack.
+  Like G-1303 there are no files and nothing to licence. They are rendered on a worker thread at load. Nobody has
+  listened to them yet; they are stand-ins until recordings are chosen.
+- **Stalls.** Vendors and shopkeepers who defend grab what is at hand: broom, pan, ladle or banana stem
+  (`NpcRules.FIGHT_WEAPON`).
+
+## G-1601: Street hard cases: squaring up, guard, surround, knock-outs, giving up (owner, 8 Dec 2026)
+"Some adult NPCs (not all) have the nerve and strength to fight back or start trouble ... they chase, surround, block,
+get knocked down, get up, give up and run. Clear tell before a hit." A profile (`StreetToughs.PROFILES`: rowdy, gang,
+vendor, auto_driver) on a `Combat.Enemy` (`Combat.apply_profile`) sets health, damage, how long a hit rocks them,
+guard, nerve, style, prop, chappals to throw, cash and how long they square up. Enemies without a profile (stage
+thugs, police) behave exactly as before.
+- **Squaring up** (`taunt`): they walk up shouting (`enemyTaunt`) and throw no blow. The time runs while they are close
+  (a quarter as fast further off). They walk up at 2.2 m/s, faster than the player walks (1.4) and slower than a jog
+  (2.8), so jogging 15 m off lets it go. The first blow from either side, or the time running out, starts the fight.
+- **Guard:** a light blow from the front may be blocked (a quarter of the damage, `enemyBlocked`, the guard pose). Two
+  in a row drop the guard. A kick, a heavy blow, the finisher or a counter always goes through.
+- **Surround:** two still attack at once (`Melee.choose_attackers`); the waiting hard cases take evenly spaced places
+  round the player, starting across from the attacker, instead of circling in a bunch.
+- **Knocked out, not killed, by blows:** a hard case emptied by a blow lies 4.5 s, drops his prop and gets up to run.
+  Guns, vehicles and blasts still kill.
+- **Giving up:** under their nerve (`give_up_below`), after `floors_to_quit` knock-downs, or once half the group is
+  down or gone (`morale`), they run (`enemyGaveUp`, `enemyFled` after 7 s or 22 m).
+- **The tell:** a fighter's wind-up is unchanged (0.4 s plus the move, longer from behind), plus the prop's extra
+  wind-up and 0.65 s for a throw. `StreetBrawls` draws a chevron over the fighter: amber, red for a heavy prop, a bat
+  or a throw, growing as the blow comes. A thrown chappal can be dodged (it flies past) or blocked.
+- **Gangs with props:** a gang crew's unarmed member carries a gang prop (stool, banana stem, umbrella or tiffin).
+  Every unarmed member has the gang profile; the bat and the pistol stay.
+- **Children and students:** one rule, `FightSafety.protected(id, entry)`, covers any minor (child, age child or teen),
+  any student or school id whatever age the cast gives, and anyone unknown. It is used by `NpcRules.courage_of` (0:
+  never fights or is lent), the combat targeting map (`FightSafety.adults_only`), `Fighters`' refusal list,
+  `StreetReactions.lend_walker` and `_lend`, `CivilianDefenders.lend`/`join_trouble` (nobody without the cast) and
+  `StreetBrawls`' pick. Cash comes only from hard cases, so never from them. A first draft listed the teen sports
+  student among trouble-makers; the test caught it and it was removed. Vehicles, blasts, carjacks: G-1604. Fights keep
+  children away as before.
+
+## G-1602: Street trouble, at most two or three at once (8 Dec 2026)
+`StreetBrawls` (src/app/combat_wiring/street_brawls.gd) starts trouble with walkers lent through
+`StreetReactions.lend_walker` into one group (`CivilianDefenders.join_trouble`, "row:<n>"). It only starts on foot,
+not wanted, with no fight, job, story or defeat objective on.
+- **Bump:** running (3 m/s and up) into a grown man of the trouble cast: by his courage, he squares up (an auto or cab
+  driver as `auto_driver`, with a chappal to throw when the player is 4 to 11 m off).
+- **Rowdies:** every 150 to 300 s, a one-in-two chance that the nearest trouble-cast man 8 to 32 m off picks a fight,
+  with up to two grown men within 7 m of him.
+- Two street props lie at hand 2.5 to 5 m from the player when trouble starts.
+- **Phone cap:** trouble-makers at once = 2 when the fighters' cap is 10 or less (the phone presets), else 3
+  (`set_fighter_cap`). Defenders keep their own cap of 2.
+
+## G-1603: Cash from a downed hard case, under a job's pay, a crime when seen (owner, 8 Dec 2026)
+A hard case drops his cash once, at the first knock-down (`cashDropped`): rowdy 10 to 35 rupees, gang 15 to 40, auto
+driver 20 to 45, vendor nothing. Three is the most in a group, so a group's most (135) is less than the least a job pays
+(154, `content.json`); a test reads the jobs and holds it under. A bundle of notes (no currency design) lies for 60 s.
+Walked over on foot, it goes to the player (`MissionRunner.earn`, saved). If a bystander or the police see it, it is
+reported as `looting` (`Wanted.CRIMES`: one star when seen). Adults only: children are never in a fight.
+
+## G-1604: No student is hit by a vehicle or a blast, or drives (owner, 8 Dec 2026)
+Closes the gap left by G-1601: the cast's adult college students could still be run over, caught in a blast, or drive a
+traffic bike and so be carjacked or knocked off.
+- `StreetReactions` uses `FightSafety.protected`: vehicles, blasts and queued blows pass minors and students, walkers and
+  crowd alike.
+- `CastPicker.is_student`: students walk and stand about but are never drivers. A unit test holds it to
+  `FightSafety.protected` for every cast member.
+- The street-reaction tests pick a walker who is not protected; `test_no_student_is_ever_hit` aims a car, a blow and a
+  blast at one who is.
+- Hit reactions: the Mixamo small hit (`hit_stagger`, G-1344) is longer than the large one, so a stagger reeled longer
+  than a big hit. It now plays at 1.3x (`ActionClips.CLIP_RATE`).
+
+## G-1387: An auto's seat point moves with its driver (8 Dec 2026)
+G-1382 kept every seat point and sank only the drawn body, which left the auto driver's hips 4.5 cm under the point
+(`test_poses`, limit 4 cm). An open cab with a handlebar has no dashboard to hide the view, so for autos the manifest's
+`seat_drop_m` moves the seat point again, as before G-1382. The drawn body does not move; the driver's eye is 4.5 cm lower.
+
+## G-1500: The police helicopter at five stars (owner, 8 Dec 2026)
+The owner asked for "a police helicopter at five stars (and only high stars): arrives, orbits, searchlight, sound, shoots at
+the player from the air with fair warning and limited accuracy; cover and buildings block it; it leaves when stars drop".
+- **Rules** (`src/combat/police_air.gd`, pure, world metres): comes only at `FROM_STARS` 5, flying in from 360 m at a height
+  (never out of nowhere overhead); orbits 38 m round where the police think the player is, 46 m above the player's ground.
+  The searchlight's spot follows the player at most 22 m/s (a car at full speed on a straight outruns it); unseen it sweeps a
+  growing circle round the last sighting. It *sees* the player only when the spot is within 10 m and the line from the gun to
+  the chest is clear (the world layer: buildings, flyovers, roofs, trees), and it also sees for the police
+  (`PoliceWiring.extra_sight`), so losing it is part of losing the stars.
+- **Fair warning, limited accuracy**: it aims only after seeing the player for 1.5 s, then warns for 2.5 s (a HUD toast "Marksman
+  aiming!" with the cover hint, and the spot filling red, visible in daylight too), then a burst of 5 rounds 0.2 s apart and a
+  6.5 s rest. Each round hits with 20% (x0.55 moving faster than 4 m/s, x0.5 in a vehicle) and only if the line is clear at
+  that moment: cover reached during the burst takes the rounds. 8 damage a hit: about 1 hp/s on a still player in the open
+  (measured 600 s in `test_accuracy_is_limited`). Misses strike the ground 1.2-3.6 m from the player and hurt nobody: the
+  rules have no other target, so children (and everyone else) are never aimed at nor hit.
+- **Leaves** 4 s after the level drops below five, climbing away, gone past 420 m; back at five while leaving it turns round.
+  `PoliceWiring.clear()` now emits `stood_down`; `PoliceExtras` takes the helicopter and the bikes away at once on it (title,
+  pause to the title, knock-out, arrest, NEW GAME all go through `clear`).
+- **Drawing** (`PoliceAirWiring`): the existing `helicopter.glb` in police blue drawn from **LOD 1** (2,162 triangles, LOD 2 of
+  322 beyond 250 m) on every preset, never LOD 0 (it is always tens of metres away). The searchlight is a faint soft beam
+  (`searchlight_beam.gdshader`: one layer of front faces, soft at the silhouette, fading to the ground, gone within 8-40 m
+  of the camera) and a soft round spot on the ground (`searchlight_spot.gdshader`), both unshaded additive (no light
+  source, no shadow pass), warmed during loading; a real `SpotLight3D` only on High at night. The first build's plain
+  additive cone read as a solid pale wedge at night (additive light adds in linear space). Rounds use the gun
+  play's tracers and flashes and the hit puffs.
+- **Sound**: `heli.rotor`, a CC0 recording (Joseph SARDIN, bigsoundbank.com 2734 "2 helicopters, landing and takeoff #1",
+  `tools/audio/add_heli_sfx.py`), a 4.98 s loop, 3D on the Vehicles bus; stops with the sound off or the tree paused.
+- Shared files touched, small: `police_wiring.gd` (the `stood_down` signal and `extra_sight`, three lines),
+  `combat_wiring.gd` (make, prepare, step, the bikes' shot and obstacles: about 15 lines; `_prepare_extras` at the end).
+  `wanted.gd` and `police_response.gd` are not touched (another agent is changing the pacing there).
+
+## G-1501: Police motorbikes from three stars, from every side (owner, 8 Dec 2026)
+"Police on bikes joining the chase at three stars and more, coming from different directions (not only behind)."
+- `src/combat/police_bikes.gd` (pure): 1 bike at three stars, 2 at four, 3 at five, within their own per-preset cap (Low 1,
+  Medium 2, High 3; the cars' and officers' `QualitySettings.TABLE` values are untouched, so desktop quality stays frozen).
+  Each new bike starts out of sight 70-150 m off, in the sector round the player's way of travel (ahead, right, behind, left)
+  that the bikes and police cars already out use least, ahead and the sides before behind on a tie; a bike from ahead rides at
+  the point the player is heading for (2.5 s of travel, at most 45 m), so it comes head-on or across.
+- `PoliceBikesWiring`: the `cruiser_bike` traffic view in its own olive paint with a red and blue flasher on a short mast behind the seat (a car's
+  light bar would float over a bike), a police constable of the cast on the seat pose; views and riders made during loading
+  and reused. They ride the drive graph (`Pursuer`, 21 m/s top), brake for AI traffic, and traffic and walkers keep clear of
+  them. By a stopped player (within 14 m) the rider gets off as an officer on foot (a "police:m<id>" combat group, armed from
+  three stars, counted in the preset's officers on foot); a living rider remounts when the player drives 90 m away; a bike
+  whose rider died is left. Shot, the rider is knocked off hurt and the shot counts as assaulting an officer. Below three
+  stars the bikes ride off and go once out of sight (8 s at most).
+- A start also needs a short way by road to the player (`route_ok`: at most 1.8 times the straight line, or the line and
+  90 m; A* over 600 nodes at most, three starts tried per dispatch). Measured at the game's start before this rule: the
+  first bike was often sent from a one-way street with 459 m of road to cover 144 m, rode away to 253 m and was recycled
+  unseen. A bike with no way at all for 6 s is taken away out of sight.
+- Choosing where a new bike starts looks at most about 300 drive-graph nodes (every k-th from a random start): looking
+  at every node cost about 7 ms on the desktop in the real city.
+
+## G-1502: A helicopter the player can fly, on a pad near the start (owner, 8 Dec 2026)
+"Player-flyable helicopter: a place to board it (e.g. a pad near the start), take off, fly, land, with touch controls that
+fit the phone HUD, camera, and safe exit."
+- **Pad**: OSM has no helipad near the start, so `PadFinder` searches outwards from the start in rings (18-260 m, 7 m apart,
+  six candidates a physics step) once the streets there are in: solid level ground that is the drawn ground (not a roof),
+  nothing on the world or vehicle layers in a 13.2 x 13.2 x 9 m box from 0.55 m up (the 10.7 m rotor disc with a margin),
+  and off the carriageway by 3 m past the pad's edge (relaxed once if nothing passes). A painted pad (`PadMarker`: grey disc,
+  yellow ring, white H, five flat meshes) and the helicopter (white and red) parked on it, nose to the start. On the
+  current start it is found 32 m away (world -12.4, 34.5). The finder returns [x, ground y, z, heading];
+  `FlightWiring.pad_point` turns it into a scene point (a first build read z as the height and parked it 60 m up).
+- **Flight model** (`HeliFlight`, pure, arcade-realistic per MIGRATION_PROMPT §11): rotor spool-up 3 s (no lift below 85%
+  power), collective climb 8 m/s / sink 6 m/s with auto-hover when released, a flare over the last 10 m (held DOWN lands at
+  1.5 m/s), one stick for forward/back (40 m/s top, a third of it backwards) and turning (1.3 rad/s slowing to 0.6 at speed,
+  banked and nose-down for the eye only), drift dying out; engine off in the air it falls.
+- **Body** (`PlayerHeli`): a CharacterBody3D with the manifest's boxes on the vehicles layer, `move_and_slide` (the
+  boxes are copied into `PlayerHeli.BOXES`: the export does not ship `assets/aircraft/*.json`; a test keeps them equal); a landing over
+  4.5 m/s or a wall over 4 m/s is felt (a small hurt over about 4 m/s), over 9 m/s a crash; the rotor disc is checked every
+  0.1 s and touching anything faster than 4 m/s is a crash (slower, it is pushed back: a slow drift is forgiven). A crash throws the pilot clear with
+  a hurt that knocks out (400), and the helicopter is back on its pad 20 s of game time later.
+- **Boarding and the rules**: FLY on the ACTION button within 5.5 m on foot; `Driving.hold_for(&"flying", heli, cancel)` is a
+  new small held mode in `driving.gd`: the walking and driving controls hide (they key off the mode), the camera follows the
+  helicopter (15 m back, chase), and `cancel_boarding()` (teleport, respawn, NEW GAME, missions) takes the pilot out
+  and puts the helicopter back on its pad.
+  The player body rides the pilot's seat (`enter_vehicle`), posed with hands on the cyclic. GET OUT shows only standing on the
+  ground and nearly still; the pilot steps out by the right door. Title, pause to the title and NEW GAME put it back on its pad.
+- **Controls** (`FlightControls`, `FlightStick`): the approved driving layout's places, so nothing new crowds the HUD and the
+  left-handed mirror and size settings carry over: the stick in the steering zone (up forward, sideways turn), UP (amber) where
+  GAS is and DOWN (coral) where BRAKE is, GET OUT in the corner cluster when landed, the height and speed read-out bottom
+  middle. Keys: W/S, A/D, Space up, Shift down, E out; pad: left stick, RT up, LT down, B out.
+- **Phone budget**: LOD 1 up close on Low and Medium (LOD 0, 5.6k triangles, on High only); a height ceiling by preset (Low
+  80 m, Medium 110 m, High 150 m above the ground) so the loaded street ring and the haze still fill the view; parked, its
+  physics is off.
+- **Police while flying**: the player is not on foot, so never busted in the air; officers on the ground can still shoot
+  (the combat rules are 2D and do not know the height: weak, see the handoff).
+
+## G-1503: The aeroplane is not built: it needs a runway and a far-city layer (owner, 8 Dec 2026)
+`light_aircraft.glb` stays unused. What it would take (a runway at Meenambakkam from the OSM aeroways the geo pipeline already
+parses, or an invented airstrip; a lift-and-stall flight model; a far-city layer and streaming that drops street detail at
+height; controls and phone measurement; about two to three weeks) is written up in
+`suggestions/2026-12-08-godot-aeroplane-runway.md`.
+
+## G-1900: Road audit by script, and the roundabout flag decoded (8 Dec 2026)
+`tests/tools/road_audit.gd` (with `tests/support/road_audit_probe.gd`) measures every road of every tile from the
+centre lines and the chunk ground meshes the game draws: road ends (dead, short of a carriageway by 0-3 m, touching,
+cut by the tile edge), joins of two ways, junctions, the uncovered wedges where carriageways meet (area in m², by
+kind: join, junction, chunk edge, bend), height steps, lane lines that stop at a join, paint inside junction boxes,
+roundabout rings and their islands, zebras (by source, inside a junction box, on raised roads, on minor roads,
+duplicates, per km of main road), and at the reference places the trees whose foliage below 5.5 m reaches over a
+carriageway or whose trunk stands within 0.75 m of it. `--rules=off` measures the same code with the rules of
+G-1901…G-1904 switched off (static flags), so before and after are one build. `world_codec_v2` now decodes OSM
+`junction=roundabout` (format 2 flag 16) into `Road.roundabout`; the boot pack carries it (pack flag 8), so the
+packed start data was rebuilt (`BootPack.ROAD_FIELDS` 2: an older roads record counts as stale).
+
+Whole city, 47 tiles, 661,999 nodes, 5,147 km of main road (`--tiles=all`, same build, rules off / on; re-measured
+8 Dec 20:10 after G-1906, 5 min a run on the desktop):
+
+| Measure | Before | After |
+|---|---|---|
+| Nodes with an uncovered wedge (≥ 0.25 m²) | 51,969 | 232 |
+| Uncovered area | 74,277 m² | 758 m² |
+| of which at joins / junctions / chunk edges / bends | 9,934 / 3,583 / 26,729 / 11,723 nodes | 21 / 0 / 208 / 3 |
+| Roundabout rings with a gap at a joint | 54 of 93 | 0 |
+| Roads ending 0-3 m short of a carriageway, gap open | 610 of 614 | 376 |
+| Joins where every lane line is missing on both sides | 665 | 378 |
+| Lane paint in the box of two different main roads (nodes / m², ground level) | 125 / 194 | 101 / 146 |
+| Lane paint at a ramp's ground-level foot | 6,386 / 11,240 | 2,613 / 3,641 |
+| Edge lines across a side street's mouth | 5,184 / 4,582 | 106 / 103 |
+| Roundabout islands drawn (rings wide enough for one) | 0 of 80 | 75 of 80 |
+| Zebras | 22,618 (4.4 per km of main road) | 3,198 (0.6) |
+| Zebras inside a junction box | 5,367 | 83 (all OSM-mapped) |
+| Zebras closer than 6 m to another | 1,993 | 102 |
+| Zebras on a raised road | 7 | 0 |
+| Trees at 8 places with foliage below 5.5 m over a carriageway | 1,499 of 2,993 | 31 of 2,549 (1,018 palms, was 608) |
+
+Not changed: 237 height steps over 0.1 m at nodes (worst 6.5 m at the airport's departure ramps, data heights),
+5,294 width notches where one road's ways change width, 61,214 dead ends (now with an apron). Centre and lane lines
+running on across side streets' mouths (5,723 / 7,517 m² before, 5,763 / 7,569 m² after) are kept on purpose (G-910);
+the paint split is G-1906 (the first count, 16,047 sample points, mixed all three kinds and deck paint overhead).
+
+Cost on Low (`tests/tools/road_rules_cost.gd --preset=low`, desktop, one thread, 8 reference cells, rules off / on):
+chunk surfaces (draw calls) 65 / 65; near triangles 393,926 / 375,485 (ground 39,358 / 35,924, objects 84,472 /
+85,156 with the barricades, trees 84,310 / 51,112, palms 13,104 / 30,611); chunk build 4,506 / 4,500 ms for rounds
+2-3 (no difference above noise); the start tile's layout with the zebra filter 913 / 580 ms (mean of 2, the order of the
+runs dominates: no measurable cost). The boot pack's roads are read packed with the roundabout flag (rebuilt; byte for
+byte the same as the 18:34 build). Nothing measured on the phone (none connected): the change adds no draw call and
+fewer triangles, so no frame-rate cost is expected, but that is a desktop statement.
+
+## G-1901: Road joints and ends by rule (8 Dec 2026)
+`RoadJoints` (node-free, on the chunk worker) works out from the centre lines where carriageways meet and end, and
+`GroundMeshes.joints` draws it in the chunk's one ground mesh (no new draw call):
+- wedge fill at every node whose neighbouring arms spread more than a straight line apart: exactly the uncovered
+  sector, with the surface of the arm drawn on top (raised > primary/trunk > main > other) at its height; not
+  across a height step of more than 0.1 m. Nodes are owned half-open by one chunk.
+- short ends (0-3 m short of another carriageway, OSM not joined) carried on to 0.6 m inside it.
+- dead ends: a laterite apron (half disc) round the end; on streets 6 m wide or more and 25 m long or more
+  (primary, secondary, tertiary, residential; not service drives, not roundabouts, not into a building) a striped
+  barricade (red and white boards, amber reflectors, 2.4 m a unit, solid) across the end (`RoadDetail.barricades_for`,
+  `RoadModels.barricade`). A main road that stops is nearly always a mapping gap, so it gets one only when no other
+  road is within 30 m of its end.
+- bends inside one road's run: the ribbon's disc (inscribed, and skipped under 3.6 degrees, a 2.4 m² hole on a
+  17 m road) is replaced by the exact wedge on the outside of the bend.
+- roundabout islands: a ring of roundabout pieces that goes round its centre gets a kerbed lawn island clear of
+  its carriageway by 0.3 m (at least 1.5 m radius), drawn by the chunk holding the centre.
+
+## G-1902: Lane paint goes on across joins and stops before zebras (8 Dec 2026)
+A main road's lane lines ran out 8 m before the end of every OSM way and the next way's lines started 8 m in, a
+16 m gap at every join along one road. `RoadJoints.continuation` finds the main road that goes on (exactly one
+other main arm ending at the node, turning by at most 0.7 rad, no other main or 6 m road there); then edge lines
+run to the node and dashes to half a dash from it, and the other way is not treated as a crossing carriageway.
+Lines stop at junctions of main roads as before. Lane lines also stop clear of every zebra (stop zone 2.3 m before,
+0.4 m after), so no line runs through a zebra or its stop line.
+
+## G-1903: Zebras only where people cross, never in the junction box (8 Dec 2026)
+The rule zebras of `RoadDetail.crossings_on` were painted at every arterial junction, including every side lane.
+Now: only at nodes where two different main roads (6 m or more, counted by name) meet, which is where Chennai puts
+its signals; each zebra is stepped out (up to 10 m) until it and its stop line are off every other carriageway,
+else dropped; the stop line is 1.5 m before the zebra. Zebra spots from the infrastructure file are dropped on
+raised roads, and the invented ones (not OSM-mapped) also on service lanes and inside a junction box
+(`CityLayout.zebra_allowed`, at layout build). OSM-mapped crossings stay. Schools, hospitals, bus stops and station
+entrances are not yet given zebras.
+
+## G-1904: Trees keep clear of the carriageway (8 Dec 2026)
+Per the road guideline: a trunk stands at least 0.75 m beyond the carriageway edge and no foliage hangs over a
+carriageway below 5.5 m. `TreeSpecies.measure_reach` measures each tree, palm and dead-wood model's horizontal reach
+below each metre of height when the kit is built; `TreePlan` checks every tree (planted and mapped) against the
+nearest ground carriageway (decks more than 7.5 m up do not count): a lean towards the road is taken away, then the
+tree is moved back up to 3 m where it can stand, then planted younger (0.85 or 0.7 of its size), then an unnamed
+tree becomes a rain tree (its canopy starts above 6 m), else a coconut or palmyra palm whose fronds are high, else it
+is left out (`TreePlan.CLEAR_SPECIES`; this text said palms only, the code tries the rain tree first). Seen on 8 Dec
+(roundabout at 1709, -8167): from above, the rain trees' wide canopies now cover whole junctions; legal under the rule,
+but heavier than before.
+
+## G-1905: Direction boards before flyovers and forks, area boards (8 Dec 2026)
+`SignagePlan._directions`: a green cantilever board 55 m before the foot of a flyover's ramp on each main approach
+(the flyover's mapped name, with the word "Flyover" / "மேம்பாலம்" from `signage.flyover` when the name lacks it, and
+an arrow: ahead within 0.3 rad, else left or right), and before a fork of two named main roads within 0.8 rad of
+ahead ("Left / Right" with both arrows). `SignagePlan._areas`: a blue two-faced board with the area's name at the
+main junction nearest each district point of the tile (within 450 m), on the widest road's left corner. Both share
+the chunk's lettering image (2 and 0.5 units), at most 3 and 2 a chunk.
+
+## G-1906: Lane paint off ramp feet, edge lines broken at side streets, lines onto ramps (8 Dec 2026)
+The audit's "paint inside junction boxes" (G-1900) was split by where the paint lies (`road_audit.gd`,
+`paint_in_box_main|ramp|mouth|mouth_edge`; only paint at the box's own level counts now, a deck's lines 6 m overhead
+did before). Tile 2_5 with G-1901…G-1905 on: 1,968 nodes / 2,975 m² = 65 / 109 m² in the box of two different main
+roads (all under a flyover: its deck paint overhead), 767 / 1,256 m² at the ground-level foot of a ramp (G-910 left
+every raised road out of the carriageways paint keeps off), 1,145 / 1,609 m² in side streets' mouths. Rules, in
+`GroundMeshes` (all under `paint_rules`, so `--rules=off` is still the old paint):
+- a raised road is a carriageway the paint keeps off where its surface is under `RAMP_LOW` (0.5 m) at the crossing
+  point (heights interpolated along the segment); a deck higher up stays out, so lines under flyovers run on. A ramp's
+  own paint keeps off the ground carriageways where it is that low;
+- a main road's solid edge lines are broken across the mouth of every narrower street that meets it at one of its
+  nodes (half the street's width + 1 m, on the street's side only), as the marking code has it (IRC 35); centre and
+  lane lines run on across side streets as before (G-910);
+- a road that becomes a flyover keeps its lines across the join on the ramp's side too (`RoadJoints.continuation`
+  now also for raised spans; the ramp's lines started 8 m in).
+Unit tests: `test_road_joints.gd` (`test_edge_lines_break_at_side_streets`, `test_paint_keeps_off_a_ramp_foot_not_a_deck_overhead`,
+`test_lines_run_onto_a_ramp_across_a_join`). City numbers: G-1900 table.
+
+## G-1907: No kerb or footpath over another road's carriageway (8 Dec 2026)
+Seen in the screens of G-1906 (Basin Bridge Road at 7113, -2150): footpath slabs and yellow-black kerbs ran straight
+across carriageways. Kerb and footpath runs are only broken round mapped junction nodes (`blocked_stretches`), so
+wherever OSM ways cross or join without a shared node, lie side by side with overlapping estimated widths (the two
+one-way carriageways of a divided road), bend into each other at a join, or a street stops short of a main road, the
+run lay on the other road's asphalt. Rule, in the ground mesh builder (`GroundMeshes.build`, static flag
+`kerb_rules`): before the kerbs (`furniture.kerbs`), the country kerb blocks (`plan.blocks`) and the footpath slabs
+(`plan.footpaths`) are drawn, `GroundMeshes.Carriage.near` collects the carriageways round them: every segment of
+every drivable ground road as a rectangle (half width less 0.1 m, `KERB_CLEAR`), every bend as a disc (the wedge
+drawn on its outside, G-1901), every wedge fill where ways meet (`RoadJoints.for_square` on the runs' box, pulled in
+by 0.1 m), a raised road only where its surface is under 0.5 m (`low_parts`, every half height step; a straight
+interpolation over a 237 m ramp segment missed 70 m of its foot), and each short end carried on
+(`RoadJoints.short_ends`); `clear_runs` cuts out of each run the stretch where its
+carriageway edge, middle or back edge lies inside another road's piece (a run never keeps off its own road: kerb and
+footpath runs now carry `road_id`), splits what is left, and drops pieces under 1 m. Medians are not cut (28 runs,
+117 m² over a carriageway citywide; their railings and shrubs are placed from the same runs). Still one surface:
+no draw call added.
+
+Whole city, 47 tiles (`road_audit.gd --kerbs=1`, same build, `--kerb-rules=off` / on; every chunk with a main road,
+runs as the chunk builder makes them, judged against the drawn carriageways by `RoadAuditProbe.on_drawn_carriageway`,
+a separate implementation without the short ends). The "after" column was measured with every part of the rule but the
+wedge fills (added last; cutting more can only lower it); the whole-city run with the fills was stopped after 8 tiles
+(all 0) when the PC ran short of memory. A first version without bend discs and with a straight ramp interpolation
+left 90 kerb and 55 footpath runs (453 / 1,995 m²). Most of the before area is the two one-way carriageways of divided
+roads, whose estimated widths overlap: the footpath and kerb on each one's median side lay on the other's asphalt along
+its whole length; they are gone now, so such roads read as one wide carriageway (see the handoff, weak):
+
+| Runs with ≥ 0.1 m² over a carriageway | Before | After |
+|---|---|---|
+| Yellow-black kerbs | 4,185 of 29,234 runs, 42,621 m² | 3 of 26,467 runs, 1.7 m² |
+| Footpath slabs | 4,246 of 24,322 runs, 354,827 m² | 7 of 21,021 runs, 12.2 m² |
+| Country kerb blocks | 655 of 6,033 runs, 9,162 m² | 0 of 5,847 |
+
+Unit tests: `test_road_joints.gd` `test_kerbs_and_footpaths_keep_off_other_carriageways` (a street crossing a primary
+road with no node, a lane lying over its footpath; runs go on up to the street's edge),
+`test_kerbs_keep_off_a_ramp_only_at_its_foot`.
+
+## G-1908: Junctions keep their sky: palms and younger trees, fewer rain trees (8 Dec 2026)
+Seen on 8 Dec (roundabout at 1709, -8167): the tree rule of G-1904 turned many trees into rain trees (19 m crowns,
+legal above 5.5 m) and with the avenue's own rain trees they covered whole junctions and roundabouts from above.
+Decision (coordinator, for the owner): palms or smaller trees at junctions, fewer rain trees, foliage still never below
+5.5 m over a carriageway. In `TreePlan` (static flag `junction_rules`):
+- a junction box is the disc round a node where three or more ways meet, at least two of them main roads or 6 m wide
+  or more, of the widest one's half width + 1 m; a roundabout's whole carriageway counts too (`junction_room`);
+- a broadleaf tree whose crown (any height, the table's crown width × scale) would reach a box or a ring loses its lean,
+  is planted younger (0.85, 0.7, 0.55 of its size) where that clears both the box and the 5.5 m rule, else becomes a
+  coconut or palmyra palm. Only a species OSM maps (none in today's data) keeps its kind, at the smallest size that
+  still clears the road. The avenue planting's species is invented, so it is changed like any other;
+- the G-1904 rule's fallback order is now younger (down to 0.55), then coconut, palmyra, and the rain tree last and
+  never where its crown would reach a junction (was: rain tree first, then palms).
+
+Ten places (`road_audit.gd --trees=places`: the eight of G-1900 plus `roundabout_1709` and `basin_bridge`), same build,
+`--junction-trees=off` / on:
+
+| Ten places | Before | After |
+|---|---|---|
+| Trees, palms and dead wood | 3,093 | 3,093 |
+| Rain trees | 696 | 560 |
+| Palms | 1,967 | 2,101 |
+| Trees planted young (under 0.6 of size) | 14 | 14 |
+| Crowns over a junction box or a roundabout ring (of them rain trees) | 137 (134) | 9 (6) |
+| Foliage below 5.5 m over a carriageway | 50 | 48 |
+
+The 9 left were not examined (likely: boxes beyond the 16 m the rule looks round the chunk, or a later step such as the
+species cap per chunk changing a palm back to a broadleaf). No tree was dropped by the rule; none was planted younger
+at these places (palms fitted first where the box was close). At the roundabout of 1709, -8167 the island
+and ring are open from above (palms on the island instead of rain trees).
+
+## G-1909: Cost of G-1907 and G-1908 (8 Dec 2026)
+`road_rules_cost.gd --preset=low --new-only` (desktop, one thread, 8 reference cells, rounds 2-3, only these two rules
+off / on): chunk surfaces (draw calls) 65 / 65; near triangles 400,482 / 398,201 (ground 35,786 / 35,050, trees
+48,121 / 44,056, palms 58,737 / 61,257); chunk build 4,331 / 4,307 ms in one run and 5,035 / 5,243 ms in another on the
+shared PC (other agents' runs alongside): no difference above the noise. Both runs were before the wedge fills joined
+the rule; the fills reuse the joint pass the chunk already makes (`GroundMeshes.joint_set`), so they add only the
+clipping. In the screens draw calls were the same or one lower (40 → 39, 27 → 26, 63 → 63, 38 → 38). No phone was
+connected: frame rate and load time on the phone were not measured. The boot pack was not rebuilt (its roads, fusion
+index and building meshes did not change).
+
+## G-1800: Warm street lamps that do not blow out (8 Dec 2026)
+Owner: at night the lamps are far too white and glaring and a car at a lamp cannot be seen. Found in code: the glow's
+halo is two crossed additive quads at 0.75 each (1.5 at the centre), the LED tint was blue-white, residential lamps
+near-white, and the road's baked light could reach 4x its albedo (more in rain). Changed: residential tint #ffcc8a,
+mast and motorway LED #ffdea8 (sodium #ffa64d unchanged), halo 0.75 -> 0.32, ground pool 0.35 -> 0.31, wet streak
+0.4 -> 0.3, real lamp light 1.1 -> 0.8, a soft knee on the baked light (road 0.4, walls 0.2), night bloom 0.5 at 0.82
+-> 0.36 at 0.98. Exposure and the night's fill are unchanged (owner, 28 Nov: the night was too dark).
+**This changes desktop too** (tints, glow, bake and bloom are shared by every level; the High preset table is
+unchanged; `test_desktop_quality_frozen` passes). `test_night_look` expected a blue-white LED; changed on purpose.
+
+## G-1801: Head, tail and brake lamps (8 Dec 2026)
+There were none: only the G-780 shader for tail and indicator faces in `src/vehicles/lamps/`, which no code has ever
+loaded, and nothing for headlights. `VehicleLights` (added by `EnvironmentWiring`) draws every lit vehicle as one
+instance of one additive MultiMesh (`vehicle_beams.gdshader`: head glows, a pool on the road ahead, tail glows,
+bigger and brighter when braking): one draw call, no texture. Only the driven vehicle also gets one real SpotLight3D
+(no shadow, not on the chunk meshes, G-259), so the road is lit by the pool. Bikes have one lamp, autos one head and
+two tail lamps. On at night and in heavy rain (rain above 0.45); traffic within 90 m of the camera, its road pool
+within 45 m; parked, toppled and wrecked vehicles are dark. The G-780 face shader is still not wired. The instances go up as one
+`MultiMesh.buffer` a frame (the headless renderer keeps only that); the beam shader and the headlight are in the
+loading warm-up (G-346).
+
+## G-1802: A quieter night storm (8 Dec 2026)
+Owner: voice-like and other noises, especially in the night thunderstorm. There is no thunder sound in the game. In
+play at night in rain these ran: the rain bed; the market crowd recording (voices, also muffled inside cars); the tea
+stall's boiling-water loop (bubbling that reads as babble); the 4 s traffic hum; far horns with no vehicle; crickets
+in light rain; nearby engines, horns of stopped vehicles, sirens, trains and people's cries. Now the market and tea
+beds play by day only (out 19:00-20:00) and not in rain; the hum falls to 15 % in full rain; no sourceless horns or
+temple bell in rain (rain above 0.3), horns a third as often at night; crickets stop by rain 0.4. Everything with a
+visible source is kept.

@@ -11,8 +11,9 @@ func before_each() -> void:
 
 
 ## Steps `f` for `seconds` of 60 Hz updates; returns the largest frame-to-frame jump of any main
-## joint (metres) and the lowest joint height seen.
-func _steps(f: HumanFigure, seconds: float) -> Vector2:
+## joint (metres) and the lowest joint height seen. `body_only`: the head, hips and feet (not the
+## hands).
+func _steps(f: HumanFigure, seconds: float, body_only: bool = false) -> Vector2:
 	var r := f.poser
 	var last: Array[Vector3] = []
 	var jump := 0.0
@@ -23,7 +24,8 @@ func _steps(f: HumanFigure, seconds: float) -> Vector2:
 		for b: int in [PoseRig.HEAD, PoseRig.HIPS, PoseRig.HAND[0], PoseRig.HAND[1], PoseRig.FOOT[0], PoseRig.FOOT[1]]:
 			var p := r.at(b)
 			if last.size() > k:
-				jump = maxf(jump, p.distance_to(last[k]))
+				if not (body_only and (b == PoseRig.HAND[0] or b == PoseRig.HAND[1])):
+					jump = maxf(jump, p.distance_to(last[k]))
 				last[k] = p
 			else:
 				last.append(p)
@@ -82,20 +84,29 @@ func test_a_push_falls_backwards_by_itself_and_getup_waits_for_the_ground() -> b
 		return true
 	yard.rig.body.set_physics_process(false)
 	f.advance(1.0 / 60.0, 0.0, true)
-	# A shove from the front: falls on its back without a dive, and lands by itself.
+	# A shove from the front: falls on its back without a dive, and lands by itself. With the
+	# Mixamo fall clip (7 Dec 2026) the fall takes up to LONGEST_FALL, the procedural one FALL_TIME.
 	f.play_fall(f.global_basis * Vector3(0, 0, 2.0))
-	_steps(f, Knockdown.FALL_TIME + 0.1)
+	print("    the push falls on the %s" % ("Mixamo clip" if f.has_action(&"death_back") else "procedural poses"))
+	var fall := _steps(f, Knockdown.LONGEST_FALL + 0.1, true)
 	check(f.knockdown_state() == &"down", "down without play_landed")
-	_steps(f, 1.0)
+	var settle := _steps(f, 1.0)
 	_lying_flat(f, "after the push")
+	print("    push: joint jumps per frame falling %.3f (head, hips, feet), settling %.3f m; lowest joint %.3f m" % [fall.x, settle.x, minf(fall.y, settle.y)])
+	# The hands are left out of the fall's check: the Mixamo reel flings the arms (measured 0.28 m
+	# a frame at 1.4x, its own motion, not a pose change), which the body joints do not.
+	check(fall.x < 0.15 and settle.x < 0.15, "no snaps falling or settling (%.3f, %.3f m)" % [fall.x, settle.x])
+	check(fall.y > -0.005 and settle.y > -0.005, "never through the ground (%.3f, %.3f m)" % [fall.y, settle.y])
 	# Asked to get up mid-fall: lands first, then rises.
 	f.play_getup()
-	_steps(f, HumanFigure.GETUP_TIME + 0.1)
+	var rise := _steps(f, HumanFigure.GETUP_TIME + Knockdown.RISE_FROM_CLIP + 0.1, true)
+	print("    push: getting up, joint jumps per frame %.3f m (head, hips, feet)" % rise.x)
+	check(rise.x < 0.15, "no snaps getting up from the fall (%.3f m)" % rise.x)
 	f.play_fall(f.global_basis * Vector3(0, 0, 2.0))
 	_steps(f, 0.1)
 	f.play_getup()
 	check(f.knockdown_state() in [&"down", &"rising"], "lands before rising (%s)" % f.knockdown_state())
-	_steps(f, Knockdown.CRUMPLE_TIME + HumanFigure.GETUP_TIME + 0.1)
+	_steps(f, maxf(Knockdown.CRUMPLE_TIME, Knockdown.LONGEST_FALL) + HumanFigure.GETUP_TIME + Knockdown.RISE_FROM_CLIP + 0.1)
 	check(f.knockdown_state() == &"", "and is up")
 	return true
 
@@ -189,4 +200,37 @@ func test_a_rider_link_that_never_rode_leaves_no_node_behind() -> bool:
 	rode = null
 	assert_true(is_instance_valid(kept) and kept.get_parent() == parent, "a node in the tree is left to its parent")
 	parent.free()
+	return true
+
+
+## A killing blow from behind pitches the body onto its face on the Mixamo `death_forward` (G-1381;
+## the clip was baked and unused). The same push on someone who will get up keeps the tumble, and a
+## car's throw is never taken for it.
+func test_killed_from_behind_the_body_falls_on_its_face() -> bool:
+	var f := yard.rig.body.figure
+	if not check(f.is_ready(), "the player model loads"):
+		return true
+	check(f.has_action(&"death_forward"), "the figure has the clip")
+	assert_true(Knockdown.falls_forward(Vector3(0, 1.3, -3.0)), "a shot in the back")
+	assert_false(Knockdown.falls_forward(Vector3(0, 1.3, 3.0)), "a shot in the chest")
+	assert_false(Knockdown.falls_forward(Vector3(0, 3.0, -9.0)), "thrown off a bike")
+	yard.rig.body.set_physics_process(false)
+	f.advance(1.0 / 60.0, 0.0, true)
+	var start := f.poser.at(PoseRig.HIPS)
+	f.play_fall(f.global_basis * Vector3(0, 1.3, -3.0), true)
+	assert_false(f._knock.dives, "no tumble")
+	var fall := _steps(f, Knockdown.LONGEST_FALL + 2.0, true)
+	check(f.knockdown_state() == &"down", "down")
+	_lying_flat(f, "face first")
+	var r := f.poser
+	# The figure faces -Z: the head ends ahead of where the hips stood.
+	var head := r.at(PoseRig.HEAD)
+	check(head.z < start.z - 0.3, "forwards: the head ahead of where the hips stood (%.2f against %.2f)" % [head.z, start.z])
+	# (left shoulder - right) x (head - hips) is the way the chest faces: -Z standing, down here.
+	var up := (r.at(PoseRig.HEAD) - r.at(PoseRig.HIPS)).normalized()
+	var across := (r.at(PoseRig.ARM[0]) - r.at(PoseRig.ARM[1])).normalized()
+	var chest_faces := across.cross(up)
+	check(chest_faces.y < -0.3, "the chest is to the ground (%s)" % chest_faces)
+	print("    face first: joint jumps per frame %.3f m, lowest joint %.3f m" % [fall.x, fall.y])
+	check(fall.x < 0.2, "no snaps (%.3f m)" % fall.x)
 	return true

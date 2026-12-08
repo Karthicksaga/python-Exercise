@@ -29,7 +29,7 @@ const PARAPET := 0.9
 
 var tile: Vector2i = Vector2i.ZERO
 var minor: int = 0
-## Cell -> the buildings added in that square. A tile opened with `open` (the game's way, G-1340)
+## Cell -> the buildings added in that square. A tile opened with `open` (the game's way, G-1480)
 ## decodes its squares one at a time when a chunk asks (`buildings_in`); reading `cells` decodes
 ## them all, as `decode` does.
 var cells: Dictionary[Vector2i, Array]:
@@ -49,7 +49,7 @@ var buildings: int = 0
 var error: String = ""
 
 var _cells: Dictionary[Vector2i, Array] = {}
-## Lazy tiles (`open`): the file's bytes and where each square's record starts (G-1340).
+## Lazy tiles (`open`): the file's bytes and where each square's record starts (G-1480).
 var _lazy: bool = false
 var _all_decoded: bool = false
 var _bytes := PackedByteArray()
@@ -114,7 +114,7 @@ func buildings_in(cell: Vector2i) -> Array:
 	return _cell_record(r, _grid_origin, _chunk_size)[1]
 
 
-## The game's way in (G-1340): the header, the height fixes and where each square's record starts
+## The game's way in (G-1480): the header, the height fixes and where each square's record starts
 ## are read now; the added buildings of a square only when a chunk asks for them (`buildings_in`).
 ## A tile's whole BLDG section decoded at once made ~107k `Building` objects (the start tile's first
 ## chunk took most of the first ring's time and a few hundred MB on the phone). `index` is the

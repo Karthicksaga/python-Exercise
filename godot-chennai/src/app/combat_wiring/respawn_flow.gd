@@ -38,11 +38,11 @@ const GETUP_AT := 0.35
 ## The opening's wake-up (seconds) and the plain fade (reduced motion, short opening, walking out).
 const OPENING_TIME := 1.5
 const PLAIN_TIME := 0.6
+## Built hospitals that are no content place have a name of their own on their boards
+## (`sites.json`, G-1350): site id -> its text key.
+const SITE_NAMES: Dictionary[String, String] = {"hospital-start": "ko.hospital_government"}
 ## The longest the player is held still for the streets round a respawn point (game frames).
 const READY_FRAMES := 60 * 60
-## Rings searched round a respawn point for open ground (metres), and the angles tried on each.
-const SPOT_RINGS: Array[float] = [0.0, 3.0, 6.0, 9.0, 12.0, 16.0, 20.0, 25.0, 32.0]
-const SPOT_ANGLES := 12
 ## A ray hit counts as the ground (not a roof) within this of the drawn ground, metres.
 const ROOF_TOLERANCE := 0.6
 
@@ -62,10 +62,14 @@ var state: StringName = &""
 ## Where the player is being moved: world x, z and yaw; the place's words for the panel.
 var target: Vector3 = Vector3.INF
 var place_text: String = ""
+## The same place as words inside the wake-up toast's sentence ("Woke up at ...").
+var toast_place: String = ""
 var bill_text: String = ""
 ## The last respawn spot found on open ground (world metres; tests read it).
 var placed_at: Vector2 = Vector2.INF
 
+## The target's yaw stands even when the spot moved a little (a built hospital: face the street).
+var _keep_yaw: bool = false
 var _t: float = 0.0
 var _scaled: bool = false
 var _scale_before: float = 1.0
@@ -155,13 +159,11 @@ func knocked_out(hospital: Dictionary) -> void:
 		return
 	state = &"ko_fall"
 	_t = 0.0
-	target = Vector3(float(hospital["x"]), float(hospital["z"]), 0.0)
-	var where := str(hospital.get("name", ""))
-	# The game's own hospital is named; a mapped one is "Nearest hospital · <neighbourhood>" (TD-18).
-	if str(hospital.get("source", "")) == "content" and where != "":
-		place_text = where
-	else:
-		place_text = Tr.t("ko.hospital_at", [where]) if where != "" else Tr.t("ko.hospital")
+	_keep_yaw = hospital.has("yaw")
+	target = Vector3(float(hospital["x"]), float(hospital["z"]), float(hospital.get("yaw", 0.0)))
+	var words := place_words(hospital)
+	place_text = words[0]
+	toast_place = words[1]
 	_take_control()
 	var fig := _figure()
 	if cw._on_foot() and fig != null:
@@ -178,6 +180,22 @@ func knocked_out(hospital: Dictionary) -> void:
 	RespawnHaptics.play(RespawnHaptics.knocked_out())
 
 
+## [the panel's line, the words for the toast] for a hospital of `RespawnPlaces.hospital_for`. The
+## game's own hospitals are named; a mapped one has no name on screen (TD-18, no real names): the
+## panel says "Nearest hospital · <neighbourhood>" and the toast "the hospital in <neighbourhood>".
+static func place_words(hospital: Dictionary) -> PackedStringArray:
+	var where := str(hospital.get("name", ""))
+	if where != "" and (str(hospital.get("source", "")) == "content" or bool(hospital.get("own", false))):
+		return PackedStringArray([where, where])
+	var site := str(hospital.get("id", "")) if str(hospital.get("source", "")) == "built" else ""
+	if SITE_NAMES.has(site):
+		var own := Tr.t(SITE_NAMES[site])
+		return PackedStringArray([own, own])
+	if where == "":
+		return PackedStringArray([Tr.t("ko.hospital"), Tr.t("toast.ko_place_nearest")])
+	return PackedStringArray([Tr.t("ko.hospital_at", [where]), Tr.t("toast.ko_place_in", [where])])
+
+
 func _on_wake_pressed() -> void:
 	if state == &"ko_panel":
 		_wake_pressed = true
@@ -190,7 +208,7 @@ func _on_wake_pressed() -> void:
 func _on_load_pressed() -> void:
 	if state != &"ko_panel" or not open_saves.is_valid():
 		return
-	cw._ko_wake(place_text, false)
+	cw._ko_wake(toast_place, false)
 	_finish(&"knocked_out")
 	open_saves.call()
 
@@ -206,6 +224,7 @@ func busted(stars: int, fine_text: String, at: Vector2, yaw: float, place: Strin
 		return
 	state = &"busted_panel"
 	_t = 0.0
+	_keep_yaw = false
 	target = Vector3(at.x, at.y, yaw)
 	place_text = place
 	_take_control()
@@ -262,6 +281,7 @@ func opening() -> void:
 	state = &"opening"
 	_t = 0.0
 	var plain := reduced_motion or not IntroSettings.shared().full
+	_ensure_open_ground()
 	_take_control()
 	wake.accept_skip = true
 	if plain:
@@ -355,7 +375,7 @@ func _start_wake() -> void:
 	state = &"ko_wake"
 	_t = 0.0
 	_getup_started = false
-	cw._ko_wake(place_text, true)
+	cw._ko_wake(toast_place, true)
 	ko_screen.hide_all()
 	if reduced_motion:
 		wake.plain(PLAIN_TIME)
@@ -434,7 +454,7 @@ func _place_on_ground() -> void:
 	placed_at = Vector2(spot.x, spot.z)
 	var yaw := target.z
 	var away := placed_at - at
-	if away.length() > 1.0:
+	if away.length() > 1.0 and not _keep_yaw:
 		yaw = atan2(-away.x, -away.y)
 	cw.rig.place(WorldOrigin.to_scene_xz(spot.x, spot.z, spot.y + 0.05), yaw)
 	var fig := _figure()
@@ -449,40 +469,116 @@ func _place_on_ground() -> void:
 		cw.rig.camera.snap()
 
 
-## Open ground near `at` (world metres): rings round it, the first point whose ray from above meets
-## the drawn ground (not a roof) and where a person-sized capsule touches nothing. Returns (x, ground
-## y, z) in world metres and height; the point itself when nothing better is found.
+## Open ground near `at` (world metres) a person can leave (`WakeSpot`, G-1351): out of every
+## mapped building, on the drawn ground (not a roof), room for a body, and a walk from there to a
+## road. Returns (x, ground y, z) in world metres and height. When nothing near qualifies, the
+## footpath of the nearest road: never inside a building.
 func _find_spot(at: Vector2) -> Vector3:
+	var buildings := _footprints(at)
+	var layout: CityLayout = null
+	var goal := Vector2.INF
+	var road_half := 0.0
+	if cw.world != null and cw.world.layouts != null:
+		layout = cw.world.layouts.layout_for(cw.world.source.cell_at(at))
+		var hit := layout.nearest_road_point(at)
+		if hit.is_empty():
+			layout = null
+		else:
+			goal = hit["point"]
+			road_half = layout.roads[int(hit["road_index"])].width / 2.0
 	var space := cw.rig.body.get_world_3d().direct_space_state
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
 	capsule.height = 1.8
-	var shape := PhysicsShapeQueryParameters3D.new()
-	shape.shape = capsule
-	shape.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.VEHICLES
-	shape.exclude = [cw.rig.body.get_rid()]
-	for r in SPOT_RINGS:
-		var tries := 1 if r == 0.0 else SPOT_ANGLES
-		for i in tries:
-			var a := TAU * i / SPOT_ANGLES
-			var p := at + Vector2(cos(a), sin(a)) * r
-			var top := WorldOrigin.to_scene_xz(p.x, p.y, 80.0)
-			var q := PhysicsRayQueryParameters3D.create(top, top - Vector3(0.0, 160.0, 0.0), PhysicsLayers.WORLD)
-			var hit := space.intersect_ray(q)
-			if hit.is_empty():
-				continue
-			var y := (hit["position"] as Vector3).y
-			if cw.world != null:
-				var drawn := cw.world.drawn_ground_y(Vector3(top.x, y, top.z))
-				if absf(y - drawn) > ROOF_TOLERANCE:
-					continue
-			shape.transform = Transform3D(Basis.IDENTITY, Vector3(top.x, y + 0.05 + 0.9, top.z))
-			if space.intersect_shape(shape, 1).is_empty():
-				return Vector3(p.x, y, p.y)
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = capsule
+	body.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.VEHICLES
+	body.exclude = [cw.rig.body.get_rid()]
+	# A step of the walk: only what is fixed (a parked car boxes nobody in), above a kerb's height.
+	var step_shape := CapsuleShape3D.new()
+	step_shape.radius = 0.4
+	step_shape.height = 1.3
+	var step := PhysicsShapeQueryParameters3D.new()
+	step.shape = step_shape
+	step.collision_mask = PhysicsLayers.WORLD
+	step.exclude = [cw.rig.body.get_rid()]
+	var heights: Dictionary[Vector2, float] = {}
+	var stands := func(p: Vector2) -> bool:
+		var y := _ground_under(space, p)
+		if is_nan(y):
+			return false
+		heights[p] = y
+		var top := WorldOrigin.to_scene_xz(p.x, p.y, y + 0.05 + 0.9)
+		body.transform = Transform3D(Basis.IDENTITY, top)
+		return space.intersect_shape(body, 1).is_empty()
+	var blocked := func(p: Vector2) -> bool:
+		var y := 0.0
+		if cw.world != null:
+			y = cw.world.drawn_ground_y(WorldOrigin.to_scene_xz(p.x, p.y, 0.0))
+		step.transform = Transform3D(Basis.IDENTITY, WorldOrigin.to_scene_xz(p.x, p.y, y + 0.4 + 0.65))
+		return not space.intersect_shape(step, 1).is_empty()
+	var arrived := func(p: Vector2) -> bool:
+		if layout == null:
+			return p.distance_to(at) > WakeSpot.FREE_RUN
+		return layout.on_carriageway(p, WakeSpot.ROAD_MARGIN)
+	var found := WakeSpot.find(at, buildings, stands, blocked, goal, arrived)
+	if found.is_finite():
+		return Vector3(found.x, heights.get(found, 0.0), found.y)
+	var spot := at
+	if goal.is_finite():
+		var side := (at - goal).normalized() if at.distance_to(goal) > 0.5 else Vector2(1.0, 0.0)
+		spot = goal + side * (road_half + 1.0)
+		if WakeSpot.in_building(buildings, StreetFurniture.building_boxes(buildings), spot):
+			spot = goal
 	var ground := 0.0
 	if cw.world != null:
-		ground = cw.world.drawn_ground_y(WorldOrigin.to_scene_xz(at.x, at.y, 0.0))
-	return Vector3(at.x, ground, at.y)
+		ground = cw.world.drawn_ground_y(WorldOrigin.to_scene_xz(spot.x, spot.y, 0.0))
+	return Vector3(spot.x, ground, spot.y)
+
+
+## The footprints of the streamed chunks round `at`, as the city built them (no city: none).
+func _footprints(at: Vector2) -> Array[Building]:
+	var out: Array[Building] = []
+	if cw.world == null or cw.world.streamer == null or cw.world.source == null:
+		return out
+	var cell := cw.world.source.cell_at(at)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var b := cw.world.streamer.build_of(cell + Vector2i(dx, dz))
+			if b != null and b.chunk != null:
+				out.append_array(WakeSpot.standing(b.chunk.buildings))
+	return out
+
+
+## The height of the ground at `p` (world metres), NAN when there is none or only a roof.
+func _ground_under(space: PhysicsDirectSpaceState3D, p: Vector2) -> float:
+	var top := WorldOrigin.to_scene_xz(p.x, p.y, 80.0)
+	var q := PhysicsRayQueryParameters3D.create(top, top - Vector3(0.0, 160.0, 0.0), PhysicsLayers.WORLD)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return NAN
+	var y := (hit["position"] as Vector3).y
+	if cw.world != null:
+		var drawn := cw.world.drawn_ground_y(Vector3(top.x, y, top.z))
+		if absf(y - drawn) > ROOF_TOLERANCE:
+			return NAN
+	return y
+
+
+## The start of a game (and a loaded one): a player standing inside a building or boxed in is
+## moved to open ground before the eyes open.
+func _ensure_open_ground() -> void:
+	if cw.world == null or cw.rig == null or not cw._on_foot():
+		return
+	var at := WorldOrigin.to_world(cw.rig.body.global_position)
+	if not cw.world.world_ready_around(at):
+		return
+	var spot := _find_spot(at)
+	placed_at = Vector2(spot.x, spot.z)
+	if placed_at.distance_to(at) > 1.0:
+		cw.rig.place(WorldOrigin.to_scene_xz(spot.x, spot.z, spot.y + 0.05), cw.rig.body.yaw)
+		if cw.rig.camera != null:
+			cw.rig.camera.snap()
 
 
 # --- Control, time, camera ---------------------------------------------------------------------

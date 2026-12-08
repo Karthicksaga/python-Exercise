@@ -51,6 +51,10 @@ func _run() -> void:
 	g.put(e.x + 1.2, e.z + 8.0, 0.2)
 	cw.combat.health = 100.0
 	await _wait(40)
+	# G-1340: the issued pistol stays away (hands free) until DRAW.
+	await _save("00_hands_free.png")
+	cw.arms.take_out("pistol")
+	await _wait(40)
 	await _save("01_pistol_held.png")
 	g.rig.controls.fire_held = true
 	await _wait(14)
@@ -66,6 +70,7 @@ func _run() -> void:
 	cw.combat.health = 100.0
 	cw.combat.arsenal.give("shotgun", 10)
 	cw.combat.arsenal.select("shotgun")
+	cw.arms.take_out("shotgun")
 	await _wait(20)
 	g.rig.controls.fire_held = true
 	await _wait(16)
@@ -81,6 +86,7 @@ func _run() -> void:
 	await _save("06_shotgun_lowered.png")
 	# A side view of the held pistol: the camera turned to the player's right.
 	cw.combat.arsenal.select("pistol")
+	cw.arms.take_out("pistol")
 	g.rig.camera.yaw = g.rig.body.yaw - 1.3
 	g.rig.controls.fire_held = true
 	await _wait(20)
@@ -95,8 +101,10 @@ func _run() -> void:
 	for id: String in ["pistol", "shotgun", "smg"]:
 		cw.combat.arsenal.give(id, 20)
 		cw.combat.arsenal.select(id)
+		cw.arms.take_out(id)
 		for aimed: bool in [false, true]:
-			for i in 40:
+			# Held: long enough for the last aim to come down (AimPose hold) and the draw to end.
+			for i in (40 if aimed else 110):
 				cw.combat.health = 100.0
 				if aimed:
 					fig.aim_gun(g.rig.body.facing(), 0.2)
@@ -111,6 +119,23 @@ func _run() -> void:
 			await _wait(1)
 			await _save("%02d_close_%s_%s.png" % [n, id, "aimed" if aimed else "held"])
 			n += 1
+	# Hands free, then a bag by its handle (the same close camera).
+	cw.arms.holster()
+	for carried: StringName in [&"", &"bag"]:
+		if carried != &"":
+			fig.carry(true, carried)
+		for i in 50:
+			cw.combat.health = 100.0
+			await _wait(1)
+		var feet := g.rig.body.global_position
+		var fwd := g.rig.body.facing()
+		var right := fwd.cross(Vector3.UP).normalized()
+		close.global_position = feet + right * 2.4 + fwd * 0.6 + Vector3(0.0, 1.45, 0.0)
+		close.look_at(feet + fwd * 0.25 + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+		close.reset_physics_interpolation()
+		await _wait(1)
+		await _save("%02d_close_%s.png" % [n, "bag" if carried != &"" else "hands_free"])
+		n += 1
 	get_tree().quit()
 
 

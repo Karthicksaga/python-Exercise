@@ -174,6 +174,7 @@ static func make(variant_id: StringName, variation: float, with_doors: bool = fa
 		v._shapes.append(cs)
 		v._shape_y.append(cs.position.y)
 	v.set_physics_process(false)
+	v.add_to_group(VehicleLights.TRAFFIC_GROUP)
 	v.model = VehicleModel.build(base.type, own)
 	v.add_child(v.model)
 	# Traffic always has a rider: a two-wheeler's side stand is up (G-1102).

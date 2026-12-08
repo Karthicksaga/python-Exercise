@@ -181,3 +181,12 @@ paint is placed on the carriageway by the road's own estimated width, so where t
 footpath covers the edge, or a median covers the centre line (kept there on purpose, G-153), 1,900 m of
 paint lies under it (hidden); the player's
 vehicle and parked vehicles still sink 6 to 8 cm (physics bodies on the plane).
+
+## Joins, ends and the road guideline (G-1900 to G-1905, 8 Dec 2026)
+
+Measured with `tests/tools/road_audit.gd` (whole city; `--rules=off` for the before), fixed by rule in the builder:
+wedge fills where carriageways meet (`RoadJoints`), exact bend wedges, short ends carried on, dead-end aprons and
+barricades, roundabout islands, lane lines across joins and clear of zebras, zebras only at junctions of two main
+roads and never in the box, trees clear of the carriageway below 5.5 m, direction and area boards; then (G-1906) lane
+paint kept off ramps' ground-level feet, edge lines broken across side streets' mouths and lines run onto ramps.
+Numbers and what stays broken: `docs/technical-decisions.md` G-1900…G-1906 and the handoff section of 8 Dec.

@@ -20,14 +20,33 @@ extends RefCounted
 ##   muzzle flashes, the hands kick, the view kicks up and shakes by weapon, and puffs show where
 ##   it really hit.
 
+## - **Aim assist (G-1342, owner 7 Dec 2026: "very hard to aim, it is not properly aimed")**: when
+##   aiming starts, the camera snaps (SNAP_RATE for SNAP_TIME) to the target nearest the crosshair
+##   within ACQUIRE_SCALE times the gun's cone; while aiming it keeps easing onto the locked target
+##   (magnetism, ASSIST_RATE) unless the player drags the view, and the look is slower while aiming
+##   (`FollowCamera.AIM_LOOK_SCALE`). With no fighting enemy, an adult civilian within
+##   CIVILIAN_CONE of the crosshair is the aim (never further: the assist never swings a shot onto a
+##   bystander the player was not pointing at); the shot then goes to their chest. Children are never
+##   in the list (`FightSafety.adults_only`).
+## - **Drawn** (G-1340): the gun is held and aimed only once drawn (`drawn`, the DRAW button).
+
 ## Seconds the gun stays raised after the last shot (or after FIRE is let go).
 const AIM_HOLD := 0.9
+## A press of FIRE let go before the gun is up still fires its round within this (G-1385).
+const TAP_HOLD := 0.6
 ## The body faces the aim within this (radians) before a shot leaves, or the shot goes anyway after
 ## FACE_WAIT seconds of aiming.
 const FACE_TOLERANCE := 0.45
 const FACE_WAIT := 0.3
 ## The camera eases towards a locked enemy at this rate (1/s) while FIRE is held.
 const ASSIST_RATE := 4.0
+## The snap when aiming starts: the camera turns to the acquired target at SNAP_RATE (1/s) for
+## SNAP_TIME seconds; the acquire cone is the gun's own times ACQUIRE_SCALE.
+const SNAP_RATE := 18.0
+const SNAP_TIME := 0.25
+const ACQUIRE_SCALE := 2.0
+## A civilian is aimed at only within this of the crosshair, radians (about 7 degrees).
+const CIVILIAN_CONE := 0.12
 ## Per weapon: the view's kick up (radians), its shake (trauma) and the flash's size.
 const RECOIL := {"pistol": 0.035, "shotgun": 0.08, "smg": 0.014}
 const TRAUMA := {"pistol": 0.1, "shotgun": 0.3, "smg": 0.05}
@@ -48,7 +67,11 @@ var fx: GunFx = null
 var line_clear: Callable = Callable()
 ## Multiplies the gun's assist cone (1: the weapon table's).
 var cone_scale: float = 1.0
-
+## A loaded gun drawn (G-1340): false keeps the hands free and the gun away. True for a GunPlay on
+## its own (tests); the game sets it from `ArmsWiring.gun_drawn` each step.
+var drawn: bool = true
+## The adult civilian the aim is on ({id, x, z, person, source}), or {} (G-1342).
+var target_civilian: Dictionary = {}
 ## A loaded gun in hand on foot, and aiming it now.
 var holding := false
 var aiming := false
@@ -60,6 +83,9 @@ var aim_yaw: float = 0.0
 var last_shot: Dictionary = {}
 var _aim_for := 0.0
 var _since_fire := 99.0
+## FIRE last step, and the seconds left for a press that has not fired yet.
+var _fire_was := false
+var _press_left := 0.0
 
 
 static func make(player: PlayerRig, rules: Combat, people: Fighters) -> GunPlay:
@@ -76,27 +102,38 @@ static func make(player: PlayerRig, rules: Combat, people: Fighters) -> GunPlay:
 func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.PlayerState, events: Array[Dictionary], civilians: Array, lock_id: int) -> Dictionary:
 	var gun := combat.arsenal.gun()
 	var gid := str(gun["id"])
-	holding = on_foot and Weapons.is_gun(gid) and combat.arsenal.ammo_of(gid) > 0
+	holding = on_foot and drawn and Weapons.is_gun(gid) and combat.arsenal.ammo_of(gid) > 0
 	_since_fire += dt
 	if not holding:
 		_drop_aim()
+		_press_left = 0.0
+		_fire_was = fire
 		return {"fired": false}
-	aiming = fire or _since_fire < AIM_HOLD
+	# A tap is shorter than raising the gun (0.12 s): the press is kept until its round has left
+	# (owner's phone, 8 Dec 2026: "sometimes it does not fire").
+	_press_left = TAP_HOLD if fire and not _fire_was else maxf(0.0, _press_left - dt)
+	_fire_was = fire
+	var trigger := fire or _press_left > 0.0
+	aiming = trigger or _since_fire < AIM_HOLD
 	rig.camera.aim_mode = 1.0 if aiming else 0.0
 	if not aiming:
 		_aim_for = 0.0
 		target = null
+		target_civilian = {}
 		return {"fired": false}
 	_aim_for += dt
-	_aim(at, gun, lock_id)
+	# The wider acquire cone lasts the snap, so a target found as the aim came up is held while the
+	# camera turns onto it.
+	_aim(at, gun, lock_id, civilians, ACQUIRE_SCALE if _aim_for <= SNAP_TIME else 1.0)
 	var fig := rig.body.figure
 	if fig != null:
 		fig.aim_gun(aim_point - (rig.body.global_position + Vector3(0.0, SHOULDER, 0.0)), 0.2)
-	if fire and target != null:
-		var tp := _chest(target)
+	if target != null or not target_civilian.is_empty():
+		# The snap as the aim comes up, then the magnetism while it stays up (G-1342).
 		var me := rig.body.global_position
-		rig.camera.assist_yaw(GunAim.yaw_to(me.x, me.z, tp.x, tp.z), ASSIST_RATE, dt)
-	if not fire:
+		var rate := SNAP_RATE if _aim_for <= SNAP_TIME else ASSIST_RATE
+		rig.camera.assist_yaw(GunAim.yaw_to(me.x, me.z, aim_point.x, aim_point.z), rate, dt)
+	if not trigger:
 		return {"fired": false}
 	var raised := _aim_for >= AimPose.RAISE or _since_fire < AIM_HOLD
 	var facing := RulesMath.angle_between(rig.body.yaw, aim_yaw) < FACE_TOLERANCE or _aim_for >= FACE_WAIT
@@ -106,6 +143,7 @@ func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.Playe
 	var shot := combat.shoot(state, events, civilians, target, false)
 	if bool(shot["fired"]):
 		_since_fire = 0.0
+		_press_left = 0.0
 		_show_shot(shot, gid)
 	return shot
 
@@ -129,7 +167,7 @@ func crosshair(view_height: float) -> Dictionary:
 	var gun := combat.arsenal.gun()
 	var half_fov := deg_to_rad(cam.fov) * 0.5
 	var gap := 6.0 + float(gun.get("spread", 0.0)) / maxf(0.01, half_fov) * view_height * 0.5
-	return {"point": cam.unproject_position(aim_point), "gap": gap, "on_enemy": target != null}
+	return {"point": cam.unproject_position(aim_point), "gap": gap, "on_enemy": target != null or not target_civilian.is_empty()}
 
 
 func _drop_aim() -> void:
@@ -138,10 +176,13 @@ func _drop_aim() -> void:
 	aiming = false
 	_aim_for = 0.0
 	target = null
+	target_civilian = {}
 
 
-## The camera's aim this step: the convergence point and its heading, then the lock-on.
-func _aim(at: Vector2, gun: Dictionary, lock_id: int) -> void:
+## The camera's aim this step: the convergence point and its heading, then the lock-on (an enemy
+## within the gun's cone, `scale` times wider as the aim comes up), else an adult civilian within
+## CIVILIAN_CONE.
+func _aim(at: Vector2, gun: Dictionary, lock_id: int, civilians: Array = [], scale: float = 1.0) -> void:
 	var reach := float(gun["range"])
 	var chest := rig.body.global_position + Vector3(0.0, CHEST, 0.0)
 	var cam := rig.camera.camera
@@ -155,10 +196,18 @@ func _aim(at: Vector2, gun: Dictionary, lock_id: int) -> void:
 	aim_point = (hit["position"] as Vector3) if not hit.is_empty() else end
 	var flat := Vector2(aim_point.x - chest.x, aim_point.z - chest.z)
 	aim_yaw = atan2(-flat.x, -flat.y) if flat.length() > 1.0 else rig.camera.yaw
-	target = GunAim.pick(at.x, at.y, aim_yaw, gun, combat.enemies, lock_id, func(x: float, z: float) -> bool: return not line_clear.is_valid() or bool(line_clear.call(at, Vector2(x, z))), cone_scale)
+	var sees := func(x: float, z: float) -> bool: return not line_clear.is_valid() or bool(line_clear.call(at, Vector2(x, z)))
+	target = GunAim.pick(at.x, at.y, aim_yaw, gun, combat.enemies, lock_id, sees, cone_scale * scale)
+	target_civilian = {}
 	if target != null:
 		aim_point = _chest(target)
 		aim_yaw = GunAim.yaw_to(at.x, at.y, target.x, target.z)
+		return
+	var c := GunAim.pick_civilian(at.x, at.y, aim_yaw, float(gun.get("range", 0.0)), civilians, CIVILIAN_CONE * maxf(1.0, scale * 0.75), sees)
+	if not c.is_empty():
+		target_civilian = c
+		aim_point = WorldOrigin.to_scene_xz(float(c["x"]), float(c["z"]), rig.body.global_position.y + GunAim.CHEST)
+		aim_yaw = GunAim.yaw_to(at.x, at.y, float(c["x"]), float(c["z"]))
 
 
 ## An enemy's chest in the scene: on their drawn figure when there is one.

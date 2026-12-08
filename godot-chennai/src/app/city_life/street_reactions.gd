@@ -183,7 +183,8 @@ func _ready() -> void:
 	driving.bumped.connect(_on_vehicle_hit)
 	if life.cast != null:
 		for e in life.cast.entries:
-			if CastPicker.is_minor(e):
+			# Minors and students: no vehicle, blast or blow reaches them (G-1604).
+			if FightSafety.protected(str(e.get("id", "")), e):
 				_minors[str(e["id"])] = true
 
 
@@ -205,8 +206,15 @@ func downed_people() -> PackedStringArray:
 	return out
 
 
+## Whether `person` is never hurt: a minor or a student (`FightSafety.protected`).
 func is_minor(person: String) -> bool:
 	return _minors.has(person)
+
+
+## A crowd spot's person a vehicle, blast or blow can reach: never a child, a spot at play, a minor
+## or a student.
+func _crowd_can_be_hit(p: CrowdField.Person) -> bool:
+	return StreetHits.can_be_hit(p.child, p.play) and not is_minor(life.cast.crowd_person(p.look, p.child, p.play))
 
 
 func _on_vehicle_hit(v: Vehicle, outcome: CrashRules.Outcome) -> void:
@@ -264,6 +272,8 @@ func _apply_strikes() -> void:
 			if not a.active or walkers.is_held(a) or life.downed.has(a.id):
 				continue
 			var who := life.cast.walker(a.id)
+			if is_minor(who):
+				continue
 			var band := _strike_band(id, who, s)
 			if _fights_back(band, &"walker", id, who, a.pos, a.y, a.heading):
 				continue
@@ -271,7 +281,7 @@ func _apply_strikes() -> void:
 			_walker_hit(a, band, from, push, null)
 		else:
 			for p in life.population.people:
-				if p.key == -1 - id and StreetHits.can_be_hit(p.child, p.play) and not life.downed_crowd.has(p.key):
+				if p.key == -1 - id and _crowd_can_be_hit(p) and not life.downed_crowd.has(p.key):
 					var who := life.cast.crowd_person(p.look, p.child, p.play)
 					var band := _strike_band(id, who, s)
 					if _fights_back(band, &"crowd", id, who, p.pos, 0.0, p.yaw):
@@ -303,12 +313,14 @@ func _fights_back(band: StringName, kind: StringName, id: int, who: String, at: 
 	return _lend(kind, id, who, at, y, heading)
 
 
-## Lend person `id` to the fight; the agent is held and hidden here while they fight.
-func _lend(kind: StringName, id: int, who: String, at: Vector2, y: float, heading: float) -> bool:
-	if _lent.has(id) or is_minor(who):
+## Lend person `id` to the fight; the agent is held and hidden here while they fight. `via`: who
+## takes them (`lend_to`'s signature; invalid: `lend_to`).
+func _lend(kind: StringName, id: int, who: String, at: Vector2, y: float, heading: float, via: Callable = Callable()) -> bool:
+	if _lent.has(id) or is_minor(who) or FightSafety.protected(who, life.cast.entry(who)):
 		return false
 	var max_health := NpcRules.health_of(who, life.cast.entry(who))
-	if not bool(lend_to.call(kind, id, who, at, y, heading, rules.health_of(id, max_health), NpcRules.weapon_of(who))):
+	var taker := via if via.is_valid() else lend_to
+	if not taker.is_valid() or not bool(taker.call(kind, id, who, at, y, heading, rules.health_of(id, max_health), NpcRules.weapon_of(who))):
 		return false
 	_lent[id] = true
 	stats["lent"] = int(stats["lent"]) + 1
@@ -322,6 +334,22 @@ func _lend(kind: StringName, id: int, who: String, at: Vector2, y: float, headin
 	life.population.walkers.scare(at, StreetHits.BYSTANDER_REACH, StreetHits.SCARE_SECONDS)
 	_say(NpcReactions.SHOUT, WorldOrigin.to_scene(at, y + 1.5), who, id)
 	return true
+
+
+## Walker `id` picks a fight with the player (G-1601, `StreetTrouble`): lent through `via` like a
+## defender, held and hidden here while they fight. Call between the AI's steps. False when they
+## cannot be (a minor, already lent or down, not active, refused by `via`).
+func lend_walker(id: int, via: Callable) -> bool:
+	var walkers := life.population.walkers
+	if id < 0 or id >= walkers.agents.size() or life.downed.has(id):
+		return false
+	var a := walkers.agents[id]
+	if not a.active or walkers.is_held(a):
+		return false
+	var who := life.cast.walker(id)
+	if who == "" or is_minor(who) or FightSafety.protected(who, life.cast.entry(who)):
+		return false
+	return _lend(&"walker", id, who, a.pos, a.y, a.heading, via)
 
 
 ## A lent person is back from the fight at world point `at` facing `heading` (they gave up or the
@@ -374,7 +402,7 @@ func _apply_blasts() -> void:
 				continue
 			_walker_hit(a, NpcReactions.DEAD if d <= lethal else NpcReactions.FALL, at, Vector2.ZERO, null)
 		for p in life.population.people:
-			if not StreetHits.can_be_hit(p.child, p.play) or life.downed_crowd.has(p.key):
+			if not _crowd_can_be_hit(p) or life.downed_crowd.has(p.key):
 				continue
 			var d := p.pos.distance_to(at)
 			if d > wound:
@@ -462,14 +490,14 @@ func _touch_test(v: Vehicle, vel: Vector2, speed: float, dt: float) -> void:
 	for a in walkers.agents:
 		if not a.active or walkers.is_held(a) or life.downed.has(a.id) or life.stagger.has(a.id):
 			continue
-		if a.pos.distance_squared_to(centre) > 64.0:
+		if a.pos.distance_squared_to(centre) > 64.0 or is_minor(life.cast.walker(a.id)):
 			continue
 		if StreetHits.swept(centre, forward, half, vel, dt, a.pos, StreetHits.RADIUS):
 			_walker_hit(a, _vehicle_band(a.id, life.cast.walker(a.id), speed), centre, vel, v)
 	for p in life.population.people:
 		if p.pos.distance_squared_to(centre) > 64.0:
 			continue
-		if not StreetHits.can_be_hit(p.child, p.play):
+		if not _crowd_can_be_hit(p):
 			if StreetHits.swept(centre, forward, half, vel, dt, p.pos, StreetHits.RADIUS):
 				stats["children_passed"] = int(stats["children_passed"]) + 1
 			continue
@@ -629,7 +657,7 @@ func _fall(d: Down, launch: Vector3) -> void:
 	d.t = 0.0
 	d.fig.set_seat(null)
 	d.fig.play(&"idle")
-	d.fig.play_fall(launch)
+	d.fig.play_fall(launch, d.dead)
 	_downs.append(d)
 	if d.dead:
 		_cap_bodies()

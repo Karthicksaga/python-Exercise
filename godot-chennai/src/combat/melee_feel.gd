@@ -49,7 +49,9 @@ const TAKEN := {
 ## The feel of blow `move` ("jab" … "bat"; "" or anything else is treated as a jab), with the
 ## finisher's or a counter's extra weight: {knock, react, hit_stop, trauma, fov, puff, weight}.
 static func blow(move: String, finisher: bool = false, counter: bool = false) -> Dictionary:
-	var f: Dictionary = (BLOWS.get(move, BLOWS["jab"]) as Dictionary).duplicate()
+	# A street prop's blow feels like itself (G-1600, `FightProps.feel`).
+	var base: Dictionary = BLOWS[move] if BLOWS.has(move) else (FightProps.feel(move) if FightProps.is_prop(move) else BLOWS["jab"])
+	var f: Dictionary = base.duplicate()
 	if counter:
 		f["react"] = maxf(float(f["react"]), float(COUNTER["react"]))
 		f["hit_stop"] = maxf(float(f["hit_stop"]), float(COUNTER["hit_stop"]))
@@ -66,13 +68,15 @@ static func blow(move: String, finisher: bool = false, counter: bool = false) ->
 
 ## How much a blow multiplies the rules' knock-back (1 for anything not in `BLOWS`, e.g. a shot).
 static func knock_scale(move: String) -> float:
+	if FightProps.is_prop(move):
+		return float(FightProps.feel(move)["knock"])
 	return float((BLOWS[move] as Dictionary)["knock"]) if BLOWS.has(move) else 1.0
 
 
 ## The struck figure's reaction strength for an enemy hit: by the blow when it is one of the player's
 ## (a counter or the finisher at least as strong as theirs), else the old rule (heavy 1.4, light 1.0).
 static func reaction_strength(move: String, heavy: bool, counter: bool, finisher: bool = false) -> float:
-	if BLOWS.has(move):
+	if BLOWS.has(move) or FightProps.is_prop(move):
 		return float(blow(move, finisher, counter)["react"])
 	if counter:
 		return 1.6

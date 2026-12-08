@@ -38,7 +38,7 @@ signal area_ready(point: Vector2)
 @export var near_distance: float = 120.0
 ## Main-thread time for adding and freeing chunk parts per frame, microseconds.
 @export var budget_usec: int = 2500
-## Phones (G-1155 L0, G-1341): every chunk shows its quick level first (`ChunkBuilder.build_l0`:
+## Phones (G-1155 L0, G-1481): every chunk shows its quick level first (`ChunkBuilder.build_l0`:
 ## ground, roads, decks, one box per building, their colliders), and the full build replaces it
 ## when ready, nearest first, once every wanted chunk has its quick level. Off: full builds only.
 @export var quick_first: bool = false

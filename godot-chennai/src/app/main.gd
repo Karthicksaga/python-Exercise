@@ -14,7 +14,7 @@ extends Node
 signal state_changed(state: StringName)
 ## Every loading step and the warm-up are done (on a phone some finish behind the title, G-1154).
 signal loading_finished
-## Parking, driving, combat and transit are in: with `early_play`, PLAY needs no more (G-1343).
+## Parking, driving, combat and transit are in: with `early_play`, PLAY needs no more (G-1483).
 signal essentials_ready
 
 const CITY := "res://src/game_world/city/city_world.tscn"
@@ -82,9 +82,7 @@ var saves: SavesScreen = null
 ## The slot CONTINUE must load first (-1: none, it plays the live file), from `title_summary`.
 var _continue_slot: int = -1
 ## Starts the game again from the live save after a LOAD (the whole scene reloads); tests replace it.
-var reload_game: Callable = func() -> void:
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+var reload_game: Callable = func() -> void: _restart_from_save(get_tree())
 ## Cheat codes: the console, the pause menu's CHEAT CODES row and the handlers (G-940).
 var cheats: CheatsWiring = null
 ## Who the player is: CHARACTER from NEW GAME and the pause menu, the LOOK cheat, the save (G-1080…G-1084).
@@ -106,7 +104,7 @@ var boot_guard_enabled: bool = OS.has_feature("mobile") or OS.get_cmdline_user_a
 var background_steps: bool = phone_start() or OS.get_cmdline_user_args().has("--background-steps")
 ## True once every step and the warm-up are done (`loading_finished`).
 var loading_done: bool = false
-## Phones (G-1343): PLAY pressed behind the title waits only for the essentials (`essentials_ready`:
+## Phones (G-1483): PLAY pressed behind the title waits only for the essentials (`essentials_ready`:
 ## parking, driving, combat, transit); places, road works, stations, the trains and the shader
 ## warm-up finish during play, each following the state it is made in. Tests set it before `_ready`.
 var early_play: bool = phone_start()
@@ -155,7 +153,7 @@ func _ready() -> void:
 	_load.call_deferred()
 
 
-## The phone's way to start (G-1154, G-1341): title after step 3, a 40 m first ring, chunks shown at
+## The phone's way to start (G-1154, G-1481): title after step 3, a 40 m first ring, chunks shown at
 ## their quick level first. On phones (`mobile` feature), or on a desktop with `-- --phone-start` to
 ## measure it there; desktops otherwise start as on 6 Dec (owner's rule of 7 Dec).
 static func phone_start() -> bool:
@@ -245,6 +243,9 @@ func _run_steps(from: int, to: int, started: int) -> bool:
 			loading.fail(i, error)
 			_stop_watchdog()
 			_set_state(&"failed")
+			# A PLAY waiting for the essentials (G-1483) sees the failure instead of waiting for ever.
+			if not essentials_done:
+				essentials_ready.emit()
 			return false
 		loading.finish_step(i)
 		_mark("step %d/%d done" % [i + 1, STEPS.size()])
@@ -349,7 +350,7 @@ func _add_city() -> String:
 	if world != null:
 		return ""
 	# Phones ask for the traffic and cast models now, so they load while the city is set up and its
-	# first streets build (G-1342); CityLife takes them when it gets there.
+	# first streets build (G-1482); CityLife takes them when it gets there.
 	if phone_start():
 		_prefetch_models()
 	if ResourceLoader.load_threaded_request(CITY) != OK:
@@ -365,7 +366,7 @@ func _add_city() -> String:
 	add_child(world)
 	move_child(world, 0)
 	world.progress = _mark
-	# Phones show every chunk's quick level first (ground, roads, building boxes), the full build after (G-1341).
+	# Phones show every chunk's quick level first (ground, roads, building boxes), the full build after (G-1481).
 	world.streamer.quick_first = phone_start() and not OS.get_cmdline_user_args().has("--no-quick-first")
 	var error := await world.setup(source)
 	if error != "":
@@ -445,6 +446,13 @@ func _add_play() -> String:
 	if error == "":
 		error = await _add_places()
 		_mark("places and animals ready")
+	if error == "":
+		# Open shop fronts, petrol bunks and the fuel gauge (G-1700, G-1711).
+		error = await ShopsWiring.add(self)
+		_mark("shops and petrol ready")
+	if error == "":
+		# The helicopter the player can fly, on a pad near the start (G-1502).
+		error = await FlightWiring.add(self)
 	if error == "":
 		error = await _add_works()
 		_mark("road works ready")
@@ -827,6 +835,17 @@ func title_summary() -> Dictionary:
 	return out
 
 
+## Starts the game again from the live save: the scene reloads. Where Main is not the tree's current
+## scene (a test or a tool added it by hand) there is nothing to reload, so it just plays.
+func _restart_from_save(tree: SceneTree) -> void:
+	tree.paused = false
+	if tree.current_scene == null:
+		push_warning("Main is not the current scene: playing without a reload")
+		play()
+		return
+	tree.reload_current_scene()
+
+
 ## CONTINUE (or NEW GAME's play): a slot to load first goes into the live file and the game starts
 ## again from it, as after LOAD; otherwise play.
 func _on_title_play() -> void:
@@ -860,7 +879,7 @@ func play() -> void:
 	# PLAY before the later steps have finished behind the title (G-1154): their segments on the
 	# loading screen until they are done.
 	if early_play and not loading_done and state != &"loading":
-		# Phones: the essentials only; the rest of loading goes on in play (G-1343).
+		# Phones: the essentials only; the rest of loading goes on in play (G-1483).
 		if not essentials_done:
 			loading.visible = true
 			await essentials_ready

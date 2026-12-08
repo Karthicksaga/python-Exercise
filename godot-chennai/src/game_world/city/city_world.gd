@@ -156,6 +156,9 @@ func setup(world: WorldSource) -> String:
 			kit.building_pack = building_pack
 		_progress("city setup: building pack")
 	kit.landmarks = landmarks
+	# The built hospitals (G-1350): the chunks leave their ground clear, the layer draws them.
+	kit.hospitals = HospitalSites.all()
+	var hospital_layer := HospitalLayer.make(self, kit.hospitals)
 	if clear_task != null:
 		kit.clearway = await clear_task.finish(get_tree())
 		if kit.clearway.error != "":
@@ -165,6 +168,7 @@ func setup(world: WorldSource) -> String:
 		focus = spawn["point"]
 	streamer.focus = _focus_world()
 	streamer.start(kit)
+	add_child(hospital_layer)
 	var fixed: Dictionary = await fixed_task.finish(get_tree())
 	_progress("city setup: landmark models")
 	var fixed_nodes: Array = fixed["nodes"]

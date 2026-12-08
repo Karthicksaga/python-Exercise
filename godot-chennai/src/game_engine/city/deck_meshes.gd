@@ -22,6 +22,10 @@ const DEPTH := 1.1
 const FOOT_DEPTH := 0.45
 const PARAPET := 1.0
 const PARAPET_WIDTH := 0.3
+## A low footway loses its colliders only where its parapet would come this near a ground track's
+## centre line, metres: a 3.66 m coach and 0.57 m. At 3.2 m the lower flight of the Egmore footbridge
+## stairs (parapet 2.9 m off the line) had no floor (G-1386).
+const FOOT_RAIL := 2.4
 const RAILING := 1.15
 const PIER_SPACING := 30.0
 ## No parapet or pier below this deck height (ramp feet blend into the street).
@@ -575,7 +579,7 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 		var x0: Array = cross[i]
 		var x1: Array = cross[i + 1]
 		var foot_solid := not foot or not _footway_in_carriageway(p0, p1, h0, h1, road)
-		if foot_solid and foot and clearway != null and minf(y0, y1) < Clearway.HEADROOM and clearway.segment_on_ground_rail(p0, p1, half + PARAPET_WIDTH + 3.2):
+		if foot_solid and foot and clearway != null and minf(y0, y1) < Clearway.HEADROOM and clearway.segment_on_ground_rail(p0, p1, half + PARAPET_WIDTH + FOOT_RAIL):
 			foot_solid = false
 		var span_bridge := bridge or (clearway != null and minf(y0, y1) >= 4.0 and clearway.segment_on_ground_rail(p0, p1, half + 3.5))
 		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half, foot_solid)

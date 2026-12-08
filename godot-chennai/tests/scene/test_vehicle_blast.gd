@@ -107,6 +107,21 @@ func test_the_driver_still_inside_is_knocked_out_once_and_the_car_is_gone() -> b
 	return true
 
 
+## The flames reach whoever stays in the seat (G-990, G-1380): the player's real health falls, not
+## only the rider link's, which nothing reads.
+func test_staying_in_a_burning_car_burns_the_player() -> bool:
+	var car := await _car(Vector3(0, 0, -20))
+	await _board(car)
+	var health := g.combat.combat.health
+	await wait_game_seconds(1.0)
+	assert_near(g.combat.combat.health, health, 0.01, "no fire, no harm")
+	_ignite(car)
+	await wait_game_seconds(3.0)
+	var lost := health - g.combat.combat.health
+	assert_near(lost, VehicleHealth.DRIVER_BURN * 3.0, VehicleHealth.DRIVER_BURN * CombatWiring.BURN_TICK + 0.5, "burned %.1f in 3 s" % lost)
+	return true
+
+
 func test_getting_out_and_running_12_m_saves_the_player() -> bool:
 	var car := await _car(Vector3(0, 0, -20))
 	await _board(car)

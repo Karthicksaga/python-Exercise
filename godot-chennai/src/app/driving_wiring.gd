@@ -446,6 +446,7 @@ func _physics_process(dt: float) -> void:
 		camera.reach = v.type.camera_distance if v != null else FollowCamera.DISTANCE
 		_set_vehicle_view(v)
 		_followed = t
+	_carjack_view(dt)
 	# The Controls tab's reverse mode (G-607): "D/R only" turns hold-BRAKE-to-reverse off.
 	driving.reverse_hold.enabled = _control_settings().reverse_mode != ControlSettings.REVERSE_PILL
 	var driven := driving.vehicle
@@ -453,6 +454,25 @@ func _physics_process(dt: float) -> void:
 		camera.reverse_gear = 1 if driving.gearbox.gear == "R" else 0
 		camera.chase(driven.linear_velocity, driven.yaw(), driven.forward_speed(), driven.type.spec.max_speed, dt)
 	_step_cockpit()
+
+
+## A carjack is watched from the door's side (G-1461: the camera kept the on-foot heading while it
+## followed the vehicle, so from behind or the kerb side the yanked door, the grab and the drag were
+## hidden by the car): the heading eases to a three-quarter view from behind the driver's door,
+## unless the player is turning the view.
+const CARJACK_VIEW_ANGLE := deg_to_rad(58.0)
+const CARJACK_VIEW_RATE := 2.5
+
+
+func _carjack_view(dt: float) -> void:
+	var b := driving.boarding
+	var v := driving.boarding_vehicle
+	if b == null or v == null or driving.mode() != &"boarding" or b.direction != "in" or not b.pulls():
+		return
+	var side := v.global_basis.x * (1.0 if b.entry.point.x >= 0.0 else -1.0)
+	var back := v.global_basis.z
+	var d := back * cos(CARJACK_VIEW_ANGLE) + side * sin(CARJACK_VIEW_ANGLE)
+	camera.assist_yaw(atan2(d.x, d.z), CARJACK_VIEW_RATE, dt)
 
 
 func _control_settings() -> ControlSettings:

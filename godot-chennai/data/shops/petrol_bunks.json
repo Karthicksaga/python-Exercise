@@ -1,0 +1,692 @@
+{
+ "bunks": [
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -10328.31,
+   "yaw": 1.6573,
+   "z": -36933.1
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -7399.98,
+   "yaw": -3.0293,
+   "z": -30003.11
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -7473.01,
+   "yaw": 1.7869,
+   "z": -29989.17
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -10264.28,
+   "yaw": -0.611,
+   "z": -20166.03
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2778.51,
+   "yaw": -0.1568,
+   "z": -22286.02
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 3430.94,
+   "yaw": -0.3507,
+   "z": -22167.26
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 4323.13,
+   "yaw": -0.069,
+   "z": -22079.51
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 3241.66,
+   "yaw": 2.9922,
+   "z": -22188.79
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2289.87,
+   "yaw": 2.9147,
+   "z": -22334.48
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -26252.15,
+   "yaw": -2.0887,
+   "z": -12919.53
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -16165.02,
+   "yaw": 0.871,
+   "z": -8195.27
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 796.4,
+   "yaw": 1.3979,
+   "z": -16742.88
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -2059.84,
+   "yaw": 2.1272,
+   "z": -11592.83
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -5449.65,
+   "yaw": 2.0302,
+   "z": -16435.32
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 1888.0,
+   "yaw": -2.0213,
+   "z": -8481.08
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 11235.91,
+   "yaw": -1.1339,
+   "z": -11678.94
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -26404.14,
+   "yaw": -0.2464,
+   "z": -4995.95
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -11021.46,
+   "yaw": 0.4063,
+   "z": -708.93
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -8874.18,
+   "yaw": -0.1784,
+   "z": 1886.13
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -8598.46,
+   "yaw": -1.8188,
+   "z": 1906.46
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -11027.61,
+   "yaw": 1.6226,
+   "z": -469.47
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -107.52,
+   "yaw": 3.1022,
+   "z": 291.94
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -4377.72,
+   "yaw": 1.5076,
+   "z": -392.1
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -6104.52,
+   "yaw": -2.0826,
+   "z": -4658.95
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 593.5,
+   "yaw": -2.9737,
+   "z": -5563.52
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -7209.32,
+   "yaw": -0.9514,
+   "z": 2583.47
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -2470.34,
+   "yaw": -2.9996,
+   "z": -5452.95
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 816.9,
+   "yaw": -1.9676,
+   "z": -5907.42
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 1370.45,
+   "yaw": -0.6323,
+   "z": -6427.35
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -3015.23,
+   "yaw": -3.1079,
+   "z": 1336.33
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 7700.39,
+   "yaw": -1.8121,
+   "z": -137.19
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 5252.18,
+   "yaw": -1.5851,
+   "z": -194.78
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 4496.8,
+   "yaw": 0.1883,
+   "z": 1409.4
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 6863.38,
+   "yaw": 1.9725,
+   "z": -2064.26
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 6109.7,
+   "yaw": 3.1219,
+   "z": 491.01
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 9434.79,
+   "yaw": -0.3277,
+   "z": -6802.07
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -18995.6,
+   "yaw": -2.7375,
+   "z": 6052.87
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -19064.51,
+   "yaw": -2.8729,
+   "z": 6101.88
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -19862.23,
+   "yaw": -2.5007,
+   "z": 6610.15
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -9779.15,
+   "yaw": -1.9828,
+   "z": 4259.4
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -8633.97,
+   "yaw": -0.3472,
+   "z": 4978.92
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -8674.6,
+   "yaw": 3.1021,
+   "z": 7195.84
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -11929.16,
+   "yaw": -2.9621,
+   "z": 3166.71
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -14964.71,
+   "yaw": -3.0233,
+   "z": 4366.7
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -14892.37,
+   "yaw": 1.5842,
+   "z": 4380.51
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -14329.68,
+   "yaw": 0.2423,
+   "z": 4166.89
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -11533.43,
+   "yaw": -0.4453,
+   "z": 9627.71
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -2492.6,
+   "yaw": -2.6943,
+   "z": 10084.83
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 912.68,
+   "yaw": 0.1131,
+   "z": 11719.3
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 1053.58,
+   "yaw": 0.3248,
+   "z": 8109.76
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -394.47,
+   "yaw": -0.1598,
+   "z": 6890.37
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -3776.6,
+   "yaw": -0.5101,
+   "z": 6581.69
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -4863.96,
+   "yaw": 2.619,
+   "z": 5987.29
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -1067.38,
+   "yaw": -3.0862,
+   "z": 8632.61
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -2400.45,
+   "yaw": 0.4697,
+   "z": 10010.61
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 882.63,
+   "yaw": 1.2917,
+   "z": 4415.94
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 858.81,
+   "yaw": -1.4843,
+   "z": 11410.37
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -1149.01,
+   "yaw": 2.9318,
+   "z": 4198.12
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 4913.57,
+   "yaw": 0.8603,
+   "z": 5353.33
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 5068.49,
+   "yaw": -0.8466,
+   "z": 5243.7
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 5110.92,
+   "yaw": 0.951,
+   "z": 5092.83
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 3983.35,
+   "yaw": 1.3918,
+   "z": 4989.68
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 4646.73,
+   "yaw": 2.2907,
+   "z": 3954.36
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 5000.75,
+   "yaw": 1.2442,
+   "z": 4342.99
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 4531.48,
+   "yaw": -1.0772,
+   "z": 3517.32
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 4462.85,
+   "yaw": -0.4211,
+   "z": 6371.85
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 3282.2,
+   "yaw": 0.4985,
+   "z": 4402.37
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 1749.2,
+   "yaw": -0.6369,
+   "z": 3506.46
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2648.74,
+   "yaw": 0.4424,
+   "z": 3472.13
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 5007.49,
+   "yaw": -0.5513,
+   "z": 3833.35
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 4193.48,
+   "yaw": 0.1393,
+   "z": 3251.91
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 5287.38,
+   "yaw": -0.0258,
+   "z": 8312.15
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2629.0,
+   "yaw": 3.0971,
+   "z": 3415.16
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -13009.68,
+   "yaw": -1.7284,
+   "z": 14531.97
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -13786.42,
+   "yaw": 0.1326,
+   "z": 16051.75
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -15342.55,
+   "yaw": 1.4628,
+   "z": 19575.33
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -2647.13,
+   "yaw": -0.8091,
+   "z": 15042.04
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -2762.79,
+   "yaw": -2.9149,
+   "z": 18319.33
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -2904.47,
+   "yaw": -0.1488,
+   "z": 15700.73
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -1400.14,
+   "yaw": 2.9886,
+   "z": 18055.78
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -4377.03,
+   "yaw": 2.7313,
+   "z": 14812.65
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -5106.75,
+   "yaw": -3.0151,
+   "z": 20805.19
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -1232.0,
+   "yaw": 2.8237,
+   "z": 21803.62
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -5390.49,
+   "yaw": -0.2051,
+   "z": 14518.38
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -5349.6,
+   "yaw": -0.2051,
+   "z": 14526.88
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 4157.54,
+   "yaw": -1.935,
+   "z": 13063.43
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2027.29,
+   "yaw": -1.5534,
+   "z": 19627.91
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 3790.21,
+   "yaw": -0.0802,
+   "z": 22633.31
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 4341.65,
+   "yaw": -1.6719,
+   "z": 19636.67
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -14243.54,
+   "yaw": -1.4976,
+   "z": 23141.37
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -14379.95,
+   "yaw": -1.584,
+   "z": 29616.2
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": -4679.23,
+   "yaw": -0.7542,
+   "z": 28774.47
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -4711.6,
+   "yaw": 2.3881,
+   "z": 28800.94
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": 2072.03,
+   "yaw": -2.3596,
+   "z": 29940.87
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 3548.26,
+   "yaw": 1.1764,
+   "z": 24232.21
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -21770.17,
+   "yaw": -0.3707,
+   "z": 34725.35
+  },
+  {
+   "mapped": true,
+   "size": "full",
+   "x": -27363.44,
+   "yaw": 3.118,
+   "z": 40849.81
+  },
+  {
+   "mapped": true,
+   "size": "compact",
+   "x": 980.7,
+   "yaw": -1.852,
+   "z": 33532.46
+  }
+ ],
+ "format": 1,
+ "note": "Petrol bunk forecourts (G-1711), written by tools/shops/bake_shops.gd: the OpenStreetMap fuel stations (amenity=fuel) with room beside their road, and one added on the start streets (mapped false). Forecourt sizes and layouts are estimated."
+}

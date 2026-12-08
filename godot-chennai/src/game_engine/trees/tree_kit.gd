@@ -31,7 +31,9 @@ static func make_material() -> ShaderMaterial:
 
 
 static func build_models() -> TreeModels:
-	return TreeModels.create(TreeAtlas.load_layout())
+	var built := TreeModels.create(TreeAtlas.load_layout())
+	TreeSpecies.measure_reach(built)
+	return built
 
 
 static func commit(built: TreeModels, mat: ShaderMaterial) -> TreeKit:

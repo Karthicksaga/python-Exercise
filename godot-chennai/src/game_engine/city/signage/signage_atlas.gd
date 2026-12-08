@@ -23,6 +23,9 @@ var image_size: Vector2i = Vector2i.ZERO
 ## safe to load from several worker threads at once, so every signage text is read here, under the lock.
 var header_ta: String = ""
 var header_en: String = ""
+## The word for a flyover on direction boards (`signage.flyover`, G-1905).
+var flyover_ta: String = ""
+var flyover_en: String = ""
 var material: ShaderMaterial
 var texture: ImageTexture
 var catalog: SignageCatalog
@@ -88,6 +91,8 @@ static func build(cat: SignageCatalog) -> SignageAtlas:
 	a.catalog = cat
 	a.header_ta = Tr.raw("signage.stop.header", "ta")
 	a.header_en = Tr.raw("signage.stop.header", "en")
+	a.flyover_ta = Tr.raw("signage.flyover", "ta")
+	a.flyover_en = Tr.raw("signage.flyover", "en")
 	var img := paint_image(cat)
 	# 16 bits a texel: flat painted colours and anti-aliased letters lose nothing visible.
 	img.convert(lean_format())

@@ -41,11 +41,25 @@ func test_each_gun_sits_in_the_right_hand_lowered_until_aimed() -> bool:
 	for id: StringName in WeaponModels.GUNS:
 		WeaponModels.attach(figure, id)
 		_steps(30)
+		# The pistol is drawn on the Mixamo draw clip and then held on its idle clip (G-1344): check
+		# the hold once the draw is over (at most 2 s), not mid-draw with the hand at the hip.
+		var by_clip := figure.has_action(&"pistol_idle") and id == &"pistol"
+		if by_clip:
+			for i in 120:
+				if figure.upper == &"pistol_idle":
+					break
+				_steps(1)
+			check(figure.upper == &"pistol_idle", "%s: drawn, then held on the idle clip (%s)" % [id, figure.upper])
+			_steps(20)
 		var grip := WeaponModels.grip_global(figure)
 		var d := grip.origin.distance_to(_palm(1))
 		check(d < 0.04, "%s: the grip in the right palm (%.3f m)" % [id, d])
 		var barrel := WeaponModels.barrel(figure)
-		check(barrel.y < -0.3 and barrel.z < 0.0, "%s: lowered, pointing down in front (%s)" % [id, barrel])
+		# The procedural low hold points the barrel steeply down; the motion-captured pistol idle is a
+		# two-handed low ready, the barrel down and forward across the body (about 16 degrees below level
+		# and 30 to the left, measured 7 Dec 2026). Both point down in front, never up or back.
+		var down := -0.2 if by_clip else -0.3
+		check(barrel.y < down and barrel.z < 0.0, "%s: lowered, pointing down in front (%s)" % [id, barrel])
 		var m := WeaponModels.muzzle(figure)
 		check(m.z < -0.1 and m.y > 0.55 and m.y < 1.3, "%s: the muzzle low in front (%s)" % [id, m])
 		check(figure.aim_pose() != null and figure.aim_pose().raise == 0.0, "%s: not raised" % id)
@@ -132,4 +146,36 @@ func test_the_bat_rests_on_the_shoulder_and_the_swing_takes_over() -> bool:
 	check(figure.aim_pose().amount < 0.5, "the swing has the arms (hold %.2f)" % figure.aim_pose().amount)
 	_steps(60)
 	check(figure.aim_pose().amount == 1.0, "back on the shoulder after the swing")
+	return true
+
+
+## The Mixamo `pistol_shoot` and `reload` clips (baked, unused until G-1381): a shot plays the
+## first over the legs while the solved aim keeps the barrel on the target; a reload takes the hands
+## off the aim for its length and hands them back.
+func test_a_shot_and_a_reload_play_their_clips() -> bool:
+	if not check(figure.is_ready(), "figure ready"):
+		return true
+	check(figure.has_action(&"pistol_shoot") and figure.has_action(&"reload"), "the clips are on the figure")
+	WeaponModels.attach(figure, &"pistol")
+	_steps(150)
+	_steps(30, Vector3.FORWARD)
+	figure.gun_kick()
+	_steps(3, Vector3.FORWARD)
+	assert_eq(figure.action, &"pistol_shoot", "the shot's clip")
+	assert_eq(HumanFigure.layer_of(&"pistol_shoot"), "blow", "over the gait's legs")
+	_steps(30, Vector3.FORWARD)
+	var off := rad_to_deg(WeaponModels.barrel(figure).angle_to(figure.global_basis * Vector3.FORWARD))
+	assert_true(off < AIM_TOLERANCE, "the barrel stays on the aim (%.1f degrees)" % off)
+	_steps(40, Vector3.FORWARD)
+	assert_eq(figure.action, &"", "and the clip ends")
+	figure.play_reload()
+	_steps(30)
+	assert_eq(figure.action, &"reload", "reloading")
+	assert_true(figure.aim_pose().amount < 0.2, "the clip has the hands (hold %.2f)" % figure.aim_pose().amount)
+	var d := WeaponModels.grip_global(figure).origin.distance_to(_palm(1))
+	assert_true(d < 0.04, "the gun stays in the right palm (%.3f m)" % d)
+	_steps(60 * 4)
+	assert_eq(figure.action, &"", "done")
+	_steps(30, Vector3.FORWARD)
+	assert_true(figure.aim_pose().amount > 0.99, "the hold is back")
 	return true

@@ -71,7 +71,8 @@ func _walker(keep: Callable = Callable()) -> AgentSystem.Agent:
 	var best: AgentSystem.Agent = null
 	var best_d := INF
 	for a in w.agents:
-		if a.active and not w.is_held(a) and not life.downed.has(a.id) and (not keep.is_valid() or bool(keep.call(a))):
+		# Never a student or a minor: nothing hits them (G-1604, `test_no_student_is_ever_hit`).
+		if a.active and not w.is_held(a) and not life.downed.has(a.id) and not reactions.is_minor(life.cast.walker(a.id)) and (not keep.is_valid() or bool(keep.call(a))):
 			var d := a.pos.distance_to(life.focus_world())
 			if d < best_d:
 				best = a
@@ -521,4 +522,35 @@ func test_a_brave_adult_struck_squares_up_and_no_child_ever_does() -> bool:
 		if who != "" and CastPicker.is_minor(life.cast.entry(who)):
 			for key in 50:
 				check(not NpcRules.fights_back(key, who, life.cast.entry(who), false), "%s never fights" % who)
+	return true
+
+
+## The owner's rule (8 Dec 2026, G-1604): no student, whatever age the cast gives, is ever hit. A
+## car driven at one, a blow, a heavy blow and a blast leave them on their feet.
+func test_no_student_is_ever_hit() -> bool:
+	if not await _start():
+		return false
+	var v := await _ride(&"hatchback")
+	var w := life.population.walkers
+	var student := func(a: AgentSystem.Agent) -> bool:
+		return CastPicker.is_student(life.cast.entry(life.cast.walker(a.id)))
+	var found := func() -> AgentSystem.Agent:
+		for a in w.agents:
+			if a.active and not w.is_held(a) and student.call(a):
+				return a
+		return null
+	if not assert_true(await wait_until(func() -> bool: return found.call() != null, 60 * 30), "a student is out walking"):
+		return true
+	var a: AgentSystem.Agent = found.call()
+	var who := life.cast.walker(a.id)
+	check(reactions.is_minor(who), "%s is protected" % who)
+	await _run_at(v, a, 15.0, 60 * 2)
+	v.set_speed(0.0)
+	reactions.strike_person(a.id, a.pos + Vector2(1.0, 0.0), true)
+	reactions.blast(a.pos, 6.0, 12.0)
+	await wait_physics_frames(20)
+	check(not life.downed.has(a.id), "%s is still on their feet" % who)
+	for person in reactions.downed_people():
+		check(not CastPicker.is_student(life.cast.entry(person)), "%s is not a student" % person)
+	check(not reactions.lend_walker(a.id, func(..._args: Array) -> bool: return true), "%s is never lent to a fight" % who)
 	return true

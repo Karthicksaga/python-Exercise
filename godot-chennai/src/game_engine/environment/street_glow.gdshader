@@ -13,9 +13,10 @@ uniform float glow = 0.0;
 uniform float wet = 0.0;
 // 1 while the shops are open (fades out before 22:00).
 uniform float shops = 1.0;
-uniform float halo_peak = 0.75;
+// The halo is two crossed quads, so its centre adds up to twice this (G-1800: below white).
+uniform float halo_peak = 0.32;
 uniform float pool_peak = 0.35;
-uniform float streak_peak = 0.4;
+uniform float streak_peak = 0.3;
 uniform float shop_peak = 0.24;
 // Metres: the streak's width, and its length is this share of the distance to the camera.
 uniform float streak_width = 1.1;

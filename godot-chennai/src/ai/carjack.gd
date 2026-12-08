@@ -89,6 +89,25 @@ const OUT_LIE_TIME := 0.4
 const OUT_CIVIL_TIME := 0.5
 
 
+## After the throw (G-1460, the pull on the motion-capture clip): seconds he lies where he landed
+## before getting up, by reaction (a fighter is up quickest, a runner a little dazed).
+const LIE_TIME := {"run": 0.45, "fight": 0.25, "chase": 0.3}
+## Of the drivers who run, this share first stands with his hands up ("take it": he gives up, the
+## owner's "real style" of G-55x) for PLEAD_TIME seconds before running off.
+const PLEAD_SHARE := 0.5
+const PLEAD_TIME := 1.3
+
+
+## Seconds a thrown driver lies before getting up, for `reaction`.
+static func lie_time(reaction: StringName) -> float:
+	return float(LIE_TIME.get(String(reaction), 0.4))
+
+
+## Whether a driver who runs gives up first (hands up), from a 0..1 `roll`.
+static func pleads(roll: float) -> bool:
+	return clampf(roll, 0.0, 1.0) < PLEAD_SHARE
+
+
 ## Rolls a reaction from `roll` (0..1, the top clamped in).
 static func reaction_roll(roll: float) -> StringName:
 	var r := clampf(roll, 0.0, 0.999999)

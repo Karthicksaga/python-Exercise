@@ -199,17 +199,37 @@ static func honk_chance(hour: float, stopped_seconds: float) -> float:
 static func ambience_levels(hour: float, rain: float, coast: float, traffic: float, street: StringName = &"") -> Dictionary:
 	var birds := wildlife(hour)
 	var sea := 0.0 if is_inf(coast) else maxf(0.0, 1.0 - coast / 450.0)
-	var dry := 1.0 - clampf(rain, 0.0, 1.0)
+	var wet := clampf(rain, 0.0, 1.0)
 	var out := {
-		"city": city_level(hour) * (0.5 + 0.5 * clampf(traffic, 0.0, 1.0)),
-		"rain": clampf(rain, 0.0, 1.0),
+		"city": city_level(hour) * (0.5 + 0.5 * clampf(traffic, 0.0, 1.0)) * lerpf(1.0, CITY_IN_RAIN, wet),
+		"rain": wet,
 		"sea": sea,
-		"crickets": float(birds["crickets"]) * dry,
+		"crickets": float(birds["crickets"]) * clampf(1.0 - 2.5 * wet, 0.0, 1.0),
 	}
 	var shops := street_levels(street, hour)
-	out["market"] = float(shops["market"]) * (0.6 + 0.4 * dry)
-	out["tea"] = float(shops["tea"]) * (0.5 + 0.5 * dry)
+	var people := people_level(hour, wet)
+	out["market"] = float(shops["market"]) * people
+	out["tea"] = float(shops["tea"]) * people
 	return out
+
+
+## How much of the far city's hum is left under heavy rain (G-1802): the rain covers it, and the
+## nearby vehicles are heard from their own engines.
+const CITY_IN_RAIN := 0.15
+
+
+## How much the beds that sound like people (the market's murmur, the tea stall's boiling and
+## clatter) play (G-1802; owner, 8 Dec 2026: voices in the night storm): by day only (fading in
+## 05:30-06:30 and out 19:00-20:00), and gone once the rain is more than a drizzle.
+static func people_level(hour: float, rain: float) -> float:
+	var h := fposmod(hour, 24.0)
+	var day := clampf(h - 5.5, 0.0, 1.0) * clampf(20.0 - h, 0.0, 1.0)
+	return day * clampf(1.0 - 3.0 * rain, 0.0, 1.0)
+
+
+## Whether the far-off, sourceless horns of the ambience sound (G-1802): not in the rain.
+static func far_horns(rain: float) -> bool:
+	return rain < 0.3
 
 
 ## The people-made beds of a street kind at an hour: the market murmur (loudest in the market

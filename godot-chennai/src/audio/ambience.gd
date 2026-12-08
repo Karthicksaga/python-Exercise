@@ -96,15 +96,17 @@ func update(dt: float, state: Dictionary) -> void:
 	_next_bell -= dt
 	if _next_bell <= 0.0:
 		_next_bell = SoundProfiles.temple_bell_wait(hour) * (0.7 + rng.randf() * 0.6) * (1.0 - 0.6 * calm)
-		if (street == &"temple" or calm > 0.3) and rain < 0.6:
+		if (street == &"temple" or calm > 0.3) and rain < 0.3:
 			# Inside the compound the bell is close and softer; on the street it is far off.
 			_shot("bell.temple", 110.0 - 85.0 * calm, 240.0 - 200.0 * calm, 1.0 - 0.4 * calm)
 			played["temple"] = int(played["temple"]) + 1
 	_next_honk -= dt
 	if _next_honk <= 0.0:
 		var city := SoundProfiles.city_level(hour)
-		_next_honk = 2.0 + rng.randf() * (14.0 - 10.0 * city)
-		if rng.randf() < 0.3 + 0.7 * city:
+		# Rarer at night, none in the rain (G-1802): a horn from nowhere in a storm reads as noise.
+		var night := 3.0 if hour >= 21.0 or hour < 6.0 else 1.0
+		_next_honk = (2.0 + rng.randf() * (14.0 - 10.0 * city)) * night
+		if SoundProfiles.far_horns(rain) and rng.randf() < 0.3 + 0.7 * city:
 			var kinds: PackedStringArray = ["car", "car", "auto", "auto", "bike", "bus"]
 			_shot("horn.%s" % kinds[rng.randi_range(0, kinds.size() - 1)], 80.0, 220.0, 0.6)
 			played["honk"] = int(played["honk"]) + 1
