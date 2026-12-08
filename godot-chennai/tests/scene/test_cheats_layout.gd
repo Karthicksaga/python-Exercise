@@ -2,7 +2,7 @@ extends TestCase
 ## The phone dialer (G-941) and the pause menu's cheat rows at the sizes the game runs at: 915x412
 ## (a phone) and 1830x824 (twice that), hints off and on, in English and in Tamil. Every visible
 ## control inside the screen, every button at least 48 tall, no two buttons overlapping, and
-## the keypad reachable (twelve digit keys, CALL, DEL, HANG UP).
+## the keypad reachable (twelve digit keys, CALL, DEL, HOME, HANG UP), and the HOME page (G-1453) fits too.
 
 const SIZES: Array[Vector2i] = [Vector2i(915, 412), Vector2i(1830, 824), Vector2i(915, 458), Vector2i(1098, 412)]
 const SAVE := "user://test-cheats-layout.json"
@@ -79,8 +79,16 @@ func test_the_dialer_fits_every_size() -> bool:
 				assert_eq(d.hints_visible(), hints, "hints show only when switched on")
 				for k: String in ["1", "5", "0", "Star", "Hash", "9"]:
 					check(vp.find_child("Key" + k, true, false) != null, "key %s exists" % k)
-				for n: String in ["Call", "Delete", "HangUp"]:
+				for n: String in ["Call", "Delete", "HangUp", "Home"]:
 					check(vp.find_child(n, true, false) != null, "%s exists" % n)
+				# The home screen (G-1453) in the keypad's place, with a long money line.
+				d.show_home()
+				d.set_info(Tr.line("phone.money", ["1,23,45,678"]), "%s · %s" % ["23:59", Tr.line("phone.weather_rain")])
+				await wait_frames(3)
+				_check_fit(vp, "dialer home hints=%s %s" % [hints, mode])
+				check(d.is_home() and not d.hints_visible(), "the home screen hides the hints")
+				for id: String in d.apps:
+					check(d.apps[id].is_visible_in_tree(), "app %s is shown" % id)
 				vp.queue_free()
 				await wait_frames(1)
 	return _done()

@@ -179,6 +179,19 @@ func to_mark() -> float:
 	return line.stops[next].s - s
 
 
+## G-1410: the station the train stands at with its doors open, {station, error} (error: metres of
+## the middle past the stop mark, negative short of it), or {} while running or the doors shut.
+func standing_at() -> Dictionary:
+	if not doors_open or next >= line.stops.size():
+		return {}
+	return {"station": line.stops[next].name, "error": s - line.stops[next].s}
+
+
+## G-1410: signals passed at danger on this run.
+func spad_count() -> int:
+	return _spad.size()
+
+
 ## The starter signal ahead of `stop`: &"red", &"yellow" or &"green".
 func aspect(stop: int) -> StringName:
 	var at := line.stops[stop].s + SIGNAL_AHEAD

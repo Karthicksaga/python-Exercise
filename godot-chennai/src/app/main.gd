@@ -69,12 +69,15 @@ var transit: TransitLayer = null
 var transit_jobs: TransitJobsLayer = null
 ## Tea kadais, messes, markets, beach stalls, bus stands and parks with their people and goods (G-550…G-555).
 var places: PlacesLayer = null
+var hill: HillWiring = null
 ## Road works sites, their people and closed lanes (G-635…G-639).
 var works: RoadWorksLayer = null
 ## Police stations at the map's police points, their racks and checkpoints (G-915…G-917).
 var stations: PoliceStationLayer = null
 ## Benches, bins, cones, guard rails and water drums along the streets (G-918).
 var dressing: StreetDressingLayer = null
+## The monsoon flood: rising water, wading, rescue and damaged roads (G-1430…G-1433).
+var flood: FloodLayer = null
 ## Dogs and ponies on the beaches (G-556).
 var animals: BeachAnimals = null
 ## The SAVES screen opened for loading (`open_saves`, G-1163); made on first use.
@@ -435,6 +438,7 @@ func _add_play() -> String:
 	if error == "":
 		_add_carjacking()
 		_add_culture()
+		_add_hill()
 		error = await _add_combat()
 		_mark("combat ready")
 	if error == "":
@@ -458,6 +462,8 @@ func _add_play() -> String:
 		_mark("road works ready")
 	if error == "":
 		error = await _add_stations()
+	if error == "":
+		_add_flood()
 	return error
 
 
@@ -559,9 +565,42 @@ func _add_combat() -> String:
 	title.new_game_requested.connect(combat.new_game)
 	# Every vehicle blast reaches the player, the fight, the police and the street (G-1320).
 	play_wiring.wiring.exploded.connect(combat.blast)
+	# G-1453: the Kaipesi phone's home screen asks for the heritage journal.
+	layer.journal_wanted.connect(_open_journal)
 	if perf != null:
 		perf.apply()
 	return error
+
+
+## The monsoon flood (`FloodLayer`, G-1430): water rises with the rain; its alerts use the mission HUD's
+## toasts and its setting sits on the pause menu.
+func _add_flood() -> void:
+	if flood != null or world == null:
+		return
+	flood = FloodLayer.make(world)
+	flood.toast = func(title: String, detail: String, seconds: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.hud != null:
+			layer.hud.toast(title, detail, seconds)
+	# Rescue pay and the flood's phone messages (G-1432).
+	flood.earn = func(rupees: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.session != null:
+			layer.session.runner.earn(rupees)
+	var missions := find_child("MissionsLayer", false, false) as MissionsLayer
+	if missions != null:
+		missions.extra_rows_source = flood.phone_rows
+		missions.extra_unread_source = flood.phone_unread
+		missions.extra_read = flood.mark_phone_read
+		# G-1450: a flood alert slides the Kaipesi phone in.
+		flood.notify = func(title: String, detail: String) -> void:
+			missions.notify("alert", Tr.t("flood.phone.from"), title, detail, {"colour": FloodLayer.PHONE_COLOUR, "icon": "!"})
+	world.add_child(flood)
+	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
+	flood.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
+	if pause_menu != null:
+		pause_menu.add_setting(&"Flood", flood.setting_label, flood.next_setting)
 
 
 ## The heritage journal, the temple visit, peace zones and swimming (`CultureWiring`); its toasts use the
@@ -579,6 +618,22 @@ func _add_culture() -> void:
 	culture.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: culture.active = s == &"play")
 	title.new_game_requested.connect(culture.new_game)
+
+
+## Kurinji Hill and its ghat road (`HillWiring`, G-890…G-892): shown when the player comes near.
+func _add_hill() -> void:
+	if hill != null:
+		return
+	hill = HillWiring.make(world, rig.body)
+	hill.register_on_maps()
+	hill.driving = play_wiring.driving if play_wiring != null else null
+	hill.toast = func(title: String, detail: String, seconds: float) -> void:
+		var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+		if layer != null and layer.hud != null:
+			layer.hud.toast(title, detail, seconds)
+	world.add_child(hill)
+	hill.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: hill.active = s == &"play")
 
 
 ## The railway (G-320…G-334): tracks, stations, trains, riding and driving, its HUD.
@@ -1135,6 +1190,11 @@ func _desktop_key(event: InputEvent) -> bool:
 			return true
 		if state == &"play":
 			layer.open_map()
+			return true
+	elif event.is_action_pressed(&"phone_home"):
+		# G-1453: P brings up the phone on its home screen (the dialer's HOME page).
+		if state in [&"play", &"paused"] and cheats != null:
+			cheats.toggle_home()
 			return true
 	elif event.is_action_pressed(&"open_phone"):
 		if layer.phone != null and layer.phone.is_open():

@@ -49,17 +49,20 @@ const MIN_LIGHT_ELEVATION := 4.0
 ## do it. The blue fill (hemi sky, ground, intensity) is about 2.5x the old 0x34466e at 0.55, and
 ## exposure 1.3 -> 1.45; the sky itself stays dark, so it still reads as night.
 const NIGHT_KEY: Array = [0x9db2de, 0.45, 0x5f76ad, 0x2e2a25, 1.0, 0x040a1a, 0x1b2539, 0x000000, 0.0, 1.45, 0.08, 1.0, 1.15]
+## Day (owner, 4 Dec 2026: "the light is too white, decrease it", G-895): the day keys are a
+## little warmer and dimmer, exposure about 10 % lower and the haze thinner, so far hills and
+## the sky stop washing out white.
 const KEYS: Array = [
 	[0.0, NIGHT_KEY],
 	[4.9, NIGHT_KEY],
 	# Dawn: the moon fades out just before the sun takes over.
 	[5.85, [0xffa77a, 0.15, 0x6a78a0, 0x3a3228, 0.55, 0x1d3360, 0xd39a80, 0xff9a5a, 0.6, 1.15, 0.18, 0.65, 1.25]],
 	[6.7, [0xffbf8a, 1.5, 0xbccce6, 0x7d6a50, 0.7, 0x4a80c6, 0xf0cba6, 0xffb070, 1.0, 1.1, 0.35, 0.1, 1.3]],
-	[8.5, [0xfff0d8, 2.45, 0xdcecff, 0x8d7b5a, 0.82, 0x3f86d4, 0xcadde8, 0xfff0c8, 0.5, 1.05, 0.45, 0.0, 1.05]],
-	[12.5, [0xfff5e4, 2.7, 0xdfefff, 0x8d7b5a, 0.85, 0x3a80d0, 0xc9dbe6, 0xfff4dc, 0.4, 1.0, 0.45, 0.0, 1.0]],
-	[15.5, [0xffead0, 2.65, 0xe4ecf6, 0x8f7a58, 0.82, 0x4387d0, 0xd6dcdc, 0xffe4b8, 0.55, 1.04, 0.45, 0.0, 1.05]],
+	[8.5, [0xffe6c4, 2.3, 0xd2e0f0, 0x8d7b5a, 0.8, 0x3f86d4, 0xc4d4de, 0xffe6bc, 0.45, 0.94, 0.42, 0.0, 0.88]],
+	[12.5, [0xffecd2, 2.5, 0xd4e2f2, 0x8d7b5a, 0.82, 0x3a80d0, 0xc0d2de, 0xffecd0, 0.35, 0.9, 0.42, 0.0, 0.82]],
+	[15.5, [0xffe0bc, 2.5, 0xdae2ec, 0x8f7a58, 0.8, 0x4387d0, 0xcfd4d2, 0xffdcac, 0.5, 0.94, 0.42, 0.0, 0.9]],
 	# Golden hour, the default look: low warm sun, warm haze, cool blue overhead.
-	[17.75, [0xffb26a, 2.9, 0xf2d6b8, 0x8a6a48, 0.78, 0x5585c2, 0xf0c592, 0xffa860, 1.1, 1.12, 0.45, 0.0, 1.2]],
+	[17.75, [0xffb26a, 2.8, 0xf2d6b8, 0x8a6a48, 0.76, 0x5585c2, 0xf0c592, 0xffa860, 1.05, 1.06, 0.45, 0.0, 1.1]],
 	[18.5, [0xff8a4c, 1.3, 0xd4a892, 0x5a4434, 0.65, 0x37589a, 0xee9a6c, 0xff7a3a, 1.3, 1.12, 0.3, 0.3, 1.25]],
 	# Dusk: the sun's light fades out just before the moon takes over.
 	[19.0, [0xb08a8a, 0.18, 0x6a6a8e, 0x3a3028, 0.55, 0x1a2a55, 0x8e6a72, 0xff6a3a, 0.65, 1.18, 0.15, 0.7, 1.2]],

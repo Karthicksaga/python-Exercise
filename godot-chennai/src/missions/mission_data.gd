@@ -151,6 +151,17 @@ class Objective:
 	var hazards: Array[HazardZone] = []
 	## fragile: rough patches along the way [{x, z, radius, kind: "breaker"|"pothole", label}].
 	var rough: Array[Dictionary] = []
+	## G-1410 (the campaign): played only when the choice flag `if_flag` is set, or only when
+	## `unless_flag` is not (an earlier choice decides who waits for the player); skipped otherwise.
+	var if_flag := ""
+	var unless_flag := ""
+	## The minimap shows no marker and no route (a blackout): the player finds the way by the
+	## street name boards; the marker in the world shows only within `MissionSession.NO_GPS_SHOW`.
+	var no_gps := false
+	## cab_stop: the station (its name in the rail data) the player's train must stand at with the
+	## doors open, the middle of the train within `precision` metres of the stop mark.
+	var station := ""
+	var precision := 0.0
 
 	static func reach(text: String, px: float, pz: float, r: float) -> Objective:
 		var o := Objective.new()
@@ -233,7 +244,18 @@ class Objective:
 			o.hazards.append(HazardZone.from_dict(h))
 		for r: Dictionary in d.get("rough", []):
 			o.rough.append(r)
+		o.if_flag = MissionData._s(d, "ifFlag")
+		o.unless_flag = MissionData._s(d, "unlessFlag")
+		o.no_gps = bool(d.get("noGps", false))
+		o.station = MissionData._s(d, "station")
+		o.precision = MissionData._f(d, "precision", 8.0)
 		return o
+
+	## Whether this objective is played with the choice flags `flags` (a set: flag -> true).
+	func wanted_with(flags: Dictionary) -> bool:
+		if if_flag != "" and not flags.has(if_flag):
+			return false
+		return unless_flag == "" or not flags.has(unless_flag)
 
 
 class Mission:
@@ -326,6 +348,13 @@ class PlayerStatus:
 	var down := false
 	## Inside a no-horn zone (a hospital's surroundings).
 	var in_quiet_zone := false
+	## G-1410: driving a train from its cab; the station it stands at with the doors open ("" when
+	## not) and the middle of the train's distance past that stop mark (m, negative: short of it);
+	## how many signals at danger the cab has passed so far (a running count).
+	var in_cab := false
+	var cab_station := ""
+	var cab_error := 0.0
+	var signals_passed := 0
 
 	static func make(px: float, pz: float, travel: String = "foot", v: float = 0.0) -> PlayerStatus:
 		var p := PlayerStatus.new()

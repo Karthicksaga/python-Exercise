@@ -8,7 +8,8 @@ extends TestCase
 const MAIN := preload("res://src/app/main.tscn")
 const LOAD_FRAMES := 60 * 240
 const SAVE := "user://test-cheats-game.json"
-const NOT_WIRED: Array[String] = ["armor", "storm", "backup", "riot", "lowgrav", "superpunch", "train", "kill_nearby"]
+## LOWGRAV left this list on 7 Dec 2026: the phone branch brought the player's gravity scale (G-1452).
+const NOT_WIRED: Array[String] = ["armor", "storm", "backup", "riot", "superpunch", "train", "kill_nearby"]
 
 var _old_origin: Vector2
 var _old_hour: float
@@ -158,6 +159,23 @@ func test_every_cheat_on_the_real_game() -> bool:
 	assert_true(not w.flying and body.collision_mask != 0, "FLY off: solid again")
 	await wait_physics_frames(60)
 
+	# The phone branch's codes as table cheats (G-1452): LOWGRAV (its Moon Jump) and KAAPI (its Kaapi Rush).
+	assert_true(_run(main, "LOWGRAV").ok() and w.low_gravity, "LOWGRAV on")
+	await wait_physics_frames(2)
+	assert_near(body.gravity_scale, CheatsWiring.LOW_GRAVITY, 0.001, "the player falls slower")
+	_run(main, "LOWGRAV")
+	await wait_physics_frames(2)
+	assert_near(body.gravity_scale, 1.0, 0.001, "LOWGRAV off: normal gravity")
+	var top := body.top_speed()
+	assert_true(_run(main, "KAAPI").ok(), "KAAPI")
+	await wait_physics_frames(2)
+	assert_near(body.power_scale, 2.0, 0.001, "Kaapi Rush: twice the running speed")
+	assert_near(body.top_speed(), top * 2.0, 0.01, "the top speed doubled")
+	w.kaapi_left = 0.5
+	await wait_game_seconds(1.0)
+	assert_near(body.power_scale, 1.0, 0.001, "it wears off")
+	assert_contains(w.toast_text(), runner.table.entry("kaapi").display_name(), "with a toast naming it")
+
 	# Spawning: every vehicle, in front of the player.
 	var spawned := 0
 	for id in VehicleCatalog.variant_ids():
@@ -243,6 +261,25 @@ func test_every_cheat_on_the_real_game() -> bool:
 	assert_contains(w.toast_text(), Tr.t("cheat.activated"), "the activation toast")
 	assert_eq(st.count, count_before + 1, "the save count")
 	_run(main, "NOWANTED")
+	# The home screen (G-1453): P shows the apps; CHEATS goes back to the keypad; MISSIONS opens the full phone.
+	var missions := main.find_child("MissionsLayer", false, false) as MissionsLayer
+	w.toggle_home()
+	assert_true(w.phone.is_home() and tree.paused, "P: the phone opens on its home screen and the game pauses")
+	assert_contains(w.phone.money_label.text, str(session.runner.balance()), "it shows the money")
+	assert_true(w.phone.weather_label.text != "", "and the clock and weather")
+	w.phone.choose_app("cheats")
+	assert_true(w.phone.is_open() and not w.phone.is_home(), "CHEATS: the keypad")
+	w.toggle_home()
+	assert_true(w.phone.is_home(), "P again on the keypad: the home screen")
+	w.toggle_home()
+	assert_true(not w.phone.is_open() and not tree.paused, "P on the home screen puts the phone away")
+	w.toggle_home()
+	w.phone.choose_app("missions")
+	assert_false(w.phone.is_open(), "an app closes the dialer")
+	assert_true(missions.phone.is_open() and missions.phone.tab == "missions", "and opens the full phone on MISSIONS")
+	missions.phone.close()
+	await wait_physics_frames(2)
+	assert_false(tree.paused, "closing it lets the game run")
 	# A wrong number: not in service, the phone stays up, nothing happens.
 	w.open_console()
 	w.phone.set_dialed("1-555-9999")

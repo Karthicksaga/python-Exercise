@@ -2,6 +2,14 @@
 
 > **7 Dec 2026: start at `docs/handoff_next_session.md`** (newer than everything below).
 
+## Update 4 Dec 2026: Kurinji Hill, its ghat road and Thendral Falls (G-890…G-894), branch `agent/godot-hill`
+Done: an invented hill with a 14-hairpin ghat road, built in Blender from Kolli Hills SRTM detail, wired into the
+game with its own traffic and colliders, wearing the city's own trees and road style (G-893), and Thendral Falls by hairpin 6 (G-894); see
+`docs/hill.md` and the handoff section. Left: map/navigation
+for the ghat road, a waterfall recording, a phone performance check. Later the same day: a warmer, dimmer day light
+and a view point that opens the haze (G-895), the city's animals and birds on the hill (G-896). 7 Dec: the falls' own sound (G-897), the ghat road on the maps and
+navigation (G-898), a phone check in the real game (G-899). Merged into the game on 7 Dec 2026 (branch `merge/godot-agent-branches`).
+
 
 ## Update 4 Dec 2026 (local session): READ THE LAST SECTION OF `docs/handoff.md` FIRST
 Nine workstreams landed in the working tree, all UNCOMMITTED (door logic, NPC reactions and deaths, police waves, guns, combat and postures, car damage and fire, police stations and lanes, signage, 12 new vehicles, cheat phone, opening film, Android boot log). The graphics upgrade is unreported. Start with: git status, compile check, per-file tests (Godot runs: see the slot rule of 7 Dec in docs/handoff.md), then commit locally on `feat/godot-chennai`. Never push or touch master without the owner.

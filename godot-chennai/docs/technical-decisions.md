@@ -6778,3 +6778,399 @@ in light rain; nearby engines, horns of stopped vehicles, sirens, trains and peo
 beds play by day only (out 19:00-20:00) and not in rain; the hum falls to 15 % in full rain; no sourceless horns or
 temple bell in rain (rain above 0.3), horns a third as often at night; crickets stop by rain 0.4. Everything with a
 visible source is kept.
+
+## G-1440: Main road gets the longer green (signals, 4 Dec 2026)
+Chennai's fixed-time signals give the main road more green than the side road. `TrafficSignals.TIMING`
+is now main 20 s, side 12 s, amber 3 s, all-red 1 s (cycle 40 s, was 32 s with 12 s each). Group 0 runs
+along the widest road coming in, so it is the main road. `TrafficSignals.remaining()` gives the seconds
+left on the current aspect (red counts to the next green). Tested in `test_ai_traffic.gd`
+(`test_the_main_road_gets_the_longer_green_and_the_countdown_runs_down`).
+
+## G-1441: Countdown box, lamp glow and pole bands on the signal heads (4 Dec 2026)
+The owner asked for "a realistic signal". The heads (G-770) already worked; three things a Chennai
+junction has were missing. With the artist model, each head now gets: a countdown box under the head
+(two seven-segment LED digits drawn by a shader, red on red, green on green, blank on amber, capped at
+99); a soft additive glow on the lit lens, faint by day and full at night (global `city_night`, fog off
+so it never shows as a square); black-and-yellow 0.25 m bands on the pole from 0.55 to 2.05 m. All three
+are generated in code (no new asset files), placed from the model's own lens and pole measurements, one
+MultiMesh each: the junction costs 7 draw calls by day (was 4). The box heads fallback is unchanged.
+Tested in `test_signal_heads.gd` (`test_each_head_gets_a_countdown_a_lamp_glow_and_pole_bands`); photographed
+with `tests/tools/signals_shot.gd` at noon and 21:30.
+
+## G-1410: The campaign (four acts and Cyclone Lifeline) on the missions layer
+Built from `suggestions/2026-11-28-godot-aaa-missions-proposal.md` (accepted 29 Nov). Decision
+numbers G-1410..G-1419 are this branch's (master already uses up to G-883; parallel branches start
+after the feat branch's G-79x, so a separate block avoids collisions).
+- **Data, not code.** Twelve missions in `src/missions/content/missions_aaa.json`
+  (`chennai-missions-aaa` v1), built by `tools/rules/build_missions_aaa.py` from places, routes and
+  stations baked from the real roads and railway by `tools/rules/bake_missions_aaa.gd`
+  (`anchors_aaa.json`). The baker is the v2 baker with its specs swapped (virtual
+  `_anchor_specs`/`_path_specs`/`_station_specs`/`_out_path`); new spec keys `at` (world metres),
+  `station` (beside a rail stop), `regional` (search the regional roads along a long route) and
+  `split` (start and end on the anchor's own road segment). The v2 output is byte-identical
+  (re-baked and compared).
+- **Loaded beside the extras.** `GameContent.campaign` (its parking and enemy groups join the
+  rest); `all_extras()` (extras + campaign) feeds the runner, so finishing, medals, flags and
+  replays use the extras' save fields (save format 2 unchanged, no migration).
+- **Acts are strands.** `world_missions.json` gains contacts Kanmani (Koyambedu), Anthony
+  (Kasimedu), Ilango (Egmore) and Thangaraj (Guindy) and strands `act1`..`act4`; Act I opens after
+  the prologue, each act after the last mission of the one before. Their letters are the minimap and
+  full-map beacons and their messages reach the phone, through the existing contact markers.
+- **New objective fields (pure logic).** `ifFlag`/`unlessFlag`: an objective is played only when an
+  earlier choice flag is (or is not) set, skipped everywhere the runner moves on (start, next,
+  fail-forward, retry, skip, replay). `noGps`: the maps show no marker and the player's route is
+  dropped; the world marker shows only within `MissionSession.NO_GPS_SHOW` (120 m), no distance,
+  no arrow. `enter` with vehicle `cab` and the new type `cab_stop` {station, precision}: met when
+  the player's train stands at that station with its doors open within `precision` m of the stop
+  mark (`CabDrive.standing_at`, `Railway.fill_cab_status`).
+- **Red signals as a goal.** `MissionStats.red_lights` counts red lights run on the road and signals
+  passed at danger from the cab (`CabDrive.spad_count`, counted from the mission's start); goal kind
+  `no_red_light`.
+- **Times from the routes.** Time limits are the baked route length at a believable speed (auto 9,
+  bike/car 11, ambulance 12 m/s) times 1.3..1.6. The proposal's figures (1:45 for the 7 km coast
+  road) were not physically possible.
+- **Changes from the proposal.** The Express chase ends before Kodambakkam, not Guindy (5.8 km
+  already); the Mylapore temple is "the temple", not named; Cyclone Lifeline closes Act III (it is a
+  monsoon story) and its proposal's fourth mastery goal (45 s left) is dropped (three goals at most);
+  the epilogue's three endings set `ending_house`/`ending_union`/`ending_dossier` and nothing reads
+  them yet; the Bandh reacts to The Rigged Meter's choice (`meter_deal`) rather than Wrong Number's.
+
+## G-1430: The monsoon flood, feature 1: stages and rising water (block G-1430…G-1439)
+The owner asked for the city to flood in heavy rain like Chennai does (prototype reviewed first:
+the "Madras 24x7 flood gameplay prototype" artifact). Built one feature at a time at the owner's
+request; this is the first: the stages and the water.
+- **Stages follow the rain** (`FloodCycle`, `src/game_world/flood/`, pure logic, game time): heavy
+  rain, subways filling, knee-deep streets, rivers overflowing, city under water; 45 game seconds
+  of steady rain per stage, draining back 1.5 times faster when the rain stops. The flood datum
+  eases at 4 cm a game second, so the water is seen rising. Pause-menu row "Flood": Off, With the
+  rain (default), or holding stage 2…5 (keeps the rain on); saved as `cow-flood-v1`.
+- **Low and high ground as data** (`FloodGround`, `assets/flood/flood_zones.json`): the world is drawn
+  flat, so each listed area has a lift in metres (estimated tuning: river banks and the low south
+  0–0.5, most of the city 1.4 by default, Anna Nagar and Guindy 2+). Only listed areas are control
+  points (the map's 800-odd small neighbourhoods would drown them); they blend by inverse squared
+  distance within 3 km and fade to the default. Depth = datum − lift.
+- **Drawing** (`FloodWater`, `src/game_engine/environment/`): a 576 m square of 8 m cells round the
+  focus, its lifts worked out on a worker when the focus moves 64 m, the height done in the vertex
+  shader (`flood_water.gdshader`, UV2 = lift) so rising costs nothing; dry vertices sink under the
+  street so the edge falls where ground and water meet. Covered roads (OSM `tunnel`, the subways)
+  near the focus get their own ribbons that fill before any street (1.6 m at stage 2). Two draw
+  calls, translucent muddy water, rain rings in the normal.
+- **Alerts**: each new stage toasts "Flood alert: <stage>" and a line of advice (mission HUD toast;
+  the phone's messages come with feature 3). English and Tamil (`flood.*`, Tamil needs review).
+- Not yet (next features): vehicles and walking reacting to depth (feature 2, read
+  `FloodLayer.depth_at`), rescue and phone alerts (3), damaged roads after the flood in November and
+  December (4). AI traffic and walkers ignore the water for now.
+
+## G-1431: The monsoon flood, feature 2: vehicles and walking in the water
+- **Vehicles** (`VehicleWading`, `src/vehicles/wading.gd`, one per `Vehicle` so a flooded car stays
+  flooded): water slows a vehicle more the deeper it is, down to a quarter of its top speed just
+  below the depth that floods its engine (estimated: bike 0.3 m, auto 0.35, car 0.45, SUV and
+  ambulance 0.6, bus 0.9); the throttle is scaled by the same share, so water drags. Deeper than
+  that the engine floods and the vehicle will not drive until the water has gone. Bikes and autos
+  moving through water past half that depth can stall (12% a game second): then they only crawl
+  (pushed, 8%) until they reach dry ground, where the engine starts again. Grip drops up to 30%.
+  `Driving` reads the depth with the road feel (`water_source`, 10 times a second) and passes it
+  to `Vehicle.apply_road(feel, water_top, water_grip)` in full, not scaled by the road sensitivity.
+  A line for each: stalled, engine flooded, started again.
+- **Walking** (`FloodGround.walk_scale`, `PlayerController.wade_scale`, apart from `run_scale`,
+  which the peace zones use): knee-deep 0.6, waist-deep 0.3, chest-deep 0.15 of the speed, with a
+  line entering each band.
+- **Subways count**: on a covered road the depth is the subway's water (1.6 m when full), so a car
+  driven into a flooded subway floods its engine (`FloodWater.in_subway`).
+- Not yet: AI traffic and walkers ignore the water; no swimming in flood water (chest-deep is a
+  crawl); pushing a stalled bike is the vehicle crawling, not an animation.
+
+## G-1432: The monsoon flood, feature 3: rescue and the phone's flood messages
+- **Rescue** (`FloodRescue`, `src/missions/flood_rescue.gd`, pure): when the rivers overflow (stage
+  4) the listed low areas (lift 0.6 m or less) within 3 km of the player call for help, at most
+  four, one to three people each, at the nearest road point; relief camps are the listed high areas
+  (lift 2 m or more) within 8 km. Only a vehicle that wades waist-deep can rescue (bus 8 seats,
+  ambulance and SUV 4; `SEATS`): stop (under 2.5 m/s) within 12 m of a call to take people aboard,
+  stop within 20 m of a camp to drop them; ₹250 a person (`MissionRunner.earn`). One marker
+  (`MissionBeacon`, the pick-up and drop-off kinds) leads to the nearest call while there is room
+  aboard, else to the nearest camp. Calls end when the water drops below stage 4 (people aboard can
+  still be dropped). On foot or in a low vehicle near a call: one line saying what to bring.
+- **Phone**: the flood's messages (from "Flood control": each rising stage and each call for help,
+  newest first, 20 kept) come first in the phone's MESSAGES tab and count in its badge
+  (`MissionsLayer.extra_rows_source`, `extra_unread_source`, `extra_read`). Not saved.
+- Not yet: no boats (none in the game), no rescue marker on the minimap, no people drawn at the
+  calls; the alerts do not open the phone by themselves.
+
+## G-1433: The monsoon flood, feature 4: damaged roads after the flood (November, December)
+- **Calendar** (`MonsoonCalendar`, `src/game_world/flood/monsoon_calendar.gd`, pure): the game's
+  day count starts on 1 November (day 304) and adds a day each time the clock passes midnight;
+  November and December are the monsoon season. Not saved yet, so a new session starts on 1 November.
+- **Damage** (`RoadDamage`, `src/game_world/flood/road_damage.gd`, pure): it remembers the deepest
+  stage water reached; when the water has drained, the roads in each place are damaged in step with
+  how deep that place stood (from 0.25 m, full at 0.8 m). Damage mends over 6 game days in the
+  season, 2 outside it. On a carriageway it cuts top speed by up to 35 %, grip by up to 15 % and
+  adds a bump (`RoadDamage.feel`, merged into `Driving.ground_source` by `FloodLayer.attach`).
+  Footways, bridges, subways and raised roads are left alone.
+- **Look** (`RoadDamageView`, one MultiMesh, `road_damage.gdshader`): potholes (dark with a rim)
+  and mud patches (brown, wet) on the roads within 260 m, placed every 5 m by a hash so they stay
+  put, more and bigger where the damage is worse, fading as the roads mend; built on a worker when
+  the player moves 60 m. When the damage starts the phone gets a "Flood control" message saying
+  how many days repairs take, with a toast.
+- Not yet: no road crews or barriers, bikes do not fall in potholes, AI traffic ignores the
+  damage, and calendar and damage are not saved.
+
+## G-1450: The Kaipesi phone, part 1: hidden, slides in for new work and alerts (block G-1450…G-1459)
+- **Approved design**: the prototype at https://claude.ai/artifact/3L3dE4MFBaw4JqfvsCySKr (owner,
+  4 Dec 2026): the phone is never on screen by itself. It slides in for a contact's new work, an
+  alert or (later parts) a call, and the player brings it up with P only to dial a cheat. The owner
+  asked for one feature at a time: calls (part 2), the P cheat dial pad and powers (part 3) and the
+  other apps behind Home (part 4) are not built yet.
+- **Rules** (`PhoneNotices`, `src/missions/phone_notices.gd`, pure): a queue of notices of kind
+  `task` or `alert`; one shows at a time, alerts before tasks, at most 8 wait (the oldest task is
+  dropped, never an alert); nothing pops while the game is busy; a notice not answered within 12 s
+  of game time slides away (the message stays in MESSAGES); a notice with a `key` (a message id) is
+  posted once a game.
+- **API for other systems**: `MissionsLayer.notify(kind, from, title, body, extra)` with optional
+  `extra` {key, target {x, z, name}, colour, icon}. The flood uses it: `FloodLayer.notify` is set in
+  `main.gd` `_add_flood`, so every "Flood control" message (G-1432) also pops the phone as an alert.
+- **View** (`PhonePopup`, `src/ui/phone/phone_popup.gd`): a phone-shaped dashboard plate (G-575)
+  that slides in from the right edge inside the safe area, vertically centred, with the sender's
+  letter in their colour, the title, up to six lines of text and two 48 dp buttons: a task ON MY
+  WAY / LATER, an alert OK / MESSAGES. It never pauses the game; only the plate takes touches.
+- **Wiring** (`MissionsLayer._step_notices`): every 0.5 s the contacts' messages
+  (`PhoneInbox.messages`) are compared with what was seen; a new one becomes a task notice with the
+  contact as target. Messages already there when play starts only count as seen (they wait in
+  MESSAGES). Busy = player down, the briefing or the old phone screen open, or a dialog. ON MY WAY
+  routes to the contact with `ChennaiRouter` onto the minimap, as SET ROUTE on the full map does
+  (`MissionsLayer.route_to`); MESSAGES opens the existing phone on its messages. NEW GAME clears it.
+- Text: `phone.app_name`, `phone.on_my_way`, `phone.later`, `phone.ok`, `phone.messages_button`,
+  `phone.route_set`, `phone.route_none` (Tamil needs native review).
+
+## G-1451: The Kaipesi phone, part 2: incoming calls
+- **Who calls**: a strand's first job now arrives as a call, the later jobs as texts (as in the
+  prototype, where a new contact rings). Any system can ring the player with
+  `MissionsLayer.notify("call", from, title, line, extra)`.
+- **Rules** (`PhoneNotices`): kind `call` rings 15 s (`RING_SECONDS`) and then counts as missed
+  (signal `missed`, also for DECLINE); once picked up (`pick_up`) it stays up to 40 s. Nobody calls a
+  player with two or more police stars: the call waits in the queue while texts and alerts still show.
+- **View** (`PhonePopup`): INCOMING CALL with ANSWER / DECLINE and the caller's letter; after ANSWER
+  it shows what they say with ON MY WAY (when they have a place) / HANG UP. A missed call is a toast
+  ("Missed call from …"); the message itself stays in MESSAGES.
+- Not yet: no ring tone of its own (the UI chime plays), no voice; music and radio are not ducked.
+
+## G-1452: The Kaipesi phone, part 3: P opens the cheat dial pad
+**Superseded when merged into the 7 Dec game (7 Dec 2026):** the game already had a phone for cheats, the
+dialer of G-940/G-941 (94 cheats by number or keypad word, `CheatsWiring`). Two phones would have been two
+dial pads with two code books, so this part's pad, its `Cheats` table, its pause-menu CHEATS plate and
+`Combat.shielded` were left out, and its codes live on as table cheats: Moon Jump is LOWGRAV (1-555-0127,
+which was "not available" until the player's `gravity_scale` came with this branch; a toggle, gravity
+x0.35), Kaapi Rush is the new KAAPI (1-555-0198: run x2 for 60 s through `power_scale`, a toast when it
+wears off); Kolam Shield, Lie Low, Full Uyir, Monsoon Call and Lucky Kaasu already existed as GODMODE,
+NOWANTED, HEALTH, RAIN/CLEAR and MONEY. P now brings up the dialer on its home screen (G-1453). The text
+below is the branch's design as it was built.
+
+- **Way in**: P (`phone_cheats`, added at run time by `ControlActions`) or CHEATS on the pause
+  menu (a third plate in its small row; the touch way, since the phone never sits on the HUD)
+  slides the dial pad in from the right (`PhoneDialer`, `src/ui/phone/phone_dialer.gd`): 3 x 4 keys
+  of 76 x 52 dp, C clears, # dials, CLOSE; keyboard digits, Enter, Backspace and Esc work too. It
+  never holds the game, and it does not open over a notice on the phone.
+- **Codes** (`Cheats`, `src/missions/cheats.gd`, pure; names invented): 2580 Kaapi Rush (run x2,
+  60 s), 7777 Kolam Shield (no damage, 60 s), 5050 Moon Jump (gravity x0.35, 45 s), 0000 Lie Low
+  (stars cleared), 1100 Full Uyir (health full), 4321 Monsoon Call (rain on or off), 1234 Lucky
+  Kaasu (₹5,000). A wrong code says so and clears; a good one turns green, toasts its name and the
+  phone slides away after 1.2 s. Timed powers show with their seconds under the top of the screen
+  and toast when they wear off.
+- **Who applies them**: `MissionsLayer` (money, rain, the player's new `power_scale` and
+  `gravity_scale`), `main.gd` `_on_cheat_used` and `MissionsLayer.shield` for the fight (`Wanted.clear`,
+  `Combat.health`, the new `Combat.shielded` that skips every hurt to the player).
+- **Changed from the prototype**: the prototype's Rocket Vandi (a bike at the kerb) is left out
+  (spawning a vehicle by the player needs the parked-vehicles layer; later), and "cheats turn quick
+  save off" does not apply because the game has no quick save (it saves at home and at mission ends).
+
+## G-1453: The Kaipesi phone, part 4: the home screen behind HOME
+**Merged 7 Dec 2026:** the home screen is now a page of the game's one phone, the cheat dialer
+(`PhoneDialer`, `src/ui/phone_dialer/`): HOME in its bottom row (or P on a keyboard, `CheatsWiring.toggle_home`)
+shows the apps in the keypad's place; CHEATS goes back to the keypad. The dialer pauses the game like the
+rest of it, and an app closes it, leaves the pause menu if it was open, and calls `MissionsLayer.open_app`.
+
+- HOME on the dial pad turns the phone to its home screen (`PhoneDialer.show_home`): the money
+  and the clock with the weather as read-only lines, and a 2-column grid of 48 dp apps for the
+  game's own screens: MESSAGES, MISSIONS, CHECKLIST (the existing full phone on that tab), MAP (the
+  full map), VELAI · JOBS (the job board), JOURNAL (the heritage journal, through
+  `MissionsLayer.journal_wanted` to `main.gd`), and CHEATS back to the pad.
+- **Not built from the prototype** (no game system behind them yet): camera with heritage photos,
+  radio stations, news, a weather screen, the garage with vehicle delivery, sending money home.
+  Each needs its own feature; the phone's home grid (`PhoneDialer.APPS`) is where they go.
+
+## G-890: Kurinji Hill, an invented hill built in Blender after the Kolli Hills ghat road
+The owner approved the hill-road prototype (4 Dec 2026) and asked for it steeper, with more hairpins,
+modelled realistically in Blender after a real example. The hill stands in an empty forest block off
+the Medavakkam–Mambakkam road (world x −6560…−5330, z 28380…29520), found by scanning the world files
+for a 1 km block with no buildings, roads or water next to a main road. Its 4.76 km ghat road climbs
+337 m through 14 hairpins: 8 % straights, 4.5 % bends of 15 m radius widened to 12 m, level at both
+ends. The terrain's ridges and gullies are real SRTM heights of the Kolli Hills' south face, scaled;
+the hill and its road are invented (`docs/hill.md`). Built by script (`tools/hill/build_hill.py`, bpy
+5.3): one GLB (4.9 MB) plus a data file `data/hill/kurinji_hill.json` (shipped: added to the export
+filters). Why a separate body and not the city's ground: the ground is one flat
+`WorldBoundaryShape3D` (G-55) and OSM has no heights, so the hill's terrain and road are concave
+pieces laid over it, 1,200 triangles a piece on a 120 m grid, one added per physics step.
+
+## G-891: Ghat-road traffic is its own small system
+`HillTraffic` (pure, `src/ai/`) drives 12 vehicles on the hill road with the approved prototype's
+rules (climb loss by weight class, engine braking, bend speed from the radius, braking ahead, no
+overtaking, queueing behind the player) instead of joining the city's `RoadGraph`: the hill road is
+not OSM data, its agents never leave it, and a separate system keeps the city's traffic untouched.
+They reappear at the foot and the view point only out of the player's sight (70 m).
+
+## G-892: Long driving tests run physics faster, not shorter
+`test_hill_driving` climbs 4.7 km (about 8 game minutes for a car): while it runs it sets
+`Engine.time_scale` 8 *and* `physics_ticks_per_second` 480 (and 8 times the steps a frame), so game time
+runs 8 times faster than the clock while every step is still 1/60 s, the same simulation as the game.
+`time_scale` alone does not do that: Godot multiplies the step by it, so each step would be 8/60 s and
+the vehicles would be simulated at 7.5 Hz (the first version did this; a bus wedged itself in a
+hairpin). The test checks the step is 1/60 s. Restored after each test.
+
+
+## G-893: Kurinji Hill wears the city's own trees, road and ground
+Owner, 4 Dec 2026: use the trees, road style and other things that already exist in the project on the
+hill instead of new ones. So the hill's model keeps only its shape and its ghat-road furniture
+(parapets, rails, chevrons, plates, the view point's railing and shelter, boulders):
+- **Trees:** the city's `TreeKit` (`CityWorld.tree_kit`, the one every chunk plants from), planted on
+  the data file's tree spots by `HillView.plant` (pure, deterministic): tamarind, neem, palmyra, mango,
+  rain tree and gulmohar low down; peepal (half of them the approved peepal model, G-670), banyan and
+  mango in the middle; casuarina, peepal and banyan near the top; a few bare and dead trees; scrub,
+  grass tufts, croton and oleander on the file's undergrowth places. One `TreeBatch` per 100 m block
+  (LODs, shadows and the quality presets as in the city; `TreeSpot.height` lets a plant stand above 0).
+  The kit draws to 340 m at most, so each block also draws its trees at the kit's farthest LOD from
+  260 m to 2.4 km: the hill stays wooded from the plain.
+- **Road:** drawn with the city's ground material (`CityWorld.materials.ground`, so rain and the night
+  lamps act on it as on the streets): the asphalt tile 9 m a repeat as `GroundMeshes` lays a road, the
+  city's paint (0.15 m lines, dashes 3.2 m every 9 m; solid centre line through the hairpins), laterite
+  on the road's side faces, the city's paving on the view point. The ghat-road textures are gone.
+- **Slopes:** `hill_terrain.gdshader` mixes the ground atlas's grass (tinted as the city's scrub and
+  forest-floor covers), laterite and earth tiles by weights the model's vertex colours carry. No
+  anisotropic filtering there: on steep faces it reached the next atlas tile and drew pale lines.
+- The model's generated LODs are off (`kurinji_hill.glb.import`): a simplified road could blend the
+  asphalt and laterite layers' UVs. Terrain under the road sits 0.6 m below it (was 0.12) so the two do
+  not flicker far off.
+
+
+## G-894: Thendral Falls, a roadside waterfall to rest at
+Owner, 4 Dec 2026, after the hill: "implement water as well" (the approved prototype's falls, a place
+to chill out). Built into the same model and data file as the hill:
+- **Where:** beside hairpin 6 (153 m up), on the open face east of the bends, like the roadside falls
+  of the Kolli Hills' ghat road (Agaya Gangai). A paved bay (city asphalt, a black-and-white kerb)
+  leaves the hairpin's outer edge, where its guard rail opens; past it a pool (22 by 16 m) under a
+  15 m rock cliff, the water dropping from the cliff's lip; a stream comes down the gully above the
+  lip and the overflow runs on down the slope. `hill_layout.falls_layout` / `carve_falls` shape the
+  ground (the shelf above the cliff, the ground kept low under its leaning face so no terrain shows
+  through the rock, the pool's basin, the stream beds), always under the roads' cut lines.
+- **Water:** the pool wears the city's water material (`CityMaterials.water`, the rivers' and ponds'
+  shader); the falling sheet and the streams `falls_water.gdshader` (scrolling strands and foam, no
+  textures); mist from a `CPUParticles3D` (the Compatibility renderer and phones).
+- **Season (default chosen, the owner did not answer):** full from November to January (the
+  north-east monsoon, the flooded roads' months), lighter in October and February, a thin flow the
+  rest of the year, never dry (`FallsRules.flow_for_month`). The game has no calendar yet, so
+  `HillWiring` follows the device's month; `HillWiring.month` overrides it.
+- **Resting (default chosen: no reward):** on foot within 9 m of the stone bench, standing still,
+  calm builds over 25 s; a toast on arriving (or one saying the falls are thin out of season) and
+  one when calm is full (`FallsRules.step`). Nothing else changes; a reward can hang off "rested".
+- **Sound:** the rain bed (the nearest recording the game has) at the pool on the Ambience bus, as
+  loud as the flow. A real waterfall recording would be better (see `docs/sound-recordings.md`).
+
+## G-895: A warmer, dimmer day; the hill's view point opens the haze
+Owner (4 Dec 2026): "the light is too white, can you decrease it" and "from the top I can see the
+entire visual like a view point".
+- **Day light (`Lighting.KEYS`, all the city):** the 8:30, 12:30 and 15:30 keys are a little warmer
+  (sun and haze colours) and dimmer: exposure about 10 % lower (1.0 → 0.9 at noon), sun 2.7 → 2.5,
+  haze 1.0 → 0.82 at noon; golden hour's exposure 1.12 → 1.06 and haze 1.2 → 1.1. Night untouched.
+  `test_lighting` holds (golden hour still hazier than noon).
+- **View reach (`CityEnvironment.view_reach`, 1..8):** multiplies the haze distance. `HillWiring`
+  sets it from `ViewPointRules.reach` (game_world, pure): 1 off the hill, 1.4 on its foot, rising with
+  height to 8 at the top (haze at about 2.7 km); back to 1 when the hill is hidden.
+- **Something to see:** the view point's hilltop is open grassland (no crown over a line 12° down from
+  the railing within 220 m, as the shola hills' tops are bare), and `HillView` lays a 6.4 km sheet of
+  forest floor 2 m under the city's ground (`Plain`, hidden wherever the city has drawn its ground)
+  with 9,000 of the city kit's far trees on it in 1.6 km blocks, drawn only beyond 650 m. About 100
+  draw calls more from the top; not measured on a phone.
+
+## G-896: The city's animals on Kurinji Hill
+Owner (4 Dec 2026): "all the animals, whatever we have in the project, just wire into the hill
+station", with birds and more nature.
+- **Zones:** `hill_layout.animal_zones` finds patches of gentle ground off the road in bands of height
+  (a meadow by the foot road, a glade, a goat slope near the top), plus the falls bay and the view
+  point's pad; each has walk points and a height grid (`HillData.Zone.height_at`). The hill is a steep
+  escarpment (median slope above 60° in the middle band), so the glade allows 0.4 rise per metre and
+  the goats 0.85.
+- **Herds (`HillAnimals`, app):** the realistic models of `assets/animals/real` (`AnimalModels`, no new
+  assets): zebu bull, cows, buffalo, goats, hens, street dogs, a pony for rides, a pet dog and cats.
+  Animals with a walk clip wander (`SandWalk.Wanderer`); the rest stand, graze or groom. Crows and
+  mynas perch on the railing, the shelter roof and by the pool; five crows wheel over the valley and
+  the falls; a fish leaps in the pool now and then (the city's water is opaque, so a fish under it
+  would not show). The sea's catch (fish on their side, prawns, crabs) stays on the Marina.
+- **More nature:** trees every 10 m instead of 11, three undergrowth plants a tree instead of two,
+  oleander and bougainvillea among them, more gulmohar on the lower slopes.
+- **Water (`falls_water.gdshader` v2):** modelled on photographs of real falls (asset sites are blocked
+  from the build machine): clear green water at the lip breaking into white, faster, stretched strands
+  lower down, ragged moving edges, a white plunge, a churning foam disc with rings on the pool, a second
+  thin strand beside the main sheet, and spray particles besides the mist.
+
+## G-897: Thendral Falls' own sound
+The falls played the rain bed. Wikimedia Commons, OpenGameArt, BigSoundBank and Freesound are all
+refused by the network policy here now, so `bed.falls` is synthesised (`tools/audio/synth_extras.py`
+`bed_falls`, CC0): a 10 s loop of the plunge's low roar (40-700 Hz), the falling body (150 Hz-4 kHz),
+spray hiss above 2 kHz, slow surges and 2,600 small bubble rings rising in pitch (300 Hz-3 kHz), at
+-16 LUFS. `HillWiring.FALLS_SOUND`; the rain bed stays as a fallback. A real recording can replace it
+through `recordings.json` (a recording owns its id and the synth then leaves it alone). Not judged by ear.
+
+## G-898: The game's own roads on the maps and in the router
+The maps, the minimap, the router and the search read the OSM data only, so the ghat road was missing.
+`ExtraRoads` (game_world, static) holds roads and places the game builds itself; `HillWiring.
+register_on_maps` (from `main.gd`) adds the Kurinji Ghat Road (`HillData.map_road`, a point every 20 m,
+drawn as a main road) and the view point and Thendral Falls as search places. `MapRoadFeed` (near and
+wide sets), `ChennaiGeoIndex.get_roads_in_rect` and `search` include them. The router joins a linked
+road's ends to the nearest point of another road's edge within 80 m, splitting that edge: the nearest
+mapped vertex to the junction is 210 m away on a straight. On the real data a route from the plain to
+the view point comes out at 7.3 km. City streaming never reads `ExtraRoads`.
+
+## G-899: The hill's phone check, and the foot road under the city's ground
+`tests/tools/hill_phone_check.gd` boots the real game, plays, measures a city street (the spawn) and
+then the hill's foot, bend 6, the falls bench and the view point (xvfb, Compatibility, llvmpipe,
+915x412, 10:00):
+
+| Spot | Low ms | Low draws | Low prims | High ms | High draws | High prims |
+|---|---|---|---|---|---|---|
+| City spawn | 105 | 276 | 299k | 721 | 403 | 541k |
+| Hill foot | 58 | 144 | 295k | 316 | 273 | 414k |
+| Bend 6 | 74 | 221 | 410k | 361 | 335 | 445k |
+| Falls bench | 76 | 245 | 422k | 370 | 364 | 461k |
+| View point | 78 | 181 | 387k | 293 | 242 | 422k |
+
+Every hill spot costs 25-55 % less than the city street at the same level, and Low stays within
+the brief's 230-300 draw calls. Software milliseconds are not a phone (`docs/performance.md`): read
+these as a ranking. Not run on a phone. The check also showed the level foot road vanishing under
+the city's ground (both at height 0, the city's forest ground drawn over it, only the paint left):
+`HillView.LIFT` raises the hill 8 cm.
+
+**Merged 7 Dec 2026** into the game (with the phone gates of `AGENTS.md`): the hill's data file is parsed on a
+worker thread after the wiring joins the tree, not while the game loads, and the ghat road joins the maps once it has;
+the model loads through `ThreadedLoads` (G-1153). The view point's `view_reach` stretches the distance haze (G-1268)
+as well as the exponential one.
+
+## G-500: Flicker is measured with tools, not judged by eye (from `agent/godot-flicker`, merged 7 Dec 2026)
+The owner reported flickering in play (bug list item 4). The flicker branch's tools are kept so later work can
+measure it:
+- `tests/tools/flicker_audit.gd` (headless): builds chunks as the game does and counts overlapping
+  building footprints, coplanar roofs and walls, and pairs of chunk triangles that face the same way within
+  10 cm of each other, by layer pair and gap, with the distance a 24-bit depth buffer still separates them.
+- `tests/tools/flicker_shots.gd` (with `flicker_scene.gd`, needs a display): the real game at one quality
+  level with everything that moves by itself stopped, a fixed, a walking and a turning camera, and a mask of
+  the building pixels; `tools/flicker_metric.py` counts the pixels that flash (change and change back)
+  inside the mask.
+- `tests/tools/depth_probe.gd` (needs a display): how far apart two parallel faces must be for the
+  renderer's depth buffer to keep them apart, by distance, gap and near plane.
+
+## G-501: Alpha-blended balcony railings: not taken (7 Dec 2026)
+The flicker branch moved the balcony railings out of the alpha-cut kit surface into their own alpha-blended
+surface, because railing bars thinner than a pixel flashed on and off. It is left out of the game for now:
+- it adds a blended surface to every near chunk, so more draw calls and blended fill on the phone's
+  Adreno 613, which nobody measured on a phone (Low already draws about 346 calls at the spawn);
+- the railing surface would not get the kit's night glow, which the game added after the branch;
+- the branch's last commit is marked work in progress.
+If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
+key (Medium and High only) and measure it on the phone first.

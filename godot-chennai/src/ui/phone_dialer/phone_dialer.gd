@@ -7,8 +7,15 @@ extends CanvasLayer
 ## number rings, is answered (two beeps), and runs the cheat through the `CheatRunner`; a wrong one
 ## gives the three rising tones of "number not in service". The sounds are made in code
 ## (`PhoneTones`). It runs while the tree is paused (process mode ALWAYS).
+##
+## G-1453 (the Kaipesi phone's home screen, merged from the phone branch): HOME turns the phone to a
+## grid of apps for the game's own screens (messages, missions, checklist, the map, jobs, the heritage
+## journal) with two lines that only read (money, the clock and the weather); KEYPAD goes back to the
+## keypad. The app listens to `app_chosen` and gives the lines with `set_info`.
 
 signal executed(result: CheatResult)
+## A home-screen app was tapped: "messages", "missions", "checklist", "map", "jobs", "journal".
+signal app_chosen(id: String)
 signal opened
 signal closed
 
@@ -17,6 +24,13 @@ const PHONE_WIDTH := 300.0
 const KEY_GAP := 4
 const MAX_CHARS := 16
 const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
+## The home screen's apps (G-1453): {id, key}; "cheats" goes back to the keypad.
+const APPS: Array[Dictionary] = [
+	{"id": "messages", "key": "phone.messages"}, {"id": "missions", "key": "phone.missions"},
+	{"id": "checklist", "key": "phone.checklist"}, {"id": "map", "key": "phone.app.map"},
+	{"id": "jobs", "key": "phone.app.jobs"}, {"id": "journal", "key": "phone.app.journal"},
+	{"id": "cheats", "key": "phone.app.cheats"},
+]
 
 var runner: CheatRunner
 var state: CheatState
@@ -39,6 +53,14 @@ var _tone: AudioStreamPlayer
 var _typed: String = ""
 var _open: bool = false
 var _busy: bool = false
+## The home screen (G-1453): the page, its apps, its two read-only lines and the HOME key.
+var home: VBoxContainer
+var apps: Dictionary[String, Button] = {}
+var money_label: Label
+var weather_label: Label
+var home_button: Button
+var _pad: GridContainer
+var _screen: PanelContainer
 
 
 func _init() -> void:
@@ -135,6 +157,7 @@ func _build_phone() -> void:
 	glass.content_margin_bottom = 4
 	screen.add_theme_stylebox_override("panel", glass)
 	column.add_child(screen)
+	_screen = screen
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 0)
 	screen.add_child(lines)
@@ -155,6 +178,7 @@ func _build_phone() -> void:
 	pad.add_theme_constant_override("h_separation", KEY_GAP)
 	pad.add_theme_constant_override("v_separation", KEY_GAP)
 	column.add_child(pad)
+	_pad = pad
 	for k in KEYS:
 		var b := UiTheme.button(k + ("\n" + str(CheatMatcher.LETTERS[k]) if CheatMatcher.LETTERS.has(k) else ""))
 		b.name = "Key" + ("Star" if k == "*" else ("Hash" if k == "#" else k))
@@ -175,9 +199,46 @@ func _build_phone() -> void:
 	_delete = _action("Delete", "cheat.delete", false)
 	_delete.pressed.connect(delete_last)
 	bottom.add_child(_delete)
+	home_button = _action("Home", "phone.home", false)
+	home_button.pressed.connect(show_home)
+	bottom.add_child(home_button)
 	var hang := _action("HangUp", "cheat.hangup", false)
+	# Four keys share the row (HOME joined, G-1453): the short DEL gives HANG UP some of its width.
+	_delete.size_flags_stretch_ratio = 0.85
+	hang.size_flags_stretch_ratio = 1.25
 	hang.pressed.connect(close)
 	bottom.add_child(hang)
+	_build_home(column, screen.get_index() + 1)
+
+
+## The home screen (G-1453): money, the clock and the weather, then the apps two to a row. Hidden
+## until HOME; it takes the keypad's place in the phone.
+func _build_home(column: VBoxContainer, at: int) -> void:
+	home = VBoxContainer.new()
+	home.name = "HomeScreen"
+	home.add_theme_constant_override("separation", 4)
+	home.visible = false
+	column.add_child(home)
+	column.move_child(home, at)
+	money_label = UiTheme.label("", 14, Color(0.72, 1.0, 0.86))
+	money_label.name = "Money"
+	home.add_child(money_label)
+	weather_label = UiTheme.label("", 12, Color(0.55, 0.75, 0.7))
+	weather_label.name = "Weather"
+	weather_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	home.add_child(weather_label)
+	var grid := GridContainer.new()
+	grid.name = "Apps"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", KEY_GAP)
+	grid.add_theme_constant_override("v_separation", KEY_GAP)
+	home.add_child(grid)
+	for a in APPS:
+		var id := str(a["id"])
+		var b := _action("App_%s" % id, str(a["key"]), id == "cheats")
+		b.pressed.connect(choose_app.bind(id))
+		grid.add_child(b)
+		apps[id] = b
 
 
 func _action(node_name: String, key: String, primary: bool) -> Button:
@@ -215,6 +276,7 @@ func open() -> void:
 	_busy = false
 	_typed = ""
 	_root.visible = true
+	show_keypad()
 	_show_hints()
 	_refresh()
 	_set_status("")
@@ -236,6 +298,50 @@ func is_open() -> bool:
 
 func is_busy() -> bool:
 	return _busy
+
+
+## HOME (G-1453): the apps in the keypad's place; the number screen, the hints, CALL and DEL step aside.
+func show_home() -> void:
+	if _busy:
+		return
+	home.visible = true
+	_screen.visible = false
+	_pad.visible = false
+	_call.visible = false
+	_delete.visible = false
+	home_button.visible = false
+	_hints.visible = false
+
+
+## Back to the keypad (CHEATS on the home screen, and every time the phone opens).
+func show_keypad() -> void:
+	home.visible = false
+	_screen.visible = true
+	_pad.visible = true
+	_call.visible = true
+	_delete.visible = true
+	home_button.visible = true
+	_show_hints()
+
+
+func is_home() -> bool:
+	return _open and home.visible
+
+
+## The home screen's read-only lines, already worded by the app.
+func set_info(money: String, weather: String) -> void:
+	money_label.text = money
+	weather_label.text = weather
+
+
+## Tap a home-screen app (tests call it too). CHEATS goes back to the keypad; the rest close the
+## phone and ask the app for their screen.
+func choose_app(id: String) -> void:
+	if id == "cheats":
+		show_keypad()
+		return
+	close()
+	app_chosen.emit(id)
 
 
 ## What is on the display.
@@ -321,7 +427,7 @@ func _set_status(text: String) -> void:
 func _show_hints() -> void:
 	if state == null:
 		return
-	_hints.visible = state.hints
+	_hints.visible = state.hints and not home.visible
 	_filter()
 
 
@@ -349,7 +455,7 @@ func _relabel() -> void:
 ## A hardware keyboard dials too: digits, and letters as their keypad digit (typing WANTED5 dials
 ## 9268335); Backspace deletes and Enter calls.
 func _input(event: InputEvent) -> void:
-	if not _open:
+	if not _open or home.visible:
 		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:

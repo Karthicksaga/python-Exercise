@@ -33,7 +33,7 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0124 | KILLALL | 5455255 | Down nearby fighters | weapons | no (not available yet) |
 | 1-555-0125 | BACKUP | 222587 | Police backup | wanted | no (not available yet) |
 | 1-555-0126 | RIOT | 7468 | Everyone fights | world | no (not available yet) |
-| 1-555-0127 | LOWGRAV | 5694728 | Low gravity | player | no (not available yet) |
+| 1-555-0127 | LOWGRAV | 5694728 | Low gravity (toggle; the phone branch's Moon Jump, G-1452) | player | yes |
 | 1-555-0128 | SUPERPUNCH | 7873778624 | Super punch | weapons | no (not available yet) |
 | 1-555-0129 | TRAIN | 87246 | Train to ride | teleport | no (not available yet) |
 | 1-555-0130 | SPAWNHATCHBACK | 77296428242225 | Spawn: Hatchback | spawn | yes |
@@ -104,6 +104,7 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0195 | SPAWNWIDEBODYCOUPE | 772969433263926873 | Spawn: Widebody coupe | spawn | yes |
 | 1-555-0196 | SPAWNAUTOCHENNAI | 7729628862436624 | Spawn: Chennai auto | spawn | yes |
 | 1-555-0197 | LOOK | 5665 | Change character (LOOK alone: the next one; LOOK and a number or a name picks one, see below) | player | yes |
+| 1-555-0198 | KAAPI | 52274 | Kaapi Rush: run twice as fast for a minute (the phone branch's code, G-1452) | player | yes |
 
 ### Picking a character with LOOK (G-1084)
 

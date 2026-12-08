@@ -45,10 +45,43 @@ var _districts: DistrictIndex
 var _layout: CityLayout
 var _source: FileWorldSource
 var _regional: RegionalWorldSource
+## G-1410: roads already in `_roads`, by id and first point (regional roads come in by tile).
+var _have: Dictionary = {}
+## The box of the city's own roads (it holds the origin).
+var _core := Rect2()
 
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+## What to bake and where (G-1410: `bake_missions_aaa.gd` bakes the campaign's own file this way).
+func _anchor_specs() -> Dictionary:
+	return ANCHORS
+
+
+func _path_specs() -> Dictionary:
+	return PATHS
+
+
+## G-1410: stations whose platform point is wanted as is ({name: station}), none for the v2 file.
+func _station_specs() -> Dictionary:
+	return {}
+
+
+func _out_path() -> String:
+	return "res://src/missions/content/anchors.json"
+
+
+## G-1410: where a station stands: the stop's point on its line ({} when the rail data has none).
+func _station_point(station: String) -> Dictionary:
+	var net := RailNetwork.load_file()
+	for line in net.lines:
+		for st in line.stops:
+			if st.name == station:
+				var p := line.path.point_at(st.s)
+				return {"x": snappedf(p.x, 0.1), "z": snappedf(p.y, 0.1), "line": line.id}
+	return {}
 
 
 func _run() -> void:
@@ -61,33 +94,52 @@ func _run() -> void:
 	_roads = _source.loaded_roads().roads
 	_regional = RegionalWorldSource.new()
 	_regional.open_index()
+	for r in _roads:
+		_have[_road_key(r)] = true
+		for p in r.points:
+			_core = _core.expand(p)
 	var list: Array = []
 	for p: Place in _source.index_at(Vector2.ZERO).districts:
 		list.append({"name": p.name, "kind": str(p.kind), "x": p.position.x, "z": p.position.y})
 	_districts = DistrictIndex.new(list)
 	_layout = CityLayouts.create(_source).layout_for(_source.cell_at(Vector2(40, 60)))
 	var out := {"anchors": {}, "paths": {}}
-	for name: String in ANCHORS:
-		var a := _anchor(ANCHORS[name])
+	var specs := _anchor_specs()
+	for name: String in specs:
+		var a := _anchor(specs[name])
 		if a.is_empty():
 			printerr("anchor %s: no road" % name)
 			quit(1)
 			return
 		out["anchors"][name] = a
 		print("anchor %-18s %8.1f %8.1f  %s (%s)" % [name, a["x"], a["z"], a["road"], a["district"]])
-	for name: String in PATHS:
-		var spec: Dictionary = PATHS[name]
+	var paths := _path_specs()
+	for name: String in paths:
+		var spec: Dictionary = paths[name]
 		var avoid: Array = []
 		if spec.has("avoid"):
 			avoid = _middle(out["paths"][spec["avoid"]])
-		var path := _shortest(out["anchors"][spec["from"]], out["anchors"][spec["to"]], spec["kinds"], avoid)
+		if bool(spec.get("regional", false)):
+			_corridor(out["anchors"][spec["from"]], out["anchors"][spec["to"]])
+		var path := _shortest(out["anchors"][spec["from"]], out["anchors"][spec["to"]], spec["kinds"], avoid, bool(spec.get("split", false)))
 		if path.is_empty():
 			printerr("path %s: not connected" % name)
 			quit(1)
 			return
 		out["paths"][name] = path
 		print("path %-14s %d points, %.0f m" % [name, path.size(), Chase.path_length(path)])
-	var file := FileAccess.open("res://src/missions/content/anchors.json", FileAccess.WRITE)
+	var stations := _station_specs()
+	if not stations.is_empty():
+		out["stations"] = {}
+		for name: String in stations:
+			var st := _station_point(str(stations[name]))
+			if st.is_empty():
+				printerr("station %s: not in the rail data" % name)
+				quit(1)
+				return
+			st["station"] = str(stations[name])
+			out["stations"][name] = st
+	var file := FileAccess.open(_out_path(), FileAccess.WRITE)
 	file.store_string(JSON.stringify(out, "\t", false) + "\n")
 	file.close()
 	quit(0)
@@ -95,7 +147,17 @@ func _run() -> void:
 
 func _anchor(spec: Dictionary) -> Dictionary:
 	var base := Vector2.ZERO
-	if spec.has("district"):
+	if spec.has("at"):
+		# G-1410: a point given in world metres (a place the district list does not name).
+		base = Vector2(float(spec["at"][0]), float(spec["at"][1]))
+	elif spec.has("station"):
+		# G-1410: beside a railway station (the road nearest its platform's middle).
+		var st := _station_point(str(spec["station"]))
+		if st.is_empty():
+			return {}
+		var off: Array = spec.get("offset", [0.0, 0.0])
+		base = Vector2(float(st["x"]), float(st["z"])) + Vector2(float(off[0]), float(off[1]))
+	elif spec.has("district"):
 		for d: Dictionary in _districts.districts:
 			if str(d["name"]) == str(spec["district"]):
 				base = Vector2(float(d["x"]), float(d["z"]))
@@ -103,6 +165,9 @@ func _anchor(spec: Dictionary) -> Dictionary:
 		for l in _source.get_landmarks():
 			if l.id == str(spec["landmark"]):
 				base = l.position
+	if not _core.grow(-200.0).has_point(base):
+		# G-1410: outside the city's own roads: the regional roads round it join the search.
+		_add_regional(base, 1500.0)
 	var want := str(spec.get("road", ""))
 	var best := INF
 	var road_found: Road = null
@@ -135,6 +200,31 @@ func _anchor(spec: Dictionary) -> Dictionary:
 		var near := _districts.at(p.x, p.y)
 		return {"x": p.x, "z": p.y, "road": road_found.name, "kind": str(road_found.kind), "width": road_found.width, "district": str(near.get("name", "")), "heading": snappedf(heading, 0.001), "kerb": {"x": snappedf(kerb.x, 0.1), "z": snappedf(kerb.y, 0.1)}, "park": {"x": parked.x, "z": parked.y, "yaw": snappedf(float((_walk(road_found, int(behind["seg"]), behind["point"], 0.0))["heading"]), 0.001)}, "slid": d}
 	return {}
+
+
+func _road_key(r: Road) -> String:
+	return "%d@%s" % [r.id, r.points[0] if r.points.size() > 0 else Vector2.ZERO]
+
+
+## G-1410: the regional roads within `radius` of `at`, added to the search once each.
+func _add_regional(at: Vector2, radius: float) -> void:
+	for r in _regional.roads_near(at, radius):
+		var k := _road_key(r)
+		if not _have.has(k):
+			_have[k] = true
+			_roads.append(r)
+
+
+## G-1410: the regional roads along the straight line between two anchors (a long route that
+## leaves the city's own roads), every 800 m.
+func _corridor(from: Dictionary, to: Dictionary) -> void:
+	var a := Vector2(float(from["x"]), float(from["z"]))
+	var b := Vector2(float(to["x"]), float(to["z"]))
+	var n := maxi(1, ceili(a.distance_to(b) / 800.0))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / float(n))
+		if not _core.grow(-200.0).has_point(p):
+			_add_regional(p, 1300.0)
 
 
 func _in_building(p: Vector2) -> bool:
@@ -191,7 +281,9 @@ func _middle(path: Array) -> Array:
 	return out
 
 
-func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> Array:
+## `split` (G-1410): the route starts and ends where the anchors' own road segment is, not at the
+## nearest road point (on a long straight road that can be a point of a side road 70 m away).
+func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array, split: bool = false) -> Array:
 	var a := Vector2(float(from["x"]), float(from["z"]))
 	var b := Vector2(float(to["x"]), float(to["z"]))
 	var box := Rect2(a, Vector2.ZERO).expand(b).grow(900.0)
@@ -270,6 +362,9 @@ func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> 
 			adj[i].append(n)
 	var start := _nearest(pos, a)
 	var goal := _nearest(pos, b)
+	if split:
+		start = _split_at(pos, adj, seg_a, seg_b, a, start)
+		goal = _split_at(pos, adj, seg_a, seg_b, b, goal)
 	if start < 0 or goal < 0:
 		return []
 	var dist := PackedFloat64Array()
@@ -337,6 +432,29 @@ func _shortest(from: Dictionary, to: Dictionary, kinds: Array, avoid: Array) -> 
 			path.append({"x": snappedf(p.x, 0.1), "z": snappedf(p.y, 0.1)})
 	path.append({"x": b.x, "z": b.y})
 	return path
+
+
+## G-1410: a new node at the foot of `p` on the nearest graph segment, joined to both its ends, when
+## that foot is nearer than the node `fallback`; else `fallback`.
+func _split_at(pos: Array[Vector2], adj: Array[PackedInt32Array], seg_a: PackedInt32Array, seg_b: PackedInt32Array, p: Vector2, fallback: int) -> int:
+	var best_d := pos[fallback].distance_to(p) if fallback >= 0 else INF
+	var best_s := -1
+	var best_q := Vector2.ZERO
+	for si in seg_a.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, pos[seg_a[si]], pos[seg_b[si]])
+		var d := q.distance_to(p)
+		if d < best_d - 0.5:
+			best_d = d
+			best_s = si
+			best_q = q
+	if best_s < 0:
+		return fallback
+	var n := pos.size()
+	pos.append(best_q)
+	adj.append(PackedInt32Array([seg_a[best_s], seg_b[best_s]]))
+	adj[seg_a[best_s]].append(n)
+	adj[seg_b[best_s]].append(n)
+	return n
 
 
 func _nearest(pos: Array[Vector2], p: Vector2) -> int:

@@ -42,6 +42,14 @@ var fog_far: float = FOG_FAR:
 	set(value):
 		fog_far = clampf(value, 60.0, 2000.0)
 		_applied_haze = -1.0
+## How much further than `fog_far` the haze reaches (1..8): high ground with a view, such as the
+## hill's view point (G-895), opens the view; the streets keep 1.
+var view_reach: float = 1.0:
+	set(value):
+		var v := clampf(value if not is_nan(value) else 1.0, 1.0, 8.0)
+		if absf(v - view_reach) > 0.01:
+			view_reach = v
+			_applied_haze = -1.0
 
 ## A distance haze instead of the exponential one (G-1268; Low and Medium on Vulkan): none nearer than
 ## x metres, full at y metres (the edge of the streets loaded round the player), so the street is clear
@@ -380,13 +388,13 @@ func _apply(force: bool) -> void:
 	if depth_haze.y > depth_haze.x:
 		# Thicker haze (golden hour, rain, the coast) begins nearer, like the exponential one.
 		environment.fog_mode = Environment.FOG_MODE_DEPTH
-		environment.fog_depth_begin = depth_haze.x / (1.0 + (haze - 1.0) * 0.6)
-		environment.fog_depth_end = depth_haze.y
+		environment.fog_depth_begin = depth_haze.x * view_reach / (1.0 + (haze - 1.0) * 0.6)
+		environment.fog_depth_end = depth_haze.y * view_reach
 		environment.fog_depth_curve = DEPTH_HAZE_CURVE
 		environment.fog_density = DEPTH_HAZE_MAX
 	else:
 		environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-		environment.fog_density = FOG_EDGE / (fog_far / (1.0 + (haze - 1.0) * 0.6))
+		environment.fog_density = FOG_EDGE / (fog_far * view_reach / (1.0 + (haze - 1.0) * 0.6))
 	_sky_material.set_shader_parameter(&"zenith", look.zenith)
 	_sky_material.set_shader_parameter(&"horizon", look.horizon)
 	_sky_material.set_shader_parameter(&"ground", look.hemi_ground)

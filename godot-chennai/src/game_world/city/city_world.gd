@@ -44,6 +44,8 @@ var surface: RoadSurface
 var models: CityModels
 var building_pack: BuildingPack
 var materials: CityMaterials
+## The committed tree kit every chunk plants from; the hill plants from it too (G-893).
+var tree_kit: TreeKit = null
 var streamer: ChunkStreamer
 ## {"point": Vector2, "heading": float} on the road nearest SPAWN_NEAR.
 var spawn: Dictionary = {}
@@ -136,6 +138,7 @@ func setup(world: WorldSource) -> String:
 	kit.materials = materials
 	var tree_models: TreeModels = await trees_task.finish(get_tree())
 	kit.trees = TreeKit.commit(tree_models, materials.trees)
+	tree_kit = kit.trees
 	_progress("city setup: trees")
 	var sea := world.get_sea()
 	if sea != null:

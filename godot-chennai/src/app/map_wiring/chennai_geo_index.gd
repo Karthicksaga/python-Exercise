@@ -287,6 +287,8 @@ func get_roads_in_rect(world_rect: Rect2) -> Array[Road]:
 				continue
 			for road: Road in net.roads:
 				out.append(road)
+	# The game's own roads (Kurinji Hill's ghat road, G-898).
+	out.append_array(ExtraRoads.in_rect(world_rect))
 	return out
 
 
@@ -356,6 +358,17 @@ func search(query: String, player_pos: Vector2, limit: int = 20) -> Array[Dictio
 					"distance": lm.position.distance_to(player_pos),
 					"score": 10,
 				})
+		for ep: Dictionary in ExtraRoads.places:
+			var epos: Vector2 = ep["pos"]
+			results.append({
+				"name": str(ep["name"]),
+				"name_ta": str(ep["name_ta"]),
+				"category": str(ep["category"]),
+				"locality": identify_locality_name(epos),
+				"pos": epos,
+				"distance": epos.distance_to(player_pos),
+				"score": 10,
+			})
 		for a: Dictionary in areas_meta.slice(0, 8):
 			var ap: Vector2 = a["pos"]
 			results.append({
@@ -392,6 +405,21 @@ func search(query: String, player_pos: Vector2, limit: int = 20) -> Array[Dictio
 			"distance": gp.distance_to(player_pos),
 			"score": 200,
 		})
+
+	# The game's own places (Kurinji Hill's view point, Thendral Falls, G-898).
+	for ep: Dictionary in ExtraRoads.places:
+		var esc := _match_score(q, str(ep["name"]), str(ep["name_ta"]), str(ep["category"]).to_lower())
+		if esc > 0:
+			var epos: Vector2 = ep["pos"]
+			results.append({
+				"name": str(ep["name"]),
+				"name_ta": str(ep["name_ta"]),
+				"category": str(ep["category"]),
+				"locality": identify_locality_name(epos),
+				"pos": epos,
+				"distance": epos.distance_to(player_pos),
+				"score": esc + 40,
+			})
 
 	if source != null:
 		for lm: Landmark in source.get_landmarks():

@@ -23,6 +23,7 @@ static func wire(main: Main, railway: Railway) -> void:
 	if missions != null:
 		missions.rail_map = railway.map_rail
 		missions.on_train = func() -> bool: return railway.state == &"ride" or railway.state == &"cab"
+		missions.cab_status = railway.fill_cab_status
 		# In the cab the score and signal lines stand where the corner map is (G-623).
 		railway.state_changed.connect(func(s: StringName) -> void:
 			if missions.hud != null:

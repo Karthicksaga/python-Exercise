@@ -75,7 +75,8 @@ func test_stage_2_needs_the_car_and_a_full_stop() -> bool:
 	# G-591 (intended change): after the prologue nothing plays by itself; Raja anna offers stage 3.
 	assert_true(s.runner.mission() == null, "no stage queued after the prologue")
 	var ids: Array = s.offers(12.0, 1).map(func(o: Dictionary) -> String: return str(o["id"]))
-	assert_eq(ids, ["auto-shift", "bike-courier", "monsoon-night", "paati-checkup", "gym-bet"], "four strands and Selva open")
+	# G-1410: and Kanmani's Act I of the campaign.
+	assert_eq(ids, ["auto-shift", "bike-courier", "monsoon-night", "paati-checkup", "koyambedu-4am", "gym-bet"], "five strands and Selva open")
 	return true
 
 
@@ -208,7 +209,7 @@ func test_an_old_save_on_stage_12_offers_the_strands_at_their_contacts() -> bool
 	var s := _save_done(ids)
 	assert_true(s.runner.mission() == null, "nothing queued")
 	var offers := s.offers(12.0, 1)
-	assert_eq(offers.map(func(o: Dictionary) -> String: return str(o["id"])), ["beach-road-brawl", "stadium-biryani", "tea-shop", "planted-chain", "monsoon-night", "paati-checkup", "gym-bet"], "what is open")
+	assert_eq(offers.map(func(o: Dictionary) -> String: return str(o["id"])), ["beach-road-brawl", "stadium-biryani", "tea-shop", "planted-chain", "monsoon-night", "paati-checkup", "koyambedu-4am", "gym-bet"], "what is open (G-1410: with Act I)")
 	var tea: Dictionary = offers[2]
 	assert_eq([tea["contact"], tea["icon"], tea["index"], tea["count"]], ["durai", "D", 6, 9], "Street 6 at Durai")
 	assert_eq(str(tea["name"]), "\"Spanner\" Durai", "named")
@@ -222,7 +223,7 @@ func test_an_old_save_on_stage_12_offers_the_strands_at_their_contacts() -> bool
 	assert_false(s.start_offer("stadium-biryani", 12.0, 1), "one mission at a time")
 	s.leave_stage()
 	assert_true(s.runner.mission() == null, "left: free roam again")
-	assert_eq(s.offers(12.0, 1).size(), 7, "Durai still offers it")
+	assert_eq(s.offers(12.0, 1).size(), 8, "Durai still offers it (eight with Act I, G-1410)")
 	return true
 
 
@@ -285,7 +286,7 @@ func test_hours_wait_and_the_day_counts() -> bool:
 
 func test_the_phone_lists_messages_strands_and_the_checklist() -> bool:
 	var s := _save_done(["morning-walk", "borrowed-wheels", "auto-shift"])
-	assert_eq(s.phone_unread(), 5, "five contacts with work")
+	assert_eq(s.phone_unread(), 6, "six contacts with work (G-1410: Kanmani too)")
 	var msgs := s.phone_rows("messages")
 	assert_eq(str(msgs[0]["title"]), "Raja anna", "from Raja anna")
 	assert_eq(str(msgs[0]["detail"]), "Three parcels in Chetpet, the boy is sick.", "his own line")

@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**1976 Tamil strings, 1976 still need native review, 0 reviewed.**
+**2257 Tamil strings, 2257 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -41,6 +41,179 @@ English only.
 | `busted.walk_out` | WALK OUT | வெளியே செல் | needs native review |
 | `busted.wanted` | Wanted level | தேடப்படும் நிலை | needs native review |
 | `busted.weapons` | Weapons | ஆயுதங்கள் | needs native review |
+| `c.missions.anna-salai-blackout.brief` | The cyclone has knocked out the power and every signal on Mount Road is dark. Sugam Hospital is running out of oxygen. Take the ambulance to the supplier in Royapettah, load the cylinders, and get them across the city without dropping one: the subways are filling with water. | புயலால் மின்சாரம் போய்விட்டது; மவுண்ட் ரோட்டின் எல்லா சிக்னல்களும் இருட்டில். சுகம் மருத்துவமனையில் ஆக்சிஜன் தீர்ந்துகொண்டிருக்கிறது. ஆம்புலன்ஸை ராயப்பேட்டை விநியோகஸ்தரிடம் கொண்டு சென்று சிலிண்டர்களை ஏற்றி, ஒன்றையும் விழவிடாமல் நகரத்தைக் கடந்து கொண்டு சேருங்கள்: சுரங்கப்பாதைகளில் தண்ணீர் நிரம்புகிறது. | needs native review |
+| `c.missions.anna-salai-blackout.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.anna-salai-blackout.goals.early.label` | Arrive with 30 seconds to spare | 30 வினாடிகள் மீதமிருக்க வந்து சேருங்கள் | needs native review |
+| `c.missions.anna-salai-blackout.goals.intact.label` | The cylinders over 70% safe | சிலிண்டர்கள் 70%க்கு மேல் பாதுகாப்பாக | needs native review |
+| `c.missions.anna-salai-blackout.objectives.0.label` | Get in the ambulance on Anna Salai | அண்ணா சாலையில் ஆம்புலன்ஸில் ஏறுங்கள் | needs native review |
+| `c.missions.anna-salai-blackout.objectives.1.label` | Load the oxygen cylinders at the supplier, Royapettah High Road | ராயப்பேட்டை ஹை ரோடு விநியோகஸ்தரிடம் ஆக்சிஜன் சிலிண்டர்களை ஏற்றுங்கள் | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.hazards.0.label` | Flooded subway | வெள்ளம் நிறைந்த சுரங்கப்பாதை | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.hazards.1.label` | Water over the road | சாலை மேல் தண்ணீர் | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.label` | Get the oxygen to Sugam Hospital | ஆக்சிஜனைச் சுகம் மருத்துவமனைக்குக் கொண்டு சேருங்கள் | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.rough.0.label` | pothole | குழி | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.rough.1.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.anna-salai-blackout.objectives.2.rough.2.label` | pothole | குழி | needs native review |
+| `c.missions.anna-salai-blackout.title` | Blackout on Anna Salai | அண்ணா சாலையில் மின்தடை | needs native review |
+| `c.missions.anna-salai-blackout.where` | Thousand Lights | ஆயிரம் விளக்கு | needs native review |
+| `c.missions.bandh-betrayal.brief` | A citywide strike has shut every shop, and the relief camp in T. Nagar has run out of rice. Load the rations in Egmore and get them through. Checkpoints and gangs both own the roads today, and what you did about the dispatcher decides who is waiting for you. | நகரம் முழுவதும் வேலைநிறுத்தம்; எல்லாக் கடைகளும் மூடியுள்ளன. தி. நகர் நிவாரண முகாமில் அரிசி தீர்ந்துவிட்டது. எழும்பூரில் ரேஷன் பொருட்களை ஏற்றி அங்கே சேர்த்துவிடுங்கள். இன்று சாலைகள் சோதனைச் சாவடிகளுக்கும் கும்பல்களுக்கும் சொந்தம்; டிஸ்பேச்சர் விஷயத்தில் நீங்கள் எடுத்த முடிவே யார் உங்களுக்காகக் காத்திருக்கிறார்கள் என்பதைத் தீர்மானிக்கும். | needs native review |
+| `c.missions.bandh-betrayal.briefIf.meter_deal` | The dispatcher's men want their cut back. They know the auto. | டிஸ்பேச்சரின் ஆட்கள் தங்கள் பங்கைத் திரும்பக் கேட்கிறார்கள். அவர்களுக்கு அந்த ஆட்டோ தெரியும். | needs native review |
+| `c.missions.bandh-betrayal.briefIf.meter_exposed` | The dispatcher has friends at the checkpoints. Expect the police to stop you. | சோதனைச் சாவடிகளில் டிஸ்பேச்சருக்கு நண்பர்கள் உண்டு. காவல்துறை உங்களை நிறுத்தும் என எதிர்பாருங்கள். | needs native review |
+| `c.missions.bandh-betrayal.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.bandh-betrayal.goals.first.label` | No retries | மறுமுயற்சி இல்லாமல் | needs native review |
+| `c.missions.bandh-betrayal.goals.quick.label` | Finish in 14 minutes | 14 நிமிடங்களில் முடியுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.0.label` | Get in the goods auto behind the store | கடைக்குப் பின்னால் உள்ள சரக்கு ஆட்டோவில் ஏறுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.1.hazards.0.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `c.missions.bandh-betrayal.objectives.1.hazards.1.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `c.missions.bandh-betrayal.objectives.1.label` | Load the rations at the store's back door, Pantheon Road | பாந்தியன் சாலை, கடையின் பின்வாசலில் ரேஷனை ஏற்றுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.2.label` | The dispatcher's men block the road: fight them off | டிஸ்பேச்சரின் ஆட்கள் சாலையை மறிக்கிறார்கள்: அவர்களை விரட்டுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.3.label` | A checkpoint wants to search you: lose the police | சோதனைச் சாவடி உங்களைச் சோதிக்க விரும்புகிறது: காவல்துறையிடமிருந்து தப்புங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.4.hazards.0.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `c.missions.bandh-betrayal.objectives.4.hazards.1.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `c.missions.bandh-betrayal.objectives.4.label` | Deliver the rations to the relief camp, Venkatanarayana Road | வெங்கடநாராயணா சாலை நிவாரண முகாமுக்கு ரேஷனை ஒப்படையுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.objectives.5.label` | Take the last sack to the school shelter in Chintadripet | கடைசி மூட்டையைச் சிந்தாதிரிப்பேட்டை பள்ளித் தங்குமிடத்துக்குக் கொண்டு செல்லுங்கள் | needs native review |
+| `c.missions.bandh-betrayal.title` | The Bandh Betrayal | பந்த் துரோகம் | needs native review |
+| `c.missions.bandh-betrayal.where` | Egmore | எழும்பூர் | needs native review |
+| `c.missions.beach-tambaram-express.brief` | A thief snatched a sabha's only recording of a concert from Anthony's sister at Park station and jumped on the Tambaram train. Get on the next one, get off at Egmore where a friend has left a motorbike, and catch him on the road before he crosses at Kodambakkam. | பார்க் நிலையத்தில் ஆண்டனியின் சகோதரியிடமிருந்து ஒரு சபாவின் ஒரே கச்சேரிப் பதிவை ஒரு திருடன் பறித்துக்கொண்டு தாம்பரம் ரயிலில் ஏறிவிட்டான். அடுத்த ரயிலில் ஏறுங்கள், நண்பர் மோட்டார் சைக்கிளை வைத்திருக்கும் எழும்பூரில் இறங்குங்கள், அவன் கோடம்பாக்கத்தைக் கடக்கும் முன் சாலையில் பிடியுங்கள். | needs native review |
+| `c.missions.beach-tambaram-express.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.beach-tambaram-express.goals.quick.label` | Finish in 12 minutes | 12 நிமிடங்களில் முடியுங்கள் | needs native review |
+| `c.missions.beach-tambaram-express.goals.signals.label` | No red lights run on the chase | துரத்தலில் சிவப்பு விளக்கைத் தாண்ட வேண்டாம் | needs native review |
+| `c.missions.beach-tambaram-express.objectives.0.label` | Run to Park station | பார்க் நிலையத்துக்கு ஓடுங்கள் | needs native review |
+| `c.missions.beach-tambaram-express.objectives.1.label` | Take a Tambaram train to Chennai Egmore | தாம்பரம் ரயிலில் சென்னை எழும்பூருக்குச் செல்லுங்கள் | needs native review |
+| `c.missions.beach-tambaram-express.objectives.2.label` | Get on the motorbike outside Egmore station | எழும்பூர் நிலையத்துக்கு வெளியே மோட்டார் சைக்கிளில் ஏறுங்கள் | needs native review |
+| `c.missions.beach-tambaram-express.objectives.3.label` | Catch the thief before Kodambakkam | கோடம்பாக்கத்துக்கு முன் திருடனைப் பிடியுங்கள் | needs native review |
+| `c.missions.beach-tambaram-express.title` | Beach-Tambaram Express | கடற்கரை–தாம்பரம் விரைவு | needs native review |
+| `c.missions.beach-tambaram-express.where` | Park | பூங்கா | needs native review |
+| `c.missions.cyclone-lifeline.brief` | The cyclone has made landfall. A cold-chain canister of antivenom and insulin has come in on the last boat to Kasimedu, and the hospital in Adyar has hours of generator left. Motorbike down the coast, auto through blacked-out Triplicane with no map, the train to Guindy because the road bridge is gone, the ambulance over the flooded junctions, and the last stretch on foot through the water. | புயல் கரையைக் கடந்துவிட்டது. விஷமுறிவு மருந்தும் இன்சுலினும் உள்ள குளிர்பதனக் குப்பி காசிமேட்டுக்குக் கடைசிப் படகில் வந்துள்ளது; அடையாறு மருத்துவமனையின் ஜெனரேட்டர் சில மணி நேரமே தாங்கும். கடற்கரை வழியே மோட்டார் சைக்கிள், வரைபடம் இல்லாமல் இருண்ட திருவல்லிக்கேணி வழியே ஆட்டோ, சாலைப் பாலம் போய்விட்டதால் கிண்டிக்கு ரயில், வெள்ளம் சூழ்ந்த சந்திப்புகள் மேல் ஆம்புலன்ஸ், கடைசித் தூரம் தண்ணீரில் நடந்து. | needs native review |
+| `c.missions.cyclone-lifeline.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.cyclone-lifeline.goals.quiet.label` | No horn in the hospital zones | மருத்துவமனைப் பகுதிகளில் ஹாரன் வேண்டாம் | needs native review |
+| `c.missions.cyclone-lifeline.goals.signals.label` | No red signals, on the road or the railway | சாலையிலும் ரயில் பாதையிலும் சிவப்பு சிக்னலைத் தாண்ட வேண்டாம் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.0.label` | Get on the motorbike at the harbour | துறைமுகத்தில் மோட்டார் சைக்கிளில் ஏறுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.1.label` | Collect the canister from the last boat | கடைசிப் படகிலிருந்து குப்பியை வாங்குங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.10.label` | Phase 5: fallen trees block the road. Carry the canister through the water to the gate | கட்டம் 5: விழுந்த மரங்கள் சாலையை மறிக்கின்றன. தண்ணீர் வழியே குப்பியை வாயில் வரை சுமந்து செல்லுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.2.label` | Phase 1: ride the coast road to Napier Bridge | கட்டம் 1: கடற்கரைச் சாலையில் நேப்பியர் பாலம் வரை ஓட்டுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.2.rough.0.label` | pothole | குழி | needs native review |
+| `c.missions.cyclone-lifeline.objectives.2.rough.1.label` | pothole | குழி | needs native review |
+| `c.missions.cyclone-lifeline.objectives.2.rough.2.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.cyclone-lifeline.objectives.2.rough.3.label` | pothole | குழி | needs native review |
+| `c.missions.cyclone-lifeline.objectives.3.label` | Phase 2: switch to the auto waiting at the bridge | கட்டம் 2: பாலத்தில் காத்திருக்கும் ஆட்டோவுக்கு மாறுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.4.label` | Find Egmore station by the street boards: the map is dark | தெருப் பலகைகளைப் பார்த்து எழும்பூர் நிலையத்தைக் கண்டுபிடியுங்கள்: வரைபடம் இருட்டில் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.5.label` | Run to the platform | நடைமேடைக்கு ஓடுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.6.label` | Phase 3: take the cab of the Tambaram train | கட்டம் 3: தாம்பரம் ரயிலின் கேபினை எடுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.7.label` | Stop the train at the Guindy mark, within 4 m | கிண்டி குறியிலிருந்து 4 மீட்டருக்குள் ரயிலை நிறுத்துங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.8.label` | Phase 4: get in the ambulance outside Guindy station | கட்டம் 4: கிண்டி நிலையத்துக்கு வெளியே ஆம்புலன்ஸில் ஏறுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.hazards.0.label` | Flooded underpass: the engine will stall | வெள்ளம் நிறைந்த சுரங்கப்பாதை: இன்ஜின் நின்றுவிடும் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.hazards.1.label` | Water rising at the junction | சந்திப்பில் தண்ணீர் உயர்கிறது | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.hazards.2.label` | Chest-deep water by the gate | வாயிலருகே மார்பளவு தண்ணீர் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.label` | Drive to the hospital in Adyar: the underpass is flooded, take the high road | அடையாறு மருத்துவமனைக்கு ஓட்டுங்கள்: சுரங்கப்பாதையில் வெள்ளம், மேல் சாலையில் செல்லுங்கள் | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.rough.0.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.rough.1.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.cyclone-lifeline.objectives.9.rough.2.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.cyclone-lifeline.quietZones.0.label` | Hospital zone: no horns | மருத்துவமனைப் பகுதி: ஹாரன் கூடாது | needs native review |
+| `c.missions.cyclone-lifeline.quietZones.1.label` | Hospital zone: no horns | மருத்துவமனைப் பகுதி: ஹாரன் கூடாது | needs native review |
+| `c.missions.cyclone-lifeline.title` | Cyclone Lifeline | புயல் உயிர்நாடி | needs native review |
+| `c.missions.cyclone-lifeline.where` | Kasimedu | காசிமேடு | needs native review |
+| `c.missions.emergency-cab.brief` | The rain has stopped the roads and the regular driver of the Tambaram train has not reached Egmore. Ilango from the control room needs someone in the cab now. Stop at Kodambakkam for the stranded people, then bring the train into Guindy and stand it at the mark: the signals are working, and every red one counts. | மழையால் சாலைகள் நின்றுவிட்டன; தாம்பரம் ரயிலின் வழக்கமான ஓட்டுநர் எழும்பூருக்கு வரவில்லை. கட்டுப்பாட்டு அறையிலிருந்து இளங்கோவுக்கு இப்போதே கேபினில் ஒருவர் தேவை. சிக்கித் தவிப்பவர்களுக்காகக் கோடம்பாக்கத்தில் நிறுத்துங்கள், பிறகு ரயிலைக் கிண்டியில் குறியில் நிறுத்துங்கள்: சிக்னல்கள் இயங்குகின்றன, ஒவ்வொரு சிவப்பும் கணக்கில் வரும். | needs native review |
+| `c.missions.emergency-cab.goals.first.label` | No retries | மறுமுயற்சி இல்லாமல் | needs native review |
+| `c.missions.emergency-cab.goals.quick.label` | Finish in 15 minutes | 15 நிமிடங்களில் முடியுங்கள் | needs native review |
+| `c.missions.emergency-cab.goals.signals.label` | No signals passed at danger | அபாய சிக்னலைத் தாண்ட வேண்டாம் | needs native review |
+| `c.missions.emergency-cab.objectives.0.label` | Go to Chennai Egmore station | சென்னை எழும்பூர் நிலையத்துக்குச் செல்லுங்கள் | needs native review |
+| `c.missions.emergency-cab.objectives.1.label` | Take the cab of the Tambaram train at the platform | நடைமேடையில் தாம்பரம் ரயிலின் கேபினை எடுங்கள் | needs native review |
+| `c.missions.emergency-cab.objectives.2.label` | Stop at Kodambakkam for the stranded passengers | சிக்கித் தவிக்கும் பயணிகளுக்காகக் கோடம்பாக்கத்தில் நிறுத்துங்கள் | needs native review |
+| `c.missions.emergency-cab.objectives.3.label` | Stand the train at the Guindy mark, within 8 m | கிண்டி குறியிலிருந்து 8 மீட்டருக்குள் ரயிலை நிறுத்துங்கள் | needs native review |
+| `c.missions.emergency-cab.title` | Emergency Cab | அவசர கேபின் | needs native review |
+| `c.missions.emergency-cab.where` | Chennai Egmore | சென்னை எழும்பூர் | needs native review |
+| `c.missions.gst-convoy.brief` | Everything Nirmala has written leads to one armoured van leaving Guindy for the south tonight. Thangaraj, who drove this road for thirty years, has a city bus and a plan: keep the van in sight down GST Road past the airport, get ahead of it at Pallavaram, and block the road with the bus. | நிர்மலா எழுதிய அனைத்தும் இன்றிரவு கிண்டியிலிருந்து தெற்கே புறப்படும் ஒரு கவச வேனை நோக்கியே செல்கின்றன. முப்பது ஆண்டுகள் இந்தச் சாலையில் ஓட்டிய தங்கராஜிடம் ஒரு நகரப் பேருந்தும் ஒரு திட்டமும் உள்ளன: விமான நிலையத்தைத் தாண்டி ஜி.எஸ்.டி. சாலையில் வேனைக் கண்ணில் வைத்திருங்கள், பல்லாவரத்தில் அதை முந்துங்கள், பேருந்தால் சாலையை மறியுங்கள். | needs native review |
+| `c.missions.gst-convoy.goals.first.label` | No retries | மறுமுயற்சி இல்லாமல் | needs native review |
+| `c.missions.gst-convoy.goals.quick.label` | Finish in 16 minutes | 16 நிமிடங்களில் முடியுங்கள் | needs native review |
+| `c.missions.gst-convoy.goals.quiet.label` | No police attention | போலீஸ் கவனம் கூடாது | needs native review |
+| `c.missions.gst-convoy.objectives.0.label` | Meet Thangaraj at the bus depot, Guindy | கிண்டி பேருந்து டிப்போவில் தங்கராஜைச் சந்தியுங்கள் | needs native review |
+| `c.missions.gst-convoy.objectives.1.label` | Take the city bus | நகரப் பேருந்தை எடுங்கள் | needs native review |
+| `c.missions.gst-convoy.objectives.2.label` | Keep up with the armoured van down GST Road | ஜி.எஸ்.டி. சாலையில் கவச வேனுடன் இணையாகச் செல்லுங்கள் | needs native review |
+| `c.missions.gst-convoy.objectives.3.label` | The van is boxed in: take down its crew | வேன் சிக்கிக்கொண்டது: அதன் ஆட்களை வீழ்த்துங்கள் | needs native review |
+| `c.missions.gst-convoy.title` | GST Road Convoy | ஜி.எஸ்.டி. சாலை வாகன அணி | needs native review |
+| `c.missions.gst-convoy.where` | Guindy | கிண்டி | needs native review |
+| `c.missions.kasimedu-dawn.brief` | At sunrise the fishing harbour is all boats, ice and shouting, and nobody looks twice at a van loading crates that are not fish. Anthony's boat brought them in without knowing. Stop the men loading them, take their car, and lose the coastal patrol before the Marina. | சூரிய உதயத்தில் மீன்பிடித் துறைமுகம் படகுகள், ஐஸ், கூச்சல் நிறைந்தது; மீன் அல்லாத பெட்டிகளை ஏற்றும் வேனை யாரும் கவனிப்பதில்லை. ஆண்டனியின் படகு தெரியாமல் அவற்றைக் கொண்டு வந்துவிட்டது. ஏற்றுபவர்களைத் தடுங்கள், அவர்களின் காரை எடுங்கள், மெரினாவுக்கு முன் கடலோரக் காவலிடமிருந்து தப்புங்கள். | needs native review |
+| `c.missions.kasimedu-dawn.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.kasimedu-dawn.goals.first.label` | No retries | மறுமுயற்சி இல்லாமல் | needs native review |
+| `c.missions.kasimedu-dawn.goals.quick.label` | Finish in 9 minutes | 9 நிமிடங்களில் முடியுங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.objectives.0.label` | Walk along the harbour to the van | துறைமுகத்தின் ஓரமாக வேனை நோக்கி நடங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.objectives.1.label` | Stop the men loading the crates | பெட்டிகளை ஏற்றுபவர்களைத் தடுங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.objectives.2.label` | Take their car | அவர்களின் காரை எடுங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.objectives.3.label` | Lose the coastal patrol | கடலோரக் காவலிடமிருந்து தப்புங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.objectives.4.label` | Leave the car by the Marina and walk away | காரை மெரினா அருகே விட்டுவிட்டு நடந்து செல்லுங்கள் | needs native review |
+| `c.missions.kasimedu-dawn.title` | Kasimedu Dawn | காசிமேடு விடியல் | needs native review |
+| `c.missions.kasimedu-dawn.where` | Kasimedu | காசிமேடு | needs native review |
+| `c.missions.koyambedu-4am.brief` | Four in the morning and the flower lorries from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them. | அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ லாரிகள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள். | needs native review |
+| `c.missions.koyambedu-4am.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.koyambedu-4am.goals.early.label` | Reach the stall with a minute to spare | ஒரு நிமிடம் மீதமிருக்கக் கடையை அடையுங்கள் | needs native review |
+| `c.missions.koyambedu-4am.goals.quiet.label` | No police attention | போலீஸ் கவனம் கூடாது | needs native review |
+| `c.missions.koyambedu-4am.objectives.0.label` | Get in Kanmani's goods auto in Anna Nagar | அண்ணா நகரில் கண்மணியின் சரக்கு ஆட்டோவில் ஏறுங்கள் | needs native review |
+| `c.missions.koyambedu-4am.objectives.1.label` | Load the jasmine crates on 2nd Avenue | 2வது அவென்யூவில் மல்லிகைப் பெட்டிகளை ஏற்றுங்கள் | needs native review |
+| `c.missions.koyambedu-4am.objectives.2.label` | Bring the crates to Kanmani's stall before the market opens | சந்தை திறக்கும் முன் பெட்டிகளைக் கண்மணியின் கடைக்குக் கொண்டு வாருங்கள் | needs native review |
+| `c.missions.koyambedu-4am.title` | 4 AM at Koyambedu | கோயம்பேட்டில் அதிகாலை 4 மணி | needs native review |
+| `c.missions.koyambedu-4am.where` | Koyambedu | கோயம்பேடு | needs native review |
+| `c.missions.master-reel.brief` | Someone has spoiled the cinema's copy of the new film and the first show is at dawn. The studio in Vadapalani has the master reel, and only a motorbike gets through Kodambakkam in time. The reel is old and the can is loose: every breaker and pothole shakes it. | புதிய படத்தின் திரையரங்குப் பிரதியை யாரோ கெடுத்துவிட்டார்கள்; முதல் காட்சி விடியற்காலையில். வடபழனி ஸ்டுடியோவில் மாஸ்டர் ரீல் உள்ளது; நேரத்துக்குள் கோடம்பாக்கத்தைக் கடக்க மோட்டார் சைக்கிளால் மட்டுமே முடியும். ரீல் பழையது, டப்பா தளர்வானது: ஒவ்வொரு வேகத்தடையும் குழியும் அதை உலுக்கும். | needs native review |
+| `c.missions.master-reel.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.master-reel.goals.early.label` | Reach the cinema with 45 seconds to spare | 45 வினாடிகள் மீதமிருக்கத் திரையரங்கை அடையுங்கள் | needs native review |
+| `c.missions.master-reel.goals.intact.label` | Arrive with the reel over 90% intact | ரீல் 90%க்கு மேல் சேதமின்றி வந்து சேருங்கள் | needs native review |
+| `c.missions.master-reel.objectives.0.label` | Get on the motorbike outside the studio | ஸ்டுடியோவுக்கு வெளியே மோட்டார் சைக்கிளில் ஏறுங்கள் | needs native review |
+| `c.missions.master-reel.objectives.1.label` | Collect the master reel at the studio gate, Arcot Road | ஆற்காடு சாலை, ஸ்டுடியோ வாயிலில் மாஸ்டர் ரீலை வாங்குங்கள் | needs native review |
+| `c.missions.master-reel.objectives.2.label` | Take the reel to Minnal Cinemas before the curtain | காட்சி தொடங்கும் முன் ரீலை மின்னல் திரையரங்குக்குக் கொண்டு செல்லுங்கள் | needs native review |
+| `c.missions.master-reel.objectives.2.rough.0.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.master-reel.objectives.2.rough.1.label` | pothole | குழி | needs native review |
+| `c.missions.master-reel.objectives.2.rough.2.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.master-reel.objectives.2.rough.3.label` | pothole | குழி | needs native review |
+| `c.missions.master-reel.objectives.2.rough.4.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.master-reel.objectives.2.rough.5.label` | pothole | குழி | needs native review |
+| `c.missions.master-reel.title` | First Day, First Show | முதல் நாள், முதல் காட்சி | needs native review |
+| `c.missions.master-reel.where` | Vadapalani | வடபழனி | needs native review |
+| `c.missions.rigged-meter.brief` | Drivers at the Egmore stand are paying a dispatcher for fares that never come, and his meters run fast. Kanmani's cousin is one of them. Take an auto, follow the dispatcher to Perambur without him noticing, and then decide: tell the reporter Nirmala, or take the cut he offers. | எழும்பூர் ஸ்டாண்ட் ஓட்டுநர்கள் ஒருபோதும் வராத சவாரிகளுக்காக ஒரு டிஸ்பேச்சருக்குப் பணம் கொடுக்கிறார்கள்; அவனுடைய மீட்டர்கள் வேகமாக ஓடுகின்றன. கண்மணியின் உறவினரும் அவர்களில் ஒருவர். ஒரு ஆட்டோவை எடுத்து, அவன் கவனிக்காமல் பெரம்பூர் வரை பின்தொடருங்கள்; பிறகு முடிவு செய்யுங்கள்: நிருபர் நிர்மலாவிடம் சொல்வதா, அவன் தரும் பங்கை வாங்குவதா. | needs native review |
+| `c.missions.rigged-meter.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.rigged-meter.goals.signals.label` | No red lights run | சிவப்பு விளக்கைத் தாண்ட வேண்டாம் | needs native review |
+| `c.missions.rigged-meter.goals.unseen.label` | Never more than 40% suspicion | சந்தேகம் ஒருபோதும் 40%-ஐத் தாண்டக் கூடாது | needs native review |
+| `c.missions.rigged-meter.objectives.0.label` | Walk to the auto stand by Egmore station | எழும்பூர் நிலையத்தருகே உள்ள ஆட்டோ ஸ்டாண்டுக்கு நடங்கள் | needs native review |
+| `c.missions.rigged-meter.objectives.1.label` | Get in the auto at the stand | ஸ்டாண்டில் ஆட்டோவில் ஏறுங்கள் | needs native review |
+| `c.missions.rigged-meter.objectives.2.label` | Follow the dispatcher's scooter to Perambur, unseen | டிஸ்பேச்சரின் ஸ்கூட்டரைக் கண்ணில் படாமல் பெரம்பூர் வரை பின்தொடருங்கள் | needs native review |
+| `c.missions.rigged-meter.objectives.2.pauses.0.label` | He stops for tea | அவன் டீக்கு நிற்கிறான் | needs native review |
+| `c.missions.rigged-meter.objectives.2.pauses.1.label` | He takes a call at the signal | சிக்னலில் அவன் போனில் பேசுகிறான் | needs native review |
+| `c.missions.rigged-meter.objectives.3.label` | He counts the drivers' money at the depot. What now? | டிப்போவில் அவன் ஓட்டுநர்களின் பணத்தை எண்ணுகிறான். இப்போது என்ன? | needs native review |
+| `c.missions.rigged-meter.objectives.3.options.deal.detail` | Money now. His people will come for it later. | இப்போது பணம். பின்னர் அவனுடைய ஆட்கள் அதைத் தேடி வருவார்கள். | needs native review |
+| `c.missions.rigged-meter.objectives.3.options.deal.label` | Take the cut he offers | அவன் தரும் பங்கை வாங்குங்கள் | needs native review |
+| `c.missions.rigged-meter.objectives.3.options.expose.detail` | Reputation up, a small reward. He will remember you. | நற்பெயர் உயரும், சிறிய வெகுமதி. அவன் உங்களை மறக்க மாட்டான். | needs native review |
+| `c.missions.rigged-meter.objectives.3.options.expose.label` | Tell Nirmala everything | நிர்மலாவிடம் எல்லாவற்றையும் சொல்லுங்கள் | needs native review |
+| `c.missions.rigged-meter.objectives.press.label` | Meet Nirmala at the newspaper office, Anna Salai | அண்ணா சாலை செய்தித்தாள் அலுவலகத்தில் நிர்மலாவைச் சந்தியுங்கள் | needs native review |
+| `c.missions.rigged-meter.title` | The Rigged Meter | மோசடி மீட்டர் | needs native review |
+| `c.missions.rigged-meter.where` | Egmore | எழும்பூர் | needs native review |
+| `c.missions.ther-thiruvizha.brief` | The temple car festival has closed half of Mylapore with barricades, drums and thousands of people. An old singer must reach the temple tank with the brass lamps for the evening's music, and the lamps must not be dented. The streets round the temple are a quiet zone: no horn, no fights, no hurry. | தேர் திருவிழாவால் தடுப்புகள், மேளங்கள், ஆயிரக்கணக்கான மக்களுடன் மயிலாப்பூரின் பாதி மூடப்பட்டுள்ளது. மாலைக் கச்சேரிக்கான பித்தளை விளக்குகளுடன் ஒரு வயதான பாடகி கோயில் குளத்தை அடைய வேண்டும்; விளக்குகளில் நெளிவு விழக்கூடாது. கோயிலைச் சுற்றியுள்ள தெருக்கள் அமைதிப் பகுதி: ஹாரன் இல்லை, சண்டை இல்லை, அவசரம் இல்லை. | needs native review |
+| `c.missions.ther-thiruvizha.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
+| `c.missions.ther-thiruvizha.goals.intact.label` | The lamps over 85% intact | விளக்குகள் 85%க்கு மேல் சேதமின்றி | needs native review |
+| `c.missions.ther-thiruvizha.goals.quiet.label` | No horn in the temple streets | கோயில் தெருக்களில் ஹாரன் வேண்டாம் | needs native review |
+| `c.missions.ther-thiruvizha.objectives.0.label` | Get in the auto on Mandaveli Road | மந்தைவெளி சாலையில் ஆட்டோவில் ஏறுங்கள் | needs native review |
+| `c.missions.ther-thiruvizha.objectives.1.label` | Pick up the singer and her brass lamps | பாடகியையும் அவருடைய பித்தளை விளக்குகளையும் ஏற்றிக்கொள்ளுங்கள் | needs native review |
+| `c.missions.ther-thiruvizha.objectives.2.hazards.0.label` | The procession fills the street | ஊர்வலம் தெருவை நிரப்புகிறது | needs native review |
+| `c.missions.ther-thiruvizha.objectives.2.hazards.1.label` | Drums and dancers ahead | முன்னால் மேளமும் நடனக்காரர்களும் | needs native review |
+| `c.missions.ther-thiruvizha.objectives.2.label` | Take her through the festival to the temple tank | திருவிழாக் கூட்டத்தின் வழியே அவரைக் கோயில் குளத்துக்கு அழைத்துச் செல்லுங்கள் | needs native review |
+| `c.missions.ther-thiruvizha.objectives.2.rough.0.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.ther-thiruvizha.objectives.2.rough.1.label` | speed breaker | வேகத்தடை | needs native review |
+| `c.missions.ther-thiruvizha.quietZones.0.label` | Temple streets: no horns | கோயில் தெருக்கள்: ஹாரன் வேண்டாம் | needs native review |
+| `c.missions.ther-thiruvizha.title` | Mylapore Ther Thiruvizha | மயிலாப்பூர் தேர் திருவிழா | needs native review |
+| `c.missions.ther-thiruvizha.where` | Mylapore | மயிலாப்பூர் | needs native review |
+| `c.missions.thinnai-dawn.brief` | Morning after the storm. Sitting on the thinnai of the old family house in Mylapore, with the dossier in your bag and the money from a year of fares, there is one thing left to decide: what all of it was for. | புயலுக்குப் பிந்தைய காலை. மயிலாப்பூரில் பழைய குடும்ப வீட்டின் திண்ணையில் அமர்ந்திருக்கிறீர்கள்; பையில் ஆவணக் கோப்பும் ஒரு வருடச் சவாரிகளின் பணமும். முடிவு செய்ய ஒன்றுதான் மிச்சம்: இவை அனைத்தும் எதற்காக. | needs native review |
+| `c.missions.thinnai-dawn.briefIf.meter_deal` | The dispatcher's money is still in the bag. It feels heavier than it is. | டிஸ்பேச்சரின் பணம் இன்னும் பையில் இருக்கிறது. அது இருப்பதைவிடக் கனமாகத் தோன்றுகிறது. | needs native review |
+| `c.missions.thinnai-dawn.briefIf.meter_exposed` | Nirmala has kept your name out of every story so far. | இதுவரை எந்தச் செய்தியிலும் நிர்மலா உங்கள் பெயரைச் சேர்க்கவில்லை. | needs native review |
+| `c.missions.thinnai-dawn.objectives.0.label` | Walk to the old family house in Mylapore | மயிலாப்பூரில் உள்ள பழைய குடும்ப வீட்டுக்கு நடங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.label` | What was it all for? | இவை அனைத்தும் எதற்காக? | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.dossier.detail` | The whole story goes to print, your name with it. | முழுக் கதையும் அச்சுக்குப் போகும், உங்கள் பெயரோடு. | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.dossier.label` | Give Nirmala the dossier | ஆவணக் கோப்பை நிர்மலாவிடம் கொடுங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.house.detail` | The thinnai stays in the family. | திண்ணை குடும்பத்திடமே இருக்கும். | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.house.label` | Buy back the family house | குடும்ப வீட்டைத் திரும்ப வாங்குங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.union.detail` | Every driver at the stand gets a fair meter. | ஸ்டாண்டில் ஒவ்வொரு ஓட்டுநருக்கும் நேர்மையான மீட்டர். | needs native review |
+| `c.missions.thinnai-dawn.objectives.1.options.union.label` | Fund the Perambur auto union | பெரம்பூர் ஆட்டோ சங்கத்துக்கு நிதி கொடுங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.door.label` | Open the door of the house | வீட்டின் கதவைத் திறங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.press.label` | Hand the dossier to Nirmala at the office | அலுவலகத்தில் நிர்மலாவிடம் ஆவணக் கோப்பை ஒப்படையுங்கள் | needs native review |
+| `c.missions.thinnai-dawn.objectives.stand.label` | Tell Raja anna at the Perambur stand | பெரம்பூர் ஸ்டாண்டில் ராஜா அண்ணனிடம் சொல்லுங்கள் | needs native review |
+| `c.missions.thinnai-dawn.title` | Dawn on the Thinnai | திண்ணையில் விடியல் | needs native review |
+| `c.missions.thinnai-dawn.where` | Mylapore | மயிலாப்பூர் | needs native review |
 | `cab.doors_green` | Doors closed. Signal green. Proceed. | கதவுகள் மூடின. சிக்னல் பச்சை. செல்லலாம். | needs native review |
 | `cab.doors_wait` | Doors closed. Wait for the signal. | கதவுகள் மூடின. சிக்னலுக்குக் காத்திருங்கள். | needs native review |
 | `cab.end_map` | End of the line on the map. Score {0}. | வரைபடத்தில் பாதை முடிந்தது. மதிப்பெண் {0}. | needs native review |
@@ -288,8 +461,9 @@ English only.
 | `cheat.d.godmode` | Toggles: nothing can hurt you or knock you out; your vehicle stays clean. | மாற்று: உங்களை எதுவும் காயப்படுத்தாது; வாகனமும் சேதமடையாது. | needs native review |
 | `cheat.d.guns` | Gives the bat, pistol, shotgun and SMG with full ammo. | மட்டை, துப்பாக்கிகள் அனைத்தும் முழு தோட்டாக்களுடன். | needs native review |
 | `cheat.d.health` | Restores your health to 100. | உங்கள் ஆரோக்கியத்தை 100 ஆக்கும். | needs native review |
+| `cheat.d.kaapi` | Run twice as fast for a minute. | ஒரு நிமிடம் இரு மடங்கு வேகத்தில் ஓடுங்கள். | needs native review |
 | `cheat.d.kill_nearby` | Knocks out every armed fighter near you (not walkers). | அருகிலுள்ள ஆயுதமேந்திய சண்டையிடுவோரை வீழ்த்தும் (நடப்பவர்களை அல்ல). | needs native review |
-| `cheat.d.lowgrav` | Toggles: high jumps and slow falls (needs the gravity setting). | மாற்று: உயரமாகத் தாவலாம் (ஈர்ப்பு அமைப்பு தேவை). | needs native review |
+| `cheat.d.lowgrav` | Toggles: high jumps and slow falls. | மாற்று: உயரமாகத் தாவலாம். | needs native review |
 | `cheat.d.money` | Adds Rs 10,000. | ரூ 10,000 சேர்க்கும். | needs native review |
 | `cheat.d.night` | Sets the clock to 22:00. | கடிகாரத்தை 22:00 க்கு மாற்றும். | needs native review |
 | `cheat.d.nitro` | A 6 second burst of power for the vehicle you drive. | ஓட்டும் வாகனத்துக்கு 6 விநாடி கூடுதல் சக்தி. | needs native review |
@@ -346,6 +520,7 @@ English only.
 | `cheat.n.godmode` | Leave me alone | என்னை விடுங்கள் | needs native review |
 | `cheat.n.guns` | All weapons | எல்லா ஆயுதங்களும் | needs native review |
 | `cheat.n.health` | Full health | முழு ஆரோக்கியம் | needs native review |
+| `cheat.n.kaapi` | Kaapi Rush | காபி வேகம் | needs native review |
 | `cheat.n.kill_nearby` | Down nearby fighters | அருகிலுள்ள சண்டையிடுவோரை வீழ்த்து | needs native review |
 | `cheat.n.lowgrav` | Low gravity | குறைந்த ஈர்ப்பு | needs native review |
 | `cheat.n.money` | Money: Rs 10,000 | பணம்: ரூ 10,000 | needs native review |
@@ -580,18 +755,64 @@ English only.
 | `fare.out.other` | Passengers getting out | பயணிகள் இறங்குகிறார்கள் | needs native review |
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
+| `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
+| `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
+| `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |
+| `flood.car.stalled` | The engine stalled in the water. Push it to dry ground. | நீரில் இன்ஜின் நின்றுவிட்டது. உலர்ந்த இடத்திற்குத் தள்ளுங்கள். | needs native review |
+| `flood.detail.0` | The water is draining away. Low streets stay wet for a while. | வெள்ளம் வடிந்து வருகிறது. தாழ்வான தெருக்கள் சிறிது நேரம் ஈரமாக இருக்கும். | needs native review |
+| `flood.detail.1` | Drive slowly and stay off low roads. | மெதுவாக ஓட்டவும், தாழ்வான சாலைகளைத் தவிர்க்கவும். | needs native review |
+| `flood.detail.2` | The subways are filling up. Use the bridges. | சுரங்கப்பாதைகள் நிரம்புகின்றன. மேம்பாலங்களைப் பயன்படுத்தவும். | needs native review |
+| `flood.detail.3` | Knee-deep water in low areas. Two-wheelers may stall. | தாழ்வான பகுதிகளில் முழங்கால் அளவு நீர். இருசக்கர வாகனங்கள் நின்றுவிடலாம். | needs native review |
+| `flood.detail.4` | The rivers are spilling over. Keep away from the banks. | ஆறுகள் கரைபுரண்டு ஓடுகின்றன. கரைகளில் இருந்து விலகி இருங்கள். | needs native review |
+| `flood.detail.5` | Most of the city is under water. Head for high ground. | நகரின் பெரும்பகுதி நீரில் மூழ்கியுள்ளது. மேடான பகுதிகளுக்குச் செல்லுங்கள். | needs native review |
+| `flood.mode.off` | Off | இல்லை | needs native review |
+| `flood.mode.rain` | With the rain | மழையுடன் | needs native review |
+| `flood.mode.stage` | Stage {0} | நிலை {0} | needs native review |
+| `flood.phone.from` | Flood control | வெள்ளக் கட்டுப்பாட்டு மையம் | needs native review |
+| `flood.rescue.camp_marker` | Relief camp | நிவாரண முகாம் | needs native review |
+| `flood.rescue.need_vehicle` | The water is too deep for this. Bring a bus, an ambulance or an SUV. | இதற்கு நீர் மிக ஆழம். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வாருங்கள். | needs native review |
+| `flood.rescue.picked` | {0} aboard (now {1}). Take them to the relief camp. | {0} பேர் ஏறினர் (மொத்தம் {1}). நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.rescue.saved` | {0} people are safe at the camp. You earned ₹{1}. | {0} பேர் முகாமில் பாதுகாப்பாக உள்ளனர். நீங்கள் ₹{1} சம்பாதித்தீர்கள். | needs native review |
+| `flood.rescue.sos_marker` | SOS | உதவி | needs native review |
+| `flood.rescue.title` | Flood rescue | வெள்ள மீட்பு | needs native review |
+| `flood.roads.detail` | Potholes and mud where the water stood. Drive slowly: repairs will take about {0} days. | நீர் தேங்கிய இடங்களில் குழிகளும் சேறும். மெதுவாக ஓட்டவும்: பழுது பார்க்க சுமார் {0} நாட்கள் ஆகும். | needs native review |
+| `flood.roads.title` | Roads damaged by the flood | வெள்ளத்தால் சாலைகள் சேதம் | needs native review |
+| `flood.sos.detail` | {0} people are stranded in the water at {1}. Bring a bus, an ambulance or an SUV and take them to a relief camp. | {1}-இல் {0} பேர் நீரில் சிக்கியுள்ளனர். பேருந்து, ஆம்புலன்ஸ் அல்லது SUV கொண்டு வந்து நிவாரண முகாமுக்கு அழைத்துச் செல்லுங்கள். | needs native review |
+| `flood.sos.title` | SOS: {0} | உதவி தேவை: {0} | needs native review |
+| `flood.stage.0` | Water going down | வெள்ளம் வடிகிறது | needs native review |
+| `flood.stage.1` | Heavy rain | கனமழை | needs native review |
+| `flood.stage.2` | Subways filling | சுரங்கப்பாதைகள் நிரம்புகின்றன | needs native review |
+| `flood.stage.3` | Knee-deep streets | முழங்கால் அளவு நீர் | needs native review |
+| `flood.stage.4` | Rivers overflowing | ஆறுகள் கரைபுரளுகின்றன | needs native review |
+| `flood.stage.5` | City under water | நகரம் வெள்ளத்தில் | needs native review |
+| `flood.wade.chest` | Chest-deep water: too deep to walk far. Find high ground. | நெஞ்சளவு நீர்: அதிக தூரம் நடக்க முடியாது. மேடான இடத்தைத் தேடுங்கள். | needs native review |
+| `flood.wade.knee` | Knee-deep water: walking slows down. | முழங்கால் அளவு நீர்: நடை மெதுவாகிறது. | needs native review |
+| `flood.wade.waist` | Waist-deep water: very slow. Watch for open drains. | இடுப்பு அளவு நீர்: மிக மெதுவாக. திறந்த சாக்கடைகளைக் கவனியுங்கள். | needs native review |
+| `flood.water` | In the water | நீரில் | needs native review |
 | `gear.in_p` | In P: select D to drive or R to reverse | P-இல் உள்ளது: ஓட்ட D, பின்னால் செல்ல R தேர்ந்தெடுங்கள் | needs native review |
 | `gear.stopping` | Stopping to shift to {0} | {0}-க்கு மாற நிற்கிறது | needs native review |
+| `goods.canister.one` | the cold-chain canister | குளிர்பதனக் குப்பி | needs native review |
+| `goods.canister.other` | the cold-chain canisters | குளிர்பதனக் குப்பிகள் | needs native review |
+| `goods.cap.canister.one` | The cold-chain canister | குளிர்பதனக் குப்பி | needs native review |
+| `goods.cap.canister.other` | The cold-chain canisters | குளிர்பதனக் குப்பிகள் | needs native review |
 | `goods.cap.cash-bag.one` | The money | பணம் | needs native review |
 | `goods.cap.cash-bag.other` | The money | பணம் | needs native review |
+| `goods.cap.flowers.one` | The jasmine crate | மல்லிகைப் பெட்டி | needs native review |
+| `goods.cap.flowers.other` | The jasmine crates | மல்லிகைப் பெட்டிகள் | needs native review |
 | `goods.cap.food-bag.one` | The order | ஆர்டர் | needs native review |
 | `goods.cap.food-bag.other` | The orders | ஆர்டர்கள் | needs native review |
 | `goods.cap.harmonium.one` | The harmonium | ஹார்மோனியம் | needs native review |
 | `goods.cap.harmonium.other` | The harmoniums | ஹார்மோனியங்கள் | needs native review |
 | `goods.cap.medicine.one` | The medicine | மருந்து | needs native review |
 | `goods.cap.medicine.other` | The medicine | மருந்துகள் | needs native review |
+| `goods.cap.oxygen.one` | The oxygen cylinder | ஆக்சிஜன் சிலிண்டர் | needs native review |
+| `goods.cap.oxygen.other` | The oxygen cylinders | ஆக்சிஜன் சிலிண்டர்கள் | needs native review |
 | `goods.cap.parcel.one` | The parcel | பார்சல் | needs native review |
 | `goods.cap.parcel.other` | The parcels | பார்சல்கள் | needs native review |
+| `goods.cap.rations.one` | The sack of rations | ரேஷன் மூட்டை | needs native review |
+| `goods.cap.rations.other` | The sacks of rations | ரேஷன் மூட்டைகள் | needs native review |
+| `goods.cap.reel.one` | The film reel | படச்சுருள் | needs native review |
+| `goods.cap.reel.other` | The film reels | படச்சுருள்கள் | needs native review |
 | `goods.cap.the_goods` | The goods | சரக்கு | needs native review |
 | `goods.cap.tiffin.one` | The lunch box | மதிய உணவுப் பெட்டி | needs native review |
 | `goods.cap.tiffin.other` | The lunch boxes | மதிய உணவுப் பெட்டிகள் | needs native review |
@@ -600,6 +821,8 @@ English only.
 | `goods.cash-bag.one` | the money | பணம் | needs native review |
 | `goods.cash-bag.other` | the money | பணம் | needs native review |
 | `goods.collecting` | {0} being collected | {0} பெறப்படுகிறது | needs native review |
+| `goods.flowers.one` | the jasmine crate | மல்லிகைப் பெட்டி | needs native review |
+| `goods.flowers.other` | the jasmine crates | மல்லிகைப் பெட்டிகள் | needs native review |
 | `goods.food-bag.one` | the order | ஆர்டர் | needs native review |
 | `goods.food-bag.other` | the orders | ஆர்டர்கள் | needs native review |
 | `goods.harmonium.one` | the harmonium | ஹார்மோனியம் | needs native review |
@@ -607,8 +830,14 @@ English only.
 | `goods.loading` | {0} being loaded | {0} ஏற்றப்படுகிறது | needs native review |
 | `goods.medicine.one` | the medicine | மருந்து | needs native review |
 | `goods.medicine.other` | the medicine | மருந்துகள் | needs native review |
+| `goods.oxygen.one` | the oxygen cylinder | ஆக்சிஜன் சிலிண்டர் | needs native review |
+| `goods.oxygen.other` | the oxygen cylinders | ஆக்சிஜன் சிலிண்டர்கள் | needs native review |
 | `goods.parcel.one` | the parcel | பார்சல் | needs native review |
 | `goods.parcel.other` | the parcels | பார்சல்கள் | needs native review |
+| `goods.rations.one` | the sack of rations | ரேஷன் மூட்டை | needs native review |
+| `goods.rations.other` | the sacks of rations | ரேஷன் மூட்டைகள் | needs native review |
+| `goods.reel.one` | the film reel | படச்சுருள் | needs native review |
+| `goods.reel.other` | the film reels | படச்சுருள்கள் | needs native review |
 | `goods.the_goods` | the goods | சரக்கு | needs native review |
 | `goods.tiffin.one` | the lunch box | மதிய உணவுப் பெட்டி | needs native review |
 | `goods.tiffin.other` | the lunch boxes | மதிய உணவுப் பெட்டிகள் | needs native review |
@@ -659,6 +888,18 @@ English only.
 | `guide.stick_appears_toggle` | A stick appears: walk; tap RUN to run | ஒரு ஸ்டிக் தோன்றும்: நடக்கலாம்; ஓட 'ஓடு' பொத்தானைத் தட்டுங்கள் | needs native review |
 | `guide.touch_side` | Touch the {0} side | {0} பக்கத்தைத் தொடுங்கள் | needs native review |
 | `guide.walk` | Walk | நடக்க | needs native review |
+| `hill.board` | Ghat road: {0} hairpin bends | மலைச் சாலை: {0} கொண்டை ஊசி வளைவுகள் | needs native review |
+| `hill.falls` | Thendral Falls | தென்றல் அருவி | needs native review |
+| `hill.falls.relax` | Stand still by the water a while and listen. | சற்று நேரம் நீரருகே அமைதியாக நின்று கேளுங்கள். | needs native review |
+| `hill.falls.rested` | Calm and rested. | அமைதியாக, ஓய்வாக. | needs native review |
+| `hill.falls.trickle` | Only a thin flow now: the falls run full from November to January. | இப்போது மெல்லிய ஓட்டம் மட்டுமே: நவம்பர் முதல் ஜனவரி வரை அருவி நிறைந்து ஓடும். | needs native review |
+| `hill.greeting` | {0} hairpin bends ahead. Use a low gear and sound the horn at the bends. | முன்னால் {0} கொண்டை ஊசி வளைவுகள். குறைந்த கியரில் ஓட்டி, வளைவுகளில் ஒலி எழுப்புங்கள். | needs native review |
+| `hill.hairpin` | Hairpin {0}/{1} | கொண்டை ஊசி வளைவு {0}/{1} | needs native review |
+| `hill.name` | Kurinji Hill | குறிஞ்சி மலை | needs native review |
+| `hill.place.falls` | Waterfall | அருவி | needs native review |
+| `hill.place.viewpoint` | View point | காட்சி முனை | needs native review |
+| `hill.road` | Kurinji Ghat Road | குறிஞ்சி மலைப் பாதை | needs native review |
+| `hill.viewpoint` | View point | காட்சி முனை | needs native review |
 | `hud.cargo` | Cargo | சரக்கு | needs native review |
 | `hud.go_inside` | GO INSIDE | உள்ளே செல் | needs native review |
 | `hud.goals_met` | {0} of {1} goals | {1} இலக்குகளில் {0} | needs native review |
@@ -1416,20 +1657,28 @@ English only.
 | `c.missions.the-bandh.objectives.4.hazards.1.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `c.missions.the-bandh.objectives.4.hazards.2.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `ow.contact.amma` | Amma and Paati | அம்மா, பாட்டி | needs native review |
+| `ow.contact.anthony` | Anthony | ஆண்டனி | needs native review |
 | `ow.contact.divya` | Divya | திவ்யா | needs native review |
 | `ow.contact.durai` | "Spanner" Durai | "ஸ்பானர்" துரை | needs native review |
+| `ow.contact.ilango` | Ilango | இளங்கோ | needs native review |
+| `ow.contact.kanmani` | Kanmani | கண்மணி | needs native review |
 | `ow.contact.nirmala` | Nirmala | நிர்மலா | needs native review |
 | `ow.contact.padma` | Padma Raghavan | பத்மா ராகவன் | needs native review |
 | `ow.contact.raja` | Raja anna | ராஜா அண்ணா | needs native review |
 | `ow.contact.selva` | Selva | செல்வா | needs native review |
 | `ow.contact.selvi` | Selvi akka | செல்வி அக்கா | needs native review |
+| `ow.contact.thangaraj` | Thangaraj | தங்கராஜ் | needs native review |
 | `ow.hours` | {0} to {1} | {0} முதல் {1} வரை | needs native review |
 | `ow.leave` | LEAVE MISSION | பணியை விடு | needs native review |
 | `ow.left_detail` | The contact still has it for you. | அவர் இன்னும் அதை உங்களுக்காக வைத்திருக்கிறார். | needs native review |
 | `ow.left_title` | Mission left | பணி விடப்பட்டது | needs native review |
+| `ow.msg.anna-salai-blackout` | The cyclone has taken the signals out. We need drivers. | புயலால் சிக்னல்கள் செயலிழந்துவிட்டன. எங்களுக்கு ஓட்டுநர்கள் தேவை. | needs native review |
 | `ow.msg.auto-shift` | One fare in Perambur. Come to the stand. | பெரம்பூரில் ஒரு சவாரி. ஸ்டாண்டுக்கு வா. | needs native review |
 | `ow.msg.bike-courier` | Lunch boxes are waiting. Bring the bike. | சாப்பாட்டுப் பெட்டிகள் காத்திருக்கின்றன. பைக்கைக் கொண்டு வா. | needs native review |
 | `ow.msg.default` | There is work for you: {0}. Come by. | உங்களுக்கு வேலை இருக்கிறது: {0}. வாருங்கள். | needs native review |
+| `ow.msg.gst-convoy` | The van leaves Guindy tonight. I have a bus. | வேன் இன்றிரவு கிண்டியிலிருந்து புறப்படுகிறது. என்னிடம் ஒரு பேருந்து இருக்கிறது. | needs native review |
+| `ow.msg.kasimedu-dawn` | My boat brought in something that is not fish. Come at sunrise. | என் படகு மீன் அல்லாத ஒன்றைக் கொண்டு வந்துவிட்டது. சூரிய உதயத்தில் வாருங்கள். | needs native review |
+| `ow.msg.koyambedu-4am` | The jasmine is in Anna Nagar and the market opens at five. | மல்லிகை அண்ணா நகரில் இருக்கிறது, சந்தை ஐந்து மணிக்குத் திறக்கும். | needs native review |
 | `ow.msg.monsoon-night` | The rain is coming. We need a driver tonight. | மழை வருகிறது. இன்றிரவு ஓட்டுநர் தேவை. | needs native review |
 | `ow.msg.mumbai-mail` | You drove at the wedding. I have a train to catch. | கல்யாணத்தில் நீங்கள் ஓட்டினீர்கள். நான் ஒரு ரயிலைப் பிடிக்க வேண்டும். | needs native review |
 | `ow.msg.parcel-run` | Three parcels in Chetpet, the boy is sick. | சேத்துப்பட்டில் மூன்று பார்சல்கள், பையனுக்கு உடம்பு சரியில்லை. | needs native review |
@@ -1440,11 +1689,19 @@ English only.
 | `ow.notice_strand` | {0} {1}/{2}: {3} | {0} {1}/{2}: {3} | needs native review |
 | `ow.open_title` | The city is open | நகரம் திறந்துவிட்டது | needs native review |
 | `ow.role.amma` | Family | குடும்பம் | needs native review |
+| `ow.role.anthony` | Boat owner | படகு உரிமையாளர் | needs native review |
 | `ow.role.divya` | Nurse | செவிலியர் | needs native review |
+| `ow.role.ilango` | Flood control room | வெள்ளக் கட்டுப்பாட்டு அறை | needs native review |
+| `ow.role.kanmani` | Flower trader | பூ வியாபாரி | needs native review |
 | `ow.role.nirmala` | Crime reporter | குற்றச் செய்தியாளர் | needs native review |
 | `ow.role.raja` | Auto stand leader | ஆட்டோ ஸ்டாண்ட் தலைவர் | needs native review |
+| `ow.role.thangaraj` | Retired highway driver | ஓய்வுபெற்ற நெடுஞ்சாலை ஓட்டுநர் | needs native review |
 | `ow.season_note` | {0} needs a different season for this one. Come back later in the year. | இதற்கு {0}க்கு வேறு பருவம் வேண்டும். ஆண்டின் பிற்பகுதியில் வாருங்கள். | needs native review |
 | `ow.start` | START | தொடங்கு | needs native review |
+| `ow.strand.act1` | Act I: Dawn Hustle | அங்கம் 1: காலைப் போராட்டம் | needs native review |
+| `ow.strand.act2` | Act II: Harbour and Rail | அங்கம் 2: துறைமுகமும் ரயிலும் | needs native review |
+| `ow.strand.act3` | Act III: Northeast Monsoon | அங்கம் 3: வடகிழக்குப் பருவமழை | needs native review |
+| `ow.strand.act4` | Act IV: Southern Gateway | அங்கம் 4: தென் திசை | needs native review |
 | `ow.strand.kitchens` | Kitchens | கல்யாண சாப்பாடு | needs native review |
 | `ow.strand.sabha` | Sabha | சபா | needs native review |
 | `ow.strand.stand` | The Stand | ஸ்டாண்ட் | needs native review |
@@ -1453,16 +1710,35 @@ English only.
 | `ow.talk_to` | TALK · {0} | பேசு · {0} | needs native review |
 | `ow.wait` | WAIT | காத்திரு | needs native review |
 | `ow.waited` | Time passes | நேரம் கடக்கிறது | needs native review |
+| `phone.answer` | ANSWER | எடு | needs native review |
+| `phone.app.cheats` | CHEATS | ரகசியக் குறிகள் | needs native review |
+| `phone.app.jobs` | VELAI · JOBS | வேலை | needs native review |
+| `phone.app.journal` | JOURNAL | பதிவேடு | needs native review |
+| `phone.app.map` | MAP | வரைபடம் | needs native review |
+| `phone.app_name` | KAIPESI | கைப்பேசி | needs native review |
 | `phone.busy` | Finish what you are doing first | முதலில் இப்போதையதை முடியுங்கள் | needs native review |
+| `phone.cheat_off` | {0} wore off | {0} முடிந்தது | needs native review |
 | `phone.checklist` | CHECKLIST | பட்டியல் | needs native review |
 | `phone.checklist_header` | Madras 24/7: {0} % done | மெட்ராஸ் 24/7: {0} % முடிந்தது | needs native review |
+| `phone.decline` | DECLINE | நிராகரி | needs native review |
 | `phone.empty` | Nothing here yet. | இன்னும் எதுவும் இல்லை. | needs native review |
+| `phone.hang_up` | HANG UP | துண்டி | needs native review |
+| `phone.home` | HOME | முகப்பு | needs native review |
+| `phone.incoming_call` | INCOMING CALL | அழைப்பு வருகிறது | needs native review |
+| `phone.later` | LATER | பிறகு | needs native review |
 | `phone.locked` | Opens after {0} | {0} முடிந்ததும் திறக்கும் | needs native review |
 | `phone.messages` | MESSAGES | செய்திகள் | needs native review |
+| `phone.messages_button` | MESSAGES | செய்திகள் | needs native review |
+| `phone.missed` | Missed call from {0} | {0} அழைத்தார், எடுக்கவில்லை | needs native review |
+| `phone.missed_detail` | Their message waits in MESSAGES. | அவர்களின் செய்தி செய்திகளில் காத்திருக்கிறது. | needs native review |
 | `phone.missions` | MISSIONS | பணிகள் | needs native review |
 | `phone.missions_header` | Each strand keeps its own order; play them in any order you like. | ஒவ்வொரு கதைக்கும் அதன் வரிசை; எந்தக் கதையையும் எப்போதும் விளையாடலாம். | needs native review |
+| `phone.money` | Kaasu: ₹{0} | காசு: ₹{0} | needs native review |
 | `phone.next` | Next: {0}, from {1} | அடுத்து: {0}, {1} இடமிருந்து | needs native review |
 | `phone.next_auto` | Next: {0} | அடுத்து: {0} | needs native review |
+| `phone.ok` | OK | சரி | needs native review |
+| `phone.on_call` | ON CALL | அழைப்பில் | needs native review |
+| `phone.on_my_way` | ON MY WAY | வருகிறேன் | needs native review |
 | `phone.open` | PHONE | ஃபோன் | needs native review |
 | `phone.part.characters` | Chennai characters | சென்னை மனிதர்கள் | needs native review |
 | `phone.part.collectibles` | Heritage and collectibles | பாரம்பரியமும் சேகரிப்புகளும் | needs native review |
@@ -1474,7 +1750,11 @@ English only.
 | `phone.part_later` | Comes later | பின்னர் வரும் | needs native review |
 | `phone.percent_of` | {0} % of {1} % | {1} %இல் {0} % | needs native review |
 | `phone.replay` | REPLAY | மீண்டும் | needs native review |
+| `phone.route_none` | {0} is on your map | {0} உங்கள் வரைபடத்தில் உள்ளது | needs native review |
+| `phone.route_set` | Route set to {0} | {0} வரை வழி அமைக்கப்பட்டது | needs native review |
 | `phone.strand_done` | Finished. | முடிந்தது. | needs native review |
+| `phone.weather_clear` | No rain | மழை இல்லை | needs native review |
+| `phone.weather_rain` | Raining | மழை பெய்கிறது | needs native review |
 | `place.act.buy` | BUY ₹{0} | வாங்கு ₹{0} | needs native review |
 | `place.act.drink` | DRINK ₹{0} | குடி ₹{0} | needs native review |
 | `place.act.eat` | EAT ₹{0} | சாப்பிடு ₹{0} | needs native review |
@@ -1568,6 +1848,7 @@ English only.
 | `set.display.fullscreen` | Fullscreen | முழுத்திரை | needs native review |
 | `set.display.windowed` | Windowed | சாளரம் | needs native review |
 | `set.draw_distance` | Draw distance: {0}% | காட்சி தூரம்: {0}% | needs native review |
+| `set.flood` | Flood: {0} | வெள்ளம்: {0} | needs native review |
 | `set.fov` | Field of view: {0}° | பார்வைக் கோணம்: {0}° | needs native review |
 | `set.fps.auto` | Auto ({0}) | தானியங்கு ({0}) | needs native review |
 | `set.fps.unlimited` | Unlimited | வரம்பில்லை | needs native review |

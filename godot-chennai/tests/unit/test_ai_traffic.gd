@@ -120,6 +120,43 @@ func test_main_junctions_get_signals_whose_groups_take_turns() -> bool:
 	return true
 
 
+func test_the_main_road_gets_the_longer_green_and_the_countdown_runs_down() -> bool:
+	# G-1440/G-1441: group 0 runs along the widest road and gets more green; `remaining` counts the
+	# seconds of the current aspect down to the change (red counts down to the next green).
+	var signals := TrafficSignals.build(RoadGraph.build(grid(), AiArea.vehicle_road))
+	var j := signals.junctions[0]
+	var green := [0.0, 0.0]
+	var last_left := [-1.0, -1.0]
+	var last_light := [-1, -1]
+	var counted_down := true
+	for step in roundi(signals.cycle / DT):
+		signals.update(DT, PackedVector2Array())
+		for group in 2:
+			var l := signals.light(j.id, group)
+			var left := signals.remaining(j.id, group)
+			if l == TrafficSignals.GREEN:
+				green[group] += DT
+			if l == last_light[group] and left > float(last_left[group]) + 0.001:
+				counted_down = false
+			assert_true(left > 0.0 and left <= signals.cycle, "seconds left are in one cycle (%.2f)" % left)
+			last_left[group] = left
+			last_light[group] = l
+	assert_near(float(green[0]), float(TrafficSignals.TIMING["green"]), 0.1, "the main road's green lasts its time")
+	assert_near(float(green[1]), float(TrafficSignals.TIMING["green_side"]), 0.1, "the side road's green lasts its time")
+	assert_true(float(green[0]) > float(green[1]), "the main road gets the longer green")
+	assert_true(counted_down, "the seconds left only fall while the light holds")
+	# At the moment red ends, its countdown reaches zero: the green arrives as `remaining` said.
+	signals.time = 0.0
+	var red_group := 0 if signals.light(j.id, 0) == TrafficSignals.RED else 1
+	if signals.light(j.id, red_group) == TrafficSignals.RED:
+		var wait := signals.remaining(j.id, red_group)
+		signals.time += wait - 0.05
+		assert_eq(signals.light(j.id, red_group), TrafficSignals.RED, "still red just before the countdown ends")
+		signals.time += 0.1
+		assert_eq(signals.light(j.id, red_group), TrafficSignals.GREEN, "green when the red countdown ends")
+	return true
+
+
 func test_traffic_keeps_moving_stops_at_red_and_goes_again() -> bool:
 	var s := _traffic(grid(), 24)
 	var moved := 0.0

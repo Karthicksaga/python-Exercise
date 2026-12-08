@@ -13,6 +13,7 @@ __pycache__/
 
 # Downloaded sound sources (re-fetched by tools/audio scripts; not shipped).
 tools/audio/cache/
+tools/hill/.cache/
 
 # Owner-supplied raw models (untouched sources, never committed; built through tools/blender/real).
 # Its .gdignore is committed: Godot never imports or exports the raw files (G-1151).

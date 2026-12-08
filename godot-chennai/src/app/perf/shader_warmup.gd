@@ -105,6 +105,9 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 	sign.mesh = sign_quad
 	sign.material_override = SignageAtlas.material_for(null)
 	things.append(sign)
+	# Signal countdown boxes, lamp glows and pole bands (G-1441): three shaders; the start may show no junction.
+	if life != null and life.heads != null:
+		things.append_array(life.heads.warm_copies())
 	if life != null and life.pool != null and life.cast != null:
 		var ids := life.cast.used_ids()
 		if not ids.is_empty():

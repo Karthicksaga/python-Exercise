@@ -34,6 +34,8 @@ static func met(goal: Dictionary, stats: MissionStats) -> bool:
 			return stats.suspicion_peak <= value
 		"no_retry":
 			return stats.retries == 0
+		"no_red_light":
+			return stats.red_lights == 0
 	return false
 
 

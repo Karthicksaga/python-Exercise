@@ -3028,3 +3028,299 @@ Follow-up to the road section above: the two faults seen in its screens.
   junction box (not examined); medians are not cut (28 runs, 117 m²).
 - Many corner rain trees became coconut or palmyra palms (palms 1,967 → 2,101 at the ten places): busy junctions now
   have a coastal look; no young trees were chosen there. Phone frame rate and load time not measured (no phone).
+
+## Realistic traffic signals (G-1440, G-1441), 4 Dec 2026
+Branch `agent/godot-signals` (from `feat/godot-chennai`). The owner asked for "a realistic signal".
+Signals, their timing and AI traffic stopping at red already worked (G-123, G-770); this adds what a
+Chennai junction looks like:
+- **Countdown box** under every head: red digits counting down the red, green digits the green, blank on
+  amber (`SignalHeads.count_for`, `TrafficSignals.remaining`).
+- **Lamp glow**: a soft disc on the lit lens, faint by day, strong at night (reads `city_night`).
+- **Black-and-yellow pole bands** on the lower pole.
+- **Main road gets the longer green**: 20 s main, 12 s side, 3 s amber, 1 s all-red (G-1440). AI traffic
+  follows it unchanged (`must_stop` reads the same lights).
+- Also fixed the compile error at `deck_meshes.gd:219` (untyped `for side`), which stopped `main.gd` loading.
+- Tests: `test_signal_heads` 6/6, `test_ai_traffic` 17/17 (one new test each). `test_asset_licences`
+  still fails only on the known Mixamo row. Full suite not run.
+- Shots: `tests/tools/signals_shot.gd --models=kerb_sinowatcher --hours=12,21.5` (xvfb, gl_compatibility).
+- Not done (next): flashing amber late at night (Chennai switches many signals to blinking amber after
+  about 23:00), pedestrian heads (red/green man), mast arms on wide roads, a phone check of the 3 extra
+  draw calls.
+- **Merged 7 Dec 2026** into the 7 Dec game (branch `merge/godot-agent-branches`): the branch's G-940/G-941
+  became **G-1440/G-1441** (G-940/G-941 already name the cheat phone). The three new shaders are drawn once
+  behind the loading screen (`SignalHeads.warm_copies`, `ShaderWarmup`). Tests after the merge:
+  `test_signal_heads` 7/7, `test_ai_traffic` 17/17, `test_perf_wiring::test_presets_apply_live` 1/1.
+  Not measured on the phone (3 more draw calls near a junction).
+  The longer main-road green left the bus that `test_city_life::test_no_take_over_for_a_bus_or_a_vehicle_in_use`
+  walks beside standing at a red light, where `Carjacking` rightly swaps in a standing vehicle in reach; the
+  test's driver-side speed check now walks beside a bus that is moving, and still fails on any swap while it
+  moves (18/18 in the file after the change).
+
+
+## The campaign: four acts and Cyclone Lifeline (G-1410), 4 Dec 2026, branch `agent/godot-aaa-missions`
+Built the missions of `suggestions/2026-11-28-godot-aaa-missions-proposal.md` on the existing
+missions layer. Decision G-1410 in `technical-decisions.md` (G-1410..G-1419 kept for this branch).
+
+**Merged 7 Dec 2026** (branch `merge/godot-agent-branches`): the branch's G-910 became **G-1410** (G-910 is the
+lane-paint decision). HEAD's weapon pickups file and the campaign both load in `GameContent.load_file`; the
+campaign's `anchors_aaa.json` (74 KB, read only by tests) is parsed on first use, not while loading. Measured on the
+desktop: `GameContent.load_file` 16.3 ms median, of which the campaign file is 5.2 ms (not measured on the phone).
+Tests after the merge: `unit/rules/` 463/463 (with `test_campaign`), `test_i18n` (every case but
+`test_pause_menu_and_title_follow_the_language`, which ends the run with no output, as on the commit before the merge).
+
+**Done.**
+- Twelve missions as data (`src/missions/content/missions_aaa.json`): Act I *4 AM at Koyambedu*,
+  *First Day, First Show*, *The Rigged Meter*; Act II *Kasimedu Dawn*, *Beach-Tambaram Express*,
+  *Mylapore Ther Thiruvizha*; Act III *Blackout on Anna Salai*, *Emergency Cab*, *The Bandh
+  Betrayal*, *Cyclone Lifeline* (five phases: bike, auto with no map, train cab, ambulance over
+  floods, on foot through the water); Act IV *GST Road Convoy*, *Dawn on the Thinnai* (three
+  endings). Rebuild: `godot ... --script res://tools/rules/bake_missions_aaa.gd` then
+  `python3 tools/rules/build_missions_aaa.py`.
+- Every place, route and station baked from the real roads and railway (`anchors_aaa.json`: 28
+  places, 11 routes up to 8.4 km, 4 stations); Kasimedu, Perambur and GST Road to Pallavaram come
+  from the regional roads.
+- Four new contacts and strands `act1`..`act4` in `world_missions.json`: Act I opens with the
+  prologue, each act after the one before. Their letters are the minimap and map beacons, their
+  first messages reach the phone. Mission markers use the existing beacon and minimap markers.
+- New pure-logic fields: objectives switched on or off by an earlier choice (`ifFlag`,
+  `unlessFlag`: the Bandh ambush follows The Rigged Meter's choice), the map blackout (`noGps`), the
+  train cab (`enter` vehicle `cab`, type `cab_stop` with a precision in metres), and red signals as
+  a goal (`no_red_light`, road red lights and signals passed at danger). Small hooks:
+  `CabDrive.standing_at`/`spad_count`, `Railway.fill_cab_status`, `MissionsLayer.cab_status`.
+- Saves: campaign missions use the extras' save fields (done list, medals, choice flags), so the save
+  format stays 2. Five new goods names (jasmine crates, film reel, oxygen, canister, rations).
+- Text: 209 rows in `en.csv` and `ta.csv` (Tamil marked needs native review), review table rebuilt;
+  `content_keys` (Python and GDScript) read the new file.
+
+**How tested.** New `tests/unit/rules/test_campaign.gd`, 17 tests: shape and order of the acts,
+the choice-gated ambush both ways, the Rigged Meter tail run to its choice and the flag saved, the
+cab stop (cab, station, 8.5 m fails, 7.5 m passes), red lights and signals at danger, the blackout
+hiding the marker from `MissionsLayer.map_markers`, the canister's damage carried across phases, the
+three endings, a mission finished with gold and reloaded from the save with its flag and the next
+offer, the contact beacons on the minimap and the phone, every marker on a regional street or at
+its station and outside buildings, vehicles parked where they are needed, fights outside peace
+zones, no brands, every route on the roads it was baked from, every text in both languages.
+Changed on purpose (Act I now opens with the prologue): 5 expectations in `test_mission_graph.gd`
+and 4 in `test_mission_session.gd`. The v2 baker's output was re-baked and is byte-identical.
+Before and after (`./run_tests.sh --filter=unit/`, Linux, Godot 4.7.2 headless): feat 972 tests,
+6 failed; this branch 989 tests, the same 6 failed (`test_asset_licences` Mixamo, `test_clearway`
+siding, `test_export_size` signal heads, `test_fusion` draw calls, `test_i18n` transit.json and
+works.sign.*), none of them touched here. Scene: `test_missions*` 18/18 and `test_railway` 6/6 pass.
+
+**What is weak.**
+- Nothing was played in the real game or looked at on screen: the tests are rules and data. The
+  cab objectives depend on a Tambaram train standing at Egmore (the player may wait a headway), and
+  `standing_at` is only fed by the real railway, untested in a scene.
+- The chase and tail quarries play the baked polylines (W7, as before); the GST chase is 8.4 km on a
+  route baked partly over regional roads.
+- Enemy spots are a ring round a kerb point (not checked against buildings); the convoy crew uses
+  `health` 140 and two pistols, untuned.
+- The epilogue's ending flags are saved but nothing reacts to them yet; the proposal's South Tamil
+  Nadu side strands (section 3) were not built.
+- Branch base: `feat/godot-chennai` is 37 commits behind `master`. Merging this branch into master
+  conflicts only in docs: the appended sections of `handoff.md` and `technical-decisions.md` (keep
+both) and `docs/tamil-review.md` (generated: rerun `python3 tools/i18n/review_table.py`).
+  Nothing here needs the door or carjack work that is only on master. The feat branch did not
+  compile one script (`deck_meshes.gd:219`, untyped loop variable); fixed here with `side: int`,
+  the same one-line fix a sibling branch may also make.
+
+## Monsoon flood, feature 1: stages and rising water (G-1430), 4 Dec 2026, branch agent/godot-flood
+Built on `agent/godot-flood` from `feat/godot-chennai` (draft PR). The city floods with the rain in
+five stages; the water rises and drains back; subways fill first. Decision G-1430 (block G-1430…G-1439
+is the flood's).
+- Code: `src/game_world/flood/` (`FloodCycle`, `FloodGround`), `src/game_engine/environment/flood_water.gd`
+  and `.gdshader`, `src/app/flood_layer/flood_layer.gd`, wired by `_add_flood()` in `main.gd` (a pause-menu
+  row "Flood"). Data: `assets/flood/flood_zones.json`. Text: `flood.*`, `set.flood` (Tamil needs review).
+- Tests: `tests/unit/test_flood.gd` 7/7 (`./run_tests.sh --filter=test_flood`, 9 tests with the two
+  older mission-flood ones, all pass). Seen in the running game (Compatibility renderer under xvfb,
+  cloud, not a phone): water knee to waist deep at Arumbakkam at stage 4, chest-deep at Saidapet,
+  the spawn (near Anna Nagar) stays dry until stage 5.
+- Also fixed: `deck_meshes.gd:219` had an untyped loop variable that stopped every script compiling
+  on `feat/godot-chennai` head (`for side: int in [1, 2]`).
+- Pre-existing failures, not from this branch (same on `feat/godot-chennai` head): `test_i18n` (`transit.json`
+  key, unused `works.sign.*`), `test_asset_licences::test_no_asset_cites_mixamo`. Pause-menu tests 19/19.
+- Not run: the full suite. Next decision number: G-1431. Next feature (owner's order): vehicles and
+  walking reacting to water depth (bikes stall, cars slow, walking slows), from `FloodLayer.depth_at`.
+
+### Feature 2: vehicles and walking in the water (G-1431), same branch and PR 21
+- Water slows vehicles by depth, floods engines past their depth (car 0.45 m, bus 0.9 m), bikes
+  and autos can stall in knee water and crawl to dry ground; walking slows to 0.6, 0.3 and 0.15 at
+  knee, waist and chest depth. Subways count: a car driven into a full one floods.
+- Code: `src/vehicles/wading.gd` (new), `Driving.water_source` and the throttle share,
+  `Vehicle.apply_road(feel, water_top, water_grip)`, `PlayerController.wade_scale`,
+  `FloodLayer.attach` / `depth_at_scene` / `wade`, `FloodWater.in_subway`. Text: `flood.car.*`,
+  `flood.wade.*`, `flood.water`.
+- Tests: `test_flood` 12/12 (5 new); `test_driving` 16/16, `test_player` 14/14, `test_road_feel`
+  4/4, `test_vehicle` 17/17 still pass. In the running game (xvfb, cloud): at Arumbakkam, stage 4
+  (0.7 m) the player walks at 0.48 of speed and a hatchback floods and will not move; a motorbike
+  in knee water (0.15 m) reached 15.6 m/s against 23.4 dry. The bus probe was blocked by where the
+  script put the bus (it did not move when dry either), so bus wading was only tested in units.
+- Next decision number: G-1432. Next feature: rescue and phone flood alerts.
+
+### Feature 3: rescue and the phone's flood messages (G-1432), same branch and PR 21
+- At stage 4 people in the low areas near the player call for help; a bus, ambulance or SUV stops
+  beside them, takes them aboard and drops them at a relief camp on high ground for ₹250 each. The
+  phone's MESSAGES tab shows "Flood control" messages for each rising stage and each call.
+- Code: `src/missions/flood_rescue.gd` (new), `FloodLayer` (rescue, beacon, inbox),
+  `FloodGround.areas`, `MissionsLayer.extra_*` sources, wiring in `main.gd` `_add_flood`. Text:
+  `flood.sos.*`, `flood.rescue.*`, `flood.phone.from`.
+- Tests: `test_flood` 17/17 (3 new); `missions_layer` 7/7. In the running game (xvfb, cloud), at
+  stage 4 near Arumbakkam: one call (2 people) and 8 camps opened, the marker was placed, two phone
+  messages arrived; an ambulance stopped at the call took both aboard, and at the nearest camp both
+  were saved and the money went from ₹0 to ₹500. The marker itself did not show in the screenshot
+  (taken behind buildings), so how it looks was not checked.
+- `test_menu_touch::test_every_menu_row_takes_a_finger_tap_at_phone_scale` fails on the pause list
+  drag (0 px); it fails the same with the Flood row taken out, so it is not from this branch.
+- Next decision number: G-1433. Next feature: damaged roads after the flood (November, December).
+
+### Feature 4: damaged roads after the flood (G-1433), same branch and PR 21
+- After a flood drains, the roads in the places that stood in water are full of potholes and mud
+  for about 6 game days in November and December (2 outside the season). Cars and bikes on them
+  are slower, slip more and shake. A phone message says how long repairs take.
+- Code: `src/game_world/flood/monsoon_calendar.gd`, `road_damage.gd` (new),
+  `src/game_engine/environment/road_damage_view.gd` + `road_damage.gdshader` (new), `FloodLayer`
+  (calendar, damage, view, ground feel). Text: `flood.roads.title`, `flood.roads.detail`.
+- Tests: `test_flood` 21/21 (4 new); `test_driving` 16/16 and `test_road_feel` 4/4 still pass. In
+  the running game (xvfb, cloud): a stage 4 flood drained near Arumbakkam gave damage 0.3 at the
+  player, 245 marks drawn, top speed 0.87, grip 0.94, and a phone message.
+- This finishes the flood. Gaps: AI traffic and walkers ignore water and damage, no boats, no
+  rescue marker on the minimap, no flood line on walls, no road crews, nothing saved.
+- Next decision number: G-1434.
+
+## The Kaipesi phone, part 1 (G-1450), 4 Dec 2026, branch `agent/godot-phone`
+- Built on `agent/godot-flood` (PR 21, not merged yet), so the PR targets that branch.
+- The phone now stays off screen and slides in from the right when a contact has new work (ON MY
+  WAY sets a route to them on the minimap, LATER leaves it in MESSAGES) or when the flood sends an
+  alert (OK, or MESSAGES opens the phone's messages). It never pauses the game and slides away by
+  itself after 12 s. Other systems post to it with `MissionsLayer.notify(...)` (see G-1450).
+- Code: `src/missions/phone_notices.gd`, `src/ui/phone/phone_popup.gd` (new); `MissionsLayer`
+  (notices, popup, `notify`, `route_to`), `MissionSession.read_ids`, `FloodLayer.notify`, one hook in
+  `main.gd` `_add_flood`. Text: 7 `phone.*` keys.
+- Tests: new `test_phone_notices` 4/4 and `test_phone_popup` 4/4; `test_flood` 21/21,
+  `test_missions*` 18/18, `test_mission_session` 12/12 still pass (Godot 4.7.2 headless, cloud).
+  `test_i18n` has 2 failures that are not from this branch (`transit.json` key, unused
+  `works.sign.*` keys). Not seen in the running game or a screenshot yet.
+- Part 2, incoming calls (G-1451): a strand's first job rings as a call (ANSWER / DECLINE, then what
+  they say with ON MY WAY / HANG UP); unanswered after 15 s or declined is a missed call (toast);
+  nobody calls while you have 2+ police stars. Tests: `test_phone_notices` 5/5, `test_phone_popup`
+  6/6, `test_missions*` 18/18.
+- Part 3, cheat dial pad (G-1452): P, or CHEATS on the pause menu, slides in a dial pad; 7 codes
+  (2580 run fast, 7777 no damage, 5050 moon jump, 0000 no stars, 1100 full health, 4321 rain, 1234
+  ₹5,000). Tests: `test_cheats` 2/2, `test_phone_popup` 7/7, `test_combat*` 37/37, `test_player*`
+  14/14, `test_pause*` 4/4 still pass. `test_menu_touch` (pause drag, 0 px) and `test_i18n`
+  (transit.json key, works.sign.*) fail as before this branch.
+- Part 4, home screen (G-1453): HOME on the phone shows money, clock and weather, and apps for
+  MESSAGES, MISSIONS, CHECKLIST, MAP, VELAI · JOBS, JOURNAL and CHEATS. `test_phone_popup` 8/8.
+- The phone is done as far as the game's systems reach. Not built (no system behind them yet):
+  camera, radio, news, weather screen, garage delivery, sending money home; also the Rocket Vandi
+  cheat. None of the phone has been seen in the running game or a screenshot yet: do that first.
+- Next decision number: G-1454.
+- **Merged 7 Dec 2026** (branch `merge/godot-agent-branches`, with the flood branch inside it): the flood's
+  G-930…G-934 became **G-1430…G-1434** and the phone's G-950…G-954 **G-1450…G-1454** (those numbers name
+  the signage and close-combat decisions). One phone, not two: the game's cheat dialer (G-940/G-941) stays
+  the phone for codes; this branch's own dial pad, `Cheats` table, CHEATS pause plate and `Combat.shielded`
+  were left out. Its codes are table cheats now (LOWGRAV wired with the new `gravity_scale`; new KAAPI,
+  1-555-0198, with `power_scale`; the rest already existed); its home screen is the dialer's HOME page, and
+  P opens the dialer on it (`CheatsWiring.toggle_home`). The slide-in notices and calls (`PhonePopup`,
+  `PhoneNotices`) and the whole flood are kept as built. `docs/cheats.md` updated (LOWGRAV yes, KAAPI added).
+
+
+## Kurinji Hill, its ghat road and Thendral Falls (G-890…G-894), 4 Dec 2026, on `agent/godot-hill`
+The owner approved the hill-and-waterfall prototype (https://claude.ai/artifact/EivVMLbrts9hzf3Lv1WjC7)
+and asked for the hill steeper, with more hairpin bends, built realistically in Blender after a real
+example and wired into the game, then "implement water as well": Thendral Falls (G-894). Full notes:
+`docs/hill.md`.
+- **What:** an invented hill (Kurinji Hill, குறிஞ்சி மலை) in the forest off the Medavakkam–Mambakkam road
+  (world centre −5945, 28950). A 4.76 km ghat road climbs 337 m through 14 numbered hairpins at 8 %
+  (4.5 % on the bends), with black-and-white parapets, W-beam rails, chevrons, hairpin plates and a
+  view point at the top. Its ridges are the real SRTM heights of the Kolli Hills' south face.
+- **Pipeline:** `tools/hill/fetch_reference.py` (once) → `tools/hill/build_hill.py` (bpy 5.3) →
+  `assets/hill/kurinji_hill.glb` + `data/hill/kurinji_hill.json`. Pytest: `tools/hill/test_hill_layout.py`.
+- **Game:** `HillData` (game_world), `HillTraffic` (ai, 12 vehicles), `HillView` (game_engine: threaded
+  load, colliders in pieces one per step, tree MultiMeshes, plates via `Tr`), `HillWiring` (app, shown
+  within 2.5 km, greeting toast). `main.gd` `_add_hill()`.
+- **Owner's correction (G-893):** reuse the project's trees and road style. The hill now plants the
+  city's tree kit (`CityWorld.tree_kit`) and draws its road, paint, cut faces and view point with the
+  city's ground material and atlas; the Blender tree models and ghat-road textures are gone.
+- **Thendral Falls (G-894):** a bay off hairpin 6, a pool under a 15 m cliff, the falling water and
+  streams, mist, a bench; the flow follows the device's month (full Nov–Jan); resting on foot by the
+  bench builds calm (toasts only, no reward). Sound: the rain bed at the pool (a real recording later).
+- **Fixed on the way:** `deck_meshes.gd:219` had a parse error (untyped loop variable) that broke
+  `main.gd` on this branch's base.
+- **Defaults chosen for the owner's open questions:** the hill is invented (real terrain detail, no
+  real place's name); the falls will be seasonal (Nov–Jan, with the flood thread's season); relaxing
+  at the falls gives no reward yet (decide when the falls are built).
+- **Tests:** `tests/unit/test_hill_data.gd` (6), `tests/unit/test_hill_traffic.gd` (3),
+  `tests/scene/test_hill_driving.gd` (7: a car and a bus up all 14 hairpins, a two-wheeler and an auto
+  up the steepest kilometre, a car and a bus down). G-892: they run game time 8× the clock with 480
+  physics ticks a second; `Engine.time_scale` alone would stretch each step to 8/60 s.
+- **Not done:** a waterfall recording; a reward for resting; the map, minimap and navigation do not know the ghat
+  road; city traffic does not turn into it; not measured on a phone (about 2,500 trees).
+- **Next decision number:** G-897 (see the update below).
+- **Pre-existing failures seen on this branch's base (not touched here):** `test_asset_licences::test_no_asset_cites_mixamo`,
+  `test_export_size::test_no_shipped_text_names_an_excluded_file` (signal_heads.gd), `test_i18n` (transit.json key,
+  unused works.sign.* keys), `test_street_reactions::test_a_walker_struck_slowly_staggers_back` (already listed in the G-750 section).
+
+## Kurinji Hill: night look, warmer day, animals, view point (G-895, G-896), 4 Dec 2026, on `agent/godot-hill`
+The owner asked to see the hill at night, said the light was too white, and asked for the project's
+animals and birds on the hill, better water, more nature and a view from the top. Full notes:
+`docs/hill.md`, `docs/technical-decisions.md` G-895 and G-896.
+- **Light (G-895):** the city's day keys are about 10 % dimmer and a little warmer; night unchanged.
+- **View point (G-895):** `CityEnvironment.view_reach` opens the haze with height on the hill
+  (`ViewPointRules`); an open grassy hilltop; a far forest plain with the city kit's far trees.
+- **Animals (G-896):** `HillAnimals` (app) puts the realistic animals into five zones the Blender
+  script finds (`HillData.zones`); crows and mynas perch and wheel; fish leap in the pool.
+- **Nature:** denser trees, more undergrowth with flowering shrubs. **Water:** shader v2 and spray.
+- **Screenshots:** `tests/tools/hill_shot.gd` has `--hour=` (the game's own lighting, via
+  `EnvironmentWiring`) and views `meadow`, `glade`, `goat_slope`, `pad`, `viewpoint`.
+- **Tests:** `test_view_point_rules` (2), two more in `test_hill_data`, one more scene test (animals
+  on their ground, the haze open at the top, the plain), a pytest for the zones. All hill tests pass.
+- **Not done:** the plain's far trees read as grey specks through the haze; no monkeys, kites or
+  bison (the project has no such models); not measured on a phone.
+- **Next decision number:** G-897.
+
+## Kurinji Hill: waterfall sound, maps and navigation, phone check (G-897…G-899), 7 Dec 2026, on `agent/godot-hill`
+The owner asked to finish the hill's remaining items.
+- **Sound (G-897):** `bed.falls`, a synthesised waterfall loop (every sound site is blocked here), plays at the pool.
+- **Maps (G-898):** `ExtraRoads` puts the Kurinji Ghat Road on the minimap, the full map and the router, and the view
+  point and Thendral Falls in the map search. A route from the plain to the top: 7.3 km on the real data.
+- **Phone check (G-899):** `tests/tools/hill_phone_check.gd` in the real game: every hill spot costs 25-55 % less than
+  a city street at Low and High; Low stays under 250 draw calls. Not run on a phone. Found and fixed: the level foot
+  road was hidden under the city's ground (`HillView.LIFT`, 8 cm).
+- **Tests:** `test_extra_roads` (3), the falls sound in `test_hill_driving`, `bed.falls` in `test_sound_recordings`.
+  All hill, map, router and sound tests pass; the known failures (bed.sea, i18n transit/works keys, Mixamo) are unchanged.
+- **Not done:** a real waterfall recording; turn-by-turn street names on the ghat road come from the road's name only;
+  city traffic does not turn into the foot road; a run on a real phone.
+- **Next decision number:** the hill's block (G-890…G-899) is used up (G-960 onwards were taken by the 4 Dec game; see the
+  newest handoff for the next free number).
+- **Merged 7 Dec 2026** (branch `merge/godot-agent-branches`); G-890…G-899 were free in the game and keep their numbers.
+  Fitted to the 7 Dec rules:
+  - Phone gates: `HillWiring.make` no longer parses the 340 KB `data/hill/kurinji_hill.json` while the game loads; the
+    wiring parses it on a worker thread once it is in the tree (`BackgroundTask`; the parse took 62 ms median on the desktop, 7 runs, all of
+    it on the main thread while loading before, and a phone is several times slower), and puts the ghat road on
+    the maps when it has. `HillView` loads the hill model through `ThreadedLoads` (G-1153) instead of `ResourceLoader` directly.
+    `ExtraRoads` swaps in new arrays when a road is added, as a route may be computed on a worker meanwhile.
+  - The view point's open haze (`view_reach`, G-895) also stretches the game's distance haze (G-1268, Low and Medium on
+    Vulkan), not only the exponential one.
+  - The warmer, dimmer day keys (G-895, the owner's "the light is too white") are taken; the colour grade (G-966)
+    applies on top of them as before.
+  - `data/hill/*.json` is added to the export filters next to the game's newer filters (`Asserts/*` excluded).
+  - `tests/tools/hill_phone_check.gd` in the merged game (Windows desktop GPU, Compatibility, 915x412, Low, 10:00), draw
+    calls / primitives / mean ms: city spawn 346 / 315k / 89; hill foot 156 / 295k / 44; bend 6 231 / 408k / 47; falls
+    bench 258 / 421k / 50; view point 192 / 386k / 52. The hill loaded on the new path at every spot. Desktop numbers
+    rank the spots only; not run on a phone. The run exits 139 at teardown after the last spot, like other full-game runs.
+
+## Flicker tools from `agent/godot-flicker` (G-500, G-501), merged 7 Dec 2026
+- **Taken:** `tests/tools/flicker_audit.gd`, `flicker_shots.gd`, `flicker_scene.gd`, `depth_probe.gd` and
+  `tools/flicker_metric.py` (G-500). They compile against the merged game and `flicker_audit.gd --cells=spawn`
+  runs.
+- **Left out:** the alpha-blended balcony railings and their `Rails` layer (G-501): a blended surface per near chunk
+  is a phone cost nobody measured, and the game's newer kit material (night glow) would not reach it. The
+  branch's `building_meshes.gd`, `chunk_builder.gd`, `city_materials.gd` and `feature_switches.gd` changes
+  stay out with it.
+- **Not run:** `flicker_shots.gd` and `depth_probe.gd` (they need the Mobile renderer under a display).
+- **One audit run** (`flicker_audit.gd -- --cells=spawn --quiet`, the 3 x 3 chunks round the start, merged game): the
+  largest counts of same-facing triangle pairs are inside the pack buildings: 233,918 exactly coplanar pairs
+  (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
+  pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
+  3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).

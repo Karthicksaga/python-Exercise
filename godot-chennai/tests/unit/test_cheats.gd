@@ -7,7 +7,7 @@ extends TestCase
 
 const SAVE := "user://test-cheats-save.json"
 ## Cheats whose system is not in the game yet (handoff "not wired"): they must say so.
-const NOT_WIRED: Array[String] = ["armor", "storm", "backup", "riot", "lowgrav", "superpunch", "train", "kill_nearby"]
+const NOT_WIRED: Array[String] = ["armor", "storm", "backup", "riot", "superpunch", "train", "kill_nearby"]
 
 
 func _clean() -> void:

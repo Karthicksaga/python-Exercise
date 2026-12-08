@@ -11,6 +11,10 @@ extends Node
 ## - Opening it pauses the game; a cheat that works hangs up, resumes and shows the toast.
 ## - Per-frame cheats (godmode, endless ammo, no police, fly, nitro) run in `_physics_process`.
 ## - Every cheat that works marks the save (`CheatState`): `CheatState.counts_for_stats()`.
+## - The phone's home screen (G-1453): HOME on the dialer, or P on a keyboard, shows the apps for the
+##   game's own screens; an app closes the phone and opens its screen (`MissionsLayer.open_app`).
+## - The Kaipesi phone branch's codes live on here as table cheats: LOWGRAV (its Moon Jump) and KAAPI
+##   (its Kaapi Rush, timed) drive the player's `gravity_scale` and `power_scale`.
 ## No network; nothing here spawns or hurts a person other than the player.
 
 const TOAST_SECONDS := 2.4
@@ -22,6 +26,8 @@ const FLY_RUN := 2.2
 const FLY_PITCH_REST := 0.32
 const TELEPORT_WAIT_FRAMES := 60 * 90
 const TELEPORT_SKY := 400.0
+## LOWGRAV: the player's gravity times this (G-1452).
+const LOW_GRAVITY := 0.35
 
 var main: Main
 var runner: CheatRunner
@@ -37,6 +43,10 @@ var fast_car := false
 var slowmo := false
 var flying := false
 var nitro_left := 0.0
+var low_gravity := false
+## KAAPI: seconds of the faster run left, and how much faster (from the table's args).
+var kaapi_left := 0.0
+var kaapi_scale := 1.0
 
 var _fly_pos := Vector3.ZERO
 var _boosted: Array[Vehicle] = []
@@ -68,6 +78,7 @@ func _ready() -> void:
 	phone.setup(runner)
 	phone.executed.connect(_on_executed)
 	phone.closed.connect(_on_console_closed)
+	phone.app_chosen.connect(_on_app)
 	add_child(phone)
 	_build_toast()
 	_add_rows()
@@ -160,6 +171,37 @@ func open_console() -> void:
 	phone.open()
 
 
+## P (G-1453): the phone on its home screen, or away again when the home screen is up.
+func toggle_home() -> void:
+	if phone.is_open():
+		if phone.is_home():
+			phone.close()
+		else:
+			_show_home()
+		return
+	open_console()
+	if phone.is_open():
+		_show_home()
+
+
+func _show_home() -> void:
+	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer != null and layer.session != null:
+		var info := layer.home_info()
+		phone.set_info(info[0], info[1])
+	phone.show_home()
+
+
+## A home-screen app: the phone has closed (the game runs again if it paused it); out of the pause
+## menu too, then the app's own screen.
+func _on_app(id: String) -> void:
+	if main.state == &"paused":
+		main.resume()
+	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer != null:
+		layer.open_app(id)
+
+
 ## Closes the console if it is open (Back and Escape go through `Main.go_back`). True if it was.
 func close_console() -> bool:
 	if not phone.is_open():
@@ -218,6 +260,17 @@ func _register() -> void:
 		godmode = not godmode
 		CheatEffects.set_godmode(c, godmode)
 		return _toggled(godmode))
+	runner.handle("lowgrav", func(_e: CheatEntry) -> String:
+		if main.rig == null or main.rig.body == null:
+			return a
+		low_gravity = not low_gravity
+		return _toggled(low_gravity))
+	runner.handle("kaapi", func(e: CheatEntry) -> String:
+		if main.rig == null or main.rig.body == null:
+			return a
+		kaapi_scale = float(e.args.get("scale", 2.0))
+		kaapi_left = float(e.args.get("seconds", 60.0))
+		return "")
 	runner.handle("suicide", func(_e: CheatEntry) -> String:
 		var c := _combat()
 		if c == null:
@@ -559,6 +612,21 @@ func _physics_process(dt: float) -> void:
 		else:
 			_fly_step(dt)
 	_step_boost(dt)
+	_step_player_powers(dt)
+
+
+## LOWGRAV and KAAPI on the player's body; KAAPI wears off with a toast.
+func _step_player_powers(dt: float) -> void:
+	if main.rig == null or main.rig.body == null:
+		return
+	var body := main.rig.body
+	body.gravity_scale = LOW_GRAVITY if low_gravity else 1.0
+	if kaapi_left > 0.0:
+		kaapi_left = maxf(0.0, kaapi_left - dt)
+		if kaapi_left == 0.0:
+			var e := runner.table.entry("kaapi")
+			show_toast(Tr.t("phone.cheat_off", [e.display_name() if e != null else "KAAPI"]), "")
+	body.power_scale = kaapi_scale if kaapi_left > 0.0 else 1.0
 
 
 ## FASTCAR keeps the vehicle in hand stronger; NITRO adds a burst for a few seconds.
