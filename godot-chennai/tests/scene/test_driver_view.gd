@@ -43,6 +43,12 @@ func _palm_miss(fig: HumanFigure, seat: SeatPose) -> float:
 	return miss
 
 
+## Models whose grip nodes stand off the drawn bar; the pose follows the drawn bar
+## (`test_seating` holds the palms to the triangles). auto_chennai: the nodes are at 1.15 m,
+## the bar's top at 1.056 m (measured 7 Dec 2026).
+const GRIP_NODE_ABOVE_BAR: Dictionary[String, Vector3] = {"auto_chennai": Vector3(0.0, 0.09, 0.0)}
+
+
 func test_palms_on_the_grips_of_every_kind_and_following_the_wheel() -> bool:
 	var fig := await _figure()
 	if not fig.is_ready():
@@ -61,7 +67,7 @@ func test_palms_on_the_grips_of_every_kind_and_following_the_wheel() -> bool:
 		if node == null:
 			node = m.find_child("grip_r", true, false) as Node3D
 		if node != null:
-			var at := VehicleModel._in(m, node)
+			var at: Vector3 = VehicleModel._in(m, node) - GRIP_NODE_ABOVE_BAR.get(variant.type.model, Vector3.ZERO)
 			assert_true(at.distance_to(right_grip) < 0.01, "%s: the pose's right grip %s is the model's %s" % [id, right_grip, at])
 		# Turned: the palms follow the wheel (or the bar) round its hub.
 		if t.pose.steer_ratio > 0.0:

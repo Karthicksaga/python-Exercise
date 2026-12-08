@@ -134,6 +134,9 @@ static func from_meshes(meshes: Array[MeshInstance3D], skeleton: Skeleton3D, rig
 			bind_bone.append(rig.find(BoneNames.plain(raw)))
 		for s in mesh.mesh.get_surface_count():
 			var arrays := mesh.mesh.surface_get_arrays(s)
+			# A surface the renderer could not give back (seen headless) has no arrays.
+			if arrays.size() <= Mesh.ARRAY_VERTEX or arrays[Mesh.ARRAY_VERTEX] == null:
+				continue
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var vb: Variant = arrays[Mesh.ARRAY_BONES]
 			var vw: Variant = arrays[Mesh.ARRAY_WEIGHTS]

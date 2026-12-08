@@ -119,6 +119,8 @@ func test_geometry_comes_from_each_model() -> bool:
 			if String(seat["role"]) == "driver":
 				var a: Array = seat["hip"]
 				hip = Vector3(float(a[0]), float(a[1]), float(a[2])) + Vector3(0, VehicleModel.settled_ground(t.spec), 0)
+		# Less the drop that keeps the head under the drawn roof (`fit_headroom`, `seat_drop_m`).
+		hip.y -= t.pose.seat_drop
 		assert_vec_near(Vector2(t.driver.x, t.driver.y), Vector2(hip.x, hip.y), 0.001, "%s driver hip in the chassis frame" % k)
 		var e: Array = (m.data["entry"] as Dictionary)["point"]
 		assert_vec_near(t.entry.point, Vector2(float(e[0]), float(e[e.size() - 1])), 0.001, "%s entry point" % k)
