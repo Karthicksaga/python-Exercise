@@ -95,11 +95,12 @@ func setup(world: WorldSource) -> String:
 	# The independent loads start together (G-1154): the pool runs two low-priority tasks at a time,
 	# so the start's road layout (the spawn search builds its tile, ~12 s on the POCO) and the
 	# building pack (~10 s) no longer wait for each other; each is collected below in order.
+	var headless := DisplayServer.get_name() == "headless"
 	var spawn_task := BackgroundTask.start(_find_spawn)
 	var pack_task: BackgroundTask = null
-	if pack100_buildings and BuildingPack.available():
+	if not headless and pack100_buildings and BuildingPack.available():
 		pack_task = BackgroundTask.start(func() -> BuildingPack: return BuildingPack.load_pack(true))
-	var models_task := BackgroundTask.start(func() -> CityModels: return CityModels.create())
+	var models_task: BackgroundTask = null if headless else BackgroundTask.start(func() -> CityModels: return CityModels.create())
 	var trees_task := BackgroundTask.start(TreeKit.build_models)
 	var specs_task: BackgroundTask = null
 	if show_landmarks:
@@ -117,10 +118,11 @@ func setup(world: WorldSource) -> String:
 	if specs_task != null:
 		landmarks = await specs_task.finish(get_tree())
 		_progress("city setup: landmark specs")
-	fixed_task = BackgroundTask.start(_build_fixed)
+	if not headless:
+		fixed_task = BackgroundTask.start(_build_fixed)
 	spawn = await spawn_task.finish(get_tree())
 	_progress("city setup: spawn")
-	models = await models_task.finish(get_tree())
+	models = CityModels.create() if headless else await models_task.finish(get_tree())
 	if models.error != "":
 		push_warning(models.error)
 	_progress("city setup: prop models")
@@ -151,7 +153,14 @@ func setup(world: WorldSource) -> String:
 		kit.sea_box = Rect2(lo, hi - lo)
 	kit.signs = SignCategories.shared()
 	kit.palettes = AreaPalettes.load_file()
-	if pack_task != null:
+	if headless and pack100_buildings and BuildingPack.available():
+		building_pack = BuildingPack.load_pack(true)
+		if building_pack.error != "":
+			push_warning(building_pack.error)
+		else:
+			kit.building_pack = building_pack
+		_progress("city setup: building pack")
+	elif pack_task != null:
 		building_pack = await pack_task.finish(get_tree())
 		if building_pack.error != "":
 			push_warning(building_pack.error)
@@ -172,7 +181,7 @@ func setup(world: WorldSource) -> String:
 	streamer.focus = _focus_world()
 	streamer.start(kit)
 	add_child(hospital_layer)
-	var fixed: Dictionary = await fixed_task.finish(get_tree())
+	var fixed: Dictionary = _build_fixed() if headless else await fixed_task.finish(get_tree())
 	_progress("city setup: landmark models")
 	var fixed_nodes: Array = fixed["nodes"]
 	for node: Node3D in fixed_nodes:

@@ -648,6 +648,19 @@ static func _add_wall_colliders(out: Build, chunk: ChunkData) -> void:
 			_body(out, "Walls", faces)
 			faces = PackedVector3Array()
 			count = 0
+	for spot in out.shop_spots:
+		if spot.kind == &"":
+			continue
+		var hw := spot.width * 0.5
+		var a0 := spot.to_world(-hw, 0.0) - out.centre
+		var b0 := spot.to_world(hw, 0.0) - out.centre
+		var a1 := spot.to_world(-hw, -spot.depth) - out.centre
+		var b1 := spot.to_world(hw, -spot.depth) - out.centre
+		var top := OpenFronts.OPENING_TOP
+		for edge: Array in [[a0, a1], [a1, b1], [b1, b0]]:
+			var p: Vector2 = edge[0]
+			var q: Vector2 = edge[1]
+			faces.append_array([Vector3(p.x, 0.0, p.y), Vector3(q.x, top, q.y), Vector3(q.x, 0.0, q.y), Vector3(p.x, 0.0, p.y), Vector3(p.x, top, p.y), Vector3(q.x, top, q.y)])
 	if not faces.is_empty():
 		_body(out, "Walls", faces)
 
@@ -958,7 +971,7 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot],
 const BARRIER_TOP := 0.78
 ## Half sizes of the kilometre stone (`RoadModels.stone`) and the tree guard's cage (`RoadModels.guard`).
 const STONE_HALF := Vector3(0.17, 0.36, 0.08)
-const GUARD_HALF := Vector3(0.47, 0.55, 0.47)
+const GUARD_HALF := Vector3(0.48, 0.55, 0.48)
 
 
 ## What a bus shelter had drawn without a collider (G-1450, `CityModels._build_shelter`): the two

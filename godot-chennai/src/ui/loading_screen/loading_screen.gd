@@ -462,6 +462,15 @@ func _pump_reel() -> void:
 	while not _reel_queue.is_empty() and _pending.size() < REEL_IN_FLIGHT:
 		var i: int = _reel_queue.pop_front()
 		var path: String = SHOTS[i]["path"]
+		if DisplayServer.get_name() == "headless":
+			var tex := ResourceLoader.load(path, "Texture2D") as Texture2D
+			if tex != null:
+				var at := 0
+				while at < _reel.size() and int(_reel[at]["shot"]) < i:
+					at += 1
+				_reel.insert(at, {"tex": tex, "shot": i})
+				_film.queue_redraw()
+			continue
 		if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
 			_pending.append(i)
 

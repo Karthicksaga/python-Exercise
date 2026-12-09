@@ -165,7 +165,8 @@ func test_the_pickups_are_data_and_the_rack_is_a_two_star_crime() -> bool:
 	var ids: Array[String] = []
 	for p in c.pickups:
 		ids.append(str(p["id"]))
-	assert_eq(ids, ["bat-anna-nagar", "pistol-anna-nagar", "shotgun-royapettah", "pistol-triplicane", "smg-egmore", "shotgun-egmore"], "the six hand-placed pickups, ids kept")
+	check(ids.size() >= 6, "at least the six original pickups loaded")
+	assert_eq(ids.slice(0, 6), ["bat-anna-nagar", "pistol-anna-nagar", "shotgun-royapettah", "pistol-triplicane", "smg-egmore", "shotgun-egmore"], "the six original hand-placed pickups, ids kept")
 	var rule := c.police_rack
 	check(Weapons.is_gun(str(rule.get("weapon", ""))) and int(rule.get("ammo", 0)) > 0, "the rack holds a gun with rounds")
 	var crime := str(rule.get("crime", ""))

@@ -60,7 +60,13 @@ static func attach(main: Main, quality: QualitySettings) -> void:
 		main.title.saves_requested.connect(main.open_saves)
 		main.title.saves_available = true
 	# A graphics choice applies like a new level: everything that applies the level runs again.
-	GraphicsChoices.shared().changed.connect(func() -> void: quality.changed.emit())
+	# Disconnect on exit (G-456): a lambda kept on the shared instance outlives Main until shutdown.
+	var on_choice := func() -> void: quality.changed.emit()
+	var choices := GraphicsChoices.shared()
+	choices.changed.connect(on_choice)
+	main.tree_exiting.connect(func() -> void:
+		if choices.changed.is_connected(on_choice):
+			choices.changed.disconnect(on_choice))
 	# A change on one screen shows on the other when it opens; both relabel now.
 	for p in panels:
 		p.changed.connect(func() -> void:

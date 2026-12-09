@@ -52,13 +52,19 @@ func test_the_game_end_to_end_on_the_pad() -> bool:
 	assert_eq(tracker.current, DeviceTracker.Device.PAD, "the pad is the device used last")
 	var f := _focus()
 	assert_true(f != null and main.title.is_ancestor_of(f), "a title row has the focus (%s)" % (f.name if f != null else "none"))
-	# A on the focused first row starts the game.
+	# A on the focused first row opens character pick (G-1080) or starts the game directly; A on START starts play.
 	main.title.show_menu()
 	await wait_frames(2)
 	await _press(JOY_BUTTON_A)
+	if main.character != null:
+		var opened := await wait_until(func() -> bool: return main.character.screen != null and main.character.screen.is_open(), 60 * 10)
+		if assert_true(opened, "A on NEW GAME opens the character screen"):
+			main.character.screen.confirm_button().grab_focus()
+			await wait_frames(2)
+			await _press(JOY_BUTTON_A)
 	var playing := await wait_until(func() -> bool: return main.state == &"play", 60 * 30)
 	if not playing:
-		check(false, "A on the title's first row starts the game (state %s)" % main.state)
+		check(false, "A starts the game (state %s)" % main.state)
 		main.play()
 		await wait_until(func() -> bool: return main.state == &"play", 60 * 30)
 	await wait_physics_frames(30)

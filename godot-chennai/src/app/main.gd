@@ -358,11 +358,15 @@ func _add_city() -> String:
 	# first streets build (G-1482); CityLife takes them when it gets there.
 	if phone_start():
 		_prefetch_models()
-	if ResourceLoader.load_threaded_request(CITY) != OK:
-		return Tr.t("err.start_loading", [CITY])
-	while ResourceLoader.load_threaded_get_status(CITY) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	var scene := ResourceLoader.load_threaded_get(CITY) as PackedScene
+	var scene: PackedScene = null
+	if DisplayServer.get_name() == "headless":
+		scene = ResourceLoader.load(CITY) as PackedScene
+	else:
+		if ResourceLoader.load_threaded_request(CITY) != OK:
+			return Tr.t("err.start_loading", [CITY])
+		while ResourceLoader.load_threaded_get_status(CITY) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		scene = ResourceLoader.load_threaded_get(CITY) as PackedScene
 	if scene == null:
 		return Tr.t("err.load", [CITY])
 	_mark("city scene loaded")

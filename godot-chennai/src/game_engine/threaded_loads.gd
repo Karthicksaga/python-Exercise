@@ -36,8 +36,13 @@ static var _polled_frame: int = -1
 ## Requests not yet matched by a `take`, and what the loader handed over while others still wait.
 static var _users: Dictionary[String, int] = {}
 static var _got: Dictionary[String, Resource] = {}
+static var _req_frame: Dictionary[String, int] = {}
 ## Loads started through here (tests and the boot log).
 static var started: int = 0
+
+
+static func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
 
 
 ## Queues a threaded load; each request is matched by one `take` (like the ResourceLoader's). A path
@@ -52,6 +57,7 @@ static func request(path: String, type_hint: String = "") -> Error:
 	_users[path] = 1
 	_queue.append(path)
 	_hints[path] = type_hint
+	_req_frame[path] = Engine.get_process_frames()
 	_pump()
 	return OK
 
@@ -91,6 +97,7 @@ static func take(path: String) -> Resource:
 		_hints.erase(path)
 		_got.erase(path)
 		_users.erase(path)
+		_req_frame.erase(path)
 	else:
 		_users[path] = left
 	_pump()
@@ -113,11 +120,21 @@ static func _pump() -> void:
 				_flight[p] = ResourceLoader.load_threaded_get_status(p)
 	while not _queue.is_empty() and _running() < in_flight_limit():
 		var p := _queue[0]
+		if _headless() and frame <= int(_req_frame.get(p, -1)):
+			break
 		_queue.remove_at(0)
 		_start(p)
+		if _headless():
+			break
 
 
 static func _start(path: String) -> void:
+	if _headless():
+		var res := ResourceLoader.load(path, str(_hints.get(path, "")))
+		_got[path] = res
+		_flight[path] = ResourceLoader.THREAD_LOAD_LOADED if res != null else ResourceLoader.THREAD_LOAD_FAILED
+		started += 1
+		return
 	var err := ResourceLoader.load_threaded_request(path, str(_hints.get(path, "")))
 	_flight[path] = ResourceLoader.THREAD_LOAD_IN_PROGRESS if err == OK else ResourceLoader.THREAD_LOAD_FAILED
 	started += 1

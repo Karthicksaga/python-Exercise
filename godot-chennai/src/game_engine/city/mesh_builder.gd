@@ -83,12 +83,21 @@ func arrays(with_uv2: bool = false) -> Array:
 	return out
 
 
+static var _headless_lock := Mutex.new()
+
+
 ## One-surface mesh with `material`, or null when empty. Callable on a worker thread.
 func commit(material: Material, with_uv2: bool = false) -> ArrayMesh:
 	var a := arrays(with_uv2)
 	if a.is_empty():
 		return null
+	# RendererDummy's MeshStorage RID_Owner is not thread-safe (--headless tests, G-51).
+	var lock := DisplayServer.get_name() == "headless"
+	if lock:
+		_headless_lock.lock()
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	mesh.surface_set_material(0, material)
+	if lock:
+		_headless_lock.unlock()
 	return mesh

@@ -164,7 +164,9 @@ func _three_stop_route() -> void:
 	# plain `Vehicle`, not a `TrafficVehicleView`, has no sign of its own otherwise).
 	assert_true(bus.route_sign != null and bus.route_sign.visible, "the job's bus shows a destination board")
 	assert_eq(bus.route_sign.ref_text(), route.ref, "the route's number on the board")
-	assert_contains(bus.route_sign.destination_text(), route.to_name, "and its destination")
+	var pages := bus.route_sign.pages()
+	var dest_head := pages[0] if not pages.is_empty() else bus.route_sign.destination_text()
+	assert_contains(dest_head, route.to_name, "and its destination")
 	var drv := TransitJobDriver.new(main)
 	# Stop 1 (Thousand Lights): in the bay, doors, dwell.
 	assert_true(await drv.drive_to_stop(0), "drove to the first stop: %s" % [drv.notes])

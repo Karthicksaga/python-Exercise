@@ -85,6 +85,8 @@ func test_slots_and_autosaves_in_the_game() -> bool:
 	done = await wait_until(func() -> bool: return SaveSlots.finished > before and not SaveSlots.is_busy(), 600)
 	assert_true(done, "the job autosave finished")
 	assert_eq(str(slots.info(SaveSlots.AUTOSAVE)["meta"]["reason"]), "job", "after a job")
+	layer.close_dialog()
+	await wait_frames(2)
 	# SAVE from the pause menu.
 	main.pause()
 	await wait_frames(3)
