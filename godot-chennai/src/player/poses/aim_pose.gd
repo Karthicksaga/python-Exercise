@@ -132,6 +132,7 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 	if clip_hold:
 		w *= smoothstep(0.0, 1.0, raise)
 		if w <= 0.0:
+			r.curl_fingers(0, 0.45)
 			last_miss = 0.0
 			return
 	# The aim in the figure frame, as a turn from the facing and a pitch, kept within reach.
@@ -155,16 +156,18 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 	left_weight = 0.0
 	var hold := WeaponModels.hold_kind(weapon)
 	if CLUBS.has(weapon) or hold == &"shoulder":
-		# On the right shoulder: the hand at the chest's side, the club up and back over the shoulder.
-		anchors[1] = sh_r + Vector3(0.02, -0.27, -0.2)
-		aim_fig = Vector3(0.08, 0.62, 0.78).normalized()
-		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.45, -0.6, 0.15), _axes[1][1], aim_fig)
+		# On the right shoulder: the hand outside the right chest, the club up and back clear of the head.
+		anchors[1] = sh_r + Vector3(0.06, -0.24, -0.19)
+		aim_fig = Vector3(0.10, 0.62, 0.78).normalized()
+		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.48, -0.58, 0.16), _axes[1][1], aim_fig)
+		HandReach.roll_around(r, 1, _axes[1], _axes[1][1], Vector3(-0.85, -0.5, 0.0).normalized())
 	elif hold == &"low":
-		# A street prop hanging from the right hand by the hip (G-1600): a pan by its handle, a stool
-		# by a leg, the far end down and a little forward, clear of the leg.
-		anchors[1] = sh_r + Vector3(0.07, -0.5, -0.1)
-		aim_fig = Vector3(0.12, -0.72, -0.68).normalized()
-		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.45, -0.6, 0.15), _axes[1][1], aim_fig)
+		# A street prop hanging from the right hand beside the thigh (G-1600): rolled so palm
+		# faces inward and wide bodies extend outward away from the leg.
+		anchors[1] = sh_r + Vector3(0.14, -0.49, -0.06)
+		aim_fig = Vector3(0.16, -0.84, -0.52).normalized()
+		miss = HandReach.place_axis(r, 1, anchors[1], sh_r + Vector3(0.48, -0.58, 0.16), _axes[1][1], aim_fig)
+		HandReach.roll_around(r, 1, _axes[1], _axes[1][1], Vector3(-1.0, 0.0, 0.15).normalized())
 	else:
 		var aimed := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD
 		var lowered := _ready_dir(weapon)
@@ -176,7 +179,9 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 			dir = Basis(right, size.y * kick_k) * dir
 		var up := right.cross(dir).normalized()
 		aim_fig = dir
-		var palm_r := _grip_point(weapon, raise, mid, sh_r, dir, right, up) - dir * size.x * kick_k
+		var scale_k := clampf(r.arm_length / 0.56, 0.78, 1.15)
+		var torso_z := minf(sh_r.z, minf(mid.z, r.at(PoseRig.HIPS).z))
+		var palm_r := _grip_point(weapon, raise, mid, sh_r, dir, right, up, scale_k, torso_z) - dir * size.x * kick_k
 		anchors[1] = palm_r
 		var is_sidearm := weapon in [&"pistol", &"revolver"]
 		var is_long_gun := weapon in [&"shotgun", &"coach_gun", &"carbine"]
@@ -189,27 +194,28 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 			var palm_l: Vector3
 			var fingers_l: Vector3
 			var face_l: Vector3
+			var scale_l := clampf(r.arm_length / 0.56, 0.78, 1.15)
 			match weapon:
 				&"pistol", &"revolver":
 					# Cupping the right hand from the left and below.
-					palm_l = palm_r - right * 0.05 - up * 0.035 + dir * 0.01
+					palm_l = palm_r - right * 0.05 - up * 0.03 + dir * 0.01
 					fingers_l = (dir + right * 0.45 - up * 0.2).normalized()
 					face_l = (right * 0.8 + up * 0.35).normalized()
 				&"shotgun", &"coach_gun", &"carbine":
-					# Under the fore-end.
-					palm_l = palm_r + dir * 0.33 - up * 0.035
+					# Under the fore-end, scaled to the figure's reach so the palm stays on the guard.
+					palm_l = palm_r + dir * lerpf(0.28 * scale_l, 0.32 * scale_l, raise) - up * (0.015 * scale_l)
 					fingers_l = (dir + right * 0.6).normalized()
 					face_l = (up * 0.8 + right * 0.4).normalized()
 				_:
 					# Under the SMG's front.
-					palm_l = palm_r + dir * 0.17 - up * 0.06
+					palm_l = palm_r + dir * (0.17 * scale_l) - up * (0.03 * scale_l)
 					fingers_l = (dir + right * 0.5).normalized()
 					face_l = (up * 0.8 + right * 0.3).normalized()
 			anchors[0] = palm_l
 			var pole_l := sh_l + (Vector3(-0.45, -0.6, 0.1) if is_sidearm else Vector3(-0.2, -0.8, -0.1))
 			miss = maxf(miss, HandReach.place_palm(r, 0, palm_l, pole_l, fingers_l))
 			HandReach.roll_palm(r, 0, _axes[0], face_l)
-			r.curl_fingers(0, 0.75)
+			r.curl_fingers(0, 1.05)
 	last_miss = miss
 	var w_left := w * left_weight
 	var sk := r.skeleton
@@ -224,29 +230,32 @@ func apply(r: PoseRig, dt: float, host: Node3D, holding: StringName, blocked: bo
 
 ## The right palm's place for `id`: the eye line (pistol), the shoulder pocket (shotgun) or the
 ## chest (SMG) when aimed, lowered in front of the body when only held (`raise` between).
-static func _grip_point(id: StringName, raise_k: float, mid: Vector3, sh_r: Vector3, dir: Vector3, right: Vector3, up: Vector3) -> Vector3:
+static func _grip_point(id: StringName, raise_k: float, mid: Vector3, sh_r: Vector3, dir: Vector3, right: Vector3, up: Vector3, scale_k: float = 1.0, torso_z: float = 0.0) -> Vector3:
 	var aimed: Vector3
 	var lowered: Vector3
+	var front_z := minf(torso_z, minf(mid.z, sh_r.z))
 	match id:
 		&"pistol", &"revolver":
-			aimed = mid + Vector3(0.0, 0.02, 0.0) + right * 0.04 + dir * 0.46
-			lowered = sh_r + Vector3(-0.07, -0.42, -0.2)
+			aimed = mid + Vector3(0.0, 0.02, 0.0) + right * (0.04 * scale_k) + dir * (0.45 * scale_k)
+			lowered = Vector3(maxf(sh_r.x + 0.01 * scale_k, mid.x + 0.15 * scale_k), sh_r.y - 0.39 * scale_k, front_z - 0.21 * scale_k)
 		&"shotgun", &"coach_gun", &"carbine":
-			var pocket := sh_r + Vector3(-0.04, -0.03, 0.0)
-			aimed = pocket + dir * 0.3 - up * 0.07
-			lowered = mid + Vector3(0.12, -0.27, -0.12) + dir * 0.22
+			var pocket := sh_r + Vector3(-0.03 * scale_k, -0.025 * scale_k, 0.0)
+			aimed = pocket + dir * (0.29 * scale_k) - up * (0.055 * scale_k)
+			# Lowered ready keeps the stock tucked in front of the chest/shoulder pocket so it never pierces the right arm.
+			var low_pocket := Vector3(sh_r.x - 0.025 * scale_k, sh_r.y - 0.075 * scale_k, minf(sh_r.z, front_z - 0.02 * scale_k))
+			lowered = low_pocket + dir * (0.29 * scale_k)
 		_:
-			aimed = mid + Vector3(0.1, -0.08, 0.0) + dir * 0.32
-			lowered = mid + Vector3(0.12, -0.3, 0.0) + dir * 0.26
+			aimed = mid + Vector3(0.1 * scale_k, -0.08 * scale_k, 0.0) + dir * (0.31 * scale_k)
+			lowered = Vector3(mid.x + 0.12 * scale_k, mid.y - 0.26 * scale_k, front_z - 0.14 * scale_k) + dir * (0.24 * scale_k)
 	return lowered.lerp(aimed, raise_k)
 
 
-## The barrel's direction when only held, figure frame: down in front (pistol), down and across
-## the body (shotgun, SMG).
+## The barrel's direction when only held, figure frame: down in front (pistol), down and forward
+## clear of the right forearm (shotgun, carbine, SMG).
 static func _ready_dir(id: StringName) -> Vector3:
 	match id:
 		&"pistol", &"revolver":
 			return Vector3(0.0, -0.62, -0.78).normalized()
 		&"shotgun", &"coach_gun", &"carbine":
-			return Vector3(-0.35, -0.45, -0.82).normalized()
+			return Vector3(-0.22, -0.36, -0.91).normalized()
 	return Vector3(-0.2, -0.5, -0.84).normalized()

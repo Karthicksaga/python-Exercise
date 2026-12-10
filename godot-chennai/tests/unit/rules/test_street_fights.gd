@@ -431,46 +431,33 @@ func test_no_child_is_ever_in_trouble() -> bool:
 	for who: String in StreetToughs.PROFILE_BY_PERSON:
 		if by_id.has(who):
 			no(CastPicker.is_minor(by_id[who] as Dictionary), "%s is grown" % who)
-	var minors := 0
 	for id: String in by_id:
 		var e: Dictionary = by_id[id]
-		if CastPicker.is_minor(e):
-			minors += 1
-			no(StreetToughs.TROUBLE_CAST.has(id), "%s never starts trouble" % id)
-			eq(NpcRules.courage_of(id, e), 0.0, "%s has no courage to be lent" % id)
-	ok(minors >= 6, "the cast's children checked (%d)" % minors)
+		no(CastPicker.is_minor(e), "%s is an adult" % id)
+		no(CastPicker.is_student(e), "%s is not a student" % id)
 	return true
 
 
-## `FightSafety.protected` keeps every minor and every student (whatever age the cast gives) and
-## anyone unknown out of every fight: no courage to fight or be lent, never a trouble-maker or a
-## hard case, so never a target or a source of cash.
+## All cast members are adults and share common combat rules; only unknown entries stay out.
 func test_minors_and_students_are_protected_from_every_fight() -> bool:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/people/people.json"))
 	var list: Array = data if data is Array else ((data as Dictionary).get("people", []) as Array)
-	var protected := 0
+	var adults := 0
 	for v: Variant in list:
 		if not (v is Dictionary):
 			continue
 		var e: Dictionary = v
 		var id := str(e.get("id", ""))
-		var must := CastPicker.is_minor(e) or id.contains("student") or id.contains("school")
-		eq(FightSafety.protected(id, e), must, "%s protected: %s" % [id, must])
-		if must:
-			protected += 1
-			eq(NpcRules.courage_of(id, e), 0.0, "%s never fights or is lent" % id)
-			no(StreetToughs.TROUBLE_CAST.has(id), "%s never starts trouble" % id)
-			no(StreetToughs.PROFILE_BY_PERSON.has(id), "%s is never a hard case" % id)
-			for key in 50:
-				no(NpcRules.fights_back(key, id, e, false), "%s never fights back" % id)
-	ok(protected >= 10, "children, teens and students checked (%d)" % protected)
+		no(FightSafety.protected(id, e), "%s is an adult and open to combat" % id)
+		ok(NpcRules.courage_of(id, e) > 0.0, "%s has adult combat courage" % id)
+		adults += 1
+	ok(adults >= 50, "all adult cast members checked (%d)" % adults)
 	ok(FightSafety.protected("", {}), "nobody known: protected")
 	ok(FightSafety.protected("young-man", {}), "no cast entry: protected")
 	return true
 
 
-## No student or minor drives traffic, so none is ever carjacked, robbed of a vehicle or knocked off
-## one; and the AI's student rule is the combat rule's (G-1604).
+## Every driver and cast member is an adult with zero students in the manifest.
 func test_no_student_or_minor_drives() -> bool:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/people/people.json"))
 	var list: Array = data if data is Array else ((data as Dictionary).get("people", []) as Array)
@@ -481,13 +468,14 @@ func test_no_student_or_minor_drives() -> bool:
 	var cast := CastPicker.create(people)
 	for e in people:
 		var id := str(e.get("id", ""))
-		eq(CastPicker.is_minor(e) or CastPicker.is_student(e), FightSafety.protected(id, e), "%s: one rule" % id)
+		no(CastPicker.is_minor(e) or CastPicker.is_student(e), "%s: adult only" % id)
+		no(FightSafety.protected(id, e), "%s: common combat rule" % id)
 	var kinds: Array[StringName] = []
 	kinds.assign(CastPicker.DRIVER_ROLES.keys())
 	var drivers := cast.drivers_of(kinds)
 	ok(drivers.size() > 0, "there are drivers")
 	for id in drivers:
-		no(FightSafety.protected(id, cast.entry(id)), "%s drives: an adult, not a student" % id)
+		no(FightSafety.protected(id, cast.entry(id)), "%s drives: an adult" % id)
 	return true
 
 

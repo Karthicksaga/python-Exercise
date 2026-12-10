@@ -29,10 +29,11 @@ const V_ACCEL := 7.0
 const FLARE_FROM := 10.0
 const FLARE_SINK := 1.5
 const GRAVITY := 9.81
-const MAX_FORWARD := 40.0
+## 70 m/s is 250 km/h (owner, 10 Dec 2026: "the helicopter speed at least 250").
+const MAX_FORWARD := 70.0
 const BACK_SHARE := 0.33
-const H_ACCEL := 7.0
-const H_BRAKE := 9.0
+const H_ACCEL := 14.0
+const H_BRAKE := 14.0
 const SIDE_DAMP := 2.5
 const YAW_RATE := 1.3
 const YAW_AT_SPEED := 0.6

@@ -21,6 +21,7 @@ var stick: FlightStick
 var up_button: HoldButton
 var down_button: HoldButton
 var exit_button: HoldButton
+var fire_button: HoldButton
 var readout: Label
 var _area: Control
 var _can_exit := false
@@ -48,6 +49,9 @@ func _init() -> void:
 	down_button = _button("flight.down", "Down", 14)
 	down_button.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.STOP)
 	_area.add_child(down_button)
+	fire_button = _button("flight.fire", "FIRE", 14)
+	fire_button.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.STOP)
+	_area.add_child(fire_button)
 	exit_button = _button("ctl.get_out", "Exit", 15)
 	exit_button.dress(HoldButton.Look.PILL, PlateStyle.Tone.NEUTRAL, UiIcons.DOOR, false, EXIT_INSET)
 	exit_button.pressed_down.connect(func() -> void: exit_pressed.emit())
@@ -109,8 +113,11 @@ func _place() -> void:
 	stick.size = zone.size
 	stick.rest = Rect2((r[&"steer_rest"] as Rect2).position - zone.position, (r[&"steer_rest"] as Rect2).size)
 	stick.queue_redraw()
+	# FIRE stands above UP (the helicopter's gun, held to fire).
+	fire_button.size = up_button.size
+	fire_button.position = up_button.position - Vector2(0.0, up_button.size.y + 10.0)
 	exit_button.visible = _can_exit
-	for b: HoldButton in [up_button, down_button, exit_button]:
+	for b: HoldButton in [up_button, down_button, exit_button, fire_button]:
 		b.fit_text()
 		b.modulate.a = settings.opacity
 
@@ -123,6 +130,11 @@ func stick_value() -> Vector2:
 ## Climb (1), sink (-1) or hold (0).
 func lift_value() -> float:
 	return (1.0 if up_button.held() else 0.0) - (1.0 if down_button.held() else 0.0)
+
+
+## The gun is held.
+func fire_value() -> bool:
+	return fire_button.held()
 
 
 ## GET OUT shows only while it stands on the ground.

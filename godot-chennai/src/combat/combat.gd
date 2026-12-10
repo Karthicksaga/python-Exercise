@@ -165,6 +165,7 @@ var _next_id := 1
 var _since_hurt := 99.0
 var _combo_last := ""
 var _since_swing := 99.0
+var _since_fight_act := 99.0
 var _dodging := 0.0
 var _dodge_wait := 0.0
 var _counter_window := 0.0
@@ -346,6 +347,7 @@ func hurt(amount: float) -> Array[Dictionary]:
 func revive() -> void:
 	health = PLAYER_MAX_HEALTH
 	_since_hurt = 99.0
+	_since_fight_act = 99.0
 
 
 ## A blast at world point (x, z) (a vehicle exploding, G-1320): every enemy within `reach` metres
@@ -690,6 +692,7 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 		_combo_last = "" if plain else move
 		damage *= (1.0 if plain else float(FEEL["combo"][move]))
 	_since_swing = 0.0
+	_since_fight_act = 0.0
 	last_swing = move
 	# A chappal in hand and the aimed fighter out of reach (G-1600): it is thrown at them instead.
 	if kick_kind == "" and FightProps.throwable(move) and aim.has("enemy"):
@@ -786,6 +789,7 @@ func dodge() -> bool:
 		return false
 	_dodging = FEEL["dodge_for"]
 	_dodge_wait = FEEL["dodge_every"]
+	_since_fight_act = 0.0
 	return true
 
 
@@ -804,6 +808,7 @@ func shoot(p: PlayerState, events: Array[Dictionary], civilians: Array = [], aim
 	var gun := arsenal.try_fire()
 	if gun.is_empty():
 		return none
+	_since_fight_act = 0.0
 	var start := events.size()
 	events.append({"type": "playerShot", "x": p.x, "z": p.z, "weapon": gun["id"]})
 	for e in enemies:
@@ -921,6 +926,9 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 	arsenal.tick(dt)
 	_since_hurt += dt
 	_since_swing += dt
+	_since_fight_act += dt
+	if p.blocking:
+		_since_fight_act = 0.0
 	_dodging = maxf(0.0, _dodging - dt)
 	_dodge_wait = maxf(0.0, _dodge_wait - dt)
 	_counter_window = maxf(0.0, _counter_window - dt)
@@ -1107,10 +1115,10 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.retreat = 0.0
 			continue
 
-		# Armed police flank, take cover and fire in turns (G-1013).
+		# Armed police flank, take cover and fire in turns (G-1013); at punch range, fight hand-to-hand.
 		if e.armed and Wanted.is_police_group(e.group) and ENEMY_GUNS.has(e.weapon):
-			_police_gun(e, p, distance, ux, uz, dt, events)
-			continue
+			if _police_gun(e, p, distance, ux, uz, dt, events):
+				continue
 
 		var gun: Dictionary = ENEMY_GUNS.get(e.weapon, ENEMY_GUNS["pistol"]) if e.armed else {}
 		var sees := not gun.is_empty() and distance < float(gun["range"]) and _world.line_of_sight(e.x, e.z, p.x, p.z)
@@ -1210,6 +1218,7 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		e.x += move_x * ENEMY_SPEED * dt
 		e.z += move_z * ENEMY_SPEED * dt
 		e.speed = ENEMY_SPEED
+		e.heading = atan2(-move_x, -move_z)
 	return _emit(events)
 
 
@@ -1243,7 +1252,7 @@ func _choose_shooters(p: PlayerState) -> void:
 ## One step of an armed officer (G-1013, `PoliceTactics`): into cover when hit, else to its slot
 ## round the player at its gun's range, strafing there; it fires when it sees the player and it is
 ## its turn. Out of sight it closes in round walls. Never stands still for long.
-func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float, dt: float, events: Array[Dictionary]) -> void:
+func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float, dt: float, events: Array[Dictionary]) -> bool:
 	var gun: Dictionary = ENEMY_GUNS[e.weapon]
 	var reach := float(gun["range"])
 	e.look_in -= dt
@@ -1254,19 +1263,21 @@ func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float
 	if e.cover_for > 0.0:
 		e.cover_for -= dt
 		var to := Vector2(e.cover_x - e.x, e.cover_z - e.z)
-		if to.length() > 0.35 and not _walk(e, to.x / to.length(), to.y / to.length(), PoliceTactics.RUN_SPEED, dt):
+		if to.length() > 0.35 and not _walk_facing(e, to.x / to.length(), to.y / to.length(), PoliceTactics.RUN_SPEED, dt):
 			e.cover_for = 0.0
 		if e.cover_for > 0.0:
-			return
+			return true
 		e.tactic_in = 0.0
 	if e.tactic_in <= 0.0:
 		e.tactic_in = PoliceTactics.TACTIC_EVERY + float(_random.call()) * PoliceTactics.TACTIC_JITTER
 		var hurt := e.since_hit < PoliceTactics.COVER_AFTER_HIT or (e.health < e.max_health * PoliceTactics.COVER_BELOW and float(_random.call()) < 0.5)
 		if hurt and e.sees and _take_cover(e, p):
-			return
+			return true
 		var slot := PoliceTactics.flank_point(p.x, p.z, p.heading, e.id, e.weapon)
 		e.goal_x = slot.x
 		e.goal_z = slot.y
+	if distance <= ENEMY_PUNCH_RANGE and not p.in_vehicle:
+		return false
 	# Fire when it is this officer's turn and the player is in sight.
 	if e.sees and _shooters.has(e.id) and e.cooldown == 0.0 and distance > 1.0:
 		e.cooldown = float(gun["interval"]) * (0.8 + float(_random.call()) * 0.4)
@@ -1279,17 +1290,21 @@ func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float
 		events.append({"type": "enemyShot", "fromX": e.x, "fromZ": e.z, "toX": p.x, "toZ": p.z, "hit": hit})
 		if hit:
 			_hurt_player(gun["damage"], events)
-	# Out of sight or of range: close in on the player; else make for the slot, strafing there.
+	# Out of sight or moving to tactical flank slot: face the direction of travel instead of sideways crab-walking;
+	# once arrived in sight at range, stand planted and aim at the player.
 	var goal := Vector2(p.x, p.z) if not e.sees else Vector2(e.goal_x, e.goal_z)
 	var to_goal := goal - Vector2(e.x, e.z)
 	var far := to_goal.length()
 	if not e.sees and distance < 2.5:
-		_walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]), dt)
+		_step_round_walls(e, Vector2(ux, uz), float(FEEL["strafe_speed"]), dt)
 	elif far > PoliceTactics.ARRIVED:
 		if not _step_round_walls(e, to_goal / far, PoliceTactics.RUN_SPEED if far > 4.0 else float(FEEL["strafe_speed"]), dt):
 			e.tactic_in = 0.0
-	elif not _walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]) * 0.7, dt):
-		e.strafe = -e.strafe
+	return true
+
+
+func is_player_fighting() -> bool:
+	return _since_fight_act < 3.0 or _dodging > 0.0
 
 
 ## Cover for an officer: the nearest spot a few metres off the player cannot see (G-1013). False
@@ -1320,7 +1335,7 @@ func _step_round_walls(e: Enemy, dir: Vector2, speed: float, dt: float) -> bool:
 		var side: float = option[1]
 		var mx := dir.x * along - dir.y * side
 		var mz := dir.y * along + dir.x * side
-		if _walk(e, mx, mz, speed, dt):
+		if _walk_facing(e, mx, mz, speed, dt):
 			return true
 	return false
 
@@ -1368,6 +1383,14 @@ func _walk(e: Enemy, dx: float, dz: float, speed: float, dt: float) -> bool:
 	e.x += dx * speed * dt
 	e.z += dz * speed * dt
 	e.speed = speed
+	return true
+
+
+func _walk_facing(e: Enemy, dx: float, dz: float, speed: float, dt: float) -> bool:
+	if not _walk(e, dx, dz, speed, dt):
+		return false
+	if dx * dx + dz * dz > 0.0001:
+		e.heading = atan2(-dx, -dz)
 	return true
 
 

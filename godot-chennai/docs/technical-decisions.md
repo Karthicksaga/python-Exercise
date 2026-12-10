@@ -7174,3 +7174,22 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+## G-1910: Gait styles on the motion-capture walk (8 Dec 2026)
+On the G-1370 gaits a street person's style changed neither the arm swing nor, at a slow pace, the cadence (the test
+missed it unless an earlier test had cached the gaits). The style's `arm_gain` now scales the clip's own upper-arm
+swing, fore and aft only, so the arms stay at the sides (`GaitSwing.apply_styled_over_clip`), and the style's shorter
+stride comes on top of the slow-pace shortening (`PersonView._rate_for`). `test_postures` checks both gait sets.
+
+## G-1911: Rebuilding `hatch_a` (8 Dec 2026; script written, NOT yet run)
+The black speckles and ragged panels are in the GLB itself: the 1.47 M triangle source is split into separate panels
+and was collapsed to 12,000 without welding, so the panels tore and the dark liners under the paint show through.
+`owner_models.py` now welds the body and deletes faces unseen from outside before decimating (`weld_visible`) and
+rebuilds the normals (`fresh_normals`). The model in `assets/vehicles/` is still the old one. Next: in the heavy slot,
+`owner_models.py -- <out> hatch_a`, then `REAL_DIR=<out> python -I tools/blender/real/promote_real.py hatch_a`,
+review the screenshots, and discard the two hooks if the result is not clean.
+
+## G-1912: The title test sets saves aside (8 Dec 2026)
+`test_tour_streams_the_spot_and_continue_hands_the_city_back` failed only when an earlier test of the same run had
+left a save slot: the title then offers CONTINUE, not NEW GAME. The test now moves the save and the slots aside and
+puts them back. The game's behaviour is unchanged.

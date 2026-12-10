@@ -436,6 +436,13 @@ func _paint_overlay(l: Control) -> void:
 		var lead := i == 0 and bool(m.get("primary", true))
 		if bool(hit["inside"]):
 			MapGlyphs.draw(l, kind, at, 6.0 if lead else (5.5 if kind == MarkerKind.CONTACT else 4.5), colour, str(m.get("letter", "")))
+			if kind == MarkerKind.PLACE and not cheap:
+				var pname := str(m.get("label", ""))
+				if pname != "":
+					var pw := _font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1).x
+					var ptp := Vector2(clampf(at.x - pw / 2.0, 4.0, size.x - pw - 4.0), at.y - 8.0)
+					l.draw_string_outline(_font, ptp, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, 4, Color(0, 0, 0, 0.85))
+					l.draw_string(_font, ptp, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, colour)
 		elif lead:
 			# The waypoint arrow: pinned to the edge, with how far it is.
 			MapGlyphs.draw_arrow(l, at, hit["direction"], 8.0, colour)

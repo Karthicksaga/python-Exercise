@@ -111,6 +111,7 @@ func prepare() -> String:
 	var err := await pool.prepare(ids)
 	if err != "":
 		return err
+	await pool.gaits_ready(ids)
 	for id in ids:
 		var e := pool.manifest.entry(id)
 		if CastPicker.is_minor(e) or (not POLICE_CAST.has(id) and FightSafety.protected(id, e)):

@@ -162,9 +162,9 @@ static func _build(id: StringName) -> void:
 			b.add_prism(0.056, 0.056, 0.74, 0.75, 0, 0, 10, LowPoly.PAPER)
 			b.add_prism(0.056, 0.056, -0.06, -0.05, 0, 0, 10, LowPoly.PAPER)
 		&"coconut":
-			# Whole tender coconut (elaneer): green tapered ovoid + calyx cap.
-			b.add_prism(0.085, 0.095, -0.06, 0.16, 0, 0, 8, LowPoly.GLASS)
-			b.add_box(0.045, 0.045, 0.03, 0, 0, 0.17, LowPoly.DARK_WOOD)
+			# Whole tender coconut (elaneer): green tapered ovoid + calyx cap, seated on the palm.
+			b.add_prism(0.08, 0.09, -0.02, 0.19, 0, 0.065, 8, LowPoly.GLASS)
+			b.add_box(0.04, 0.04, 0.03, 0, 0.065, 0.205, LowPoly.DARK_WOOD)
 		&"mop":
 			# Sticky wet street mop: long pole, red clip collar, thick cotton mop strings.
 			b.add_prism(0.015, 0.015, -0.10, 0.80, 0, 0, 6, LowPoly.STICK)
@@ -172,19 +172,21 @@ static func _build(id: StringName) -> void:
 			b.add_box(0.18, 0.055, 0.14, 0, 0, 0.90, LowPoly.PAPER)
 			b.add_box(0.22, 0.04, 0.10, 0, 0.01, 0.96, LowPoly.TAPE)
 		&"cooker_pot":
-			# Big steel pressure pot held by its bakelite handle.
-			b.add_box(0.032, 0.024, 0.19, 0, 0, 0.04, LowPoly.DARK)
-			_y_prism(b, 0.13, 0.135, -0.04, 0.14, 0.0, 0.30, 10, LowPoly.STEEL)
-			b.add_box(0.05, 0.04, 0.05, 0, 0.16, 0.30, LowPoly.DARK)
+			# Big steel pressure pot held by its bakelite handle, pot body outward from palm.
+			b.add_box(0.032, 0.024, 0.18, 0, 0, 0.06, LowPoly.DARK)
+			_y_prism(b, 0.13, 0.135, -0.01, 0.17, 0.0, 0.30, 10, LowPoly.STEEL)
+			b.add_box(0.05, 0.04, 0.05, 0, 0.19, 0.30, LowPoly.DARK)
 		&"pillow":
-			# Soft yellow bolster pillow with tied red ends.
-			b.add_prism(0.115, 0.115, 0.02, 0.56, 0, 0, 10, LowPoly.CLOTH_YELLOW)
-			b.add_prism(0.035, 0.095, -0.04, 0.02, 0, 0, 6, LowPoly.TAPE_RED)
-			b.add_prism(0.095, 0.035, 0.56, 0.62, 0, 0, 6, LowPoly.TAPE_RED)
+			# Soft yellow bolster pillow held by its tied red neck, bolster resting clear over the arm.
+			b.add_prism(0.115, 0.115, 0.05, 0.58, 0, 0.065, 10, LowPoly.CLOTH_YELLOW)
+			b.add_prism(0.035, 0.07, -0.04, 0.05, 0, 0.01, 6, LowPoly.TAPE_RED)
+			b.add_prism(0.095, 0.035, 0.58, 0.64, 0, 0.065, 6, LowPoly.TAPE_RED)
 		&"bucket":
-			# Plastic bucket hanging by its wire grip.
-			b.add_box(0.16, 0.016, 0.016, 0, 0, 0.0, LowPoly.STEEL)
-			_y_prism(b, 0.11, 0.155, -0.28, -0.01, 0.0, 0.18, 10, LowPoly.LABEL)
+			# Plastic bucket hanging vertically below its wire bail grip.
+			b.add_box(0.18, 0.016, 0.016, 0, 0, 0.0, LowPoly.STEEL)
+			for side: float in [-0.084, 0.084]:
+				b.add_box(0.012, 0.012, 0.08, side, 0.01, 0.04, LowPoly.STEEL)
+			b.add_prism(0.145, 0.105, 0.07, 0.35, 0, 0.03, 10, LowPoly.LABEL)
 		&"chapati_pin":
 			# Wooden rolling pin: thick rolling barrel between two tapered handles.
 			b.add_prism(0.016, 0.014, -0.06, 0.06, 0, 0, 6, LowPoly.WOOD)

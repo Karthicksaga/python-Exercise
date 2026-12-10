@@ -44,7 +44,7 @@ const COMBAT_FEEL := {
 	# does not break the enemy's blow off: they fight through and trade, so mashing HIT does not
 	# stun-lock (G-952). Heavy blows, counters and finishers still do.
 	"poise_for": 0.5,
-	"floored_for": 3.4,
+	"floored_for": 1.6,
 	"perfect_block": 0.22,
 	"parry_counter_window": 1.2,
 	"feint_every": 3,

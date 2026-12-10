@@ -2522,8 +2522,8 @@
     {
      "type": "fragile",
      "label": "Get the oxygen to Sugam Hospital",
-     "x": 3580.8,
-     "z": 187.4,
+     "x": 3583.38,
+     "z": 192.56,
      "radius": 9,
      "mode": "ambulance",
      "stop": true,
@@ -2536,8 +2536,8 @@
        "oxygen"
       ],
       "kerb": {
-       "x": 3578.9,
-       "z": 180.1
+       "x": 3584.02,
+       "z": 194.98
       }
      },
      "hazards": [

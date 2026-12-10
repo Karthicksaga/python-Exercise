@@ -293,7 +293,43 @@ func read_chunk(cell: Vector2i) -> ChunkData:
 	var chunk := WorldCodecV2.decode_chunk(bytes, grid_origin, chunk_size)
 	if chunk.ok() and (chunk.col != cell.x or chunk.row != cell.y):
 		chunk.error = "%s at %d holds chunk %s." % [path, entry.x, chunk.key]
+	if chunk.ok():
+		_clear_station_sites(chunk)
 	return chunk
+
+
+## Police stations stand on cleared ground (owner, 10 Dec 2026): a mapped building within
+## STATION_CLEAR metres of a station point is dropped from the chunk, unless it holds the point
+## (that building is the station). Thread-safe; the points are found once.
+const STATION_CLEAR := 22.0
+var _station_points: PackedVector2Array = PackedVector2Array()
+var _station_points_ready := false
+
+
+func _clear_station_sites(chunk: ChunkData) -> void:
+	_mutex.lock()
+	if not _station_points_ready:
+		_station_points_ready = true
+		_station_points = PoliceStations.points(self)
+	var pts := _station_points
+	_mutex.unlock()
+	if pts.is_empty() or chunk.buildings.is_empty():
+		return
+	var kept: Array[Building] = []
+	for b in chunk.buildings:
+		var drop := false
+		for p in pts:
+			var near := false
+			for v in b.outline:
+				if v.distance_squared_to(p) < STATION_CLEAR * STATION_CLEAR:
+					near = true
+					break
+			if near and not Geometry2D.is_point_in_polygon(p, b.outline):
+				drop = true
+				break
+		if not drop:
+			kept.append(b)
+	chunk.buildings = kept
 
 
 ## The road pieces of one tile without keeping them (the full map reads every tile once, G-466):

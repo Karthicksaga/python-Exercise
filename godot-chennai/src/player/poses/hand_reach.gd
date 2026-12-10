@@ -91,16 +91,22 @@ static func place_axis(r: PoseRig, side: int, palm_target: Vector3, pole: Vector
 ## Rolls the hand about its own fingers so its palm faces `fig_palm_dir` (figure frame), as far
 ## as it can square to the fingers. `axes` is what `axes(r, side)` returned.
 static func roll_palm(r: PoseRig, side: int, ax: PackedVector3Array, fig_palm_dir: Vector3) -> void:
+	roll_around(r, side, ax, ax[0], fig_palm_dir)
+
+
+## Rolls the hand about `local_axis` (fingers `ax[0]` for guns, thumb `ax[1]` for prop holds) so
+## its palm faces `fig_palm_dir` (figure frame).
+static func roll_around(r: PoseRig, side: int, ax: PackedVector3Array, local_axis: Vector3, fig_palm_dir: Vector3) -> void:
 	var hb := PoseRig.HAND[side]
 	var basis := r.pose(hb).basis.orthonormalized()
-	var fingers := (basis * ax[0]).normalized()
+	var axis := (basis * local_axis).normalized()
 	var now := basis * ax[2]
 	var want := r.axis(fig_palm_dir)
-	now = (now - fingers * now.dot(fingers)).normalized()
-	want = (want - fingers * want.dot(fingers))
+	now = (now - axis * now.dot(axis)).normalized()
+	want = want - axis * want.dot(axis)
 	if want.length_squared() < 0.0001:
 		return
 	want = want.normalized()
-	var angle := now.signed_angle_to(want, fingers)
+	var angle := now.signed_angle_to(want, axis)
 	if absf(angle) > 0.0001:
-		r.set_global_basis(hb, Basis(fingers, angle) * basis)
+		r.set_global_basis(hb, Basis(axis, angle) * basis)

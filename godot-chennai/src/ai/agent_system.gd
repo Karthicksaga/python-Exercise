@@ -1554,7 +1554,14 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 					var step := minf(fear.back, STEP_BACK_SPEED * dt)
 					a.pos += away / dist * step
 					fear.back -= step
-			elif not slowed and clear == INF:
+				else:
+					var away := a.pos - fear.at
+					var dist := away.length()
+					if dist >= 0.001:
+						var n := away / dist
+						a.heading = atan2(-n.x, -n.y)
+					fear.facing = false
+			elif not slowed:
 				target = maxf(target, FLEE_SPEED)
 			fear.left -= dt
 			if fear.left <= 0.0:

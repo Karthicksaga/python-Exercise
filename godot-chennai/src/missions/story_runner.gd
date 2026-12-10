@@ -54,6 +54,10 @@ var _index := 0
 var _timed := false
 var _time_left := 0.0
 var _finished: Array[String] = []
+var _fare: FareStop = null
+var _aboard := 0
+var _fare_pickup := false
+var _fare_change := 0
 
 
 func _init(stories: Array, completed: Array = []) -> void:
@@ -87,6 +91,18 @@ func seconds_left() -> Variant:
 
 func completed() -> Array[String]:
 	return _finished
+
+
+func fare() -> FareStop:
+	return _fare
+
+
+func aboard() -> int:
+	return _aboard
+
+
+func fare_pickup() -> bool:
+	return _fare_pickup
 
 
 ## Stories offered at a place that have not been finished.
@@ -128,6 +144,10 @@ func quit() -> Array[Dictionary]:
 	events.append({"type": "failed", "story": _current, "reason": Tr.t("fail.story_abandoned")})
 	_current = null
 	_timed = false
+	_fare = null
+	_aboard = 0
+	_fare_pickup = false
+	_fare_change = 0
 	return _emit(events)
 
 
@@ -135,6 +155,20 @@ func _arm() -> void:
 	var s := step()
 	_timed = s != null and s.type == "reach" and s.time_limit > 0.0
 	_time_left = s.time_limit if _timed else 0.0
+	_fare_pickup = false
+	_fare_change = 0
+	if s != null and s.type == "reach" and s.fare != null:
+		var kind := s.mode if s.mode != "" else "car"
+		if s.fare.has_pickup and _aboard == 0 and s.fare.board > 0:
+			var f := MissionData.Fare.make(s.fare.board, 0, s.fare.pickup_x, s.fare.pickup_z, s.fare.patient)
+			f.person = s.fare.person
+			f.party = s.fare.party
+			_fare = FareStop.new(f, kind)
+			_fare_pickup = true
+		else:
+			_fare = FareStop.new(s.fare, kind)
+	else:
+		_fare = null
 
 
 func _met(s: MissionData.Objective, p: MissionData.PlayerStatus) -> bool:
@@ -158,6 +192,10 @@ func _advance(s: Story) -> Array[Dictionary]:
 		return events
 	_current = null
 	_timed = false
+	_fare = null
+	_aboard = 0
+	_fare_pickup = false
+	_fare_change = 0
 	var first := not _finished.has(s.id)
 	if first:
 		_finished.append(s.id)
@@ -176,8 +214,33 @@ func update(dt: float, p: MissionData.PlayerStatus) -> Array[Dictionary]:
 		if _time_left <= 0.0:
 			_current = null
 			_timed = false
+			_fare = null
+			_aboard = 0
+			_fare_pickup = false
+			_fare_change = 0
 			events.append({"type": "failed", "story": s, "reason": Tr.t("fail.out_of_time")})
 			return _emit(events)
+	if _fare != null:
+		var tx := st.fare.pickup_x if _fare_pickup else st.x
+		var tz := st.fare.pickup_z if _fare_pickup else st.z
+		var tr := maxf(st.radius, 14.0) if _fare_pickup else st.radius
+		var ready := (st.mode == "" or p.mode == st.mode) and RulesMath.hypot(p.x - tx, p.z - tz) <= tr and (not st.stop or p.speed < STOPPED)
+		var done := _fare.step(dt, ready, p.x, p.z)
+		var ch := _fare.change()
+		if ch != _fare_change:
+			_aboard = maxi(0, _aboard + (ch - _fare_change))
+			_fare_change = ch
+		if done:
+			if _fare_pickup and st.fare.alight > 0:
+				_fare_pickup = false
+				_fare_change = 0
+				var drop := MissionData.Fare.make(0, st.fare.alight, st.fare.kerb_x, st.fare.kerb_z, st.fare.patient)
+				drop.person = st.fare.person
+				drop.party = st.fare.party
+				_fare = FareStop.new(drop, st.mode if st.mode != "" else "car")
+				return events
+			return _emit(_advance(s))
+		return events
 	return _emit(_advance(s)) if _met(st, p) else events
 
 
@@ -199,4 +262,8 @@ func _emit(events: Array[Dictionary]) -> Array[Dictionary]:
 func reset() -> void:
 	_current = null
 	_timed = false
+	_fare = null
+	_aboard = 0
+	_fare_pickup = false
+	_fare_change = 0
 	_finished.clear()

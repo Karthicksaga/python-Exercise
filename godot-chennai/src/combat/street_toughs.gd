@@ -23,26 +23,26 @@ class_name StreetToughs
 extends RefCounted
 
 const PROFILES := {
-	# A street rowdy picking a fight with a passer-by: average, and runs once it goes badly.
-	"rowdy": {"health": 90.0, "hit_mult": 1.0, "stun_mult": 1.0, "guard": 0.2, "give_up_below": 0.3,
+	# A street rowdy picking a fight with a passer-by: quick, aggressive, runs once it goes badly.
+	"rowdy": {"health": 78.0, "hit_mult": 1.0, "stun_mult": 1.0, "guard": 0.12, "give_up_below": 0.38,
 		"floors_to_quit": 2, "morale": 0.65, "styles": ["brawler", "flanker", "feinter"],
 		"props": ["stool", "umbrella", "banana_stem", "tiffin", "racket", "mop", "pillow", "bucket", "coconut"], "prop_share": 0.72, "throws": 0,
-		"surround": true, "taunt": 3.5, "cash": [10, 35]},
+		"surround": true, "taunt": 1.2, "cash": [10, 35]},
 	# A gang crew member (`content.crews`): harder, guards more, stays longer.
-	"gang": {"health": 100.0, "hit_mult": 1.1, "stun_mult": 0.9, "guard": 0.3, "give_up_below": 0.2,
+	"gang": {"health": 75.0, "hit_mult": 1.1, "stun_mult": 0.9, "guard": 0.2, "give_up_below": 0.2,
 		"floors_to_quit": 2, "morale": 0.5, "styles": ["brawler", "flanker", "feinter"],
 		"props": ["stool", "banana_stem", "umbrella", "tiffin", "bucket", "cooker_pot", "coconut"], "prop_share": 1.0, "throws": 0,
 		"surround": true, "taunt": 0.0, "cash": [15, 40]},
 	# A tough vendor defending the stall: the toughest single fighter, ladle or pan in hand.
-	"vendor": {"health": 115.0, "hit_mult": 1.15, "stun_mult": 0.8, "guard": 0.35, "give_up_below": 0.3,
+	"vendor": {"health": 85.0, "hit_mult": 1.15, "stun_mult": 0.8, "guard": 0.22, "give_up_below": 0.3,
 		"floors_to_quit": 1, "morale": 0.6, "styles": ["brawler"],
 		"props": ["ladle", "pan", "dried_fish", "broom", "cooker_pot", "chapati_pin", "coconut"], "prop_share": 1.0, "throws": 0,
 		"surround": false, "taunt": 0.0, "cash": [0, 0]},
 	# An auto driver who takes offence: quick hands and feints, a chappal thrown first.
-	"auto_driver": {"health": 95.0, "hit_mult": 1.0, "stun_mult": 0.95, "guard": 0.25, "give_up_below": 0.35,
+	"auto_driver": {"health": 68.0, "hit_mult": 1.0, "stun_mult": 0.95, "guard": 0.15, "give_up_below": 0.35,
 		"floors_to_quit": 1, "morale": 0.6, "styles": ["feinter"],
 		"props": ["chappal"], "prop_share": 1.0, "throws": 1,
-		"surround": false, "taunt": 2.5, "cash": [20, 45]},
+		"surround": false, "taunt": 1.0, "cash": [20, 45]},
 }
 ## Who a street person is when they fight (by cast id): vendors and shopkeepers defend like the
 ## vendor, auto drivers argue like one; anyone else who starts trouble is a rowdy.
@@ -75,7 +75,7 @@ const THROW_WINDUP := 0.65
 const THROW_FROM := 4.0
 const THROW_TO := 11.0
 ## Seconds a knocked-out tough (emptied by blows, not a gun) lies before getting up to run.
-const KO_FOR := 4.5
+const KO_FOR := 2.4
 ## At most this many hard cases in one group (a test holds their cash under a job's pay).
 const GROUP_MAX := 3
 ## Cash on the ground: seconds it stays, how many at once, the pickup reach.

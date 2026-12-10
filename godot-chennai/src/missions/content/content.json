@@ -4630,9 +4630,9 @@
    "id": "hospital",
    "kind": "hospital",
    "name": "Sugam Hospital",
-   "x": 3581.6,
-   "z": 179.4,
-   "radius": 3
+   "x": 3584.02,
+   "z": 194.98,
+   "radius": 3.5
   },
   {
    "id": "gym",
@@ -4676,30 +4676,56 @@
     {
      "type": "reach",
      "label": "Drive Paati to Sugam Hospital. Gently: she is holding a tiffin box",
-     "x": 3583.5,
-     "z": 186.7,
-     "radius": 10,
+     "x": 3583.38,
+     "z": 192.56,
+     "radius": 12,
      "mode": "car",
-     "stop": true
+     "stop": true,
+     "fare": {
+      "board": 1,
+      "alight": 1,
+      "person": "elderly-woman",
+      "pickup": {
+       "x": 18.0,
+       "z": 42.8
+      },
+      "kerb": {
+       "x": 3584.02,
+       "z": 194.98
+      }
+     }
     },
     {
      "type": "activity",
      "label": "Walk Paati in for her check-up (ENTER Sugam Hospital)",
      "place": "hospital",
      "activity": "checkup",
-     "x": 3581.6,
-     "z": 179.4,
-     "radius": 3
+     "x": 3584.02,
+     "z": 194.98,
+     "radius": 3.5
     },
     {
      "type": "reach",
      "label": "Drive Paati home before her serial starts",
      "x": 18,
      "z": 42.8,
-     "radius": 10,
+     "radius": 12,
      "mode": "car",
      "stop": true,
-     "timeLimit": 734
+     "timeLimit": 734,
+     "fare": {
+      "board": 1,
+      "alight": 1,
+      "person": "elderly-woman",
+      "pickup": {
+       "x": 3584.02,
+       "z": 194.98
+      },
+      "kerb": {
+       "x": 18.0,
+       "z": 42.8
+      }
+     }
     }
    ]
   },
@@ -4751,7 +4777,15 @@
      "z": 3550.7,
      "radius": 7,
      "mode": "bike",
-     "stop": true
+     "stop": true,
+     "fare": {
+      "board": 1,
+      "person": "it-professional-m",
+      "kerb": {
+       "x": -652.0,
+       "z": 3553.0
+      }
+     }
     },
     {
      "type": "reach",
@@ -4761,7 +4795,15 @@
      "radius": 10,
      "mode": "bike",
      "stop": true,
-     "timeLimit": 67
+     "timeLimit": 67,
+     "fare": {
+      "alight": 1,
+      "person": "it-professional-m",
+      "kerb": {
+       "x": -707.4,
+       "z": 3404.4
+      }
+     }
     },
     {
      "type": "activity",

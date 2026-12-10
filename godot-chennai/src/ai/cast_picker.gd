@@ -141,8 +141,8 @@ func drivers_of(kinds: Array[StringName]) -> PackedStringArray:
 func crowd_person(look: int, child: bool, play: bool) -> String:
 	if play and not players.is_empty():
 		return players[posmod(look, players.size())]
-	if child:
-		return children[posmod(look, children.size())] if not children.is_empty() else ""
+	if child and not children.is_empty():
+		return children[posmod(look, children.size())]
 	return crowd[posmod(look, crowd.size())] if not crowd.is_empty() else ""
 
 

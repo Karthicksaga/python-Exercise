@@ -414,6 +414,7 @@ func _add_player() -> String:
 	if error != "":
 		return error
 	var start: Vector2 = world.spawn["point"]
+	HeliPadSites.spawn_hint = start
 	rig.place(WorldOrigin.to_scene(start, 0.05), world.spawn["heading"])
 	rig.body.ground_lift = world.drawn_ground_y
 	world.focus_node = rig.body

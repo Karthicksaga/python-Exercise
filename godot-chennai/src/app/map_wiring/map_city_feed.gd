@@ -114,6 +114,8 @@ static func build(source: WorldSource, low: bool = false) -> MapCity:
 		for stop in idx.bus_stops:
 			if stop.name != "" and _fresh(seen, "stop:" + stop.name, stop.position):
 				city.add_label(stop.position, stop.name, MapCity.Kind.BUS_STOP)
+	for site in HeliPadSites.sites(source):
+		city.add_label(site, "Helicopter", MapCity.Kind.HELIPAD)
 	if city.boundary.size() >= 3:
 		city.land_triangles = Geometry2D.triangulate_polygon(city.boundary)
 	return city

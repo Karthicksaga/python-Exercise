@@ -2262,6 +2262,7 @@ brawl.skill_detail.5,+25% தள்ளு விசை மற்றும் ப
 act.fly,பற,needs native review
 flight.up,மேலே,needs native review
 flight.down,கீழே,needs native review
+flight.fire,சுடு,needs native review
 flight.readout,{0} மீ · {1} கிமீ/ம,needs native review
 flight.ceiling,இங்கே இதுவே அதிக உயரம்,needs native review
 flight.land_first,முதலில் தரையிறங்குங்கள்,needs native review

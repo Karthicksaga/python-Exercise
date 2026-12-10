@@ -320,6 +320,7 @@ func _run_step(r: Run, dt: float, graph: RoadGraph, at: Vector2, vel: Vector2, s
 			var stop := 6.0 if to_player < 25.0 else 2.0
 			bike.update(dt, graph, goal, PoliceBikes.TOP_SPEED, stop, func(a: Vector2, b: Vector2) -> bool: return _clear(a, b))
 			_keep_off_traffic(bike)
+			_keep_off_siblings(r)
 			# No way by road to the player (they left the streets): out of sight, another is sent.
 			r.stuck_for = r.stuck_for + dt if bike.mode == &"stopped" else 0.0
 			if r.stuck_for > PoliceBikes.STUCK_FOR and not _clear(at, bike.position()):
@@ -353,6 +354,25 @@ func _dismount(r: Run, at: Vector2, stars: int, health: float) -> void:
 	r.pursuer.speed = 0.0
 
 
+## A melee blow on foot at `at` facing `heading` within `reach` knocks a riding police biker off
+## their bike and hurts them (returning the bike's world XZ, or `Vector2.INF`).
+func strike_at(at: Vector2, heading: float, reach: float, damage: float, stars: int) -> Vector2:
+	var fwd := Vector2(-sin(heading), -cos(heading))
+	for r in _runs:
+		if r.state != &"ride" or r.pursuer == null:
+			continue
+		var pos := r.pursuer.position()
+		var delta := pos - at
+		var dist := delta.length()
+		if dist > reach + 0.95:
+			continue
+		if dist > 0.75 and (delta / dist).dot(fwd) < -0.2:
+			continue
+		_dismount(r, _player, maxi(stars, Wanted.ARMED_FROM), PoliceResponse.OFFICER_HEALTH - damage * 1.4)
+		return pos
+	return Vector2.INF
+
+
 ## A round of `damage` hit `node`: when it is a riding police bike, its rider is knocked off hurt
 ## (and the police count it). True when it was one of the bikes.
 func shoot(node: Object, damage: float, stars: int) -> bool:
@@ -376,6 +396,35 @@ func _keep_off_traffic(bike: Pursuer) -> void:
 		bike.speed = 0.0
 		return
 	bike.speed = minf(bike.speed, maxf(0.0, (clear - 0.8) * 1.6))
+
+
+func _keep_off_siblings(r: Run) -> void:
+	var bike := r.pursuer
+	var f := Vector2(-sin(bike.heading), -cos(bike.heading))
+	for other in _runs:
+		if other == r:
+			continue
+		var rel := other.pursuer.position() - bike.position()
+		var dist := rel.length()
+		if dist < 2.2:
+			var push := (-rel / dist) if dist > 0.01 else Vector2(1.0, 0.0)
+			var pen := 2.2 - dist
+			bike.x += push.x * minf(pen * 0.5, 0.3)
+			bike.z += push.y * minf(pen * 0.5, 0.3)
+			if rel.dot(f) > 0.0:
+				bike.speed = 0.0
+	if police != null:
+		for c in police.cars():
+			var cpos := Vector2(float(c["x"]), float(c["z"]))
+			var rel := cpos - bike.position()
+			var dist := rel.length()
+			if dist < 3.6:
+				var push := (-rel / dist) if dist > 0.01 else Vector2(-f.x, -f.y)
+				var pen := 3.6 - dist
+				bike.x += push.x * minf(pen * 0.6, 0.4)
+				bike.z += push.y * minf(pen * 0.6, 0.4)
+				if rel.dot(f) > 0.0:
+					bike.speed = 0.0
 
 
 ## Traffic gives way to the bikes: (x, z, radius) per bike, world metres.

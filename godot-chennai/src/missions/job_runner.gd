@@ -199,6 +199,22 @@ func quit() -> Array[Dictionary]:
 	return _emit(events)
 
 
+## Clear an interrupted job silently (knock-out or arrest) so a new job can be started on wake.
+func cancel() -> void:
+	_current = null
+	_stop_index = 0
+	_running = false
+	_elapsed = 0.0
+	_bonus = 0.0
+	_dwelt = 0.0
+	_bumps = 0
+	_late = 0
+	_avoid_time = 0.0
+	_in_avoid = false
+	_riders = 0
+	_shift = null
+
+
 ## The vehicle hit something while on the job.
 ## A dynamic event gives (or takes, negative) seconds on the clock (a detour allows for itself).
 func extend(seconds: float) -> void:

@@ -68,6 +68,8 @@ var extra_entrances: Callable = Callable()
 var side_job: Callable = Callable()
 ## G-611: the full map's extra layers, () -> Array[Dictionary] markers (`MapLayerMarkers`).
 var full_map_markers: Array[Callable] = []
+## Called with new player health whenever a place action heals (hospital, mall snack, sleep).
+var on_healed: Callable = Callable()
 ## False: no parked vehicles are spawned (another system parks them).
 var spawn_parking := true
 ## Only steps and shows while true (play, not the title).
@@ -779,9 +781,12 @@ func _show_place(message: String) -> void:
 	_dialog = "place"
 	var place := session.content.place(_place_id)
 	var rows := session.place_actions(_place_id, GameLoop.clock.hour)
+	var hospital_full := str(place.get("kind", "")) == "hospital" and session.health >= Life.MAX_HEALTH - 0.5
 	for r in rows:
 		r["title"] = r["label"]
 		r["button"] = Tr.t("dlg.go")
+		if hospital_full and str(r["id"]) in ["treat", "queue"]:
+			r["disabled"] = Tr.line("life.healthy")
 	hud.show_dialog(Tr.src(str(place.get("name", ""))), message if message != "" else "%s · %s · ₹%s" % [GameLoop.clock.text(), Tr.line("dlg.health_line", [roundi(session.health)]), MissionSession.rupees(session.runner.balance())], rows, [{"id": "close", "label": Tr.t("dlg.leave"), "quiet": true}])
 
 
@@ -811,6 +816,9 @@ func _on_lift() -> void:
 
 func _apply_place(id: String, good: int) -> void:
 	var out := session.do_place(_place_id, id, GameLoop.clock.hour, good)
+	if out.has("health") and on_healed.is_valid():
+		on_healed.call(session.health)
+	Sound.cue("chime" if bool(out.get("ok", false)) else "fail")
 	var hours := float(out.get("hours", 0.0))
 	if hours > 0.0:
 		GameLoop.clock.hour = GameLoop.clock.hour + hours
@@ -1131,6 +1139,9 @@ func map_markers(at: Vector2, reach: float) -> Array[Dictionary]:
 		var where := Vector2(float(p["x"]), float(p["z"]))
 		if reach == INF or where.distance_to(at) <= reach:
 			out.append({"x": where.x, "z": where.y, "radius": 0.0, "kind": MarkerKind.PLACE, "label": Tr.src_line(str(p["name"])), "primary": false})
+	var marina := Vector2(7737.5, 3380.4)
+	if reach == INF or marina.distance_to(at) <= reach:
+		out.append({"x": marina.x, "z": marina.y, "radius": 0.0, "kind": MarkerKind.PLACE, "label": Tr.line("cul.stop.marina-beach.name"), "primary": false})
 	out.append_array(contact_markers(at, reach))
 	if extra_markers.is_valid():
 		out.append_array(extra_markers.call(at, reach))
@@ -1280,10 +1291,11 @@ func _init_navigation_services() -> void:
 	)
 
 
-func _on_full_map_route(route: Dictionary) -> void:
+func _on_full_map_route(route: Dictionary, auto_owned: bool = false) -> void:
 	# Never wipe a valid active route on a transient failed auto-reroute; empty dict explicitly clears.
 	if not route.is_empty() and not bool(route.get("ok", false)):
 		return
+	_auto_route_owned = auto_owned if not route.is_empty() else false
 	_route_generation += 1
 	_player_route = route
 	_turn_index = -1
@@ -1316,6 +1328,11 @@ var _reroute_cooldown := 0.0
 var _route_generation := 0
 var _reroute_generation := -1
 var _reroute_task: BackgroundTask = null
+var _auto_route_target := Vector2.INF
+var _auto_route_label := ""
+var _auto_route_owned := false
+var _auto_route_gen := 0
+var _auto_route_task: BackgroundTask = null
 ## Route projection and map redraws are visual navigation work: 10 Hz is responsive and avoids
 ## rescanning and rebuilding a long route polyline at the 60 Hz physics rate.
 const NAV_STEP := 0.1
@@ -1373,7 +1390,9 @@ func _step_street_and_nav(dt: float, at: Vector2) -> bool:
 	_nav_elapsed = 0.0
 	_reroute_cooldown = maxf(0.0, _reroute_cooldown - nav_dt)
 	if _player_route.is_empty() or not bool(_player_route.get("ok", false)) or hud == null:
+		_auto_route_step(at)
 		return true
+	_auto_route_step(at)
 	var poly: PackedVector2Array = _player_route.get("polyline", PackedVector2Array())
 	if poly.size() < 2:
 		return true
@@ -1418,8 +1437,43 @@ func _collect_auto_reroute() -> void:
 	if generation != _route_generation:
 		return
 	if bool(rerouted.get("ok", false)):
-		_on_full_map_route(rerouted)
+		_on_full_map_route(rerouted, _auto_route_owned)
 	else:
 		# Keep the current route and avoid retrying a failed search on the very next frame.
 		_reroute_cooldown = maxf(_reroute_cooldown, 2.0)
 		print("[nav] automatic reroute failed: %s" % str(rerouted.get("reason", "unknown")))
+
+
+func _auto_route_step(at: Vector2) -> void:
+	if _auto_route_task != null and _auto_route_task.is_done():
+		var gen := _auto_route_gen
+		var route := _auto_route_task.result() as Dictionary
+		var dest_pos := _auto_route_target
+		var dest_label := _auto_route_label
+		_auto_route_task = null
+		if gen == _route_generation and bool(route.get("ok", false)):
+			if street_service != null:
+				street_service.set_destination({"role": "dest", "name": dest_label, "pos": dest_pos})
+				street_service.set_route(route)
+			_on_full_map_route(route, true)
+	if target.is_empty() or bool(target.get("no_gps", false)):
+		if _auto_route_target != Vector2.INF:
+			_auto_route_target = Vector2.INF
+			if _auto_route_owned:
+				_on_full_map_route({})
+		return
+	var goal := Vector2(float(target["x"]), float(target["z"]))
+	if _auto_route_target != Vector2.INF and goal.distance_to(_auto_route_target) <= 6.0:
+		return
+	_auto_route_target = goal
+	_auto_route_label = str(_view.get("mission", _view.get("label", MarkerKind.label_of(StringName(str(target.get("kind", MarkerKind.MISSION)))))))
+	if geo_index == null or at.distance_to(goal) <= 35.0:
+		if _auto_route_owned and at.distance_to(goal) <= 35.0:
+			_on_full_map_route({})
+		return
+	_auto_route_gen = _route_generation
+	var stops: Array[Dictionary] = [
+		{"role": "start", "name": "Current Position", "pos": at},
+		{"role": "dest", "name": _auto_route_label, "pos": goal},
+	]
+	_auto_route_task = BackgroundTask.start(ChennaiRouter.compute_route_background.bind(geo_index, stops, "fastest"))

@@ -91,10 +91,15 @@ var buses_allowed: Callable = Callable()
 ## (crime: String, at: Vector2, passengers: int) -> StringName: the police decide whether a theft
 ## counts (G-720, `PoliceWiring.report_theft`); invalid: `wanted.report` at once.
 var report_theft: Callable = Callable()
+## Street police cruisers offered alongside AI traffic (`PoliceWiring.takeable_cars` / `take_car`).
+var police_source: Callable = Callable()
+var police_take: Callable = Callable()
 ## () -> float: the game hour (how full the bus is); invalid: midday.
 var hour_of: Callable = Callable()
 ## The swapped vehicle is a bus.
 var _is_bus := false
+## The swapped vehicle is a street police cruiser.
+var _is_police := false
 ## () -> bool: a HIT press since the last call, consumed (PUNCH in the fight); invalid: never punches.
 var consume_hit: Callable = Callable()
 ## Forces every pulled driver's reaction until cleared (tests; sticky: a busy street can pull more
@@ -228,6 +233,9 @@ func _traffic_list() -> Array:
 			continue
 		var k := traffic.kinds[a.kind]
 		out.append({"id": a.id, "kind": String(k.group), "x": a.pos.x, "z": a.pos.y, "heading": a.heading, "speed": a.speed, "half_width": k.half_width, "half_length": k.half_length})
+	if police_source.is_valid():
+		for pc: Dictionary in police_source.call():
+			out.append(pc)
 	return out
 
 
@@ -270,7 +278,7 @@ func _step(dt: float) -> void:
 	var list := _traffic_list()
 	var asked := _request
 	_request = -1
-	if asked >= 0:
+	if asked != -1:
 		# The one the player pressed for, not whoever is nearest by now.
 		list = list.filter(func(e: Dictionary) -> bool: return int(e["id"]) == asked)
 	var buses := not buses_allowed.is_valid() or bool(buses_allowed.call())
@@ -279,7 +287,7 @@ func _step(dt: float) -> void:
 		list = list.filter(func(e: Dictionary) -> bool: return String(e["kind"]) != "bus" or Carjacking.on_driver_side(feet, e))
 	var pick := Carjack.pick(feet.x, feet.y, list, reach, Carjack.MAX_TAKE_SPEED, buses)
 	if pick.is_empty():
-		if asked >= 0:
+		if asked != -1:
 			# Gone, out of reach or too fast by now: never a silent press.
 			driving.toast.emit(Tr.t("toast.too_far_take"))
 		return
@@ -367,6 +375,10 @@ func request(id: int) -> void:
 
 
 func _swap(id: int) -> void:
+	if id <= PoliceWiring.POLICE_ID_BASE:
+		_swap_police(id)
+		return
+	_is_police = false
 	var traffic := life.population.traffic
 	var a := traffic.agents[id]
 	var view := life.views[id]
@@ -422,6 +434,54 @@ func _swap(id: int) -> void:
 		# The pulled-out clip retargets on a worker while the player walks up (G-1460).
 		if not _is_bus:
 			_driver.load_moves()
+	stats["swapped"] = int(stats["swapped"]) + 1
+
+
+func _swap_police(id: int) -> void:
+	if not police_take.is_valid():
+		return
+	var info := police_take.call(PoliceWiring.POLICE_ID_BASE - id) as Dictionary
+	if info.is_empty():
+		return
+	var v := Vehicle.new()
+	var variant := info.get("variant") as VehicleCatalog.VariantInfo
+	if variant == null:
+		variant = VehicleCatalog.variant(&"police")
+	v.variant = variant
+	v.type = v.variant.type
+	v.id = StringName("taken_police_%d_%d" % [PoliceWiring.POLICE_ID_BASE - id, stats["swapped"]])
+	v.name = String(v.id)
+	v.setup(v.type.spec)
+	v.model = VehicleModel.build(v.type, v.variant)
+	var seat := _seat_of(v.variant) + v.model.position
+	last_seat = seat
+	v.add_child(v.model)
+	v.add_to_group(Vehicle.GROUP)
+	v.add_to_group(WorldOrigin.GROUP)
+	var had_crew := bool(info.get("had_crew", false))
+	if had_crew:
+		v.set_meta(&"driver_aboard", true)
+	var body_state := VehicleHealth.new()
+	body_state.health = float(info.get("body_health", VehicleHealth.MAX))
+	v.adopt_body(body_state)
+	v.park()
+	var at := info["at"] as Vector2
+	v.place(WorldOrigin.to_scene(at, float(info.get("y", 0.0))), float(info.get("heading", 0.0)))
+	life.world.add_child(v)
+	vehicle = v
+	agent_id = id
+	_pulled = false
+	_is_bus = false
+	_is_police = true
+	_driver = life.pool.make_view("police-constable") if had_crew and life.pool != null else null
+	if _driver != null:
+		v.add_child(_driver)
+		_driver.transform = Transform3D(Basis.IDENTITY, seat - Vector3(0, CityLife.SEAT_HIP, 0))
+		_driver.play(&"sit")
+		_driver.set_seat(life.driver_seat(v.type))
+		_driver.advance(0.016, 0.0, true)
+		_driver.visible = true
+		_driver.load_moves()
 	stats["swapped"] = int(stats["swapped"]) + 1
 
 
@@ -489,6 +549,18 @@ func _undo() -> void:
 	if _fight_player != null:
 		_fight_player.set_blocking(false)
 		_fight_player = null
+	if _is_police:
+		if vehicle.has_meta(&"driver_aboard"):
+			vehicle.remove_meta(&"driver_aboard")
+		if _driver != null:
+			_driver.queue_free()
+		_driver = null
+		stolen.append(vehicle)
+		vehicle = null
+		agent_id = -1
+		_is_police = false
+		stats["undone"] = int(stats["undone"]) + 1
+		return
 	var traffic := life.population.traffic
 	var a := traffic.agents[agent_id]
 	var at := WorldOrigin.to_world(vehicle.global_position)
@@ -515,7 +587,7 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 	# The crime is the grab itself: reported at the yank, whatever the driver does next (owner,
 	# 29 Nov 2026: the police who see it raise a star at once).
 	var at := WorldOrigin.to_world(v.global_position)
-	var look := life.views[agent_id].variant.id
+	var look := v.variant.id if _is_police else life.views[agent_id].variant.id
 	var crime := "busHijack" if _is_bus else "carjacking"
 	var may_report := wanted != null and (peace == null or peace.allows("wanted", at))
 	# G-720: through the police when wired (seen, a witness later, or nothing); else straight in.
@@ -1126,15 +1198,17 @@ func _passengers_run(v: Vehicle) -> int:
 
 ## Seated: the vehicle is the player's, the agent goes back into the pool elsewhere.
 func _finish() -> void:
-	var traffic := life.population.traffic
-	var a := traffic.agents[agent_id]
-	traffic.let_go(a, true, life.focus_world())
-	life.taken.erase(agent_id)
+	if not _is_police and agent_id >= 0:
+		var traffic := life.population.traffic
+		var a := traffic.agents[agent_id]
+		traffic.let_go(a, true, life.focus_world())
+		life.taken.erase(agent_id)
 	if vehicle.has_meta(&"driver_aboard"):
 		vehicle.remove_meta(&"driver_aboard")
 	stolen.append(vehicle)
 	vehicle = null
 	agent_id = -1
+	_is_police = false
 	stats["taken"] = int(stats["taken"]) + 1
 
 

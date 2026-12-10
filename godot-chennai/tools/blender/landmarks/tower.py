@@ -85,7 +85,7 @@ def build(spec, acc, col, lod):
     acc.cylinder((cx, cy, ct - 0.2), 0.9, 0.9, 0.7, cols["cream"], sides=12 if lod < 2 else 6)
     acc.cylinder((cx, cy, ct + 0.5), 0.32, 0.0, pr["height"] - ct - 0.5, cols["white"], sides=8 if lod < 2 else 4)
     # Collision: plinth steps and drum as octagon-ish boxes, the shaft with its levels as a box.
-    for (r, top) in pr["steps"][:1]:
+    for (r, top) in pr["steps"]:
         for k in range(2):
             col.append(((cx, cy, (top + 0.12) / 2), (r * 1.7, r * 1.7, top + 0.12), k * math.pi / 4))
     for k in range(2):

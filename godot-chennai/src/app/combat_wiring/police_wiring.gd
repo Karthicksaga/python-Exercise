@@ -60,6 +60,8 @@ const ROADBLOCK_CREW_OUT := 45.0
 const FOOT_RECALL := 140.0
 ## Waves on foot are Combat groups named this way (still "police:" groups).
 const WAVE_GROUP := "police:w"
+## Synthetic id base for street police cars offered to Carjacking (<= POLICE_ID_BASE).
+const POLICE_ID_BASE := -1000000
 ## The player's own vehicles: taking these is never theft (content ids).
 const OWN_VEHICLES: Array[String] = ["car-start", "bike-start", "auto-park"]
 
@@ -77,6 +79,8 @@ var traffic_ahead: Callable = Callable()
 var bystanders_see: Callable = Callable()
 ## Police stations (world metres): busted players are let go outside the nearest.
 var stations := PackedVector2Array()
+## Optional (poi: Vector2) -> {at: Vector2, yaw: float} resolver for a built station gate.
+var station_spot: Callable = Callable()
 var car_cap: int = Wanted.CARS[Wanted.MAX_STARS]
 ## Officers on foot at most (quality presets: `police_foot`, Low 6), G-1012.
 var foot_cap: int = Wanted.OFFICERS[Wanted.MAX_STARS]
@@ -338,8 +342,9 @@ func step(dt: float, p: Dictionary) -> void:
 	if seen_now:
 		last_seen = at
 		since_seen = 0.0
+	var fighting := bool(p.get("fighting", false))
 	var held := false
-	if on_foot and speed < Wanted.STILL_BELOW:
+	if on_foot and not fighting and speed < Wanted.STILL_BELOW:
 		for o in _officers():
 			if o.health > 0.0 and Vector2(o.x, o.z).distance_to(at) < Wanted.BUST_RANGE:
 				held = true
@@ -350,12 +355,13 @@ func step(dt: float, p: Dictionary) -> void:
 	var stars := wanted.stars
 	var units := Wanted.police_units(stars)
 	combat.police_shooters = PoliceResponse.shooters(stars)
-	# Below three stars officers walk up to make an arrest; they don't throw punches or shoot.
-	if not bool(units["armed"]):
-		for o in _officers():
-			o.cooldown = maxf(o.cooldown, 0.5)
-			o.windup = -1.0
-	else:
+	# Every officer fights like a real combatant (jabs, kicks, blocks, flanks); from three stars they draw guns.
+	for o in _officers():
+		if o.style == "" or o.style == "brawler":
+			o.style = Melee.style_of(o.id)
+		o.guard = maxf(o.guard, 0.18)
+		o.surround = true
+	if bool(units["armed"]):
 		# From three stars every officer out draws a gun (G-1012).
 		for o in _officers():
 			if o.health > 0.0 and not o.armed:
@@ -418,6 +424,10 @@ func _spawn_point(graph: RoadGraph, player: Vector2, centre: Vector2) -> Diction
 	var fallback := -1
 	for attempt in mini(12, candidates.size()):
 		var pick := _rng.randi_range(0, candidates.size() - 1)
+		if not _clear_of_police(candidates[pick]):
+			if fallback < 0:
+				fallback = pick
+			continue
 		if not _clear(player, candidates[pick]):
 			return {"at": candidates[pick], "heading": headings[pick]}
 		fallback = pick
@@ -475,7 +485,7 @@ func _roadblock(graph: RoadGraph, at: Vector2, speed: float, on_foot: bool, p: D
 			spot = graph.node_pos[n]
 			if not graph.node_out[n].is_empty():
 				road_dir = graph.edge_dir[graph.node_out[n][0]]
-	if (spot - at).dot(dir) < 30.0:
+	if (spot - at).dot(dir) < 30.0 or not _clear_of_police(spot):
 		return
 	var u := fleet.dispatch(wanted.stars, func(_u: PoliceFleet.Unit) -> bool: return false)
 	if u == null:
@@ -588,6 +598,7 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 			stop_short = STOP_SHORT
 		car.update(dt, graph, goal, TOP_SPEED[stars], stop_short, func(a: Vector2, b: Vector2) -> bool: return _clear(a, b))
 		_keep_off_traffic(car)
+		_keep_off_police(r)
 		var stopped := on_foot or speed < 2.0
 		var living_on_foot := PoliceFleet.living_on_foot(combat)
 		if PoliceFleet.should_deploy(r.unit, stars, seen_now, ram, stopped, to_player, car.speed):
@@ -615,6 +626,69 @@ func _keep_off_traffic(car: Pursuer) -> void:
 		car.speed = 0.0
 		return
 	car.speed = minf(car.speed, maxf(0.0, (clear - 1.0) * 1.5))
+
+
+func _clear_of_police(at: Vector2, skip_id: int = -1, min_dist: float = 18.0) -> bool:
+	for id: int in _runs:
+		if id == skip_id:
+			continue
+		var other := _runs[id]
+		if not other.unit.active or other.wrecked or other.pursuer == null:
+			continue
+		if other.pursuer.position().distance_to(at) < min_dist:
+			return false
+	return true
+
+
+## Pursuing police cars keep headway behind other police cars and separate via 2D SAT so two
+## cruisers never drive through or collapse inside one another.
+func _keep_off_police(r: Run) -> void:
+	var car := r.pursuer
+	var half := car_half()
+	var f := Vector2(-sin(car.heading), -cos(car.heading))
+	var right := Vector2(f.y, -f.x)
+	var look := car.speed * 1.15 + 6.5
+	for id: int in _runs:
+		var other := _runs[id]
+		if other == r or not other.unit.active or other.wrecked or other.pursuer == null:
+			continue
+		var oc := other.pursuer
+		var of := Vector2(-sin(oc.heading), -cos(oc.heading))
+		var oright := Vector2(of.y, -of.x)
+		var rel := oc.position() - car.position()
+		var fwd := rel.dot(f)
+		var side := absf(rel.dot(right))
+		var lane := absf(right.dot(of)) * half.y + absf(right.dot(oright)) * half.x + half.x + 0.35
+		if fwd > 0.0 and side < lane:
+			var front := absf(f.dot(of)) * half.y + absf(f.dot(oright)) * half.x + half.y
+			var clear := fwd - front
+			if clear < 0.0:
+				car.speed = 0.0
+			elif clear < look:
+				car.speed = minf(car.speed, maxf(0.0, (clear - 1.2) * 1.6))
+		var axes: Array[Vector2] = [f, right, of, oright]
+		var min_overlap := INF
+		var push_axis := Vector2.ZERO
+		var separated := false
+		for ax: Vector2 in axes:
+			var ext_a := absf(ax.dot(f)) * half.y + absf(ax.dot(right)) * half.x
+			var ext_b := absf(ax.dot(of)) * half.y + absf(ax.dot(oright)) * half.x
+			var dist := rel.dot(ax)
+			var pen := (ext_a + ext_b) - absf(dist)
+			if pen <= 0.0:
+				separated = true
+				break
+			if pen < min_overlap:
+				min_overlap = pen
+				push_axis = -ax if dist >= 0.0 else ax
+		if not separated and min_overlap > 0.0:
+			if rel.length_squared() < 1e-4 or push_axis == Vector2.ZERO:
+				push_axis = Vector2(1.0, 0.0) if r.unit.id < other.unit.id else Vector2(-1.0, 0.0)
+			var push := minf(min_overlap * 0.65 + 0.04, 0.45)
+			car.x += push_axis.x * push
+			car.z += push_axis.y * push
+			if f.dot(push_axis) < -0.2:
+				car.speed = 0.0
 
 
 ## Half width and half length of the police car (world metres).
@@ -766,6 +840,9 @@ func _deploy(r: Run, out: Dictionary) -> void:
 		if e.group == group:
 			e.alerted = true
 			e.heading = h
+			e.style = Melee.style_of(e.id)
+			e.guard = 0.18
+			e.surround = true
 			# Hurt officers keep their full health as the most they can have (the spot's health is
 			# what they have left).
 			e.max_health = PoliceResponse.OFFICER_HEALTH
@@ -809,6 +886,9 @@ func _waves(dt: float, graph: RoadGraph, at: Vector2, stars: int) -> void:
 		if e.group == group:
 			e.alerted = true
 			e.heading = atan2(-(at.x - e.x), -(at.y - e.z))
+			e.style = Melee.style_of(e.id)
+			e.guard = 0.18
+			e.surround = true
 			_officer_health[e.id] = e.health
 
 
@@ -843,10 +923,15 @@ func _arrest(fine: int, stars: int, at: Vector2) -> void:
 			best = d
 			station = s
 	clear()
-	# Outside, a few metres off the station's point, facing the way back.
 	var out := station + Vector2(0, 6) if station != at else at
+	var release_yaw := 0.0
+	if station != at and station_spot.is_valid():
+		var spot := station_spot.call(station) as Dictionary
+		if not spot.is_empty():
+			out = spot["at"] as Vector2
+			release_yaw = float(spot.get("yaw", 0.0))
 	last_bust = {"fine": fine, "stars": stars, "x": out.x, "z": out.y}
-	busted.emit(fine, stars, out, 0.0)
+	busted.emit(fine, stars, out, release_yaw)
 
 
 ## Each frame: the light bars flash and the siren follows the nearest chasing car. An abandoned
@@ -892,6 +977,66 @@ func cars() -> Array[Dictionary]:
 		if r.unit.active:
 			out.append({"x": r.pursuer.x, "z": r.pursuer.z, "speed": r.pursuer.speed, "state": r.unit.state, "mode": r.pursuer.mode, "roadblock": r.roadblock})
 	return out
+
+
+## Street police cruisers stopped or abandoned within takeable reach of the player (`Carjacking`).
+func takeable_cars() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var half := car_half()
+	for id: int in _runs:
+		var r := _runs[id]
+		if not r.unit.active or r.wrecked or r.pursuer == null:
+			continue
+		var at := WorldOrigin.to_world(r.view.global_position) if r.view != null else r.pursuer.position()
+		out.append({
+			"id": POLICE_ID_BASE - id,
+			"police_id": id,
+			"kind": "car",
+			"x": at.x,
+			"z": at.y,
+			"heading": r.pursuer.heading,
+			"speed": r.pursuer.speed,
+			"half_width": half.x,
+			"half_length": half.y,
+		})
+	return out
+
+
+## Hands a street police cruiser over to Carjacking as a drivable Vehicle: deploys any extra passenger
+## officers onto foot while the driver (if occupied) is pulled out, then retires the Pursuer run.
+func take_car(run_id: int) -> Dictionary:
+	var r: Run = _runs.get(run_id)
+	if r == null or not r.unit.active or r.wrecked or r.pursuer == null:
+		return {}
+	var had_crew := r.unit.state != "abandoned" and not r.unit.inside.is_empty()
+	var at := WorldOrigin.to_world(r.view.global_position) if r.view != null else r.pursuer.position()
+	var y := r.view.global_position.y if r.view != null else 0.0
+	var variant: VehicleCatalog.VariantInfo = r.view.variant if r.view != null else VehicleCatalog.variant(&"police")
+	var body_state: VehicleHealth = r.view.body if r.view != null else null
+	var body_health := body_state.health if body_state != null else VehicleHealth.MAX
+	if had_crew:
+		# One officer is pulled from the driver's seat by Carjacking; any partner bails onto foot.
+		r.unit.inside.pop_front()
+		r.unit.crew = maxi(0, r.unit.crew - 1)
+		var out := fleet.bail(r.unit, wanted.stars)
+		if not out.is_empty():
+			_deploy(r, out)
+		r.unit.group = ""
+	r.roadblock = false
+	fleet.put_away(r.unit)
+	if r.view != null:
+		r.view.set_shown(false)
+		r.view.repair()
+		_spare.append(r.view)
+		r.view = null
+	return {
+		"at": at,
+		"y": y,
+		"heading": r.pursuer.heading,
+		"variant": variant,
+		"body_health": body_health,
+		"had_crew": had_crew,
+	}
 
 
 func officers() -> Array[Combat.Enemy]:

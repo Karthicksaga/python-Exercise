@@ -15,9 +15,9 @@ extends RefCounted
 ## takes their own number (labourers and guards are harder to put down). The default is the
 ## Three.js `civilian_health` (`Melee.COMBAT_FEEL`).
 const HEALTH := 60.0
-const HEALTH_BY_AGE := {"young": 60.0, "middle": 60.0, "elderly": 45.0}
+const HEALTH_BY_AGE := {"young": 60.0, "middle": 60.0, "elderly": 55.0}
 const HEALTH_BY_PERSON := {
-	"construction-worker": 80.0, "security-guard": 80.0, "sports-student": 70.0, "jogger": 70.0,
+	"construction-worker": 80.0, "security-guard": 80.0, "jogger": 70.0,
 	"electrician": 70.0, "plumber": 70.0, "auto-driver": 70.0, "bus-conductor": 65.0,
 	"shopkeeper-m": 70.0, "street-shop-owner": 70.0, "young-man": 70.0, "delivery-rider": 65.0,
 	"police-constable": 100.0, "police-inspector": 100.0, "traffic-police": 100.0,
@@ -28,16 +28,14 @@ const HEALTH_BY_PERSON := {
 const DOWN_RECOVER_SHARE := 0.4
 const DOWN_MEMORY := 90.0
 
-## Courage (0..1): the chance that a grown person struck on their feet fights back instead of
-## running, and how likely a bystander is to step in. By sex for adults, by person for those whose
-## work makes them stand their ground (shopkeepers defend their shop, guards their post).
-const COURAGE_BY_SEX := {"male": 0.18, "female": 0.03}
-const COURAGE_BY_AGE := {"elderly": 0.0, "teen": 0.0, "child": 0.0}
+## Courage (0..1): common across all adult NPCs so every NPC reacts and fights back fairly.
+const COURAGE_BY_SEX := {"male": 0.18, "female": 0.18}
+const COURAGE_BY_AGE := {"teen": 0.0, "child": 0.0}
 const COURAGE_BY_PERSON := {
 	"shopkeeper-m": 0.65, "street-shop-owner": 0.6, "security-guard": 0.8, "construction-worker": 0.55,
 	"auto-driver": 0.45, "cab-driver": 0.35, "bus-conductor": 0.4, "tea-vendor": 0.4,
 	"fruit-vendor": 0.35, "vegetable-vendor": 0.3, "electrician": 0.4, "plumber": 0.35,
-	"sports-student": 0.45, "jogger": 0.35, "young-man": 0.45, "middle-aged-man": 0.3,
+	"jogger": 0.35, "young-man": 0.45, "middle-aged-man": 0.3,
 	"delivery-rider": 0.3, "father": 0.3, "baker": 0.3,
 }
 ## What a defender grabs to fight with: a bat from the post or the site, or what is at hand at the

@@ -98,6 +98,9 @@ func test_knocked_out_slows_falls_fades_and_wakes_at_the_hospital() -> bool:
 func test_busted_freezes_the_frame_then_walks_out_at_the_station() -> bool:
 	var f := _flow()
 	_cw().combat.arsenal.give("pistol", 12)
+	var session := g.layer.session
+	if not session.content.jobs.is_empty():
+		session.take_job(session.content.jobs[0].id, 10.0)
 	g.put(500.0, 500.0)
 	await wait_physics_frames(2)
 	var fines: Array[int] = []
@@ -111,6 +114,8 @@ func test_busted_freezes_the_frame_then_walks_out_at_the_station() -> bool:
 	assert_eq(g.layer.session.runner.balance(), 4500, "the fine")
 	assert_eq(_cw().combat.arsenal.ammo_of("pistol"), 0, "weapons taken")
 	assert_false(_cw().combat.arsenal.has("pistol") and _cw().combat.arsenal.ammo_of("pistol") > 0, "no loaded gun")
+	assert_true(session.jobs.job() == null, "interrupted job cleared on bust")
+	assert_eq(_cw().police.job_refusal(false), "", "jobs board is open after bust")
 	await wait_frames(10)
 	assert_true(_player().distance_to(Vector2(500, 500)) < 1.0, "still where they were while the panel shows")
 	f.busted_screen.walk_button.pressed.emit()

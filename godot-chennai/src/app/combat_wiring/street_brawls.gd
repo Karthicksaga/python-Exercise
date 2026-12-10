@@ -330,7 +330,7 @@ func _via(group: String, profile: String) -> Callable:
 		return defenders.join_trouble(group, profile, who, id, person, at, y, heading)
 
 
-## A grown man of the trouble cast (never a minor: `CastPicker.is_minor`).
+## Any adult NPC eligible for trouble/combat (combat rules shared commonly across all NPCs).
 func _trouble_person(who: String) -> bool:
 	return StreetToughs.TROUBLE_CAST.has(who) and _adult_man(who)
 
@@ -339,7 +339,7 @@ func _adult_man(who: String) -> bool:
 	if who == "" or life.cast == null:
 		return false
 	var e := life.cast.entry(who)
-	return not FightSafety.protected(who, e) and not CastPicker.is_minor(e) and str(e.get("sex", "")) == "male" and NpcRules.courage_of(who, e) > 0.0
+	return not FightSafety.protected(who, e) and not CastPicker.is_minor(e) and NpcRules.courage_of(who, e) > 0.0
 
 
 ## Trouble began: what is at hand lies near the player, and the HUD says what is going on.

@@ -306,3 +306,25 @@ func test_the_phone_lists_messages_strands_and_the_checklist() -> bool:
 	assert_true(s.runner.is_replay(), "as a replay")
 	assert_contains(s.phone_header("checklist"), "% done", "the checklist header")
 	return true
+
+
+func test_paati_boards_car_and_hospital_marker_stands_at_front_gate() -> bool:
+	var s := _save_done(["morning-walk", "borrowed-wheels"])
+	var hosp := s.content.place("hospital")
+	var gate := HospitalSites.all()[1].to_world(Vector3(0, 0, 2.5))
+	assert_true(Vector2(float(hosp["x"]), float(hosp["z"])).distance_to(gate) < 3.0, "Sugam Hospital entrance stands at the hospital gate, not opposite the road")
+	assert_true(s.start_offer("paati-checkup", 12.0, 1), "Paati's check-up starts")
+	assert_false(s.upcoming_fare().is_empty(), "Paati waits on the kerb before entering the car")
+	_step(s, 0.25, 12.6, 54.5, "car")
+	var scene := s.fare_scene()
+	assert_false(scene.is_empty(), "Paati pickup active once in car")
+	assert_eq(str((scene["stop"] as FareStop).fare.person), "elderly-woman", "Paati uses elderly-woman figure")
+	# Pull up by Home so Paati walks over and boards.
+	for i in 60:
+		_step(s, 0.25, 18.0, 42.8, "car")
+		if s.stories.aboard() > 0:
+			break
+	assert_eq(s.stories.aboard(), 1, "Paati entered and is riding inside the car")
+	assert_false(s.play_stage("auto-shift"), "Cannot start a stage while Paati is riding")
+	assert_false(s.take_job("courier", 10.0), "Cannot take a job while Paati is riding")
+	return true

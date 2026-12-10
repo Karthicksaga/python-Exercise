@@ -213,6 +213,7 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	# The police see past vehicles (the player's own box would block every ray to them).
 	police.line_clear = func(a: Vector2, b: Vector2) -> bool: return _line_clear_2d(a, b, PhysicsLayers.WORLD)
 	police.stations = _stations()
+	police.station_spot = func(at: Vector2) -> Dictionary: return station_release_spot(at)
 	police.bystanders_see = func(at: Vector2) -> bool:
 		for w in _witnesses:
 			if w.distance_squared_to(at) < WITNESS_REACH * WITNESS_REACH:
@@ -268,6 +269,8 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		carjacking.wanted = police.wanted
 		# G-720: a theft reaches the police only when they see it or a witness reports it.
 		carjacking.report_theft = police.report_theft
+		carjacking.police_source = police.takeable_cars
+		carjacking.police_take = police.take_car
 		# The pulled driver's duel (he fights back): PUNCH, KICK, DODGE and BLOCK, kept by
 		# `_latch_duel` until the duel's own step reads them.
 		_jack = carjacking
@@ -346,15 +349,36 @@ var _graph_cache: RoadGraph = null
 
 
 func _stations() -> PackedVector2Array:
-	var out := PackedVector2Array()
 	if world == null or world.source == null:
-		return out
-	var index: WorldIndex = world.source.index_at(WorldOrigin.to_world(rig.body.global_position))
-	if index != null:
-		for p in index.pois:
-			if p.kind == &"police":
-				out.append(p.position)
-	return out
+		return PackedVector2Array()
+	return PoliceStations.points(world.source)
+
+
+## Road-facing gate spot {at: Vector2, yaw: float} of the nearest planned PoliceStations.Site to `at`, or {}.
+func station_release_spot(at: Vector2) -> Dictionary:
+	var parent := get_parent()
+	if parent == null:
+		return {}
+	var layer_obj := parent.get(&"stations") as PoliceStationLayer
+	if layer_obj == null or layer_obj.sites.is_empty():
+		return {}
+	var best_site: PoliceStations.Site = null
+	var best_d := 80.0 * 80.0
+	for key: int in layer_obj.sites:
+		var site: PoliceStations.Site = layer_obj.sites[key]
+		if site == null:
+			continue
+		var d := minf(site.point.distance_squared_to(at), site.centre.distance_squared_to(at))
+		if d < best_d:
+			best_d = d
+			best_site = site
+	if best_site == null:
+		return {}
+	var gate_x := best_site.gate_x if best_site.kind == PoliceStations.COMPOUND else 0.0
+	return {
+		"at": best_site.to_world(Vector3(gate_x, 0.0, 2.5)),
+		"yaw": wrapf(best_site.yaw + PI, -PI, PI),
+	}
 
 
 ## Between the AI's steps (the only time walkers may be read): the adults near the player and the
@@ -389,7 +413,7 @@ func _between_steps(_dt: float) -> void:
 	for p in life.population.people:
 		if p.pos.distance_squared_to(at) < w2 and not life.downed_crowd.has(p.key):
 			_witnesses.append(p.pos)
-		if p.child or p.play or p.pos.distance_squared_to(at) > s2 or life.downed_crowd.has(p.key):
+		if p.pos.distance_squared_to(at) > s2 or life.downed_crowd.has(p.key):
 			continue
 		var cp := {"id": -1 - p.key, "x": p.pos.x, "z": p.pos.y, "person": life.cast.crowd_person(p.look, p.child, p.play), "source": STREET_SOURCE}
 		_shot_civilians.append(cp)
@@ -566,8 +590,15 @@ func _physics_process(dt: float) -> void:
 		police.gunfire(at, Vector2(float(shot["to_x"]), float(shot["to_z"])))
 		# Rounds that met a police car hit its body and maybe someone inside (G-1161).
 		for vh: Array in shot.get("vehicles", []) as Array:
-			if not police.shoot_car(vh[0] as Object, float(vh[1])) and extras.bikes.shoot(vh[0] as Object, float(vh[1]), police.wanted.stars):
+			var obj := vh[0] as Object
+			var dmg := float(vh[1])
+			if police.shoot_car(obj, dmg):
+				pass
+			elif extras.bikes.shoot(obj, dmg, police.wanted.stars):
 				police.report("officerAssaulted")
+			elif street_reactions != null and street_reactions.shoot_rider(obj, at, dmg):
+				_scare_street(at, 20.0)
+				police.report("pedestrianAssaulted")
 		if railway != null:
 			railway.disturb_near(at, 24.0)
 	_strafe_and_injury(at, on_foot)
@@ -703,8 +734,24 @@ func _land_blow(landed: String, state: Combat.PlayerState, events: Array[Diction
 		_blow_felt(cfeel, MeleeFeel.CIVILIAN_TRAUMA_MULT)
 		Sound.melee_impact(sound, float(cfeel["weight"]))
 	elif got == null:
+		var reach := float(combat.arsenal.melee()["range"])
+		var dmg := float(combat.arsenal.melee()["damage"])
+		var cop_bike := extras.bikes.strike_at(at, state.heading, reach, dmg, police.wanted.stars) if _on_foot() and extras != null and extras.bikes != null else Vector2.INF
+		var bike_pos := street_reactions.strike_rider(at, state.heading, reach, dmg) if _on_foot() and cop_bike == Vector2.INF and street_reactions != null else Vector2.INF
+		if cop_bike != Vector2.INF:
+			_blow_lands(cop_bike, at, "bat" if landed == "bat" else "punch", 1.1)
+			Sound.melee_impact(sound, 0.75)
+			_camera_trauma(0.22)
+			police.report("officerAssaulted")
+			_scare_street(at, 18.0)
+		elif bike_pos != Vector2.INF:
+			_blow_lands(bike_pos, at, "bat" if landed == "bat" else "punch", 1.1)
+			Sound.melee_impact(sound, 0.75)
+			_camera_trauma(0.22)
+			police.report("pedestrianAssaulted")
+			_scare_street(at, 18.0)
 		# A blow on a police car's side brings its crew out (G-1161); otherwise a whiff.
-		if _on_foot() and police.strike_car(at, state.heading, float(combat.arsenal.melee()["range"]) + 0.3):
+		elif _on_foot() and police.strike_car(at, state.heading, reach + 0.3):
 			Sound.cue(sound)
 			_camera_trauma(0.15)
 		else:
@@ -1017,6 +1064,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				# Every blow or bullet that lands is heard; the last one's groan comes with enemyDown.
 				if he.health > 0.0:
 					_fighter_voice(he, NpcReactions.voice(band))
+				_scare_street(at, 18.0)
 			"enemyFeint":
 				fighters.feint(ev["enemy"] as Combat.Enemy)
 			"enemyCalls":
@@ -1044,6 +1092,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 					var gz := de.z - sin(de.heading) * 0.9
 					dropped.drop(de.weapon, PoliceResponse.drop_ammo(de.weapon), gx, gz, _ground_y(gx, gz))
 				_fighter_voice(ev["enemy"] as Combat.Enemy, NpcReactions.DOWN)
+				_scare_street(at, 20.0)
 			"crewWarning", "crewProvoked":
 				# A gang member shouts at the player: a warning, then the call to fight.
 				var shouter := _nearest_of_group(str(ev["group"]), at)
@@ -1070,6 +1119,8 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				_shots.append(Vector3(float(ev["fromX"]), float(ev["fromZ"]), 0.0))
 				if bool(ev["hit"]):
 					_camera_trauma(float(TRAUMA["shot"]))
+			"enemyKnockedOut":
+				_scare_street(at, 18.0)
 			"enemyPunch":
 				var e := ev["enemy"] as Combat.Enemy
 				var bat := Strikes.strike_kind(e.weapon) == "bat"
@@ -1084,6 +1135,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 				if _on_foot():
 					var push := (at - Vector2(e.x, e.z)).normalized() * float(took["push"])
 					rig.body.knock(Vector3(push.x, 0.0, push.y))
+				_scare_street(at, 18.0)
 			"playerHurt":
 				hud.flash_hurt()
 				Sound.cue("hurt")
@@ -1104,6 +1156,7 @@ func _handle(events: Array[Dictionary], at: Vector2) -> void:
 					railway.strike_crowd(cid, from, bool(ev["heavy"]), damage, weapon, move)
 				elif street_reactions != null:
 					street_reactions.strike_person(cid, from, bool(ev["heavy"]), damage, weapon, move)
+				_scare_street(at, 18.0)
 				police.report("pedestrianAssaulted")
 			"playerDied":
 				# No hit-stop under the knock-out's slow motion (it keeps the scale it finds, G-1302).
@@ -1150,6 +1203,7 @@ func _police_view(at: Vector2, speed: float, v: Vehicle, on_foot: bool) -> Dicti
 	if v != null:
 		vid = String(v.id)
 	return {"x": at.x, "z": at.y, "speed": speed, "vx": vel.x, "vz": vel.y, "on_foot": on_foot,
+		"fighting": combat.is_player_fighting() or _blocking or swing.kind() != "",
 		"vehicle_id": vid, "vehicle_kind": String(v.type.kind) if v != null else "",
 		"half_length": v.type.spec.half_extents.z if v != null else 0.0, "impact": 0.0, "allowed_kinds": allowed}
 
@@ -1212,10 +1266,26 @@ func _hospital() -> Dictionary:
 	var at := _player_at()
 	var index: WorldIndex = null
 	var bounds := Rect2()
+	var extra_osm: Array[Dictionary] = []
 	if world != null and world.source != null:
 		index = world.source.index_at(at)
 		bounds = world.source.get_bounds()
-	return RespawnPlaces.hospital_for(index, content.places, content.spawn, at, bounds, HospitalSites.respawn_entries())
+		if world.source is RegionalWorldSource:
+			var rws := world.source as RegionalWorldSource
+			for key: Vector2i in rws.tiles:
+				var ti: WorldIndex = rws.tiles[key]
+				if ti == index:
+					continue
+				for poi in ti.pois:
+					if poi.kind == &"hospital":
+						extra_osm.append({"x": poi.position.x, "z": poi.position.y, "name": "", "source": "osm"})
+	var picked := RespawnPlaces.hospital_for(index, content.places, content.spawn, at, bounds, HospitalSites.respawn_entries(), extra_osm)
+	if world != null and world.source != null and not bool(picked.get("own", false)) and str(picked.get("source", "")) in ["built", "osm"]:
+		var hp := Vector2(float(picked["x"]), float(picked["z"]))
+		var district_name := RespawnPlaces.district(world.source.index_at(hp), hp)
+		if district_name != "":
+			picked["name"] = district_name
+	return picked
 
 
 ## Behind the knock-out's black: the fight, the police and the wanted level are gone, health back.
@@ -1233,6 +1303,7 @@ func _ko_blackout() -> void:
 func _ko_wake(place: String, toast: bool) -> void:
 	var session := layer.session
 	var bill := session.runner.charge(HOSPITAL_BILL)
+	session.cancel_job()
 	session.runner.restart_stage()
 	session.save()
 	_autosave("knocked_out")
@@ -1255,12 +1326,14 @@ func _on_busted(fine: int, stars: int, at: Vector2, yaw: float) -> void:
 	var session := layer.session
 	var paid := session.runner.charge(fine)
 	arms.confiscate()
+	session.cancel_job()
 	session.runner.restart_stage()
 	session.save()
 	_autosave("busted")
 	cleared.clear()
 	combat.keep_only([])
 	combat.revive()
+	police.clear()
 	var index: WorldIndex = world.source.index_at(at) if world != null and world.source != null else null
 	var district := RespawnPlaces.district(index, at)
 	var station := Tr.t("busted.station_at", [district]) if district != "" else Tr.t("busted.station")
@@ -1333,6 +1406,11 @@ func _process(dt: float) -> void:
 		_carrying = carry
 		CombatFx.carry(rig.body.figure, carry, &"box")
 	hud.set_health(combat.health / Combat.PLAYER_MAX_HEALTH)
+	if layer != null and layer.session != null:
+		if not layer.on_healed.is_valid():
+			layer.on_healed = func(h: float) -> void: combat.health = clampf(h, 0.0, Combat.PLAYER_MAX_HEALTH)
+		if layer.hud == null or not layer.hud.dialog_open():
+			layer.session.health = combat.health
 	hud.set_wanted(police.wanted.stars, police.wanted.seen)
 	var a := combat.arsenal
 	var gun := str(a.gun()["id"])
@@ -1500,6 +1578,27 @@ func blast(node: Node3D, at: Vector3) -> void:
 	if railway != null:
 		railway.disturb_near(w, 30.0)
 	last_blast = {"inside": inside, "distance": d, "damage": damage, "killed": killed}
+	_handle(events, w)
+
+
+## One round of the helicopter's gun (owner, 10 Dec 2026: "add shooting in the helicopter"): the
+## tracer and the puff, the report to the police (`gunfire`), the damage to people on foot within
+## HELI_SPLASH of where it lands and, if it met a vehicle, to that vehicle's body and crew.
+const HELI_SPLASH := 2.5
+const HELI_DAMAGE := 22.0
+
+
+func heli_fire(from: Vector3, to: Vector3, normal: Vector3, met: Object) -> void:
+	if combat == null or gunplay == null:
+		return
+	if gunplay.fx != null:
+		gunplay.fx.tracer(from, to)
+	CombatFx.puff(gunplay.puffs, to, normal, 0.5)
+	var w := WorldOrigin.to_world(to)
+	police.gunfire(WorldOrigin.to_world(from), w)
+	if met is TrafficVehicleView:
+		police.shoot_car(met, HELI_DAMAGE)
+	var events := combat.blast(w.x, w.y, HELI_SPLASH, func(m: float) -> float: return HELI_DAMAGE * (1.0 - m / HELI_SPLASH))
 	_handle(events, w)
 
 

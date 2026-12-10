@@ -440,6 +440,13 @@ func _step_move() -> void:
 			var world := cw.world
 			if world != null and not world.world_ready_around(Vector2(target.x, target.y)) and _ready_frames < READY_FRAMES:
 				return
+			if state == &"busted_move":
+				var release := cw.station_release_spot(Vector2(target.x, target.y))
+				if not release.is_empty():
+					var gate_at := release["at"] as Vector2
+					target = Vector3(gate_at.x, gate_at.y, float(release.get("yaw", target.z)))
+					_keep_yaw = true
+					WorldOrigin.recentre(target.x, target.y)
 			_place_on_ground()
 			_move = &"placed"
 

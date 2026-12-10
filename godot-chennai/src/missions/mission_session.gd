@@ -715,6 +715,8 @@ func stage_rows() -> Array[Dictionary]:
 		var disabled := ""
 		if jobs.job() != null:
 			disabled = Tr.t("msn.finish_job_first")
+		elif stories.story() != null:
+			disabled = Tr.t("phone.busy")
 		elif runner.is_replay() and runner.mission().id == m.id:
 			disabled = Tr.t("msn.playing_now")
 		rows.append({"id": m.id, "title": Tr.src(m.title), "detail": brief_for(m), "meta": meta, "disabled": disabled, "done": done})
@@ -723,7 +725,7 @@ func stage_rows() -> Array[Dictionary]:
 
 ## Play a stage again, or an extra, from the Stages tab; false if it is not open.
 func play_stage(id: String) -> bool:
-	if jobs.job() != null or not runner.play(id):
+	if jobs.job() != null or stories.story() != null or not runner.play(id):
 		return false
 	end_events()
 	var m := runner.mission()
@@ -844,6 +846,10 @@ func _objective_target_of(o: MissionData.Objective, at: Vector2, vehicles: Array
 		return {"x": o.x, "z": o.z, "radius": o.radius, "kind": kind}
 	match o.type:
 		"reach", "defeat", "activity", "fragile", "hazard_zone", "cab_stop":
+			if stories.story() != null and stories.fare() != null and stories.fare_pickup():
+				return {"x": o.fare.pickup_x, "z": o.fare.pickup_z, "radius": maxf(o.radius, 14.0), "kind": MarkerKind.PICKUP}
+			if stories.story() != null and stories.fare() != null:
+				return {"x": o.x, "z": o.z, "radius": o.radius, "kind": MarkerKind.DROPOFF if o.fare.alight > 0 else MarkerKind.PICKUP}
 			return {"x": o.x, "z": o.z, "radius": o.radius, "kind": kind}
 		"tail":
 			var t: Variant = runner.tail_target()
@@ -1001,8 +1007,15 @@ func fare_scene() -> Dictionary:
 		if jobs.fare() == null or s == null:
 			return {}
 		return {"stop": jobs.fare(), "aboard": jobs.aboard(), "kind": j.vehicle, "marker": {"x": s.x, "z": s.z}}
+	if stories.story() != null:
+		if stories.fare() == null or stories.step() == null or stories.step().type != "reach":
+			return {}
+		var so := stories.step()
+		var mx := so.fare.pickup_x if stories.fare_pickup() else so.x
+		var mz := so.fare.pickup_z if stories.fare_pickup() else so.z
+		return {"stop": stories.fare(), "aboard": stories.aboard(), "kind": stories.fare().vehicle, "marker": {"x": mx, "z": mz}}
 	var o := runner.objective()
-	if stories.story() != null or runner.fare() == null or o == null or o.type != "reach":
+	if runner.fare() == null or o == null or o.type != "reach":
 		return {}
 	return {"stop": runner.fare(), "aboard": runner.aboard(), "kind": runner.fare().vehicle, "marker": {"x": o.x, "z": o.z}}
 
@@ -1010,9 +1023,31 @@ func fare_scene() -> Dictionary:
 ## The pick-up the player is heading for while the current objective is still getting into the
 ## vehicle (G-283): {stop: FareStop, kind, marker} with the people already waiting, so a passenger
 ## stands at the pick-up before the player has even found the vehicle; or {}. Never while the
-## pick-up itself is current (`fare_scene` has it then) and never for a story or a job.
+## pick-up itself is current (`fare_scene` has it then) and never for a job.
 func upcoming_fare() -> Dictionary:
-	if stories.story() != null or jobs.job() != null:
+	if jobs.job() != null:
+		return {}
+	if stories.story() != null:
+		var st := stories.story()
+		var idx := stories.step_number()
+		if idx >= st.steps.size() or st.steps[idx].type != "enter":
+			return {}
+		for k in range(idx + 1, st.steps.size()):
+			var o := st.steps[k]
+			if o.type == "enter":
+				continue
+			if o.type == "reach" and o.fare != null and o.fare.board > 0:
+				var pf := o.fare
+				var px := o.fare.pickup_x if o.fare.has_pickup else o.x
+				var pz := o.fare.pickup_z if o.fare.has_pickup else o.z
+				if o.fare.has_pickup:
+					pf = MissionData.Fare.make(o.fare.board, 0, o.fare.pickup_x, o.fare.pickup_z, o.fare.patient)
+					pf.person = o.fare.person
+				if _preview == null or _preview_fare != o.fare:
+					_preview_fare = o.fare
+					_preview = FareStop.new(pf, o.mode if o.mode != "" else "car")
+				return {"stop": _preview, "kind": o.mode, "marker": {"x": px, "z": pz}}
+			break
 		return {}
 	var m := runner.mission()
 	if m == null:
@@ -1052,7 +1087,7 @@ func goods_scene() -> Dictionary:
 		return {}
 	var goods_list: Array = []
 	for o in m.objectives:
-		goods_list.append(o.goods if o.type == "reach" else null)
+		goods_list.append(o.goods if o.type == "reach" or o.type == "fragile" else null)
 	return {"stop": runner.goods(), "kind": runner.goods().vehicle, "cargo": GoodsStop.cargo_aboard(goods_list, runner.objective_number(), runner.goods())}
 
 
@@ -1089,7 +1124,9 @@ func board_rows(hour: float) -> Array[Dictionary]:
 		if best.has(j.id):
 			meta += " · %s" % Tr.line("msn.best", [int(best[j.id])])
 		var disabled := ""
-		if not bool(check["ok"]):
+		if stories.story() != null:
+			disabled = Tr.t("phone.busy")
+		elif not bool(check["ok"]):
 			disabled = Tr.t("msn.on_this_job") if current != null and current.id == j.id else str(check["reason"])
 		rows.append({"id": j.id, "title": Tr.src(j.title), "detail": Tr.src(j.brief), "meta": meta, "disabled": disabled})
 	return rows
@@ -1098,13 +1135,18 @@ func board_rows(hour: float) -> Array[Dictionary]:
 ## Take a job from the board; false if the board refuses it now.
 func take_job(id: String, hour: float) -> bool:
 	var j := content.job(id)
-	if j == null:
+	if j == null or stories.story() != null:
 		return false
 	return not _on_job_returning(jobs.accept(j, hour)).is_empty()
 
 
 func quit_job() -> void:
 	_on_job(jobs.quit())
+
+
+## Clear an interrupted board job without failing again (knock-out or arrest respawn).
+func cancel_job() -> void:
+	jobs.cancel()
 
 
 func _on_job_returning(events: Array[Dictionary]) -> Array[Dictionary]:

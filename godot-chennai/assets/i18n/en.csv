@@ -2262,6 +2262,7 @@ brawl.skill_detail.5,+25% knockback and +2 hits per street prop.
 act.fly,FLY
 flight.up,UP
 flight.down,DOWN
+flight.fire,FIRE
 flight.readout,{0} m · {1} km/h
 flight.ceiling,As high as it goes here
 flight.land_first,Land first

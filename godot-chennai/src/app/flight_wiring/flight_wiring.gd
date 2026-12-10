@@ -56,6 +56,19 @@ var _pad_mesh: Node3D = null
 var _rotor: AudioStreamPlayer3D = null
 var _back_in := -1.0
 var _aboard_for := 0.0
+## The helicopter's gun (owner, 10 Dec 2026): held FIRE (touch, R / pad RB) fires GUN_RATE rounds a
+## second from the nose, pitched GUN_DOWN down, to GUN_RANGE metres; `gun_hit(from, to, normal, met)`
+## is the combat wiring's (unset: tracer-less, no damage). It heats: GUN_BURST s of fire, then it
+## cools for GUN_COOL s.
+const GUN_RATE := 10.0
+const GUN_RANGE := 170.0
+const GUN_DOWN := 0.12
+const GUN_BURST := 4.0
+const GUN_COOL := 2.5
+var gun_hit: Callable = Callable()
+var _gun_in := 0.0
+var _gun_heat := 0.0
+var _gun_cooling := 0.0
 var _hard_shown := false
 var _ceiling_shown := false
 ## Main-thread cost of a flying step, µs (the last and the most).
@@ -83,6 +96,8 @@ static func add(main: Main) -> String:
 		f.hurt_player = func(d: float) -> void:
 			if extras.hurt_player.is_valid():
 				extras.hurt_player.call(d)
+	if main.combat != null:
+		f.gun_hit = main.combat.heli_fire
 	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	if layer != null:
 		f.toast = func(t: String, d: String, s: float) -> void:
@@ -151,6 +166,11 @@ func set_pad(at: Vector3, heading: float) -> void:
 	pad = at
 	pad_heading = heading
 	pad_world = WorldOrigin.to_world(at)
+	var known := false
+	for e: Array in _extra:
+		known = known or (e[0] as Vector2).distance_to(pad_world) < 5.0
+	if not known:
+		_extra.append([pad_world, at.y, heading, null])
 	if _pad_mesh == null and load_models:
 		_pad_mesh = PadMarker.make(PAD_RADIUS)
 		add_child(_pad_mesh)
@@ -169,6 +189,106 @@ func put_back() -> void:
 	heli.process_mode = Node.PROCESS_MODE_PAUSABLE
 	heli.park(_pad_scene(), pad_heading)
 	heli.visible = true
+
+
+## More places to find the helicopter (owner, 10 Dec 2026): `HeliPadSites` lists them (the map marks
+## each). The player comes within SITE_REACH of one: a pad is found there (once), painted, and the
+## one helicopter is waiting on it if it is not in sight of where it stood. Parked and unboarded only.
+const SITE_REACH := 420.0
+const SITE_EVERY := 1.5
+## Where the helicopter may be moved from: farther than this from the player (not seen to vanish).
+const MOVE_FROM := 140.0
+var sites := PackedVector2Array()
+## Found extra pads: [world Vector2, scene ground y, heading, marker node].
+var _extra: Array = []
+var _site_busy := -1
+var _site_in := 0.0
+var _sites_tried: Dictionary[int, bool] = {}
+
+
+func _visit_sites(dt: float) -> void:
+	_site_in -= dt
+	if _site_in > 0.0 or flying() or heli == null or heli.wrecked:
+		return
+	_site_in = SITE_EVERY
+	if sites.is_empty() and world != null and world.source != null:
+		sites = HeliPadSites.sites(world.source)
+	var me := WorldOrigin.to_world(rig.body.global_position)
+	var heli_at := WorldOrigin.to_world(heli.global_position)
+	# A pad found already near the player, the helicopter far from here: it is waiting there.
+	if heli_at.distance_to(me) > MOVE_FROM:
+		var best := -1
+		var best_d := heli_at.distance_to(me)
+		for i in _extra.size():
+			var d: float = (_extra[i][0] as Vector2).distance_to(me)
+			if d < SITE_REACH and d < best_d and d > MOVE_FROM * 0.5:
+				best = i
+				best_d = d
+		if best >= 0:
+			pad = Vector3((_extra[best][0] as Vector2).x, float(_extra[best][1]), (_extra[best][0] as Vector2).y)
+			pad_world = _extra[best][0]
+			pad_heading = float(_extra[best][2])
+			put_back()
+			return
+	# A site near the player with no pad yet: look for one.
+	for i in sites.size():
+		if _sites_tried.has(i) or sites[i].distance_to(me) > SITE_REACH:
+			continue
+		if sites[i].distance_to(pad_world) < 300.0:
+			_sites_tried[i] = true
+			continue
+		_sites_tried[i] = true
+		_site_busy = i
+		finder.start(world, sites[i])
+		return
+
+
+func _gun(dt: float, fire: bool) -> void:
+	_gun_in -= dt
+	if _gun_cooling > 0.0:
+		_gun_cooling -= dt
+		fire = false
+	if not fire or not heli.flight.can_lift() or heli.flight.grounded:
+		_gun_heat = maxf(0.0, _gun_heat - dt * 1.5)
+		return
+	_gun_heat += dt
+	if _gun_heat >= GUN_BURST:
+		_gun_cooling = GUN_COOL
+		_gun_heat = 0.0
+		return
+	if _gun_in > 0.0:
+		return
+	_gun_in = 1.0 / GUN_RATE
+	var basis := heli.global_transform.basis
+	var nose := -basis.z
+	nose.y = 0.0
+	nose = nose.normalized()
+	var dir := (nose * cos(GUN_DOWN) + Vector3.DOWN * sin(GUN_DOWN) + basis.x * randf_range(-0.01, 0.01)).normalized()
+	var from := heli.global_position + nose * 2.6 + Vector3.DOWN * 0.9
+	var to := from + dir * GUN_RANGE
+	var q := PhysicsRayQueryParameters3D.create(from, to, PhysicsLayers.WORLD | PhysicsLayers.VEHICLES)
+	q.exclude = [heli.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var normal := -dir
+	var met: Object = null
+	if not hit.is_empty():
+		to = hit["position"] as Vector3
+		normal = hit["normal"] as Vector3
+		met = hit.get("collider") as Object
+	if gun_hit.is_valid():
+		gun_hit.call(from, to, normal, met)
+
+
+func _extra_pad_found(found: PackedFloat32Array) -> void:
+	var at := Vector2(found[0], found[2])
+	var node: Node3D = null
+	if load_models:
+		node = PadMarker.make(PAD_RADIUS)
+		add_child(node)
+		var scene := WorldOrigin.to_scene_xz(at.x, at.y, found[1])
+		node.global_transform = Transform3D(Basis(Vector3.UP, found[3]), scene + Vector3(0.0, 0.03, 0.0))
+	_extra.append([at, found[1], found[3], node])
+	_site_busy = -1
 
 
 func _pad_scene() -> Vector3:
@@ -284,10 +404,15 @@ func _on_bump(strength: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if finder.busy() and pad == Vector3.INF and load_models:
+	if finder.busy() and load_models:
 		var found := finder.step(get_world_3d().direct_space_state)
 		if found.size() == 4:
-			set_pad(pad_point(found), found[3])
+			if pad == Vector3.INF:
+				set_pad(pad_point(found), found[3])
+			else:
+				_extra_pad_found(found)
+	elif load_models and pad != Vector3.INF and active:
+		_visit_sites(dt)
 	if _back_in > 0.0:
 		_back_in -= dt
 		if _back_in <= 0.0:
@@ -303,12 +428,18 @@ func _physics_process(dt: float) -> void:
 	var lift := controls.lift_value() if controls.visible else 0.0
 	if driving.reads_devices:
 		stick += Input.get_vector(&"player_left", &"player_right", &"player_back", &"player_forward")
+		# The controller's left stick (the pad actions, not the keys') flies: x turns, y pitches.
+		stick += ControlActions.pad_move()
 		lift += (1.0 if Input.is_action_pressed(&"player_jump") else 0.0) - (1.0 if Input.is_action_pressed(&"player_run") else 0.0)
 		lift += Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT)
 		if Input.is_action_just_pressed(&"drive_exit") and _aboard_for > 0.6:
 			get_out()
 			if not flying():
 				return
+	var fire := controls.visible and controls.fire_value()
+	if driving.reads_devices:
+		fire = fire or Input.is_action_pressed(&"player_fire")
+	_gun(dt, fire)
 	heli.stick = stick.limit_length(1.0)
 	heli.lift = clampf(lift, -1.0, 1.0)
 	controls.set_can_exit(_can_exit())
@@ -322,7 +453,9 @@ func _physics_process(dt: float) -> void:
 		_ceiling_shown = false
 	rig.camera.reach = CAMERA_REACH
 	var v := heli.velocity
-	rig.camera.chase(v, heli.flight.yaw, heli.flight.forward_speed(), HeliFlight.MAX_FORWARD, dt)
+	# The camera always trails the nose, also hovering and backing (a negative speed swung it round
+	# to the rear: the owner's "back" complaint): a steady, slightly higher view.
+	rig.camera.chase(v, heli.flight.yaw, maxf(2.0, heli.flight.forward_speed()), HeliFlight.MAX_FORWARD, dt)
 	usec = Time.get_ticks_usec() - t0
 	usec_max = maxi(usec_max, usec)
 

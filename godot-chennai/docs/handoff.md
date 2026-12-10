@@ -3324,3 +3324,20 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Fixes of 8 Dec (night): gait styles, title test, car speckles (feat/godot-chennai, uncommitted)
+**Done:** G-1910 and G-1912; `test_postures`, `test_title_wiring`, `test_human_figure`, `test_movement`,
+`test_knockdown` pass.
+**Not done:** `hatch_a` still has the speckles. Cause found, script change written but never run (G-1911): the heavy
+slot stayed held, then the queued run was stopped for low memory.
+**Seen, not fixed:** `test_city_life::test_steal_a_standing_bus...` drove 290 m of the 300 m it needs;
+`test_title_wiring` segfaults at exit after all tests pass (also with the unchanged file), so `run_tests.sh` returns 139.
+Other cars: `sport_coupe` shows similar black streaks, `hatch_b` and `electric_suv` small specks.
+
+## Anna Nagar Tower plinth collision (10 Dec 2026; not yet verified in Godot)
+The tower's round plinth has three visible steps, but `tools/blender/landmarks/tower.py` only made
+collision for the outer one. Collision now covers all three step heights. The Anna Nagar Tower GLB
+was regenerated; its collision box count is 10 (previously 6) and its LOD triangle counts are
+unchanged. The only installed Blender here was 5.3.0 (the asset's previous build used 5.2.4 LTS).
+**Not yet done:** run the landmark collision scene test and confirm the character's feet on the
+steps in-game; rebuild with the project's pinned Blender if the 5.3 asset needs to be replaced.

@@ -14,10 +14,18 @@ runs other programs or touches credentials.
 | `game-ui-ux`, `game-feel`, `camera-systems`, `level-design`, `procedural-gen`, `audio-design`, `performance-optimization`, `input-systems`, `physics-tuning` (engine-neutral design disciplines, added 23 Nov 2026 for the migration's design work; `godot-ui-control` already pointed to `game-ui-ux`) | github.com/gamedev-skills/awesome-gamedev-agent-skills (c6ca6c4), `skills/disciplines/` | Apache 2.0 (`LICENSE` and `NOTICE` copied into each folder) |
 | `chennai-game-design` (art direction, HUD/menu rules, screenshot review for this game, with the Three.js version's lessons) | Written for this repository, 23 Nov 2026 | Same as the repository |
 
-Not taken: 2D, tilemap, multiplayer and C# skills, the discipline `create-game-assets` (2D sprites, pixel art and tilesets; this game is 3D and its models come from Blender scripts), and the genre skills (the game is 3D, single-player, GDScript), and
-setcodes' `blender-game-assets` (it bundles a Blender bridge server; the game already has its own
-Blender build scripts in `chennai-open-world/tools/blender/`). The multi-engine collection's
-router plugin was not installed; these skills are picked by their descriptions.
+**Added 10 Dec 2026, on the owner's request ("add all the skills to the repo")**: every remaining skill of
+github.com/gamedev-skills/awesome-gamedev-agent-skills (38c4a02), Apache 2.0 (`LICENSE` and `NOTICE`
+copied into each folder): `godot-2d-movement`, `godot-tilemap`, `godot-multiplayer`, `godot-csharp`; the
+disciplines `create-game-assets`, `game-ai`, `ai-behavior-trees-utility-ai`, `dialogue-systems`,
+`save-systems`, `shader-programming`; the genres (`platformer`, `roguelike`, `rpg`, `fps-shooter`,
+`tower-defense`, `card-game`, `visual-novel`, `survival-crafting`, `puzzle`); the workflows (`game-jam`,
+`prototype-fast`, `steam-publish`, `itch-publish`, `game-docs`); the Unity, Unreal, Ebitengine, web-engine
+and other-engine skills; and `router` (picks skills by engine and task). The bundled scripts were
+read first (no network calls; `package_macos_app.py` runs `lipo` only). Most are not relevant to
+Madras 24/7 (3D, single-player, GDScript): for this game use the Godot skills and
+`chennai-game-design`, and use the rest only for other projects. Still not taken: setcodes'
+`blender-game-assets` (it bundles a Blender bridge server).
 
 The collection's skills are written for Godot 4.7. To update a skill, copy the folder again from
 its repository at a newer commit, read the changes, and update the commit in this table.

@@ -330,8 +330,8 @@ func _lend(kind: StringName, id: int, who: String, at: Vector2, y: float, headin
 		life.downed[id] = true
 	else:
 		life.downed_crowd[-1 - id] = true
-	# Someone squaring up to the attacker: the people round them keep back.
-	life.population.walkers.scare(at, StreetHits.BYSTANDER_REACH, StreetHits.SCARE_SECONDS)
+	# Someone squaring up to the attacker: the people round them scatter.
+	life.population.walkers.scare(at, maxf(StreetHits.BYSTANDER_REACH, 18.0), maxf(StreetHits.SCARE_SECONDS, 7.0))
 	_say(NpcReactions.SHOUT, WorldOrigin.to_scene(at, y + 1.5), who, id)
 	return true
 
@@ -604,6 +604,53 @@ static func _blow_launch(away: Vector2) -> Vector3:
 	return Vector3(dir.x * 2.2, 1.1, dir.y * 2.2)
 
 
+## A melee blow on foot at `at` facing `heading` within `reach` hits a riding traffic bike rider
+## and knocks them off (returning the bike's world XZ, or `Vector2.INF`).
+func strike_rider(at: Vector2, heading: float, reach: float, _damage: float = 0.0) -> Vector2:
+	if life == null or life.population == null:
+		return Vector2.INF
+	var fwd := Vector2(-sin(heading), -cos(heading))
+	var traffic := life.population.traffic
+	for v in life.views:
+		if not is_instance_valid(v) or not v.visible or not v.open_seat or v.agent_id < 0 or life.taken.has(v.agent_id):
+			continue
+		var a := traffic.agents[v.agent_id]
+		if not a.active:
+			continue
+		var pos := WorldOrigin.to_world(v.global_position)
+		var delta := pos - at
+		var dist := delta.length()
+		if dist > reach + 0.95:
+			continue
+		if dist > 0.75 and (delta / dist).dot(fwd) < -0.2:
+			continue
+		var who := life.cast.driver(traffic.kinds[a.kind].group, a.id)
+		if is_minor(who) or FightSafety.protected(who, life.cast.entry(who)):
+			continue
+		_riders.append([v, _blow_launch(delta) * 1.15, Vector3.ZERO])
+		return pos
+	return Vector2.INF
+
+
+## A gunshot hitting `node`: when it is an active traffic bike (`open_seat`), knocks its rider off.
+func shoot_rider(node: Object, from: Vector2, _damage: float = 0.0) -> bool:
+	if life == null or life.population == null or not (node is TrafficVehicleView):
+		return false
+	var v := node as TrafficVehicleView
+	if not v.open_seat or v.agent_id < 0 or life.taken.has(v.agent_id):
+		return false
+	var traffic := life.population.traffic
+	var a := traffic.agents[v.agent_id]
+	if not a.active:
+		return false
+	var who := life.cast.driver(traffic.kinds[a.kind].group, a.id)
+	if is_minor(who) or FightSafety.protected(who, life.cast.entry(who)):
+		return false
+	var pos := WorldOrigin.to_world(v.global_position)
+	_riders.append([v, _blow_launch(pos - from) * 1.4, Vector3.ZERO])
+	return true
+
+
 func _knock_rider(view: TrafficVehicleView, launch: Vector3, shove: Vector3 = Vector3.ZERO) -> void:
 	if not is_instance_valid(view) or view.agent_id < 0 or life.taken.has(view.agent_id):
 		if is_instance_valid(view) and not life.taken.has(view.agent_id):
@@ -698,7 +745,7 @@ func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = t
 	if NpcReactions.witness_shouts(band, v_crime):
 		# A bystander may step in against an attacker on foot, never against a vehicle (G-1015).
 		_witness_shout(at, victim, not v_crime)
-	life.population.walkers.scare(at, StreetHits.BYSTANDER_REACH, StreetHits.SCARE_SECONDS)
+	life.population.walkers.scare(at, maxf(StreetHits.BYSTANDER_REACH, 18.0), maxf(StreetHits.SCARE_SECONDS, 7.0))
 	life.report_incident(&"rider_down" if who == &"rider" else (&"person_down" if band == &"fall" else &"stagger"), at)
 	if band == &"fall":
 		_honk_from_near(at)

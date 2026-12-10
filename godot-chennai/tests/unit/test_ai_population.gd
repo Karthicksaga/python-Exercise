@@ -188,9 +188,8 @@ func test_children_only_beside_an_adult_where_nothing_can_hurt_them() -> bool:
 		for i in 12:
 			var d := cast.driver(kind, i)
 			assert_true(d != "" and not CastPicker.is_minor(cast.entry(d)), "%s drivers are adults (%s)" % [kind, d])
-	assert_true(cast.children.size() >= 5, "children and teens for family spots (%d)" % cast.children.size())
-	assert_true(CastPicker.is_child(cast.entry(cast.crowd_person(3, false, true))), "the cricket boy at play")
-	# In the crowds: every child stands beside an adult, only at the station or on the sand.
+	assert_eq(cast.children.size(), 0, "no children or minors in cast")
+	assert_false(CastPicker.is_child(cast.entry(cast.crowd_person(3, false, true))), "crowd adults even on sand")
 	var area := town()
 	var field := CrowdField.new(area.places)
 	var children := 0
@@ -200,20 +199,9 @@ func test_children_only_beside_an_adult_where_nothing_can_hurt_them() -> bool:
 		for key: Vector2i in field._cells:
 			var spots: Array = field._cells[key]
 			for s: CrowdField.Spot in spots:
-				if not s.child:
-					continue
-				children += 1
-				if not assert_true(s.kind == &"station" or s.kind == &"beach", "a child only at the station or on the sand (%s)" % s.kind):
-					return false
-				var adult := false
-				for t: CrowdField.Spot in spots:
-					adult = adult or (not t.child and t.pos.distance_to(s.pos) < 2.0)
-				assert_true(adult, "a child at %s has an adult beside them" % s.pos)
-				for r in area.roads:
-					for i in r.points.size() - 1:
-						var q := Geometry2D.get_closest_point_to_segment(s.pos, r.points[i], r.points[i + 1])
-						assert_true(q.distance_to(s.pos) > r.width / 2.0 + 0.5, "a child at %s stands off the carriageway" % s.pos)
-	assert_true(children > 0, "families do appear (%d children)" % children)
+				if s.child or s.play:
+					children += 1
+	assert_eq(children, 0, "every crowd spot across pavements, stations and sand is an adult")
 	return true
 
 
