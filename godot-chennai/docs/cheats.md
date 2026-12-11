@@ -112,7 +112,7 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0203 | SPAWNCOMMUTERBIKE | 77296266688372453 | Spawn: Commuter motorbike | spawn | yes |
 | 1-555-0204 | SPAWNBUSCITYPINK | 7729628724897465 | Spawn: Pink free bus | spawn | yes |
 | 1-555-0205 | SPAWNBUSDELUXE | 77296287335893 | Spawn: Deluxe bus | spawn | yes |
-| 1-555-0206 | SPAWNBUSACELECTRIC | 772962872235328742 | Spawn: AC electric bus | spawn | yes |
+| 1-555-0206 | SPAWNBUSELECTRICAC | 772962873532874222 | Spawn: AC electric bus | spawn | yes |
 
 ### Picking a character with LOOK (G-1084)
 

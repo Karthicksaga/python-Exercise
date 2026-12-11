@@ -352,7 +352,7 @@ non-AC and AC. The bodies were reshaped and repainted to them; the sheets are no
 | `bus_city_pink` | pink express bus on the same body: white upper, pink lower (#FF4FA3) with two white lines and a deep-pink edge (#E4007F), a low roof vent (10,240 / 2,926 / 308) |
 | `bus_deluxe` | deluxe bus on the same body: cream (#F5E3B3) with a maroon lower body (#7A1F2A) that sweeps up to the rear, a gold line (#E6C86A) inside the sweep, amber fog lamps, a low roof vent (10,328 / 2,982 / 308) |
 | `bus_electric` | 12 m non-AC electric bus: white body, blue base (#0D47A1) rising to the rear, green wave (#00A651, edge #9EDE5E) with an invented skyline behind the rear wheel, black window band and windscreen mask, blue lower corners round the LED lamps, glazed doors, white battery fairings, rear grille and LED clusters (9,636 / 2,678 / 308) |
-| `bus_electric_ac` | new: 12 m AC electric bus on the electric bus's body: a large roof air-conditioning unit between the battery pods, tall LED tail strips, a wheelchair bay with a stowed ramp at the middle door (9,716 / 2,698 / 308); in traffic and on the spawn cheat SPAWNBUSACELECTRIC |
+| `bus_electric_ac` | new: 12 m AC electric bus on the electric bus's body: a large roof air-conditioning unit between the battery pods, tall LED tail strips, a wheelchair bay with a stowed ramp at the middle door (9,716 / 2,698 / 308); in traffic and on the spawn cheat SPAWNBUSELECTRICAC |
 
 Left out on purpose: the MTC emblem and the corporation's name, the bus makers' badges, route
 numbers and registrations (G-1913), and the English "100% Electric" and "A/C" marks (the repo's

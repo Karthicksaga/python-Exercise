@@ -118,9 +118,9 @@ BUSES = {
         # destination board, doors ahead of the front axle and behind the rear axle, tall windows to the roof edge.
         label="City bus (high floor, Chennai)", mass=9800, axles=(2.55, -2.85), ends=(-5.95, 5.0), floor=1.08, skirt=0.48,
         roof=3.22, band=(1.78, 2.9), ws=(1.5, 2.72), board=(2.76, 3.02), doors=[("front", 3.95, 0.88, 2.62), ("rear", -4.22, 0.86, 2.62)],
-        rows=(3.3, -5.25), pitch=0.74, seat=("seat_blue", "seat_blue"), bars=True, hatches=1, steps=3, front="classic", pillars=1.0,
+        rows=(3.3, -5.25), pitch=0.74, seat=("navy", "navy"), bars=True, hatches=1, steps=3, front="classic", pillars=1.0,
         tyre=0.52, rim=0.26, roof_rack=False, ladder=False, emergency=False, lamps="twin_round",
-        split_ws=False, bumper_livery=True, grille="chrome", rear_split=True, rails="rail_yellow", poles=True,
+        split_ws=False, bumper_livery=True, grille="chrome", rear_split=True, rails="yellow", poles=True,
         physics=dict(engineForce=34000, maxSpeed=17, maxSteer=0.62, brakeForce=900, drift=0.95, gears=5), ride=1.25,
         destinations=DESTINATIONS, fleet="C 2417",
     ),
@@ -161,10 +161,10 @@ BUSES = {
         # two glazed doors, a long fairing over the batteries at the front of the roof and a second pod at the rear.
         label="Electric low-floor city bus", mass=13200, axles=(3.4, -3.1), ends=(-6.2, 5.8), floor=0.40, skirt=0.24,
         roof=2.98, band=(1.2, 2.66), ws=(1.3, 2.6), board=(2.64, 2.88), doors=[("front", 4.95, 1.0, 2.5), ("mid", -1.85, 1.25, 2.5)],
-        rows=(4.2, -5.7), pitch=0.8, seat=("seat_blue", "seat_blue"), bars=False, hatches=0, steps=1, front="flat", pillars=1.25,
+        rows=(4.2, -5.7), pitch=0.8, seat=("navy", "navy"), bars=False, hatches=0, steps=1, front="flat", pillars=1.25,
         tyre=0.48, rim=0.29, roof_rack=False, ladder=False, emergency=False, lamps="strip",
         roof_pods=[(5.8 - 2.3, 3.4, 0.3), (-6.2 + 2.6, 2.8, 0.26)], rear_glass=(2.2, 2.66), rear_grille=True, tail="led",
-        rails="rail_yellow", poles=True, glazed_doors=True, bumper_livery=True,
+        rails="yellow", poles=True, glazed_doors=True, bumper_livery=True,
         physics=dict(engineForce=38000, maxSpeed=18, maxSteer=0.6, brakeForce=1000, drift=0.95, gears=1), ride=1.05,
         destinations=DESTINATIONS, fleet="E 0425",
     ),
@@ -738,11 +738,11 @@ def interior(d, lod):
     if bay is not None:
         # The wheelchair bay opposite the middle door, a fold-out ramp stowed in the doorway's floor, a back rest.
         w = d["doors"][-1][2]
-        parts.append(K.box("wheelchair_bay", (1.0, 1.5, 0.012), (0.68, bay, fl + 0.02), role("seat_blue")))
+        parts.append(K.box("wheelchair_bay", (1.0, 1.5, 0.012), (0.68, bay, fl + 0.02), role("navy")))
         parts.append(K.box("bay_backrest", (0.3, 0.06, 0.5), (0.95, bay - 0.75, fl + 0.75), role("mid_grey"), bevel=0.02))
         parts.append(K.tube("bay_rail", (HW - 0.2, bay - 0.7, fl + 0.85), (HW - 0.2, bay + 0.7, fl + 0.85), 0.018, role(rails), verts=6))
         parts.append(K.box("ramp", (0.7, w - 0.15, 0.02), (-HW + 0.42, bay, fl + 0.012), role("steel")))
-        parts.append(K.box("ramp_edge", (0.05, w - 0.15, 0.025), (-HW + 0.1, bay, fl + 0.014), role("rail_yellow")))
+        parts.append(K.box("ramp_edge", (0.05, w - 0.15, 0.025), (-HW + 0.1, bay, fl + 0.014), role("yellow")))
     # Floor.
     parts.append(K.box("floor_in", (2 * HW - 0.12, y1 - y0 - 0.3, 0.02), (0, (y0 + y1) / 2, fl + 0.01), role("rubber")))
     return parts, seats

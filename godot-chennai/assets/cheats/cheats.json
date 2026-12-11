@@ -747,7 +747,7 @@
   },
   {
    "id": "spawn_bus_electric_ac",
-   "code": "SPAWNBUSACELECTRIC",
+   "code": "SPAWNBUSELECTRICAC",
    "number": "1-555-0206",
    "name": "cheat.n.spawn_bus_electric_ac",
    "desc": "cheat.d.spawn",
