@@ -7390,3 +7390,10 @@ sound `door.car`, stall beep `vehicle.reverse_beep` (stand-ins; real aircraft re
 and thrown clear, the plane is back on its stand after 25 s. `aircraft_record()` feeds the controller. Cheat `TPPLANE` (1-555-0199)
 teleports to it. Not done: a flyable airliner, gear retraction (the light aircraft's gear is fixed), the far-city layer for flying
 high over the whole city (the street ring is still the view), radio panel buttons.
+
+G-2310 (11 Dec, later): "all are fly". `PlaneWiring.FLEET` lists the player-flyable aircraft: the light aircraft on "Bay 95" and two airliners
+(the `aircraft/airliner` model, v_rotate 75 m/s, gear that retracts with GEAR or G) on "Bay 97" and "Bay 98". Boarding is at the aircraft's
+door (the airliner's is the front left one at the nose); the camera stands 60 m back for an airliner. The scenery airliners at gates 103A and
+105A and the airport helicopter stay static (their tests count them). The helicopter on its pad near the start is flyable (G-1502). Not yet:
+the utility helicopter at the airport, and the two Sketchfab models the owner named (the files must be downloaded by the owner; real airline
+liveries are not allowed by AGENTS.md, so they would be repainted).

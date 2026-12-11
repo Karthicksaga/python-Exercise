@@ -94,20 +94,57 @@ func test_get_out_on_the_ground_and_the_title_puts_it_back() -> bool:
 	return true
 
 
-func test_the_stand_is_a_gate_of_the_airport_data_clear_of_the_scenery() -> bool:
+func test_the_stands_are_gates_of_the_airport_data_clear_of_the_scenery() -> bool:
 	var a := AirportRegistry.data().airport(PlaneWiring.AIRPORT_ID)
-	var gate := {}
-	for g: Dictionary in a["gates"]:
-		if str(g["ref"]) == PlaneWiring.STAND_REF:
-			gate = g
-	check(not gate.is_empty(), "%s is a gate of %s" % [PlaneWiring.STAND_REF, PlaneWiring.AIRPORT_ID])
-	var h := deg_to_rad(float(gate["heading_deg"]))
-	var fwd := Vector2(sin(h), -cos(h))
-	var at := (gate["pos"] as Vector2) - fwd * (AirportData.STAND_LENGTH * 0.5)
-	# The parked airliners (transport spots) and the helicopter stand elsewhere: at least 40 m off.
 	var spots := JSON.parse_string(FileAccess.get_file_as_string("res://src/game_engine/transport_scenery/transport_spots.json")) as Dictionary
-	for s: Variant in spots["fixed"]:
-		var d := s as Dictionary
-		if String(d["model"]).begins_with("airliner") or String(d["model"]).begins_with("helicopter"):
-			check(at.distance_to(Vector2(float(d["x"]), float(d["z"]))) > 40.0, "clear of the parked %s" % d["model"])
+	var centres: Array[Vector2] = []
+	for spec in PlaneWiring.FLEET:
+		var gate := {}
+		for g: Dictionary in a["gates"]:
+			if str(g["ref"]) == str(spec["gate"]):
+				gate = g
+		check(not gate.is_empty(), "%s is a gate of %s" % [spec["gate"], PlaneWiring.AIRPORT_ID])
+		var h := deg_to_rad(float(gate["heading_deg"]))
+		var fwd := Vector2(sin(h), -cos(h))
+		var at := (gate["pos"] as Vector2) - fwd * (AirportData.STAND_LENGTH * 0.5)
+		for c in centres:
+			check(at.distance_to(c) > 50.0, "%s is at least 50 m from another flyable aircraft" % spec["gate"])
+		centres.append(at)
+		# The parked scenery airliners and the helicopter stand elsewhere: at least 40 m off.
+		for sc: Variant in spots["fixed"]:
+			var d := sc as Dictionary
+			if String(d["model"]).begins_with("airliner") or String(d["model"]).begins_with("helicopter"):
+				check(at.distance_to(Vector2(float(d["x"]), float(d["z"]))) > 40.0, "%s is clear of the parked %s" % [spec["gate"], d["model"]])
+	return true
+
+
+func test_every_aircraft_of_the_fleet_can_be_boarded_where_it_stands() -> bool:
+	var s: Array = await _setup()
+	var yard: VehicleYard = s[0]
+	var f: PlaneWiring = s[1]
+	check(f.planes.size() == PlaneWiring.FLEET.size() and f.planes.size() >= 3, "a light aircraft and airliners (%d)" % f.planes.size())
+	check(f.planes[0].flight.type == &"light" and f.planes[1].flight.type == &"airliner", "types as listed")
+	var at := Vector3(90.0, 0.0, 0.0)
+	f.set_stand_of(1, at, 0.0)
+	await wait_physics_frames(5)
+	# On foot at the light aircraft's door: that one is offered; at the airliner's door: the airliner.
+	yard.rig.place(STAND + Vector3(-1.5, 0.05, -0.4), 0.0)
+	await wait_physics_frames(5)
+	check(f.offer() != null and f.plane == f.planes[0], "the light aircraft is offered at its door")
+	yard.rig.place(at + Vector3(-2.6, 0.05, -11.4), 0.0)
+	await wait_physics_frames(5)
+	check(f.offer() != null and f.plane == f.planes[1], "the airliner is offered at its door")
+	check(f.board(), "boards the airliner")
+	await wait_physics_frames(3)
+	check(yard.driving.hold_target == f.planes[1] and f.planes[1].flight.engine_on, "the airliner is the one flown")
+	check(not f.planes[0].flight.engine_on, "the light aircraft stays off")
+	check(is_equal_approx(yard.rig.camera.reach, float(PlaneWiring.FLEET[1]["camera"])), "the camera stands further back for the airliner")
+	check(f.controls.gear_button.visible, "an airliner's wheels can be raised")
+	f.controls.gear_pressed.emit()
+	check(not f.planes[1].flight.gear_down, "GEAR raises them")
+	f.controls.gear_pressed.emit()
+	await wait_game_seconds(2.0)
+	check(f.get_out(), "gets out of the airliner on the ground")
+	await wait_physics_frames(3)
+	check(yard.rig.body.global_position.distance_to(f.planes[1].global_transform * (PlaneWiring.FLEET[1]["exit"] as Vector3)) < 1.0, "by its left door")
 	return true
