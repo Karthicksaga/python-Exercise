@@ -147,14 +147,14 @@ func test_the_place_dialog_fits_in_english_and_tamil() -> bool:
 	return true
 
 
-## Every option of the hospital, the gym, the mall and the cinema, tapped once through the HUD:
+## Every option of the Home (its stories too), the hospital, the gym, the mall and the cinema, tapped once through the HUD:
 ## each one answers (a new message, money charged, time passed, the gym's needle) and none errors;
 ## LEAVE closes each dialog.
 func test_every_option_of_every_place_answers() -> bool:
 	assert_true(await _start(), "started")
 	var session := missions.session
 	session.runner.earn(20000)
-	for kind: String in ["hospital", "gym", "mall", "cinema"]:
+	for kind: String in ["home", "hospital", "gym", "mall", "cinema"]:
 		assert_true(await _go_to(kind), "%s: GO INSIDE shows at the entrance" % kind)
 		await _tap(hud.inside_button)
 		assert_true(hud.dialog.visible, "%s: the dialog opened" % kind)
@@ -181,6 +181,9 @@ func test_every_option_of_every_place_answers() -> bool:
 			assert_true(answered, "%s: %s answered (%s)" % [kind, id, hud.dialog_message.text])
 			assert_false(hud.dialog_message.text.contains(Tr.t("msn.nothing")), "%s: %s is a known action" % [kind, id])
 			print("  %s/%s: ₹%d → ₹%d, %.2f h → %.2f h: %s" % [kind, id, money, session.runner.balance(), hour, GameLoop.clock.hour, hud.dialog_message.text])
+			if id.begins_with("story:"):
+				assert_true(session.stories.story() != null, "%s: the story started" % id)
+				assert_false(hud.dialog.visible, "%s: the dialog closed for it" % id)
 			if id.begins_with("outfit:"):
 				var worn := id.trim_prefix("outfit:")
 				assert_eq(str(session.life.outfit()["id"]), worn, "%s: bought and worn" % id)
