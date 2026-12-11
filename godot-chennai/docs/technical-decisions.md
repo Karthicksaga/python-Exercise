@@ -7245,6 +7245,8 @@ and AC electric buses: front, rear, both sides, interior, palette, rough sizes) 
   a large roof air-conditioning unit, tall LED tail strips and a wheelchair bay with a ramp. The
   sheets disagree with each other on the door count of the AC bus (two in the three-quarter view,
   three in one side view); the model keeps two, as most views show.
+  In traffic it takes a 0.8 % share from the low-floor bus (2 % to 1.2 %), so buses stay the same
+  part of the mix.
 - Colours are the sheets' own palette values. Interiors reuse the shared atlas's `navy` (seats) and
   `yellow` (grab rails) cells: a new cell would change the atlas embedded in every vehicle model.
 - Kept from G-1913: no MTC emblem or corporation name, no makers' badges, no route numbers or

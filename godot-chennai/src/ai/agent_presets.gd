@@ -178,7 +178,7 @@ static func chennai_mix() -> Array[Kind]:
 		bus.as_look(&"bus_electric", 0.01),
 		bus.as_look(&"bus_electric_ac", 0.008),
 		bus.as_look(&"bus_small", 0.005),
-		bus.as_look(&"bus_lowfloor", 0.02),
+		bus.as_look(&"bus_lowfloor", 0.012),
 		bus.as_look(&"bus_mofussil", 0.015),
 	]
 
