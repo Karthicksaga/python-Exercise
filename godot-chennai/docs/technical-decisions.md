@@ -7247,6 +7247,9 @@ and AC electric buses: front, rear, both sides, interior, palette, rough sizes) 
   three in one side view); the model keeps two, as most views show.
   In traffic it takes a 0.8 % share from the low-floor bus (2 % to 1.2 %), so buses stay the same
   part of the mix.
+- With the rear door now behind the rear axle, the conductor's seat on the city body moves to just
+  behind the middle (as before G-1914). By the door it left only six seats behind it, and boarding
+  riders take seats behind the conductor, so a seventh rider had to stand.
 - Colours are the sheets' own palette values. Interiors reuse the shared atlas's `navy` (seats) and
   `yellow` (grab rails) cells: a new cell would change the atlas embedded in every vehicle model.
 - Kept from G-1913: no MTC emblem or corporation name, no makers' badges, no route numbers or

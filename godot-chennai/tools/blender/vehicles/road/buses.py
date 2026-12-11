@@ -260,6 +260,19 @@ class Map:
             text(P, s, 256 + 256 * (x / (2 * HW) + 0.5), fv, px, rgb)
 
 
+def conductor_y(d):
+    """Where the conductor sits (y, metres): just ahead of the rear door, or behind the front door on a
+    one-door bus. When the rear door is in the rear overhang (the G-1914 city body), the conductor sits
+    just behind the middle instead, so the game's riders, who take seats behind the conductor, still
+    find most of the bus free."""
+    doors = d["doors"]
+    if len(doors) > 1 and doors[-1][1] < d["axles"][1]:
+        return -0.7
+    if len(doors) > 1:
+        return doors[-1][1] + doors[-1][2] / 2 + 0.45
+    return doors[0][1] - doors[0][2] / 2 - 0.5
+
+
 def side_curve(P, m, lo, hi, rgb, n=40):
     """Paint the sides between two heights that vary along the bus: lo(t) and hi(t) in metres, t = 0 at the front and
     1 at the rear (both sides share the texture, so a sweep rises towards the rear on either side)."""
@@ -915,7 +928,7 @@ def build(name, d, lod):
         K.empty("seat_driver", (0.78, y1 - 1.0, d["floor"] + 0.55 + (0.25 if d["floor"] < 0.6 else 0.0)))
     if lod == 0:
         # Conductor: a seat by the rear door (or behind the front door), grips on the rails.
-        cy = d["doors"][-1][1] + d["doors"][-1][2] / 2 + 0.45 if len(d["doors"]) > 1 else d["doors"][0][1] - d["doors"][0][2] / 2 - 0.5
+        cy = conductor_y(d)
         K.empty("seat_conductor", (-0.85, cy, d["floor"] + 0.5))
         for sx, nm in ((1, "r"), (-1, "l")):
             for k, y in enumerate((y1 - 2.5, (y0 + y1) / 2, y0 + 1.5)):
@@ -943,7 +956,7 @@ def manifest(name, d, results):
     y0, y1 = d["ends"]
     fl = d["floor"]
     seats = [dict(node="seat_driver", hip=K.g((0.78, y1 - 1.0, fl + 0.55 + (0.25 if fl < 0.6 else 0.0))), role="driver", door=None)]
-    cy = d["doors"][-1][1] + d["doors"][-1][2] / 2 + 0.45 if len(d["doors"]) > 1 else d["doors"][0][1] - d["doors"][0][2] / 2 - 0.5
+    cy = conductor_y(d)
     seats.append(dict(node="seat_conductor", hip=K.g((-0.85, cy, fl + 0.5)), role="conductor", door=None))
     seats += [dict(node=n, hip=K.g(p), role="passenger", door=None) for n, p in r0["seats"]]
     grips = [dict(node="grip_steer_l", hand="left"), dict(node="grip_steer_r", hand="right")]
