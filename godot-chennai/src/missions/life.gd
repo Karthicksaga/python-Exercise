@@ -15,6 +15,11 @@ const OUTFITS: Array[Dictionary] = [
 	{"id": "mustard-kurta", "key": "life.outfit.mustard-kurta", "name": "Mustard kurta", "tint": 0xe0bb4a, "price": 750},
 ]
 const STARTING_OUTFITS: Array[String] = ["everyday", "festival"]
+## The colour variant of the player's own clothes each outfit puts on (an index of
+## `PlayerCast.TINTS`, G-2481): CHANGE CLOTHES at home and a bought outfit show on the model.
+## The variants turn the model's own colours, so a "green" shirt is green only on a model built
+## in a warm colour: the names stay the shop's words, the look is the variant.
+const OUTFIT_LOOKS: Dictionary[String, int] = {"everyday": 0, "festival": 2, "maroon-shirt": 3, "track-suit": 1, "mustard-kurta": 4}
 const FREE_SOCKS := "socks"
 const SNACKS: Array[Dictionary] = [
 	{"id": "filter-coffee", "key": "life.snack.filter-coffee", "name": "Filter coffee", "price": 30, "health": 5},
@@ -197,6 +202,11 @@ func day() -> int:
 
 func fitness() -> int:
 	return _s["fitness"]
+
+
+## The colour variant outfit `id` puts on the player's model (0, as built, for an unknown one).
+static func outfit_tint(id: String) -> int:
+	return OUTFIT_LOOKS.get(id, 0)
 
 
 func outfit() -> Dictionary:

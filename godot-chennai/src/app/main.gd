@@ -420,7 +420,12 @@ func _add_player() -> String:
 	world.manage_origin = true
 	WorldOrigin.shifted.connect(func(_offset: Vector3) -> void: rig.camera.snap())
 	# The missions, jobs, fares and their HUD (G-130): they follow `state_changed` and NEW GAME.
-	add_child(MissionsLayer.for_main(self))
+	var missions_layer := MissionsLayer.for_main(self)
+	add_child(missions_layer)
+	# CHANGE CLOTHES at home dresses the player's own model (G-2481).
+	missions_layer.outfit_worn.connect(func(look: int) -> void:
+		if character != null:
+			character.wear_look(look))
 	homes = HomesLayer.for_main(self)
 	add_child(homes)
 	# The full map's Homes for sale and Jams chips (G-611).

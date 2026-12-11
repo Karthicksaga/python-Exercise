@@ -39,6 +39,8 @@ var briefing: BriefingCard
 var phone: PhoneScreen
 ## G-1453: the phone's home screen asked for the heritage journal (the app opens it).
 signal journal_wanted
+## CHANGE CLOTHES put on another outfit: `look` is its colour variant (`PlayerCast.TINTS` index).
+signal outfit_worn(look: int)
 ## G-1450: the Kaipesi phone that slides in for a contact's new work or an alert (`notify`).
 var notices := PhoneNotices.new()
 var popup: PhonePopup
@@ -811,6 +813,10 @@ func _on_lift() -> void:
 
 func _apply_place(id: String, good: int) -> void:
 	var out := session.do_place(_place_id, id, GameLoop.clock.hour, good)
+	if (id == "clothes" or id.begins_with("outfit:")) and bool(out.get("ok", false)):
+		# The new outfit (changed at home, or bought and worn out of the shop) goes on the player's
+		# own model (G-2481), not only into the save.
+		outfit_worn.emit(Life.outfit_tint(str(session.life.outfit()["id"])))
 	var hours := float(out.get("hours", 0.0))
 	if hours > 0.0:
 		GameLoop.clock.hour = GameLoop.clock.hour + hours
