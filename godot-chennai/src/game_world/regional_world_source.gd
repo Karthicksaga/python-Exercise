@@ -406,6 +406,15 @@ func detail_for(cell: Vector2i) -> DetailTile:
 	return t if t != null and t.ok() else null
 
 
+## The detail of a cell's tile only when it is already read (never reads a file), else null.
+func cached_detail(cell: Vector2i) -> DetailTile:
+	var tile := tile_of(cell)
+	_mutex.lock()
+	var done: DetailTile = _detail.get(tile)
+	_mutex.unlock()
+	return done if done != null and done.ok() else null
+
+
 ## One tile's `detail.bin` (thread-safe, cached), or null when the world has none or outside it.
 func tile_detail(tile: Vector2i) -> DetailTile:
 	if detail_file == "" or not tiles.has(tile):

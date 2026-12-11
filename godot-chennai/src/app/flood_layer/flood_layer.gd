@@ -147,6 +147,14 @@ func depth_at(at: Vector2) -> float:
 	return d
 
 
+## The street water's depth at a world point, metres (no subways: their floor is below the
+## ground). Swimming asks it (`SwimWater.flood`, G-2457).
+func street_depth_at(at: Vector2) -> float:
+	if ground == null or not cycle.wet():
+		return 0.0
+	return ground.depth_at(at, cycle.level)
+
+
 ## The same at a scene position (for the driving's `water_source`).
 func depth_at_scene(at: Vector3) -> float:
 	return depth_at(WorldOrigin.to_world(at))

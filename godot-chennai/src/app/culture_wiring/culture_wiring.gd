@@ -65,6 +65,9 @@ var _run_scale_saved: float = 1.0
 var _run_capped: bool = false
 var _ground_set: bool = false
 var _gasp_clock: float = 0.0
+## Where the last swimmer drowned: no swim starts by itself within 50 m of it until the player has
+## been moved away (the knock-out holds the body there, on the water, while the screen fades).
+var _drowned_at: Vector2 = Vector2.INF
 var _splash: AudioStreamPlayer = null
 ## Water-area patches per chunk (G-2450): cell -> [build instance id, Array[SwimWater.Patch]].
 var _patches: Dictionary[Vector2i, Array] = {}
@@ -344,12 +347,41 @@ func _areas_near(point: Vector2, radius: float) -> Array:
 			var cached: Array = _patches.get(cell, [])
 			if cached.is_empty() or int(cached[0]) != id:
 				var square := Rect2(origin + Vector2(cell) * size, Vector2(size, size))
-				cached = [id, SwimWater.patches_of(build.chunk.areas, square, data.swim)]
+				var patches := SwimWater.patches_of(build.chunk.areas, square, data.swim)
+				if build.level >= 2:
+					patches.append_array(_pools_of(cell, square))
+				cached = [id, patches]
 				_patches[cell] = cached
 				if _patches.size() > 64:
 					_forget_far_patches(cell)
 			out.append_array(cached[1] as Array)
 	return out
+
+
+## The mapped swimming pools a full chunk build draws (G-2456; `DetailMeshes.add_zones` draws a
+## pool in the chunk holding its centre), from the detail tile the build already read. Not clipped:
+## a pool is small and drawn whole, so all its edge is the shore.
+func _pools_of(cell: Vector2i, square: Rect2) -> Array[SwimWater.Patch]:
+	var out: Array[SwimWater.Patch] = []
+	if not data.swim.kinds.has(&"swimming_pool"):
+		return out
+	var detail := world.source.cached_detail(cell)
+	if detail == null:
+		return out
+	var pools: Array[WorldArea] = []
+	var box := Rect2()
+	for z in detail.zones_in(cell):
+		if z.kind != &"swimming_pool" or z.outline.size() < 3 or not square.has_point(z.centre):
+			continue
+		var a := WorldArea.new()
+		a.kind = &"swimming_pool"
+		a.outline = z.outline
+		pools.append(a)
+		for v in z.outline:
+			box = Rect2(v, Vector2.ZERO) if box.size == Vector2.ZERO and box.position == Vector2.ZERO else box.expand(v)
+	if pools.is_empty():
+		return out
+	return SwimWater.patches_of(pools, box.grow(2.0), data.swim)
 
 
 func _forget_far_patches(keep: Vector2i) -> void:
@@ -375,6 +407,37 @@ func _swim_step(here: Vector2, foot: bool, dt: float) -> void:
 	if _entry_clock >= ENTRY_EVERY:
 		_entry_clock = 0.0
 		_entry = swim.entry(here) if foot else null
+		if foot:
+			_walked_in(here)
+
+
+## On foot already in swimmable water with the feet at its surface (a pool walked onto, a flood
+## too deep to wade, a gap in a bank; G-2458): swimming starts by itself. The feet must be at the
+## water (not on a bridge or a causeway above a river, whose surface is 0.75 m down).
+func _walked_in(here: Vector2) -> void:
+	if not is_inf(_drowned_at.x):
+		if here.distance_to(_drowned_at) < 50.0:
+			return
+		_drowned_at = Vector2.INF
+	# Not while another flow holds the body (a knock-out freezes it).
+	if not rig.body.controls_enabled or not rig.body.is_physics_processing():
+		return
+	if not peace.allows("swim", here):
+		return
+	var wet := swim.wet_entry(here)
+	if wet == null:
+		return
+	var feet := rig.body.global_position.y
+	if feet > wet.surface + 0.3 or feet < wet.surface - 2.0:
+		return
+	var start := swim.begin_here(here)
+	if is_inf(start.x):
+		return
+	stats["swims"] = int(stats["swims"]) + 1
+	stats["walked_in"] = int(stats.get("walked_in", 0)) + 1
+	rig.body.begin_swim(WorldOrigin.to_scene(start, wet.surface))
+	_entry = null
+	_toast(Tr.t("cul.swim.hint"), Tr.t("cul.swim.hint_energy"), 3.5)
 
 
 ## SWIM on the ACTION button: into the water at the shore.
@@ -488,6 +551,7 @@ func _gasp() -> void:
 ## refuses (no combat, a god-mode cheat), pulled out onto the nearest shore instead.
 func _on_drowned(point: Vector2) -> void:
 	stats["drowned"] = int(stats["drowned"]) + 1
+	_drowned_at = point
 	var surface := swim.rules.area_surface
 	var s := water.sample(point)
 	if s != null:

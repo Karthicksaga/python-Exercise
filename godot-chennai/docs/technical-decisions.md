@@ -7511,3 +7511,42 @@ A tower or AI line is shown (`radio` signal, `take_radio()`) and sounded when th
 player or is the player's; sound is `radio.atc.crackle` and then `radio.atc.voice` on one `AudioStreamPlayer` on the
 `Vehicles` bus (there is no Radio bus), only when `Sound.enabled`; a line arriving while one plays is shown but not sounded.
 Landing lights at night are not done: the aircraft models have no light nodes.
+
+## Swim in pools and deep flood water; walking in starts a swim (G-2456 to G-2459, owner, 11 Dec 2026)
+
+Owner: "Wherever water exists I can swim." Closes the gaps G-2455 left.
+
+### G-2456: Mapped swimming pools are swimming water
+The 360 pools of the detail tiles (`leisure=swimming_pool`, `DetailTile.Zone`, median 70 m2, drawn flat at
+ground level by `DetailMeshes._pool` in the full chunk build, in the chunk holding the pool's centre) become
+`SwimWater` patches of kind `swimming_pool`: `CultureWiring._pools_of` reads them from the detail tile the
+build already read (`WorldSource.cached_detail`, new: never reads a file) for builds of level 2, unclipped
+(a pool is drawn whole, so all its edge is the shore). Their swim surface is `pool_surface` 0.05 m, the
+pool's drawn level: the figure drops 0.95 m below it as everywhere, so the ground hides the legs. No mesh
+or draw call is added. Pools under 25 m2 (6 of 360) are left out like small ponds. Pools inside a built
+hospital compound are not drawn but are still swimmable (not filtered; rare).
+
+### G-2457: Monsoon flood water 0.9 m deep or more can be swum
+`SwimWater.flood` = `FloodLayer.street_depth_at` (the street water `level - lift`, not the subways, whose
+floor is below the ground). The flood has no edge line, so its sample's "depth" is the water above
+`flood_swim_depth` 0.9 m times `flood_scale` 10, the shore is the swimmer's own point and the surface the
+water's top over the flat ground. SWIM is offered standing in 0.9 m or more; from `flood_auto_depth` 1.3 m
+the swim starts by itself; shallower than 0.9 m the swimmer stands up and wades (G-1431). GET OUT where
+the water is 1.2 m or less (1.05 m while struggling); energy and drowning as G-2453. Cost: one
+`FloodGround.lift_at` per sample while the flood is wet, none while dry.
+
+### G-2458: Walking into swimmable water starts a swim where the feet are at its surface
+Every 0.2 s on foot: if the player stands 0.5 m or more inside swimmable water (`SwimState.wet_entry`) and
+the feet are within 0.3 m above its surface (not more than 2 m below), the swim starts there. That is a pool
+walked onto, a deep flood, or a gap in a bank. Rivers, ponds, lakes and the sea keep their barriers
+(`WaterMeshes` bunds with 2.2 m colliders, the coast's solids): nobody walks or jumps into them, so their
+SWIM button stays; and a road or causeway at ground level over a river or pond (surface 0.75 m down) never
+starts a swim. Not while a respawn flow holds the body, and not within 50 m of where the player last drowned
+until moved away (the knock-out holds the body on the water while the screen fades; found by
+`test_swimming_in_a_real_pond_and_drowning_there`).
+
+### G-2459: What stays refused
+Wetland (171), mangrove (16) and saltpan (288) areas are drawn as ground covers, not water: not swimmable
+(tested). Drains, ditches and tunnelled waterways are not drawn: not swimmable. The Kapaleeshwarar tank
+stays a no-swim circle (G-2450). The peace zone's `swim` rule still applies.
+

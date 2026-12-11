@@ -555,6 +555,131 @@ func test_a_real_pond_in_the_map_is_swimming_water() -> bool:
 	return true
 
 
+## A pool 10 x 20 m (G-2456), drawn flat at ground level, prepared as the wiring does (not clipped).
+func _pool_water() -> SwimWater:
+	var w := _water()
+	var pool := WorldArea.new()
+	pool.kind = &"swimming_pool"
+	pool.outline = PackedVector2Array([Vector2(-2000, 0), Vector2(-1990, 0), Vector2(-1990, 20), Vector2(-2000, 20)])
+	var patches: Array = SwimWater.patches_of([pool] as Array[WorldArea], Rect2(-2002.0, -2.0, 14.0, 24.0), _data.swim)
+	w.areas = func(_p: Vector2, _r: float) -> Array: return patches
+	return w
+
+
+func test_a_swimming_pool_is_swimming_water_at_its_own_level() -> bool:
+	var w := _pool_water()
+	var mid := w.sample(Vector2(-1995.0, 10.0))
+	assert_true(mid != null and mid.kind == &"swimming_pool", "the pool is swimming water")
+	assert_near(mid.depth, 5.0, 0.01, "5 m from its long sides")
+	assert_near(mid.surface, _data.swim.pool_surface, 0.001, "at the pool's drawn level, not a river's")
+	var s := SwimState.make(_data.swim, w)
+	assert_true(s.entry(Vector2(-1988.0, 10.0)) != null, "SWIM from its edge")
+	assert_true(s.wet_entry(Vector2(-1995.0, 10.0)) != null, "walked onto it: swimming starts by itself")
+	assert_true(s.wet_entry(Vector2(-1990.2, 10.0)) == null, "not on its very edge (0.2 m in)")
+	var start := s.begin_here(Vector2(-1995.0, 10.0))
+	assert_vec_near(start, Vector2(-1995.0, 10.0), 0.001, "starts where it stands")
+	var at := start
+	for i in 60 * 10:
+		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
+		if not s.swimming:
+			break
+	assert_false(s.swimming, "out at the pool's side")
+	assert_true(at.x > -1990.0, "on the paving beside it (%.2f)" % at.x)
+	return true
+
+
+## A flood (G-2457): 1.6 m of water west of x = -3000, 1.0 m between -3000 and -2980, 0.5 m east of it.
+func _flood_water() -> SwimWater:
+	var w := _water()
+	w.flood = func(p: Vector2) -> float:
+		if p.x < -3000.0:
+			return 1.6
+		return 1.0 if p.x < -2980.0 else 0.5
+	return w
+
+
+func test_deep_flood_water_can_be_swum_and_shallow_is_waded() -> bool:
+	var w := _flood_water()
+	var s := SwimState.make(_data.swim, w)
+	assert_true(s.entry(Vector2(-2970.0, 0.0)) == null, "0.5 m: wading, no SWIM")
+	assert_true(s.wet_entry(Vector2(-2970.0, 0.0)) == null, "and no swimming by itself")
+	var waist := s.entry(Vector2(-2990.0, 0.0))
+	assert_true(waist != null and waist.kind == &"flood", "1.0 m: SWIM offered")
+	assert_true(s.wet_entry(Vector2(-2990.0, 0.0)) == null, "but it does not start by itself below 1.3 m")
+	var deep := s.wet_entry(Vector2(-3010.0, 0.0))
+	assert_true(deep != null, "1.6 m: swimming starts by itself")
+	assert_near(deep.surface, 1.6, 0.001, "on the flood's surface over the flat ground")
+	var at := s.begin_here(Vector2(-3010.0, 0.0))
+	assert_true(s.swimming, "swimming in the flood")
+	assert_false(s.can_leave(at), "too deep to stand: no GET OUT")
+	# Into shallower water: standing up where it gets below the swimming depth.
+	for i in 60 * 30:
+		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
+		if not s.swimming:
+			break
+	assert_false(s.swimming, "stood up")
+	assert_true(at.x > -2980.0 and at.x < -2978.0, "where the water got shallow (%.2f)" % at.x)
+	# Out of energy in deep flood water: the same drowning.
+	var s2 := SwimState.make(_rules(20.0), w)
+	var drowned := [false]
+	s2.drowned.connect(func(_p: Vector2) -> void: drowned[0] = true)
+	at = s2.begin_here(Vector2(-3050.0, 0.0))
+	s2.stamina = 0.0001
+	for i in 60 * 7:
+		at = s2.move(at, Vector2.ZERO, 1.0 / 60.0)
+	assert_true(drowned[0], "drowned in the flood")
+	return true
+
+
+func test_water_that_is_not_drawn_as_water_is_still_refused() -> bool:
+	var w := _water()
+	var marsh := WorldArea.new()
+	marsh.kind = &"wetland"
+	marsh.outline = PackedVector2Array([Vector2(-4000, 0), Vector2(-3900, 0), Vector2(-3900, 100), Vector2(-4000, 100)])
+	var salt := WorldArea.new()
+	salt.kind = &"saltpan"
+	salt.outline = PackedVector2Array([Vector2(-4200, 0), Vector2(-4100, 0), Vector2(-4100, 100), Vector2(-4200, 100)])
+	var patches: Array = SwimWater.patches_of([marsh, salt] as Array[WorldArea], Rect2(-4250.0, -125.0, 500.0, 250.0), _data.swim)
+	assert_eq(patches.size(), 0, "wetland and saltpan (drawn as ground covers) make no water")
+	w.areas = func(_p: Vector2, _r: float) -> Array: return patches
+	assert_true(w.sample(Vector2(-3950.0, 50.0)) == null, "no swimming in a wetland")
+	assert_true(w.sample(Vector2(-4150.0, 50.0)) == null, "nor in a saltpan")
+	assert_true(w.sample(Vector2(-500.0, 0.0)) == null, "nor in a drain")
+	var s := SwimState.make(_data.swim, w)
+	assert_true(s.wet_entry(Vector2(-300.0, 0.0)) != null, "the river's middle is water (the wiring then checks the feet)")
+	return true
+
+
+## A real mapped pool (about 300 m2) from the regional world's detail tile, prepared as the wiring
+## does: swimming water at the pool's level.
+func test_a_real_swimming_pool_in_the_map_is_swimming_water() -> bool:
+	if not RegionalWorldSource.available():
+		return true
+	var src := RegionalWorldSource.new()
+	if not assert_eq(src.open_index(), "", "the regional world opens"):
+		return true
+	var centre := Vector2(5533.763, 2496.162)
+	var cell := src.cell_at(centre)
+	var detail := src.detail_for(cell)
+	assert_true(detail != null, "the detail tile")
+	if detail == null:
+		return true
+	var pools: Array[WorldArea] = []
+	for z in detail.zones_in(cell):
+		if z.kind == &"swimming_pool" and z.centre.distance_to(centre) < 1.0:
+			var a := WorldArea.new()
+			a.kind = &"swimming_pool"
+			a.outline = z.outline
+			pools.append(a)
+	assert_eq(pools.size(), 1, "the pool is mapped there")
+	var patches: Array = SwimWater.patches_of(pools, Rect2(centre - Vector2(60, 60), Vector2(120, 120)), _data.swim)
+	var w := SwimWater.make(_data.swim, null, Callable(), func(_p: Vector2, _r: float) -> Array: return patches)
+	var mid := w.sample(centre)
+	assert_true(mid != null and mid.kind == &"swimming_pool" and mid.in_water(), "its middle is swimming water")
+	assert_true(SwimState.make(_data.swim, w).wet_entry(centre) != null, "walking onto it starts a swim")
+	return true
+
+
 func test_a_swimmer_in_a_river_stays_between_the_banks_and_can_get_out() -> bool:
 	var w := _water()
 	var s := SwimState.make(_data.swim, w)
