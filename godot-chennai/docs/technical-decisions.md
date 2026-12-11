@@ -7288,3 +7288,9 @@ reference sheets.
   the flag. 53 older models (aircraft, EMU and coach wheelsets, `mpv_scripted` and others) still
   carry the old field until they are next rebuilt (item 4 of the 11 Dec suggestion on more
   vehicles and street life).
+- CI on the bus seating fix: `test_transit_jobs_game` now gets past seating and reached the carjack
+  board check, which read the AI bus's board while the sign was outside the visible tree. Such a sign
+  stops paging, so its label could show an older page than the copy on the taken bus. `RouteSign`
+  now reads the current page in `destination_text()` and when it is shown again.
+- Shard 8 hit its 25 min test limit with the larger traffic; the test limit is now 30 min and the
+  job limit 35 min.
