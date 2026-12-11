@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
+**2275 Tamil strings, 2275 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -755,6 +755,7 @@ English only.
 | `fare.out.other` | Passengers getting out | பயணிகள் இறங்குகிறார்கள் | needs native review |
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
+| `flight.no_ammo` | Out of ammo | தோட்டாக்கள் தீர்ந்தன | needs native review |
 | `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
 | `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
 | `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |

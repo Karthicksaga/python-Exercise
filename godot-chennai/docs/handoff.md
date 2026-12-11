@@ -3324,3 +3324,12 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Helicopter FIRE (G-1920), `worktree-agent-a423ed1bba7296364`, 11 Dec 2026
+Owner: "Helicopter fire button not work." Cause: the flight controls had no FIRE (the walking one hides in `flying` and
+`GunPlay` only fires on foot). Now `HeliGun` (rules), FIRE in `FlightControls` (button, R, pad RB), `FlightWiring._fire`
+(aim, tracer via `GunFx`, peace-zone hook) and `CombatWiring.air_shot` (damage through `Combat.blast`, police, scare).
+Tests: `tests/unit/test_heli_gun.gd`, `tests/scene/test_heli_gun.gd` (button touch, ammo, cooldown, key, on foot, peace, empty,
+rearm), `test_heli_gun_damage.gd`, FIRE cases in `test_flight_controls_layout.gd` (915x412 and 640x320, English, Tamil, both,
+both hands). Weak: no crosshair, no screenshots yet (headless), range 110 m so high flight cannot hit the ground; Tamil
+`flight.no_ammo` needs native review.

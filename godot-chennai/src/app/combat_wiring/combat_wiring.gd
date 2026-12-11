@@ -93,6 +93,8 @@ var defenders: CivilianDefenders
 ## Street hard cases, props at hand, tells and cash (G-1600…G-1603).
 var brawls: StreetBrawls
 var puffs: HitPuffs = null
+## The helicopter's round now being applied (`_air_splash` reads it; no closure per round).
+var _air_base := 0.0
 ## The hit-stop of landed blows (G-1302), a child of this node.
 var hit_stop: HitStop = null
 var swing := SwingClock.new()
@@ -1501,6 +1503,32 @@ func blast(node: Node3D, at: Vector3) -> void:
 		railway.disturb_near(w, 30.0)
 	last_blast = {"inside": inside, "distance": d, "damage": damage, "killed": killed}
 	_handle(events, w)
+
+
+## A round from the flyable helicopter's nose gun landed at scene point `to` (G-1920, `FlightWiring`).
+## Fighters and officers on foot within the round's splash are wounded through `Combat.blast` (the
+## existing damage rules, so knock-downs, deaths and the groups' reactions all apply); a police car
+## it met takes the damage as on foot; gunfire is reported to the police (wanted rules) and scatters
+## the street. Walkers and the crowd are never hurt by it (no children near anything that hurts).
+func air_shot(from: Vector3, to: Vector3, met: Object = null) -> void:
+	if combat == null:
+		return
+	var f := WorldOrigin.to_world(from)
+	var w := WorldOrigin.to_world(to)
+	_air_base = HeliGun.damage_at_range(from.distance_to(to))
+	var events: Array[Dictionary] = combat.blast(w.x, w.y, HeliGun.SPLASH, _air_splash)
+	_handle(events, w)
+	Sound.cue("shot")
+	_shots.append(Vector3(f.x, f.y, 0.0))
+	police.gunfire(f, w)
+	if met != null and not police.shoot_car(met, _air_base):
+		if extras.bikes.shoot(met, _air_base, police.wanted.stars):
+			police.report("officerAssaulted")
+	_scare_street(f, 26.0)
+
+
+func _air_splash(m: float) -> float:
+	return HeliGun.splash(_air_base, m)
 
 
 # --- The helicopter and the motorbikes (G-1500, G-1501) -----------------------------------------

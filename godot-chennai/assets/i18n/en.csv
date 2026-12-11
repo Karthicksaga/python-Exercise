@@ -735,6 +735,7 @@ fare.out.one,Passenger getting out
 fare.out.other,Passengers getting out
 fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
+flight.no_ammo,Out of ammo
 flood.alert,Flood alert: {0}
 flood.car.flooded,Water too deep: the engine flooded. Get out and wade.
 flood.car.restarted,Out of the water: the engine starts again.

@@ -24,7 +24,7 @@ func _controls(size: Vector2i, settings: ControlSettings = null) -> FlightContro
 
 func _rects(c: FlightControls) -> Dictionary:
 	var out := {}
-	for n: Control in [c.up_button, c.down_button, c.exit_button, c.readout]:
+	for n: Control in [c.up_button, c.down_button, c.exit_button, c.fire_button, c.readout]:
 		if n.is_visible_in_tree():
 			out[n.name] = n.get_global_rect()
 	return out
@@ -38,7 +38,7 @@ func test_flight_set_fits_every_size() -> bool:
 		await wait_frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
 		var rects := _rects(c)
-		check(rects.size() == 4, "%s: UP, DOWN, GET OUT and the read-out show (%s)" % [size, rects.keys()])
+		check(rects.size() == 5, "%s: UP, DOWN, GET OUT, FIRE and the read-out show (%s)" % [size, rects.keys()])
 		var names: Array = rects.keys()
 		for i in names.size():
 			var a: Rect2 = rects[names[i]]
@@ -51,6 +51,8 @@ func test_flight_set_fits_every_size() -> bool:
 		var half := Vector2(size) / 2.0
 		var zone := c.stick.get_global_rect()
 		check(zone.get_center().x < half.x, "%s: the stick zone is the left side %s" % [size, zone])
+		var fire: Rect2 = rects[&"Fire"]
+		check(fire.get_center().x > half.x and not zone.intersects(fire), "%s: FIRE on the right, clear of the stick" % size)
 		for n: StringName in [&"Up", &"Down"]:
 			var r: Rect2 = rects[n]
 			check(r.get_center().x > half.x and r.get_center().y > half.y, "%s: %s bottom-right" % [size, n])
@@ -138,4 +140,35 @@ func test_get_out_is_clear_of_the_hud_corner() -> bool:
 				check(not out.grow(4.0).intersects(n.get_global_rect().grow(4.0)), "%s: GET OUT %s at least 8 from %s %s" % [size, out, pair[0], n.get_global_rect()])
 		vp.queue_free()
 		await wait_frames(1)
+	return true
+
+
+func test_fire_fits_in_every_language_and_hand() -> bool:
+	var old := Tr.mode
+	for mode: Tr.Mode in [Tr.Mode.ENGLISH, Tr.Mode.TAMIL, Tr.Mode.BOTH]:
+		Tr.set_mode(mode)
+		for left: bool in [false, true]:
+			for size: Vector2i in [Vector2i(915, 412), Vector2i(640, 320)]:
+				var st := ControlSettings.new()
+				st.left_handed = left
+				var c := _controls(size, st)
+				c.set_can_exit(true)
+				c.set_readout(Tr.t("flight.readout", [118, 144]))
+				c.set_ammo(300)
+				await wait_frames(3)
+				var f := c.fire_button.get_global_rect()
+				var tag := "mode %d left %s %s" % [mode, left, size]
+				check(Rect2(Vector2.ZERO, Vector2(size)).encloses(f), "%s: FIRE inside the screen %s" % [tag, f])
+				check(f.size.x >= UiTheme.MIN_TARGET and f.size.y >= UiTheme.MIN_TARGET, "%s: FIRE at least 48x48 (%s)" % [tag, f.size])
+				for n: Control in [c.up_button, c.down_button, c.exit_button, c.readout]:
+					check(not f.grow(4.0).intersects(n.get_global_rect().grow(4.0)), "%s: FIRE at least 8 from %s" % [tag, n.name])
+				var thumb := c.fire_button.get_theme_font("font")
+				var widest := 0.0
+				for line in c.fire_button.text.split("\n"):
+					widest = maxf(widest, thumb.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, c.fire_button.get_theme_font_size("font_size")).x)
+				check(widest <= f.size.x, "%s: the word fits the plate (%.0f of %.0f)" % [tag, widest, f.size.x])
+				check(c.ammo_label.get_global_rect().size.x > 0.0 and f.encloses(c.ammo_label.get_global_rect()), "%s: the count is on the plate" % tag)
+				c.get_parent().queue_free()
+				await wait_frames(1)
+	Tr.set_mode(old)
 	return true
