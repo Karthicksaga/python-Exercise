@@ -1,31 +1,35 @@
 """
 Tamil Nadu buses, by script in Blender 5.2 LTS.
 
-    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school,bus_electric,bus_small]
+    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school,bus_electric,bus_small,bus_city_pink,bus_deluxe]
 
 Writes `assets/vehicles/<name>.glb`, `_lod1.glb`, `_lod2.glb` and `<name>.json` for:
 
 * `bus_city`: a Chennai city bus of the classic high-floor kind (front engine, driver on the
   right, front door ahead of the front axle and a rear door ahead of the rear axle, three steps
   each, window rows with pillars and guard bars, roof hatches, destination boards front, side
-  and rear). Colour family of Chennai's city buses: cream with maroon bands.
-* `bus_lowfloor`: a low-floor city bus (rear engine, one step, wide middle door, deep windows).
+  and rear). Colours of Chennai's ordinary service: cream and brown (G-1913).
+* `bus_city_pink`: the same body, pink all over: the fare-free buses for women (G-1913).
+* `bus_deluxe`: the same body in the deluxe service's red, no window bars, rectangular lamps (G-1913).
+* `bus_lowfloor`: a low-floor city bus (rear engine, one step, wide middle door, deep windows), in the
+  AC deluxe service's red and grey (G-1913).
 * `bus_intercity`: a state-transport-style mofussil/intercity bus (high floor, one front door,
-  2 x 2 seats, roof luggage rails and a rear ladder). Colour family: green with yellow bands.
+  2 x 2 seats, roof luggage rails and a rear ladder). The state services' blue and grey (G-1913).
 * `bus_mofussil`: a private mofussil bus with bright painted sides (invented sweeps and stars,
   no names), chrome trim, a decorated front visor.
 * `bus_school`: a school bus, golden yellow with a brown band, barred windows, an emergency door
   at the back. Plain: no lettering.
 * `bus_electric`: an electric low-floor city bus (12 m, kneeling one-step floor, wide middle door,
-  battery packs and an air-conditioning unit on the roof, no exhaust). Colour family estimated from
-  news photographs of Chennai's 2025 electric buses: white over leaf green with a teal sweep.
+  battery packs and an air-conditioning unit on the roof, no exhaust). Red, black and white, as the
+  first AC electric buses (2025) were described (G-1913).
 * `bus_small`: a small feeder bus (about 7.6 m, one front door, two steps) of the kind that links
-  metro and suburban stations with nearby neighbourhoods. Invented livery: white with sky-blue bands.
+  metro and suburban stations with nearby neighbourhoods. Grey, as MTC's small buses (G-1913).
 
 Original designs at real proportions (Indian 10-12 m buses on 10.00-20 tyres, 2.56 m wide);
 liveries follow real colour families with invented layouts, invented fleet numbers on the front
 and rear (a small pixel font in the livery), no operator names, emblems, route numbers or real
-registrations. Destination boards are plain amber LED panels and separate nodes (`dest_*`); the
+registrations. The city and intercity buses carry the words "தமிழ்நாடு அரசு" on their sides
+(G-1913), a decal quad with its own texture from `lettering/make_lettering.py`. Destination boards are plain amber LED panels and separate nodes (`dest_*`); the
 game draws the place names on them (Tamil first, English below), from `destinations` in the
 manifest.
 
@@ -62,6 +66,11 @@ ORANGE = (0.7, 0.16, 0.01)
 TEAL = (0.02, 0.32, 0.3)
 MAGENTA = (0.45, 0.02, 0.2)
 SKY = (0.1, 0.35, 0.7)
+PINK = (0.8, 0.07, 0.28)
+DEEP_PINK = (0.42, 0.015, 0.12)
+TN_BLUE = (0.02, 0.07, 0.35)
+LIGHT_GREY = (0.45, 0.48, 0.52)
+MID_GREY = (0.22, 0.23, 0.24)
 
 DESTINATIONS = [["பிராட்வே", "Broadway"], ["தாம்பரம்", "Tambaram"], ["கோயம்பேடு", "Koyambedu"], ["அடையாறு", "Adyar"],
                 ["வேளச்சேரி", "Velachery"], ["திருவொற்றியூர்", "Tiruvottiyur"], ["பெரம்பூர்", "Perambur"], ["கிண்டி", "Guindy"]]
@@ -131,6 +140,16 @@ BUSES = {
         destinations=FEEDER_DEST, fleet="S 61",
     ),
 }
+
+# Lettering (G-1913): the words "தமிழ்நாடு அரசு" on both sides, as a decal quad over the livery (row 0 white with a dark
+# edge, row 1 dark brown; see lettering/make_lettering.py). y and z are the centre on the side, length the quad's length.
+BUSES["bus_city"]["lettering"] = dict(row=1, y=1.4, z=1.33, length=3.2)
+BUSES["bus_intercity"]["lettering"] = dict(row=0, y=0.2, z=1.37, length=3.4)
+# Two more city buses on the city bus's body (real colour families of Chennai's fleet, see the docstring).
+BUSES["bus_city_pink"] = dict(BUSES["bus_city"], label="Free city bus for women (pink)", fleet="C 3108",
+                              lettering=dict(row=0, y=1.4, z=1.33, length=3.2))
+BUSES["bus_deluxe"] = dict(BUSES["bus_city"], label="Deluxe city bus (red)", fleet="D 1209", bars=False, lamps="strip",
+                           lettering=dict(row=0, y=1.4, z=1.33, length=3.2))
 
 # ----------------------------------------------------------------------------- pixel font (fleet numbers)
 
@@ -204,30 +223,51 @@ def livery(name, d):
     samples = []
     band0, band1 = d["band"]
     if name == "bus_city":
+        # Chennai's ordinary city service: "brown-cream" (Wikipedia, MTC (Chennai), fleet table): cream body,
+        # chocolate-brown skirt and window band, a thin brown line under the windows.
         P = K.Painter("livery_" + name, TEX, TEX, CREAM)
-        m.both(P, 0, d["skirt"] + 0.42, MAROON)
-        m.both(P, d["skirt"] + 0.42, d["skirt"] + 0.5, CREAM)
-        m.both(P, d["skirt"] + 0.5, d["skirt"] + 0.6, RED)
-        m.both(P, band0 - 0.16, band0 - 0.06, MAROON)
-        m.both(P, band1 + 0.06, band1 + 0.12, RED)
+        m.both(P, 0, d["skirt"] + 0.42, BROWN)
+        m.both(P, d["skirt"] + 0.46, d["skirt"] + 0.54, BROWN)
+        m.both(P, band0 - 0.14, band0 - 0.06, BROWN)
+        m.side(P, band1 + 0.04, band1 + 0.14, BROWN)
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("cream body", CREAM, (0.0, 1.3), "cream"), ("maroon skirt", MAROON, (0.0, d["skirt"] + 0.2), "maroon")]
+        samples = [("cream body", CREAM, (0.0, 1.3), "cream"), ("brown skirt", BROWN, (0.0, d["skirt"] + 0.2), "brown")]
+    elif name == "bus_city_pink":
+        # The fare-free ordinary buses for women, painted pink all over since August 2022 (DT Next, 12 Aug 2022,
+        # "Free buses for women to be painted completely pink"); a deeper pink skirt and lines, layout invented.
+        P = K.Painter("livery_" + name, TEX, TEX, PINK)
+        m.both(P, 0, d["skirt"] + 0.3, DEEP_PINK)
+        m.both(P, band0 - 0.14, band0 - 0.06, WHITE)
+        m.side(P, band1 + 0.04, band1 + 0.12, WHITE)
+        m.side(P, d["roof"] - 0.05, m.H, WHITE)
+        samples = [("pink body", PINK, (0.0, 1.3), "pink"), ("white line", WHITE, (0.0, band0 - 0.1), "white")]
+    elif name == "bus_deluxe":
+        # The deluxe city service: "red livery" (Wikipedia, MTC (Chennai); the 2019 red buses with automatic doors and
+        # LED route boards, Coach Builders India). Red all over, a silver line under the windows, a dark skirt.
+        P = K.Painter("livery_" + name, TEX, TEX, RED)
+        m.both(P, 0, d["skirt"] + 0.16, DARK)
+        m.both(P, band0 - 0.12, band0 - 0.06, SILVER)
+        m.side(P, d["roof"] - 0.05, m.H, WHITE)
+        samples = [("red body", RED, (0.0, 1.3), "red"), ("dark skirt", DARK, (0.0, d["skirt"] + 0.08), "black")]
     elif name == "bus_lowfloor":
-        P = K.Painter("livery_" + name, TEX, TEX, WHITE)
-        m.both(P, 0, band0 - 0.05, ORANGE)
+        # The air-conditioned deluxe city service's "red-grey" (Wikipedia, MTC (Chennai)): red lower body, grey upper.
+        P = K.Painter("livery_" + name, TEX, TEX, LIGHT_GREY)
+        m.both(P, 0, band0 - 0.05, RED)
         m.both(P, band0 - 0.12, band0 - 0.05, DARK)
-        m.side(P, band1 + 0.05, band1 + 0.14, ORANGE)
-        m.side(P, d["roof"] - 0.05, m.H, SILVER)
-        samples = [("white upper", WHITE, (0.0, band1 + 0.3), "white"), ("red-orange lower", ORANGE, (0.0, 0.6), "orange")]
-    elif name == "bus_intercity":
-        P = K.Painter("livery_" + name, TEX, TEX, GREEN)
-        m.both(P, 0, d["skirt"] + 0.25, DARK)
-        for z in (d["skirt"] + 0.45, d["skirt"] + 0.75):
-            m.both(P, z, z + 0.12, YELLOW)
-        m.both(P, band0 - 0.18, band0 - 0.08, YELLOW)
-        m.side(P, band1 + 0.04, d["roof"], LEAF)
+        m.side(P, band1 + 0.05, band1 + 0.14, RED)
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("green body", GREEN, (0.0, d["skirt"] + 0.62), "green"), ("yellow band", YELLOW, (0.0, d["skirt"] + 0.51), "yellow")]
+        samples = [("grey upper", LIGHT_GREY, (0.0, band1 + 0.3), "grey"), ("red lower", RED, (0.0, 0.6), "red")]
+    elif name == "bus_intercity":
+        # Tamil Nadu's state-transport buses (Superfast, Point-to-Point, Economy): the "new blue-grey livery"
+        # (Wikipedia, Tamil Nadu State Transport Corporation, fleet table). Grey upper body, deep blue lower body and
+        # window band, a white line between; the side lettering is a separate decal (G-1913).
+        P = K.Painter("livery_" + name, TEX, TEX, LIGHT_GREY)
+        m.both(P, 0, band0 - 0.08, TN_BLUE)
+        m.both(P, d["skirt"] + 0.12, d["skirt"] + 0.18, WHITE)
+        m.both(P, band0 - 0.08, band0 - 0.02, WHITE)
+        m.side(P, band1 + 0.04, band1 + 0.16, TN_BLUE)
+        m.side(P, d["roof"] - 0.05, m.H, WHITE)
+        samples = [("blue lower body", TN_BLUE, (0.0, d["skirt"] + 0.5), "blue"), ("grey upper", LIGHT_GREY, (0.0, band1 + 0.3), "grey")]
     elif name == "bus_mofussil":
         P = K.Painter("livery_" + name, TEX, TEX, WHITE)
         m.both(P, 0, d["skirt"] + 0.2, MAGENTA)
@@ -259,32 +299,24 @@ def livery(name, d):
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("white body", WHITE, (0.0, band1 + 0.3), "white"), ("magenta skirt", MAGENTA, (0.0, d["skirt"] + 0.08), "magenta")]
     elif name == "bus_electric":
-        # Colour family estimated from news photographs of Chennai's 2025 electric low-floor buses ("green buses");
-        # the layout is invented: white upper, leaf-green lower, a teal sweep rising to the rear, a silver roof line.
-        P = K.Painter("livery_" + name, TEX, TEX, WHITE)
-        m.both(P, 0, band0 - 0.06, LEAF)
-        m.both(P, band0 - 0.12, band0 - 0.06, DARK)
-        pts = []
-        for i in range(21):
-            y = m.y0 + m.L * i / 20
-            pts.append((m.su(y), m.sv(d["skirt"] + 0.12 + 0.5 * (1 - i / 20))))
-        for i in range(20, -1, -1):
-            y = m.y0 + m.L * i / 20
-            pts.append((m.su(y), m.sv(min(band0 - 0.14, d["skirt"] + 0.3 + 0.5 * (1 - i / 20)))))
-        P.poly(pts, TEAL)
-        m.side(P, band1 + 0.05, band1 + 0.13, LEAF)
-        m.side(P, d["roof"] - 0.05, m.H, SILVER)
-        samples = [("white upper", WHITE, (0.0, band1 + 0.3), "white"), ("leaf-green lower", LEAF, (-4.5, 0.85), "green")]
+        # Chennai's air-conditioned electric low-floor buses (12 m, from 2025): red, black and white in the first
+        # pictures posted in March 2025 ("Red colour", "Black white and Red"). Red body, a black glazing band (the
+        # pillars take it, so the windows read as one dark strip), a black mask round the windscreen, white roof edge.
+        P = K.Painter("livery_" + name, TEX, TEX, RED)
+        m.both(P, 0, d["skirt"] + 0.1, DARK)
+        m.side(P, band0 - 0.06, band1 + 0.1, DARK)
+        m.ends(P, d["ws"][0] - 0.06, d["roof"], DARK)
+        m.both(P, band0 - 0.16, band0 - 0.1, WHITE)
+        m.side(P, band1 + 0.1, m.H, WHITE)
+        samples = [("red body", RED, (0.0, 0.85), "red"), ("black glazing band", DARK, (0.0, (band0 + band1) / 2), "black")]
     elif name == "bus_small":
-        # Invented layout for the small feeder buses ("painted differently to identify them easily"): white with
-        # a sky-blue skirt and window band; no operator or metro marks.
-        P = K.Painter("livery_" + name, TEX, TEX, WHITE)
-        m.both(P, 0, d["skirt"] + 0.38, SKY)
-        m.both(P, d["skirt"] + 0.44, d["skirt"] + 0.52, LEAF)
-        m.both(P, band0 - 0.14, band0 - 0.05, SKY)
-        m.side(P, band1 + 0.05, band1 + 0.12, SKY)
+        # MTC's small buses: "grey livery" (Wikipedia, MTC (Chennai)); a white line and a darker grey skirt.
+        P = K.Painter("livery_" + name, TEX, TEX, MID_GREY)
+        m.both(P, 0, d["skirt"] + 0.2, DARK)
+        m.both(P, d["skirt"] + 0.44, d["skirt"] + 0.52, WHITE)
+        m.both(P, band0 - 0.12, band0 - 0.05, WHITE)
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("white body", WHITE, (0.0, band1 + 0.3), "white"), ("sky-blue skirt", SKY, (0.0, d["skirt"] + 0.15), "blue")]
+        samples = [("grey body", MID_GREY, (0.0, band0 - 0.3), "grey"), ("white line", WHITE, (0.0, d["skirt"] + 0.48), "white")]
     else:  # school
         P = K.Painter("livery_" + name, TEX, TEX, GOLD)
         m.both(P, 0, d["skirt"] + 0.18, DARK)
@@ -292,9 +324,9 @@ def livery(name, d):
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("golden yellow body", GOLD, (0.0, 1.0), "yellow"), ("brown band", BROWN, (0.0, band0 - 0.22), "brown")]
     # Invented fleet numbers on the front (left of the plate) and the rear.
-    ink = WHITE if name in ("bus_city", "bus_intercity", "bus_lowfloor", "bus_electric") else DARK
+    ink = WHITE if name in ("bus_intercity", "bus_lowfloor", "bus_electric", "bus_city_pink", "bus_deluxe", "bus_small") else DARK
     if name == "bus_city":
-        ink = MAROON
+        ink = BROWN
         m.end_text(P, d["fleet"], 0.95, d["skirt"] + 0.72, 2, ink)
         m.end_text(P, d["fleet"], -0.95, d["skirt"] + 0.72, 2, ink, front=False)
     elif name in ("bus_lowfloor", "bus_electric"):
@@ -580,6 +612,57 @@ def door_leaves(name, d, liv):
     return out
 
 
+LETTERING_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lettering", "tn_arasu.png")
+
+
+def lettering_material():
+    """The side lettering's material: its own small RGBA texture (512 x 128), alpha-clipped (glTF alphaMode MASK)."""
+    m = K.bpy.data.materials.get("lettering_tn_arasu")
+    if m:
+        return m
+    img = K.bpy.data.images.get("lettering_tn_arasu")
+    if img is None:
+        img = K.bpy.data.images.load(LETTERING_PNG)
+        img.name = "lettering_tn_arasu"
+        img.pack()
+    m = K.bpy.data.materials.new("lettering_tn_arasu")
+    m.use_nodes = True
+    m.use_backface_culling = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    cut = nt.nodes.new("ShaderNodeMath")
+    cut.operation = "ROUND"  # the glTF exporter reads a Round on the alpha as alpha clip at 0.5
+    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(t.outputs["Alpha"], cut.inputs[0])
+    nt.links.new(cut.outputs[0], b.inputs["Alpha"])
+    b.inputs["Roughness"].default_value = 0.4
+    b.inputs["Metallic"].default_value = 0.05
+    return m
+
+
+def lettering(d, lod):
+    """The words "தமிழ்நாடு அரசு" on both sides (G-1913): one quad per side, 2 mm off the panel, reading front-to-rear
+    on the left (kerb) side and rear-to-front on the right, as painted lettering does. LOD0 and LOD1 only."""
+    spec = d.get("lettering")
+    if spec is None or lod == 2:
+        return []
+    ln = spec["length"]
+    h = ln / 8.0  # the texture row is 512 x 64
+    v0, v1 = (0.5, 1.0) if spec["row"] == 0 else (0.0, 0.5)
+    mat = lettering_material()
+    quads = []
+    for sx in (1, -1):
+        x = sx * (HW + 0.006)
+        yc, zc = spec["y"], spec["z"]
+        ya, yb = (yc - ln / 2, yc + ln / 2) if sx > 0 else (yc + ln / 2, yc - ln / 2)
+        verts = [(x, ya, zc - h / 2), (x, yb, zc - h / 2), (x, yb, zc + h / 2), (x, ya, zc + h / 2)]
+        uvs = [(0.0, v0), (1.0, v0), (1.0, v1), (0.0, v1)]
+        quads.append(K.mesh_object("lettering", verts, [(0, 1, 2, 3)], mat, uvs=uvs, recalc=False))
+    return quads
+
+
 def build(name, d, lod):
     K.LOD = lod
     K.reset()
@@ -597,7 +680,7 @@ def build(name, d, lod):
             parts.append(K.box("headlamp", (0.4, 0.04, 0.16), (sx * 0.86, y1 + 0.01, sk + 0.38), role("headlamp")))
             parts.append(K.box("tail", (0.16, 0.04, 0.42), (sx * (HW - 0.14), y0 - 0.01, sk + 0.55), role("taillamp")))
     inside, seats = interior(d, lod)
-    parts += inside
+    parts += inside + lettering(d, lod)
     y0, y1 = d["ends"]
     doors = []
     if lod == 0:
@@ -721,6 +804,11 @@ def manifest(name, d, results):
         notes=("Handling from the Three.js game's bus (specs.ts `bus`); " if name == "bus_city" else
                "Handling estimated from the Three.js bus; ") + "starting values for tuning. Rear wheels are dual (one node per side).",
     )
+    if d.get("lettering"):
+        m["licence"] = m["licence"].replace("lettering or real registration",
+                                            "lettering (but for the words \"தமிழ்நாடு அரசு\" on the sides, G-1913) or real registration")
+        m["lettering"] = dict(text="தமிழ்நாடு அரசு", image="tn_arasu", node="body", sides="both",
+                              notes="a decal quad per side with its own alpha-clipped texture (LOD0 and LOD1), no emblem or operator mark")
     T.write(name, m)
 
 

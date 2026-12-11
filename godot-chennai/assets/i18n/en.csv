@@ -526,6 +526,8 @@ cheat.n.spawn_coupe,Spawn: Sports coupe
 cheat.n.spawn_cruiser_bike,Spawn: Cruiser bike
 cheat.n.spawn_bus_electric,Spawn: Electric bus
 cheat.n.spawn_bus_small,Spawn: Small feeder bus
+cheat.n.spawn_bus_city_pink,Spawn: Pink free bus
+cheat.n.spawn_bus_deluxe,Spawn: Deluxe bus
 cheat.n.spawn_scooter,Spawn: Scooter
 cheat.n.spawn_moped,Spawn: Moped
 cheat.n.spawn_commuter_bike,Spawn: Commuter motorbike

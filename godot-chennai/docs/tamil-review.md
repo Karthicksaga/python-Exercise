@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2279 Tamil strings, 2279 still need native review, 0 reviewed.**
+**2281 Tamil strings, 2281 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -546,6 +546,8 @@ English only.
 | `cheat.n.spawn_cruiser_bike` | Spawn: Cruiser bike | உருவாக்கு: க்ரூசர் பைக் | needs native review |
 | `cheat.n.spawn_bus_electric` | Spawn: Electric bus | உருவாக்கு: மின்சாரப் பேருந்து | needs native review |
 | `cheat.n.spawn_bus_small` | Spawn: Small feeder bus | உருவாக்கு: சிறிய இணைப்புப் பேருந்து | needs native review |
+| `cheat.n.spawn_bus_city_pink` | Spawn: Pink free bus | உருவாக்கு: இளஞ்சிவப்பு இலவசப் பேருந்து | needs native review |
+| `cheat.n.spawn_bus_deluxe` | Spawn: Deluxe bus | உருவாக்கு: டீலக்ஸ் பேருந்து | needs native review |
 | `cheat.n.spawn_scooter` | Spawn: Scooter | உருவாக்கு: ஸ்கூட்டர் | needs native review |
 | `cheat.n.spawn_moped` | Spawn: Moped | உருவாக்கு: மொபெட் | needs native review |
 | `cheat.n.spawn_commuter_bike` | Spawn: Commuter motorbike | உருவாக்கு: கம்யூட்டர் பைக் | needs native review |

@@ -137,7 +137,7 @@ const NIGHT_TAIL: Array[StringName] = [&"taxi", &"truck_a", &"goods_carrier"]
 ## (brief §11: about 3 in 100). Two-wheelers and autos dominate as on the city's roads; shares
 ## are estimates of what is seen on an arterial, not counts. Names are vehicle variants. Scooters,
 ## commuter motorbikes and mopeds share the two-wheelers' slice, the electric and the small feeder bus
-## the bus's (G-1912).
+## the bus's (G-1912), and so do the pink free bus and the red deluxe bus (G-1913).
 static func chennai_mix() -> Array[Kind]:
 	var base := traffic_kinds()
 	var car := base[0]
@@ -172,7 +172,9 @@ static func chennai_mix() -> Array[Kind]:
 		car.as_look(&"compact_coupe", 0.003),
 		car.as_look(&"widebody_coupe", 0.002),
 		car.as_look(&"super_gt", 0.003),
-		bus.as_look(&"bus", 0.03),
+		bus.as_look(&"bus", 0.018),
+		bus.as_look(&"bus_city_pink", 0.006),
+		bus.as_look(&"bus_deluxe", 0.006),
 		bus.as_look(&"bus_electric", 0.01),
 		bus.as_look(&"bus_small", 0.005),
 		bus.as_look(&"bus_lowfloor", 0.02),

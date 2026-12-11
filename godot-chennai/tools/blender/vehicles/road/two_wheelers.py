@@ -22,7 +22,7 @@ badge, maker's name, tank or panel shape copied from a make, lettering or real r
 Frame as `vkit.py`: Blender Z up, front +Y, ground z = 0, origin between the axles. Nodes: `body`,
 `steering` (handlebar, column, fork, front mudguard and headlamp turn together about the manifest's
 axis), `wheel_front`, `wheel_rear`; anchors `seat_driver`, `seat_pillion`, `grip_l`, `grip_r`,
-`footpeg_l`, `footpeg_r`, `cargo_carrier`, `exit_driver`, `marker_front`. The body colour is the
+`footpeg_l`, `footpeg_r`, `cargo_carrier`, `exit_driver` (no `marker_front`: the front wheel, which steers, marks the front). The body colour is the
 `paint` material (recoloured from the manifest's `paints`); every other colour is a palette cell.
 """
 import math
@@ -44,15 +44,15 @@ PAINTS_BIKE = [("black", (0.02, 0.02, 0.022)), ("deep red", (0.35, 0.015, 0.015)
                ("graphite", (0.12, 0.12, 0.13)), ("silver", (0.45, 0.46, 0.47))]
 
 SCOOTER = dict(name="scooter", label="Commuter scooter", mass=108, axle=0.64, tyre=0.255, tyre_w=0.095, rim=0.17,
-               seat=(0.0, -0.36, 0.8), pillion=(0.0, -0.66, 0.84), grips=0.34, bar=(0.62, 1.0), peg=(0.17, 0.12, 0.33),
+               seat=(0.0, -0.12, 0.96), pillion=(0.0, -0.62, 0.96), grips=0.34, bar=(0.5, 1.135), peg=(0.17, 0.12, 0.33),
                paints=PAINTS_SCOOTER,
                physics=dict(engineForce=1100, maxSpeed=22, maxSteer=0.62, brakeForce=24, gears=1), ride=0.58)
 MOPED = dict(name="moped", label="Moped with carrier", mass=80, axle=0.6, tyre=0.27, tyre_w=0.075, rim=0.21,
-             seat=(0.0, -0.22, 0.8), pillion=None, grips=0.3, bar=(0.5, 1.02), peg=(0.17, 0.08, 0.3),
+             seat=(0.0, -0.12, 0.925), pillion=None, grips=0.3, bar=(0.5, 1.1), peg=(0.17, 0.08, 0.3),
              paints=PAINTS_MOPED,
              physics=dict(engineForce=750, maxSpeed=16, maxSteer=0.62, brakeForce=20, gears=1), ride=0.56)
 BIKE = dict(name="commuter_bike", label="Commuter motorcycle", mass=118, axle=0.64, tyre=0.305, tyre_w=0.085, rim=0.23,
-            seat=(0.0, -0.2, 0.84), pillion=(0.0, -0.55, 0.87), grips=0.36, bar=(0.5, 1.06), peg=(0.21, -0.02, 0.33),
+            seat=(0.0, -0.12, 0.965), pillion=(0.0, -0.55, 0.965), grips=0.36, bar=(0.5, 1.14), peg=(0.21, -0.02, 0.33),
             paints=PAINTS_BIKE,
             physics=dict(engineForce=1500, maxSpeed=25, maxSteer=0.55, brakeForce=28, gears=4), ride=0.62)
 
@@ -98,8 +98,12 @@ def headlamp(centre, radius, normal):
     return T.lamp_disc(centre, radius, normal, "headlamp", "chrome")
 
 
-def grips_and_bar(d, half, y, z, bar_role="black"):
+def grips_and_bar(d, half, y, z, bar_role="black", riser_from=None):
     parts = [K.tube("handlebar", (-half + 0.08, y, z), (half - 0.08, y, z), 0.011, role(bar_role), verts=K.seg(8, 6))]
+    if riser_from is not None:
+        # Raised bar: two short risers from the top clamp up to it (the rider's hands come within reach).
+        for sx in (1, -1):
+            parts.append(K.tube("riser", (sx * 0.05, riser_from[0], riser_from[1]), (sx * 0.05, y, z), 0.012, role(bar_role), verts=K.seg(6, 4)))
     for sx in (1, -1):
         parts.append(K.tube("grip", (sx * (half - 0.11), y, z), (sx * (half + 0.01), y, z), 0.017, role("rubber"), verts=K.seg(8, 6)))
         parts.append(K.box("lever", (0.13, 0.02, 0.012), (sx * (half - 0.16), y + 0.06, z + 0.005), role("alloy")))
@@ -119,7 +123,6 @@ def anchors(d, front_y, entry_x=-0.65):
     K.empty("footpeg_r", (px, py, pz))
     K.empty("cargo_carrier", (0, -a - 0.05, r * 2 + 0.28))
     K.empty("exit_driver", (entry_x, d["seat"][1], 0))
-    K.empty("marker_front", (0, front_y, 0.7))
 
 
 def steering_node(parts, d, base, top):
@@ -161,8 +164,8 @@ def scooter_build(d, lod):
     body.append(rear)
     # Seat (two-up, stitched step) and the grab rail behind it.
     sx_, sy, sz = d["seat"]
-    body.append(K.box("seat", (0.3, 0.74, 0.1), (0, -0.52, 0.83), role("seat_dark"), bevel=0.04, segments=2))
-    body.append(K.box("seat_base", (0.32, 0.76, 0.03), (0, -0.52, 0.775), role("black")))
+    body.append(K.box("seat", (0.3, 0.8, 0.1), (0, -0.46, 0.83), role("seat_dark"), bevel=0.04, segments=2))
+    body.append(K.box("seat_base", (0.32, 0.82, 0.03), (0, -0.46, 0.775), role("black")))
     body.append(K.path_tube("grab_rail", [(-0.16, -0.82, 0.83), (-0.17, -0.96, 0.86), (0, -1.02, 0.87), (0.17, -0.96, 0.86), (0.16, -0.82, 0.83)],
                             0.013, role("black" if lod else "alloy"), verts=K.seg(6, 4)))
     # Tail lamp, indicators, plate.
@@ -184,7 +187,7 @@ def scooter_build(d, lod):
         body.append(K.box("pillion_peg", (0.07, 0.03, 0.02), (sx * 0.2, -0.55, 0.36), role("black")))
     K.join(body, "body")
     # Steering: front fork (single-sided look), front mudguard, handlebar cover with the headlamp.
-    base, top = Vector((0, a - 0.06, r)), Vector((0, a - 0.2, 1.0))
+    base, top = Vector((0, a - 0.06, r)), Vector((0, a - 0.2, d["bar"][1] - 0.06))
     st = []
     st.append(K.tube("fork", (0.07, a, r), base + (top - base) * 0.55 + Vector((0.07, 0, 0)), 0.024, role("dark_alloy"), verts=K.seg(8, 6)))
     st.append(K.tube("column", base + (top - base) * 0.5, top, 0.03, role("black"), verts=K.seg(8, 6)))
@@ -256,7 +259,7 @@ def moped_build(d, lod):
     st.append(K.box("front_guard", (0.09, 0.36, 0.02), (0, a + 0.02, r * 2 + 0.05), paint, bevel=0.008, rot=(-0.1, 0, 0)))
     st.append(K.box("lamp_shell", (0.16, 0.12, 0.12), (0, a - 0.08, 0.96), paint, bevel=0.04))
     st += headlamp((0, a - 0.01, 0.96), 0.048, (0, 1, 0))
-    st += grips_and_bar(d, d["grips"], d["bar"][0], d["bar"][1], "chrome")
+    st += grips_and_bar(d, d["grips"], d["bar"][0], d["bar"][1], "chrome", riser_from=(a - 0.17, 1.0))
     steering_node(st, d, base, top)
     bike_wheel("wheel_front", a, r, d["tyre_w"], d["rim"], rim_role="steel", spokes=True)
     bike_wheel("wheel_rear", -a, r, d["tyre_w"], d["rim"], rim_role="steel", spokes=True)
@@ -329,7 +332,7 @@ def bike_build(d, lod):
     st.append(K.cylinder("speedo", 0.05, 0.04, (0, a - 0.17, 1.05), role("black"), rot=(-0.5, 0, 0), verts=K.seg(12, 6)))
     for sx in (1, -1):
         st.append(K.box("indicator_front", (0.05, 0.035, 0.03), (sx * 0.15, a - 0.06, 0.93), role("indicator")))
-    st += grips_and_bar(d, d["grips"], d["bar"][0], d["bar"][1])
+    st += grips_and_bar(d, d["grips"], d["bar"][0], d["bar"][1], riser_from=(a - 0.2, 0.98))
     steering_node(st, d, base, top)
     bike_wheel("wheel_front", a, r, d["tyre_w"], d["rim"], rim_role="steel", spokes=True)
     bike_wheel("wheel_rear", -a, r, d["tyre_w"] * 1.1, d["rim"], rim_role="steel", spokes=True)
@@ -363,7 +366,7 @@ def manifest(d, results):
         steering=results[0]["steer"], doors=[], seats=seats,
         grips=[dict(node="grip_l", name="grip_l", position=K.g((-d["grips"], d["bar"][0], d["bar"][1])), hand="left"),
                dict(node="grip_r", name="grip_r", position=K.g(grip_r), hand="right")],
-        pose=dict(lean=0.3 if d["name"] == "scooter" else 0.45, hand=K.g(grip_r - hip), foot=K.g(peg - hip), knees=1),
+        pose=dict(lean=0.5, hand=K.g(grip_r - hip), foot=K.g(peg - hip), knees=1),
         entry=dict(side=-1, point=K.g((-0.65, d["seat"][1], 0)), door="none", style="swing", aisle=[]),
         exits=[dict(node="exit_driver", what="rider steps off to the left")],
         cargo=[dict(node="cargo_carrier", what="rear carrier" if d["name"] != "scooter" else "grab rail and rear rack",

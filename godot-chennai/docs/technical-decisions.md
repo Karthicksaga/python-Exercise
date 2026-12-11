@@ -7195,4 +7195,39 @@ The owner asked for more buses, cars and bikes as 3D models, and more flowers, v
   atlas with `texCoord: -1` (the palette is not bound). The new scripts set the one UV set as the
   render set before export. The existing bus wheels, bus LOD2 bodies and auto steering have the same
   fault in their files; it is left for a separate change (it would rewrite committed models).
+- The first rider fit failed `tests/scene/test_seating.gd`: the hips sat in the cushion and the grips
+  were 0.7-1.0 m from them, so the palms stopped about 12 cm short. The three now copy the proven
+  `motorbike` fit: hips 8 cm over the cushion, the grips 0.62 m ahead and 0.175 m above them, lean
+  0.5. The scooter's seat runs 6 cm further forward and its handlebar sits higher; the moped and the
+  commuter bike have a raised bar on two risers. No `marker_front` on them: the body ends behind the
+  steered parts, so the front wheel marks the front.
+- Spawn words follow the variant id (`SPAWNBUSELECTRIC`, `SPAWNBUSSMALL`), as the cheat test spells
+  them from the id.
 
+
+## G-1913: Bus liveries from Chennai's real fleet, "தமிழ்நாடு அரசு" side lettering (11 Dec 2026)
+The owner asked for buses that look like Chennai's real ones, from research, "Tamil Nadu Arasu" style.
+- Colours now follow published descriptions of the real fleets instead of invented families: the
+  ordinary city bus brown and cream, the deluxe city bus red, the AC deluxe colours (red and grey) on
+  the low-floor bus, the small bus grey (Wikipedia, MTC (Chennai) and TNSTC fleet tables); the
+  state-transport intercity bus the current blue and grey of the Superfast and Point-to-Point
+  services; the electric low-floor bus red, black and white, as the first pictures of Chennai's AC
+  electric buses (March 2025) were described. Layouts (where each band sits) are still ours.
+- Two buses added on the city bus's body: the pink fare-free bus for women (painted pink all over
+  since August 2022) and the red deluxe bus (automatic doors and LED boards, 2019).
+- Lettering: the owner asked for "Tamil Nadu Arasu" on the buses, which departs from G-90 (no
+  operator marks). The city buses and the intercity bus carry the words "தமிழ்நாடு அரசு"
+  ("Government of Tamil Nadu") on both sides, as plain lettering: no state emblem, no corporation
+  name or logo, no route numbers or registrations. The emblem is a protected government symbol, and
+  the corporations' names and logos are their marks; the words alone say whose bus it is. The
+  private mofussil, school, electric (operated by a private contractor for MTC) and small buses
+  carry none.
+- The lettering is a decal: one quad per side with its own 512 x 128 alpha-clipped texture
+  (`tools/blender/vehicles/road/lettering/tn_arasu.png`, drawn by `make_lettering.py` with Pillow and
+  libraqm for Tamil shaping, from the repo's Noto Sans Tamil Bold, OFL). Baking it into the 512 px
+  livery would leave the letters about 11 texels tall; the decal keeps them sharp at one more draw
+  call per bus at LOD0 and LOD1 (none at LOD2).
+- Reference pictures could not be downloaded in the session that made this (the image hosts were
+  not reachable), so shapes are unchanged and colours come from the written sources; checking them
+  against photographs is a listed next step.
+- The model checks gain two colour families, pink and grey.

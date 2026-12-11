@@ -670,11 +670,25 @@
  "livery": "livery_bus_small (512 px painted texture): Small feeder bus; fleet number 'S 61' invented, front and rear only",
  "texture_samples": [
   {
-   "what": "white body",
+   "what": "grey body",
    "image": "livery_bus_small",
    "uv": [
     0.35,
-    0.0713
+    0.3733
+   ],
+   "srgb": [
+    129,
+    132,
+    134
+   ],
+   "family": "grey"
+  },
+  {
+   "what": "white line",
+   "image": "livery_bus_small",
+   "uv": [
+    0.35,
+    0.4362
    ],
    "srgb": [
     229,
@@ -682,20 +696,6 @@
     226
    ],
    "family": "white"
-  },
-  {
-   "what": "sky-blue skirt",
-   "image": "livery_bus_small",
-   "uv": [
-    0.35,
-    0.5055
-   ],
-   "srgb": [
-    89,
-    160,
-    218
-   ],
-   "family": "blue"
   }
  ],
  "floor_height_m": 0.92,

@@ -699,7 +699,7 @@
   },
   {
    "id": "spawn_bus_electric",
-   "code": "SPAWNEBUS",
+   "code": "SPAWNBUSELECTRIC",
    "number": "1-555-0199",
    "name": "cheat.n.spawn_bus_electric",
    "desc": "cheat.d.spawn",
@@ -711,7 +711,7 @@
   },
   {
    "id": "spawn_bus_small",
-   "code": "SPAWNSMALLBUS",
+   "code": "SPAWNBUSSMALL",
    "number": "1-555-0200",
    "name": "cheat.n.spawn_bus_small",
    "desc": "cheat.d.spawn",
@@ -719,6 +719,30 @@
    "needs": "driving",
    "args": {
     "variant": "bus_small"
+   }
+  },
+  {
+   "id": "spawn_bus_city_pink",
+   "code": "SPAWNBUSCITYPINK",
+   "number": "1-555-0204",
+   "name": "cheat.n.spawn_bus_city_pink",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_city_pink"
+   }
+  },
+  {
+   "id": "spawn_bus_deluxe",
+   "code": "SPAWNBUSDELUXE",
+   "number": "1-555-0205",
+   "name": "cheat.n.spawn_bus_deluxe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_deluxe"
    }
   },
   {

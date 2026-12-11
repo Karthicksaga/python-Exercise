@@ -190,8 +190,8 @@ The two-wheelers' manifests carry the `sport_bike` fields (seats, grips, pose, f
 `open_seat`, steering about a tilted axis). Their handling is a starting value from the motorbike's,
 not tuned in play. All five are in the traffic mix (`AgentPresets.chennai_mix`, the scooter at 10 %,
 the commuter motorbike 5 %, the moped 2 %, taken from the old motorbike's 26.5 %; the electric bus
-1 % and the feeder bus 0.5 %, from the city bus) and have spawn cheats (`SPAWNEBUS`,
-`SPAWNSMALLBUS`, `SPAWNSCOOTER`, `SPAWNMOPED`, `SPAWNCOMMUTERBIKE`).
+1 % and the feeder bus 0.5 %, from the city bus) and have spawn cheats (`SPAWNBUSELECTRIC`,
+`SPAWNBUSSMALL`, `SPAWNSCOOTER`, `SPAWNMOPED`, `SPAWNCOMMUTERBIKE`).
 
 The pavement stalls are props, not vehicles: `tools/blender/street_life/stalls.py` writes
 `assets/props/stalls/{vegetable_cart,flower_stall,tender_coconut_stall,petty_shop,plant_nursery}`
@@ -317,3 +317,25 @@ open.
 - Each GLB carries its own copy of the 11 KB palette. To share one texture in memory, set the
   importer's external-material option for `atlas` once the project exists. The palette PNGs are in
   `assets/vehicles/shared/` for that.
+
+## Real-fleet bus colours and side lettering (G-1913)
+
+Bus colours follow published descriptions of Chennai's and Tamil Nadu's fleets; the city and
+intercity buses carry the words "தமிழ்நாடு அரசு" on both sides as a decal (no emblem, no corporation
+name or logo). Shapes are unchanged from G-1912.
+
+| Model | Now |
+|---|---|
+| `bus_city` | ordinary city bus: cream with a brown skirt and window band; "தமிழ்நாடு அரசு" in brown on both sides |
+| `bus_city_pink` | new: the pink fare-free bus for women on the city bus body, pink all over with white lines; white lettering |
+| `bus_deluxe` | new: the red deluxe city bus on the city bus body, no window bars, rectangular lamps; white lettering |
+| `bus_intercity` | state-transport intercity bus: grey upper, deep blue lower body and window band; white lettering |
+| `bus_lowfloor` | low-floor bus in the AC deluxe colours: red lower body, grey upper |
+| `bus_electric` | electric low-floor bus: red body, black glazing band and windscreen mask, white roof edge; no lettering |
+| `bus_small` | small bus: grey with white lines (MTC's small buses are grey) |
+
+Sources (text only; the photographs could not be downloaded here): Wikipedia's MTC (Chennai) and
+Tamil Nadu State Transport Corporation fleet tables; DT Next, 12 Aug 2022 (pink buses); Coach
+Builders India (the 2019 red deluxe buses); posts from March 2025 describing the first AC electric
+bus as red, black and white. Still to do: compare with photographs; MTC's non-AC electric buses
+(colour not found in a written source) and the new mofussil colours of November 2026.

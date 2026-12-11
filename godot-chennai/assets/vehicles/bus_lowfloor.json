@@ -879,32 +879,32 @@
  "livery": "livery_bus_lowfloor (512 px painted texture): Low-floor city bus; fleet number 'L 0813' invented, front and rear only",
  "texture_samples": [
   {
-   "what": "white upper",
+   "what": "grey upper",
    "image": "livery_bus_lowfloor",
    "uv": [
     0.35,
     0.0649
    ],
    "srgb": [
-    229,
-    229,
-    226
+    179,
+    184,
+    191
    ],
-   "family": "white"
+   "family": "grey"
   },
   {
-   "what": "red-orange lower",
+   "what": "red lower",
    "image": "livery_bus_lowfloor",
    "uv": [
     0.35,
     0.5071
    ],
    "srgb": [
-    218,
-    111,
-    25
+    173,
+    39,
+    33
    ],
-   "family": "orange"
+   "family": "red"
   }
  ],
  "floor_height_m": 0.4,

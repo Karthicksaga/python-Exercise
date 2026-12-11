@@ -879,32 +879,32 @@
  "livery": "livery_bus_electric (512 px painted texture): Electric low-floor city bus; fleet number 'E 0425' invented, front and rear only",
  "texture_samples": [
   {
-   "what": "white upper",
+   "what": "red body",
    "image": "livery_bus_electric",
    "uv": [
     0.35,
-    0.0639
-   ],
-   "srgb": [
-    229,
-    229,
-    226
-   ],
-   "family": "white"
-  },
-  {
-   "what": "leaf-green lower",
-   "image": "livery_bus_electric",
-   "uv": [
-    0.1441,
     0.4605
    ],
    "srgb": [
-    97,
     173,
-    56
+    39,
+    33
    ],
-   "family": "green"
+   "family": "red"
+  },
+  {
+   "what": "black glazing band",
+   "image": "livery_bus_electric",
+   "uv": [
+    0.35,
+    0.2651
+   ],
+   "srgb": [
+    39,
+    39,
+    41
+   ],
+   "family": "black"
   }
  ],
  "floor_height_m": 0.4,

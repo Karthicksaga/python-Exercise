@@ -203,6 +203,8 @@
   "bus_mofussil": {"kind": "bus", "label": "Mofussil bus", "model": "bus_mofussil", "paint": "#3f7fbf"},
   "bus_electric": {"kind": "bus", "label": "Electric low-floor bus", "model": "bus_electric", "paint": "#3f7fbf"},
   "bus_small": {"kind": "bus", "label": "Small feeder bus", "model": "bus_small", "paint": "#3f7fbf"},
+  "bus_city_pink": {"kind": "bus", "label": "Free city bus for women (pink)", "model": "bus_city_pink", "paint": "#e74b90"},
+  "bus_deluxe": {"kind": "bus", "label": "Deluxe city bus (red)", "model": "bus_deluxe", "paint": "#ad2721"},
   "scooter": {"kind": "bike", "label": "Scooter", "model": "scooter", "paint": "#e5e5e2", "durability": {"hits": 5}},
   "moped": {"kind": "bike", "label": "Moped", "model": "moped", "paint": "#7b1920", "durability": {"hits": 5}},
   "commuter_bike": {"kind": "bike", "label": "Commuter motorbike", "model": "commuter_bike", "paint": "#262628"},

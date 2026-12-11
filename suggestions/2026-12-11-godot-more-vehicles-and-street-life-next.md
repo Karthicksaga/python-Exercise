@@ -21,6 +21,12 @@ the city yet. These are the steps that would finish the job.
    export with `texCoord: -1` (see G-1912); rebuild them with the UV fix moved into `vkit.export_glb`.
 5. **More vehicles for later rounds:** a water tanker lorry, a people-mover MPV, an AC
    deluxe bus, a delivery scooter with a top box, a cycle rickshaw.
+6. **Check the bus liveries against photos (G-1913).** The colours came from written sources only;
+   no photo could be downloaded in the session. Compare each with current photos: the exact shades,
+   where the bands sit, and the colour of the non-AC electric buses (MTC said in 2026 that it changes).
+7. **Reshape the electric bus.** It shares the city bus's body. The real 12 m AC electric bus has a
+   flatter front, a deeper windscreen and roof pods for the batteries.
+8. **Ask a Tamil reader to check the side lettering** and the two new spawn names in `ta.csv`.
 
 ## Open questions
 - Should the stalls be shops the player can buy from (like `PlaceShop`) or scenery only?

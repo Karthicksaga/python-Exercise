@@ -53,6 +53,8 @@ const FAMILIES: Dictionary = {
 	"brown": [10.0, 40.0, 0.5, 0.1, 0.45],
 	"orange": [10.0, 38.0, 0.7, 0.5, 1.0],
 	"magenta": [290.0, 345.0, 0.6, 0.3, 1.0],
+	"pink": [315.0, 350.0, 0.4, 0.5, 1.0],  # the free city bus for women (G-1913)
+	"grey": [0.0, 360.0, 0.0, 0.3, 0.8],  # grey bus liveries: the small bus, state-transport upper body (G-1913)
 	"black": [0.0, 360.0, 0.0, 0.0, 0.25],
 }
 

@@ -7,7 +7,7 @@
  "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
  "size_m": {
   "width": 0.7,
-  "height": 1.197,
+  "height": 1.332,
   "length": 1.941
  },
  "mass_kg": 108,
@@ -57,8 +57,8 @@
   ],
   "axis": [
    0.0,
-   0.9828,
-   0.1847
+   0.9857,
+   0.1683
   ],
   "kind": "handlebar",
   "notes": "handlebar, column, fork, front mudguard and headlamp turn together about `axis`; also turn wheel_front about it"
@@ -70,8 +70,8 @@
    "name": "seat_driver",
    "hip": [
     0.0,
-    0.8,
-    0.36
+    0.96,
+    0.12
    ],
    "role": "driver"
   },
@@ -80,8 +80,8 @@
    "name": "seat_pillion",
    "hip": [
     0.0,
-    0.84,
-    0.66
+    0.96,
+    0.62
    ],
    "role": "passenger"
   }
@@ -92,8 +92,8 @@
    "name": "grip_l",
    "position": [
     -0.34,
-    1.0,
-    -0.62
+    1.135,
+    -0.5
    ],
    "hand": "left"
   },
@@ -102,23 +102,23 @@
    "name": "grip_r",
    "position": [
     0.34,
-    1.0,
-    -0.62
+    1.135,
+    -0.5
    ],
    "hand": "right"
   }
  ],
  "pose": {
-  "lean": 0.3,
+  "lean": 0.5,
   "hand": [
    0.34,
-   0.2,
-   -0.98
+   0.175,
+   -0.62
   ],
   "foot": [
    0.17,
-   -0.47,
-   -0.48
+   -0.63,
+   -0.24
   ],
   "knees": 1
  },
@@ -127,7 +127,7 @@
   "point": [
    -0.65,
    0.0,
-   0.36
+   0.12
   ],
   "door": "none",
   "style": "swing",
@@ -155,12 +155,12 @@
    "shape": "box",
    "centre": [
     0.0,
-    0.599,
+    0.666,
     0.076
    ],
    "half_extents": [
     0.35,
-    0.599,
+    0.666,
     0.97
    ]
   }
@@ -244,7 +244,7 @@
   "brakeForce": 24,
   "halfExtents": [
    0.35,
-   0.599,
+   0.666,
    0.97
   ]
  },
