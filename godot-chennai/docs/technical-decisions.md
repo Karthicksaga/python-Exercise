@@ -7472,3 +7472,42 @@ effect). `MeterBar.override` gives the bar one colour.
 - Not seen on a phone; the look-up costs are development-machine numbers.
 - Tamil of the 10 new rows is machine Tamil, `needs native review`.
 
+## G-2301: AI aeroplanes are Node3Ds with their own flight model, driven by the tower's clearances (11 Dec 2026)
+`AirTrafficWiring` (`src/app/air_traffic/`, a Node3D under `CityWorld`) runs one `Tower` and one `AiTraffic` for MAA
+while the player (the world's focus node, or a `focus` callable) is within 7 km of the airfield's bounds (asleep
+beyond 7.4 km: no tower, no nodes). `AiTraffic` spawn and despawn commands become `AiAircraft` (Node3D, `PlaneModel`
+child, own `PlaneFlight` + `PlaneAutopilot`, no body, in `WorldOrigin.GROUP`). Each step the aircraft reads
+`Tower.clearance_for(id)`: `taxi_via`/`vacated` start `taxi(route)`; a route that starts more than 0.6 rad off the nose
+from standstill is first turned on the spot (PIVOT, 0.6 rad/s: nose-wheel steering cannot turn at rest, and gates are
+nose-in); `line_up` taxis to the tower's line-up point (30 m past the threshold) and turns onto the runway heading the same
+way; `cleared_takeoff` calls `take_off(&"depart")` once lined up; `go_around` calls `go_around()` once per tower go-around;
+landings are the autopilot's straight-in `land()` from the spawn point, and after touchdown the taxi route replaces the
+roll-out below 10 m/s; holds (`hold_short`, `hold_position`) put the autopilot idle. **Departures climb away
+(`&"depart"`), they do not fly a circuit**: the tower hands them off and the scheduler removes them past 6 km; a
+circuit would bring them back to the runway without a landing request. Arrivals reach the circuit only through a go-around.
+`delay_s` of a `continue_approach` is not flown (no orbit); the tower sends a late arrival round instead.
+Wind: `Weather.wind_from()` if it ever exists (it does not), else a fixed 4 m/s from 70 degrees (runway 07).
+
+## G-2302: aircraft stand on the pavement heights from the same footprints the layer builds from (11 Dec 2026)
+`AirportSurface` reads `AirportData.footprints` (runway 0.100 m, taxiway 0.082, apron and stands 0.065, else 0) and gives
+the AI aeroplane its ground height analytically (cached while it moves under 0.5 m). The airport layer's colliders only
+exist within 3 km of the airfield and the traffic flies from 7 km, so a ray cast could not be the source; the test builds
+the layer and compares every grounded aircraft's height with a ray against its colliders every half second (worst
+difference under 5 cm over 15 simulated minutes).
+
+## G-2303: the player's gate is not the traffic's (11 Dec 2026)
+The player-flyable aircraft stand on gates "Bay 95", "Bay 97" and "Bay 98". The wiring builds the dictionary it gives the tower and the scheduler without
+the gates in `AirTrafficWiring.RESERVED_GATES`, so no AI aircraft is assigned it, taxis to it or spawns on it
+(test: no AI aircraft comes within 25 m of any of them).
+
+## G-2304: phone budget of the AI traffic (11 Dec 2026)
+Near model LOD 1 on Low and Medium (0 on High), no shadow casting below High, hidden beyond 2.5 km (Low), 3.5 km (Medium),
+6 km (High; the model's own range ends at 2 km light and 4 km airliner), aeroplanes farther than 1.5 km from the player
+step at 30 Hz and are not animated while hidden, cap 3 / 4 / 6 aircraft (`AiTraffic.cap_for`, 3 on a phone). Desktop
+(High) keeps full detail. "No shadows beyond Medium" was read as: shadows only on High. Not measured on the phone.
+
+## G-2305: radio sound (11 Dec 2026)
+A tower or AI line is shown (`radio` signal, `take_radio()`) and sounded when the aircraft it is to is within 5 km of the
+player or is the player's; sound is `radio.atc.crackle` and then `radio.atc.voice` on one `AudioStreamPlayer` on the
+`Vehicles` bus (there is no Radio bus), only when `Sound.enabled`; a line arriving while one plays is shown but not sounded.
+Landing lights at night are not done: the aircraft models have no light nodes.

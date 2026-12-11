@@ -3401,3 +3401,16 @@ Owner: swim wherever water exists, die when out of energy. Done and tested headl
   states), `test_culture_game.gd` (a real pond at (3445, 2775): SWIM, drown, hospital).
 - Not done: swimming pools, flood water, a swim/drown animation; Tamil unread.
 
+## AI air traffic wiring (airport Part D, traffic half), 11 Dec 2026, G-2301…G-2305
+**Built** (`src/app/air_traffic/`): `AirTrafficWiring` (`static add(main)`, `make(world, focus)`, `step(dt)` for tests;
+`player_aircraft: Callable` returning `{pos (scene), heading_deg, speed, on_ground, callsign}` or `{}`; `player_session`,
+`take_radio()`, `request(kind)`, `options()`, signal `radio(text, from)`), `AiAircraft` (one AI plane), `AirportSurface`
+(pavement heights). `add(main)` is not called from `main.gd` yet: the coordinator wires it (and `active` follows
+`main.state == &"play"`). The player's plane must pass its record through `player_aircraft` (`PlaneWiring.aircraft_record()`).
+**Tests**: `tests/scene/test_air_traffic_wiring.gd` (9, headless, no GLBs, stepped by hand: sleep/wake at 7 km, cap, one
+aircraft on the runway at a time over 15 minutes, landing then vacate then gate, heights against the layer's colliders within
+5 cm, the reserved gates unused, a player on the runway is warned, radio sound). Screenshot tool `tests/tools/air_traffic_shot.gd`.
+**Weak or not done**: models and the 30 Hz far steps never run with the GLBs in a test (only the shot tool loads them);
+nothing measured on the phone; no landing lights; departures do not fly a circuit (G-2301); extended arrivals (`delay_s`) are
+not orbited; aircraft are not collision-checked against the player's plane or scenery; a crashed AI aircraft stays frozen
+until `AiTraffic.MAX_LIFE`; arrivals stop where the route ends, not nose-in at the gate heading.
