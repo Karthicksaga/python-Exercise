@@ -2273,3 +2273,17 @@ police_heli.warn_title,குறிபார்த்துச் சுடப�
 police_heli.warn_detail,மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும்.,needs native review
 shop.act.use,பயன்படுத்து {0},needs native review
 shop.toast.used,பயன்படுத்தப்பட்டது: {0},needs native review
+plane.throttle_up,த்ராட்டில் +,needs native review
+plane.throttle_down,த்ராட்டில் -,needs native review
+plane.flaps,படல்கள்,needs native review
+plane.flaps_n,படல்கள் {0},needs native review
+plane.gear,சக்கரம்,needs native review
+plane.gear_down,சக்கரம் கீழே,needs native review
+plane.gear_up,சக்கரம் மேலே,needs native review
+plane.wheel_brake,பிரேக்,needs native review
+plane.readout,{0} கிமீ/ம · {1} மீ · த்ராட்டில் {2}%,needs native review
+plane.stall,நிலைதவறல்! மூக்கைக் கீழே, சக்தி கூட்டு,needs native review
+plane.crashed_title,விமானம் விழுந்தது,needs native review
+plane.crashed_detail,விரைவில் அது விமான நிலையத்துக்குத் திரும்பும்.,needs native review
+plane.runway_first,முதலில் தரையில் நிறுத்துங்கள்,needs native review
+act.board_plane,ஏறு,needs native review

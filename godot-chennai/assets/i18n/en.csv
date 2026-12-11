@@ -2273,3 +2273,17 @@ police_heli.warn_title,Marksman aiming!
 police_heli.warn_detail,Get under cover: roofs and walls stop the shots.
 shop.act.use,USE {0}
 shop.toast.used,Used: {0}
+plane.throttle_up,THROTTLE +
+plane.throttle_down,THROTTLE -
+plane.flaps,FLAPS
+plane.flaps_n,FLAPS {0}
+plane.gear,GEAR
+plane.gear_down,GEAR DOWN
+plane.gear_up,GEAR UP
+plane.wheel_brake,BRAKE
+plane.readout,{0} km/h · {1} m · THR {2}%
+plane.stall,"STALL! Nose down, power up"
+plane.crashed_title,Aeroplane down
+plane.crashed_detail,It will be back at the airport soon.
+plane.runway_first,Stop on the ground first
+act.board_plane,BOARD
