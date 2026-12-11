@@ -1,16 +1,18 @@
 """
 Tamil Nadu buses, by script in Blender 5.2 LTS.
 
-    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school,bus_electric,bus_small,bus_city_pink,bus_deluxe]
+    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school,bus_electric,bus_small,bus_city_pink,bus_deluxe,bus_electric_ac]
 
 Writes `assets/vehicles/<name>.glb`, `_lod1.glb`, `_lod2.glb` and `<name>.json` for:
 
-* `bus_city`: a Chennai city bus of the classic high-floor kind (front engine, driver on the
-  right, front door ahead of the front axle and a rear door ahead of the rear axle, three steps
-  each, window rows with pillars and guard bars, roof hatches, destination boards front, side
-  and rear). Colours of Chennai's ordinary service: cream and brown (G-1913).
-* `bus_city_pink`: the same body, pink all over: the fare-free buses for women (G-1913).
-* `bus_deluxe`: the same body in the deluxe service's red, no window bars, rectangular lamps (G-1913).
+* `bus_city`: a Chennai city bus of the classic high-floor kind, shaped and painted to the owner's
+  reference sheet of the ordinary town bus (G-1914): front engine, driver on the right, front door
+  ahead of the front axle and a rear door behind the rear axle, three steps each, tall windows with
+  black pillars and guard bars, a one-piece windscreen under a full-width destination board, cream
+  over maroon with a yellow waist line, blue seats and yellow rails.
+* `bus_city_pink`: the same body, to the pink express bus's sheet: white over pink (G-1914).
+* `bus_deluxe`: the same body, to the deluxe bus's sheet: cream with a maroon sweep, a gold line,
+  amber fog lamps (G-1914).
 * `bus_lowfloor`: a low-floor city bus (rear engine, one step, wide middle door, deep windows), in the
   AC deluxe service's red and grey (G-1913).
 * `bus_intercity`: a state-transport-style mofussil/intercity bus (high floor, one front door,
@@ -19,9 +21,11 @@ Writes `assets/vehicles/<name>.glb`, `_lod1.glb`, `_lod2.glb` and `<name>.json` 
   no names), chrome trim, a decorated front visor.
 * `bus_school`: a school bus, golden yellow with a brown band, barred windows, an emergency door
   at the back. Plain: no lettering.
-* `bus_electric`: an electric low-floor city bus (12 m, kneeling one-step floor, wide middle door,
-  battery packs and an air-conditioning unit on the roof, no exhaust). Red, black and white, as the
-  first AC electric buses (2025) were described (G-1913).
+* `bus_electric`: a 12 m electric low-floor city bus (kneeling one-step floor, glazed front and
+  middle doors, battery fairings on the roof, no exhaust), to the owner's sheet of the non-AC
+  electric bus (G-1914): white, a blue base, a green wave with an invented skyline, black mask.
+* `bus_electric_ac`: the same body with a large roof air-conditioning unit, tall LED tail strips
+  and a wheelchair bay with a ramp at the middle door, to the AC electric bus's sheet (G-1914).
 * `bus_small`: a small feeder bus (about 7.6 m, one front door, two steps) of the kind that links
   metro and suburban stations with nearby neighbourhoods. Grey, as MTC's small buses (G-1913).
 
@@ -72,6 +76,32 @@ TN_BLUE = (0.02, 0.07, 0.35)
 LIGHT_GREY = (0.45, 0.48, 0.52)
 MID_GREY = (0.22, 0.23, 0.24)
 
+
+def lin(hexrgb):
+    """An sRGB colour written as #RRGGBB, as linear floats (the Painter takes linear values)."""
+    def ch(s):
+        c = int(s, 16) / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    h = hexrgb.lstrip("#")
+    return (ch(h[0:2]), ch(h[2:4]), ch(h[4:6]))
+
+
+# Colours read off the owner's reference sheets (Dec 2026, G-1914): ordinary, pink, deluxe and electric city buses.
+MTC_CREAM = lin("#E8D4A0")
+MTC_MAROON = lin("#7A1E2B")
+MTC_YELLOW = lin("#FFC107")
+DLX_CREAM = lin("#F5E3B3")
+DLX_MAROON = lin("#7A1F2A")
+DLX_GOLD = lin("#E6C86A")
+PX_WHITE = lin("#F4F4F2")
+PX_PINK = lin("#FF4FA3")
+PX_STRIPE = lin("#E4007F")
+EV_BLUE = lin("#0D47A1")
+EV_GREEN = lin("#00A651")
+EV_LIGHT = lin("#9EDE5E")
+EV_BLACK = lin("#1E1E1E")
+EV_WHITE = lin("#F6F7F7")
+
 DESTINATIONS = [["பிராட்வே", "Broadway"], ["தாம்பரம்", "Tambaram"], ["கோயம்பேடு", "Koyambedu"], ["அடையாறு", "Adyar"],
                 ["வேளச்சேரி", "Velachery"], ["திருவொற்றியூர்", "Tiruvottiyur"], ["பெரம்பூர்", "Perambur"], ["கிண்டி", "Guindy"]]
 MOFUSSIL_DEST = [["காஞ்சிபுரம்", "Kanchipuram"], ["வேலூர்", "Vellore"], ["திருச்சி", "Tiruchi"], ["மதுரை", "Madurai"],
@@ -84,10 +114,13 @@ FEEDER_DEST = [["ஆலந்தூர் மெட்ரோ", "Alandur Metro"],
 # windscreen (bottom, top), doors [(name, centre y, width, top)], seats, kind of front.
 BUSES = {
     "bus_city": dict(
-        label="City bus (high floor, Chennai)", mass=9800, axles=(2.75, -2.75), ends=(-5.95, 5.0), floor=1.08, skirt=0.48,
-        roof=3.22, band=(1.72, 2.6), ws=(1.25, 2.58), board=(2.64, 2.94), doors=[("front", 4.42, 0.88, 2.62), ("rear", -1.62, 0.9, 2.62)],
-        rows=(3.55, -5.25), pitch=0.74, seat=("seat_dark", "red"), bars=True, hatches=2, steps=3, front="classic", pillars=1.05,
+        # Body to the owner's reference sheet of the ordinary town bus (G-1914): a one-piece windscreen under a full-width
+        # destination board, doors ahead of the front axle and behind the rear axle, tall windows to the roof edge.
+        label="City bus (high floor, Chennai)", mass=9800, axles=(2.55, -2.85), ends=(-5.95, 5.0), floor=1.08, skirt=0.48,
+        roof=3.22, band=(1.78, 2.9), ws=(1.5, 2.72), board=(2.76, 3.02), doors=[("front", 3.95, 0.88, 2.62), ("rear", -4.22, 0.86, 2.62)],
+        rows=(3.3, -5.25), pitch=0.74, seat=("seat_blue", "seat_blue"), bars=True, hatches=1, steps=3, front="classic", pillars=1.0,
         tyre=0.52, rim=0.26, roof_rack=False, ladder=False, emergency=False, lamps="twin_round",
+        split_ws=False, bumper_livery=True, grille="chrome", rear_split=True, rails="rail_yellow", poles=True,
         physics=dict(engineForce=34000, maxSpeed=17, maxSteer=0.62, brakeForce=900, drift=0.95, gears=5), ride=1.25,
         destinations=DESTINATIONS, fleet="C 2417",
     ),
@@ -124,10 +157,14 @@ BUSES = {
         destinations=[], fleet="S 12",
     ),
     "bus_electric": dict(
-        label="Electric low-floor city bus", mass=13200, axles=(3.0, -3.0), ends=(-6.2, 5.6), floor=0.40, skirt=0.24,
-        roof=3.15, band=(1.12, 2.6), ws=(0.7, 2.58), board=(2.64, 2.94), doors=[("front", 4.9, 1.0, 2.52), ("mid", -0.4, 1.3, 2.52)],
-        rows=(3.95, -5.65), pitch=0.8, seat=("navy", "teal"), bars=False, hatches=0, steps=1, front="flat", pillars=1.3,
-        tyre=0.48, rim=0.29, roof_rack=False, ladder=False, emergency=False, lamps="strip", roof_pods=True,
+        # Body to the owner's reference sheet of the 12 m non-AC electric bus (G-1914): black mask round a tall windscreen,
+        # two glazed doors, a long fairing over the batteries at the front of the roof and a second pod at the rear.
+        label="Electric low-floor city bus", mass=13200, axles=(3.4, -3.1), ends=(-6.2, 5.8), floor=0.40, skirt=0.24,
+        roof=2.98, band=(1.2, 2.66), ws=(1.3, 2.6), board=(2.64, 2.88), doors=[("front", 4.95, 1.0, 2.5), ("mid", -1.85, 1.25, 2.5)],
+        rows=(4.2, -5.7), pitch=0.8, seat=("seat_blue", "seat_blue"), bars=False, hatches=0, steps=1, front="flat", pillars=1.25,
+        tyre=0.48, rim=0.29, roof_rack=False, ladder=False, emergency=False, lamps="strip",
+        roof_pods=[(5.8 - 2.3, 3.4, 0.3), (-6.2 + 2.6, 2.8, 0.26)], rear_glass=(2.2, 2.66), rear_grille=True, tail="led",
+        rails="rail_yellow", poles=True, glazed_doors=True, bumper_livery=True,
         physics=dict(engineForce=38000, maxSpeed=18, maxSteer=0.6, brakeForce=1000, drift=0.95, gears=1), ride=1.05,
         destinations=DESTINATIONS, fleet="E 0425",
     ),
@@ -143,13 +180,18 @@ BUSES = {
 
 # Lettering (G-1913): the words "தமிழ்நாடு அரசு" on both sides, as a decal quad over the livery (row 0 white with a dark
 # edge, row 1 dark brown; see lettering/make_lettering.py). y and z are the centre on the side, length the quad's length.
-BUSES["bus_city"]["lettering"] = dict(row=1, y=1.4, z=1.33, length=3.2)
+BUSES["bus_city"]["lettering"] = dict(row=1, y=0.6, z=1.5, length=3.2)
 BUSES["bus_intercity"]["lettering"] = dict(row=0, y=0.2, z=1.37, length=3.4)
-# Two more city buses on the city bus's body (real colour families of Chennai's fleet, see the docstring).
-BUSES["bus_city_pink"] = dict(BUSES["bus_city"], label="Free city bus for women (pink)", fleet="C 3108",
-                              lettering=dict(row=0, y=1.4, z=1.33, length=3.2))
-BUSES["bus_deluxe"] = dict(BUSES["bus_city"], label="Deluxe city bus (red)", fleet="D 1209", bars=False, lamps="strip",
-                           lettering=dict(row=0, y=1.4, z=1.33, length=3.2))
+# Two more city buses on the city bus's body, to the owner's reference sheets (G-1914).
+BUSES["bus_city_pink"] = dict(BUSES["bus_city"], label="Pink express city bus", fleet="C 3108", roof_vent=True,
+                              lettering=dict(row=1, y=0.6, z=1.5, length=3.2))
+BUSES["bus_deluxe"] = dict(BUSES["bus_city"], label="Deluxe city bus", fleet="C 1209", fog=True, roof_vent=True,
+                           lettering=dict(row=1, y=0.6, z=1.58, length=3.0))
+# The 12 m air-conditioned electric bus (G-1914): the electric bus's body, a large roof air-conditioning unit between
+# the battery pods, LED tail strips and a wheelchair bay with a ramp at the middle door.
+BUSES["bus_electric_ac"] = dict(BUSES["bus_electric"], label="AC electric low-floor city bus", fleet="E 0612", mass=13600,
+                                roof_pods=[(5.8 - 1.5, 1.9, 0.28), (-6.2 + 2.3, 2.4, 0.26)], ac_unit=(0.2, 2.6, 1.9, 0.36),
+                                wheelchair=True, tail="led_tall")
 
 # ----------------------------------------------------------------------------- pixel font (fleet numbers)
 
@@ -218,37 +260,90 @@ class Map:
             text(P, s, 256 + 256 * (x / (2 * HW) + 0.5), fv, px, rgb)
 
 
+def side_curve(P, m, lo, hi, rgb, n=40):
+    """Paint the sides between two heights that vary along the bus: lo(t) and hi(t) in metres, t = 0 at the front and
+    1 at the rear (both sides share the texture, so a sweep rises towards the rear on either side)."""
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((m.su(m.y1 - m.L * t), m.sv(hi(t))))
+    for i in range(n, -1, -1):
+        t = i / n
+        pts.append((m.su(m.y1 - m.L * t), m.sv(lo(t))))
+    P.poly(pts, rgb)
+
+
+def skyline(P, m, z0, rgb, span):
+    """An invented city skyline on the sides (the electric buses, G-1914): a stepped temple tower between low blocks
+    and a domed hall, in one colour, standing on z0 between span = (front y, rear y)."""
+    ya, yb = span
+    w = ya - yb
+    def blk(y0, y1, h):
+        P.rect(m.su(y1), m.sv(z0), m.su(y0), m.sv(z0 + h), rgb)
+    blk(ya, ya - 0.12 * w, 0.22)
+    blk(ya - 0.14 * w, ya - 0.22 * w, 0.34)
+    # The tower: five steps narrowing upwards, a small crown.
+    cy = ya - 0.45 * w
+    for k in range(5):
+        half = (0.13 - 0.022 * k) * w
+        blk(cy + half, cy - half, 0.12 * (k + 1))
+    blk(cy + 0.02 * w, cy - 0.02 * w, 0.66)
+    blk(ya - 0.62 * w, ya - 0.74 * w, 0.26)
+    P.disc(m.su(ya - 0.68 * w), m.sv(z0 + 0.26), 7, rgb)
+    blk(ya - 0.78 * w, ya - 0.86 * w, 0.4)
+    blk(ya - 0.88 * w, yb, 0.18)
+
+
 def livery(name, d):
     m = Map(d)
     samples = []
     band0, band1 = d["band"]
     if name == "bus_city":
-        # Chennai's ordinary city service: "brown-cream" (Wikipedia, MTC (Chennai), fleet table): cream body,
-        # chocolate-brown skirt and window band, a thin brown line under the windows.
-        P = K.Painter("livery_" + name, TEX, TEX, CREAM)
-        m.both(P, 0, d["skirt"] + 0.42, BROWN)
-        m.both(P, d["skirt"] + 0.46, d["skirt"] + 0.54, BROWN)
-        m.both(P, band0 - 0.14, band0 - 0.06, BROWN)
-        m.side(P, band1 + 0.04, band1 + 0.14, BROWN)
-        m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("cream body", CREAM, (0.0, 1.3), "cream"), ("brown skirt", BROWN, (0.0, d["skirt"] + 0.2), "brown")]
+        # The owner's reference sheet of the ordinary town bus (G-1914): cream upper body, maroon lower body with a yellow
+        # and a maroon line at the waist, black window band and pillars up to a thin cream roof edge with a maroon line,
+        # black surround round the windscreen and destination board, maroon bumper panel; at the rear a cream upper part
+        # round the two-piece window and a maroon lower part.
+        P = K.Painter("livery_" + name, TEX, TEX, MTC_CREAM)
+        m.both(P, 0, 1.0, MTC_MAROON)
+        m.side(P, 1.06, 1.1, MTC_YELLOW)
+        m.side(P, 1.13, 1.21, MTC_MAROON)
+        m.ends(P, 1.0, 1.05, MTC_YELLOW, rear=False)
+        m.side(P, band0 - 0.03, band1 + 0.03, DARK)
+        m.side(P, band1 + 0.1, band1 + 0.14, MTC_MAROON)
+        m.ends(P, d["ws"][0] - 0.07, d["roof"] - 0.04, DARK, x0=-HW + 0.08, x1=HW - 0.08, rear=False)
+        m.ends(P, band0 + 0.04, band1 + 0.04, DARK, x0=-HW + 0.14, x1=HW - 0.14, front=False)
+        samples = [("cream body", MTC_CREAM, (0.0, 1.5), "cream"), ("maroon skirt", MTC_MAROON, (0.0, 0.75), "maroon"),
+                   ("black window band", DARK, (0.0, (band0 + band1) / 2), "black")]
     elif name == "bus_city_pink":
-        # The fare-free ordinary buses for women, painted pink all over since August 2022 (DT Next, 12 Aug 2022,
-        # "Free buses for women to be painted completely pink"); a deeper pink skirt and lines, layout invented.
-        P = K.Painter("livery_" + name, TEX, TEX, PINK)
-        m.both(P, 0, d["skirt"] + 0.3, DEEP_PINK)
-        m.both(P, band0 - 0.14, band0 - 0.06, WHITE)
-        m.side(P, band1 + 0.04, band1 + 0.12, WHITE)
-        m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("pink body", PINK, (0.0, 1.3), "pink"), ("white line", WHITE, (0.0, band0 - 0.1), "white")]
+        # The owner's reference sheet of the pink express bus (G-1914): white upper body, pink lower body with two white
+        # lines and a deep-pink edge, black window band, black surround at the front; pink lower front and rear.
+        P = K.Painter("livery_" + name, TEX, TEX, PX_WHITE)
+        m.both(P, 0, 1.32, PX_PINK)
+        m.side(P, 1.04, 1.08, PX_WHITE)
+        m.side(P, 1.16, 1.2, PX_WHITE)
+        m.side(P, 1.32, 1.4, PX_STRIPE)
+        m.ends(P, 0.98, 1.32, PX_WHITE, rear=False)
+        m.ends(P, 1.02, 1.1, PX_STRIPE, rear=False)
+        m.ends(P, 1.32, 1.4, PX_STRIPE, front=False)
+        m.side(P, band0 - 0.03, band1 + 0.03, DARK)
+        m.side(P, band1 + 0.1, band1 + 0.15, PX_STRIPE)
+        m.ends(P, d["ws"][0] - 0.07, d["roof"] - 0.04, DARK, x0=-HW + 0.08, x1=HW - 0.08, rear=False)
+        m.ends(P, band0 + 0.04, band1 + 0.04, DARK, x0=-HW + 0.14, x1=HW - 0.14, front=False)
+        samples = [("pink lower body", PX_PINK, (0.0, 0.7), "pink"), ("white upper body", PX_WHITE, (0.0, 1.6), "white")]
     elif name == "bus_deluxe":
-        # The deluxe city service: "red livery" (Wikipedia, MTC (Chennai); the 2019 red buses with automatic doors and
-        # LED route boards, Coach Builders India). Red all over, a silver line under the windows, a dark skirt.
-        P = K.Painter("livery_" + name, TEX, TEX, RED)
-        m.both(P, 0, d["skirt"] + 0.16, DARK)
-        m.both(P, band0 - 0.12, band0 - 0.06, SILVER)
-        m.side(P, d["roof"] - 0.05, m.H, WHITE)
-        samples = [("red body", RED, (0.0, 1.3), "red"), ("dark skirt", DARK, (0.0, d["skirt"] + 0.08), "black")]
+        # The owner's reference sheet of the deluxe bus (G-1914): cream body, a maroon lower body whose top edge sweeps
+        # up towards the rear, a gold line inside the sweep, black window band, maroon lower front and rear.
+        P = K.Painter("livery_" + name, TEX, TEX, DLX_CREAM)
+        sweep = lambda t: 0.98 + 0.62 * t ** 1.4  # top of the maroon, t = 0 at the front, 1 at the rear
+        side_curve(P, m, lambda t: 0.0, sweep, DLX_MAROON)
+        side_curve(P, m, lambda t: sweep(t) - 0.24, lambda t: sweep(t) - 0.18, DLX_GOLD)
+        m.ends(P, 0, 0.98, DLX_MAROON)
+        m.ends(P, 0.98, 1.03, DLX_GOLD, rear=False)
+        m.side(P, band0 - 0.03, band1 + 0.03, DARK)
+        m.side(P, band1 + 0.1, band1 + 0.14, DLX_MAROON)
+        m.ends(P, d["ws"][0] - 0.07, d["roof"] - 0.04, DARK, x0=-HW + 0.08, x1=HW - 0.08, rear=False)
+        m.ends(P, band0 + 0.04, band1 + 0.04, DARK, x0=-HW + 0.14, x1=HW - 0.14, front=False)
+        samples = [("cream body", DLX_CREAM, (0.0, 1.68), "cream"), ("maroon lower body", DLX_MAROON, (0.0, 0.7), "maroon")]
     elif name == "bus_lowfloor":
         # The air-conditioned deluxe city service's "red-grey" (Wikipedia, MTC (Chennai)): red lower body, grey upper.
         P = K.Painter("livery_" + name, TEX, TEX, LIGHT_GREY)
@@ -298,17 +393,29 @@ def livery(name, d):
         m.side(P, band1 + 0.05, band1 + 0.14, SKY)
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("white body", WHITE, (0.0, band1 + 0.3), "white"), ("magenta skirt", MAGENTA, (0.0, d["skirt"] + 0.08), "magenta")]
-    elif name == "bus_electric":
-        # Chennai's air-conditioned electric low-floor buses (12 m, from 2025): red, black and white in the first
-        # pictures posted in March 2025 ("Red colour", "Black white and Red"). Red body, a black glazing band (the
-        # pillars take it, so the windows read as one dark strip), a black mask round the windscreen, white roof edge.
-        P = K.Painter("livery_" + name, TEX, TEX, RED)
-        m.both(P, 0, d["skirt"] + 0.1, DARK)
-        m.side(P, band0 - 0.06, band1 + 0.1, DARK)
-        m.ends(P, d["ws"][0] - 0.06, d["roof"], DARK)
-        m.both(P, band0 - 0.16, band0 - 0.1, WHITE)
-        m.side(P, band1 + 0.1, m.H, WHITE)
-        samples = [("red body", RED, (0.0, 0.85), "red"), ("black glazing band", DARK, (0.0, (band0 + band1) / 2), "black")]
+    elif name in ("bus_electric", "bus_electric_ac"):
+        # The owner's reference sheets of the 12 m electric buses, non-AC and AC (G-1914): white body, a blue base
+        # rising towards the rear, a green wave over it with a light-green edge and an invented skyline of a temple
+        # tower and buildings, black window band, black mask round the windscreen, blue lower corners round the
+        # headlamps; at the rear a black upper part, white middle and the blue base with the green wave.
+        P = K.Painter("livery_" + name, TEX, TEX, EV_WHITE)
+        blue = lambda t: 0.42 + 0.3 * t ** 2
+        green = lambda t: min(blue(t) + 0.12 + 0.95 * t ** 1.6, band0 - 0.06)
+        side_curve(P, m, blue, lambda t: min(green(t) + 0.08, band0 - 0.04), EV_LIGHT)
+        side_curve(P, m, blue, green, EV_GREEN)
+        side_curve(P, m, lambda t: 0.0, blue, EV_BLUE)
+        skyline(P, m, 0.68, EV_BLUE, (-3.75, -5.75))
+        m.side(P, band0 - 0.03, band1 + 0.05, EV_BLACK)
+        m.side(P, d["roof"] - 0.07, m.H, EV_BLUE)
+        m.ends(P, 0, 0.5, EV_BLUE)
+        m.ends(P, 0.5, 0.82, EV_BLUE, x0=0.78, x1=HW, rear=False)
+        m.ends(P, 0.5, 0.82, EV_BLUE, x0=-HW, x1=-0.78, rear=False)
+        m.ends(P, 0.5, 0.62, EV_GREEN, x0=0.6, x1=HW, front=False)
+        m.ends(P, 0.5, 0.62, EV_GREEN, x0=-HW, x1=-0.6, front=False)
+        m.ends(P, d["ws"][0] - 0.06, d["roof"], EV_BLACK, rear=False)
+        m.ends(P, d["rear_glass"][0] - 0.12, d["roof"], EV_BLACK, front=False)
+        samples = [("white body", EV_WHITE, (0.0, band1 + 0.14), "white"), ("blue base", EV_BLUE, (0.0, 0.25), "blue"),
+                   ("green wave", EV_GREEN, (0.3, 0.72), "green")]
     elif name == "bus_small":
         # MTC's small buses: "grey livery" (Wikipedia, MTC (Chennai)); a white line and a darker grey skirt.
         P = K.Painter("livery_" + name, TEX, TEX, MID_GREY)
@@ -324,12 +431,14 @@ def livery(name, d):
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("golden yellow body", GOLD, (0.0, 1.0), "yellow"), ("brown band", BROWN, (0.0, band0 - 0.22), "brown")]
     # Invented fleet numbers on the front (left of the plate) and the rear.
-    ink = WHITE if name in ("bus_intercity", "bus_lowfloor", "bus_electric", "bus_city_pink", "bus_deluxe", "bus_small") else DARK
-    if name == "bus_city":
-        ink = BROWN
-        m.end_text(P, d["fleet"], 0.95, d["skirt"] + 0.72, 2, ink)
-        m.end_text(P, d["fleet"], -0.95, d["skirt"] + 0.72, 2, ink, front=False)
-    elif name in ("bus_lowfloor", "bus_electric"):
+    ink = WHITE if name in ("bus_intercity", "bus_lowfloor", "bus_small") else DARK
+    if name in ("bus_city", "bus_city_pink", "bus_deluxe"):
+        m.end_text(P, d["fleet"], 0.95, 1.12, 2, DARK)
+        m.end_text(P, d["fleet"], -0.95, 1.45, 2, DARK, front=False)
+    elif name in ("bus_electric", "bus_electric_ac"):
+        m.end_text(P, d["fleet"], 0.7, 0.9, 2, DARK)
+        m.end_text(P, d["fleet"], -0.7, 0.9, 2, DARK, front=False)
+    elif name == "bus_lowfloor":
         m.end_text(P, d["fleet"], 1.0, band0 - 0.4, 2, WHITE)
         m.end_text(P, d["fleet"], -1.0, band0 - 0.4, 2, WHITE, front=False)
     else:
@@ -372,9 +481,10 @@ def bus_shell(name, d, liv, lod):
         K.boolean_cut(shell, cuts)
     b0, b1 = d["band"]
     w0, w1 = d["ws"]
+    rg0, rg1 = d.get("rear_glass", (b0 + 0.1, b1))
     zs = [b0, b1, w0, w1] if lod < 2 else [b0, b1]
     if lod < 2:
-        zs += [d["board"][0], d["board"][1]]
+        zs += [d["board"][0], d["board"][1], rg0, rg1]
     K.bisect_planes(shell, zs=sorted(set(zs)))
     if lod < 2:
         door_ranges = [(yc - w / 2 - 0.05, yc + w / 2 + 0.05) for _n, yc, w, _t in d["doors"]]
@@ -393,7 +503,7 @@ def bus_shell(name, d, liv, lod):
 
     K.paint_faces(shell, role("glass"), side_glass)
     K.paint_faces(shell, role("glass"), lambda c, n: n.y > 0.5 and w0 < c.z < w1 and abs(c.x) < HW - 0.1)
-    K.paint_faces(shell, role("glass"), lambda c, n: n.y < -0.5 and b0 + 0.1 < c.z < b1 and abs(c.x) < HW - 0.2)
+    K.paint_faces(shell, role("glass"), lambda c, n: n.y < -0.5 and rg0 < c.z < rg1 and abs(c.x) < HW - 0.2)
     K.paint_faces(shell, role("led_amber" if lod == 2 else "black"), lambda c, n: n.y > 0.5 and d["board"][0] < c.z < d["board"][1] and abs(c.x) < HW - 0.25)
     K.paint_faces(shell, role("underframe"), lambda c, n: n.z < -0.7)
     K.paint_faces(shell, role("black"), lambda c, n: abs(n.x) < 0.7 and any(math.hypot(c.y - y, c.z - r) < r + 0.075 for y in (ya, yr)) and abs(c.x) > HW - 0.3)
@@ -466,20 +576,51 @@ def front_and_rear(d, liv, lod):
                (sx * (HW + 0.25), y1 + 0.32, d["ws"][1] - 0.45)]
         parts.append(K.path_tube("mirror_arm", arm, 0.018, role("black"), verts=K.seg(8, 5, 4)))
         parts.append(K.box("mirror", (0.16, 0.05, 0.34), (sx * (HW + 0.25), y1 + 0.32, d["ws"][1] - 0.62), role("black"), bevel=0.02))
-        # Tail lamps: vertical clusters at the rear corners.
-        parts.append(K.box("tail", (0.16, 0.05, 0.42), (sx * (HW - 0.14), y0 - 0.01, sk + 0.55), role("taillamp"), bevel=0.015))
-        parts.append(K.box("tail_ind", (0.16, 0.05, 0.12), (sx * (HW - 0.14), y0 - 0.01, sk + 0.85), role("indicator"), bevel=0.015))
+        # Tail lamps: vertical clusters at the rear corners (LED strips on the electric buses, G-1914).
+        tail = d.get("tail", "cluster")
+        if tail == "led":
+            parts.append(K.box("tail", (0.11, 0.05, 0.56), (sx * (HW - 0.12), y0 - 0.01, 1.12), role("taillamp"), bevel=0.015))
+            parts.append(K.box("tail_ind", (0.11, 0.05, 0.14), (sx * (HW - 0.12), y0 - 0.01, 1.5), role("indicator"), bevel=0.015))
+            parts.append(K.box("tail_rev", (0.11, 0.05, 0.1), (sx * (HW - 0.12), y0 - 0.01, 0.78), role("headlamp"), bevel=0.015))
+        elif tail == "led_tall":
+            parts.append(K.box("tail", (0.08, 0.05, 1.25), (sx * (HW - 0.1), y0 - 0.01, 1.38), role("taillamp"), bevel=0.015))
+            parts.append(K.box("tail_ind", (0.1, 0.05, 0.14), (sx * (HW - 0.12), y0 - 0.01, 0.66), role("indicator"), bevel=0.015))
+        else:
+            parts.append(K.box("tail", (0.16, 0.05, 0.42), (sx * (HW - 0.14), y0 - 0.01, sk + 0.55), role("taillamp"), bevel=0.015))
+            parts.append(K.box("tail_ind", (0.16, 0.05, 0.12), (sx * (HW - 0.14), y0 - 0.01, sk + 0.85), role("indicator"), bevel=0.015))
     # Grille (front-engine buses): a plain slatted panel in the middle; bumpers; plates (blank).
     if d["front"] != "flat":
         parts.append(K.box("grille", (0.9, 0.05, 0.42), (0, y1 + 0.01, sk + 0.42), role("black"), bevel=0.02))
         if lod == 0:
+            chrome = d["front"] == "decorated" or d.get("grille") == "chrome"
             for k in range(5):
-                parts.append(K.box("slat", (0.86, 0.05, 0.025), (0, y1 + 0.025, sk + 0.27 + k * 0.075), role("chrome" if d["front"] == "decorated" else "dark_alloy")))
-    parts.append(K.box("bumper", (2 * HW - 0.06, 0.14, 0.2), (0, y1 + 0.06, sk + 0.04), role("black" if d["front"] != "decorated" else "chrome"), bevel=0.03))
+                parts.append(K.box("slat", (0.86, 0.05, 0.025), (0, y1 + 0.025, sk + 0.27 + k * 0.075), role("chrome" if chrome else "dark_alloy")))
+        if d.get("grille") == "chrome":
+            parts.append(K.box("grille_rim", (0.96, 0.04, 0.46), (0, y1 + 0.004, sk + 0.42), role("chrome"), bevel=0.02))
+    if d.get("bumper_livery"):
+        # A deep bumper panel in the body colour (the reference sheets: maroon or pink under the lamps).
+        parts.append(K.box("bumper", (2 * HW - 0.06, 0.14, 0.3), (0, y1 + 0.06, sk + 0.08), liv, bevel=0.03))
+        parts.append(K.box("bumper_lip", (2 * HW - 0.1, 0.16, 0.04), (0, y1 + 0.06, sk - 0.08), role("black")))
+    else:
+        parts.append(K.box("bumper", (2 * HW - 0.06, 0.14, 0.2), (0, y1 + 0.06, sk + 0.04), role("black" if d["front"] != "decorated" else "chrome"), bevel=0.03))
     parts.append(K.box("plate", (0.5, 0.02, 0.13), (0, y1 + 0.14, sk + 0.04), role("yellow")))
+    if d.get("fog"):
+        # Small round amber fog lamps in the bumper (the deluxe bus's sheet).
+        for sx in (1, -1):
+            parts.append(K.cylinder("fog_lamp", 0.055, 0.04, (sx * 0.78, y1 + 0.14, sk + 0.1), role("indicator"), rot=(math.pi / 2, 0, 0), verts=K.seg(12, 8)))
+    if d.get("rear_split"):
+        # The two-piece rear window.
+        parts.append(K.box("rear_post", (0.07, 0.04, d["band"][1] - d["band"][0] - 0.1), (0, y0 - 0.01, (d["band"][0] + d["band"][1]) / 2 + 0.05), role("black")))
+    if d.get("rear_grille"):
+        # The electric buses' rear: a grille panel of three vents under the rear window.
+        parts.append(K.box("rear_grille", (1.5, 0.03, 0.34), (0, y0 - 0.01, 1.55), role("dark_grey"), bevel=0.01))
+        if lod == 0:
+            for k in (-1, 0, 1):
+                for j in range(4):
+                    parts.append(K.box("rear_vent", (0.42, 0.03, 0.02), (k * 0.48, y0 - 0.02, 1.43 + j * 0.08), role("mid_grey")))
     parts.append(K.box("bumper_rear", (2 * HW - 0.06, 0.14, 0.18), (0, y0 - 0.06, sk + 0.02), role("black"), bevel=0.03))
     parts.append(K.box("plate_rear", (0.5, 0.02, 0.13), (0, y0 - 0.14, sk + 0.3), role("yellow")))
-    if d["front"] != "flat":
+    if d["front"] != "flat" and d.get("split_ws", True):
         # Split windscreen: the centre post of the classic Tamil Nadu body.
         parts.append(K.box("ws_post", (0.07, 0.05, d["ws"][1] - d["ws"][0]), (0, y1 - 0.01, (d["ws"][0] + d["ws"][1]) / 2), role("black")))
     # Wipers.
@@ -509,17 +650,25 @@ def roof_parts(d, lod):
         parts.append(K.box("roof_hatch", (0.75, 0.75, 0.08), (0, y, roof), role("light_grey"), bevel=0.02))
     for sx in (1, -1):
         parts.append(K.box("gutter", (0.04, y1 - y0 - 0.6, 0.03), (sx * (HW - 0.2), (y0 + y1) / 2, roof - 0.06), role("alloy")))
-    if d.get("roof_pods"):
-        # Battery packs and the roof air-conditioning unit of an electric bus (no exhaust, no radiator grille).
-        for k, (yc, ln) in enumerate(((y0 + 2.2, 3.6), ((y0 + y1) / 2 + 1.4, 2.4))):
-            parts.append(K.box("battery_pod", (1.9, ln, 0.26), (0, yc, roof + 0.1), role("light_grey"), bevel=0.06 if lod < 2 else 0.0))
-            if lod == 0:
-                for sx in (1, -1):
-                    parts.append(K.box("pod_vent", (0.03, ln * 0.7, 0.1), (sx * 0.96, yc, roof + 0.12), role("dark_grey")))
-        parts.append(K.box("ac_unit", (1.6, 1.6, 0.3), (0, y1 - 1.8, roof + 0.12), role("white"), bevel=0.08 if lod < 2 else 0.0))
+    for yc, ln, h in d.get("roof_pods") or []:
+        # Battery fairings of an electric bus (no exhaust, no radiator grille), white as on the reference sheets.
+        parts.append(K.box("battery_pod", (2.0, ln, h), (0, yc, roof + h / 2 - 0.03), role("white"), bevel=0.08 if lod < 2 else 0.0))
         if lod == 0:
-            for sx in (-0.4, 0.4):
-                parts.append(K.cylinder("ac_fan", 0.24, 0.04, (sx, y1 - 1.8, roof + 0.28), role("dark_grey"), verts=16))
+            for sx in (1, -1):
+                parts.append(K.box("pod_vent", (0.03, ln * 0.6, h * 0.35), (sx * 1.0, yc, roof + h / 2 - 0.03), role("mid_grey")))
+    if d.get("ac_unit"):
+        # The air-conditioned bus's roof unit: a large white box with two grilles on top and louvres on its sides.
+        yc, ln, wd, h = d["ac_unit"]
+        parts.append(K.box("ac_unit", (wd, ln, h), (0, yc, roof + h / 2 - 0.03), role("white"), bevel=0.1 if lod < 2 else 0.0))
+        if lod == 0:
+            for k in (-1, 1):
+                parts.append(K.box("ac_grille", (wd * 0.7, ln * 0.32, 0.02), (0, yc + k * ln * 0.24, roof + h - 0.02), role("mid_grey")))
+            for sx in (1, -1):
+                for j in range(3):
+                    parts.append(K.box("ac_louvre", (0.03, ln * 0.7, 0.03), (sx * (wd / 2 + 0.005), yc, roof + 0.08 + j * 0.08), role("mid_grey")))
+    if d.get("roof_vent"):
+        # A low roof vent pod over the middle of the city bus (the pink and deluxe sheets).
+        parts.append(K.box("roof_vent", (0.95, 1.5, 0.14), (0, (y0 + y1) / 2 + 0.6, roof + 0.04), role("light_grey"), bevel=0.04 if lod < 2 else 0.0))
     if d["roof_rack"]:
         for sx in (1, -1):
             parts.append(K.box("rack_rail", (0.05, 3.4, 0.05), (sx * 0.95, y0 + 2.3, roof + 0.2), role("steel")))
@@ -548,12 +697,20 @@ def interior(d, lod):
     seats = []
     doors = [(yc - w / 2 - 0.1, yc + w / 2 + 0.1) for _n, yc, w, _t in d["doors"]]
     hip_z = fl + 0.5
+    rails = d.get("rails", "alloy")
+    bay = d["doors"][-1][1] if d.get("wheelchair") else None
     row = 0
     y = d["rows"][0]
     while y > d["rows"][1]:
         row += 1
+        if d.get("poles") and row % 2 == 0:
+            # Yellow poles at the aisle, every other row (the reference sheets' interiors).
+            for sx in (1, -1):
+                parts.append(K.tube("pole", (sx * 0.33, y + 0.2, fl), (sx * 0.33, y + 0.2, d["roof"] - 0.35), 0.016, role(rails), verts=6))
         for side, xc in (("l", -0.77), ("r", 0.77)):
             if side == "l" and any(a < y < b for a, b in doors):
+                continue
+            if side == "r" and bay is not None and abs(y - bay) < 0.9:
                 continue
             parts.append(K.box("seat_c", (0.86, 0.42, 0.1), (xc, y, fl + 0.42), role(cush)))
             b = K.box("seat_b", (0.86, 0.07, 0.55), (xc, y - 0.24, fl + 0.72), role(back))
@@ -574,10 +731,18 @@ def interior(d, lod):
     parts.append(K.box("dash", (2 * HW - 0.2, 0.35, 0.25), (0, y1 - 0.3, d["ws"][0] - 0.1), role("interior")))
     # Grab rails along the ceiling and stanchions at the doors.
     for sx in (1, -1):
-        parts.append(K.tube("ceiling_rail", (sx * 0.38, y1 - 1.6, d["roof"] - 0.35), (sx * 0.38, y0 + 0.6, d["roof"] - 0.35), 0.016, role("alloy"), verts=6))
+        parts.append(K.tube("ceiling_rail", (sx * 0.38, y1 - 1.6, d["roof"] - 0.35), (sx * 0.38, y0 + 0.6, d["roof"] - 0.35), 0.016, role(rails), verts=6))
     for _n, yc, w, top in d["doors"]:
         for e in (-1, 1):
-            parts.append(K.tube("stanchion", (-HW + 0.2, yc + e * (w / 2 + 0.06), fl), (-HW + 0.2, yc + e * (w / 2 + 0.06), d["roof"] - 0.2), 0.018, role("alloy"), verts=6))
+            parts.append(K.tube("stanchion", (-HW + 0.2, yc + e * (w / 2 + 0.06), fl), (-HW + 0.2, yc + e * (w / 2 + 0.06), d["roof"] - 0.2), 0.018, role(rails), verts=6))
+    if bay is not None:
+        # The wheelchair bay opposite the middle door, a fold-out ramp stowed in the doorway's floor, a back rest.
+        w = d["doors"][-1][2]
+        parts.append(K.box("wheelchair_bay", (1.0, 1.5, 0.012), (0.68, bay, fl + 0.02), role("seat_blue")))
+        parts.append(K.box("bay_backrest", (0.3, 0.06, 0.5), (0.95, bay - 0.75, fl + 0.75), role("mid_grey"), bevel=0.02))
+        parts.append(K.tube("bay_rail", (HW - 0.2, bay - 0.7, fl + 0.85), (HW - 0.2, bay + 0.7, fl + 0.85), 0.018, role(rails), verts=6))
+        parts.append(K.box("ramp", (0.7, w - 0.15, 0.02), (-HW + 0.42, bay, fl + 0.012), role("steel")))
+        parts.append(K.box("ramp_edge", (0.05, w - 0.15, 0.025), (-HW + 0.1, bay, fl + 0.014), role("rail_yellow")))
     # Floor.
     parts.append(K.box("floor_in", (2 * HW - 0.12, y1 - y0 - 0.3, 0.02), (0, (y0 + y1) / 2, fl + 0.01), role("rubber")))
     return parts, seats
@@ -593,8 +758,13 @@ def door_leaves(name, d, liv):
             hy = yc + sgn * w / 2
             cy = yc + sgn * w / 4
             lw = w / 2 - 0.01
-            low = K.box("panel", (0.04, lw, 1.15), (-HW + 0.03, cy, 0.3 + 0.575), liv)
-            up = K.box("glass", (0.04, lw - 0.06, top - 1.6), (-HW + 0.03, cy, 1.48 + (top - 1.6) / 2), role("glass"))
+            if d.get("glazed_doors"):
+                # Glazed almost to the floor (the electric buses' doors on their sheets).
+                low = K.box("panel", (0.04, lw, 0.42), (-HW + 0.03, cy, 0.3 + 0.21), liv)
+                up = K.box("glass", (0.04, lw - 0.06, top - 0.86), (-HW + 0.03, cy, 0.74 + (top - 0.86) / 2), role("glass"))
+            else:
+                low = K.box("panel", (0.04, lw, 1.15), (-HW + 0.03, cy, 0.3 + 0.575), liv)
+                up = K.box("glass", (0.04, lw - 0.06, top - 1.6), (-HW + 0.03, cy, 1.48 + (top - 1.6) / 2), role("glass"))
             fr = K.box("frame", (0.045, lw, 0.05), (-HW + 0.03, cy, top - 0.08), role("black"))
             extra = [K.box("edge", (0.05, 0.03, top - 0.35), (-HW + 0.03, yc, 0.3 + (top - 0.35) / 2), role("rubber"))] if k == "a" else []
             leaf = K.join([low, up, fr] + extra, f"door_{nm}_{k}")
@@ -717,8 +887,10 @@ def build(name, d, lod):
 
         fb = board("dest_front", (2 * HW - 0.62, 0.03, bz1 - bz0 - 0.06), (0, fy, (bz0 + bz1) / 2), (0, 1, 0))
         boards.append(("dest_front", fb, (0, fy, (bz0 + bz1) / 2), (round(2 * HW - 0.62, 2), round(bz1 - bz0 - 0.06, 2)), [0, 0, -1]))
-        rb = board("dest_rear", (1.0, 0.03, 0.26), (0, y0 - 0.005, d["band"][1] - 0.2), (0, -1, 0))
-        boards.append(("dest_rear", rb, (0, y0, d["band"][1] - 0.2), (1.0, 0.26), [0, 0, 1]))
+        # On the city buses with a two-piece rear window the rear board sits above the window (the reference sheets).
+        rz, rh = (d["band"][1] + 0.12, 0.2) if d.get("rear_split") else (d["band"][1] - 0.2, 0.26)
+        rb = board("dest_rear", (1.0, 0.03, rh), (0, y0 - 0.005, rz), (0, -1, 0))
+        boards.append(("dest_rear", rb, (0, y0, rz), (1.0, rh), [0, 0, 1]))
         door_y = d["doors"][0][1] - d["doors"][0][2] / 2 - 0.6
         sb = board("dest_side", (0.03, 1.0, 0.24), (-HW - 0.012, door_y, d["band"][1] - 0.2), (-1, 0, 0))
         boards.append(("dest_side", sb, (-HW, door_y, d["band"][1] - 0.2), (1.0, 0.24), [-1, 0, 0]))

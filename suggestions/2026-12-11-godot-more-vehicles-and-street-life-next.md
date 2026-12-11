@@ -24,9 +24,23 @@ the city yet. These are the steps that would finish the job.
 6. **Check the bus liveries against photos (G-1913).** The colours came from written sources only;
    no photo could be downloaded in the session. Compare each with current photos: the exact shades,
    where the bands sit, and the colour of the non-AC electric buses (MTC said in 2026 that it changes).
-7. **Reshape the electric bus.** It shares the city bus's body. The real 12 m AC electric bus has a
-   flatter front, a deeper windscreen and roof pods for the batteries.
-8. **Ask a Tamil reader to check the side lettering** and the two new spawn names in `ta.csv`.
+7. **Reshape the electric bus.** Done in G-1914, to the owner's reference sheets, with a new AC
+   electric bus beside it.
+8. **Ask a Tamil reader to check the side lettering** and the spawn names in `ta.csv`, the new
+   AC electric bus's included.
+9. **Find why riders' palms miss the new two-wheelers' grips.** CI's seating test (shard 3) puts the
+   palms 12 to 13 cm from the drawn grips on the scooter, moped and commuter bike, for both figures,
+   while hips are within reach. The grip offsets equal the legacy motorbike's, so the suspect is how
+   the steering node (a mesh at wheel height) and the split two-wheeler parts are read. Needs Godot.
+10. **Look at the take-over and walker tests with the new traffic mix.** In shard 1 the take-over
+   test failed in one run and passed in another, and "nobody overlaps a vehicle on the real streets"
+   could not put a walker in view at (17.54, 54.78); master passes shard 1, so the new buses and
+   bikes in the traffic mix are the first suspect.
+11. **Add the English marks to the electric buses** ("100% Electric", "A/C") with a small Latin font
+   under an open licence, as a second row of decals; G-1914 left them out.
+12. **Check the rebuilt buses in the game** (G-1914): the rear door of the city buses now sits behind
+   the rear axle, so boarding points and the conductor seat moved; look at boarding in a session with
+   Godot.
 
 ## Open questions
 - Should the stalls be shops the player can buy from (like `PlaceShop`) or scenery only?

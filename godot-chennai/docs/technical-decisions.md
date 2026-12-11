@@ -7231,3 +7231,26 @@ The owner asked for buses that look like Chennai's real ones, from research, "Ta
   not reachable), so shapes are unchanged and colours come from the written sources; checking them
   against photographs is a listed next step.
 - The model checks gain two colour families, pink and grey.
+
+## G-1914: Buses reshaped to the owner's reference sheets, an AC electric bus (11 Dec 2026)
+The owner sent five reference sheets (ordinary town bus, pink express bus, deluxe bus, 12 m non-AC
+and AC electric buses: front, rear, both sides, interior, palette, rough sizes) and asked for models
+"exactly like this".
+- The city bus body follows the sheets: one-piece windscreen under a full-width destination board
+  (no centre post), front door ahead of the front axle, rear door moved behind the rear axle, tall
+  windows with black pillars, body-coloured bumper panel, chrome grille slats, two-piece rear window
+  with the rear board above it. The pink and deluxe buses share it, as on the sheets.
+- The electric body is now 12.0 m on a 6.5 m wheelbase with a 2.98 m body, glazed doors, white
+  battery fairings, a rear grille and LED tail lamps. `bus_electric_ac` is new on the same body, with
+  a large roof air-conditioning unit, tall LED tail strips and a wheelchair bay with a ramp. The
+  sheets disagree with each other on the door count of the AC bus (two in the three-quarter view,
+  three in one side view); the model keeps two, as most views show.
+- Colours are the sheets' own palette values. Interiors take two new palette cells at the end of the
+  atlas (`seat_blue`, `rail_yellow`), so existing cells keep their place.
+- Kept from G-1913: no MTC emblem or corporation name, no makers' badges, no route numbers or
+  registrations; "தமிழ்நாடு அரசு" stays the only lettering. The English marks on the electric buses
+  ("100% Electric", "A/C") are left out: the repo's lettering font has Tamil glyphs only, and a
+  second font would be a new asset for two words. The skyline on the electric buses is invented.
+- The sheets look generated (their side views do not agree on which side the doors are), so sizes
+  are taken as rough and the doors stay on the kerb side, as on Indian buses.
+- No reference pixel is in the repo; the sheets were looked at, not traced.

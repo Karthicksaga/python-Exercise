@@ -746,6 +746,18 @@
    }
   },
   {
+   "id": "spawn_bus_electric_ac",
+   "code": "SPAWNBUSACELECTRIC",
+   "number": "1-555-0206",
+   "name": "cheat.n.spawn_bus_electric_ac",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_electric_ac"
+   }
+  },
+  {
    "id": "spawn_scooter",
    "code": "SPAWNSCOOTER",
    "number": "1-555-0201",

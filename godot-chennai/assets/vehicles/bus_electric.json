@@ -7,19 +7,19 @@
  "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
  "size_m": {
   "width": 3.22,
-  "height": 3.5,
-  "length": 12.295
+  "height": 3.3,
+  "length": 12.495
  },
  "mass_kg": 13200,
  "lods": [
   {
    "file": "bus_electric.glb",
-   "triangles": 9290,
+   "triangles": 9636,
    "max_distance_m": 40
   },
   {
    "file": "bus_electric_lod1.glb",
-   "triangles": 2706,
+   "triangles": 2678,
    "min_distance_m": 40,
    "max_distance_m": 250
   },
@@ -36,7 +36,7 @@
    "centre": [
     -1.03,
     0.48,
-    -3.0
+    -3.4
    ],
    "radius": 0.48,
    "steers": true,
@@ -48,7 +48,7 @@
    "centre": [
     1.03,
     0.48,
-    -3.0
+    -3.4
    ],
    "radius": 0.48,
    "steers": true,
@@ -60,7 +60,7 @@
    "centre": [
     -0.99,
     0.48,
-    3.0
+    3.1
    ],
    "radius": 0.48,
    "steers": false,
@@ -72,7 +72,7 @@
    "centre": [
     0.99,
     0.48,
-    3.0
+    3.1
    ],
    "radius": 0.48,
    "steers": false,
@@ -85,7 +85,7 @@
   "hub": [
    0.78,
    1.6,
-   -5.1
+   -5.3
   ],
   "axis": [
    0.0,
@@ -100,7 +100,7 @@
    "hinge": [
     -1.25,
     0.0,
-    -5.4
+    -5.45
    ],
    "axis": [
     0,
@@ -116,7 +116,7 @@
    "hinge": [
     -1.25,
     0.0,
-    -4.4
+    -4.45
    ],
    "axis": [
     0,
@@ -132,7 +132,7 @@
    "hinge": [
     -1.25,
     0.0,
-    -0.25
+    1.225
    ],
    "axis": [
     0,
@@ -148,7 +148,7 @@
    "hinge": [
     -1.25,
     0.0,
-    1.05
+    2.475
    ],
    "axis": [
     0,
@@ -166,7 +166,7 @@
    "hip": [
     0.78,
     1.2,
-    -4.6
+    -4.8
    ],
    "role": "driver",
    "door": null
@@ -176,7 +176,7 @@
    "hip": [
     -0.85,
     0.9,
-    -0.7
+    0.775
    ],
    "role": "conductor",
    "door": null
@@ -186,7 +186,7 @@
    "hip": [
     -0.98,
     0.9,
-    -3.93
+    -4.18
    ],
    "role": "passenger",
    "door": null
@@ -196,7 +196,7 @@
    "hip": [
     -0.56,
     0.9,
-    -3.93
+    -4.18
    ],
    "role": "passenger",
    "door": null
@@ -206,7 +206,7 @@
    "hip": [
     0.56,
     0.9,
-    -3.93
+    -4.18
    ],
    "role": "passenger",
    "door": null
@@ -216,7 +216,7 @@
    "hip": [
     0.98,
     0.9,
-    -3.93
+    -4.18
    ],
    "role": "passenger",
    "door": null
@@ -226,7 +226,7 @@
    "hip": [
     -0.98,
     0.9,
-    -3.13
+    -3.38
    ],
    "role": "passenger",
    "door": null
@@ -236,7 +236,7 @@
    "hip": [
     -0.56,
     0.9,
-    -3.13
+    -3.38
    ],
    "role": "passenger",
    "door": null
@@ -246,7 +246,7 @@
    "hip": [
     0.56,
     0.9,
-    -3.13
+    -3.38
    ],
    "role": "passenger",
    "door": null
@@ -256,7 +256,7 @@
    "hip": [
     0.98,
     0.9,
-    -3.13
+    -3.38
    ],
    "role": "passenger",
    "door": null
@@ -266,7 +266,7 @@
    "hip": [
     -0.98,
     0.9,
-    -2.33
+    -2.58
    ],
    "role": "passenger",
    "door": null
@@ -276,7 +276,7 @@
    "hip": [
     -0.56,
     0.9,
-    -2.33
+    -2.58
    ],
    "role": "passenger",
    "door": null
@@ -286,7 +286,7 @@
    "hip": [
     0.56,
     0.9,
-    -2.33
+    -2.58
    ],
    "role": "passenger",
    "door": null
@@ -296,7 +296,7 @@
    "hip": [
     0.98,
     0.9,
-    -2.33
+    -2.58
    ],
    "role": "passenger",
    "door": null
@@ -306,7 +306,7 @@
    "hip": [
     -0.98,
     0.9,
-    -1.53
+    -1.78
    ],
    "role": "passenger",
    "door": null
@@ -316,7 +316,7 @@
    "hip": [
     -0.56,
     0.9,
-    -1.53
+    -1.78
    ],
    "role": "passenger",
    "door": null
@@ -326,7 +326,7 @@
    "hip": [
     0.56,
     0.9,
-    -1.53
+    -1.78
    ],
    "role": "passenger",
    "door": null
@@ -336,7 +336,7 @@
    "hip": [
     0.98,
     0.9,
-    -1.53
+    -1.78
    ],
    "role": "passenger",
    "door": null
@@ -346,7 +346,7 @@
    "hip": [
     -0.98,
     0.9,
-    -0.73
+    -0.98
    ],
    "role": "passenger",
    "door": null
@@ -356,7 +356,7 @@
    "hip": [
     -0.56,
     0.9,
-    -0.73
+    -0.98
    ],
    "role": "passenger",
    "door": null
@@ -366,7 +366,7 @@
    "hip": [
     0.56,
     0.9,
-    -0.73
+    -0.98
    ],
    "role": "passenger",
    "door": null
@@ -376,7 +376,27 @@
    "hip": [
     0.98,
     0.9,
-    -0.73
+    -0.98
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r06_l1",
+   "hip": [
+    -0.98,
+    0.9,
+    -0.18
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r06_l2",
+   "hip": [
+    -0.56,
+    0.9,
+    -0.18
    ],
    "role": "passenger",
    "door": null
@@ -386,7 +406,7 @@
    "hip": [
     0.56,
     0.9,
-    0.07
+    -0.18
    ],
    "role": "passenger",
    "door": null
@@ -396,7 +416,27 @@
    "hip": [
     0.98,
     0.9,
-    0.07
+    -0.18
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r07_l1",
+   "hip": [
+    -0.98,
+    0.9,
+    0.62
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r07_l2",
+   "hip": [
+    -0.56,
+    0.9,
+    0.62
    ],
    "role": "passenger",
    "door": null
@@ -406,7 +446,7 @@
    "hip": [
     0.56,
     0.9,
-    0.87
+    0.62
    ],
    "role": "passenger",
    "door": null
@@ -416,27 +456,7 @@
    "hip": [
     0.98,
     0.9,
-    0.87
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r08_l1",
-   "hip": [
-    -0.98,
-    0.9,
-    1.67
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r08_l2",
-   "hip": [
-    -0.56,
-    0.9,
-    1.67
+    0.62
    ],
    "role": "passenger",
    "door": null
@@ -446,7 +466,7 @@
    "hip": [
     0.56,
     0.9,
-    1.67
+    1.42
    ],
    "role": "passenger",
    "door": null
@@ -456,27 +476,7 @@
    "hip": [
     0.98,
     0.9,
-    1.67
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r09_l1",
-   "hip": [
-    -0.98,
-    0.9,
-    2.47
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r09_l2",
-   "hip": [
-    -0.56,
-    0.9,
-    2.47
+    1.42
    ],
    "role": "passenger",
    "door": null
@@ -486,7 +486,7 @@
    "hip": [
     0.56,
     0.9,
-    2.47
+    2.22
    ],
    "role": "passenger",
    "door": null
@@ -496,7 +496,7 @@
    "hip": [
     0.98,
     0.9,
-    2.47
+    2.22
    ],
    "role": "passenger",
    "door": null
@@ -506,7 +506,7 @@
    "hip": [
     -0.98,
     0.9,
-    3.27
+    3.02
    ],
    "role": "passenger",
    "door": null
@@ -516,7 +516,7 @@
    "hip": [
     -0.56,
     0.9,
-    3.27
+    3.02
    ],
    "role": "passenger",
    "door": null
@@ -526,7 +526,7 @@
    "hip": [
     0.56,
     0.9,
-    3.27
+    3.02
    ],
    "role": "passenger",
    "door": null
@@ -536,7 +536,7 @@
    "hip": [
     0.98,
     0.9,
-    3.27
+    3.02
    ],
    "role": "passenger",
    "door": null
@@ -546,7 +546,7 @@
    "hip": [
     -0.98,
     0.9,
-    4.07
+    3.82
    ],
    "role": "passenger",
    "door": null
@@ -556,7 +556,7 @@
    "hip": [
     -0.56,
     0.9,
-    4.07
+    3.82
    ],
    "role": "passenger",
    "door": null
@@ -566,7 +566,7 @@
    "hip": [
     0.56,
     0.9,
-    4.07
+    3.82
    ],
    "role": "passenger",
    "door": null
@@ -576,7 +576,7 @@
    "hip": [
     0.98,
     0.9,
-    4.07
+    3.82
    ],
    "role": "passenger",
    "door": null
@@ -586,7 +586,7 @@
    "hip": [
     -0.98,
     0.9,
-    4.87
+    4.62
    ],
    "role": "passenger",
    "door": null
@@ -596,7 +596,7 @@
    "hip": [
     -0.56,
     0.9,
-    4.87
+    4.62
    ],
    "role": "passenger",
    "door": null
@@ -606,7 +606,7 @@
    "hip": [
     0.56,
     0.9,
-    4.87
+    4.62
    ],
    "role": "passenger",
    "door": null
@@ -616,7 +616,7 @@
    "hip": [
     0.98,
     0.9,
-    4.87
+    4.62
    ],
    "role": "passenger",
    "door": null
@@ -626,7 +626,7 @@
    "hip": [
     -0.98,
     0.9,
-    5.67
+    5.42
    ],
    "role": "passenger",
    "door": null
@@ -636,7 +636,7 @@
    "hip": [
     -0.56,
     0.9,
-    5.67
+    5.42
    ],
    "role": "passenger",
    "door": null
@@ -646,7 +646,7 @@
    "hip": [
     0.56,
     0.9,
-    5.67
+    5.42
    ],
    "role": "passenger",
    "door": null
@@ -656,7 +656,7 @@
    "hip": [
     0.98,
     0.9,
-    5.67
+    5.42
    ],
    "role": "passenger",
    "door": null
@@ -756,7 +756,7 @@
   "point": [
    -2.08,
    0.0,
-   -4.9
+   -4.95
   ],
   "door": "folding",
   "style": "door",
@@ -764,12 +764,12 @@
    [
     -0.8,
     0.4,
-    -4.9
+    -4.95
    ],
    [
     0.0,
     0.4,
-    -4.3
+    -4.35
    ]
   ]
  },
@@ -778,13 +778,13 @@
    "shape": "box",
    "centre": [
     0.0,
-    1.695,
-    0.3
+    1.61,
+    0.2
    ],
    "half_extents": [
     1.28,
-    1.455,
-    5.9
+    1.37,
+    6.0
    ]
   }
  ],
@@ -793,12 +793,12 @@
    "node": "dest_front",
    "centre": [
     0.0,
-    2.79,
-    -5.612
+    2.76,
+    -5.812
    ],
    "size_m": [
     1.94,
-    0.24
+    0.18
    ],
    "faces": [
     0,
@@ -810,7 +810,7 @@
    "node": "dest_rear",
    "centre": [
     0.0,
-    2.4,
+    2.46,
     6.2
    ],
    "size_m": [
@@ -827,8 +827,8 @@
    "node": "dest_side",
    "centre": [
     -1.28,
-    2.4,
-    -3.8
+    2.46,
+    -3.85
    ],
    "size_m": [
     1.0,
@@ -879,32 +879,46 @@
  "livery": "livery_bus_electric (512 px painted texture): Electric low-floor city bus; fleet number 'E 0425' invented, front and rear only",
  "texture_samples": [
   {
-   "what": "red body",
+   "what": "white body",
    "image": "livery_bus_electric",
    "uv": [
     0.35,
-    0.4605
+    0.0531
    ],
    "srgb": [
-    173,
-    39,
-    33
+    246,
+    247,
+    247
    ],
-   "family": "red"
+   "family": "white"
   },
   {
-   "what": "black glazing band",
+   "what": "blue base",
    "image": "livery_bus_electric",
    "uv": [
     0.35,
-    0.2651
+    0.5739
    ],
    "srgb": [
-    39,
-    39,
-    41
+    13,
+    71,
+    161
    ],
-   "family": "black"
+   "family": "blue"
+  },
+  {
+   "what": "green wave",
+   "image": "livery_bus_electric",
+   "uv": [
+    0.5417,
+    0.4779
+   ],
+   "srgb": [
+    0,
+    166,
+    81
+   ],
+   "family": "green"
   }
  ],
  "floor_height_m": 0.4,
@@ -924,7 +938,7 @@
    {
     "x": -1.03,
     "y": -0.27,
-    "z": -3.0,
+    "z": -3.4,
     "radius": 0.48,
     "steers": true,
     "driven": false
@@ -932,7 +946,7 @@
    {
     "x": 1.03,
     "y": -0.27,
-    "z": -3.0,
+    "z": -3.4,
     "radius": 0.48,
     "steers": true,
     "driven": false
@@ -940,7 +954,7 @@
    {
     "x": -0.99,
     "y": -0.27,
-    "z": 3.0,
+    "z": 3.1,
     "radius": 0.48,
     "steers": false,
     "driven": true
@@ -948,7 +962,7 @@
    {
     "x": 0.99,
     "y": -0.27,
-    "z": 3.0,
+    "z": 3.1,
     "radius": 0.48,
     "steers": false,
     "driven": true

@@ -702,6 +702,34 @@
    ],
    "roughness": 0.4,
    "metallic": 0.1
+  },
+  "seat_blue": {
+   "cell": 50,
+   "uv": [
+    0.3125,
+    0.8125
+   ],
+   "albedo_srgb": [
+    34,
+    63,
+    153
+   ],
+   "roughness": 0.45,
+   "metallic": 0.0
+  },
+  "rail_yellow": {
+   "cell": 51,
+   "uv": [
+    0.4375,
+    0.8125
+   ],
+   "albedo_srgb": [
+    249,
+    196,
+    25
+   ],
+   "roughness": 0.35,
+   "metallic": 0.1
   }
  }
 }

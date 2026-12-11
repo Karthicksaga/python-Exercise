@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "bus_city.glb",
-   "triangles": 9848,
+   "triangles": 10196,
    "max_distance_m": 40
   },
   {
    "file": "bus_city_lod1.glb",
-   "triangles": 2820,
+   "triangles": 2882,
    "min_distance_m": 40,
    "max_distance_m": 250
   },
@@ -36,7 +36,7 @@
    "centre": [
     -1.03,
     0.52,
-    -2.75
+    -2.55
    ],
    "radius": 0.52,
    "steers": true,
@@ -48,7 +48,7 @@
    "centre": [
     1.03,
     0.52,
-    -2.75
+    -2.55
    ],
    "radius": 0.52,
    "steers": true,
@@ -60,7 +60,7 @@
    "centre": [
     -0.99,
     0.52,
-    2.75
+    2.85
    ],
    "radius": 0.52,
    "steers": false,
@@ -72,7 +72,7 @@
    "centre": [
     0.99,
     0.52,
-    2.75
+    2.85
    ],
    "radius": 0.52,
    "steers": false,
@@ -100,7 +100,7 @@
    "hinge": [
     -1.25,
     0.0,
-    -4.86
+    -4.39
    ],
    "axis": [
     0,
@@ -116,7 +116,7 @@
    "hinge": [
     -1.25,
     0.0,
-    -3.98
+    -3.51
    ],
    "axis": [
     0,
@@ -132,7 +132,7 @@
    "hinge": [
     -1.25,
     0.0,
-    1.17
+    3.79
    ],
    "axis": [
     0,
@@ -148,7 +148,7 @@
    "hinge": [
     -1.25,
     0.0,
-    2.07
+    4.65
    ],
    "axis": [
     0,
@@ -176,7 +176,7 @@
    "hip": [
     -0.85,
     1.58,
-    0.72
+    3.34
    ],
    "role": "conductor",
    "door": null
@@ -186,7 +186,7 @@
    "hip": [
     -0.98,
     1.58,
-    -3.53
+    -3.28
    ],
    "role": "passenger",
    "door": null
@@ -196,7 +196,7 @@
    "hip": [
     -0.56,
     1.58,
-    -3.53
+    -3.28
    ],
    "role": "passenger",
    "door": null
@@ -206,7 +206,7 @@
    "hip": [
     0.56,
     1.58,
-    -3.53
+    -3.28
    ],
    "role": "passenger",
    "door": null
@@ -216,7 +216,7 @@
    "hip": [
     0.98,
     1.58,
-    -3.53
+    -3.28
    ],
    "role": "passenger",
    "door": null
@@ -226,7 +226,7 @@
    "hip": [
     -0.98,
     1.58,
-    -2.79
+    -2.54
    ],
    "role": "passenger",
    "door": null
@@ -236,7 +236,7 @@
    "hip": [
     -0.56,
     1.58,
-    -2.79
+    -2.54
    ],
    "role": "passenger",
    "door": null
@@ -246,7 +246,7 @@
    "hip": [
     0.56,
     1.58,
-    -2.79
+    -2.54
    ],
    "role": "passenger",
    "door": null
@@ -256,7 +256,7 @@
    "hip": [
     0.98,
     1.58,
-    -2.79
+    -2.54
    ],
    "role": "passenger",
    "door": null
@@ -266,7 +266,7 @@
    "hip": [
     -0.98,
     1.58,
-    -2.05
+    -1.8
    ],
    "role": "passenger",
    "door": null
@@ -276,7 +276,7 @@
    "hip": [
     -0.56,
     1.58,
-    -2.05
+    -1.8
    ],
    "role": "passenger",
    "door": null
@@ -286,7 +286,7 @@
    "hip": [
     0.56,
     1.58,
-    -2.05
+    -1.8
    ],
    "role": "passenger",
    "door": null
@@ -296,7 +296,7 @@
    "hip": [
     0.98,
     1.58,
-    -2.05
+    -1.8
    ],
    "role": "passenger",
    "door": null
@@ -306,7 +306,7 @@
    "hip": [
     -0.98,
     1.58,
-    -1.31
+    -1.06
    ],
    "role": "passenger",
    "door": null
@@ -316,7 +316,7 @@
    "hip": [
     -0.56,
     1.58,
-    -1.31
+    -1.06
    ],
    "role": "passenger",
    "door": null
@@ -326,7 +326,7 @@
    "hip": [
     0.56,
     1.58,
-    -1.31
+    -1.06
    ],
    "role": "passenger",
    "door": null
@@ -336,7 +336,7 @@
    "hip": [
     0.98,
     1.58,
-    -1.31
+    -1.06
    ],
    "role": "passenger",
    "door": null
@@ -346,7 +346,7 @@
    "hip": [
     -0.98,
     1.58,
-    -0.57
+    -0.32
    ],
    "role": "passenger",
    "door": null
@@ -356,7 +356,7 @@
    "hip": [
     -0.56,
     1.58,
-    -0.57
+    -0.32
    ],
    "role": "passenger",
    "door": null
@@ -366,7 +366,7 @@
    "hip": [
     0.56,
     1.58,
-    -0.57
+    -0.32
    ],
    "role": "passenger",
    "door": null
@@ -376,7 +376,7 @@
    "hip": [
     0.98,
     1.58,
-    -0.57
+    -0.32
    ],
    "role": "passenger",
    "door": null
@@ -386,7 +386,7 @@
    "hip": [
     -0.98,
     1.58,
-    0.17
+    0.42
    ],
    "role": "passenger",
    "door": null
@@ -396,7 +396,7 @@
    "hip": [
     -0.56,
     1.58,
-    0.17
+    0.42
    ],
    "role": "passenger",
    "door": null
@@ -406,7 +406,7 @@
    "hip": [
     0.56,
     1.58,
-    0.17
+    0.42
    ],
    "role": "passenger",
    "door": null
@@ -416,7 +416,7 @@
    "hip": [
     0.98,
     1.58,
-    0.17
+    0.42
    ],
    "role": "passenger",
    "door": null
@@ -426,7 +426,7 @@
    "hip": [
     -0.98,
     1.58,
-    0.91
+    1.16
    ],
    "role": "passenger",
    "door": null
@@ -436,7 +436,7 @@
    "hip": [
     -0.56,
     1.58,
-    0.91
+    1.16
    ],
    "role": "passenger",
    "door": null
@@ -446,7 +446,7 @@
    "hip": [
     0.56,
     1.58,
-    0.91
+    1.16
    ],
    "role": "passenger",
    "door": null
@@ -456,7 +456,27 @@
    "hip": [
     0.98,
     1.58,
-    0.91
+    1.16
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r08_l1",
+   "hip": [
+    -0.98,
+    1.58,
+    1.9
+   ],
+   "role": "passenger",
+   "door": null
+  },
+  {
+   "node": "seat_r08_l2",
+   "hip": [
+    -0.56,
+    1.58,
+    1.9
    ],
    "role": "passenger",
    "door": null
@@ -466,7 +486,7 @@
    "hip": [
     0.56,
     1.58,
-    1.65
+    1.9
    ],
    "role": "passenger",
    "door": null
@@ -476,7 +496,7 @@
    "hip": [
     0.98,
     1.58,
-    1.65
+    1.9
    ],
    "role": "passenger",
    "door": null
@@ -486,7 +506,7 @@
    "hip": [
     -0.98,
     1.58,
-    2.39
+    2.64
    ],
    "role": "passenger",
    "door": null
@@ -496,7 +516,7 @@
    "hip": [
     -0.56,
     1.58,
-    2.39
+    2.64
    ],
    "role": "passenger",
    "door": null
@@ -506,7 +526,7 @@
    "hip": [
     0.56,
     1.58,
-    2.39
+    2.64
    ],
    "role": "passenger",
    "door": null
@@ -516,7 +536,7 @@
    "hip": [
     0.98,
     1.58,
-    2.39
+    2.64
    ],
    "role": "passenger",
    "door": null
@@ -526,7 +546,7 @@
    "hip": [
     -0.98,
     1.58,
-    3.13
+    3.38
    ],
    "role": "passenger",
    "door": null
@@ -536,7 +556,7 @@
    "hip": [
     -0.56,
     1.58,
-    3.13
+    3.38
    ],
    "role": "passenger",
    "door": null
@@ -546,7 +566,7 @@
    "hip": [
     0.56,
     1.58,
-    3.13
+    3.38
    ],
    "role": "passenger",
    "door": null
@@ -556,27 +576,7 @@
    "hip": [
     0.98,
     1.58,
-    3.13
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r11_l1",
-   "hip": [
-    -0.98,
-    1.58,
-    3.87
-   ],
-   "role": "passenger",
-   "door": null
-  },
-  {
-   "node": "seat_r11_l2",
-   "hip": [
-    -0.56,
-    1.58,
-    3.87
+    3.38
    ],
    "role": "passenger",
    "door": null
@@ -586,7 +586,7 @@
    "hip": [
     0.56,
     1.58,
-    3.87
+    4.12
    ],
    "role": "passenger",
    "door": null
@@ -596,7 +596,7 @@
    "hip": [
     0.98,
     1.58,
-    3.87
+    4.12
    ],
    "role": "passenger",
    "door": null
@@ -606,7 +606,7 @@
    "hip": [
     -0.98,
     1.58,
-    4.61
+    4.86
    ],
    "role": "passenger",
    "door": null
@@ -616,7 +616,7 @@
    "hip": [
     -0.56,
     1.58,
-    4.61
+    4.86
    ],
    "role": "passenger",
    "door": null
@@ -626,7 +626,7 @@
    "hip": [
     0.56,
     1.58,
-    4.61
+    4.86
    ],
    "role": "passenger",
    "door": null
@@ -636,7 +636,7 @@
    "hip": [
     0.98,
     1.58,
-    4.61
+    4.86
    ],
    "role": "passenger",
    "door": null
@@ -736,7 +736,7 @@
   "point": [
    -2.08,
    0.0,
-   -4.42
+   -3.95
   ],
   "door": "folding",
   "style": "door",
@@ -744,12 +744,12 @@
    [
     -0.8,
     1.08,
-    -4.42
+    -3.95
    ],
    [
     0.0,
     1.08,
-    -3.82
+    -3.35
    ]
   ]
  },
@@ -773,12 +773,12 @@
    "node": "dest_front",
    "centre": [
     0.0,
-    2.79,
+    2.89,
     -5.012
    ],
    "size_m": [
     1.94,
-    0.24
+    0.2
    ],
    "faces": [
     0,
@@ -790,12 +790,12 @@
    "node": "dest_rear",
    "centre": [
     0.0,
-    2.4,
+    3.02,
     5.95
    ],
    "size_m": [
     1.0,
-    0.26
+    0.2
    ],
    "faces": [
     0,
@@ -807,8 +807,8 @@
    "node": "dest_side",
    "centre": [
     -1.28,
-    2.4,
-    -3.38
+    2.7,
+    -2.91
    ],
    "size_m": [
     1.0,
@@ -863,28 +863,42 @@
    "image": "livery_bus_city",
    "uv": [
     0.35,
-    0.3788
+    0.3409
    ],
    "srgb": [
-    206,
-    191,
-    155
+    232,
+    212,
+    160
    ],
    "family": "cream"
   },
   {
-   "what": "brown skirt",
+   "what": "maroon skirt",
    "image": "livery_bus_city",
    "uv": [
     0.35,
-    0.4962
+    0.483
    ],
    "srgb": [
-    85,
-    53,
-    29
+    122,
+    30,
+    43
    ],
-   "family": "brown"
+   "family": "maroon"
+  },
+  {
+   "what": "black window band",
+   "image": "livery_bus_city",
+   "uv": [
+    0.35,
+    0.1818
+   ],
+   "srgb": [
+    39,
+    39,
+    41
+   ],
+   "family": "black"
   }
  ],
  "floor_height_m": 1.08,
@@ -904,7 +918,7 @@
    {
     "x": -1.03,
     "y": -0.43,
-    "z": -2.75,
+    "z": -2.55,
     "radius": 0.52,
     "steers": true,
     "driven": false
@@ -912,7 +926,7 @@
    {
     "x": 1.03,
     "y": -0.43,
-    "z": -2.75,
+    "z": -2.55,
     "radius": 0.52,
     "steers": true,
     "driven": false
@@ -920,7 +934,7 @@
    {
     "x": -0.99,
     "y": -0.43,
-    "z": 2.75,
+    "z": 2.85,
     "radius": 0.52,
     "steers": false,
     "driven": true
@@ -928,7 +942,7 @@
    {
     "x": 0.99,
     "y": -0.43,
-    "z": 2.75,
+    "z": 2.85,
     "radius": 0.52,
     "steers": false,
     "driven": true
