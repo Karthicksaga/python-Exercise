@@ -7315,3 +7315,13 @@ stand of Bay 93A. `tests/tools/transport_play_shot_runner.gd` looks at the new s
   300-3000 Hz radio band) made by `tools/audio/add_atc_sfx.py`, CC0, flagged synthetic in the manifest and in
   `assets/LICENSES.md`. No recording was searched for; a recorded squelch replaces them by a manifest change.
   Not wired yet (Part D plays them under each radio line).
+
+## G-2401: hoardings in every empty slot, on every road class (owner, 11 Dec 2026)
+Owner: "near St. Thomas Mount nothing is populated ... populate billboards wherever the slot is empty". Measured with a
+per-chunk probe round the Mount (25 chunks): hoardings stood only on primary, secondary and motorway roads, four slots in five,
+at most 8 a chunk, so the cantonment's tertiary and residential streets had none and several chunks held only the 3 wall paintings
+(the cap). `SignagePlan` now: hoardings also on tertiary (7.2 m wide, 80% of slots), residential and unclassified roads (5.4 m, 35%);
+every slot on main roads is used (was 80%); 5 more fall-back positions (+-30 m, further back); caps raised (hoarding 8 to 14, paint 3
+to 6, rooftop 4 to 6; rooftop share 0.3 to 0.5). Text and art are unchanged (brands and public service messages in Tamil and English,
+no blank boards found: 0 text-less boards in the probe). The boards join the chunk's one objects mesh, so no extra draw calls.
+Tool: `tests/tools/signage_area_shot.gd` (street-level shot at any world point). Not measured on a phone.
