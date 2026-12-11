@@ -574,6 +574,9 @@ func _add_combat() -> String:
 	title.new_game_requested.connect(combat.new_game)
 	# Every vehicle blast reaches the player, the fight, the police and the street (G-1320).
 	play_wiring.wiring.exploded.connect(combat.blast)
+	# A swimmer who drowns dies the way anyone does: the knock-out, the hospital (G-2453).
+	if culture != null:
+		culture.die = combat.player_died
 	# G-1453: the Kaipesi phone's home screen asks for the heritage journal.
 	layer.journal_wanted.connect(_open_journal)
 	if perf != null:

@@ -3386,3 +3386,18 @@ gear_down/brakes/engine_on`; HUD reads `flight.airspeed`, `stall_warning`, `stal
 have no door nodes; pass `near_lod` 0 for the player's own plane if doors must show on phones); collision shapes do
 not pitch with the model; the airliner reaches 240 m/s at full throttle (no altitude model, no Mach); no wind; the
 light aircraft's propeller turn rate is visual (32 rad/s), not its 2,400 rpm.
+
+## Swim wherever there is water, and drowning (G-2450 to G-2455), 11 Dec 2026
+Owner: swim wherever water exists, die when out of energy. Done and tested headless (not on a phone):
+- `SwimWater` answers for the map's ponds, lakes, tanks and reservoirs (`patches_of`, cached per shown
+  chunk build in `CultureWiring._areas_near`), and streams; the sea has no rope line, only the world's
+  edge (60 m inside the bounds). The Kapaleeshwarar tank is a no-swim circle (respect; one JSON row).
+- GET OUT only within 3 m of a shore. Below 25 % energy: toast and a red pulsing plate. At zero: "You are
+  exhausted", gasps, 5 s of struggling (saved within 1.5 m of a shore), then `CombatWiring.player_died
+  (&"drowned")`: the usual knock-out flow titled DROWNED, the hospital, the bill.
+- Tests: `test_culture.gd` (pond, lake budget, real pond tile, drowning, rescue, edge),
+  `test_culture_wiring.gd` (pond, drowning through `die`, rescue, god mode), `test_respawn_flow.gd`
+  (`player_died(&"drowned")`), `test_respawn_layout.gd` (DROWNED fits), `test_culture_layout.gd` (plate
+  states), `test_culture_game.gd` (a real pond at (3445, 2775): SWIM, drown, hospital).
+- Not done: swimming pools, flood water, a swim/drown animation; Tamil unread.
+

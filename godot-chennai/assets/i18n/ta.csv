@@ -732,11 +732,19 @@ cul.stop.marina-beach.name,மெரினா கடற்கரை,needs native
 cul.stop.ripon-building.line,பெருநகர சென்னை மாநகராட்சியின் தலைமையகம்; அதன் அடிக்கல் 1909-இல் நாட்டப்பட்டது.,needs native review
 cul.stop.ripon-building.name,ரிப்பன் மாளிகை,needs native review
 cul.swim.bank,கரைகளுக்கு இடையே இருங்கள்.,needs native review
+cul.swim.edge,வரைபடம் இங்கே முடிகிறது. திரும்பி நீந்துங்கள்.,needs native review
 cul.swim.energy,சக்தி,needs native review
-cul.swim.hint,ஆழமில்லாத தண்ணீர். வெளியேற கரையை நோக்கி நீந்துங்கள்.,needs native review
+cul.swim.energy_low,சக்தி குறைவு,needs native review
+cul.swim.exhausted,நீங்கள் சோர்ந்துவிட்டீர்கள்,needs native review
+cul.swim.exhausted_detail,"கரையை அடையுங்கள், இல்லையெனில் மூழ்கிவிடுவீர்கள்.",needs native review
+cul.swim.exhausted_plate,சோர்வு,needs native review
+cul.swim.hint,வெளியேற கரையை நோக்கி நீந்துங்கள்.,needs native review
+cul.swim.hint_energy,நீச்சலுக்குச் சக்தி தேவை. சக்தி தீர்ந்தால் மூழ்கிவிடுவீர்கள்.,needs native review
+cul.swim.low,சக்தி குறைவு,needs native review
+cul.swim.low_detail,இப்போதே கரைக்குச் செல்லுங்கள்.,needs native review
 cul.swim.not_here,இங்கே வேண்டாம்: இந்தத் தண்ணீர் நீந்துவதற்கு அல்ல.,needs native review
+cul.swim.pulled_out,தண்ணீரிலிருந்து வெளியே இழுக்கப்பட்டீர்கள்.,needs native review
 cul.swim.rope,கயிற்றுக் கோட்டுக்குள் இருங்கள்.,needs native review
-cul.swim.tired,களைப்பாக இருக்கிறது. தண்ணீர் உங்களைக் கரைக்குக் கொண்டு செல்கிறது.,needs native review
 cul.temple.complete,சன்னதிகளைச் சுற்றி வந்தீர்கள்,needs native review
 cul.temple.complete_detail,அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது.,needs native review
 cul.temple.half,பாதி சுற்று முடிந்தது.,needs native review
@@ -1050,6 +1058,7 @@ ko.keep,உங்களிடம் இருப்பவை,needs native review
 ko.keep_list,"ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
 ko.load_save,சேமிப்பைத் திற,needs native review
 ko.title,மயக்கம்,needs native review
+ko.title_drowned,நீரில் மூழ்கினீர்கள்,needs native review
 ko.wake_at,நீங்கள் கண் விழிக்கும் இடம்,needs native review
 ko.wake_up,கண் விழி,needs native review
 ko.waking,கண் விழிக்கிறீர்கள்…,needs native review

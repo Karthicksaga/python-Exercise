@@ -1,7 +1,9 @@
 extends TestCase
 ## Culture and life, the logic (G-480…G-489): the data is consistent with the landmark specs and the
 ## catalogs, the peace zones' rules, the heritage journal and its save section, the temple visit's
-## steps, and the swimming limits (sea rope line, river banks, tiring is never fatal).
+## steps, and swimming (G-484, G-2450…G-2453): every drawn water is swimming water (sea, rivers,
+## canals, streams, ponds and lakes), no rope line at sea, only the world's edge; out of energy the
+## swimmer struggles, can still be saved near the shore, and drowns.
 
 const SAVE := "user://test-culture.json"
 
@@ -263,7 +265,13 @@ func _water() -> SwimWater:
 	tunnel.width = 12.0
 	tunnel.tunnel = true
 	tunnel.points = PackedVector2Array([Vector2(-900, -1000), Vector2(-900, 1000)])
-	var all: Array[WorldWaterway] = [river, drain, tunnel]
+	# A stream 6 m wide (drawn by the map; swimmable since G-2450).
+	var stream := WorldWaterway.new()
+	stream.id = 4
+	stream.kind = &"stream"
+	stream.width = 6.0
+	stream.points = PackedVector2Array([Vector2(-700, -1000), Vector2(-700, 1000)])
+	var all: Array[WorldWaterway] = [river, drain, tunnel, stream]
 	return SwimWater.make(_data.swim, sea, func(_p: Vector2, _r: float) -> Array[WorldWaterway]: return all)
 
 
@@ -281,55 +289,269 @@ func test_water_samples_say_depth_shore_and_way_in() -> bool:
 	assert_eq(river.kind, &"river", "the river")
 	assert_near(river.depth, 3.0, 0.01, "3 m from the bank (6 m half width, 3 m off the centre)")
 	assert_true(w.sample(Vector2(-500.0, 0.0)) == null, "a drain is not swimming water")
+	var stream := w.sample(Vector2(-701.0, 0.0))
+	assert_true(stream != null and stream.kind == &"stream" and stream.depth > 1.9, "a 6 m stream is (G-2450)")
 	assert_true(w.sample(Vector2(-900.0, 0.0)) == null, "nor is a covered river, far from the sea")
 	assert_true(w.sample(Vector2(-150.0, 0.0)) == null, "water further than the reach is none")
 	return true
 
 
-func test_swimming_is_held_inside_the_rope_line() -> bool:
+## A copy of the game's rules with stamina that lasts `seconds`.
+func _rules(seconds: float = 75.0) -> CultureData.Swim:
+	var r := CultureData.load_file().swim
+	r.stamina_seconds = seconds
+	return r
+
+
+func test_the_sea_has_no_rope_line_only_the_world_edge() -> bool:
 	var w := _water()
-	var s := SwimState.make(_data.swim, w)
+	w.rules = _rules(100000.0)
+	w.bounds = Rect2(-6000.0, -3000.0, 12000.0, 6000.0)
+	var s := SwimState.make(w.rules, w)
 	assert_true(s.entry(Vector2(-3.0, 0.0)) != null, "in reach of the sea from the beach")
 	assert_true(s.entry(Vector2(-30.0, 0.0)) == null, "not from 30 m up the beach")
 	var start := s.begin(Vector2(-3.0, 0.0))
 	assert_vec_near(start, Vector2(1.0, 0.0), 0.01, "starts 1 m into the water")
 	assert_true(s.swimming, "swimming")
 	var at := start
-	for i in 60 * 40:
+	for i in 60 * 200:
 		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
-		if s.tired or not s.swimming:
-			break
-	assert_true(at.x <= _data.swim.sea_limit + 0.01, "never past the rope line (%.1f m)" % at.x)
-	assert_true(at.x >= _data.swim.sea_limit - 1.5, "but up to it (%.1f m)" % at.x)
-	assert_true(s.at_rope(at), "the rope is what holds the swimmer")
+	assert_true(s.swimming, "still swimming")
+	assert_true(at.x > 300.0, "far past the old 30 m rope line (%.1f m)" % at.x)
+	assert_false(s.at_rope(at), "no rope line")
+	assert_false(s.can_leave(at), "no GET OUT 300 m out: swim back")
+	# Out past the coast window (no shore known): still water, still swimming.
+	var far := w.sample(Vector2(2000.0, 0.0))
+	assert_true(far != null and far.in_water() and not far.has_shore(), "far out at sea is water with no shore at hand")
+	# The world's edge holds the swimmer 60 m inside the bounds.
+	at = Vector2(5900.0, 0.0)
+	for i in 60 * 60:
+		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
+	assert_true(s.swimming, "still swimming at the edge")
+	assert_near(at.x, 6000.0 - w.rules.edge_margin, 0.01, "held at the edge of the map")
+	assert_true(s.at_edge(at), "the edge is what holds it")
 	return true
 
 
-func test_tiring_carries_the_swimmer_to_the_shore_and_nobody_is_hurt() -> bool:
+## A square pond 40 m a side west of x = -1000, split by a chunk square's edge at x = -1000 into
+## two pieces (the cut is not a shore), a tiny puddle and a wetland.
+func _pond() -> SwimWater:
+	var w := _water()
+	var pond := WorldArea.new()
+	pond.id = 7
+	pond.kind = &"water"
+	pond.outline = PackedVector2Array([Vector2(-1020, -20), Vector2(-980, -20), Vector2(-980, 20), Vector2(-1020, 20)])
+	var puddle := WorldArea.new()
+	puddle.id = 8
+	puddle.kind = &"water"
+	puddle.outline = PackedVector2Array([Vector2(-1200, 0), Vector2(-1196, 0), Vector2(-1196, 4), Vector2(-1200, 4)])
+	var marsh := WorldArea.new()
+	marsh.id = 9
+	marsh.kind = &"wetland"
+	marsh.outline = PackedVector2Array([Vector2(-1400, 0), Vector2(-1300, 0), Vector2(-1300, 100), Vector2(-1400, 100)])
+	var areas: Array[WorldArea] = [pond, puddle, marsh]
+	var west := SwimWater.patches_of(areas, Rect2(-1250.0, -125.0, 250.0, 250.0), _data.swim)
+	var east := SwimWater.patches_of(areas, Rect2(-1000.0, -125.0, 250.0, 250.0), _data.swim)
+	var all: Array = []
+	all.append_array(west)
+	all.append_array(east)
+	w.areas = func(_p: Vector2, _r: float) -> Array: return all
+	return w
+
+
+func test_water_areas_are_swimming_water_with_their_edge_as_the_shore() -> bool:
+	var w := _pond()
+	var inside := w.sample(Vector2(-1001.0, 0.0))
+	assert_true(inside != null and inside.kind == &"water", "the pond is swimming water")
+	assert_near(inside.depth, 19.0, 0.01, "19 m from its north and south edges, not 1 m from the chunk cut")
+	assert_near(inside.surface, -0.75, 0.001, "at the drawn water's level")
+	var near := w.sample(Vector2(-983.0, 5.0))
+	assert_near(near.depth, 3.0, 0.01, "3 m from the east edge")
+	assert_vec_near(near.inward, Vector2(-1, 0), 0.01, "the way in is west")
+	var land := w.sample(Vector2(-977.0, 5.0))
+	assert_near(land.depth, -3.0, 0.01, "3 m on land")
+	assert_vec_near(land.shore, Vector2(-980.0, 5.0), 0.01, "the shore point")
+	assert_vec_near(land.inward, Vector2(-1, 0), 0.01, "the way in")
+	assert_true(w.sample(Vector2(-1198.0, 2.0)) == null, "a 16 m2 puddle is not swimming water")
+	assert_true(w.sample(Vector2(-1350.0, 50.0)) == null, "nor is a wetland")
+	# In from the shore by SWIM: from beside the bund (0.8 m out) and from 4 m out.
+	var s := SwimState.make(_data.swim, w)
+	for gap: float in [0.8, 4.0]:
+		var from := Vector2(-980.0 + gap, 0.0)
+		assert_true(s.entry(from) != null, "SWIM offered %.1f m from the pond" % gap)
+		var start := s.begin(from)
+		assert_vec_near(start, Vector2(-981.0, 0.0), 0.01, "starts 1 m inside the pond")
+		assert_true(s.swimming, "swimming in the pond")
+		s.leave(start)
+	assert_true(s.entry(Vector2(-975.0, 0.0)) == null, "not from 5 m away")
+	return true
+
+
+func test_a_swimmer_is_held_inside_the_pond_and_gets_out_at_its_edge() -> bool:
+	var w := _pond()
+	var s := SwimState.make(_data.swim, w)
+	var at := s.begin(Vector2(-977.0, 0.0))
+	# Along the north edge, leaning on it: held inside by the margin.
+	for i in 60 * 8:
+		at = s.move(at, Vector2(-1.0, -0.15), 1.0 / 60.0)
+	assert_true(s.swimming, "still swimming")
+	assert_true(at.x < -985.0, "swam west across the chunk cut and on (%.1f)" % at.x)
+	# Straight west to the far edge: out on the west bank.
+	for i in 60 * 40:
+		at = s.move(at, Vector2(-1.0, 0.0), 1.0 / 60.0)
+		if not s.swimming:
+			break
+	assert_false(s.swimming, "got out at the west edge")
+	assert_true(at.x < -1020.0 and at.x > -1024.0, "on land just west of the pond (%.2f)" % at.x)
+	return true
+
+
+func test_out_of_energy_the_swimmer_struggles_then_drowns() -> bool:
+	var w := _pond()
+	var s := SwimState.make(_rules(20.0), w)
+	var said: Array[String] = []
+	var where := [Vector2.INF]
+	s.low_energy.connect(func() -> void: said.append("low"))
+	s.exhausted.connect(func() -> void: said.append("exhausted"))
+	s.drowned.connect(func(p: Vector2) -> void:
+		said.append("drowned")
+		where[0] = p)
+	s.reached_shore.connect(func(_p: Vector2) -> void: said.append("shore"))
+	var at := s.begin(Vector2(-977.0, 0.0))
+	var seconds := 0.0
+	var low_at := -1.0
+	var out_at := -1.0
+	# Swims laps in the middle of the pond (east-west), never heading for the shore.
+	var dir := Vector2(-1.0, 0.0)
+	while s.swimming and seconds < 120.0:
+		if at.x < -1010.0:
+			dir = Vector2(1.0, 0.0)
+		elif at.x > -990.0:
+			dir = Vector2(-1.0, 0.0)
+		at = s.move(at, dir, 1.0 / 60.0)
+		seconds += 1.0 / 60.0
+		if low_at < 0.0 and said.has("low"):
+			low_at = seconds
+		if out_at < 0.0 and said.has("exhausted"):
+			out_at = seconds
+			assert_true(s.struggling, "struggling")
+			assert_true(s.low(), "the plate is red")
+	assert_eq(said, ["low", "exhausted", "drowned"] as Array[String], "warned once, exhausted once, drowned; never carried to the shore")
+	assert_near(low_at, 20.0 * 0.75, 0.1, "low energy at a quarter left")
+	assert_near(out_at, 20.0, 0.1, "out of energy after 20 s of swimming")
+	assert_near(seconds - out_at, _data.swim.drown_seconds, 0.05, "drowns after the grace time")
+	assert_false(s.swimming, "no longer swimming")
+	assert_true((where[0] as Vector2).distance_to(Vector2(-1000.0, 0.0)) < 15.0, "where it was, in the pond (%s)" % where[0])
+	assert_near(s.stamina, 1.0, 0.001, "rested again for the hospital")
+	return true
+
+
+func test_a_struggling_swimmer_next_to_the_shore_can_still_get_out() -> bool:
+	var w := _pond()
+	var s := SwimState.make(_rules(20.0), w)
+	var drowned := [false]
+	var shore := [Vector2.INF]
+	s.drowned.connect(func(_p: Vector2) -> void: drowned[0] = true)
+	s.reached_shore.connect(func(p: Vector2) -> void: shore[0] = p)
+	s.begin(Vector2(-977.0, 0.0))
+	s.stamina = 0.0001
+	var at := Vector2(-981.8, 0.0)
+	at = s.move(at, Vector2.ZERO, 1.0 / 60.0)
+	assert_true(s.struggling and s.swimming, "exhausted 1.8 m from the shore")
+	assert_false(s.can_leave(at), "too far for GET OUT while struggling (1.8 m)")
+	at = Vector2(-981.2, 0.0)
+	assert_true(s.can_leave(at), "GET OUT within 1.5 m while struggling")
+	# Struggling towards the shore from 1.8 m: out inside the grace time.
+	at = Vector2(-981.8, 0.0)
+	var seconds := 0.0
+	while s.swimming and seconds < 10.0:
+		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
+		seconds += 1.0 / 60.0
+	assert_false(drowned[0], "saved: did not drown")
+	assert_true(seconds < _data.swim.drown_seconds, "out within the grace time (%.1f s)" % seconds)
+	assert_true((shore[0] as Vector2).x > -980.0, "on the bank (%s)" % shore[0])
+	# Too far out: the struggle does not reach the shore in time.
+	var s2 := SwimState.make(_rules(20.0), w)
+	var drowned2 := [false]
+	s2.drowned.connect(func(_p: Vector2) -> void: drowned2[0] = true)
+	s2.begin(Vector2(-977.0, 0.0))
+	s2.stamina = 0.0005
+	at = Vector2(-990.0, 0.0)
+	seconds = 0.0
+	while s2.swimming and seconds < 10.0:
+		at = s2.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
+		seconds += 1.0 / 60.0
+	assert_true(drowned2[0], "10 m out it drowns, struggling for the shore")
+	# Resting on land restores energy.
+	s2.stamina = 0.0
+	for i in 60 * 25:
+		s2.rest(1.0 / 60.0)
+	assert_near(s2.stamina, 1.0, 0.001, "rested")
+	return true
+
+
+func test_get_out_only_near_a_shore() -> bool:
 	var w := _water()
 	var s := SwimState.make(_data.swim, w)
-	var tired := [false]
-	var shore := [Vector2.INF]
-	s.got_tired.connect(func() -> void: tired[0] = true)
-	s.reached_shore.connect(func(p: Vector2) -> void: shore[0] = p)
-	var at := s.begin(Vector2(-3.0, 0.0))
-	var seconds := 0.0
-	var lowest := 1.0
-	while s.swimming and seconds < 400.0:
-		# Swims out and back along the rope line, never asking to go home.
-		at = s.move(at, Vector2(1.0, 0.0), 1.0 / 60.0)
-		lowest = minf(lowest, s.stamina)
-		seconds += 1.0 / 60.0
-	assert_true(tired[0], "it got tired")
-	assert_true(not s.swimming and shore[0] is Vector2 and (shore[0] as Vector2).x < 0.0, "and was carried out onto the beach (%s)" % shore[0])
-	assert_true(lowest >= 0.0 and s.stamina >= 0.0, "stamina never below nothing")
-	assert_true(seconds < _data.swim.stamina_seconds + 60.0, "within a minute after it ran out (%.0f s)" % seconds)
-	# Rested, it can swim again.
-	assert_true(s.entry(Vector2(-3.0, 0.0)) == null, "too tired to go straight back in")
-	for i in 60 * 30:
-		s.rest(1.0 / 60.0)
-	assert_eq(s.stamina, 1.0, "rested")
-	assert_true(s.entry(Vector2(-3.0, 0.0)) != null, "ready to swim again")
+	s.begin(Vector2(-3.0, 0.0))
+	assert_true(s.can_leave(Vector2(2.5, 0.0)), "2.5 m out: GET OUT")
+	assert_false(s.can_leave(Vector2(40.0, 0.0)), "40 m out: no GET OUT")
+	return true
+
+
+## The water-area look-up keeps within its budget on a big lake (G-2450): a circle of 2000 edges,
+## 600 m across, cut into its 250 m chunk squares like the map's water.
+func test_the_area_look_up_is_cheap_on_a_big_lake() -> bool:
+	var lake := WorldArea.new()
+	lake.kind = &"water"
+	for i in 2000:
+		var a := TAU * i / 2000.0
+		lake.outline.append(Vector2(cos(a), sin(a)) * 300.0)
+	var areas: Array[WorldArea] = [lake]
+	var all: Array = []
+	for cx in range(-2, 2):
+		for cz in range(-2, 2):
+			all.append_array(SwimWater.patches_of(areas, Rect2(cx * 250.0, cz * 250.0, 250.0, 250.0), _data.swim))
+	var w := SwimWater.make(_data.swim, null, Callable(), func(_p: Vector2, _r: float) -> Array: return all)
+	var mid := w.sample(Vector2(10.0, 10.0))
+	assert_true(mid != null and mid.in_water() and not mid.has_shore(), "the middle of the lake is water, the shore far")
+	var edge := w.sample(Vector2(297.0, 0.0))
+	assert_near(edge.depth, 3.0, 0.05, "3 m from its edge")
+	var started := Time.get_ticks_usec()
+	for i in 400:
+		w.sample(Vector2(280.0 + float(i % 40), float(i % 13) * 3.0))
+		w.sample(Vector2(float(i % 50) * 4.0, 20.0))
+	var per_call := float(Time.get_ticks_usec() - started) / 800.0
+	print("    water-area look-up on a 2000-edge lake: %.0f us per call" % per_call)
+	assert_true(per_call < 600.0, "cheap (%.0f us; the budget on the development machine is 150)" % per_call)
+	return true
+
+
+## A real pond (`natural=water`, about 70 x 74 m) in the regional world's chunk record, prepared as
+## the game does (`patches_of` on the chunk square): swimming water, enterable from its bank.
+func test_a_real_pond_in_the_map_is_swimming_water() -> bool:
+	if not RegionalWorldSource.available():
+		return true
+	var src := RegionalWorldSource.new()
+	if not assert_eq(src.open_index(), "", "the regional world opens"):
+		return true
+	var centre := Vector2(3445.0, 2775.0)
+	var patches: Array = []
+	for cell in src.chunks_near(centre, 260.0):
+		var chunk := src.read_chunk(cell)
+		var square := Rect2(src.get_grid_origin() + Vector2(cell) * src.get_chunk_size(), Vector2.ONE * src.get_chunk_size())
+		patches.append_array(SwimWater.patches_of(chunk.areas, square, _data.swim))
+	var w := SwimWater.make(_data.swim, null, Callable(), func(_p: Vector2, _r: float) -> Array: return patches)
+	var mid := w.sample(centre)
+	assert_true(mid != null and mid.kind == &"water" and mid.depth > 20.0, "the pond's middle is deep inside it (%s)" % (mid.depth if mid != null else -1.0))
+	if mid == null:
+		return true
+	var bank := mid.shore - mid.inward * 2.0
+	var s := SwimState.make(_data.swim, w)
+	assert_true(s.entry(bank) != null, "SWIM is offered 2 m from its edge")
+	var start := s.begin(bank)
+	assert_false(is_inf(start.x), "and the swimmer gets in")
+	assert_true(w.sample(start).in_water(), "in the water")
 	return true
 
 

@@ -732,11 +732,19 @@ cul.stop.marina-beach.name,Marina Beach
 cul.stop.ripon-building.line,Home of the Greater Chennai Corporation; its foundation stone was laid in 1909.
 cul.stop.ripon-building.name,Ripon Building
 cul.swim.bank,Stay between the banks.
+cul.swim.edge,The map ends here. Swim back.
 cul.swim.energy,ENERGY
-cul.swim.hint,Shallow water. Swim towards the shore to get out.
+cul.swim.energy_low,ENERGY LOW
+cul.swim.exhausted,You are exhausted
+cul.swim.exhausted_detail,Reach the shore or you will drown.
+cul.swim.exhausted_plate,EXHAUSTED
+cul.swim.hint,Swim towards the shore to get out.
+cul.swim.hint_energy,Swimming uses energy. Run out of it and you drown.
+cul.swim.low,Energy low
+cul.swim.low_detail,Head for the shore now.
 cul.swim.not_here,Not here: this water is not for swimming.
+cul.swim.pulled_out,Pulled out of the water.
 cul.swim.rope,Stay inside the rope line.
-cul.swim.tired,You are tired. The water carries you back to the shore.
 cul.temple.complete,You have walked round the shrines
 cul.temple.complete_detail,A quiet visit. It is written in your heritage journal.
 cul.temple.half,Halfway round.
@@ -1050,6 +1058,7 @@ ko.keep,You keep
 ko.keep_list,"Weapons · cash · the stage, from its start"
 ko.load_save,LOAD SAVE
 ko.title,Knocked out
+ko.title_drowned,Drowned
 ko.wake_at,You wake up at
 ko.wake_up,WAKE UP
 ko.waking,Waking up…
