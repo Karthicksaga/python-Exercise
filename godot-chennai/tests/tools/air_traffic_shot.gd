@@ -52,21 +52,21 @@ func _run() -> void:
 			quit(1)
 			return
 	var surface := AirportSurface.for_airport(a)
-	var specs: Array = [[&"airliner", 260.0, 0.0, "Kili 214"], [&"light", 120.0, 14.0, "VT-KQB"]]
+	var origin := root.get_node("/root/WorldOrigin")
+	var specs: Array = [[&"airliner", 260.0, 0.0], [&"light", 120.0, 14.0]]
 	for s: Array in specs:
 		var t := s[0] as StringName
-		var ac := AiAircraft.create(StringName("shot_%s" % t), t, str(s[3]), PlaneModel.make(t, near, Color(0.86, 0.80, 0.30)), surface)
-		city.add_child(ac)
-		var side := Vector2(-fwd.y, fwd.x) * float(s[2])
-		ac.park_at(th + fwd * float(s[1]) + side, hd)
-		ac.animate(0.0)
-		ac.visible = true
+		var at := th + fwd * float(s[1]) + Vector2(-fwd.y, fwd.x) * float(s[2])
+		var node := Node3D.new()
+		node.add_child(PlaneModel.make(t, near, Color(0.86, 0.80, 0.30)))
+		city.add_child(node)
+		node.position = origin.call("to_scene", at, surface.height(at))
+		node.rotation.y = -deg_to_rad(hd)
 	var cam := city.get("camera") as Camera3D
 	cam.fov = 60.0
 	cam.far = 6000.0
-	var origin := root.get_node("/root/WorldOrigin")
-	var from: Vector3 = origin.call("to_scene", th + fwd * 215.0 + Vector2(-fwd.y, fwd.x) * 22.0, 9.0)
-	var to: Vector3 = origin.call("to_scene", th + fwd * 300.0, 3.0)
+	var from: Vector3 = origin.call("to_scene", th + fwd * 215.0 + Vector2(-fwd.y, fwd.x) * 7.0, 8.0)
+	var to: Vector3 = origin.call("to_scene", th + fwd * 400.0 + Vector2(-fwd.y, fwd.x) * 3.0, 3.0)
 	cam.look_at_from_position(from, to)
 	for i in 30:
 		await process_frame
