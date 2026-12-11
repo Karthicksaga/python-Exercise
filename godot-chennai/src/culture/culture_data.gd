@@ -97,6 +97,18 @@ class Swim:
 	var river_surface: float = -0.75
 	## The surface of the map's ponds, lakes and reservoirs (`WaterMeshes.SURFACE`).
 	var area_surface: float = -0.75
+	## A swimming pool's swim surface (the pool is drawn flat on the ground, G-2456).
+	var pool_surface: float = 0.05
+	## Monsoon flood water at least this deep (metres) can be swum (G-2457); shallower is wading.
+	var flood_swim_depth: float = 0.9
+	## A player wading into flood water this deep starts swimming by itself.
+	var flood_auto_depth: float = 1.3
+	## Flood water: metres of "distance to the shore" per metre of water above `flood_swim_depth`
+	## (the flood has no edge line; this makes the exit and rescue reaches work in it).
+	var flood_scale: float = 10.0
+	## On foot this far inside swimmable water with the feet at its surface, swimming starts by
+	## itself (a pool, a flood, a gap in a bank; G-2458).
+	var auto_depth: float = 0.5
 	## Water areas smaller than this (square metres per chunk piece) are not swimming water.
 	var min_area: float = 25.0
 	## Waterways narrower than this (metres) are not swimming water.
@@ -199,6 +211,11 @@ static func _read(d: Dictionary, out: CultureData) -> CultureData:
 		swim.river_surface = float(sd2.get("river_surface", -0.75))
 		swim.area_surface = float(sd2.get("area_surface", -0.75))
 		swim.min_area = float(sd2.get("min_area", 25.0))
+		swim.pool_surface = float(sd2.get("pool_surface", 0.05))
+		swim.flood_swim_depth = float(sd2.get("flood_swim_depth", 0.9))
+		swim.flood_auto_depth = float(sd2.get("flood_auto_depth", 1.3))
+		swim.flood_scale = float(sd2.get("flood_scale", 10.0))
+		swim.auto_depth = float(sd2.get("auto_depth", 0.5))
 		swim.min_width = float(sd2.get("min_width", 2.5))
 		for n: Variant in sd2.get("no_swim_zones", []):
 			var nz: Array = n

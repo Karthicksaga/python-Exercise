@@ -1,9 +1,10 @@
 class_name SwimWater
 extends RefCounted
 ## Where the water is, for swimming (G-484, G-2450): the sea (coastline and outline of `WorldSea`),
-## the rivers, canals and streams (`WorldWaterway`, centre line and width, as the map draws them)
-## and the map's water areas: ponds, lakes, temple tanks and reservoirs (`WorldArea` of kind
-## "water" or "reservoir", the polygons `WaterMeshes` draws). Asked about a world point it says what
+## the rivers, canals and streams (`WorldWaterway`, centre line and width, as the map draws them),
+## the map's water areas: ponds, lakes, temple tanks and reservoirs (`WorldArea` of kind "water" or
+## "reservoir", the polygons `WaterMeshes` draws), mapped swimming pools (G-2456) and monsoon flood
+## water deep enough to swim (G-2457). Asked about a world point it says what
 ## water is there, how deep inside its edge the point is, and the way to the shore. Pure logic; the
 ## waterways and the areas come from Callables so the wiring can read the city it has built.
 ##
@@ -27,7 +28,8 @@ const BUCKET := 16.0
 ## One answer.
 class Sample:
 	extends RefCounted
-	## &"sea", a waterway kind (&"river", &"canal", &"stream") or an area kind (&"water", &"reservoir").
+	## &"sea", a waterway kind (&"river", &"canal", &"stream"), an area kind (&"water", &"reservoir",
+	## &"swimming_pool") or &"flood".
 	var kind: StringName = &""
 	## Metres inside the water from the nearest shore or bank; negative on land.
 	var depth: float = 0.0
@@ -77,6 +79,8 @@ var waterways: Callable = Callable()
 ## (point: Vector2, radius: float) -> Array[SwimWater.Patch] near the point (the wiring caches them
 ## per chunk; `patches_of` makes them).
 var areas: Callable = Callable()
+## (point: Vector2) -> float: the monsoon flood's street water depth there, metres (G-2457).
+var flood: Callable = Callable()
 ## The world's bounds (world metres); a swimmer is held `rules.edge_margin` inside. Empty: none.
 var bounds: Rect2 = Rect2()
 
@@ -117,9 +121,28 @@ func sample(point: Vector2) -> Sample:
 			var s := area_sample(point, got as Array)
 			if s != null and (best == null or s.depth > best.depth):
 				best = s
+	if flood.is_valid() and rules.kinds.has(&"flood"):
+		var s := flood_sample(point, float(flood.call(point)))
+		if s != null and (best == null or s.depth > best.depth):
+			best = s
 	if best == null or best.depth < -REACH:
 		return null
 	return best
+
+
+## The flood's answer for water `metres` deep (null when dry): it has no edge line, so its "depth"
+## is the water above `flood_swim_depth` times `flood_scale`; the shore is where the swimmer is
+## (getting out is standing up in shallower water), the surface the water's top on the flat ground.
+func flood_sample(point: Vector2, metres: float) -> Sample:
+	if metres <= 0.0:
+		return null
+	var s := Sample.new()
+	s.kind = &"flood"
+	s.depth = (metres - rules.flood_swim_depth) * rules.flood_scale
+	s.surface = metres
+	s.shore = point
+	s.inward = Vector2.ZERO
+	return s
 
 
 ## The answer of the water areas alone, from patches near the point (null when none is near).
@@ -212,7 +235,7 @@ static func patches_of(area_list: Array[WorldArea], square: Rect2, swim_rules: C
 			continue
 		var p := Patch.new()
 		p.kind = area.kind
-		p.surface = swim_rules.area_surface
+		p.surface = swim_rules.pool_surface if area.kind == &"swimming_pool" else swim_rules.area_surface
 		for piece in Geometry2D.intersect_polygons(area.outline, box):
 			if piece.size() < 3 or absf(_area(piece)) < swim_rules.min_area:
 				continue

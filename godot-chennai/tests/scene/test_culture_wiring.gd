@@ -22,10 +22,11 @@ const JSON_TEXT := """
   ],
   "temple_visit": {"zone": "kapaleeshwarar", "stand": [430, 0], "stand_reach": 4.5, "lamp": [415, 10], "lamp_reach": 3.5,
     "circle": {"centre": [400, 0], "r_min": 12, "r_max": 34, "turns": 0.9, "clockwise": true}, "barefoot_step_gain": 0.45},
-  "swim": {"kinds": ["sea", "river", "water"], "entry_reach": 4.5, "sea_limit": 0, "edge_margin": 60, "bank_margin": 0.45, "speed": 1.7,
+  "swim": {"kinds": ["sea", "river", "water", "swimming_pool", "flood"], "entry_reach": 4.5, "sea_limit": 0, "edge_margin": 60, "bank_margin": 0.45, "speed": 1.7,
     "stamina_seconds": 20, "recover_seconds": 10, "idle_drain": 0.3, "min_entry_stamina": 0.2, "exit_reach": 3.0, "low_energy": 0.25,
     "drown_seconds": 5.0, "rescue_reach": 1.5, "struggle_speed": 0.3, "sea_surface": 0.01, "river_surface": -0.75, "area_surface": -0.75,
-    "min_area": 25, "min_width": 2.5, "no_swim_zones": []}
+    "min_area": 25, "min_width": 2.5, "pool_surface": 0.05, "flood_swim_depth": 0.9, "flood_auto_depth": 1.3,
+    "flood_scale": 10.0, "auto_depth": 0.5, "no_swim_zones": []}
 }
 """
 
@@ -77,6 +78,16 @@ func before_each() -> void:
 	pond.kind = &"water"
 	pond.outline = PackedVector2Array([Vector2(0, 200), Vector2(40, 200), Vector2(40, 240), Vector2(0, 240)])
 	var patches := SwimWater.patches_of([pond] as Array[WorldArea], Rect2(-125.0, 125.0, 250.0, 250.0), data.swim)
+	# A pool 10 x 16 m at (150..160, 200..216), drawn flat at ground level (G-2456).
+	var pool := WorldArea.new()
+	pool.kind = &"swimming_pool"
+	pool.outline = PackedVector2Array([Vector2(150, 200), Vector2(160, 200), Vector2(160, 216), Vector2(150, 216)])
+	patches.append_array(SwimWater.patches_of([pool] as Array[WorldArea], Rect2(148.0, 198.0, 14.0, 20.0), data.swim))
+	# Monsoon flood water south of z = -300: 1.6 m deep beyond z = -320, 1.0 m between (G-2457).
+	wiring.water.flood = func(p: Vector2) -> float:
+		if p.y > -300.0:
+			return 0.0
+		return 1.6 if p.y < -320.0 else 1.0
 	wiring.water.areas = func(_p: Vector2, _r: float) -> Array: return patches
 	wiring.die = func(cause: StringName) -> bool:
 		deaths.append(cause)
@@ -314,3 +325,43 @@ func test_get_out_by_the_button_and_by_swimming_to_the_shore() -> bool:
 	var out := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 20)
 	assert_true(out, "swimming back at the beach gets out by itself")
 	return true
+
+
+func test_walking_onto_a_pool_starts_a_swim_at_its_level() -> bool:
+	_put(155.0, 195.0)
+	await wait_physics_frames(10)
+	assert_false(rig.body.swimming, "beside the pool")
+	# Walk onto it: the pool is to the south (+Z); camera yaw 0, so the stick pulled back.
+	rig.body.input = PlayerInput.make(Vector2(0.0, -1.0), 0.0)
+	var in_pool := await wait_until(func() -> bool: return rig.body.swimming, 60 * 6)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	assert_true(in_pool, "walked in and swimming")
+	assert_eq(wiring.stats.get("walked_in", 0), 1, "started by walking in")
+	assert_near(rig.body.global_position.y, 0.05, 0.02, "at the pool's level")
+	assert_eq(wiring.swim.here.kind if wiring.swim.here != null else &"", &"swimming_pool", "in the pool")
+	return true
+
+
+func test_standing_on_a_causeway_over_deeper_water_does_not_start_a_swim() -> bool:
+	# The pond's surface is 0.75 m below the ground: feet at ground level inside it are on a deck
+	# or causeway over it, not in it.
+	_put(20.0, 220.0)
+	await wait_physics_frames(30)
+	assert_false(rig.body.swimming, "no swim from above the water")
+	assert_eq(wiring.stats.get("walked_in", 0), 0, "nothing started")
+	return true
+
+
+func test_deep_flood_water_starts_a_swim_and_shallower_offers_swim() -> bool:
+	var context := rig.controls.action_context
+	_put(0.0, -310.0)
+	await wait_physics_frames(20)
+	assert_false(rig.body.swimming, "1.0 m of flood: wading")
+	assert_eq(context.label(), "SWIM", "SWIM offered in water 1.0 m deep")
+	_put(0.0, -340.0)
+	var swam := await wait_until(func() -> bool: return rig.body.swimming, 60 * 2)
+	assert_true(swam, "1.6 m of flood: swimming by itself")
+	assert_near(rig.body.global_position.y, 1.6, 0.05, "on the flood's surface")
+	assert_eq(context.label(), "", "too deep to stand: no GET OUT")
+	return true
+

@@ -609,6 +609,9 @@ func _add_flood() -> void:
 			missions.notify("alert", Tr.t("flood.phone.from"), title, detail, {"colour": FloodLayer.PHONE_COLOUR, "icon": "!"})
 	world.add_child(flood)
 	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
+	# Deep flood water can be swum (G-2457).
+	if culture != null:
+		culture.water.flood = flood.street_depth_at
 	flood.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
 	if pause_menu != null:

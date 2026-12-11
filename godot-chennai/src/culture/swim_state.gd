@@ -54,9 +54,39 @@ func entry(point: Vector2) -> SwimWater.Sample:
 	if swimming or stamina < rules.min_entry_stamina or water.forbidden(point):
 		return null
 	var s := water.sample(point)
+	if s != null and s.kind == &"flood":
+		# Standing in the flood: deep enough to swim where the player is (G-2457).
+		return s if s.depth > 0.0 else null
 	if s == null or s.depth > 0.0 or -s.depth > rules.entry_reach or not s.has_shore():
 		return null
 	return s
+
+
+## Already in the water at `point` on foot (a pool walked into, a deep flood, a gap in a bank;
+## G-2458): the sample when swimming should start there by itself, else null. The wiring checks
+## the feet are at the water's surface (not on a bridge or a causeway above it).
+func wet_entry(point: Vector2) -> SwimWater.Sample:
+	if swimming or stamina < rules.min_entry_stamina or water.forbidden(point):
+		return null
+	var s := water.sample(point)
+	if s == null:
+		return null
+	if s.kind == &"flood":
+		var auto := (rules.flood_auto_depth - rules.flood_swim_depth) * rules.flood_scale
+		return s if s.depth >= auto else null
+	return s if s.depth >= rules.auto_depth else null
+
+
+## Starts swimming where the player already is (after `wet_entry`). Returns the point.
+func begin_here(point: Vector2) -> Vector2:
+	if wet_entry(point) == null:
+		return Vector2.INF
+	here = water.sample(point)
+	swimming = true
+	struggling = false
+	drown_left = 0.0
+	_low_warned = low()
+	return point
 
 
 ## Gets in at `point` (on land): the swimmer starts one metre inside the water. Returns the world
@@ -168,6 +198,8 @@ func _limited(to: Vector2) -> Vector2:
 	to = water.inside_bounds(to)
 	var s := water.sample(to)
 	if s == null:
+		return to
+	if s.kind == &"flood":
 		return to
 	if s.kind == &"sea":
 		if rules.sea_limit <= 0.0:

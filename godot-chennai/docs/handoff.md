@@ -3401,3 +3401,13 @@ Owner: swim wherever water exists, die when out of energy. Done and tested headl
   states), `test_culture_game.gd` (a real pond at (3445, 2775): SWIM, drown, hospital).
 - Not done: swimming pools, flood water, a swim/drown animation; Tamil unread.
 
+## Pools, flood water and walking in (G-2456 to G-2459), 11 Dec 2026
+- Mapped swimming pools are swimmable at their drawn level (`CultureWiring._pools_of`, from the detail tile
+  the chunk build read; `WorldSource.cached_detail`). Standing on a pool starts a swim by itself.
+- Monsoon flood water: SWIM offered from 0.9 m, a swim starts by itself from 1.3 m, standing up below 0.9 m
+  (`FloodLayer.street_depth_at` -> `SwimWater.flood`).
+- Walking in starts a swim only where the feet are at the water (pools, floods, bank gaps); rivers, ponds and
+  the sea keep their barriers and the SWIM button.
+- Tests: `test_culture.gd` (pool, flood, refusals, a real pool), `test_culture_wiring.gd` (walking onto a
+  pool, a causeway refusal, flood), `test_culture_game.gd` (a real pool at (5534, 2496)).
+
