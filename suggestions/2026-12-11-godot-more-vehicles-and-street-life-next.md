@@ -19,6 +19,9 @@ the city yet. These are the steps that would finish the job.
    `tests/tools/*_shots_runner.gd`) once a session with Godot can look at the shots.
 4. **Fix the unbound atlas in older models.** The bus wheels, bus LOD2 bodies and auto steering
    export with `texCoord: -1` (see G-1912); rebuild them with the UV fix moved into `vkit.export_glb`.
+   Progress (G-1915): the fix is now in `vkit.to_atlas`, which every export runs, and all ten buses
+   are rebuilt clean. About 50 older models (aircraft fans and wheels, EMU and coach wheelsets,
+   `mpv_scripted`, the autos' steering) still carry the field until their scripts are run again.
 5. **More vehicles for later rounds:** a water tanker lorry, a people-mover MPV, an AC
    deluxe bus, a delivery scooter with a top box, a cycle rickshaw.
 6. **Check the bus liveries against photos (G-1913).** The colours came from written sources only;

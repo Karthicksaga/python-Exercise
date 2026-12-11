@@ -775,6 +775,9 @@ def to_atlas(obj):
     while len(me.uv_layers) > 1:  # one UV set only (joins can bring several)
         me.uv_layers.remove(me.uv_layers[-1])
     me.uv_layers.active_index = 0
+    # A join can leave the one UV set without the render flag; the glTF exporter then writes the
+    # atlas a second time with texCoord -1, and importers sample a single cell for the whole mesh.
+    me.uv_layers[0].active_render = True
     uv = me.uv_layers[0].data
     atlas = atlas_material()
     keep = {}

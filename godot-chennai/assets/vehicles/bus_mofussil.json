@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "bus_mofussil.glb",
-   "triangles": 10620,
+   "triangles": 13378,
    "max_distance_m": 40
   },
   {
    "file": "bus_mofussil_lod1.glb",
-   "triangles": 3240,
+   "triangles": 3300,
    "min_distance_m": 40,
    "max_distance_m": 250
   },

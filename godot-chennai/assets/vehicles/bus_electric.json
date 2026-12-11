@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "bus_electric.glb",
-   "triangles": 9636,
+   "triangles": 12292,
    "max_distance_m": 40
   },
   {

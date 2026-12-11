@@ -7259,3 +7259,32 @@ and AC electric buses: front, rear, both sides, interior, palette, rough sizes) 
 - The sheets look generated (their side views do not agree on which side the doors are), so sizes
   are taken as rough and the doors stay on the kerb side, as on Indian buses.
 - No reference pixel is in the repo; the sheets were looked at, not traced.
+
+## G-1915: Realistic bus tyres and steel wheels (11 Dec 2026)
+
+The owner asked for real tyres on the buses. Every bus now uses `tnkit.bus_wheel` and
+`tnkit.truck_tyre` in place of the plain `steel_wheel`, after the wheel close-up on the owner's
+reference sheets.
+
+- Tyre (LOD0): a radial-tyre section lathed round the axle: the bead on the rim, a sidewall that
+  bulges just below its middle with a rim-protector ridge, rounded shoulders, and a crown with two
+  grooves round the tread. Every other segment's shoulder is pulled in slightly, so the outline
+  shows tread blocks. LOD1 and LOD2 keep the plain tyre.
+- Wheel (LOD0): a bright rim lip, a light-grey steel disc dished in, ten round hand holes, ten
+  wheel nuts on a raised ring and a hub cap (black at the front, dark alloy on the rear duals;
+  chrome on the mofussil bus). Rear axles carry dual tyres (the inner one plain, mostly hidden).
+- Colours come from the existing palette cells (`rubber`, `tyre_wall`, `light_grey`, `chrome`,
+  `inside_dark`, `black`, `dark_alloy`); the shared palette is unchanged, so no other vehicle's
+  embedded atlas changes. The rubber cells are already near-black; tyres look lighter only in
+  bright renders.
+- No lettering or brand marks on the tyres.
+- Triangles: the ten buses are now 11,604 to 13,378 at LOD0 (budget 15,000); LOD1 and LOD2 are
+  unchanged apart from the intercity, low-floor, mofussil, school and small buses' LOD1, which
+  pick up the simple disc wheel (all under 3,500).
+- Export fix in `vkit.to_atlas`: a mesh built by joining parts could keep its one UV set without
+  the render flag, and the glTF exporter then wrote the atlas material a second time with
+  `texCoord: -1`. Blender's importer (and any viewer that honours the field) then shades the whole
+  mesh with one cell, which is why the old wheels looked flat black in renders. `to_atlas` now sets
+  the flag. 53 older models (aircraft, EMU and coach wheelsets, `mpv_scripted` and others) still
+  carry the old field until they are next rebuilt (item 4 of the 11 Dec suggestion on more
+  vehicles and street life).

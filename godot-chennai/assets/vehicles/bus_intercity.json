@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "bus_intercity.glb",
-   "triangles": 9660,
+   "triangles": 12390,
    "max_distance_m": 40
   },
   {
    "file": "bus_intercity_lod1.glb",
-   "triangles": 2856,
+   "triangles": 2908,
    "min_distance_m": 40,
    "max_distance_m": 250
   },

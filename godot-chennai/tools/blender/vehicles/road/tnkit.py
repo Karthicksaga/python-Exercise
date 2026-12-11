@@ -67,6 +67,82 @@ def steel_wheel(name, location, radius, width, rim_r, rim_role="steel", studs=4,
         for i in range(6 if radius > 0.4 else 4):
             a = 2 * math.pi * (i + 0.5) / (6 if radius > 0.4 else 4)
             parts.append(K.cylinder("vent", rim_r * 0.1, 0.006, (face - 0.028, math.cos(a) * rim_r * 0.58, math.sin(a) * rim_r * 0.58),
+                                    role("inside_dark"), rot=(0, math.pi / 2, 0), verts=6))
+    else:
+        parts.append(K.lathe("rim", [(rim_r + 0.006, face), (rim_r * 0.4, face - 0.02), (0.0001, face - 0.005)],
+                             role(rim_role), K.seg(16, 8, 6)))
+    w = K.join(parts, name)
+    if sx < 0:
+        w.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+        w.data.flip_normals()
+    for p in w.data.polygons:
+        p.use_smooth = True
+    w.location = location
+    return w
+
+
+def truck_tyre(name, radius, width, rim_r, segments, lugs=True):
+    """A heavy radial tyre as on Tamil Nadu buses (G-1915): a bead seated on the rim, a sidewall
+    that bulges just below its middle with a rim-protector ridge above, rounded shoulders and a
+    crown with two circumferential grooves. `lugs` notches every other segment of the shoulders
+    inwards, so the outline shows the blocks of a drive tyre. Sidewalls in `tyre_wall`, the tread
+    in `rubber`; LOD1 and LOD2 keep the plain profile. Origin on the axle, spinning about X."""
+    hw = width / 2
+    s = radius - rim_r
+    if K.LOD > 0:
+        return K.tyre(radius, width, role("rubber"), sidewall=s / radius, segments=segments)
+    a = hw * 0.74  # half width of the crown
+    side = [(rim_r + 0.004, hw * 0.80), (rim_r + s * 0.15, hw * 0.93), (rim_r + s * 0.45, hw * 1.0),
+            (rim_r + s * 0.62, hw * 0.975), (rim_r + s * 0.82, hw * 0.95), (radius - 0.006, a)]
+    crown = [(radius - 0.006, -a), (radius, -a * 0.55), (radius - 0.014, -a * 0.42), (radius, -a * 0.3),
+             (radius, a * 0.3), (radius - 0.014, a * 0.42), (radius, a * 0.55), (radius - 0.006, a)]
+    outer = K.lathe("tyre_wall_o", side[::-1], role("tyre_wall"), segments)
+    inner = K.lathe("tyre_wall_i", [(r, -t) for r, t in side], role("tyre_wall"), segments)
+    tread = K.lathe("tread", crown, role("rubber"), segments)
+    if lugs:
+        n, m = len(crown), len(side)
+        for i in range(1, segments, 2):
+            for obj, idx, cnt in ((tread, (0, n - 1), n), (outer, (0,), m), (inner, (m - 1,), m)):
+                for j in idx:
+                    v = obj.data.vertices[i * cnt + j]
+                    v.co.y *= 0.982
+                    v.co.z *= 0.982
+    return K.join([outer, inner, tread], name)
+
+
+def bus_wheel(name, location, radius, width, rim_r, rim_role="light_grey", nuts=10, dual=False, face_sign=None, hubcap="black"):
+    """A bus wheel after the owner's reference sheets (G-1915): a heavy radial tyre on a steel disc
+    rim with a bright rim lip, ten round hand holes, ten wheel nuts on a raised ring and a dark hub
+    cap with a small dome; `dual` adds the inner tyre of a rear axle. Origin on the axle, spinning
+    about X, the face outwards."""
+    sx = face_sign if face_sign is not None else (1 if location[0] >= 0 else -1)
+    hw = width / 2
+    segs = K.seg(24, 14, 8)
+    parts = [truck_tyre(name + "_tyre", radius, width, rim_r, segs)]
+    if dual:  # the inner tyre is mostly hidden: the plain profile
+        parts.append(K.tyre(radius, width, role("rubber"), sidewall=1 - rim_r / radius, segments=K.seg(20, 10, 6)))
+        parts[-1].location.x = -width * 1.06
+    face = hw * 0.72
+    if K.LOD == 0:
+        # Rim lip (bright), the disc dished in, a raised ring under the nuts, the hub.
+        parts.append(K.lathe("rim_lip", [(rim_r + 0.012, face - 0.01), (rim_r + 0.004, face + 0.004), (rim_r - 0.024, face - 0.012)],
+                             role("chrome"), 20))
+        # The disc: dished in from the lip, a raised ring under the nuts, the hub boss (sheet close-up).
+        disc = [(rim_r - 0.024, face - 0.012), (rim_r * 0.66, face - 0.04), (rim_r * 0.5, face - 0.022),
+                (rim_r * 0.36, face - 0.03), (0.0001, face - 0.03)]
+        parts.append(K.lathe("rim", disc, role(rim_role), 20))
+        parts.append(K.lathe("hub", [(rim_r * 0.36, face - 0.03), (rim_r * 0.34, face + 0.025), (rim_r * 0.16, face + 0.05),
+                                     (0.0001, face + 0.065)], role(hubcap), 10))
+        for i in range(nuts):
+            a = 2 * math.pi * (i + 0.5) / nuts
+            parts.append(K.cylinder("nut", 0.017, 0.04, (face - 0.006, math.cos(a) * rim_r * 0.5, math.sin(a) * rim_r * 0.5),
+                                    role("chrome"), rot=(0, math.pi / 2, 0), verts=6))
+        # Ten hand holes between the ring and the lip, sitting just proud of the dished disc.
+        hr = rim_r * 0.8
+        hx = face - 0.012 + (face - 0.04 - (face - 0.012)) * (rim_r - 0.024 - hr) / (rim_r - 0.024 - rim_r * 0.66) + 0.007
+        for i in range(nuts):
+            a = 2 * math.pi * i / nuts
+            parts.append(K.cylinder("hand_hole", rim_r * 0.1, 0.004, (hx, math.cos(a) * hr, math.sin(a) * hr),
                                     role("inside_dark"), rot=(0, math.pi / 2, 0), verts=8))
     else:
         parts.append(K.lathe("rim", [(rim_r + 0.006, face), (rim_r * 0.4, face - 0.02), (0.0001, face - 0.005)],

@@ -915,8 +915,8 @@ def build(name, d, lod):
         tf = HW - 0.25
         tr = HW - 0.29
         for nm, x, y, dual in (("wheel_fl", -tf, ya, False), ("wheel_fr", tf, ya, False), ("wheel_rl", -tr, yr, True), ("wheel_rr", tr, yr, True)):
-            T.steel_wheel(nm, (x, y, r), r, 0.27, d["rim"], rim_role="light_grey" if name != "bus_mofussil" else "chrome", studs=8, dual=dual,
-                          hubcap="chrome" if name == "bus_mofussil" else None)
+            T.bus_wheel(nm, (x, y, r), r, 0.27, d["rim"], rim_role="light_grey" if name != "bus_mofussil" else "chrome", dual=dual,
+                        hubcap="chrome" if name == "bus_mofussil" else ("black" if nm.startswith("wheel_f") else "dark_alloy"))
             wheels.append((nm, x, y, r, nm.startswith("wheel_f"), not nm.startswith("wheel_f")))
     steer = None
     if lod < 2:
