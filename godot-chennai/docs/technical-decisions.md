@@ -7174,3 +7174,66 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+
+## G-2101: The airfields are data: fitted runways, an exported file, one reader (airport work part B, 11 Dec 2026)
+`tools/geo/export_airports.py` reads the map's `aeroways` (runway, taxiway, stopway, apron, terminal, hangar, gate,
+holding position, windsock, helipad, the `aerodrome` outline) and writes `data/airport/airports.json` (60 KB, checked
+in; `tools/geo/tests/test_airports.py` fails when the file is not what the exporter makes). Three airfields: Chennai
+(MAA, the first), Tambaram (TBM), Cholavaram (CHV); the ids of the last two are ours, the names are generic in the UI
+("Chennai Airport"; the OSM name stays in `osm_name`).
+- A runway is mapped as several ways (12/30 at Chennai is three): they are merged end to end and one straight line is
+  fitted through the densified polyline (total least squares); the worst point is 3.3 m off (12/30), most under 1.5 m.
+  The ends are the thresholds (`displaced_m` 0: the map has none; `stopway_m` where a mapped stopway meets an end).
+- Idents come from the mapped ref ("07/25") when it agrees with the fitted heading within one number (05/23 at Tambaram
+  fits 43 degrees: 04 by rounding, 05 by the ref), else from the heading; a runway without a ref (Cholavaram) gets a
+  made-up one. Ends are listed in the ref's order. Widths the map lacks are estimated (`width_estimated`).
+- The map has no control tower: one is invented beside the largest terminal (or hangar), clear of runways, taxiways and
+  buildings, marked `"invented": true`. Gates get a nose-in heading away from the nearest taxiway. Elevation is 0
+  (the game's ground is flat).
+- `AirportData` (pure) loads it and builds the taxi graph at first use: taxiway points within 3 m are one node, a
+  taxiway end within 8 m of another's line splits it (T junction), the taxiways that reach a runway join its centre
+  line, which runs threshold to threshold. 913 of 966 Chennai nodes are one connected part; routes snap to that part
+  (`route` = A* on `AStar2D`, gate to threshold in the tests). `runway(ident)`, `runway_at(p, margin)`,
+  `line_on_runway`, `footprints`. `AirportRegistry` holds the shared instance and `nearest(p)`.
+
+## G-2102: The airport layer: built near the player, one step a frame (airport work part B)
+`AirportLayer` (child of `CityWorld`, `city.airports`) builds an airfield when the focus is within 3 km of its bounds
+and drops it at 3.6 km. `AirportBuild` makes the geometry on a worker thread (plain `MeshBuilder` arrays and collider
+triangles); the main thread adds one mesh or one collider body per frame (trimesh bodies of at most 1200 triangles like
+the chunks, G-257). Four draw calls: pavement, paint, lights, buildings.
+- Heights (strict layers, no shared plane): apron 0.065, taxiway 0.082, runway 0.100, paint 0.116 above the city ground (gaps of 1.5 to 1.8 cm: the depth buffer keeps them apart to about 200 m, G-500; a runway seen from far away is paint on dark asphalt either way).
+  The runway is one box slab per runway (1.2 m thick, top at 0.100), so it is flat to the millimetre and nothing tunnels
+  through it; taxiways, aprons and the stand before each gate are trimesh bodies at their own height. All on the WORLD layer.
+- Paint: edge lines, 30 m centre dashes, threshold bars, the designator as a 3 by 5 block font (meshes, no texture),
+  aiming point and touchdown zone bars on runways over 1.2 km, yellow taxi centre lines, hold-short bars, stand lead-in
+  lines. Buildings: terminals and hangars extruded from their mapped outlines (heights estimated: 16 m T2, 12 m, cargo
+  9 m, hangars 11 m, glazed upper band), jet bridges at the gates that touch a terminal, the tower (base, shaft, glass
+  cab, mast, red light), windsocks.
+- The mapped terminals and hangars are chunk buildings too (as generic 7 m blocks): `Clearway` drops them by OSM id so the
+  layer's are the only ones. Beyond 3 km (chunks only) the terminals are therefore not drawn.
+
+## G-2103: Airfield lights: one additive shader, glow with `city_night` (airport work part B)
+`airport_lights.gdshader`: every light is a card whose four corners sit at its centre; the vertex stage opens it to a
+camera-facing square (grown with distance up to 8 times so far lights stay visible), the fragment stage gives a round
+falloff in the light's colour; faint by day (12 %), full at night (`city_night`). Runway edge (white, 60 m), threshold
+(green) and end (red) bars, approach lights (centre barrettes every 30 m to 300 m, crossbar at 150 m), blue taxiway edge
+lights every 45 m, a red beacon on the tower. About 2,000 lights, one draw call, no light nodes. Added to the shader warm-up.
+
+## G-2104: Nothing of the city stands on the pavement (airport work part B)
+`Clearway.add_airports` registers every runway, taxiway, apron and stand polygon (grown 3 m) by chunk cell. A building
+overlapping one by more than 1 m2 is cut back like one on a platform (`clear_buildings`, `is_clear` for the pack
+placement); poles, shelters, posts, avenue trees and plants stay off (`on_deck` now includes `on_air`). The AI keeps
+vehicles off runways (`AiArea.make`: a road mapped over a runway is not in the drive graph; none is today). The old
+clearway tests are unchanged and pass.
+
+## G-2105: Phone: the cheaper airfield only under Low and Medium (airport work part B)
+Desktop (High) builds the full airfield. Under Low and Medium (`AirportBuild.DETAIL_LOW`): runway edge lights every
+120 m and threshold lights every 6 m, approach lights every 60 m, blue taxiway lights on one side every 90 m, one touchdown
+pair, no stand lines, per-vertex shading. Geometry and colliders are the same. Nothing is built unless the player is
+within 3 km of an airfield, so the start (Anna Nagar, 10 km away) pays nothing. Not measured on the phone.
+
+## G-2106: Parked aircraft stand on the gates' stands (airport work part B)
+The two airliners stood on taxiway H (found by the exporter's data); they now stand nose-in on the stands of Terminal 1's
+gates 103A and 105A (a test checks 20 m of wing clearance from every runway and taxiway) and the helicopter on the remote
+stand of Bay 93A. `tests/tools/transport_play_shot_runner.gd` looks at the new spots.

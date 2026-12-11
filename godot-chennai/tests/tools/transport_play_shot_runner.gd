@@ -79,9 +79,9 @@ func _plan(view: String, scenery: Node) -> Array:
 		"express":
 			return [Vector2(7016, 107), Vector2.ZERO, 5.0, Vector2.ZERO, 2.0]
 		"airport":
-			return [Vector2(-5400, 11290), Vector2(-5418, 11262), 11.0, Vector2(-5402, 11318), 4.0]
+			return [Vector2(-4700, 11120), Vector2(-4690, 11100), 11.0, Vector2(-4674, 11151), 4.0]
 		"helicopter":
-			return [Vector2(-5312, 11290), Vector2(-5296, 11294), 5.0, Vector2(-5312, 11312), 2.0]
+			return [Vector2(-4380, 10120), Vector2(-4372, 10112), 5.0, Vector2(-4368, 10098), 2.0]
 		"bus":
 			return _beside(scenery, "bus_suburban", Vector2(-501, 2129), Vector3(-12, 4.0, 5))
 		"boats":
