@@ -141,58 +141,11 @@ static func make(t: StringName, near_lod: int, paint: Color) -> PlaneModel:
 			continue
 		var inst := _scenes[p].instantiate() as Node3D
 		inst.name = "Lod%d" % i
-		if t == &"light" and i == 0:
-			_lighten_cabin(inst)
 		m.add_child(inst)
 		m._style(inst, paint, begin, ends[i], i == first)
 		m._find_parts(inst)
 		begin = ends[i]
 	return m
-
-
-## The light aircraft's cabin (seats, floor, panel) is baked into the body in one dark swatch of
-## the colour atlas, which reads as black holes through an open door, and its floor slab pokes out
-## under the hull. Re-point those faces at the light-grey swatch and pull the floor inside the hull.
-## Done once on the shared mesh (the rebuilt mesh is cached); the .glb stays as the generator wrote it.
-const CABIN_SWATCH_UV := Vector2(0.5625, 0.3125)
-const CABIN_DARK_CELL := Vector2(0.6875, 0.1875)  # atlas cell of colour 3f3c38, used only by the cabin
-static var _cabin_mesh: ArrayMesh = null
-
-
-static func _lighten_cabin(inst: Node) -> void:
-	var body := inst.get_node_or_null("body") as MeshInstance3D
-	var src := body.mesh as ArrayMesh if body != null else null
-	if src == null or src.get_surface_count() < 2:
-		return
-	if _cabin_mesh == null:
-		var out := ArrayMesh.new()
-		for si in src.get_surface_count():
-			var arr := src.surface_get_arrays(si)
-			if si == 1:
-				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
-				for i in v.size():
-					var p := v[i]
-					var inside := absf(p.x) < 0.5 and p.y > 0.8 and p.y < 1.9 and p.z > -1.6 and p.z < 1.0
-					if not inside or not _is_cabin_dark(uv[i]):
-						continue
-					uv[i] = CABIN_SWATCH_UV
-					if p.y < 0.92:  # the floor slab: up and in, inside the hull
-						p.y += 0.12
-						p.x = clampf(p.x, -0.38, 0.38)
-						v[i] = p
-				arr[Mesh.ARRAY_VERTEX] = v
-				arr[Mesh.ARRAY_TEX_UV] = uv
-			out.add_surface_from_arrays(src.surface_get_primitive_type(si), arr)
-			out.surface_set_material(si, src.surface_get_material(si))
-			out.surface_set_name(si, src.surface_get_name(si))
-		_cabin_mesh = out
-	body.mesh = _cabin_mesh
-
-
-## True for a face on the cabin's dark swatch (3f3c38); the glass and the body greys use other cells.
-static func _is_cabin_dark(uv: Vector2) -> bool:
-	return absf(uv.x - CABIN_DARK_CELL.x) < 0.06 and absf(uv.y - CABIN_DARK_CELL.y) < 0.06
 
 
 func _style(root: Node, paint: Color, begin: float, end: float, nearest: bool) -> void:
