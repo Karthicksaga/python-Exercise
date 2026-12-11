@@ -3324,3 +3324,16 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Aeroplanes, Part A: flight, body, model, AI pilot (G-2001 to G-2003), 11 Dec 2026
+Contract: `docs/airport_contract.md` (Part A). Built in `src/vehicles/aircraft/`: `plane_flight.gd` (`PlaneFlight`,
+forces, stall, ground roll, touchdown judging), `player_plane.gd` (`PlayerPlane`, body, crashes, doors, seat),
+`plane_model.gd` (`PlaneModel`, LOD GLBs, moving parts), `plane_autopilot.gd` (`PlaneAutopilot`, taxi, takeoff,
+circuit, glide path, flare, rollout, go-around, depart). Tests: `tests/unit/test_plane_flight.gd` (10),
+`tests/unit/test_plane_autopilot.gd` (6), `tests/scene/test_player_plane.gd` (8), headless only; no screenshots yet
+(nothing is in the game until Part D wires it). For Part D: inputs are `stick`, `rudder`, `flight.throttle/flaps/
+gear_down/brakes/engine_on`; HUD reads `flight.airspeed`, `stall_warning`, `stalled`, `last_event`; sounds can key off
+`last_event` and `door_changed`; `park` takes a yaw (not a compass heading). Left: doors move only on LOD 0 (LOD 1/2
+have no door nodes; pass `near_lod` 0 for the player's own plane if doors must show on phones); collision shapes do
+not pitch with the model; the airliner reaches 240 m/s at full throttle (no altitude model, no Mach); no wind; the
+light aircraft's propeller turn rate is visual (32 rad/s), not its 2,400 rpm.
