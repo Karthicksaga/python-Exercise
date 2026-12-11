@@ -1,5 +1,5 @@
 extends TestCase
-## The aeroplane's touch controls (G-2301) at the phone sizes, the worst case 640 x 320 included:
+## The aeroplane's touch controls (G-2310) at the phone sizes, the worst case 640 x 320 included:
 ## everything inside the screen, buttons at least 48 x 48 (the read-out aside) and not overlapping, the
 ## stick on the left, the throttle under the right thumb, GET OUT only once it stands still on the
 ## ground, the left-handed mirror. The stick maps pull-back to nose up, the throttle stays where it

@@ -7379,3 +7379,14 @@ straight_in)` joins the circuit (or flies straight in, for arrivals); `take_off(
 7 km. Measured (`tests/unit/test_plane_autopilot.gd`, 1/30 s): light circuit from takeoff to stop 283 s, stopped 348 m
 past the threshold of a 1,500 m strip, touchdown sink 0.44 m/s; airliner circuit 456 s, stopped 1,719 m past the
 threshold of a 3,600 m runway, sink 0.65 m/s.
+
+## G-2310: the player's aeroplane in the game (owner, 11 Dec 2026)
+`PlaneWiring` (`src/app/flight_wiring/plane_wiring.gd`, one line in `main.gd` after `FlightWiring`) puts a light aircraft on stand
+"Bay 95" of Chennai Airport (a gate of `data/airport/airports.json`, nose away from the terminal). On foot beside it the ACTION
+button offers FLY: the door opens, the pilot sits, the door shuts 1.4 s later, the engine starts. `PlaneControls`: stick (roll, pitch;
+on the ground steering), THROTTLE + / - (held, the level stays), FLAPS (tap), WHEEL BRAKE (held), GET OUT (only when stopped on the
+ground). Keys W/S A/D, Space/Shift throttle, B brake, F flaps, E out. Engine sound `engine.race.loop.2.on` pitched by thrust, door
+sound `door.car`, stall beep `vehicle.reverse_beep` (stand-ins; real aircraft recordings are not in the library). Crash: pilot hurt
+and thrown clear, the plane is back on its stand after 25 s. `aircraft_record()` feeds the controller. Cheat `TPPLANE` (1-555-0199)
+teleports to it. Not done: a flyable airliner, gear retraction (the light aircraft's gear is fixed), the far-city layer for flying
+high over the whole city (the street ring is still the view), radio panel buttons.

@@ -1,6 +1,6 @@
 class_name PlaneControls
 extends Control
-## Touch controls for flying the aeroplane (G-2301; chennai-game-design §3). Same places as the approved
+## Touch controls for flying the aeroplane (G-2310; chennai-game-design §3). Same places as the approved
 ## driving set (`ControlsLayout.driving`), like `FlightControls`, so nothing new crowds the HUD and the
 ## left-handed mirror and size settings carry over:
 ## - the stick (`FlightStick`) in the steering zone: up pushes the nose down, down pulls it up

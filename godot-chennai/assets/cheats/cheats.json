@@ -1213,6 +1213,20 @@
     "scale": 2.0,
     "seconds": 60.0
    }
+  },
+  {
+   "id": "tp_plane",
+   "code": "TPPLANE",
+   "number": "1-555-0199",
+   "name": "cheat.n.tp_plane",
+   "desc": "cheat.d.tp",
+   "category": "teleport",
+   "needs": "teleport",
+   "args": {
+    "x": -4481.6,
+    "z": 10043.0,
+    "yaw": 0.0
+   }
   }
  ]
 }

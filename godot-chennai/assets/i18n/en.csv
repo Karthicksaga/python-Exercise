@@ -2359,3 +2359,9 @@ plane.gear,GEAR
 plane.gear_down,GEAR DOWN
 plane.gear_up,GEAR UP
 plane.wheel_brake,BRAKE
+plane.readout,{0} km/h · {1} m · THR {2}%
+plane.stall,"STALL! Nose down, more power"
+plane.crashed_title,Aeroplane down
+plane.crashed_detail,It will be back at its stand soon.
+plane.stop_first,Stop on the ground first
+cheat.n.tp_plane,Go to: the aeroplane at the airport

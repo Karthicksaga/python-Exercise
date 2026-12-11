@@ -464,6 +464,9 @@ func _add_play() -> String:
 		# The helicopter the player can fly, on a pad near the start (G-1502).
 		error = await FlightWiring.add(self)
 	if error == "":
+		# The aeroplane on a stand of Chennai Airport (G-2310).
+		error = await PlaneWiring.add(self)
+	if error == "":
 		error = await _add_works()
 		_mark("road works ready")
 	if error == "":
