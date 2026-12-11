@@ -1,7 +1,7 @@
 """
 Tamil Nadu buses, by script in Blender 5.2 LTS.
 
-    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school]
+    blender -b --factory-startup --python godot-chennai/tools/blender/vehicles/road/buses.py -- [--only bus_city,bus_lowfloor,bus_intercity,bus_mofussil,bus_school,bus_electric,bus_small]
 
 Writes `assets/vehicles/<name>.glb`, `_lod1.glb`, `_lod2.glb` and `<name>.json` for:
 
@@ -16,6 +16,11 @@ Writes `assets/vehicles/<name>.glb`, `_lod1.glb`, `_lod2.glb` and `<name>.json` 
   no names), chrome trim, a decorated front visor.
 * `bus_school`: a school bus, golden yellow with a brown band, barred windows, an emergency door
   at the back. Plain: no lettering.
+* `bus_electric`: an electric low-floor city bus (12 m, kneeling one-step floor, wide middle door,
+  battery packs and an air-conditioning unit on the roof, no exhaust). Colour family estimated from
+  news photographs of Chennai's 2025 electric buses: white over leaf green with a teal sweep.
+* `bus_small`: a small feeder bus (about 7.6 m, one front door, two steps) of the kind that links
+  metro and suburban stations with nearby neighbourhoods. Invented livery: white with sky-blue bands.
 
 Original designs at real proportions (Indian 10-12 m buses on 10.00-20 tyres, 2.56 m wide);
 liveries follow real colour families with invented layouts, invented fleet numbers on the front
@@ -54,6 +59,7 @@ SILVER = (0.45, 0.46, 0.47)
 GREY = (0.2, 0.2, 0.2)
 DARK = (0.02, 0.02, 0.022)
 ORANGE = (0.7, 0.16, 0.01)
+TEAL = (0.02, 0.32, 0.3)
 MAGENTA = (0.45, 0.02, 0.2)
 SKY = (0.1, 0.35, 0.7)
 
@@ -61,6 +67,9 @@ DESTINATIONS = [["பிராட்வே", "Broadway"], ["தாம்பர�
                 ["வேளச்சேரி", "Velachery"], ["திருவொற்றியூர்", "Tiruvottiyur"], ["பெரம்பூர்", "Perambur"], ["கிண்டி", "Guindy"]]
 MOFUSSIL_DEST = [["காஞ்சிபுரம்", "Kanchipuram"], ["வேலூர்", "Vellore"], ["திருச்சி", "Tiruchi"], ["மதுரை", "Madurai"],
                  ["புதுச்சேரி", "Puducherry"], ["திருவண்ணாமலை", "Tiruvannamalai"]]
+
+FEEDER_DEST = [["ஆலந்தூர் மெட்ரோ", "Alandur Metro"], ["மடிப்பாக்கம்", "Madipakkam"], ["போரூர்", "Porur"],
+               ["கோயம்பேடு மெட்ரோ", "Koyambedu Metro"], ["மணலி", "Manali"], ["குன்றத்தூர்", "Kundrathur"]]
 
 # Per bus: axles (front y, rear y), ends (rear y, front y), floor, skirt bottom, roof, window band,
 # windscreen (bottom, top), doors [(name, centre y, width, top)], seats, kind of front.
@@ -105,6 +114,22 @@ BUSES = {
         physics=dict(engineForce=28000, maxSpeed=17, maxSteer=0.64, brakeForce=800, drift=0.95, gears=5), ride=1.2,
         destinations=[], fleet="S 12",
     ),
+    "bus_electric": dict(
+        label="Electric low-floor city bus", mass=13200, axles=(3.0, -3.0), ends=(-6.2, 5.6), floor=0.40, skirt=0.24,
+        roof=3.15, band=(1.12, 2.6), ws=(0.7, 2.58), board=(2.64, 2.94), doors=[("front", 4.9, 1.0, 2.52), ("mid", -0.4, 1.3, 2.52)],
+        rows=(3.95, -5.65), pitch=0.8, seat=("navy", "teal"), bars=False, hatches=0, steps=1, front="flat", pillars=1.3,
+        tyre=0.48, rim=0.29, roof_rack=False, ladder=False, emergency=False, lamps="strip", roof_pods=True,
+        physics=dict(engineForce=38000, maxSpeed=18, maxSteer=0.6, brakeForce=1000, drift=0.95, gears=1), ride=1.05,
+        destinations=DESTINATIONS, fleet="E 0425",
+    ),
+    "bus_small": dict(
+        label="Small feeder bus", mass=5600, axles=(1.85, -1.95), ends=(-3.75, 3.85), floor=0.92, skirt=0.42,
+        roof=2.9, band=(1.5, 2.34), ws=(1.12, 2.34), board=(2.4, 2.68), doors=[("front", 3.25, 0.78, 2.36)],
+        rows=(2.4, -3.3), pitch=0.72, seat=("seat_dark", "teal"), bars=True, hatches=1, steps=2, front="classic", pillars=0.9,
+        tyre=0.42, rim=0.22, roof_rack=False, ladder=False, emergency=False, lamps="twin_round",
+        physics=dict(engineForce=22000, maxSpeed=16, maxSteer=0.7, brakeForce=700, drift=0.95, gears=5), ride=1.1,
+        destinations=FEEDER_DEST, fleet="S 61",
+    ),
 }
 
 # ----------------------------------------------------------------------------- pixel font (fleet numbers)
@@ -117,7 +142,7 @@ FONT = {
     "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"], "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
     "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"], "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
     "V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"], "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"], " ": ["00000"] * 7,
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"], "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"], " ": ["00000"] * 7,
 }
 
 
@@ -233,6 +258,33 @@ def livery(name, d):
         m.side(P, band1 + 0.05, band1 + 0.14, SKY)
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("white body", WHITE, (0.0, band1 + 0.3), "white"), ("magenta skirt", MAGENTA, (0.0, d["skirt"] + 0.08), "magenta")]
+    elif name == "bus_electric":
+        # Colour family estimated from news photographs of Chennai's 2025 electric low-floor buses ("green buses");
+        # the layout is invented: white upper, leaf-green lower, a teal sweep rising to the rear, a silver roof line.
+        P = K.Painter("livery_" + name, TEX, TEX, WHITE)
+        m.both(P, 0, band0 - 0.06, LEAF)
+        m.both(P, band0 - 0.12, band0 - 0.06, DARK)
+        pts = []
+        for i in range(21):
+            y = m.y0 + m.L * i / 20
+            pts.append((m.su(y), m.sv(d["skirt"] + 0.12 + 0.5 * (1 - i / 20))))
+        for i in range(20, -1, -1):
+            y = m.y0 + m.L * i / 20
+            pts.append((m.su(y), m.sv(min(band0 - 0.14, d["skirt"] + 0.3 + 0.5 * (1 - i / 20)))))
+        P.poly(pts, TEAL)
+        m.side(P, band1 + 0.05, band1 + 0.13, LEAF)
+        m.side(P, d["roof"] - 0.05, m.H, SILVER)
+        samples = [("white upper", WHITE, (0.0, band1 + 0.3), "white"), ("leaf-green lower", LEAF, (-4.5, 0.85), "green")]
+    elif name == "bus_small":
+        # Invented layout for the small feeder buses ("painted differently to identify them easily"): white with
+        # a sky-blue skirt and window band; no operator or metro marks.
+        P = K.Painter("livery_" + name, TEX, TEX, WHITE)
+        m.both(P, 0, d["skirt"] + 0.38, SKY)
+        m.both(P, d["skirt"] + 0.44, d["skirt"] + 0.52, LEAF)
+        m.both(P, band0 - 0.14, band0 - 0.05, SKY)
+        m.side(P, band1 + 0.05, band1 + 0.12, SKY)
+        m.side(P, d["roof"] - 0.05, m.H, WHITE)
+        samples = [("white body", WHITE, (0.0, band1 + 0.3), "white"), ("sky-blue skirt", SKY, (0.0, d["skirt"] + 0.15), "blue")]
     else:  # school
         P = K.Painter("livery_" + name, TEX, TEX, GOLD)
         m.both(P, 0, d["skirt"] + 0.18, DARK)
@@ -240,12 +292,12 @@ def livery(name, d):
         m.side(P, d["roof"] - 0.05, m.H, WHITE)
         samples = [("golden yellow body", GOLD, (0.0, 1.0), "yellow"), ("brown band", BROWN, (0.0, band0 - 0.22), "brown")]
     # Invented fleet numbers on the front (left of the plate) and the rear.
-    ink = WHITE if name in ("bus_city", "bus_intercity", "bus_lowfloor") else DARK
+    ink = WHITE if name in ("bus_city", "bus_intercity", "bus_lowfloor", "bus_electric") else DARK
     if name == "bus_city":
         ink = MAROON
         m.end_text(P, d["fleet"], 0.95, d["skirt"] + 0.72, 2, ink)
         m.end_text(P, d["fleet"], -0.95, d["skirt"] + 0.72, 2, ink, front=False)
-    elif name == "bus_lowfloor":
+    elif name in ("bus_lowfloor", "bus_electric"):
         m.end_text(P, d["fleet"], 1.0, band0 - 0.4, 2, WHITE)
         m.end_text(P, d["fleet"], -1.0, band0 - 0.4, 2, WHITE, front=False)
     else:
@@ -425,6 +477,17 @@ def roof_parts(d, lod):
         parts.append(K.box("roof_hatch", (0.75, 0.75, 0.08), (0, y, roof), role("light_grey"), bevel=0.02))
     for sx in (1, -1):
         parts.append(K.box("gutter", (0.04, y1 - y0 - 0.6, 0.03), (sx * (HW - 0.2), (y0 + y1) / 2, roof - 0.06), role("alloy")))
+    if d.get("roof_pods"):
+        # Battery packs and the roof air-conditioning unit of an electric bus (no exhaust, no radiator grille).
+        for k, (yc, ln) in enumerate(((y0 + 2.2, 3.6), ((y0 + y1) / 2 + 1.4, 2.4))):
+            parts.append(K.box("battery_pod", (1.9, ln, 0.26), (0, yc, roof + 0.1), role("light_grey"), bevel=0.06 if lod < 2 else 0.0))
+            if lod == 0:
+                for sx in (1, -1):
+                    parts.append(K.box("pod_vent", (0.03, ln * 0.7, 0.1), (sx * 0.96, yc, roof + 0.12), role("dark_grey")))
+        parts.append(K.box("ac_unit", (1.6, 1.6, 0.3), (0, y1 - 1.8, roof + 0.12), role("white"), bevel=0.08 if lod < 2 else 0.0))
+        if lod == 0:
+            for sx in (-0.4, 0.4):
+                parts.append(K.cylinder("ac_fan", 0.24, 0.04, (sx, y1 - 1.8, roof + 0.28), role("dark_grey"), verts=16))
     if d["roof_rack"]:
         for sx in (1, -1):
             parts.append(K.box("rack_rail", (0.05, 3.4, 0.05), (sx * 0.95, y0 + 2.3, roof + 0.2), role("steel")))
