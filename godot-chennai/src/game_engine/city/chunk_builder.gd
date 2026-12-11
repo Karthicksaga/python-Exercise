@@ -76,6 +76,9 @@ class Kit:
 	## Optional Blender 100-building pack (`BuildingPack`): replaces eligible non-protected OSM
 	## buildings with sculpted GLB instances (`LOD0` MultiMesh in `Near`, `LOD2` merged in `Far`).
 	var building_pack: BuildingPack
+	## OSM ids drawn from their own footprint and never replaced by a pack model (G-2480): the homes
+	## for sale, whose door, doorstep and FOR SALE board stand on that footprint's wall.
+	var own_footprint: Dictionary[int, bool] = {}
 	## Bridge name boards and public place name plates (G-570 to G-573): off for a before and after
 	## comparison in tests and tools.
 	var name_boards: bool = true
@@ -220,17 +223,12 @@ static func _trace(cell: Vector2i, phase: String, started: int) -> void:
 		print("[chunk] %d,%d %-16s %6d ms  static %d MB  peak %d MB  thread %d" % [cell.x, cell.y, phase, (Time.get_ticks_usec() - started) / 1000, OS.get_static_memory_usage() >> 20, OS.get_static_memory_peak_usage() >> 20, OS.get_thread_caller_id()])
 
 
-static func build(kit: Kit, cell: Vector2i) -> Build:
-	var started := Time.get_ticks_usec()
-	var out := Build.new()
-	out.cell = cell
-	out.centre = centre_of(kit.source, cell)
-	var chunk := kit.source.read_chunk(cell)
-	_trace(cell, "read_chunk", started)
-	out.chunk = chunk
-	if not chunk.ok():
-		out.error = chunk.error
-		return out
+## The footprints a chunk draws, after every step that changes them (G-2480): other datasets'
+## buildings, landmarks left out, the detail tile, overlaps resolved, the clearway's cuts and the
+## hospitals' ground. `build` draws exactly these; the homes' doors (`HomeSite`) are placed on them,
+## not on the raw OSM outline (a footprint cut back from a road left the door and board standing
+## in the road). Returns the detail tile `build` goes on with. Worker-thread safe.
+static func settle_buildings(kit: Kit, chunk: ChunkData, cell: Vector2i, started: int = 0) -> DetailTile:
 	# Buildings other datasets add where OSM has none (G-221): the same building path below.
 	kit.source.apply_fusion(chunk)
 	_trace(cell, "fusion", started)
@@ -238,7 +236,6 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
 	var layout := kit.layouts.layout_for(cell)
 	_trace(cell, "layout", started)
-	var spans := layout.spans_in(cell)
 	var size := layout.chunk_size
 	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
 	var detail := kit.source.detail_for(cell)
@@ -250,6 +247,34 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	if kit.clearway != null:
 		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
 	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
+	return detail
+
+
+## The footprints one chunk draws (`settle_buildings` on a fresh read), or [] when it cannot be read.
+static func drawn_buildings(kit: Kit, cell: Vector2i) -> Array[Building]:
+	var chunk := kit.source.read_chunk(cell)
+	if not chunk.ok():
+		return [] as Array[Building]
+	settle_buildings(kit, chunk, cell)
+	return chunk.buildings
+
+
+static func build(kit: Kit, cell: Vector2i) -> Build:
+	var started := Time.get_ticks_usec()
+	var out := Build.new()
+	out.cell = cell
+	out.centre = centre_of(kit.source, cell)
+	var chunk := kit.source.read_chunk(cell)
+	_trace(cell, "read_chunk", started)
+	out.chunk = chunk
+	if not chunk.ok():
+		out.error = chunk.error
+		return out
+	var layout := kit.layouts.layout_for(cell)
+	var spans := layout.spans_in(cell)
+	var size := layout.chunk_size
+	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
+	var detail := settle_buildings(kit, chunk, cell, started)
 	var hospitals := HospitalSites.in_square(kit.hospitals, square.grow(80.0))
 	if not hospitals.is_empty():
 		chunk.trees = chunk.trees.filter(func(t: WorldTree) -> bool: return not HospitalSites.covered(hospitals, t.position))
@@ -378,7 +403,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	for bi in chunk.buildings.size():
 		var b := chunk.buildings[bi]
 		var lookup_id := b.source_id if b.source_id > 0 else b.id
-		var aidx := kit.building_pack.asset_index_for(lookup_id) if kit.building_pack != null and b.min_height <= 0.0 and b.outline.size() >= 3 else -1
+		var aidx := kit.building_pack.asset_index_for(lookup_id) if kit.building_pack != null and b.min_height <= 0.0 and b.outline.size() >= 3 and not kit.own_footprint.has(b.id) else -1
 		if aidx >= 0 and kit.building_pack.lod0_meshes[aidx] != null:
 			var mesh_aabb: AABB = kit.building_pack.lod0_meshes[aidx].get_aabb()
 			var fit := BuildingPack.checked_placement(b, spans, kit.building_pack.asset_dims[aidx], mesh_aabb, out.centre, boxes, chunk.buildings, bi, pack_rects, pack_polys, kit.clearway, clear_strips)

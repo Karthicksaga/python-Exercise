@@ -42,3 +42,12 @@ static func load_file(path: String = PATH) -> HomeListings:
 
 func get_listing(id: String) -> HomeListing:
 	return _by_id.get(id)
+
+
+## The OSM ids of every listed building (the city draws these from their own footprint, never as a
+## building-pack model: the door and the board are on that wall, G-2480).
+static func osm_ids(path: String = PATH) -> Dictionary[int, bool]:
+	var out: Dictionary[int, bool] = {}
+	for l in load_file(path).listings:
+		out[l.osm] = true
+	return out
