@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2282 Tamil strings, 2282 still need native review, 0 reviewed.**
+**2360 Tamil strings, 2360 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -28,6 +28,84 @@ English only.
 | `act.board_train` | BOARD THE TRAIN | ரயிலில் ஏறு | needs native review |
 | `act.get_in` | GET IN | ஏறு | needs native review |
 | `act.take_over` | TAKE OVER | வண்டியைப் பிடி | needs native review |
+| `atc.abort_takeoff` | {callsign}, stop immediately, I say again, stop immediately! Takeoff cancelled. | {callsign}, உடனே நிறுத்துங்கள், மீண்டும் சொல்கிறேன், உடனே நிறுத்துங்கள்! புறப்பாடு ரத்து. | needs native review |
+| `atc.airline.annam` | Annam | அன்னம் | needs native review |
+| `atc.airline.kili` | Kili | கிளி | needs native review |
+| `atc.airline.kuyil` | Kuyil | குயில் | needs native review |
+| `atc.airline.mayil` | Mayil | மயில் | needs native review |
+| `atc.btn.go_around` | GO AROUND | மீண்டும் ஏறு | needs native review |
+| `atc.btn.land` | LAND | தரையிறக்கம் | needs native review |
+| `atc.btn.pushback` | PUSHBACK | பின்தள்ளல் | needs native review |
+| `atc.btn.say_again` | SAY AGAIN | மீண்டும் சொல் | needs native review |
+| `atc.btn.takeoff` | TAKEOFF | புறப்பாடு | needs native review |
+| `atc.btn.taxi` | TAXI | டாக்ஸி | needs native review |
+| `atc.btn.vacate` | VACATE | வெளியேறு | needs native review |
+| `atc.callsign` | {airline} {number} | {airline} {number} | needs native review |
+| `atc.cleared_land` | {callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared to land. | {callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, தரையிறங்க அனுமதி. | needs native review |
+| `atc.cleared_takeoff` | {callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared for takeoff. | {callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, புறப்பட அனுமதி. | needs native review |
+| `atc.continue_approach` | {callsign}, number {n}, continue approach runway {runway}. | {callsign}, நீங்கள் {n}-ஆவது, ஓடுபாதை {runway}-க்கு அணுகுதலைத் தொடருங்கள். | needs native review |
+| `atc.cross_runway` | {callsign}, cross runway {runway} without delay. | {callsign}, தாமதமின்றி ஓடுபாதை {runway}-ஐக் கடந்து செல்லுங்கள். | needs native review |
+| `atc.extend` | {callsign}, number {n}, extend downwind, expect {delay} seconds delay for runway {runway}. | {callsign}, நீங்கள் {n}-ஆவது, சுற்றை நீட்டுங்கள், ஓடுபாதை {runway}-க்கு சுமார் {delay} வினாடி தாமதம். | needs native review |
+| `atc.go_around_ack` | {callsign}, roger, climb on runway {runway} heading, you will be sequenced again. | {callsign}, சரி, ஓடுபாதை {runway} திசையில் ஏறுங்கள், மீண்டும் வரிசையில் சேர்ப்போம். | needs native review |
+| `atc.go_around_no_clearance` | {callsign}, go around, no landing clearance yet. Climb on runway {runway} heading. | {callsign}, மேலே ஏறுங்கள், இன்னும் தரையிறங்க அனுமதி இல்லை. ஓடுபாதை {runway} திசையில் ஏறுங்கள். | needs native review |
+| `atc.go_around_occupied` | {callsign}, go around, I say again, go around! Runway {runway} is occupied. | {callsign}, மேலே ஏறுங்கள், மீண்டும் சொல்கிறேன், மேலே ஏறுங்கள்! ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது. | needs native review |
+| `atc.handoff` | {callsign}, leaving the circuit, frequency change approved. Good day. | {callsign}, சுற்றை விட்டுச் செல்கிறீர்கள், அலைவரிசை மாற்ற அனுமதி. நல்வாழ்த்துகள். | needs native review |
+| `atc.hold_short_landing` | {callsign}, hold short runway {runway}, landing traffic. | {callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், ஒரு விமானம் தரையிறங்குகிறது. | needs native review |
+| `atc.hold_short_spacing` | {callsign}, hold short runway {runway}, number {n} for departure. | {callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், புறப்பட நீங்கள் {n}-ஆவது. | needs native review |
+| `atc.hold_traffic` | {callsign}, hold position, traffic ahead. | {callsign}, இருந்த இடத்திலேயே நில்லுங்கள், முன்னால் வேறு விமானம் உள்ளது. | needs native review |
+| `atc.incursion` | {callsign}, runway {runway} is in use and you are on it! Vacate the runway immediately. | {callsign}, பயன்பாட்டில் உள்ள ஓடுபாதை {runway}-இல் இருக்கிறீர்கள்! உடனே ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.line_up` | {callsign}, runway {runway}, line up and wait. | {callsign}, ஓடுபாதை {runway}, வரிசையில் நின்று காத்திருங்கள். | needs native review |
+| `atc.next.approach` | Fly the approach to runway {runway} and wait for landing clearance. | ஓடுபாதை {runway}-ஐ நோக்கிப் பறந்து, தரையிறங்கும் அனுமதிக்குக் காத்திருங்கள். | needs native review |
+| `atc.next.climb_away` | Climb away from the airport. Ask for landing when you want to come back. | விமான நிலையத்திலிருந்து மேலே ஏறிச் செல்லுங்கள். திரும்பி வர விரும்பும்போது தரையிறங்க அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.cross` | Cross the runway now, without stopping. | நிற்காமல் இப்போதே ஓடுபாதையைக் கடந்து செல்லுங்கள். | needs native review |
+| `atc.next.go_around` | Full throttle, climb straight ahead, gear and flaps up. The tower will sequence you again. | முழு வேகம், நேராக மேலே ஏறுங்கள், சக்கரங்களையும் இறக்கைத் தட்டுகளையும் உயர்த்துங்கள். கோபுரம் உங்களை மீண்டும் வரிசையில் சேர்க்கும். | needs native review |
+| `atc.next.hold` | Hold here and wait for the tower. | இங்கேயே நின்று கோபுரத்தின் அறிவிப்புக்குக் காத்திருங்கள். | needs native review |
+| `atc.next.land` | Cleared: land on runway {runway}, then slow down. | அனுமதி கிடைத்தது: ஓடுபாதை {runway}-இல் தரையிறங்கி, வேகத்தைக் குறையுங்கள். | needs native review |
+| `atc.next.leave_runway` | You are on a runway without clearance: leave it now. | அனுமதியின்றி ஓடுபாதையில் இருக்கிறீர்கள்: உடனே வெளியேறுங்கள். | needs native review |
+| `atc.next.line_up` | Taxi onto runway {runway}, line up on the centre line and wait. | ஓடுபாதை {runway}-க்குள் சென்று, நடுக்கோட்டில் நின்று காத்திருங்கள். | needs native review |
+| `atc.next.parked` | Parked. Open the door to get out, or ask for taxi to fly again. | நிறுத்திவிட்டீர்கள். இறங்க கதவைத் திறங்கள், அல்லது மீண்டும் பறக்க டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.pushback` | Push back from the stand, then ask for taxi. | நிறுத்துமிடத்திலிருந்து பின்னோக்கி வந்து, பிறகு டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_landing` | Ask the tower for landing before you join the approach. | அணுகுதலில் சேரும் முன் கோபுரத்திடம் தரையிறங்க அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_takeoff` | At the holding point: ask the tower for takeoff. | காத்திருப்பு இடத்தில் இருக்கிறீர்கள்: கோபுரத்திடம் புறப்பட அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_taxi` | Ask the tower for taxi when you are ready to fly. | பறக்கத் தயாரானதும் கோபுரத்திடம் டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.takeoff` | Full throttle along the centre line, pull up at rotation speed. | நடுக்கோட்டில் முழு வேகம் கொடுத்து, எழும் வேகம் வந்ததும் மேலே இழுங்கள். | needs native review |
+| `atc.next.taxi` | Follow the taxi line to the holding point and stop before runway {runway}. | டாக்ஸி கோட்டைப் பின்பற்றி காத்திருப்பு இடத்துக்குச் சென்று, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள். | needs native review |
+| `atc.next.taxi_gate` | Follow the taxi line to your stand. | டாக்ஸி கோட்டைப் பின்பற்றி உங்கள் நிறுத்துமிடத்துக்குச் செல்லுங்கள். | needs native review |
+| `atc.next.vacate` | Slow down and leave the runway at the next exit. | வேகத்தைக் குறைத்து அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.nothing_to_repeat` | {callsign}, no instruction for you yet, stand by. | {callsign}, உங்களுக்கு இன்னும் அறிவுறுத்தல் இல்லை, காத்திருங்கள். | needs native review |
+| `atc.parked` | {callsign}, parked. Shut down when ready. | {callsign}, நிறுத்திவிட்டீர்கள். தயாரானதும் எஞ்சினை அணைக்கலாம். | needs native review |
+| `atc.pushback` | {callsign}, push back and start approved. | {callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி. | needs native review |
+| `atc.rb.continue` | Continuing approach, number {n}, {callsign}. | அணுகுதலைத் தொடர்கிறோம், {n}-ஆவது, {callsign}. | needs native review |
+| `atc.rb.go_around` | Going around, {callsign}. | மேலே ஏறுகிறோம், {callsign}. | needs native review |
+| `atc.rb.handoff` | Good day, {callsign}. | நன்றி, வணக்கம், {callsign}. | needs native review |
+| `atc.rb.hold` | Holding position, {callsign}. | இருந்த இடத்தில் நிற்கிறோம், {callsign}. | needs native review |
+| `atc.rb.hold_short` | Holding short runway {runway}, {callsign}. | ஓடுபாதை {runway}-க்கு முன் நிற்கிறோம், {callsign}. | needs native review |
+| `atc.rb.land` | Cleared to land runway {runway}, {callsign}. | ஓடுபாதை {runway}-இல் தரையிறங்க அனுமதி பெற்றோம், {callsign}. | needs native review |
+| `atc.rb.line_up` | Lining up and waiting runway {runway}, {callsign}. | ஓடுபாதை {runway}-இல் வரிசையில் நின்று காத்திருக்கிறோம், {callsign}. | needs native review |
+| `atc.rb.pushback` | Pushing back, {callsign}. | பின்னோக்கித் தள்ளுகிறோம், {callsign}. | needs native review |
+| `atc.rb.takeoff` | Cleared for takeoff runway {runway}, {callsign}. | ஓடுபாதை {runway}-இலிருந்து புறப்பட அனுமதி பெற்றோம், {callsign}. | needs native review |
+| `atc.rb.taxi` | Taxiing as cleared, {callsign}. | அனுமதித்தபடி டாக்ஸி செய்கிறோம், {callsign}. | needs native review |
+| `atc.rb.vacated` | Runway vacated, {callsign}. | ஓடுபாதையை விட்டு வெளியேறினோம், {callsign}. | needs native review |
+| `atc.rb.wilco` | Wilco, {callsign}. | அப்படியே செய்கிறோம், {callsign}. | needs native review |
+| `atc.req.go_around` | {tower}, {callsign}, going around. | {tower}, {callsign}, மேலே ஏறுகிறோம். | needs native review |
+| `atc.req.landing` | {tower}, {callsign}, inbound, request landing. | {tower}, {callsign}, விமான நிலையத்தை நோக்கி வருகிறோம், தரையிறங்க அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.pushback` | {tower}, {callsign}, request push back and start. | {tower}, {callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.say_again` | {tower}, {callsign}, say again. | {tower}, {callsign}, மீண்டும் சொல்லுங்கள். | needs native review |
+| `atc.req.takeoff` | {tower}, {callsign}, holding point runway {runway}, ready for departure. | {tower}, {callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்தில் இருக்கிறோம், புறப்படத் தயார். | needs native review |
+| `atc.req.taxi` | {tower}, {callsign}, request taxi. | {tower}, {callsign}, டாக்ஸி செய்ய அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.vacate` | {tower}, {callsign}, request to vacate the runway. | {tower}, {callsign}, ஓடுபாதையை விட்டு வெளியேற அனுமதி கேட்கிறோம். | needs native review |
+| `atc.runway_change` | All stations, runway in use is now {runway}. | அனைவருக்கும்: இப்போது பயன்பாட்டில் உள்ள ஓடுபாதை {runway}. | needs native review |
+| `atc.runway_entered` | {callsign}, you entered runway {runway} without clearance. Vacate the runway. | {callsign}, அனுமதியின்றி ஓடுபாதை {runway}-இல் நுழைந்தீர்கள். ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.say_again` | {callsign}, I say again: {text} | {callsign}, மீண்டும் சொல்கிறேன்: {text} | needs native review |
+| `atc.taxi_cross_hold` | {callsign}, taxi as cleared, hold short of runway {runway}. | {callsign}, அனுமதித்த வழியில் டாக்ஸி செய்து, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள். | needs native review |
+| `atc.taxi_gate` | {callsign}, taxi to stand {gate}. | {callsign}, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள். | needs native review |
+| `atc.taxi_holding` | {callsign}, taxi to holding point runway {runway} and hold short. | {callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்துக்கு டாக்ஸி செய்து, ஓடுபாதைக்கு முன் நில்லுங்கள். | needs native review |
+| `atc.tower_generic` | Tower | கட்டுப்பாட்டுக் கோபுரம் | needs native review |
+| `atc.tower_name` | {place} Tower | {place} கட்டுப்பாட்டுக் கோபுரம் | needs native review |
+| `atc.traffic_alert` | {callsign}, caution, traffic on runway {runway}. | {callsign}, எச்சரிக்கை, ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது. | needs native review |
+| `atc.unable` | {callsign}, unable at this time, stand by. | {callsign}, இப்போது முடியாது, காத்திருங்கள். | needs native review |
+| `atc.vacate` | {callsign}, vacate the runway at the next exit, taxi to stand {gate}. | {callsign}, அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள். | needs native review |
+| `atc.vacated` | {callsign}, runway vacated, continue to stand {gate}. | {callsign}, ஓடுபாதையை விட்டு வெளியேறினீர்கள், நிறுத்துமிடம் {gate}-க்குத் தொடருங்கள். | needs native review |
 | `brand.clock` | 24/7 | 24/7 | needs native review |
 | `brand.name` | MADRAS | மெட்ராஸ் | needs native review |
 | `brand.tagline` | CHENNAI, DAY AND NIGHT | சென்னை, இரவும் பகலும் | needs native review |

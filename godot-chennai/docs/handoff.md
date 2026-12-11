@@ -3346,3 +3346,31 @@ Shared contract: `docs/airport_contract.md` (parts A flight and C air traffic co
   gates (planes there stand where the AI puts them); wind-dependent windsock direction, apron floodlights, a
   map/minimap hook and stopway chevrons are not done; approach lights sit over whatever the city has beyond the runway
   ends only to 300 m (the clearway keeps buildings off the pavement, not off the approach corridor).
+## Air traffic control (airport Part C), 11 Dec 2026
+**Built** (`src/aviation/atc/`, decisions G-2201…G-2207): `Tower` (runway in use from the wind, runway lock,
+landing priority, departure spacing, taxi to the holding point with hold short, crossings, line-up and wait,
+take-off and landing clearances, go-arounds, vacate, give-way on taxiways, incursion warnings, handoff,
+arrival sequence with spacing), `AtcAircraft`, `AtcPhrases` (78 `atc.*` keys, Tamil needs native review),
+`AiTraffic` (spawns, gates, turnaround, caps 3/4/6), `PlayerAtcSession` (the radio panel's requests, replies
+and next step), `AtcRunway` and `AtcTaxiGraph` helpers; two synthesised radio sounds.
+
+**Tests** (`tests/unit/test_atc_*.gd`, toy mover in `tests/support/atc_fixture.gd` and `atc_sim.gd`): tower
+rules one by one, phraseology, the scheduler, and 20 simulated minutes of 6 AI aircraft with a player who
+blunders onto the runway three times (no two AI aircraft on the runway, no AI rolls onto it while the player
+is there, every arrival lands or goes around, every departure leaves, every blunder warned at once).
+
+**For Part D (wiring).** Build a `Tower` per airfield from `AirportData` (`tower.set_router(data.route)`),
+feed it every aircraft near the field each physics frame (player plane as kind `&"player"`; the player on
+foot or in a car on a runway can be passed too, it gets the same warnings), `set_wind` from `Weather`, step
+`AiTraffic` with the quality preset's cap and carry out its spawn/despawn commands with `PlaneAutopilot`
+following `clearance_for(id)` (taxi routes are ground points; `continue_approach` with `delay_s > 0` means
+extend or orbit that long; `go_around` gives a climb-out point). Drain `take_messages()` into the radio panel
+and play `radio.atc.crackle` / `radio.atc.voice` under each line; draw `PlayerAtcSession.options()` as
+buttons.
+
+**Weak or not done.** Tested only against toy straight-line movers and an invented field, never with
+`AirportData`'s real Chennai data or `PlaneAutopilot`. Taxi give-way is a cone check, not route
+reservations (head-on pairs on one taxiway are not solved). One runway in use per field; intersection
+departures, parallel runways and helicopters are not handled. Arrivals are sequenced only after they call;
+the approach path itself (downwind, base) is the autopilot's. Radio sounds not wired, never listened to on a
+phone. The Tamil radio lines need a native speaker.

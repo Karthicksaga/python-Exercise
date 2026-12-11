@@ -7237,3 +7237,81 @@ within 3 km of an airfield, so the start (Anna Nagar, 10 km away) pays nothing. 
 The two airliners stood on taxiway H (found by the exporter's data); they now stand nose-in on the stands of Terminal 1's
 gates 103A and 105A (a test checks 20 m of wing clearance from every runway and taxiway) and the helicopter on the remote
 stand of Bay 93A. `tests/tools/transport_play_shot_runner.gd` looks at the new spots.
+## G-2201: Air traffic control is pure logic in `src/aviation/atc/` (block G-2201…G-2209, 11 Dec 2026)
+- **Why**: the owner asked for "proper runway/air traffic controllers" with the airport (brief of 11 Dec,
+  `docs/airport_contract.md` Part C). The controller is written like `ai/` and `combat/`: plain `RefCounted`
+  classes, no nodes, no signals, no randomness except a seeded `AiRandom` in the scheduler, so it runs in fast
+  unit tests and could run on a worker thread.
+- **Shape** (the contract's Part C API): the wiring passes every aircraft near a field as an `AtcAircraft`
+  record `{id, callsign, kind, type, pos, heading_deg, speed, on_ground, phase}` to `Tower.update(dt, list)` each
+  frame; aircraft ask with `Tower.request(id, req)`; each reads its instruction from `Tower.clearance_for(id)`
+  `{kind, runway, route, text}` (+ `hold_short`, `sequence`, `delay_s`, `gate` where they apply); radio lines
+  collect in `Tower.messages` (`take_messages()`), `{from, to, key, args, text, kind}`.
+- **Additions to the contract** (additive, nothing removed): clearance kinds `&"continue_approach"` (an arrival's
+  number and delay before its landing clearance), `&"pushback"` and `&"handoff"`; `Tower.set_router()` to use
+  `AirportData.route`, `assign_gate()`, `state_of()`, `occupants()`, `eta_of()`, `holding_point()`, `stats`;
+  `AtcAircraft.type`. `request` also takes `&"say_again"`.
+- **Field height**: the city is flat at y = 0, so heights above the field are `pos.y - field_y` with `field_y`
+  0 unless the airport dictionary gives one; the OSM `elevation_m` is not a scene height.
+
+## G-2202: One runway in use, chosen into the wind, and a lock on it
+- The tower uses one runway end at a time: the end with the most headwind for `set_wind(dir_from, speed)`
+  (meteorological direction); calm (under 1.5 m/s) keeps the current end, a change needs 1 m/s more headwind
+  (no swinging in a crosswind), and waits until nobody holds the runway. Without wind it starts on the
+  data's `preferred_runway` or the longest runway's first end. "All stations" hear a change; departures still
+  taxiing are re-cleared to the new holding point.
+- **The lock**: line-up, take-off, landing and crossing clearances take the runway's lock and are only given
+  when the runway is physically empty (no aircraft on the ground inside the runway rectangle, 8 m margin).
+  The lock is released when a departure is 50 m up or past the far end, a landing has rolled off the runway,
+  a crossing has crossed, or a holder never used it within 120 s.
+- **Numbers** (game scale, the real "two minutes" squeezed; all estimates): departure cleared only when the
+  next arrival is more than 70 s out (`DEP_GAP`), 40 s between take-offs (`DEP_SPACING`), line-up and wait
+  when the spacing still runs and the arrival leaves time for both; landing clearance inside 50 s
+  (`CLEAR_LAND_ETA`); go-around without a clearance at 15 s; 80 s between landings (`ARR_SPACING`); vacate
+  below 22 m/s. A take-off is stopped for an incursion only below 40 m/s (the V1 idea); above, a traffic alert.
+
+## G-2203: Taxi routes, hold short, crossings and give-way
+- Taxi routes come from `AirportData.route` when the wiring sets it, else from the tower's own graph built from
+  the taxiway centrelines (`AtcTaxiGraph`: points within 4 m merge, a point on another taxiway's segment splits
+  it, Dijkstra). A departure is cleared to the holding point of the runway in use (the data's, or one made
+  60 m beside the threshold) and holds short there.
+- A route that enters the runway in use stops 40 m before it (`hold_short`); the crossing is cleared with the
+  lock when the runway is empty and no arrival is within 70 s.
+- AI aircraft hold position when another aircraft is within 55 m ahead in a 40 degree cone and continue 1.5 s
+  after it is clear; between two AI aircraft facing each other the larger id waits; everyone gives way to the
+  player, who is told, never stopped. This is not a reservation system: two aircraft meeting head-on on one
+  taxiway can still pass through each other in the toy tests (the autopilot's steering has to avoid that).
+
+## G-2204: Radio phraseology as `atc.*` text keys
+- Instructions put the callsign first, readbacks put it last ("Kili 214, runway 09, cleared to land." /
+  "Cleared to land runway 09, Kili 214."); AI aircraft read back every instruction. Each message keeps its key
+  and arguments so the radio panel can redraw it in another language; SAY AGAIN quotes the last line through
+  `Tr.ref`. The tower's radio name is the first word of the airport's map name ("Chennai Tower"), never the full
+  official name; AI airliners use invented airlines (Tamil bird names: Kili, Mayil, Kuyil, Annam) and light
+  aircraft Indian-style registrations ("VT-KQB"). Wind is read in tens of degrees (north 360) and knots.
+- Real towers speak English everywhere; the game still shows its Tamil lines in Tamil and Both modes because
+  the radio panel is ordinary game text. 78 keys, Tamil `needs native review`.
+
+## G-2205: `AiTraffic`, the airfield's AI traffic scheduler
+- Spawn attempts every 35-75 s (the first within 10 s); half arrivals, half departures, but at most two
+  arrivals in the air and 60 s between arrival spawns; 60 % airliners. Arrivals appear on the extended
+  centreline of the runway in use on the 3 degree glide path (9 km out for airliners, 5 km for light
+  aircraft) with a free gate assigned; departures appear parked at a free gate and ask for taxi after 20-60 s
+  of boarding; landed arrivals turn round at their gate for 90-180 s and leave again as departures; aircraft
+  are taken away when the tower says `gone` (6 km out after the handoff), or after 25 minutes as a safety net.
+- **Caps**: 3 aircraft at once on phones and Low, 4 on Medium, 6 on High (`AiTraffic.cap_for(quality,
+  mobile)`); no spawn without a free gate. Commands `{op, id, type, route: Array[Vector3], phase, callsign,
+  heading_deg, gate}` for the wiring to carry out with `PlaneAutopilot`.
+
+## G-2206: `PlayerAtcSession`, the player's radio panel model
+- The panel offers only requests that make sense where the player is: PUSHBACK and TAXI at a stand, TAKEOFF
+  at the holding point, LAND in the air, GO AROUND on the approach, VACATE when on a runway without a
+  clearance or rolling out; SAY AGAIN always. Pressing one puts the player's own line on the radio, asks the
+  tower and returns `{said, reply, next, clearance}`; `next_step()` gives the hint line under the radio
+  (`atc.next.*`). The tower answers at once (no queue), so the HUD can show the reply in the same frame.
+
+## G-2207: Radio sounds are synthesised stand-ins
+- `radio.atc.crackle` (squelch click, static, squelch tail) and `radio.atc.voice` (a wordless voice in the
+  300-3000 Hz radio band) made by `tools/audio/add_atc_sfx.py`, CC0, flagged synthetic in the manifest and in
+  `assets/LICENSES.md`. No recording was searched for; a recorded squelch replaces them by a manifest change.
+  Not wired yet (Part D plays them under each radio line).

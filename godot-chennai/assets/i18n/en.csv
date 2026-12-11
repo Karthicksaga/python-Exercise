@@ -8,6 +8,84 @@ about.tamil_review,"The Tamil text in this game is still being checked by Tamil 
 act.board_train,BOARD THE TRAIN
 act.get_in,GET IN
 act.take_over,TAKE OVER
+atc.abort_takeoff,"{callsign}, stop immediately, I say again, stop immediately! Takeoff cancelled."
+atc.airline.annam,Annam
+atc.airline.kili,Kili
+atc.airline.kuyil,Kuyil
+atc.airline.mayil,Mayil
+atc.btn.go_around,GO AROUND
+atc.btn.land,LAND
+atc.btn.pushback,PUSHBACK
+atc.btn.say_again,SAY AGAIN
+atc.btn.takeoff,TAKEOFF
+atc.btn.taxi,TAXI
+atc.btn.vacate,VACATE
+atc.callsign,{airline} {number}
+atc.cleared_land,"{callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared to land."
+atc.cleared_takeoff,"{callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared for takeoff."
+atc.continue_approach,"{callsign}, number {n}, continue approach runway {runway}."
+atc.cross_runway,"{callsign}, cross runway {runway} without delay."
+atc.extend,"{callsign}, number {n}, extend downwind, expect {delay} seconds delay for runway {runway}."
+atc.go_around_ack,"{callsign}, roger, climb on runway {runway} heading, you will be sequenced again."
+atc.go_around_no_clearance,"{callsign}, go around, no landing clearance yet. Climb on runway {runway} heading."
+atc.go_around_occupied,"{callsign}, go around, I say again, go around! Runway {runway} is occupied."
+atc.handoff,"{callsign}, leaving the circuit, frequency change approved. Good day."
+atc.hold_short_landing,"{callsign}, hold short runway {runway}, landing traffic."
+atc.hold_short_spacing,"{callsign}, hold short runway {runway}, number {n} for departure."
+atc.hold_traffic,"{callsign}, hold position, traffic ahead."
+atc.incursion,"{callsign}, runway {runway} is in use and you are on it! Vacate the runway immediately."
+atc.line_up,"{callsign}, runway {runway}, line up and wait."
+atc.next.approach,Fly the approach to runway {runway} and wait for landing clearance.
+atc.next.climb_away,Climb away from the airport. Ask for landing when you want to come back.
+atc.next.cross,"Cross the runway now, without stopping."
+atc.next.go_around,"Full throttle, climb straight ahead, gear and flaps up. The tower will sequence you again."
+atc.next.hold,Hold here and wait for the tower.
+atc.next.land,"Cleared: land on runway {runway}, then slow down."
+atc.next.leave_runway,You are on a runway without clearance: leave it now.
+atc.next.line_up,"Taxi onto runway {runway}, line up on the centre line and wait."
+atc.next.parked,"Parked. Open the door to get out, or ask for taxi to fly again."
+atc.next.pushback,"Push back from the stand, then ask for taxi."
+atc.next.request_landing,Ask the tower for landing before you join the approach.
+atc.next.request_takeoff,At the holding point: ask the tower for takeoff.
+atc.next.request_taxi,Ask the tower for taxi when you are ready to fly.
+atc.next.takeoff,"Full throttle along the centre line, pull up at rotation speed."
+atc.next.taxi,Follow the taxi line to the holding point and stop before runway {runway}.
+atc.next.taxi_gate,Follow the taxi line to your stand.
+atc.next.vacate,Slow down and leave the runway at the next exit.
+atc.nothing_to_repeat,"{callsign}, no instruction for you yet, stand by."
+atc.parked,"{callsign}, parked. Shut down when ready."
+atc.pushback,"{callsign}, push back and start approved."
+atc.rb.continue,"Continuing approach, number {n}, {callsign}."
+atc.rb.go_around,"Going around, {callsign}."
+atc.rb.handoff,"Good day, {callsign}."
+atc.rb.hold,"Holding position, {callsign}."
+atc.rb.hold_short,"Holding short runway {runway}, {callsign}."
+atc.rb.land,"Cleared to land runway {runway}, {callsign}."
+atc.rb.line_up,"Lining up and waiting runway {runway}, {callsign}."
+atc.rb.pushback,"Pushing back, {callsign}."
+atc.rb.takeoff,"Cleared for takeoff runway {runway}, {callsign}."
+atc.rb.taxi,"Taxiing as cleared, {callsign}."
+atc.rb.vacated,"Runway vacated, {callsign}."
+atc.rb.wilco,"Wilco, {callsign}."
+atc.req.go_around,"{tower}, {callsign}, going around."
+atc.req.landing,"{tower}, {callsign}, inbound, request landing."
+atc.req.pushback,"{tower}, {callsign}, request push back and start."
+atc.req.say_again,"{tower}, {callsign}, say again."
+atc.req.takeoff,"{tower}, {callsign}, holding point runway {runway}, ready for departure."
+atc.req.taxi,"{tower}, {callsign}, request taxi."
+atc.req.vacate,"{tower}, {callsign}, request to vacate the runway."
+atc.runway_change,"All stations, runway in use is now {runway}."
+atc.runway_entered,"{callsign}, you entered runway {runway} without clearance. Vacate the runway."
+atc.say_again,"{callsign}, I say again: {text}"
+atc.taxi_cross_hold,"{callsign}, taxi as cleared, hold short of runway {runway}."
+atc.taxi_gate,"{callsign}, taxi to stand {gate}."
+atc.taxi_holding,"{callsign}, taxi to holding point runway {runway} and hold short."
+atc.tower_generic,Tower
+atc.tower_name,{place} Tower
+atc.traffic_alert,"{callsign}, caution, traffic on runway {runway}."
+atc.unable,"{callsign}, unable at this time, stand by."
+atc.vacate,"{callsign}, vacate the runway at the next exit, taxi to stand {gate}."
+atc.vacated,"{callsign}, runway vacated, continue to stand {gate}."
 brand.clock,24/7
 brand.name,MADRAS
 brand.tagline,"CHENNAI, DAY AND NIGHT"
