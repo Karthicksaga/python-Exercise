@@ -41,8 +41,13 @@ func id() -> String:
 
 ## The site of a listing, or null when its building is not in the world data (or has no edge fit
 ## for a door, or stands on a deck). Worker-thread safe.
-static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts) -> HomeSite:
-	var b := _find_building(l, source)
+##
+## With the city's chunk kit the building is the footprint the city draws (G-2480:
+## `ChunkBuilder.drawn_buildings`, after the clearway's cuts and the overlaps): a door placed on the
+## raw OSM outline stood in the road where the drawn wall had been cut back. Without a kit (old
+## tools) the raw outline is used.
+static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts, kit: ChunkBuilder.Kit = null) -> HomeSite:
+	var b := _find_building(l, source) if kit == null else _find_drawn(l, kit)
 	if b == null or b.outline.size() < 3:
 		return null
 	var s := HomeSite.new()
@@ -83,12 +88,32 @@ static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts) -
 	if layout.on_other_road(s.stand, -1, 0.3):
 		var hit2 := layout.nearest_road_point(s.door)
 		s.stand = FareSpots.kerb_spot(layout, hit2["point"], s.door)
+	# A wall right on the carriageway leaves no pavement: the kerb spot can then fall behind the
+	# wall, inside the home (G-2480). Such a building is not offered.
+	if Geometry2D.is_point_in_polygon(s.stand, s.outline):
+		return null
 	s.ground_y = RoadHeights.create(layouts).height_at(s.stand, 0.0)
 	if s.ground_y > 0.3:
 		return null
 	s.yaw_out = atan2(-s.normal.x, -s.normal.y)
 	s.yaw_in = atan2(s.normal.x, s.normal.y)
 	return s
+
+
+## The largest drawn piece of the listing's building (the clearway may cut one into pieces), or null
+## when the city does not draw it.
+static func _find_drawn(l: HomeListing, kit: ChunkBuilder.Kit) -> Building:
+	var best: Building = null
+	var best_area := 0.0
+	for cell in kit.source.chunks_near(l.at, 30.0):
+		for b in ChunkBuilder.drawn_buildings(kit, cell):
+			if b.id != l.osm or b.outline.size() < 3:
+				continue
+			var a := absf(Clearway.signed_area(b.outline))
+			if a > best_area:
+				best_area = a
+				best = b
+	return best
 
 
 static func _find_building(l: HomeListing, source: WorldSource) -> Building:

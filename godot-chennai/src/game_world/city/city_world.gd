@@ -170,6 +170,8 @@ func setup(world: WorldSource) -> String:
 			kit.building_pack = building_pack
 		_progress("city setup: building pack")
 	kit.landmarks = landmarks
+	# The homes for sale keep their own footprint (G-2480): their door and board are on its wall.
+	kit.own_footprint = HomeListings.osm_ids()
 	# The built hospitals (G-1350): the chunks leave their ground clear, the layer draws them.
 	kit.hospitals = HospitalSites.all()
 	var hospital_layer := HospitalLayer.make(self, kit.hospitals)

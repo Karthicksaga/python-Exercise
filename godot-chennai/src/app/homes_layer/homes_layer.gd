@@ -132,7 +132,7 @@ func resolve_now(listing_id: String) -> HomeSite:
 		return null
 	var task: BackgroundTask = _pending.get(listing_id)
 	if task == null:
-		task = BackgroundTask.start(HomeSite.resolve.bind(l, world.source, world.layouts))
+		task = _resolve_task(l)
 		_pending[listing_id] = task
 	await task.finish(get_tree())
 	_collect()
@@ -162,9 +162,19 @@ func _resolve_step() -> void:
 	for l in data.listings.listings:
 		if sites.has(l.id) or _missing.has(l.id):
 			continue
-		if at.distance_to(l.at) <= RESOLVE_NEAR:
-			_pending[l.id] = BackgroundTask.start(HomeSite.resolve.bind(l, world.source, world.layouts))
+		if at.distance_to(l.at) <= RESOLVE_NEAR and _city_kit() != null:
+			_pending[l.id] = _resolve_task(l)
 			return
+
+
+## The city's chunk kit once streaming has started (null before): the doors go on the footprints the
+## city draws (G-2480).
+func _city_kit() -> ChunkBuilder.Kit:
+	return world.streamer.kit if world != null and world.streamer != null else null
+
+
+func _resolve_task(l: HomeListing) -> BackgroundTask:
+	return BackgroundTask.start(HomeSite.resolve.bind(l, world.source, world.layouts, _city_kit()))
 
 
 ## NEW GAME forgets the homes too.

@@ -3433,3 +3433,16 @@ Tests: `tests/unit/test_heli_gun.gd`, `tests/scene/test_heli_gun.gd` (button tou
 rearm), `test_heli_gun_damage.gd`, FIRE cases in `test_flight_controls_layout.gd` (915x412 and 640x320, English, Tamil, both,
 both hands). Weak: no crosshair, no screenshots yet (headless), range 110 m so high flight cannot hit the ground; Tamil
 `flight.no_ammo` needs native review.
+
+## Homes on the road and the GO INSIDE options (11 Dec 2026, G-2480, G-2481)
+Owner: a home "in the middle of the road"; GO INSIDE at home shows options that "not worked".
+- Found: all 11 listed homes were drawn as building-pack models of another shape (door and board on a wall that was not
+  drawn); 3 listings had no pavement (spot inside the home, board on the road). Fixed in the chunk build (listed homes
+  keep their footprint), in `HomeSite` (door on the drawn footprint) and in `listings.json` (3 replaced). Audit:
+  `tests/tools/home_audit.gd` (rows per home; `-- --at=x,z` for clean replacements), test `test_home_site_audit.gd`.
+- GO INSIDE at Home: SLEEP, CHANGE CLOTHES, the stories and LEAVE all worked through the HUD except that CHANGE CLOTHES
+  changed nothing visible; now the outfit's colour goes on the model (also for outfits bought at the mall).
+  `test_place_dialog.gd` taps every option of every place; layout at 915x412 in English, Tamil and both.
+- Not done: the content's own Home (GO INSIDE near the start) is still a dialog, not a room you walk into like a bought
+  home; making it one needs a starter listing owned from the start (save format, HomeState). Outfit colours are hue turns
+  of the model's own clothes, so names and colours do not always match. Nothing measured on the phone.
