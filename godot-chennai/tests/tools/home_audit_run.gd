@@ -25,6 +25,14 @@ func run(args: PackedStringArray) -> void:
 	if at != Vector2.INF:
 		_candidates(kit, at, radius, kind)
 		return
+	if args.has("--time"):
+		# What a lookup costs on its worker thread: the raw outline vs the drawn city (G-2480).
+		for drawn: bool in [false, true, false, true]:
+			var t := Time.get_ticks_usec()
+			for l in data.listings.listings:
+				HomeSite.resolve(l, source, layouts, kit if drawn else null)
+			print("resolve %s: %.0f ms per home" % ["drawn" if drawn else "raw", (Time.get_ticks_usec() - t) / 1000.0 / data.listings.listings.size()])
+		return
 	var bad := 0
 	for l in data.listings.listings:
 		var r := HomeSiteAudit.audit(l, kit, not args.has("--before"))

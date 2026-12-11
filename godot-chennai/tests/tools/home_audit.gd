@@ -3,7 +3,7 @@ extends SceneTree
 ## against the carriageways, the door on the drawn wall, the standing spot, the board, the road the
 ## door faces, and the building pack. Also checks the content's own "Home" place (GO INSIDE).
 ##     godot --headless --path . --script res://tests/tools/home_audit.gd [-- --before] [-- --at=x,z]
-## `--before`: doors on the raw OSM outline, as before G-2480. `--at=x,z --radius=r`: audit every
+## `--before`: doors on the raw OSM outline, as before G-2480. `--time`: what one lookup costs (raw vs drawn). `--at=x,z --radius=r`: audit every
 ## house round a point instead (to choose replacement listings), best first.
 
 ## The work is in `home_audit_run.gd`, loaded once the tree is up: it names classes that use the
