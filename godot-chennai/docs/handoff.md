@@ -3374,3 +3374,15 @@ reservations (head-on pairs on one taxiway are not solved). One runway in use pe
 departures, parallel runways and helicopters are not handled. Arrivals are sequenced only after they call;
 the approach path itself (downwind, base) is the autopilot's. Radio sounds not wired, never listened to on a
 phone. The Tamil radio lines need a native speaker.
+## Aeroplanes, Part A: flight, body, model, AI pilot (G-2001 to G-2003), 11 Dec 2026
+Contract: `docs/airport_contract.md` (Part A). Built in `src/vehicles/aircraft/`: `plane_flight.gd` (`PlaneFlight`,
+forces, stall, ground roll, touchdown judging), `player_plane.gd` (`PlayerPlane`, body, crashes, doors, seat),
+`plane_model.gd` (`PlaneModel`, LOD GLBs, moving parts), `plane_autopilot.gd` (`PlaneAutopilot`, taxi, takeoff,
+circuit, glide path, flare, rollout, go-around, depart). Tests: `tests/unit/test_plane_flight.gd` (10),
+`tests/unit/test_plane_autopilot.gd` (6), `tests/scene/test_player_plane.gd` (8), headless only; no screenshots yet
+(nothing is in the game until Part D wires it). For Part D: inputs are `stick`, `rudder`, `flight.throttle/flaps/
+gear_down/brakes/engine_on`; HUD reads `flight.airspeed`, `stall_warning`, `stalled`, `last_event`; sounds can key off
+`last_event` and `door_changed`; `park` takes a yaw (not a compass heading). Left: doors move only on LOD 0 (LOD 1/2
+have no door nodes; pass `near_lod` 0 for the player's own plane if doors must show on phones); collision shapes do
+not pitch with the model; the airliner reaches 240 m/s at full throttle (no altitude model, no Mach); no wind; the
+light aircraft's propeller turn rate is visual (32 rad/s), not its 2,400 rpm.

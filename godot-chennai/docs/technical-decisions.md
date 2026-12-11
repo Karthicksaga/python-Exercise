@@ -7325,3 +7325,57 @@ every slot on main roads is used (was 80%); 5 more fall-back positions (+-30 m, 
 to 6, rooftop 4 to 6; rooftop share 0.3 to 0.5). Text and art are unchanged (brands and public service messages in Tamil and English,
 no blank boards found: 0 text-less boards in the probe). The boards join the chunk's one objects mesh, so no extra draw calls.
 Tool: `tests/tools/signage_area_shot.gd` (street-level shot at any world point). Not measured on a phone.
+## G-2001: Aeroplane flight model `PlaneFlight`: real forces, forgiving controls (11 Dec 2026)
+Contract `docs/airport_contract.md` Part A (owner, 11 Dec: aeroplanes that really fly, with lift, stall, takeoff and
+landing; supersedes the "not built" note G-1503). `src/vehicles/aircraft/plane_flight.gd` is pure (RefCounted) like
+`HeliFlight`. Forces, not scripted paths: thrust from throttle (spooling 1 s light, 4 s airliner; propeller thrust fades
+more with speed than jet thrust); lift = K v^2 CL(alpha) with one lift curve (CL0 0.25, 4.8 per rad, stall at 15
+degrees) and K set so the clean wing holds 1 g at exactly the stall speed; drag = parasite (solved so full throttle
+tops out at `v_max`) + induced + flaps + gear; ground effect within half a span (lift +10 %, induced drag -40 %).
+Chosen for play on a phone: the stick commands roll and pitch rates (not surface angles); let go, the wings level and
+the nose eases to the attitude that holds height, capped short of the stall warning, so a released stick never
+stalls (slow, it sinks instead); turns are coordinated by construction (banked lift turns the path, the nose
+weathervanes after it, a keel force kills sideslip); a stall drops lift to 65 % and the nose by itself, with half
+the pull authority, and clears 2 degrees under the stall angle (no spin). Ground: wheels roll along the nose,
+rolling friction 0.025 g, brakes 3.5 / 3.0 m/s^2, nose-wheel steering by rudder (full at taxi speed, a tenth near
+rotation), the nose lifts only from 0.8 v_rotate up to a tail-strike limit. Touchdown is predicted one step ahead
+from the height above ground and judged by sink rate (light: hard from 3, crash from 6 m/s; airliner 3 / 5.5),
+gear (belly landing: hard only if gentle), bank (wing strike) and a nose-down attitude. Types: `&"light"` with its
+manifest's numbers (rotate 28, stall 24, cruise 58 m/s) and `&"airliner"` (rotate 75, stall 60, cruise 220, max
+240 m/s at sea level: game numbers, kept simple as asked). The light aircraft's gear is fixed (its GLB has no
+retracting legs). Measured with `tests/unit/test_plane_flight.gd` and a scratch run at 1/30 s: stalls at 24.0 / 20.2
+m/s (light, flaps 0 / 2; computed 24.0 / 20.3), 60.0 / 50.6 (airliner), the warning at 26.7 / 21.7 and 66.7 / 54.6;
+full-throttle lift-off after 204 m (light, flaps 1) and 1,237 m (airliner).
+
+## G-2002: Aeroplane body and model: `PlayerPlane`, `PlaneModel` (11 Dec 2026)
+`PlayerPlane` is a CharacterBody3D like `PlayerHeli`: the manifests' collision shapes (light: three boxes; airliner:
+the fuselage capsule along Z and three boxes, copied into code because the export leaves the JSONs out; a test checks
+they still match) plus one box round the wheels that the manifests do not have, so the body stands on its gear. The
+flight model judges the ground; the body judges the rest: anything met at 8 m/s or more is a crash, from 2.5 m/s a
+bump; a fast drop onto a roof the height ray missed (under a wing) is a crash. Shapes stay level with the body; only
+the drawn model pitches and banks (about the main wheels: the GLBs' origin). `park(at, heading_rad)` takes a yaw
+like `PlayerHeli.park` (convert a heading in degrees with `PlaneFlight.yaw_for_heading`). Doors open and shut only
+on the ground and stopped, over 1.6 s; `door_changed` is sent when the command is taken. `PlaneModel` loads the LOD
+GLBs through `ThreadedLoads` like `HeliModel` (light 40/250/2000 m, airliner 90/600/4000 m) and moves the GLBs' own
+nodes (names checked with a headless script; a test checks them against the manifests): propeller / fans with
+thrust, flaps, ailerons, elevator(s), rudder, the light aircraft's nose-wheel steering, the airliner's gear legs
+(the manifest's ranges), wheels rolling, doors on their hinges (the airliner's plug door simplified to a 150 degree
+swing). The manifest mirrors the left surfaces' axes without negating the angle, so each surface's sign is found
+from its own motion (trailing edge down for flaps; checked headlessly: both flaps drop the same 0.18 m / 1.03 m).
+Not faked: LOD 1 and 2 have no door nodes, so a model made with `near_lod` 1 (phones) shows its doors shut; the
+airliner's nose wheel does not steer visibly (its `gear_nose` node is the retracting leg).
+
+## G-2003: AI pilot `PlaneAutopilot` flies the same physics (11 Dec 2026)
+`src/vehicles/aircraft/plane_autopilot.gd` (pure) sets only a pilot's inputs (stick, rudder, throttle, brakes, flaps,
+gear) on a `PlaneFlight`, so AI traffic obeys the player's physics. Taxi: pure pursuit along an `Array[Vector3]`
+(light 7 m/s, 3 in turns; airliner 9 / 4), stops at the end. Takeoff: full power along the centreline, rotate at
+`v_rotate` to 8 degrees. Climb and circuit: legs in runway frame (upwind, crosswind, downwind, base) followed with
+cross-track correction and turns begun a turn's lead early; pitch flies a vertical speed traded for airspeed (no climb
+at 1.2 x stall), throttle holds the leg's speed. Final: the 3 degree glide path to an aim point 150 m (light) / 300 m
+(airliner) past the threshold, then flare (idle, sink eased to 0.6 / 1.0 m/s), rollout with brakes on the centreline.
+Go-around on command (or when far off the centreline low, or long): power, climb, a new circuit. `land(at,
+straight_in)` joins the circuit (or flies straight in, for arrivals); `take_off(&"depart")` climbs away to
+`cruise_height`. Circuit sizes are game estimates: light 150 m high, 700 m out, 1.5 km final; airliner 450 m, 3.5 km,
+7 km. Measured (`tests/unit/test_plane_autopilot.gd`, 1/30 s): light circuit from takeoff to stop 283 s, stopped 348 m
+past the threshold of a 1,500 m strip, touchdown sink 0.44 m/s; airliner circuit 456 s, stopped 1,719 m past the
+threshold of a 3,600 m runway, sink 0.65 m/s.
