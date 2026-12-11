@@ -3401,7 +3401,6 @@ Owner: swim wherever water exists, die when out of energy. Done and tested headl
   states), `test_culture_game.gd` (a real pond at (3445, 2775): SWIM, drown, hospital).
 - Not done: swimming pools, flood water, a swim/drown animation; Tamil unread.
 
-<<<<<<< HEAD
 ## AI air traffic wiring (airport Part D, traffic half), 11 Dec 2026, G-2301…G-2305
 **Built** (`src/app/air_traffic/`): `AirTrafficWiring` (`static add(main)`, `make(world, focus)`, `step(dt)` for tests;
 `player_aircraft: Callable` returning `{pos (scene), heading_deg, speed, on_ground, callsign}` or `{}`; `player_session`,
@@ -3426,7 +3425,6 @@ until `AiTraffic.MAX_LIFE`; arrivals stop where the route ends, not nose-in at t
 - Tests: `test_culture.gd` (pool, flood, refusals, a real pool), `test_culture_wiring.gd` (walking onto a
   pool, a causeway refusal, flood), `test_culture_game.gd` (a real pool at (5534, 2496)).
 
-=======
 ## Helicopter FIRE (G-1920), `worktree-agent-a423ed1bba7296364`, 11 Dec 2026
 Owner: "Helicopter fire button not work." Cause: the flight controls had no FIRE (the walking one hides in `flying` and
 `GunPlay` only fires on foot). Now `HeliGun` (rules), FIRE in `FlightControls` (button, R, pad RB), `FlightWiring._fire`
@@ -3435,4 +3433,3 @@ Tests: `tests/unit/test_heli_gun.gd`, `tests/scene/test_heli_gun.gd` (button tou
 rearm), `test_heli_gun_damage.gd`, FIRE cases in `test_flight_controls_layout.gd` (915x412 and 640x320, English, Tamil, both,
 both hands). Weak: no crosshair, no screenshots yet (headless), range 110 m so high flight cannot hit the ground; Tamil
 `flight.no_ammo` needs native review.
->>>>>>> worktree-agent-a423ed1bba7296364
