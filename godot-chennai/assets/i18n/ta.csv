@@ -821,6 +821,7 @@ fare.out.one,பயணி இறங்குகிறார்,needs native revi
 fare.out.other,பயணிகள் இறங்குகிறார்கள்,needs native review
 fare.patient_in,நோயாளியை ஏற்றுகிறார்கள்,needs native review
 fare.patient_out,நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள்,needs native review
+flight.no_ammo,தோட்டாக்கள் தீர்ந்தன,needs native review
 flood.alert,வெள்ள எச்சரிக்கை: {0},needs native review
 flood.car.flooded,நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள்.,needs native review
 flood.car.restarted,நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது.,needs native review

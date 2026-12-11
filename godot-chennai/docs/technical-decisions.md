@@ -7550,3 +7550,22 @@ Wetland (171), mangrove (16) and saltpan (288) areas are drawn as ground covers,
 (tested). Drains, ditches and tunnelled waterways are not drawn: not swimmable. The Kapaleeshwarar tank
 stays a no-swim circle (G-2450). The peace zone's `swim` rule still applies.
 
+## G-1920: The helicopter's FIRE button and nose gun (owner, 11 Dec 2026: "Helicopter fire button not work")
+- **Root cause**: there was no FIRE for the helicopter at all. G-1502 gave the flight controls a stick, UP, DOWN and GET OUT;
+  the walking FIRE hides once the mode is `flying`, and `GunPlay` only fires on foot (`Combat.shoot` also refuses when in a
+  vehicle). So the walking FIRE the owner remembered was gone in the air and nothing replaced it.
+- **Design** (small, original, phone-cheap): a fixed forward machine gun, `HeliGun` (`src/combat/heli_gun.gd`, pure rules):
+  300 rounds, 10 a second, 12 damage fading to half at 110 m, rearmed on every boarding (on the pad), not in the air.
+  FIRE is a `HoldButton` in `FlightControls` above UP (on UP's outer edge; the mirror when left-handed) with the rounds left on
+  its face; keys: `player_fire` (R) and pad RB (the walking FIRE's own bindings).
+- **Aim**: where the camera's centre ray meets the world or vehicles or people (the crosshair a chase view has), else straight
+  ahead and 9 degrees down; the round runs from the muzzle under the nose to the first world or vehicle hit. At about 40 m
+  height the ground is out of its 110 m reach: fly lower to hit anything (weak: no crosshair is drawn yet).
+- **Effects**: the existing `GunFx` pool (tracer, flash: one draw call while shots show) and `HitPuffs`; the `shot` cue;
+  a small camera shake. One reused ray query, no per-frame allocations.
+- **Damage and rules**: `CombatWiring.air_shot` feeds the landing point to `Combat.blast` (splash 2.4 m, full within 1 m), so
+  knock-downs, deaths and group reactions are the existing ones; a police car or bike it met takes the damage as on foot;
+  `PoliceWiring.gunfire` reports it (wanted level), the street scatters, the fight points keep children away. Walkers and the
+  crowd are never hurt by it. Peace zones: `FlightWiring.may_fire` is `CultureWiring.allow_violence`, asked for the muzzle and
+  the impact (at most every 1.5 s while held); a refusal spends no round.
+- **Not done**: a crosshair, a sound of its own (the walking `shot` cue), police helicopter targets, civilians as targets.
