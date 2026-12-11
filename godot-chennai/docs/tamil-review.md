@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
+**2279 Tamil strings, 2279 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -544,6 +544,11 @@ English only.
 | `cheat.n.spawn_bus_mofussil` | Spawn: Mofussil bus | உருவாக்கு: வெளியூர்ப் பேருந்து | needs native review |
 | `cheat.n.spawn_coupe` | Spawn: Sports coupe | உருவாக்கு: ஸ்போர்ட்ஸ் கூப் | needs native review |
 | `cheat.n.spawn_cruiser_bike` | Spawn: Cruiser bike | உருவாக்கு: க்ரூசர் பைக் | needs native review |
+| `cheat.n.spawn_bus_electric` | Spawn: Electric bus | உருவாக்கு: மின்சாரப் பேருந்து | needs native review |
+| `cheat.n.spawn_bus_small` | Spawn: Small feeder bus | உருவாக்கு: சிறிய இணைப்புப் பேருந்து | needs native review |
+| `cheat.n.spawn_scooter` | Spawn: Scooter | உருவாக்கு: ஸ்கூட்டர் | needs native review |
+| `cheat.n.spawn_moped` | Spawn: Moped | உருவாக்கு: மொபெட் | needs native review |
+| `cheat.n.spawn_commuter_bike` | Spawn: Commuter motorbike | உருவாக்கு: கம்யூட்டர் பைக் | needs native review |
 | `cheat.n.spawn_electric_suv` | Spawn: Electric SUV | உருவாக்கு: மின்சார எஸ்யூவி | needs native review |
 | `cheat.n.spawn_gang` | Spawn: Gang car | உருவாக்கு: கும்பல் கார் | needs native review |
 | `cheat.n.spawn_goods_carrier` | Spawn: Goods carrier | உருவாக்கு: சரக்கு வண்டி | needs native review |
