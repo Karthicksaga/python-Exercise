@@ -68,6 +68,10 @@ const STANDS_PATH := "res://src/game_engine/transport_scenery/transport_spots.js
 ## Length cleared under one standing rail car, metres (an LHB coach is 24 m over buffers).
 const STAND_LENGTH := 26.0
 const FOOTWAY := 4
+## Airfield pavements (G-2104): buildings, trees, poles and props keep this far outside a runway's,
+## a taxiway's or an apron's edge, and a footprint may share this much of one before it is cut, m and m².
+const AIR_MARGIN := 3.0
+const AIR_TOLERANCE := 1.0
 
 
 ## A stretch to keep clear: a centre line segment, how near a footprint may come (`hard`) and
@@ -115,26 +119,35 @@ var _pads: Dictionary[Vector2i, Array] = {}
 var _high_pads: Dictionary[Vector2i, Array] = {}
 ## Chunk cell -> elevated platform records `{"poly": PackedVector2Array, "lift": float}` for height-aware clipping.
 var _high_pad_entries: Dictionary[Vector2i, Array] = {}
+## Chunk cell -> airfield pavements `{"poly": PackedVector2Array, "box": Rect2, "kind": StringName}`
+## (runways, taxiways, aprons and the stands before the gates, grown by AIR_MARGIN).
+var _air: Dictionary[Vector2i, Array] = {}
+## Ids of the mapped terminals and hangars: the airport layer draws them, so the chunks do not.
+var _air_drop: Dictionary[int, bool] = {}
+var air_polygons: int = 0
 var rail_strips: int = 0
 var error: String = ""
 
 
 ## The clear ways of a world: its railway from the rail file (none when there is no file).
 static func load_default(origin: Vector2, size: float) -> Clearway:
+	var airports := AirportRegistry.data()
 	if not FileAccess.file_exists(RailNetwork.PATH):
-		return create(null, origin, size)
+		return create(null, origin, size, airports)
 	var net := RailNetwork.load_file()
 	if net.error != "":
-		var failed := create(null, origin, size)
+		var failed := create(null, origin, size, airports)
 		failed.error = net.error
 		return failed
-	return create(net, origin, size)
+	return create(net, origin, size, airports)
 
 
-static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearway:
+static func create(network: RailNetwork, origin: Vector2, size: float, airports: AirportData = null) -> Clearway:
 	var c := Clearway.new()
 	c.grid_origin = origin
 	c.chunk_size = size
+	if airports != null:
+		c.add_airports(airports)
 	for pad in read_site_pads(SITE_PADS_PATH):
 		c._add_pad(pad, false)
 	if network == null:
@@ -169,6 +182,62 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 		c._add_pad(pad, p.elevated(), p.base() + RailRules.PLATFORM_HEIGHT if p.elevated() else 0.0)
 	c.add_stands(read_stands(STANDS_PATH))
 	return c
+
+
+## The airfields' pavements (G-2104): nothing of the city stands on a runway, a taxiway, an apron or
+## a stand. Terminals and hangars are the airport layer's own buildings: the chunks leave the mapped
+## ones out (`drops`).
+func add_airports(data: AirportData) -> void:
+	for a in data.airports:
+		for fp in AirportData.footprints(a, AIR_MARGIN):
+			var poly := fp["poly"] as PackedVector2Array
+			if poly.size() < 3:
+				continue
+			var box := box_of(poly)
+			var entry := {"poly": poly, "box": box, "kind": fp["kind"]}
+			var c0 := cell_at(box.position)
+			var c1 := cell_at(box.end)
+			for cx in range(c0.x, c1.x + 1):
+				for cz in range(c0.y, c1.y + 1):
+					var cell := Vector2i(cx, cz)
+					if not _air.has(cell):
+						_air[cell] = []
+					_air[cell].append(entry)
+			air_polygons += 1
+		for key: String in ["terminals", "hangars"]:
+			for t: Dictionary in a[key]:
+				var id := int(t.get("osm_id", 0))
+				if id != 0:
+					_air_drop[id] = true
+
+
+## The pavement polygons (`{"poly", "box", "kind"}`) that touch `rect`.
+func air_in(rect: Rect2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _air.is_empty():
+		return out
+	var c0 := cell_at(rect.position)
+	var c1 := cell_at(rect.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			for item: Variant in _air.get(Vector2i(cx, cz), []) as Array:
+				var e := item as Dictionary
+				if (e["box"] as Rect2).intersects(rect) and not out.has(e):
+					out.append(e)
+	return out
+
+
+## Whether a mapped building is a terminal or a hangar that the airport layer draws instead.
+func drops(building_id: int) -> bool:
+	return _air_drop.has(building_id)
+
+
+## Whether a point is on an airfield's pavement (with AIR_MARGIN).
+func on_air(p: Vector2) -> bool:
+	for e in air_in(Rect2(p, Vector2.ZERO).grow(0.1)):
+		if Geometry2D.is_point_in_polygon(p, e["poly"] as PackedVector2Array):
+			return true
+	return false
 
 
 ## Registers a ground (or viaduct) pad in every chunk cell its box touches.
@@ -643,6 +712,10 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 		if b.outline.size() < 3:
 			kept.append(b)
 			continue
+		if _air_drop.has(b.id):
+			if report != null:
+				report.dropped += 1
+			continue
 		var box := box_of(b.outline)
 		var cutters: Array[Strip] = []
 		var must := false
@@ -679,6 +752,12 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 					pads.append(pad)
 					must = true
 					by_rail = true
+		for fp in air_in(box):
+			var apron := fp["poly"] as PackedVector2Array
+			if overlap_area(b.outline, apron) > AIR_TOLERANCE:
+				pads.append(apron)
+				must = true
+				by_rail = true
 		if not must:
 			kept.append(b)
 			continue
@@ -779,6 +858,9 @@ func is_clear(outline: PackedVector2Array, strips: Array[Strip], height: float =
 			var pad := entry["poly"] as PackedVector2Array
 			if overlap_area(outline, pad) > PAD_TOLERANCE:
 				return false
+	for fp in air_in(box):
+		if overlap_area(outline, fp["poly"] as PackedVector2Array) > AIR_TOLERANCE:
+			return false
 	return true
 
 
@@ -887,7 +969,7 @@ func on_deck(p: Vector2) -> bool:
 	for pad in pads_in(Rect2(p, Vector2.ZERO).grow(0.1)):
 		if Geometry2D.is_point_in_polygon(p, pad):
 			return true
-	return false
+	return on_air(p)
 
 
 ## Within `reach` of the centre line of a drawn track (sidings too; the viaduct counts where it

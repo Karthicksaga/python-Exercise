@@ -3324,3 +3324,25 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Airport, part B: airfields as data, runways, lights, terminals (11 Dec 2026, worktree branch, G-2101…G-2106)
+Shared contract: `docs/airport_contract.md` (parts A flight and C air traffic control are other agents').
+- **What exists:** `tools/geo/export_airports.py` -> `data/airport/airports.json` (Chennai first, Tambaram, Cholavaram);
+  `AirportData` / `AirportRegistry` (`src/game_world/airport/`: `runway(ident)`, `runway_at(p, margin)`, `taxi_graph()`,
+  `route(from, to)`, `footprints`, `stand_polygon`, `line_on_runway`); `AirportLayer` / `AirportBuild` / `AirportPaint` and
+  `airport_lights.gdshader` (`src/game_engine/airport/`), wired in `CityWorld.setup` as `city.airports` (built within 3 km of an
+  airfield); `Clearway.add_airports` keeps buildings, poles, trees off the pavement and drops the mapped terminals and hangars
+  the layer draws; `AiArea.make` keeps traffic off runways; the parked airliners moved onto the Terminal 1 stands.
+- **For part C (`Tower`):** `AirportData.airports[i]` has `runways[].ends[].threshold/heading_deg/ident`, `holding_points[]`
+  (`runway_ident`), `gates[]` (nose-in `heading_deg`), `taxi_graph()` (nodes include the runway centre line between
+  thresholds: `runway_nodes`) and `route()`. Part A: runway colliders are boxes whose top is exactly
+  `AirportBuild.Y_RUNWAY` (0.100 m), the apron 0.065, the taxiways 0.082.
+- **Tests:** `tests/unit/test_airport_data.gd` (7), `tests/scene/test_airport_layer.gd` (9: flat colliders, one step a frame,
+  nothing of the city on the pavement, aircraft on stands), `tools/geo/tests/test_airports.py` (11). Screenshots:
+  `tests/tools/airport_shot.gd` under `xvfb-run` with the Compatibility renderer (software GL works).
+- **Weak / left:** nothing on a phone (no measurement of the layer's frame cost or its build time on the Adreno 613);
+  the terminals are drawn only within 3 km (chunks alone leave them out); the taxi graph has 53 of 966 nodes in small
+  islands that routes ignore; runway 12/30 is fitted 3.3 m worst-case off its mapped points; Tambaram and Cholavaram have no
+  gates (planes there stand where the AI puts them); wind-dependent windsock direction, apron floodlights, a
+  map/minimap hook and stopway chevrons are not done; approach lights sit over whatever the city has beyond the runway
+  ends only to 300 m (the clearway keeps buildings off the pavement, not off the approach corridor).

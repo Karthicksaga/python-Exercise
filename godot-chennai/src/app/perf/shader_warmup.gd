@@ -114,6 +114,7 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		"res://src/vehicles/explosion/smoke_sprite.gdshader",
 		"res://src/game_engine/environment/rain.gdshader",
 		"res://src/game_engine/road_works/works_lamp.gdshader",
+		"res://src/game_engine/airport/airport_lights.gdshader",
 	]:
 		if ResourceLoader.exists(sh_path):
 			var sh := load(sh_path) as Shader
