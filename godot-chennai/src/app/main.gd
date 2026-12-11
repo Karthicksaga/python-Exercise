@@ -467,6 +467,9 @@ func _add_play() -> String:
 		# The aeroplane on a stand of Chennai Airport (G-2310).
 		error = await PlaneWiring.add(self)
 	if error == "":
+		# The tower and the AI aeroplanes of Chennai Airport (G-2301).
+		error = await AirTrafficWiring.add(self)
+	if error == "":
 		error = await _add_works()
 		_mark("road works ready")
 	if error == "":

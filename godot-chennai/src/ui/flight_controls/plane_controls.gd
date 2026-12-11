@@ -16,6 +16,8 @@ extends Control
 signal exit_pressed
 signal flaps_pressed
 signal gear_pressed
+## The tower request offered now (`set_radio`).
+signal radio_pressed
 
 const GUTTER := 16.0
 const EXIT_INSET := 4.0
@@ -28,6 +30,7 @@ var throttle_up: HoldButton
 var throttle_down: HoldButton
 var flaps_button: HoldButton
 var gear_button: HoldButton
+var radio_button: HoldButton
 var brake_button: HoldButton
 var exit_button: HoldButton
 var readout: Label
@@ -67,6 +70,11 @@ func _init() -> void:
 	gear_button.dress(HoldButton.Look.PILL, PlateStyle.Tone.NEUTRAL)
 	gear_button.pressed_down.connect(func() -> void: gear_pressed.emit())
 	_area.add_child(gear_button)
+	radio_button = _button("plane.radio", "Radio", 13)
+	radio_button.dress(HoldButton.Look.PILL, PlateStyle.Tone.NEUTRAL)
+	radio_button.pressed_down.connect(func() -> void: radio_pressed.emit())
+	radio_button.visible = false
+	_area.add_child(radio_button)
 	brake_button = _button("plane.wheel_brake", "WheelBrake", 12)
 	brake_button.dress(HoldButton.Look.ROUND, PlateStyle.Tone.STOP)
 	_area.add_child(brake_button)
@@ -129,13 +137,16 @@ func _place() -> void:
 		for b: HoldButton in [brake_button, gear_button]:
 			if Rect2(readout.position, readout.size).grow(4.0).intersects(Rect2(b.position, b.size).grow(4.0)):
 				readout.position.x = b.position.x - 8.0 - readout.size.x
+	# The tower's request sits just above the read-out.
+	radio_button.size = Vector2(maxf(readout.size.x, 132.0), maxf(readout.size.y * 0.8, 36.0))
+	radio_button.position = Vector2(readout.position.x + (readout.size.x - radio_button.size.x) * 0.5, readout.position.y - radio_button.size.y - 6.0)
 	var zone: Rect2 = r[&"steer_zone"]
 	stick.position = zone.position
 	stick.size = zone.size
 	stick.rest = Rect2((r[&"steer_rest"] as Rect2).position - zone.position, (r[&"steer_rest"] as Rect2).size)
 	stick.queue_redraw()
 	exit_button.visible = _can_exit
-	for b: HoldButton in [throttle_up, throttle_down, flaps_button, gear_button, brake_button, exit_button]:
+	for b: HoldButton in [throttle_up, throttle_down, flaps_button, gear_button, brake_button, exit_button, radio_button]:
 		b.fit_text()
 		b.modulate.a = settings.opacity
 
@@ -185,3 +196,11 @@ func set_flaps_label(notch: int) -> void:
 
 func set_gear_down(down: bool) -> void:
 	gear_button.text = Tr.t("plane.gear_down" if down else "plane.gear_up")
+
+
+## The request the tower offers now ("TAXI", "TAKE OFF", ...), or "" for none (the button hides).
+func set_radio(label: String) -> void:
+	radio_button.visible = label != ""
+	if label != "":
+		radio_button.text = Tr.t("plane.radio", [label])
+		radio_button.fit_text()

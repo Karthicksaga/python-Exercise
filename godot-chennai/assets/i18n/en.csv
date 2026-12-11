@@ -2367,6 +2367,7 @@ plane.flaps_n,FLAPS {0}
 plane.gear,GEAR
 plane.gear_down,GEAR DOWN
 plane.gear_up,GEAR UP
+plane.radio,RADIO: {0}
 plane.wheel_brake,BRAKE
 plane.readout,{0} km/h · {1} m · THR {2}%
 plane.stall,"STALL! Nose down, more power"

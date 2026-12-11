@@ -2367,6 +2367,7 @@ plane.flaps_n,படல்கள் {0},needs native review
 plane.gear,சக்கரம்,needs native review
 plane.gear_down,சக்கரம் கீழே,needs native review
 plane.gear_up,சக்கரம் மேலே,needs native review
+plane.radio,ரேடியோ: {0},needs native review
 plane.wheel_brake,பிரேக்,needs native review
 plane.readout,{0} கிமீ/ம · {1} மீ · த்ராட்டில் {2}%,needs native review
 plane.stall,"நிலைதவறல்! மூக்கைக் கீழே, சக்தி கூட்டு",needs native review

@@ -112,7 +112,36 @@ static func add(main: Main) -> String:
 	a.active = main.state == &"play"
 	main.state_changed.connect(func(s: StringName) -> void:
 		a.active = s == &"play")
+	_connect_player(main, a)
 	return ""
+
+
+## The player's plane is the tower's "player" aircraft; the RADIO button on the plane controls
+## sends the tower's suggested request (taxi, take off, land, ...) and the lines come as toasts
+## while the player is flying.
+static func _connect_player(main: Main, a: AirTrafficWiring) -> void:
+	var pw: PlaneWiring = null
+	for n in main.world.get_children():
+		if n is PlaneWiring:
+			pw = n as PlaneWiring
+	if pw == null or pw.controls == null:
+		return
+	a.player_aircraft = pw.aircraft_record
+	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
+	a.radio.connect(func(text: String, from: String) -> void:
+		if pw.flying() and layer != null and layer.hud != null:
+			layer.hud.toast(from.capitalize(), text, 4.5))
+	pw.controls.radio_pressed.connect(func() -> void:
+		var o := a.options()
+		if o.size() > 0:
+			a.request(o[0]["request"] as StringName))
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.timeout.connect(func() -> void:
+		var o := a.options() if pw.flying() else ([] as Array[Dictionary])
+		pw.controls.set_radio(str(o[0]["label"]) if o.size() > 0 else ""))
+	a.add_child(t)
+	t.start()
 
 
 func _ready() -> void:

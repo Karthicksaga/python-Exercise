@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2375 Tamil strings, 2375 still need native review, 0 reviewed.**
+**2376 Tamil strings, 2376 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -2387,6 +2387,7 @@ English only.
 | `plane.gear` | GEAR | சக்கரம் | needs native review |
 | `plane.gear_down` | GEAR DOWN | சக்கரம் கீழே | needs native review |
 | `plane.gear_up` | GEAR UP | சக்கரம் மேலே | needs native review |
+| `plane.radio` | RADIO: {0} | ரேடியோ: {0} | needs native review |
 | `plane.wheel_brake` | BRAKE | பிரேக் | needs native review |
 | `plane.readout` | {0} km/h · {1} m · THR {2}% | {0} கிமீ/ம · {1} மீ · த்ராட்டில் {2}% | needs native review |
 | `plane.stall` | STALL! Nose down, more power | நிலைதவறல்! மூக்கைக் கீழே, சக்தி கூட்டு | needs native review |
