@@ -173,6 +173,32 @@ checking it against these photographs is the first follow-up.
 - The motorbike is still the Three.js one (`legacy/motorbike`); it was not restyled.
 - Nothing has been seen on a phone.
 
+## More buses and two-wheelers, pavement stalls (agent/godot-more-vehicles-and-street-life, G-1912)
+
+Two new buses in `road/buses.py` and three two-wheelers in the new `road/two_wheelers.py`, built
+the same way as the Tamil Nadu vehicles above (palette atlas, `paint` material, LODs, manifests):
+
+| Model | Built as | Triangles (LOD0 / 1 / 2) |
+|---|---|---|
+| `bus_electric` | electric low-floor city bus, as the 2025 Chennai fleet: kneeling flat front, one step, wide middle door, battery pods and an AC unit on the roof, white over green with a teal sweep (invented livery, no operator mark), fleet number `E 0425` | 9,290 / 2,706 / 308 |
+| `bus_small` | short metro feeder bus (about 7.6 m, one front door, two steps), white with a sky-blue skirt; destinations are metro feeder stops (Alandur Metro, Madipakkam, Porur, Koyambedu Metro, Manali, Kundrathur) | 8,870 / 2,528 / 308 |
+| `scooter` | 110-125 cc step-through scooter: apron and leg shield, floorboard, enclosed rear body, handlebar cover with the headlamp, two-up seat and grab rail | 4,492 / 1,232 |
+| `moped` | light moped with an open tube frame, single seat and a big rear carrier with a tied sack | 4,444 / 1,148 |
+| `commuter_bike` | 100-125 cc commuter motorcycle: tank, long seat, round headlamp cowl, spoked wheels, silencer on the right, chain cover and sari guard on the left | 4,892 / 1,358 |
+
+The two-wheelers' manifests carry the `sport_bike` fields (seats, grips, pose, foot pegs, `leans`,
+`open_seat`, steering about a tilted axis). Their handling is a starting value from the motorbike's,
+not tuned in play. All five are in the traffic mix (`AgentPresets.chennai_mix`, the scooter at 10 %,
+the commuter motorbike 5 %, the moped 2 %, taken from the old motorbike's 26.5 %; the electric bus
+1 % and the feeder bus 0.5 %, from the city bus) and have spawn cheats (`SPAWNEBUS`,
+`SPAWNSMALLBUS`, `SPAWNSCOOTER`, `SPAWNMOPED`, `SPAWNCOMMUTERBIKE`).
+
+The pavement stalls are props, not vehicles: `tools/blender/street_life/stalls.py` writes
+`assets/props/stalls/{vegetable_cart,flower_stall,tender_coconut_stall,petty_shop,plant_nursery}`
+with three LODs each inside the `shop_cart` budget (5,000 / 1,200 / 250). Palette colours plus one
+plain `leaf` green (the palette's only strong green is the emissive navigation light); the canopy,
+tarp or kiosk body is `paint`. They are models only: nothing places them in the city yet.
+
 ## Frames and nodes
 
 - Metres. **+Y up, the front towards -Z, +X to the right** (TD-2, the same as the Three.js game).

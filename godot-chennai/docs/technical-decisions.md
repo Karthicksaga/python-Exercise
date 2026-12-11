@@ -7174,3 +7174,25 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+## G-1912: More buses and two-wheelers in traffic, pavement stall models (11 Dec 2026)
+The owner asked for more buses, cars and bikes as 3D models, and more flowers, vegetables and shops.
+- Two buses Chennai runs now and the game lacked: the electric low-floor bus (the 2025 fleet of
+  low-floor green buses) and the small metro feeder bus. Added to `buses.py` as two more entries,
+  so they share the bus kit, livery projection, doors, seats and LODs. Liveries are invented colour
+  families only (no operator mark), as G-90.
+- The most common vehicles on the city's roads were missing: the scooter, the commuter motorcycle
+  and the moped. A new script `road/two_wheelers.py` builds them with the `sport_bike` manifest
+  shape, so the bike rider code takes them unchanged. They take their traffic share from the old
+  ported motorbike, so the totals the population test holds (two-wheelers, autos, buses, premium
+  cars) are unchanged.
+- Shops already open on the start streets with vegetable, fruit and flower goods (G-1700). What the
+  streets lacked is the pavement trade, so five stall props were built. They are not placed yet:
+  placing them belongs with the street dressing layer and needs the phone's draw-call budget measured.
+- Cars were left out of this round: the catalogue already has eleven, while two-wheelers and buses
+  had the biggest gaps against what is seen on Chennai's roads.
+- A join whose first part is a loft has no UV set of its own, and the glTF exporter then writes the
+  atlas with `texCoord: -1` (the palette is not bound). The new scripts set the one UV set as the
+  render set before export. The existing bus wheels, bus LOD2 bodies and auto steering have the same
+  fault in their files; it is left for a separate change (it would rewrite committed models).
+

@@ -135,7 +135,9 @@ const NIGHT_TAIL: Array[StringName] = [&"taxi", &"truck_a", &"goods_carrier"]
 
 ## Chennai's traffic by look (G-124): the Tamil Nadu road vehicles and, rarely, the premium cars
 ## (brief §11: about 3 in 100). Two-wheelers and autos dominate as on the city's roads; shares
-## are estimates of what is seen on an arterial, not counts. Names are vehicle variants.
+## are estimates of what is seen on an arterial, not counts. Names are vehicle variants. Scooters,
+## commuter motorbikes and mopeds share the two-wheelers' slice, the electric and the small feeder bus
+## the bus's (G-1912).
 static func chennai_mix() -> Array[Kind]:
 	var base := traffic_kinds()
 	var car := base[0]
@@ -143,7 +145,10 @@ static func chennai_mix() -> Array[Kind]:
 	var auto := base[2]
 	var bus := base[3]
 	return [
-		bike.as_look(&"motorbike", 0.265),
+		bike.as_look(&"motorbike", 0.095),
+		bike.as_look(&"scooter", 0.1),
+		bike.as_look(&"commuter_bike", 0.05),
+		bike.as_look(&"moped", 0.02),
 		bike.as_look(&"sport_bike", 0.03),
 		bike.as_look(&"cruiser_bike", 0.03),
 		auto.as_look(&"auto", 0.09),
@@ -167,7 +172,9 @@ static func chennai_mix() -> Array[Kind]:
 		car.as_look(&"compact_coupe", 0.003),
 		car.as_look(&"widebody_coupe", 0.002),
 		car.as_look(&"super_gt", 0.003),
-		bus.as_look(&"bus", 0.045),
+		bus.as_look(&"bus", 0.03),
+		bus.as_look(&"bus_electric", 0.01),
+		bus.as_look(&"bus_small", 0.005),
 		bus.as_look(&"bus_lowfloor", 0.02),
 		bus.as_look(&"bus_mofussil", 0.015),
 	]

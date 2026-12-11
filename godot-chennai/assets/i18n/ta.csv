@@ -524,6 +524,11 @@ cheat.n.spawn_bus_lowfloor,உருவாக்கு: தாழ்தளப்
 cheat.n.spawn_bus_mofussil,உருவாக்கு: வெளியூர்ப் பேருந்து,needs native review
 cheat.n.spawn_coupe,உருவாக்கு: ஸ்போர்ட்ஸ் கூப்,needs native review
 cheat.n.spawn_cruiser_bike,உருவாக்கு: க்ரூசர் பைக்,needs native review
+cheat.n.spawn_bus_electric,உருவாக்கு: மின்சாரப் பேருந்து,needs native review
+cheat.n.spawn_bus_small,உருவாக்கு: சிறிய இணைப்புப் பேருந்து,needs native review
+cheat.n.spawn_scooter,உருவாக்கு: ஸ்கூட்டர்,needs native review
+cheat.n.spawn_moped,உருவாக்கு: மொபெட்,needs native review
+cheat.n.spawn_commuter_bike,உருவாக்கு: கம்யூட்டர் பைக்,needs native review
 cheat.n.spawn_electric_suv,உருவாக்கு: மின்சார எஸ்யூவி,needs native review
 cheat.n.spawn_gang,உருவாக்கு: கும்பல் கார்,needs native review
 cheat.n.spawn_goods_carrier,உருவாக்கு: சரக்கு வண்டி,needs native review
