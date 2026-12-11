@@ -25,8 +25,15 @@ file says what is built, where the numbers are, how to tune it, and what needs a
 | Pure logic (no nodes) | `src/homes/`: `HomeCatalog`, `PropCatalog`, `HomePrices`, `HomeListings`, `HomeState` + `OwnedHome` + `PlacedProp`, `HomeEditor` (rules), `HomeRoom`, `HomeRules`, `HomeWalker`, `HomeKolam`, `PropMesh`, `FurnitureMesh` |
 | Glue | `src/app/homes_layer/`: `HomesLayer` (the flow), `HomeSite` (door and standing spot on the real map), `HomeSiteView` (board and door), `HomeInterior` (+ `.tscn`) |
 | UI | `src/ui/home_editor/home_hud.gd` |
-| Tests | `tests/unit/test_homes.gd`, `test_home_sites.gd`; `tests/scene/test_home_interior.gd`, `test_homes_layer.gd` (the whole flow through `main.tscn`) |
-| Tools | `tests/tools/home_picker.gd` (candidate buildings), `tests/tools/homes_shots.gd` (screenshots and render numbers) |
+| Tests | `tests/unit/test_homes.gd`, `test_home_sites.gd`, `test_home_site_audit.gd` (every listing on the drawn city, G-2480); `tests/scene/test_home_interior.gd`, `test_homes_layer.gd` (the whole flow through `main.tscn`, buttons tapped) |
+| Tools | `tests/tools/home_picker.gd` (candidate buildings), `tests/tools/home_audit.gd` (the audit's numbers per home; `-- --at=x,z` lists clean candidates), `tests/tools/homes_shots.gd` (screenshots and render numbers) |
+
+## Placement on the drawn city (G-2480)
+The door, doorstep and board stand on the footprint the city draws (`ChunkBuilder.drawn_buildings`: after the
+clearway's cuts and the overlaps), and a listed home is never replaced by a building-pack model (`Kit.own_footprint`).
+A listing must pass `HomeSiteAudit`: footprint out of the carriageway (0.5 m tolerance), door on the drawn wall facing a
+road, standing spot on open ground (not a carriageway, not inside a building, 0.35 m clear of other walls), the walk to
+the door free, board and doorstep off the road. To change a listing, pick from `home_audit.gd -- --at=x,z`.
 
 ## Prices (G-231): one constant
 `data/homes/prices.json` holds the prototype's prices; the game charges `price x scale`, rounded to

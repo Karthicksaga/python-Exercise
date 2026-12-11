@@ -7511,3 +7511,28 @@ A tower or AI line is shown (`radio` signal, `take_radio()`) and sounded when th
 player or is the player's; sound is `radio.atc.crackle` and then `radio.atc.voice` on one `AudioStreamPlayer` on the
 `Vehicles` bus (there is no Radio bus), only when `Sound.enabled`; a line arriving while one plays is shown but not sounded.
 Landing lights at night are not done: the aircraft models have no light nodes.
+
+## G-2480: homes for sale are placed and audited on the building the city draws (11 Dec 2026)
+Owner: "the building is present in the middle of the road". Measured (`tests/tools/home_audit.gd`): all 11 listed
+buildings were drawn as building-pack models of another shape (the door and FOR SALE board stood on an OSM wall that
+was not there), and three listings had their wall on the carriageway's edge (the standing spot fell inside the home, the
+doorstep and board on the road; mylapore-3's footprint reached 1.3 m into a carriageway and was cut back by the
+clearway, leaving the door 1.2 m off the drawn wall). Decisions: (1) `ChunkBuilder.settle_buildings` holds the steps
+that change footprints (fusion, landmarks, detail, overlaps, clearway, hospitals); `build` calls it and
+`drawn_buildings(kit, cell)` gives the same result to anyone else. (2) `Kit.own_footprint` (filled from
+`HomeListings.osm_ids()`): a listed home is never replaced by a pack model; its procedural building is its OSM footprint.
+(3) `HomeSite.resolve` takes the city's kit and puts the door on the largest drawn piece; a site whose standing spot is
+inside the home is not offered. (4) `HomeSiteAudit` measures every listing (footprint into a carriageway with a 0.5 m
+tolerance, door on the drawn wall, standing spot not on a carriageway or inside a building and 0.35 m clear of other
+walls, the walk to the door free, board posts and doorstep off the road and out of buildings, door facing a road within
+30 m, no pack model); `test_home_site_audit.gd` asserts it for every listing, `test_homes_layer.gd` for the running
+city. besant-nagar-3, velachery-1 and mylapore-3 were replaced by clean buildings in the same areas (`--at=x,z` lists
+them).
+
+## G-2481: CHANGE CLOTHES and bought outfits show on the player's model (11 Dec 2026)
+Owner: GO INSIDE at home showed "two or three options" and "those buttons not worked". Through the real HUD every option
+answered, but CHANGE CLOTHES (and an outfit bought at the mall, "you wear it out of the shop") only changed the saved
+outfit: nothing on screen changed. Each outfit now has a colour variant of the player's clothes (`Life.OUTFIT_LOOKS`,
+an index of `PlayerCast.TINTS`); `MissionsLayer.outfit_worn` → `CharacterWiring.wear_look` puts it on the current model
+at once (no reload) and saves it with the character, so the next game starts in it. The variants turn the model's own
+colours, so the outfit's name ("green festival shirt") is not always the colour shown: a limit, not a bug.
