@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
+**2282 Tamil strings, 2282 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -2293,3 +2293,11 @@ English only.
 | `police_heli.warn_detail` | Get under cover: roofs and walls stop the shots. | மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும். | needs native review |
 | `shop.act.use` | USE {0} | பயன்படுத்து {0} | needs native review |
 | `shop.toast.used` | Used: {0} | பயன்படுத்தப்பட்டது: {0} | needs native review |
+| `plane.throttle_up` | THROTTLE + | த்ராட்டில் + | needs native review |
+| `plane.throttle_down` | THROTTLE - | த்ராட்டில் - | needs native review |
+| `plane.flaps` | FLAPS | படல்கள் | needs native review |
+| `plane.flaps_n` | FLAPS {0} | படல்கள் {0} | needs native review |
+| `plane.gear` | GEAR | சக்கரம் | needs native review |
+| `plane.gear_down` | GEAR DOWN | சக்கரம் கீழே | needs native review |
+| `plane.gear_up` | GEAR UP | சக்கரம் மேலே | needs native review |
+| `plane.wheel_brake` | BRAKE | பிரேக் | needs native review |

@@ -2281,9 +2281,3 @@ plane.gear,GEAR
 plane.gear_down,GEAR DOWN
 plane.gear_up,GEAR UP
 plane.wheel_brake,BRAKE
-plane.readout,{0} km/h · {1} m · THR {2}%
-plane.stall,"STALL! Nose down, power up"
-plane.crashed_title,Aeroplane down
-plane.crashed_detail,It will be back at the airport soon.
-plane.runway_first,Stop on the ground first
-act.board_plane,BOARD
