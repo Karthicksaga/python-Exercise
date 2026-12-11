@@ -48,6 +48,9 @@ const KEYS := {
 	# Crouch toggle on foot (G-964).
 	&"player_crouch": [KEY_Z],
 	&"player_fire": [KEY_R],
+	# FOCUS (owner, 10 Dec 2026): held, the gun is raised and shots go where the crosshair is; the pad's
+	# left trigger does the same. Without it a shot is a quick, loose one.
+	&"player_focus": [KEY_G],
 	&"player_weapon": [KEY_Q],
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],

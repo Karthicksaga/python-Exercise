@@ -108,6 +108,11 @@ func test_the_duel_shows_its_buttons_takes_every_tap_and_fights_back_on_its_own(
 	var me := link.player
 	var drv := jack._driver
 	assert_true(ctl.visible, "the touch controls show during the duel")
+	# G-1957: pausing hid them for the rest of the duel.
+	main._set_controls(false)
+	assert_false(ctl.visible, "hidden behind a menu")
+	main._set_controls(true)
+	assert_true(ctl.visible, "back after it, the duel still on")
 	assert_true(ctl.in_duel(), "with the duel's names")
 	assert_true(ctl.fight_button(&"hit").is_visible_in_tree() and ctl.fight_button(&"hit").text == Tr.t("ctl.punch"), "HIT shows as PUNCH")
 	assert_true(ctl.fight_button(&"fire").is_visible_in_tree() and ctl.fight_button(&"fire").text == Tr.t("ctl.block"), "FIRE shows as BLOCK")

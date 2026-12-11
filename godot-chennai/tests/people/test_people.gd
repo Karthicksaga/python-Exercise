@@ -40,7 +40,7 @@ const SAMPLES := 12
 
 func test_manifest() -> bool:
 	var people := PeopleGltf.read_manifest()
-	check(people.size() == 70, "70 people in the manifest (%d)" % people.size())
+	check(people.size() == 56, "56 adult people in the manifest (%d)" % people.size())
 	var ids := {}
 	var per_board := {}
 	for entry in people:
@@ -51,13 +51,8 @@ func test_manifest() -> bool:
 			check(entry.has(key), "%s has %s" % [id, key])
 		check(FileAccess.file_exists(PeopleGltf.glb_path(entry)), "%s file exists" % id)
 		check(["male", "female"].has(entry.get("sex")), "%s sex" % id)
-		check(["child", "teen", "young", "middle", "elderly"].has(entry.get("age")), "%s age band" % id)
-		var child := bool(entry.get("child", false))
-		check(child == (entry.get("age") == "child"), "%s child flag matches age" % id)
-		if child:
-			# Children never where they can be hurt: no street, police, driver or worker roles.
-			for role: Variant in entry.get("roles", []) as Array:
-				check(SAFE_CHILD_ROLES.has(String(role)), "%s (child) has only safe roles, not %s" % [id, role])
+		check(["young", "middle", "elderly"].has(entry.get("age")), "%s adult age band (%s)" % [id, entry.get("age")])
+		check(not bool(entry.get("child", false)), "%s is an adult" % id)
 		check((entry.get("animations", []) as Array) == Array(CLIPS), "%s lists the five clips" % id)
 		# Ground speeds of the gait clips (G-105): a walk of a person's own size, a faster run.
 		var speeds: Dictionary = entry.get("clipSpeedsMps", {})
@@ -70,9 +65,7 @@ func test_manifest() -> bool:
 			per_board[board] = {"male": 0, "female": 0}
 		var counts := per_board[board] as Dictionary
 		counts[entry.get("sex")] = int(counts[entry.get("sex")]) + 1
-	# Phase 1: 10 + 10. Phase 2: 40 new people, of whom 4 board men cast as women (owner's
-	# decision, G-17), and the ten added later (all male figures): 30 men, 20 women.
-	var expected := {"phase1": [10, 10], "phase2": [30, 20]}
+	var expected := {"phase1": [9, 8], "phase2": [24, 15]}
 	for board: String in per_board:
 		var counts := per_board[board] as Dictionary
 		var want: Array = expected["phase1"] if board.contains("phase1") else expected["phase2"]

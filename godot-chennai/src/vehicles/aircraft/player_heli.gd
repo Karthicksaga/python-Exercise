@@ -62,6 +62,8 @@ static func create(near_lod: int, paint: Color) -> PlayerHeli:
 	var h := PlayerHeli.new()
 	h.name = "PlayerHeli"
 	h.collision_layer = PhysicsLayers.VEHICLES
+	# Parked, its processing is off; its body stays solid (G-1966: the player walked through it).
+	h.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	h.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.VEHICLES
 	h.floor_max_angle = deg_to_rad(28.0)
 	h.floor_snap_length = 0.3

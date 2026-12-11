@@ -165,11 +165,12 @@ func apply(r: PoseRig, dt: float) -> void:
 			HandReach.roll_palm(r, 1, _axes[1], Vector3(0.0, 0.0, 1.0))
 			r.curl_fingers(1, 0.3)
 		BAG:
-			# A bag or tiffin carrier by its handle in the right hand, the arm a little forwards;
-			# the bag hangs from the palm (G-1346).
-			anchors[1] = shoulder_r + Vector3(0.05, -big * 0.9, -big * 0.12)
+			# A bag or tiffin carrier by its handle in the right hand, the arm slightly outward and
+			# forwards so the bag clears the leg (G-1346).
+			anchors[1] = shoulder_r + Vector3(0.11, -big * 0.88, -big * 0.14)
 			prop_centre = anchors[1]
-			miss = HandReach.place_palm(r, 1, anchors[1], shoulder_r + Vector3(0.2, -0.9, 0.5), Vector3(0.0, -1.0, -0.1))
+			miss = HandReach.place_palm(r, 1, anchors[1], shoulder_r + Vector3(0.28, -0.9, 0.45), Vector3(0.0, -1.0, -0.15))
+			HandReach.roll_palm(r, 1, _axes[1], Vector3(-1.0, 0.0, 0.0))
 			r.curl_fingers(1, 0.9)
 		PUSH:
 			# Both hands forwards on a trolley bar at about hip height.

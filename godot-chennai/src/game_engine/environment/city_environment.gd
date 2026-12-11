@@ -51,6 +51,15 @@ var view_reach: float = 1.0:
 			view_reach = v
 			_applied_haze = -1.0
 
+## The same from the air (the flown helicopter, G-1961), for the exponential haze only: the distance
+## haze of Low and Medium ends where the camera's view does. The larger of the two counts.
+var air_reach: float = 1.0:
+	set(value):
+		var v := snappedf(clampf(value if not is_nan(value) else 1.0, 1.0, 4.0), 0.05)
+		if absf(v - air_reach) > 0.01:
+			air_reach = v
+			_applied_haze = -1.0
+
 ## A distance haze instead of the exponential one (G-1268; Low and Medium on Vulkan): none nearer than
 ## x metres, full at y metres (the edge of the streets loaded round the player), so the street is clear
 ## and the streaming edge is hidden. Zero: the exponential haze, as before (High, desktop, OpenGL).
@@ -394,7 +403,7 @@ func _apply(force: bool) -> void:
 		environment.fog_density = DEPTH_HAZE_MAX
 	else:
 		environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-		environment.fog_density = FOG_EDGE / (fog_far * view_reach / (1.0 + (haze - 1.0) * 0.6))
+		environment.fog_density = FOG_EDGE / (fog_far * maxf(view_reach, air_reach) / (1.0 + (haze - 1.0) * 0.6))
 	_sky_material.set_shader_parameter(&"zenith", look.zenith)
 	_sky_material.set_shader_parameter(&"horizon", look.horizon)
 	_sky_material.set_shader_parameter(&"ground", look.hemi_ground)

@@ -11,7 +11,7 @@ const ROAD_CELL := 2000.0
 const LABEL_CELL := 1000.0
 
 ## Label kinds, in the order they are written (earlier wins a place on screen).
-enum Kind { SUBURB, STATION, ROAD_MAJOR, NEIGHBOURHOOD, BUS_STAND, HOSPITAL, POLICE, ROAD, BUS_STOP }
+enum Kind { SUBURB, STATION, ROAD_MAJOR, NEIGHBOURHOOD, BUS_STAND, HOSPITAL, POLICE, ROAD, BUS_STOP, HELIPAD, VIEWPOINT }
 
 ## Largest half-view (metres from the centre to the top) at which each kind is written.
 const FROM_ZOOM := {
@@ -24,10 +24,12 @@ const FROM_ZOOM := {
 	Kind.POLICE: 1100.0,
 	Kind.ROAD: 1100.0,
 	Kind.BUS_STOP: 450.0,
+	Kind.HELIPAD: 26000.0,
+	Kind.VIEWPOINT: 26000.0,
 }
 const FONT_SIZE := {
 	Kind.SUBURB: 15, Kind.STATION: 12, Kind.ROAD_MAJOR: 11, Kind.NEIGHBOURHOOD: 12, Kind.BUS_STAND: 11,
-	Kind.HOSPITAL: 11, Kind.POLICE: 11, Kind.ROAD: 10, Kind.BUS_STOP: 10,
+	Kind.HOSPITAL: 11, Kind.POLICE: 11, Kind.ROAD: 10, Kind.BUS_STOP: 10, Kind.HELIPAD: 13, Kind.VIEWPOINT: 12,
 }
 const COLOUR := {
 	Kind.SUBURB: Color(0.96, 0.9, 0.78, 0.95),
@@ -39,9 +41,11 @@ const COLOUR := {
 	Kind.POLICE: Color(0.62, 0.72, 1.0, 0.95),
 	Kind.ROAD: Color(0.95, 0.9, 0.75, 0.75),
 	Kind.BUS_STOP: Color(0.6, 0.85, 1.0, 0.8),
+	Kind.HELIPAD: Color(1.0, 0.85, 0.2, 1.0),
+	Kind.VIEWPOINT: Color(0.55, 0.95, 0.7, 1.0),
 }
 ## Kinds with a glyph before the words (a cross, a shield, a dot).
-const GLYPH := [Kind.HOSPITAL, Kind.POLICE, Kind.BUS_STAND, Kind.BUS_STOP]
+const GLYPH := [Kind.HOSPITAL, Kind.POLICE, Kind.BUS_STAND, Kind.BUS_STOP, Kind.HELIPAD, Kind.VIEWPOINT]
 
 
 ## Main roads per ROAD_CELL cell (pairs of points, world metres).

@@ -491,6 +491,8 @@ LEGS_IN_DEG = {"idle": 4.0}
 # The jog crouches into a long lunge (knee lifted high, the body low), which stretched sarees,
 # veshtis and lungis into sheets: a third of its leg motion is taken back too (G-104).
 LEGS_TO_REST = {"idle": 0.75, "run": 0.35}
+# Per clip, optional: share of knee bend only taken back towards rest so stance legs straighten without shortening stride.
+KNEE_TO_REST = {}
 # The sprint lunges like the jog: a fifth of its leg motion is taken back (G-626).
 LEGS_TO_REST["sprint"] = 0.2
 # The hook steps in with a knee lifted high (it read as a kick): half of its leg motion is taken back.
@@ -525,6 +527,8 @@ def retarget_pose(src, tgt, align, clip, t):
                 delta = srot[nm] @ src.rest_rot[nm].transposed()
             if nm in LEG_BONES and LEGS_TO_REST.get(clip):
                 delta = Quaternion().slerp(delta.to_quaternion(), 1 - LEGS_TO_REST[clip]).to_matrix()
+            if nm in ("LeftLeg", "RightLeg") and KNEE_TO_REST.get(clip):
+                delta = Quaternion().slerp(delta.to_quaternion(), 1 - KNEE_TO_REST[clip]).to_matrix()
             world[nm] = delta @ align[nm] @ tgt.rest_rot[nm]
         else:
             p = tgt.parent[nm]

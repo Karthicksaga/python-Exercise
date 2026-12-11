@@ -34,6 +34,12 @@ class Fare:
 	var patient := false
 	## For drawing only ("wedding"): no effect on the rules.
 	var party := ""
+	## Cast id ("elderly-woman", etc.) when a specific person rides; "" uses the default pool.
+	var person := ""
+	## Optional two-phase story pickup before driving to the stop (`has_pickup`).
+	var has_pickup := false
+	var pickup_x := 0.0
+	var pickup_z := 0.0
 
 	static func make(board_n: int, alight_n: int, kx: float, kz: float, is_patient: bool = false) -> Fare:
 		var f := Fare.new()
@@ -48,8 +54,14 @@ class Fare:
 		var kerb: Dictionary = d.get("kerb", {})
 		var f := make(int(MissionData._f(d, "board")), int(MissionData._f(d, "alight")), MissionData._f(kerb, "x"), MissionData._f(kerb, "z"), bool(d.get("patient", false)))
 		f.party = MissionData._s(d, "party")
+		f.person = MissionData._s(d, "person")
 		f.kerb_side = int(MissionData._f(d, "kerbSide"))
 		f.kerb_shift = MissionData._f(d, "kerbShift")
+		if d.get("pickup") is Dictionary:
+			var pu: Dictionary = d.get("pickup", {})
+			f.has_pickup = true
+			f.pickup_x = MissionData._f(pu, "x")
+			f.pickup_z = MissionData._f(pu, "z")
 		return f
 
 	func to_dict() -> Dictionary:
@@ -62,6 +74,10 @@ class Fare:
 			d["patient"] = true
 		if party != "":
 			d["party"] = party
+		if person != "":
+			d["person"] = person
+		if has_pickup:
+			d["pickup"] = {"x": pickup_x, "z": pickup_z}
 		return d
 
 

@@ -25,30 +25,26 @@ func test_starts_at_zero_stars() -> bool:
 	return true
 
 
-func test_firing_a_gun_in_public_gives_one_star() -> bool:
+func test_firing_a_gun_in_public_gives_no_star_by_itself() -> bool:
+	# Owner, 10 Dec 2026: picking up and firing a gun is no star; killing a couple of people is.
 	var w := Wanted.new()
-	eq(w.report("gunfire"), {"type": "raised", "stars": 1, "crime": "gunfire"})
-	eq(w.stars, 1)
+	eq(w.report("gunfire"), {})
+	eq(w.stars, 0)
+	for i in 8:
+		w.report("gunfire")
+		run(w, float(C["gunfire"]["every"]) + 0.05, false)
+	eq(w.stars, 0)
 	return true
 
 
-func test_counts_a_burst_of_gunfire_once_and_again_after_a_pause() -> bool:
+func test_a_burst_of_gunfire_counts_once_and_again_after_a_pause() -> bool:
 	var w := Wanted.new()
 	w.report("gunfire")
 	eq(w.report("gunfire"), {})
-	eq(w.points, 1)
-	run(w, float(C["gunfire"]["every"]) + 0.1, true)
+	assert_near(w.points, 0.05, 0.001, "a shot is a little heat")
+	run(w, float(C["gunfire"]["every"]) + 0.1, false)
 	w.report("gunfire")
-	eq(w.points, 2)
-	return true
-
-
-func test_keeps_firing_and_it_reaches_two_stars() -> bool:
-	var w := Wanted.new()
-	for i in 5:
-		w.report("gunfire")
-		run(w, float(C["gunfire"]["every"]) + 0.05, true)
-	eq(w.stars, 2)
+	assert_near(w.points, 0.05, 0.01, "the heat of the first shot cooled; the next shot after the pause adds its own")
 	return true
 
 
@@ -88,7 +84,7 @@ func test_heat_cools_off_while_not_wanted() -> bool:
 
 func test_once_wanted_each_incident_raises_heat_more() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	var before := w.points
 	w.report("pedestrianInjured")
 	eq(w.points - before, C["pedestrianInjured"]["points_wanted"])
@@ -108,25 +104,23 @@ func test_an_incident_the_police_see_gives_a_star_at_once() -> bool:
 	return true
 
 
-func test_killing_a_pedestrian_star_at_once_two_kills_two_seen_two() -> bool:
+func test_one_kill_is_no_star_a_second_soon_after_is_one() -> bool:
 	var killed := Wanted.new()
+	eq(killed.report("pedestrianKilled"), {})
+	eq(killed.stars, 0)
 	eq(killed.report("pedestrianKilled"), {"type": "raised", "stars": 1, "crime": "pedestrianKilled"})
-	run(killed, Wanted.RISE_GAP[1] + 0.1, true)
-	killed.report("pedestrianKilled")
-	eq(killed.stars, 2)
-	# Owner's rule, 8 Dec 2026 (G-1383; was two stars at once): one incident, one star.
+	# Seen or not makes no difference to the first star.
 	var seen_kill := Wanted.new()
 	seen_kill.report("pedestrianKilled", true)
-	eq(seen_kill.stars, 1)
-	run(seen_kill, Wanted.RISE_GAP[1] + 0.1, true)
+	eq(seen_kill.stars, 0)
 	seen_kill.report("pedestrianKilled", true)
-	eq(seen_kill.stars, 2)
+	eq(seen_kill.stars, 1)
 	return true
 
 
 func test_being_seen_does_not_change_crimes_that_give_a_star_anyway() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire", true)
+	w.report("carjacking", true)
 	eq(w.stars, 1)
 	return true
 
@@ -252,7 +246,7 @@ func test_maps_points_to_stars_at_the_thresholds() -> bool:
 
 func test_drops_a_star_after_not_being_seen_for_a_while() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	eq(run(w, Wanted.LOSE_AFTER[1] - 0.5, false), [])
 	eq(w.stars, 1)
 	eq(run(w, 1, false), [{"type": "lowered", "stars": 0}])
@@ -271,7 +265,7 @@ func test_takes_longer_at_higher_levels_one_star_at_a_time() -> bool:
 
 func test_a_sighting_starts_the_wait_again() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	run(w, Wanted.LOSE_AFTER[1] - 2, false)
 	run(w, 0.1, true)
 	eq(w.seen, true)
@@ -283,7 +277,7 @@ func test_a_sighting_starts_the_wait_again() -> bool:
 
 func test_does_not_decay_while_the_police_are_on_their_way() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	eq(run(w, Wanted.LOSE_AFTER[1] * 2, false, false, true), [])
 	eq(w.stars, 1)
 	eq(w.unseen_for, 0)
@@ -303,18 +297,18 @@ func test_never_decays_while_seen() -> bool:
 
 func test_a_new_crime_also_restarts_the_search() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	run(w, Wanted.LOSE_AFTER[1] - 1, false)
 	run(w, C["gunfire"]["every"], false)
 	eq(w.stars, 0)
-	w.report("gunfire")
+	w.report("carjacking")
 	eq(w.unseen_for, 0)
 	return true
 
 
 func test_arrests_a_player_kept_still_beside_an_officer() -> bool:
 	var w := Wanted.new()
-	w.report("gunfire")
+	w.report("carjacking")
 	eq(run(w, Wanted.BUST_AFTER - 0.2, true, true), [])
 	eq(run(w, 0.4, true, true), [{"type": "busted", "stars": 1, "fine": Wanted.BUST_FINE[1]}])
 	eq(w.stars, 0)

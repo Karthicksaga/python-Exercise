@@ -58,6 +58,11 @@ var _band_materials: Dictionary[int, StandardMaterial3D] = {}
 ## Physics frames since the last fixed step (interpolation).
 var _since := 0.0
 var _step_dt := 1.0 / 60.0
+## The pace and heading each fighter is drawn with, eased (G-1967).
+var _pace: Dictionary[int, float] = {}
+var _yaw: Dictionary[int, float] = {}
+const PACE_RATE := 9.0
+const YAW_RATE := 11.0
 var _minors: Dictionary = {}
 ## Enemies knocked off their feet by a finisher, and whether their get-up has started (G-950).
 var _floored: Dictionary[int, bool] = {}
@@ -111,6 +116,7 @@ func prepare() -> String:
 	var err := await pool.prepare(ids)
 	if err != "":
 		return err
+	await pool.gaits_ready(ids)
 	for id in ids:
 		var e := pool.manifest.entry(id)
 		if CastPicker.is_minor(e) or (not POLICE_CAST.has(id) and FightSafety.protected(id, e)):
@@ -203,13 +209,20 @@ func after_step(dt: float) -> void:
 	for e in combat.enemies:
 		alive[e.id] = true
 		var p := Vector3(e.x, 0.0, e.z)
-		_prev[e.id] = _now.get(e.id, p)
+		var was: Vector3 = _now.get(e.id, p)
+		_prev[e.id] = was
+		# The legs move as fast as the body really goes, never on the spot (blocked, pushed or parted).
+		var moved := Vector2(e.x - was.x, e.z - was.z).length() / _step_dt
+		var going := minf(moved, e.speed)
+		_pace[e.id] = lerpf(_pace.get(e.id, 0.0), going, 1.0 - exp(-_step_dt * PACE_RATE))
 		_now[e.id] = Vector3(e.x, e.heading, e.z)
 	for id: int in _now.keys():
 		if not alive.has(id):
 			var p_now: Vector3 = _now[id]
 			var died := _down.has(id)
 			_now.erase(id)
+			_pace.erase(id)
+			_yaw.erase(id)
 			_prev.erase(id)
 			_down.erase(id)
 			_floored.erase(id)
@@ -330,7 +343,9 @@ func _process(dt: float) -> void:
 		var x := lerpf(a.x, b.x, t)
 		var z := lerpf(a.z, b.z, t)
 		var y: float = _floor_of[e.id] if _floor_of.has(e.id) else (float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0)
-		v.global_transform = Transform3D(Basis(Vector3.UP, e.heading).scaled(v.scale), WorldOrigin.to_scene_xz(x, z, y))
+		var yaw: float = lerp_angle(float(_yaw.get(e.id, e.heading)), e.heading, 1.0 - exp(-dt * YAW_RATE)) if e.health > 0.0 else float(_yaw.get(e.id, e.heading))
+		_yaw[e.id] = yaw
+		v.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(v.scale), WorldOrigin.to_scene_xz(x, z, y))
 		if e.health <= 0.0:
 			if not _down.has(e.id):
 				_down[e.id] = true
@@ -346,13 +361,14 @@ func _process(dt: float) -> void:
 		elif e.floored > 0.0 or _floored.has(e.id):
 			_floor_step(e, v)
 		else:
-			var gait: StringName = &"idle" if e.speed < 0.2 else (&"walk" if e.speed < 2.5 else &"run")
+			var pace: float = _pace.get(e.id, 0.0)
+			var gait: StringName = &"idle" if pace < 0.3 else (&"walk" if pace < 2.6 else &"run")
 			if not CombatFx.striking(v) and not v.is_kicking():
-				v.play(gait, e.speed)
+				v.play(gait, pace)
 			if e.armed and Weapons.is_gun(e.weapon):
 				# Police carry their gun in hand once alerted, moving or not (G-1012: "they must carry
 				# and use guns"); others draw it when they stop to shoot.
-				var out := e.alerted and (e.speed == 0.0 or Wanted.is_police_group(e.group))
+				var out := e.alerted and not e.hand and (e.speed == 0.0 or Wanted.is_police_group(e.group))
 				CombatFx.hold(v, StringName(e.weapon) if out else &"")
 			elif not e.armed:
 				# A prop let go (given up, knocked out, a chappal thrown) leaves the hand (G-1600).

@@ -1522,6 +1522,12 @@ func crossing_obstacles() -> PackedVector3Array:
 
 # --- the HUD ---------------------------------------------------------------------------------------------
 
+## Seconds (of the railway's clock) the station card shows in full on arriving at a station.
+const CARD_FULL := 8.0
+var _card_station := ""
+var _card_since := 0.0
+
+
 func _update_hud(focus: Vector2) -> void:
 	if hud == null:
 		return
@@ -1551,15 +1557,22 @@ func _update_hud(focus: Vector2) -> void:
 			hud.set_vigilance(cab.vigilance_left(), cab.warning, cab.tripped)
 			hud.set_offers(false, can_leave_cab(), false)
 		_:
-			var here := _station_here(focus)
+			# Over a station in the helicopter is not at it (G-1958).
+			var here := _station_here(focus) if rig == null or not (rig.body.vehicle is PlayerHeli) else null
 			if here == null:
+				_card_station = ""
 				hud.set_mode(RailHud.OFF)
 				return
 			hud.set_mode(RailHud.STATION)
+			if _card_station != here.station.name:
+				_card_station = here.station.name
+				_card_since = clock
+			# The whole card for CARD_FULL seconds, then two lines: it stands over the player's legs.
+			var full := absf(clock - _card_since) < CARD_FULL
 			var rows := StationLayout.departure_rows(here, clock, 1)
 			var line := Tr.t("rail.next_train", [rows[0].destination, rows[0].status.to_lower()]) if not rows.is_empty() else Tr.t("rail.no_trains")
-			hud.set_info(Tr.t("rail.station", [here.station.name]), here.station.name_ta, line)
-			hud.set_details(station_details(here, clock, float(hour_of.call()), int(platform_counts.get(here.station.id, here.services.size()))))
+			hud.set_info(Tr.t("rail.station", [here.station.name]), here.station.name_ta if full else "", line)
+			hud.set_details(station_details(here, clock, float(hour_of.call()), int(platform_counts.get(here.station.id, here.services.size()))) if full else "")
 			hud.set_offers(false, false, cab_offer_train() != null)
 
 

@@ -405,16 +405,36 @@ func rail_labels() -> PackedStringArray:
 func _paint_rail_names(l: Control) -> void:
 	if not rail_drawn() or cheap:
 		return
+	for p in rail_name_rects():
+		var r: Rect2 = p["rect"]
+		var tp := Vector2(r.position.x, r.end.y)
+		l.draw_string_outline(_font, tp, str(p["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, 4, Color(0, 0, 0, 0.85))
+		l.draw_string(_font, tp, str(p["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, Color(1, 1, 1, 0.9))
+
+
+## Where the station names go (G-1959): [{text, rect}], the nearest station's first, each inside the
+## plate (a long one shortened) and none over another (St. Thomas Mount's three stations were).
+func rail_name_rects() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var c := _centre()
 	var names := rail_labels()
+	var order: Array[int] = []
 	for i in rail.station_points.size():
-		if not names.has(rail.station_names[i]):
-			continue
+		if names.has(rail.station_names[i]):
+			order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return rail.station_points[a].distance_squared_to(player) < rail.station_points[b].distance_squared_to(player))
+	for i in order:
+		var text: String = rail.station_names[i]
+		var box := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1)
+		while box.x > size.x - 8.0 and text.length() > 2:
+			text = text.trim_suffix("…").left(-1).strip_edges() + "…"
+			box = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1)
 		var at := c + projection.offset_of(rail.station_points[i])
-		var w := _font.get_string_size(rail.station_names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1).x
-		var tp := Vector2(clampf(at.x - w / 2.0, 4.0, size.x - w - 4.0), at.y - 7.0)
-		l.draw_string_outline(_font, tp, rail.station_names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, 4, Color(0, 0, 0, 0.85))
-		l.draw_string(_font, tp, rail.station_names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, Color(1, 1, 1, 0.9))
+		var rect := Rect2(clampf(at.x - box.x / 2.0, 4.0, maxf(4.0, size.x - box.x - 4.0)), at.y - 7.0 - box.y, box.x, box.y)
+		if out.any(func(p: Dictionary) -> bool: return (p["rect"] as Rect2).intersects(rect)):
+			continue
+		out.append({"text": text, "rect": rect})
+	return out
 
 
 func _paint_overlay(l: Control) -> void:
@@ -436,6 +456,13 @@ func _paint_overlay(l: Control) -> void:
 		var lead := i == 0 and bool(m.get("primary", true))
 		if bool(hit["inside"]):
 			MapGlyphs.draw(l, kind, at, 6.0 if lead else (5.5 if kind == MarkerKind.CONTACT else 4.5), colour, str(m.get("letter", "")))
+			if kind == MarkerKind.PLACE and not cheap:
+				var pname := str(m.get("label", ""))
+				if pname != "":
+					var pw := _font.get_string_size(pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1).x
+					var ptp := Vector2(clampf(at.x - pw / 2.0, 4.0, size.x - pw - 4.0), at.y - 8.0)
+					l.draw_string_outline(_font, ptp, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, 4, Color(0, 0, 0, 0.85))
+					l.draw_string(_font, ptp, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE - 1, colour)
 		elif lead:
 			# The waypoint arrow: pinned to the edge, with how far it is.
 			MapGlyphs.draw_arrow(l, at, hit["direction"], 8.0, colour)

@@ -46,11 +46,14 @@ var active: bool = true
 var wanted_stars: Callable = Callable()
 var ready_to_use: bool = false
 var editing: bool = false
+## True while the player is only visiting a home they do not own (free, nothing saved as owned).
+var visiting: bool = false
 var selected: PlacedProp = null
 
 var _main: Node = null
 var _source: Callable
 var _site: HomeSite = null
+var _visit_home: OwnedHome = null
 var _timer: float = 0.0
 var _since_view: float = 99.0
 var _fade: ColorRect
@@ -252,11 +255,18 @@ func _street_source() -> Variant:
 	if s == null:
 		return null
 	var d := player_world().distance_to(s.stand)
+	var go := ActionCandidate.make("ENTER", ActionContext.P_ENTER + 1, d, enter.bind(s))
 	if state.owns(s.id()):
-		return ActionCandidate.make("ENTER", ActionContext.P_ENTER + 1, d, enter.bind(s))
+		return go
+	# Every home can be visited for free; BUY stays on offer beside it (and inside the visit).
+	var out: Array[ActionCandidate] = [go, _buy_candidate(s, ActionContext.P_ENTER, d)]
+	return out
+
+
+func _buy_candidate(s: HomeSite, priority: int, d: float) -> ActionCandidate:
 	var price := data.prices.home(s.listing.type_id)
-	var c := ActionCandidate.make("BUY · ₹%s" % MissionSession.rupees(price), ActionContext.P_ENTER + 1, d, buy.bind(s))
-	c.enabled = session.runner.balance() >= price
+	var c := ActionCandidate.make("BUY · ₹%s" % MissionSession.rupees(price), priority, d, buy.bind(s))
+	c.enabled = session != null and session.runner.balance() >= price
 	return c
 
 
@@ -275,6 +285,17 @@ func buy(s: HomeSite) -> HomeResult:
 	session.runner.charge(-r.delta)
 	_show_state(s)
 	save()
+	if visiting and interior != null and _site == s:
+		# Bought during the visit: the same room is now theirs, with the editor and the wallet.
+		visiting = false
+		_visit_home = null
+		editor = state.editor(s.id(), data)
+		interior.home = state.get_home(s.id())
+		interior.editor = editor
+		interior.rebuild()
+		if hud != null:
+			hud.set_wallet(session.runner.balance())
+			_refresh_tools()
 	var type := data.homes.type_of(s.listing.type_id)
 	_notice("You bought the %s in %s · %s வாங்கினீர்கள்" % [type.en, s.listing.area_en, type.ta], "", "₹%s paid. Press ENTER." % MissionSession.rupees(-r.delta))
 	Sound.cue("cash")
@@ -306,6 +327,14 @@ func enter(s: HomeSite) -> void:
 		_notice(problem, HomeRules.entry_problem_ta(stars, on_foot), "")
 		return
 	_site = s
+	visiting = not state.owns(s.id())
+	_visit_home = null
+	if visiting:
+		# A plain, unfurnished room of the home's type: nothing of it is kept or saved.
+		_visit_home = OwnedHome.new()
+		_visit_home.listing_id = s.id()
+		_visit_home.type_id = s.listing.type_id
+		_visit_home.wall = data.homes.type_of(s.listing.type_id).wall
 	phase = &"entering"
 	_timer = 0.0
 	rig.reads_devices = false
@@ -335,10 +364,11 @@ func _step_entering(dt: float) -> void:
 func _go_inside() -> void:
 	_busy = true
 	await _fade_to(1.0)
-	state.current = _site.id()
+	if not visiting:
+		state.current = _site.id()
 	_suspend_world()
-	editor = state.editor(_site.id(), data)
-	var home := state.get_home(_site.id())
+	var home := _home()
+	editor = _editor_for(home)
 	interior = INTERIOR.instantiate() as HomeInterior
 	add_child(interior)
 	interior.hour = GameLoop.clock.hour
@@ -362,11 +392,22 @@ func _go_inside() -> void:
 	entered.emit(_site.id())
 
 
+## The home being used: the owned one, or the visit's plain room.
+func _home() -> OwnedHome:
+	return _visit_home if visiting else state.get_home(_site.id())
+
+
+func _editor_for(h: OwnedHome) -> HomeEditor:
+	if not visiting:
+		return state.editor(_site.id(), data)
+	return HomeEditor.make(HomeRoom.make(data.homes.type_of(h.type_id), h.extensions), data.props, data.prices, h.items)
+
+
 func _make_hud() -> void:
 	hud = HomeHud.new()
 	add_child(hud)
 	hud.bind(data)
-	var type := data.homes.type_of(state.get_home(_site.id()).type_id)
+	var type := data.homes.type_of(_home().type_id)
 	hud.set_home(type.en, type.ta)
 	hud.set_wallet(session.runner.balance() if session != null else 0)
 	hud.set_clock(GameLoop.clock.text())
@@ -410,16 +451,19 @@ func _inside_source() -> Variant:
 	if phase != &"inside" or _busy or interior == null:
 		return null
 	var out: Array[ActionCandidate] = []
-	var cot_near := _near_prop("cot")
-	out.append(ActionCandidate.make("FURNISH", 12, 0.0, set_editing.bind(true)))
-	out.append(ActionCandidate.make("SLEEP", 30 if cot_near else 11, 0.0, sleep))
+	if visiting:
+		out.append(_buy_candidate(_site, 12, 0.0))
+	else:
+		var cot_near := _near_prop("cot")
+		out.append(ActionCandidate.make("FURNISH", 12, 0.0, set_editing.bind(true)))
+		out.append(ActionCandidate.make("SLEEP", 30 if cot_near else 11, 0.0, sleep))
 	if interior.near_door():
 		out.append(ActionCandidate.make("LEAVE", ActionContext.P_ENTER + 20, 0.0, leave))
 	return out
 
 
 func _near_prop(prop_id: String) -> bool:
-	for it in state.get_home(_site.id()).items:
+	for it in _home().items:
 		if it.k == prop_id and Vector2(float(it.x) + 1.0, float(it.z) + 1.0).distance_to(interior.walker.position) <= 2.2:
 			return true
 	return false
@@ -442,14 +486,14 @@ func _process(_dt: float) -> void:
 
 
 func set_editing(on: bool) -> void:
-	if interior == null or _busy:
+	if interior == null or _busy or (visiting and on):
 		return
 	editing = on
 	selected = null
 	interior.show_selection(null)
 	interior.view_shift = 1.0 if on else 0.0
 	hud.set_editing(on)
-	hud.set_kolam(state.get_home(_site.id()).kolam)
+	hud.set_kolam(_home().kolam)
 	_refresh_tools()
 	if on:
 		hud.show_hint("Pick a piece, then tap the floor · ஒரு பொருளைத் தேர்ந்து தரையைத் தொடவும்")
@@ -510,7 +554,7 @@ func _refresh_tools() -> void:
 		return
 	var def: PropDef = null if selected == null else data.props.get_prop(selected.k)
 	hud.set_selection(selected != null, def != null and def.kind == PropDef.FLOOR)
-	var cost := state.extension_cost(_site.id(), data)
+	var cost := -1 if visiting else state.extension_cost(_site.id(), data)
 	if cost < 0:
 		hud.set_extension("FULL", "முழுமை", false)
 	else:
@@ -557,6 +601,8 @@ func clear_room() -> void:
 
 
 func extend_room() -> void:
+	if visiting:
+		return
 	var id := _site.id()
 	var r := state.extend(id, session.runner.balance(), data)
 	if not r.ok:
@@ -574,12 +620,14 @@ func extend_room() -> void:
 
 
 func set_wall(colour: String) -> void:
-	if state.set_wall(_site.id(), colour):
+	if not visiting and state.set_wall(_site.id(), colour):
 		interior.rebuild()
 		save()
 
 
 func toggle_kolam() -> void:
+	if visiting:
+		return
 	var h := state.get_home(_site.id())
 	state.set_kolam(_site.id(), not h.kolam)
 	interior.rebuild()
@@ -590,7 +638,7 @@ func toggle_kolam() -> void:
 ## SLEEP: the night passes until morning, health is restored and the game is saved (the life
 ## rules' own sleep, the same as the family home's).
 func sleep() -> void:
-	if _busy or phase != &"inside":
+	if _busy or phase != &"inside" or visiting:
 		return
 	_busy = true
 	await _fade_to(1.0, 0.6)
@@ -640,6 +688,8 @@ func _leave_async() -> void:
 	figure.rotation.y = 0.0
 	interior.queue_free()
 	interior = null
+	visiting = false
+	_visit_home = null
 	hud.queue_free()
 	hud = null
 	_resume_world()

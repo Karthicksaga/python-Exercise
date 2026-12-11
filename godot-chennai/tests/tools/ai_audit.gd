@@ -8,7 +8,11 @@ extends SceneTree
 ##
 ##     godot --headless --audio-driver Dummy --path . --script res://tests/tools/ai_audit.gd \
 ##       -- --minutes=5 --hour=18 [--at=x,z] [--pools=34,34] [--seed=17] [--verbose] [--no-separation]
-##          [--caps=18,16] [--crowd=1.15] [--stops=0]
+##          [--caps=18,16] [--crowd=1.15] [--stops=0] [--landmark-rule=0]
+##
+## "Inside a building" counts the mapped buildings and the landmarks' solid parts (`LandmarkSolids`,
+## G-1914: halls, shrines, walls and piers of a landmark's model). `--landmark-rule=0` gives the
+## walkers and the crowd only the buildings, as the game did before G-1914 (measured the same way).
 ##
 ## `--no-separation` runs the traffic without the overlap separation (G-992), to measure as before.
 ##
@@ -32,6 +36,8 @@ var _layouts: CityLayouts
 var _clear: Clearway
 var _landmarks: Array[LandmarkSpec] = []
 var _landmarks_read: bool = false
+## The landmarks' solid parts near the start (G-1914), built once from the specs and GLBs.
+var _landmark_solids: LandmarkSolids = null
 
 
 func _initialize() -> void:
@@ -128,7 +134,9 @@ func _run() -> void:
 	if tail:
 		population.traffic_settings.tail = AgentPresets.NIGHT_TAIL.duplicate()
 	population.ground_ready = func(_p: Vector2) -> bool: return true
-	population.solid = _solid
+	_read_landmark_solids(spawn)
+	population.solid = _solid_all if _arg("landmark-rule", "1") != "0" else _solid
+	_count_walker_lines(area.walk, population.walker_settings, spawn, 100.0)
 	# `--rule=0`: the footprints and the walkers as they were before G-700 and G-702.
 	AgentSystem.edge_walk = _arg("rule", "1") != "0" and _arg("walk", "edge") != "old"
 	var ts := population.traffic_settings
@@ -252,7 +260,7 @@ func _run() -> void:
 		"vehicle_respawns": 0, "walker_respawns": 0, "walker_off_graph_seconds": 0.0,
 		"vehicle_in_building_seconds": 0.0, "vehicle_seconds": 0.0, "walker_seconds": 0.0,
 		"walker_spawns_in_view": 0, "walker_spawns_near": 0, "walkers_parted": 0, "crowd_in_vehicle_steps": 0,
-		"crowd_in_building_seconds": 0.0, "crowd_seconds": 0.0,
+		"crowd_in_building_seconds": 0.0, "crowd_seconds": 0.0, "walker_in_landmark_seconds": 0.0,
 		"walker_in_parked_steps": 0, "walker_in_police_steps": 0, "crowd_in_parked_steps": 0, "crowd_in_police_steps": 0,
 		"walker_in_parked_meetings": 0, "walker_in_police_meetings": 0,
 	}
@@ -353,7 +361,7 @@ func _run() -> void:
 			# A vehicle's nose, tail or middle inside a building's footprint (G-702).
 			counts["vehicle_seconds"] = float(counts["vehicle_seconds"]) + DT
 			var fwd := Vector2(-sin(a.heading), -cos(a.heading)) * (traffic.kinds[a.kind].half_length - 0.2)
-			if _solid(a.pos) or _solid(a.pos + fwd) or _solid(a.pos - fwd):
+			if _solid_all(a.pos) or _solid_all(a.pos + fwd) or _solid_all(a.pos - fwd):
 				counts["vehicle_in_building_seconds"] = float(counts["vehicle_in_building_seconds"]) + DT
 				if step % 300 == 0:
 					_note(worst, "vehicle_in_building", "vehicle %d (%s) inside a building at %s" % [a.id, traffic.kinds[a.kind].name, a.pos])
@@ -445,7 +453,7 @@ func _run() -> void:
 				# (A turn back also starts a new generation: those that stayed where they stood are turn-backs.)
 				var prev: Vector2 = last_w.get(w.id, w.pos)
 				var moved_far := w.pos.distance_to(prev) > 2.0
-				if _solid(w.pos) or _in_vehicle(w.pos, vehicles):
+				if _solid_all(w.pos) or _in_vehicle(w.pos, vehicles):
 					counts["bad_walker_spawns"] = int(counts["bad_walker_spawns"]) + 1
 					_note(worst, "bad_walker_spawn", "walker %d %s in a building or vehicle at %s" % [w.id, "placed" if moved_far or step == 0 else "turned back", w.pos])
 				# Put down where the camera sees them (G-1142), or nearer the player than the ring (18 m).
@@ -481,7 +489,9 @@ func _run() -> void:
 				counts["stuck_walker_seconds"] = float(counts["stuck_walker_seconds"]) + DT
 				if fmod(still_w[w.id], 30.0) < DT:
 					_note(worst, "stuck_walker", "walker %d still %.0f s at %s obstacle=%s" % [w.id, still_w[w.id], w.pos, w.blocked_by_obstacle])
-			if _solid(w.pos):
+			if _solid_all(w.pos):
+				if _landmark_solids != null and _landmark_solids.has_point(w.pos):
+					counts["walker_in_landmark_seconds"] = float(counts.get("walker_in_landmark_seconds", 0.0)) + DT
 				counts["walker_in_building_seconds"] = float(counts["walker_in_building_seconds"]) + DT
 				# Once per time in: how it got there (its line, its step aside, the road's edge, just placed).
 				if not inside.has(w.id) or step - int(inside[w.id]) > 30:
@@ -556,7 +566,7 @@ func _run() -> void:
 				if int(counts["crowd_in_vehicle_steps"]) % 100 == 0:
 					var v := _vehicle_at(person.pos, traffic)
 					_note(worst, "crowd_in_vehicle", "crowd person %d (%s) in vehicle %s at %s" % [person.key, person.kind, traffic.kinds[v.kind].name if v != null else "?", person.pos])
-			if step % 10 == 0 and _solid(person.pos):
+			if step % 10 == 0 and _solid_all(person.pos):
 				counts["crowd_in_building_seconds"] = float(counts["crowd_in_building_seconds"]) + DT * 10.0
 				if step % 300 == 0:
 					_note(worst, "crowd_in_building", "crowd person %d (%s) inside a building at %s" % [person.key, person.kind, person.pos])
@@ -743,3 +753,72 @@ func _solid(p: Vector2) -> bool:
 	var b: Array[Building] = entry[0]
 	var boxes: Array[Rect2] = entry[1]
 	return StreetFurniture.in_building(b, boxes, p, 0.0)
+
+
+## `_solid` or inside a landmark's solid part (G-1914): what a player sees as "inside a building".
+func _solid_all(p: Vector2) -> bool:
+	return _solid(p) or (_landmark_solids != null and _landmark_solids.has_point(p))
+
+
+## The landmarks within 600 m of the start: their spec parts and their GLB's `COL_` boxes, as the
+## game builds them (`LandmarkSolids.from_city`; the tool has no landmark nodes, so the GLB's scene).
+func _read_landmark_solids(at: Vector2) -> void:
+	_landmark_solids = LandmarkSolids.new()
+	for spec in LandmarkSpec.load_all():
+		if spec.origin.distance_to(at) > 600.0:
+			continue
+		for ring in LandmarkSolids.spec_rings(spec):
+			_landmark_solids.add_ring(ring)
+		var res := ResourceLoader.load(spec.glb_path(), "PackedScene")
+		if res is PackedScene:
+			var scene := (res as PackedScene).instantiate() as Node3D
+			_landmark_solids.add_model(spec, scene)
+			scene.free()
+		print("ai_audit landmark %s: %d solid footprints so far" % [spec.id, _landmark_solids.size()])
+
+
+## The walkers' lines on the walking graph within `reach` of the start, sampled every metre: the
+## centre line and both verges (`Settings.lane`). Counts the samples inside a building or a
+## landmark's solid part, and the stretches with a metre where all three are (no line to walk:
+## a path through a building).
+func _count_walker_lines(g: RoadGraph, ws: AgentPresets.Settings, at: Vector2, reach: float) -> void:
+	var samples := 0
+	var verge_in := 0
+	var verge_in_landmark := 0
+	var centre_in := 0
+	var shut_edges := 0
+	var shut_landmark_edges := 0
+	for e in g.edge_count():
+		var a := g.node_pos[g.edge_from[e]]
+		var b := g.node_pos[g.edge_to[e]]
+		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) > reach:
+			continue
+		var out := ws.lane(g, e, 0.0, 1.0)
+		var shut := false
+		var shut_lm := false
+		var n := maxi(1, ceili(g.edge_length[e]))
+		for k in n + 1:
+			var s := g.edge_length[e] * float(k) / n
+			var all_in := true
+			var lm_in := false
+			for off: float in [out, -out, 0.0]:
+				var q := g.point_on(e, s, off)
+				samples += 1
+				var lm := _landmark_solids != null and _landmark_solids.has_point(q)
+				var inside := lm or _solid(q)
+				if inside and off != 0.0:
+					verge_in += 1
+					if lm:
+						verge_in_landmark += 1
+				if inside and off == 0.0:
+					centre_in += 1
+				all_in = all_in and inside
+				lm_in = lm_in or lm
+			if all_in:
+				shut = true
+				shut_lm = shut_lm or lm_in
+		if shut:
+			shut_edges += 1
+			if shut_lm:
+				shut_landmark_edges += 1
+	print("ai_audit walker lines within %.0f m: %d samples, verge samples inside %d (landmarks %d), centre samples inside %d, stretches with no free line %d (landmarks %d)" % [reach, samples, verge_in, verge_in_landmark, centre_in, shut_edges, shut_landmark_edges])

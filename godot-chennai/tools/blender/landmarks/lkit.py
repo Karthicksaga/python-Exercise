@@ -21,6 +21,7 @@ Nodes in the GLB
 ----------------
 `LOD0`, `LOD1`, `LOD2`: the model at three levels of detail (the game sets visibility ranges).
 `COL_<n>`: boxes (8 vertices, any yaw) that the game turns into Jolt box shapes and removes.
+`COL_MESH_<n>`: static triangle meshes that the game turns into concave shapes and removes.
 """
 import hashlib
 import json
@@ -367,13 +368,22 @@ def _object(name, acc, mat, sheet=None):
 
 
 def export(spec, spec_sha, lods, collision, script, sheet=None, atlas_info=None):
-    """lods: [Acc, Acc, Acc]; collision: [(centre xyz, size xyz, yaw)]. Writes the GLB and
-    build.json next to the spec; returns the triangle counts."""
+    """lods: [Acc, Acc, Acc]; collision: box tuples or `collision_mesh(Acc)` values. Writes the
+    GLB and build.json next to the spec; returns the triangle counts."""
     _reset()
     mat = _material()
     for i, acc in enumerate(lods):
         _object(f"LOD{i}", acc, mat, sheet)
-    for i, (c, s, yaw) in enumerate(collision):
+    collision_boxes = 0
+    collision_meshes = 0
+    for i, item in enumerate(collision):
+        if isinstance(item, dict):
+            if item.get("shape") != "mesh" or not isinstance(item.get("acc"), Acc):
+                raise ValueError(f"Unsupported landmark collision descriptor: {item}")
+            _object(f"COL_MESH_{i:02d}", item["acc"], mat)
+            collision_meshes += 1
+            continue
+        c, s, yaw = item
         # An axis-aligned box mesh round the node's origin; position and yaw on the node, so
         # the game reads the box from the mesh's bounds and the node's transform.
         a = Acc()
@@ -381,6 +391,7 @@ def export(spec, spec_sha, lods, collision, script, sheet=None, atlas_info=None)
         ob = _object(f"COL_{i:02d}", a, mat)
         ob.location = (round(c[0], 4), round(c[1], 4), round(c[2], 4))
         ob.rotation_euler = (0.0, 0.0, round(yaw, 6))
+        collision_boxes += 1
     lid = spec["id"]
     path = os.path.join(SPECS, lid, f"{lid}.glb")
     bpy.ops.object.select_all(action="SELECT")
@@ -394,14 +405,15 @@ def export(spec, spec_sha, lods, collision, script, sheet=None, atlas_info=None)
     build = {
         "id": lid, "kit": spec["recipe"]["kit"], "script": f"tools/blender/landmarks/{script}",
         "blender": bpy.app.version_string, "spec_sha256": spec_sha, "glb_sha256": glb_sha,
-        "triangles": {"lod0": tris[0], "lod1": tris[1], "lod2": tris[2]}, "collision_boxes": len(collision),
+        "triangles": {"lod0": tris[0], "lod1": tris[1], "lod2": tris[2]},
+        "collision_boxes": collision_boxes, "collision_meshes": collision_meshes,
     }
     if atlas_info:
         build["atlas"] = atlas_info
     with open(os.path.join(SPECS, lid, "build.json"), "w", encoding="utf-8") as f:
         json.dump(build, f, indent=1)
         f.write("\n")
-    print(f"MODEL {lid}: LOD0 {tris[0]}, LOD1 {tris[1]}, LOD2 {tris[2]} triangles; {len(collision)} collision boxes; sha {glb_sha[:12]}")
+    print(f"MODEL {lid}: LOD0 {tris[0]}, LOD1 {tris[1]}, LOD2 {tris[2]} triangles; {collision_boxes} boxes, {collision_meshes} collision meshes; sha {glb_sha[:12]}")
     return tris
 
 
@@ -485,6 +497,13 @@ def wall_collision(col, ring, height, thickness=0.8):
     for a, b, L, u, n in edges(ring):
         m = (a + b) / 2 - n * (thickness / 2)
         col.append(((m.x, m.y, height / 2), (L + thickness, thickness, height), math.atan2(u.y, u.x)))
+
+
+def collision_mesh(acc):
+    """A triangle mesh collider for a static landmark floor or other non-box surface."""
+    if not isinstance(acc, Acc) or not acc.faces:
+        raise ValueError("A landmark collision mesh needs at least one face")
+    return {"shape": "mesh", "acc": acc}
 
 
 def pyramid_cap(acc, c, size, z, height, colour, yaw, overhang=0.4):

@@ -969,7 +969,7 @@ ko.hospital,Nearest hospital
 ko.hospital_at,Nearest hospital · {0}
 ko.hospital_government,Government Hospital
 ko.keep,You keep
-ko.keep_list,"Weapons · cash · the stage, from its start"
+ko.keep_list,"Weapons · the rest of your cash · the stage, from its start"
 ko.load_save,LOAD SAVE
 ko.title,Knocked out
 ko.wake_at,You wake up at
@@ -1636,6 +1636,7 @@ c.missions.the-bandh.objectives.4.label,"Back door 3, the beach road: the parcel
 c.missions.the-bandh.objectives.4.hazards.0.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.1.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.2.label,Bandh: road shut
+msn.on_foot,get out and walk
 ow.contact.amma,Amma and Paati
 ow.contact.anthony,Anthony
 ow.contact.divya,Divya
@@ -2262,6 +2263,7 @@ brawl.skill_detail.5,+25% knockback and +2 hits per street prop.
 act.fly,FLY
 flight.up,UP
 flight.down,DOWN
+flight.fire,FIRE
 flight.readout,{0} m · {1} km/h
 flight.ceiling,As high as it goes here
 flight.land_first,Land first
@@ -2273,3 +2275,5 @@ police_heli.warn_title,Marksman aiming!
 police_heli.warn_detail,Get under cover: roofs and walls stop the shots.
 shop.act.use,USE {0}
 shop.toast.used,Used: {0}
+act.climb,CLIMB
+act.climb_down,CLIMB DOWN

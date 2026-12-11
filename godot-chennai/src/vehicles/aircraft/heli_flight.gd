@@ -29,10 +29,11 @@ const V_ACCEL := 7.0
 const FLARE_FROM := 10.0
 const FLARE_SINK := 1.5
 const GRAVITY := 9.81
-const MAX_FORWARD := 40.0
+## 70 m/s is 250 km/h (owner, 10 Dec 2026: "the helicopter speed at least 250").
+const MAX_FORWARD := 70.0
 const BACK_SHARE := 0.33
-const H_ACCEL := 7.0
-const H_BRAKE := 9.0
+const H_ACCEL := 14.0
+const H_BRAKE := 14.0
 const SIDE_DAMP := 2.5
 const YAW_RATE := 1.3
 const YAW_AT_SPEED := 0.6
@@ -42,6 +43,7 @@ const STICK_DEADZONE := 0.12
 const HARD_LANDING := 4.5
 const CRASH_SPEED := 9.0
 const WALL_HARD := 4.0
+const WALL_CRASH := 6.0
 ## Ceiling above the ground by quality preset (Low, Medium, High), metres.
 const CEILINGS: Array[float] = [80.0, 110.0, 150.0]
 
@@ -139,7 +141,8 @@ func step(dt: float, stick: Vector2, lift: float, agl: float) -> Vector3:
 ## a little damage) or &"crash". `floor`: it was the ground under the skids (a landing).
 static func impact(into: float, floor: bool) -> StringName:
 	var limit_hard := HARD_LANDING if floor else WALL_HARD
-	if into >= CRASH_SPEED:
+	# A building, wall or pole met this fast is a crash (owner, 10 Dec 2026: it should blast and burn).
+	if into >= CRASH_SPEED or (not floor and into >= WALL_CRASH):
 		return &"crash"
 	if into >= limit_hard:
 		return &"hard"

@@ -30,6 +30,18 @@ const ENEMY_NOTICE := 28.0
 const ENEMY_SPEED := 3.4
 const WALL_LOOKAHEAD := 0.9
 const ENEMY_PUNCH_RANGE := 1.7
+## Fighters walk, not run, from this near (metres), this fast (G-1967).
+const CLOSE_WALK_FROM := 3.2
+const CLOSE_WALK := 2.2
+## An armed officer in a good place side-steps at this (G-1967): a slow walk, not a run.
+const HOLD_PACE := 0.9
+## Bodies on their feet keep this far apart, centre to centre (metres), eased at PART_SPEED (m/s).
+const BODY_APART := 0.8
+const PLAYER_APART := 0.8
+const PART_SPEED := 2.5
+## Armed officers who fight hand to hand at once, and how near they must be.
+const HAND_MAX := 3
+const HAND_REACH := 6.0
 const REGEN_DELAY := 6.0
 const REGEN_RATE := 7.0
 const RUN_OVER_SPEED := 4.0
@@ -112,6 +124,8 @@ class Enemy:
 	var morale := 0.0
 	var knockdowns := 0
 	var surround := false
+	## An armed officer who has put the gun up to fight hand to hand this step (G-1967).
+	var hand := false
 	var taunt := 0.0
 	var taunted := false
 	var throws := 0
@@ -165,6 +179,7 @@ var _next_id := 1
 var _since_hurt := 99.0
 var _combo_last := ""
 var _since_swing := 99.0
+var _since_fight_act := 99.0
 var _dodging := 0.0
 var _dodge_wait := 0.0
 var _counter_window := 0.0
@@ -346,6 +361,7 @@ func hurt(amount: float) -> Array[Dictionary]:
 func revive() -> void:
 	health = PLAYER_MAX_HEALTH
 	_since_hurt = 99.0
+	_since_fight_act = 99.0
 
 
 ## A blast at world point (x, z) (a vehicle exploding, G-1320): every enemy within `reach` metres
@@ -600,7 +616,7 @@ func _choose_slots(p: PlayerState) -> void:
 	var base := p.heading + PI
 	var based := false
 	for e in enemies:
-		if e.health <= 0.0 or e.calm or not e.alerted or e.armed or e.fleeing >= 0.0 or e.floored > 0.0:
+		if e.health <= 0.0 or e.calm or not e.alerted or (e.armed and not e.hand) or e.fleeing >= 0.0 or e.floored > 0.0:
 			continue
 		if _attackers.has(e.id):
 			if not based:
@@ -690,6 +706,7 @@ func _melee_strike(p: PlayerState, kick_kind: String, events: Array[Dictionary],
 		_combo_last = "" if plain else move
 		damage *= (1.0 if plain else float(FEEL["combo"][move]))
 	_since_swing = 0.0
+	_since_fight_act = 0.0
 	last_swing = move
 	# A chappal in hand and the aimed fighter out of reach (G-1600): it is thrown at them instead.
 	if kick_kind == "" and FightProps.throwable(move) and aim.has("enemy"):
@@ -786,6 +803,7 @@ func dodge() -> bool:
 		return false
 	_dodging = FEEL["dodge_for"]
 	_dodge_wait = FEEL["dodge_every"]
+	_since_fight_act = 0.0
 	return true
 
 
@@ -804,6 +822,7 @@ func shoot(p: PlayerState, events: Array[Dictionary], civilians: Array = [], aim
 	var gun := arsenal.try_fire()
 	if gun.is_empty():
 		return none
+	_since_fight_act = 0.0
 	var start := events.size()
 	events.append({"type": "playerShot", "x": p.x, "z": p.z, "weapon": gun["id"]})
 	for e in enemies:
@@ -921,6 +940,9 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 	arsenal.tick(dt)
 	_since_hurt += dt
 	_since_swing += dt
+	_since_fight_act += dt
+	if p.blocking:
+		_since_fight_act = 0.0
 	_dodging = maxf(0.0, _dodging - dt)
 	_dodge_wait = maxf(0.0, _dodge_wait - dt)
 	_counter_window = maxf(0.0, _counter_window - dt)
@@ -928,9 +950,10 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		health = minf(PLAYER_MAX_HEALTH, health + REGEN_RATE * dt)
 
 	# Melee fighters take turns: a couple attack, the rest circle and wait.
+	_pick_hand_to_hand(p)
 	var brawlers: Array = []
 	for e in enemies:
-		if e.health > 0.0 and not e.calm and e.alerted and not e.armed and e.fleeing < 0.0 and e.taunt <= 0.0:
+		if e.health > 0.0 and not e.calm and e.alerted and (not e.armed or e.hand) and e.fleeing < 0.0 and e.taunt <= 0.0:
 			brawlers.append({"id": e.id, "distance": RulesMath.hypot(p.x - e.x, p.z - e.z)})
 	_attackers = Melee.choose_attackers(brawlers, _attackers)
 	_shooters_in -= dt
@@ -1107,14 +1130,14 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.retreat = 0.0
 			continue
 
-		# Armed police flank, take cover and fire in turns (G-1013).
-		if e.armed and Wanted.is_police_group(e.group) and ENEMY_GUNS.has(e.weapon):
-			_police_gun(e, p, distance, ux, uz, dt, events)
-			continue
+		# Armed police flank, take cover and fire in turns (G-1013); at punch range, fight hand-to-hand.
+		if e.armed and not e.hand and Wanted.is_police_group(e.group) and ENEMY_GUNS.has(e.weapon):
+			if _police_gun(e, p, distance, ux, uz, dt, events):
+				continue
 
 		var gun: Dictionary = ENEMY_GUNS.get(e.weapon, ENEMY_GUNS["pistol"]) if e.armed else {}
 		var sees := not gun.is_empty() and distance < float(gun["range"]) and _world.line_of_sight(e.x, e.z, p.x, p.z)
-		if not gun.is_empty() and sees and distance > 5.0:
+		if not gun.is_empty() and not e.hand and sees and distance > 5.0:
 			if e.cooldown == 0.0:
 				e.cooldown = float(gun["interval"]) * (0.8 + float(_random.call()) * 0.4)
 				var chance: float = float(gun["accuracy"]) * (1.0 - distance / (float(gun["range"]) * 1.6))
@@ -1133,7 +1156,7 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				e.strafe = -e.strafe
 			continue
 		if distance <= ENEMY_PUNCH_RANGE:
-			if e.cooldown == 0.0 and not p.in_vehicle and not p.shielded and (e.armed or _attackers.has(e.id)):
+			if e.cooldown == 0.0 and not p.in_vehicle and not p.shielded and ((e.armed and not e.hand) or _attackers.has(e.id)):
 				e.attacks += 1
 				var swings := e.weapon == "bat" or FightProps.is_prop(e.weapon)
 				if swings:
@@ -1161,10 +1184,10 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 			continue
 		# A waiting hard case takes its place round the player (G-1601), from further out than the
 		# ring so the group closes round instead of queueing.
-		if e.surround and not e.armed and not _attackers.has(e.id) and _slots.has(e.id) and distance < float(FEEL["circle_at"]) + 6.0:
+		if e.surround and (not e.armed or e.hand) and not _attackers.has(e.id) and _slots.has(e.id) and distance < float(FEEL["circle_at"]) + 6.0:
 			_surround_step(e, p, distance, dt)
 			continue
-		if not e.armed and not _attackers.has(e.id) and distance < float(FEEL["circle_at"]) + 3.0:
+		if (not e.armed or e.hand) and not _attackers.has(e.id) and distance < float(FEEL["circle_at"]) + 3.0:
 			var radial := maxf(-1.0, minf(1.0, distance - float(FEEL["circle_at"])))
 			var mx := -uz * e.strafe + ux * radial
 			var mz := ux * e.strafe + uz * radial
@@ -1207,10 +1230,71 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				crowded = true
 		if crowded:
 			continue
-		e.x += move_x * ENEMY_SPEED * dt
-		e.z += move_z * ENEMY_SPEED * dt
-		e.speed = ENEMY_SPEED
+		# The last steps are walked (G-1967): running up to a player one step away and stopping again
+		# looked like running on the spot.
+		var pace := ENEMY_SPEED if distance > CLOSE_WALK_FROM else CLOSE_WALK
+		e.x += move_x * pace * dt
+		e.z += move_z * pace * dt
+		e.speed = pace
+		e.heading = atan2(-move_x, -move_z)
+	_part_bodies(dt, p)
 	return _emit(events)
+
+
+## Up to HAND_MAX armed officers within HAND_REACH of a player fighting with bare hands put their
+## guns up and fight hand to hand, taking turns like any brawler (G-1967): before, they only ran
+## round him with their guns out.
+func _pick_hand_to_hand(p: PlayerState) -> void:
+	var near: Array[Enemy] = []
+	var on := is_player_fighting() and not p.armed and not p.in_vehicle and not p.shielded
+	for e in enemies:
+		var fit := on and e.armed and e.alerted and not e.calm and e.health > 0.0 and e.floored <= 0.0 and Wanted.is_police_group(e.group)
+		if fit and RulesMath.hypot(e.x - p.x, e.z - p.z) < (HAND_REACH + 1.5 if e.hand else HAND_REACH):
+			near.append(e)
+		e.hand = false
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return RulesMath.hypot(a.x - p.x, a.z - p.z) < RulesMath.hypot(b.x - p.x, b.z - p.z))
+	for i in mini(HAND_MAX, near.size()):
+		near[i].hand = true
+		near[i].cover_for = 0.0
+
+
+## Nobody stands inside anybody (G-1967): fighters on their feet are eased apart, and off the player.
+func _part_bodies(dt: float, p: PlayerState) -> void:
+	var step := PART_SPEED * dt
+	var n := enemies.size()
+	for i in n:
+		var a := enemies[i]
+		if a.health <= 0.0 or a.floored > 0.0:
+			continue
+		for j in range(i + 1, n):
+			var b := enemies[j]
+			if b.health <= 0.0 or b.floored > 0.0:
+				continue
+			var dx := b.x - a.x
+			var dz := b.z - a.z
+			if absf(dx) >= BODY_APART or absf(dz) >= BODY_APART:
+				continue
+			var d := RulesMath.hypot(dx, dz)
+			if d >= BODY_APART:
+				continue
+			var ux := dx / d if d > 0.01 else 1.0
+			var uz := dz / d if d > 0.01 else 0.0
+			var push := minf(step, (BODY_APART - d) * 0.5)
+			_nudge(a, -ux, -uz, push)
+			_nudge(b, ux, uz, push)
+		if p.in_vehicle:
+			continue
+		var px := a.x - p.x
+		var pz := a.z - p.z
+		var pd := RulesMath.hypot(px, pz)
+		if pd < PLAYER_APART and pd > 0.01:
+			_nudge(a, px / pd, pz / pd, minf(step * 1.6, PLAYER_APART - pd))
+
+
+func _nudge(e: Enemy, ux: float, uz: float, push: float) -> void:
+	if push > 0.0 and _world.solid_distance(e.x, e.z, ux, uz, 0.4 + push) == null:
+		e.x += ux * push
+		e.z += uz * push
 
 
 ## The armed police officers whose turn it is to fire: the `police_shooters` nearest the player
@@ -1243,7 +1327,7 @@ func _choose_shooters(p: PlayerState) -> void:
 ## One step of an armed officer (G-1013, `PoliceTactics`): into cover when hit, else to its slot
 ## round the player at its gun's range, strafing there; it fires when it sees the player and it is
 ## its turn. Out of sight it closes in round walls. Never stands still for long.
-func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float, dt: float, events: Array[Dictionary]) -> void:
+func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float, dt: float, events: Array[Dictionary]) -> bool:
 	var gun: Dictionary = ENEMY_GUNS[e.weapon]
 	var reach := float(gun["range"])
 	e.look_in -= dt
@@ -1254,19 +1338,27 @@ func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float
 	if e.cover_for > 0.0:
 		e.cover_for -= dt
 		var to := Vector2(e.cover_x - e.x, e.cover_z - e.z)
-		if to.length() > 0.35 and not _walk(e, to.x / to.length(), to.y / to.length(), PoliceTactics.RUN_SPEED, dt):
+		if to.length() > 0.35 and not _walk_facing(e, to.x / to.length(), to.y / to.length(), PoliceTactics.RUN_SPEED, dt):
 			e.cover_for = 0.0
 		if e.cover_for > 0.0:
-			return
+			return true
 		e.tactic_in = 0.0
 	if e.tactic_in <= 0.0:
 		e.tactic_in = PoliceTactics.TACTIC_EVERY + float(_random.call()) * PoliceTactics.TACTIC_JITTER
 		var hurt := e.since_hit < PoliceTactics.COVER_AFTER_HIT or (e.health < e.max_health * PoliceTactics.COVER_BELOW and float(_random.call()) < 0.5)
 		if hurt and e.sees and _take_cover(e, p):
-			return
+			return true
 		var slot := PoliceTactics.flank_point(p.x, p.z, p.heading, e.id, e.weapon)
-		e.goal_x = slot.x
-		e.goal_z = slot.y
+		# A good place is kept (G-1967): the slot turns with the player's facing, and running after it
+		# all day looked like running about for nothing.
+		if not (e.sees and distance < reach * 0.9 and distance > 3.0):
+			e.goal_x = slot.x
+			e.goal_z = slot.y
+		else:
+			e.goal_x = e.x
+			e.goal_z = e.z
+	if distance <= ENEMY_PUNCH_RANGE and not p.in_vehicle and e.cooldown == 0.0 and not p.shielded:
+		return false
 	# Fire when it is this officer's turn and the player is in sight.
 	if e.sees and _shooters.has(e.id) and e.cooldown == 0.0 and distance > 1.0:
 		e.cooldown = float(gun["interval"]) * (0.8 + float(_random.call()) * 0.4)
@@ -1279,17 +1371,26 @@ func _police_gun(e: Enemy, p: PlayerState, distance: float, ux: float, uz: float
 		events.append({"type": "enemyShot", "fromX": e.x, "fromZ": e.z, "toX": p.x, "toZ": p.z, "hit": hit})
 		if hit:
 			_hurt_player(gun["damage"], events)
-	# Out of sight or of range: close in on the player; else make for the slot, strafing there.
+	# Keep moving round tactical spots, facing the actual direction of travel.
 	var goal := Vector2(p.x, p.z) if not e.sees else Vector2(e.goal_x, e.goal_z)
 	var to_goal := goal - Vector2(e.x, e.z)
 	var far := to_goal.length()
 	if not e.sees and distance < 2.5:
-		_walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]), dt)
+		_walk_facing(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]), dt)
 	elif far > PoliceTactics.ARRIVED:
 		if not _step_round_walls(e, to_goal / far, PoliceTactics.RUN_SPEED if far > 4.0 else float(FEEL["strafe_speed"]), dt):
 			e.tactic_in = 0.0
-	elif not _walk(e, -uz * e.strafe, ux * e.strafe, float(FEEL["strafe_speed"]) * 0.7, dt):
+	elif _walk(e, -uz * e.strafe, ux * e.strafe, HOLD_PACE, dt):
+		# There: side-steps slowly round the player, facing them, gun up (never a standing target).
+		e.goal_x = e.x
+		e.goal_z = e.z
+	else:
 		e.strafe = -e.strafe
+	return true
+
+
+func is_player_fighting() -> bool:
+	return _since_fight_act < 3.0 or _dodging > 0.0
 
 
 ## Cover for an officer: the nearest spot a few metres off the player cannot see (G-1013). False
@@ -1320,7 +1421,7 @@ func _step_round_walls(e: Enemy, dir: Vector2, speed: float, dt: float) -> bool:
 		var side: float = option[1]
 		var mx := dir.x * along - dir.y * side
 		var mz := dir.y * along + dir.x * side
-		if _walk(e, mx, mz, speed, dt):
+		if _walk_facing(e, mx, mz, speed, dt):
 			return true
 	return false
 
@@ -1368,6 +1469,14 @@ func _walk(e: Enemy, dx: float, dz: float, speed: float, dt: float) -> bool:
 	e.x += dx * speed * dt
 	e.z += dz * speed * dt
 	e.speed = speed
+	return true
+
+
+func _walk_facing(e: Enemy, dx: float, dz: float, speed: float, dt: float) -> bool:
+	if not _walk(e, dx, dz, speed, dt):
+		return false
+	if dx * dx + dz * dz > 0.0001:
+		e.heading = atan2(-dx, -dz)
 	return true
 
 

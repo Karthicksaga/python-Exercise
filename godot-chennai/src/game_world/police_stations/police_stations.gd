@@ -335,7 +335,22 @@ static func _board_props(s: Site, layout: CityLayout, buildings: Array[Building]
 			if absf(c.x - at.x) > post.x / 2.0 + 0.7 or c.z > at.z + post.z / 2.0 + 0.1 or c.z + 0.9 < at.z - post.z / 2.0:
 				free.append(c)
 		candidates = free
+	_board_building(s, layout, buildings, boxes, at.z - post.z / 2.0 - 0.8)
 	_place_rack(s, layout, buildings, boxes, candidates)
+
+
+## A police station building behind a board (no compound fits): the larger model first, then the
+## smaller, at the first spot behind the check post (or beside it) where its footprint stands clear
+## of carriageways and mapped buildings. The board is then a real station, not just cones.
+static func _board_building(s: Site, layout: CityLayout, buildings: Array[Building], boxes: Array[Rect2], behind: float) -> void:
+	for id: StringName in [&"police_station_b", &"police_station_a"]:
+		var size: Vector3 = MODEL_SIZE[id]
+		for x: float in [0.0, -12.0, 12.0, -22.0, 22.0]:
+			for dz: float in [0.0, -3.0, -7.0]:
+				var at := Vector3(x, 0.0, behind + dz - size.z / 2.0)
+				if _rect_clear(s, layout, buildings, boxes, at, size):
+					s.models.append([id, at, 0.0])
+					return
 
 
 ## Whether a footprint (`size`: width, height, length) centred at a local spot stands clear: its

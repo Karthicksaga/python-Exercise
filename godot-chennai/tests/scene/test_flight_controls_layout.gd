@@ -24,7 +24,7 @@ func _controls(size: Vector2i, settings: ControlSettings = null) -> FlightContro
 
 func _rects(c: FlightControls) -> Dictionary:
 	var out := {}
-	for n: Control in [c.up_button, c.down_button, c.exit_button, c.readout]:
+	for n: Control in [c.up_button, c.down_button, c.exit_button, c.fire_button, c.readout]:
 		if n.is_visible_in_tree():
 			out[n.name] = n.get_global_rect()
 	return out
@@ -38,7 +38,7 @@ func test_flight_set_fits_every_size() -> bool:
 		await wait_frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
 		var rects := _rects(c)
-		check(rects.size() == 4, "%s: UP, DOWN, GET OUT and the read-out show (%s)" % [size, rects.keys()])
+		check(rects.size() == 5, "%s: UP, DOWN, FIRE, GET OUT and the read-out show (%s)" % [size, rects.keys()])
 		var names: Array = rects.keys()
 		for i in names.size():
 			var a: Rect2 = rects[names[i]]
@@ -131,6 +131,13 @@ func test_get_out_is_clear_of_the_hud_corner() -> bool:
 		hud.set_driving(true)
 		c.set_can_exit(true)
 		await wait_frames(3)
+		# FIRE too (G-1955): it lay over the minimap and its turn strip.
+		var fire := c.fire_button.get_global_rect()
+		hud.minimap.set_turn(&"left", "100 m", "Street", "1 km left")
+		await wait_frames(1)
+		for n: Control in [hud.jobs_button, hud.minimap, hud.minimap.turn_strip, pause.pause_button]:
+			if n.is_visible_in_tree():
+				check(not fire.intersects(n.get_global_rect()), "%s: FIRE %s clear of %s %s" % [size, fire, n.name, n.get_global_rect()])
 		var out := c.exit_button.get_global_rect()
 		for pair: Array in [["JOBS", hud.jobs_button], ["the minimap", hud.minimap], ["PAUSE", pause.pause_button]]:
 			var n := pair[1] as Control

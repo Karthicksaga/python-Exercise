@@ -63,6 +63,9 @@ func run() -> void:
 			break
 		await get_tree().physics_frame
 	main.play()
+	# --hour=H: the time of day.
+	if _arg("hour", "") != "":
+		GameLoop.clock.hour = float(_arg("hour", ""))
 	await _wait(150)
 	print("[flight] preset %s" % QualitySettings.shared().preset_name())
 	await _stats("on foot at the start")

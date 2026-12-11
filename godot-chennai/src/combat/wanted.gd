@@ -27,15 +27,18 @@ const HEAT_COOL := 0.03
 ## Per crime: points, points_wanted (instead, once wanted; -1: same), min_stars,
 ## witnessed_stars (-1: none), every (seconds before the same crime counts again).
 const CRIMES := {
-	"gunfire": {"points": 1.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 3.0},
+	# Owner, 10 Dec 2026: "if I pick the gun it arises at once; only after I kill a couple of people". A
+	# shot is a little heat, never a star by itself.
+	"gunfire": {"points": 0.05, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": -1, "every": 3.0},
 	# Street incidents (TD-28): no star by themselves.
 	"pedestrianInjured": {"points": 0.45, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": 1, "every": 0.0},
 	"pedestrianAssaulted": {"points": 0.3, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 2.0},
 	# G-1601: cash picked up off a knocked-down tough, reported only when someone saw it: a little heat,
 	# a star when the police see it.
 	"looting": {"points": 0.35, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 3.0},
-	# A death: a star at once, a second soon after makes two (2.5 + 2.5 = 5).
-	"pedestrianKilled": {"points": 2.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": 2, "every": 0.0},
+	# A death: heat; two deaths soon after make a star, then each death while wanted is worth more.
+	# (Owner, 10 Dec 2026: the first death is not yet a star; the second, soon after, is.)
+	"pedestrianKilled": {"points": 0.55, "points_wanted": 2.5, "min_stars": 0, "witnessed_stars": -1, "every": 0.0},
 	# Taking a parked or empty vehicle (owner, 28 Nov, G-720; was a star when seen, 27 Nov): never a
 	# star and no heat while not wanted; once wanted it still adds heat. See THEFT.
 	"vehicleTheft": {"points": 0.0, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": -1, "every": 0.0},

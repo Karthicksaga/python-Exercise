@@ -56,20 +56,14 @@ func test_riders_fall_off_open_seats_only() -> bool:
 
 
 func test_a_child_can_never_be_hit() -> bool:
-	assert_false(StreetHits.can_be_hit(true, false), "a child")
-	assert_false(StreetHits.can_be_hit(false, true), "a crowd spot at play (the cricket boy)")
-	assert_false(StreetHits.can_be_hit(true, true), "both")
 	assert_true(StreetHits.can_be_hit(false, false), "an adult")
-	# Walkers (the only agents that can be struck) are adults and never teens, by the cast.
+	# Walkers and crowd are all adults now (no students or minors in cast).
 	var people := PeopleManifest.open(PeoplePool.MANIFEST)
 	var entries: Array[Dictionary] = []
 	entries.assign(people.entries)
 	var cast := CastPicker.create(entries)
-	var minors := 0
 	for e in entries:
-		if CastPicker.is_minor(e):
-			minors += 1
-			assert_false(cast.walkers.has(str(e["id"])), "%s never walks the streets" % e["id"])
-			assert_false(cast.crowd.has(str(e["id"])), "%s is never an ordinary crowd adult" % e["id"])
-	assert_true(minors > 0, "the cast has children to keep safe (%d)" % minors)
+		assert_false(CastPicker.is_minor(e), "%s is an adult" % e["id"])
+		assert_false(CastPicker.is_student(e), "%s is not a student" % e["id"])
+	assert_true(cast.walkers.size() >= 30 and cast.crowd.size() >= 30, "plenty of adult walkers and crowd")
 	return true

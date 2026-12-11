@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
+**2278 Tamil strings, 2278 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -989,7 +989,7 @@ English only.
 | `ko.hospital_at` | Nearest hospital · {0} | அருகிலுள்ள மருத்துவமனை · {0} | needs native review |
 | `ko.hospital_government` | Government Hospital | அரசு மருத்துவமனை | needs native review |
 | `ko.keep` | You keep | உங்களிடம் இருப்பவை | needs native review |
-| `ko.keep_list` | Weapons · cash · the stage, from its start | ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
+| `ko.keep_list` | Weapons · the rest of your cash · the stage, from its start | ஆயுதங்கள் · மீதிப் பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
 | `ko.load_save` | LOAD SAVE | சேமிப்பைத் திற | needs native review |
 | `ko.title` | Knocked out | மயக்கம் | needs native review |
 | `ko.wake_at` | You wake up at | நீங்கள் கண் விழிக்கும் இடம் | needs native review |
@@ -1656,6 +1656,7 @@ English only.
 | `c.missions.the-bandh.objectives.4.hazards.0.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `c.missions.the-bandh.objectives.4.hazards.1.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
 | `c.missions.the-bandh.objectives.4.hazards.2.label` | Bandh: road shut | பந்த்: சாலை மூடப்பட்டுள்ளது | needs native review |
+| `msn.on_foot` | get out and walk | இறங்கி நடந்து செல்லுங்கள் | needs native review |
 | `ow.contact.amma` | Amma and Paati | அம்மா, பாட்டி | needs native review |
 | `ow.contact.anthony` | Anthony | ஆண்டனி | needs native review |
 | `ow.contact.divya` | Divya | திவ்யா | needs native review |
@@ -2282,6 +2283,7 @@ English only.
 | `act.fly` | FLY | பற | needs native review |
 | `flight.up` | UP | மேலே | needs native review |
 | `flight.down` | DOWN | கீழே | needs native review |
+| `flight.fire` | FIRE | சுடு | needs native review |
 | `flight.readout` | {0} m · {1} km/h | {0} மீ · {1} கிமீ/ம | needs native review |
 | `flight.ceiling` | As high as it goes here | இங்கே இதுவே அதிக உயரம் | needs native review |
 | `flight.land_first` | Land first | முதலில் தரையிறங்குங்கள் | needs native review |
@@ -2293,3 +2295,5 @@ English only.
 | `police_heli.warn_detail` | Get under cover: roofs and walls stop the shots. | மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும். | needs native review |
 | `shop.act.use` | USE {0} | பயன்படுத்து {0} | needs native review |
 | `shop.toast.used` | Used: {0} | பயன்படுத்தப்பட்டது: {0} | needs native review |
+| `act.climb` | CLIMB | ஏறு | needs native review |
+| `act.climb_down` | CLIMB DOWN | இறங்கு | needs native review |

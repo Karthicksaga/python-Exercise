@@ -108,3 +108,31 @@ func test_a_wave_puts_the_hand_over_the_head_and_the_other_arm_stays_down() -> b
 	fig.advance(1.0 / 60.0, 0.0, true)
 	assert_true(FareWave.hand_above_head(fig) < 0.0, "stopping the wave lets the arm down at once")
 	return true
+
+
+func test_goods_unload_carries_back_to_kerb_and_fare_forwards_cast() -> bool:
+	await _to_stage("auto-shift")
+	var spot := g.layer.session.content.parked("auto-park")
+	g.put_player(float(spot["x"]) + 5.0, float(spot["z"]))
+	await wait_until(func() -> bool: return g.layer.parked.has("auto-park"), 120)
+	var auto: Vehicle = g.layer.parked["auto-park"]
+	await wait_physics_frames(15)
+	var kerb := auto.global_position + Vector3(3.0, 0.0, 0.5)
+	var f_data := MissionData.Fare.make(0, 1, kerb.x, kerb.z, false)
+	f_data.person = "elderly-woman"
+	var paati_fare := {"stop": FareStop.new(f_data, "car")}
+	g.layer.figures.show_scene(1.0 / 60.0, paati_fare, {}, auto, 0.0)
+	assert_eq(str(g.layer.figures.people[0].get("cast", "")), "elderly-woman", "fare cast is forwarded for Paati")
+	var gs := GoodsStop.new(MissionData.Goods.make("unload", ["rations"], kerb.x, kerb.z), "auto")
+	for i in 300:
+		gs.step(1.0 / 60.0, true, auto.global_position.x, auto.global_position.z)
+		g.layer.figures.show_scene(1.0 / 60.0, {}, {"stop": gs, "kind": "auto", "cargo": []}, auto, 0.0)
+		var p := gs.person()
+		if p["stage"] == "handing" and float(p["share"]) >= 0.85:
+			break
+	var pos := g.layer.figures.people[0]["position"] as Vector3
+	var door := auto.ground_point(FareFigures.kerb_door(auto, kerb).point)
+	door.y = kerb.y
+	assert_true(pos.distance_to(kerb) < door.distance_to(kerb) - 0.5, "unloader walks back to the kerb carrying the unloaded goods")
+	assert_true(g.layer.figures._box.visible, "unloaded box is visible in the recipient's hands")
+	return true

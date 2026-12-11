@@ -33,12 +33,12 @@ const THROW_RADIUS := 0.55
 
 const TABLE := {
 	# Coconut-leaf broom: long, quick, weak; sweeps everyone in front back a step.
-	"broom": {"name": "Broom", "damage": 14.0, "range": 2.45, "interval": 0.4, "windup": 0.14, "recover": 0.22,
+	"broom": {"name": "Broom", "damage": 24.0, "range": 2.45, "interval": 0.4, "windup": 0.14, "recover": 0.22,
 		"stun": 0.5, "knock": 0.9, "heavy": false, "floors": false, "sweep": true, "enemy_damage": 3.0, "uses": 0,
 		"throw": false, "hold": "shoulder", "sound": "swish",
 		"feel": {"knock": 1.6, "react": 1.2, "hit_stop": 0.03, "trauma": 0.14, "fov": 0.0, "puff": 1.3, "weight": 0.2}},
 	# Dosa ladle (karandi): short, fast, a metal clink.
-	"ladle": {"name": "Ladle", "damage": 22.0, "range": 1.9, "interval": 0.34, "windup": 0.1, "recover": 0.2,
+	"ladle": {"name": "Ladle", "damage": 24.0, "range": 1.9, "interval": 0.34, "windup": 0.1, "recover": 0.2,
 		"stun": 0.32, "knock": 0.25, "heavy": false, "floors": false, "sweep": false, "enemy_damage": 5.0, "uses": 0,
 		"throw": false, "hold": "low", "sound": "clink",
 		"feel": {"knock": 1.0, "react": 1.1, "hit_stop": 0.035, "trauma": 0.18, "fov": 0.0, "puff": 0.9, "weight": 0.3}},
@@ -48,7 +48,7 @@ const TABLE := {
 		"throw": false, "hold": "low", "sound": "bong",
 		"feel": {"knock": 1.2, "react": 1.65, "hit_stop": 0.085, "trauma": 0.42, "fov": 3.0, "puff": 1.5, "weight": 1.0}},
 	# Rubber chappal: a stinging slap at once; thrown at anyone out of reach.
-	"chappal": {"name": "Chappal", "damage": 10.0, "range": 1.7, "interval": 0.28, "windup": 0.08, "recover": 0.16,
+	"chappal": {"name": "Chappal", "damage": 20.0, "range": 1.7, "interval": 0.28, "windup": 0.08, "recover": 0.16,
 		"stun": 0.45, "knock": 0.15, "heavy": false, "floors": false, "sweep": false, "enemy_damage": 2.0, "uses": 0,
 		"throw": true, "hold": "low", "sound": "slap",
 		"feel": {"knock": 0.6, "react": 1.15, "hit_stop": 0.025, "trauma": 0.12, "fov": 0.0, "puff": 0.7, "weight": 0.1}},
@@ -58,7 +58,7 @@ const TABLE := {
 		"throw": false, "hold": "shoulder", "sound": "thwap",
 		"feel": {"knock": 1.1, "react": 1.3, "hit_stop": 0.04, "trauma": 0.22, "fov": 1.2, "puff": 1.0, "weight": 0.4}},
 	# Badminton racket: light and quick with a twang; the frame bends.
-	"racket": {"name": "Racket", "damage": 12.0, "range": 2.0, "interval": 0.32, "windup": 0.1, "recover": 0.2,
+	"racket": {"name": "Racket", "damage": 25.0, "range": 2.0, "interval": 0.32, "windup": 0.1, "recover": 0.2,
 		"stun": 0.35, "knock": 0.3, "heavy": false, "floors": false, "sweep": false, "enemy_damage": 3.0, "uses": 5,
 		"throw": false, "hold": "shoulder", "sound": "twang",
 		"feel": {"knock": 0.8, "react": 1.1, "hit_stop": 0.03, "trauma": 0.14, "fov": 0.0, "puff": 0.8, "weight": 0.15}},

@@ -72,7 +72,7 @@ func test_labels_come_in_by_zoom() -> bool:
 	var wide := c.labels_in(view, 26000.0)
 	var close := c.labels_in(view, 450.0)
 	for i in wide:
-		assert_eq(c.label_kinds[i], MapCity.Kind.SUBURB, "only suburbs when the whole city shows")
+		assert_true(c.label_kinds[i] == MapCity.Kind.SUBURB or c.label_kinds[i] == MapCity.Kind.HELIPAD or c.label_kinds[i] == MapCity.Kind.VIEWPOINT, "only suburbs, helipads and viewpoints (the owner wants them found) when the whole city shows")
 	assert_true(wide.size() > 10, "suburbs at the widest (%d)" % wide.size())
 	var kinds: Dictionary[int, bool] = {}
 	for i in close:

@@ -265,7 +265,10 @@ func _met(o: MissionData.Objective, p: MissionData.PlayerStatus) -> bool:
 			return _wanted_seen and p.wanted == 0
 		"chase":
 			var q := Chase.point_along(o.path, _chased)
-			return p.mode != "foot" and RulesMath.hypot(p.x - float(q["x"]), p.z - float(q["z"])) <= o.radius
+			return p.mode != "foot" and p.mode != "flying" and RulesMath.hypot(p.x - float(q["x"]), p.z - float(q["z"])) <= o.radius
+	# Over the marker in the helicopter is not there (G-1953): land and get out first.
+	if p.mode == "flying":
+		return false
 	if o.mode != "" and p.mode != o.mode:
 		return false
 	if o.by_train and not p.on_train:

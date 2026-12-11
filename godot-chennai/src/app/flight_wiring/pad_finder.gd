@@ -86,7 +86,7 @@ func step(space: PhysicsDirectSpaceState3D) -> PackedFloat32Array:
 
 
 ## The ground height (scene y) when a pad fits at `p` (world metres), else NAN.
-func fits(space: PhysicsDirectSpaceState3D, p: Vector2, keep_off_road: bool) -> float:
+func fits(space: PhysicsDirectSpaceState3D, p: Vector2, keep_off_road: bool, mask: int = PhysicsLayers.WORLD | PhysicsLayers.VEHICLES) -> float:
 	if keep_off_road and _world != null and _world.on_carriageway(p, PAD_RADIUS + ROAD_MARGIN):
 		return NAN
 	var y := _ground(space, p)
@@ -98,11 +98,31 @@ func fits(space: PhysicsDirectSpaceState3D, p: Vector2, keep_off_road: bool) -> 
 			return NAN
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _box
-	q.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.VEHICLES
+	q.collision_mask = mask
 	q.transform = Transform3D(Basis.IDENTITY, WorldOrigin.to_scene_xz(p.x, p.y, y + CLEAR_FROM + CLEAR_HALF.y))
 	if not space.intersect_shape(q, 1).is_empty():
 		return NAN
+	if _world != null and _world.streamer != null:
+		for b in _world.streamer.shown_builds():
+			if b.chunk != null and b.centre.distance_to(p) < 400.0 and in_building(b.chunk.buildings, p):
+				return NAN
 	return y
+
+
+## True when a pad at `p` touches or lies inside one of the buildings (G-1966). A building's collider
+## is its walls alone, hollow and open above, so the rays and the box both miss a hall wider than the pad.
+static func in_building(buildings: Array[Building], p: Vector2) -> bool:
+	var r := CLEAR_HALF.x
+	var square := PackedVector2Array([p + Vector2(-r, -r), p + Vector2(r, -r), p + Vector2(r, r), p + Vector2(-r, r)])
+	for b in buildings:
+		if b.outline.size() < 3:
+			continue
+		var box := Rect2(b.outline[0], Vector2.ZERO)
+		for q in b.outline:
+			box = box.expand(q)
+		if box.grow(r).has_point(p) and not Geometry2D.intersect_polygons(square, b.outline).is_empty():
+			return true
+	return false
 
 
 ## The ground under `p` (scene y): the first solid surface from above, when it is level and is the

@@ -62,17 +62,11 @@ func test_each_person_has_their_own_health() -> bool:
 
 
 func test_children_never_fight_and_unknown_people_never_do() -> bool:
-	var minors := 0
 	for e in _people():
 		var id := str(e.get("id", ""))
-		if not CastPicker.is_minor(e):
-			continue
-		minors += 1
-		eq(NpcRules.courage_of(id, e), 0.0, "%s has no courage to fight" % id)
-		for key in 200:
-			no(NpcRules.fights_back(key, id, e, false), "%s never fights back" % id)
-			no(NpcRules.intervenes(key, id, e, false), "%s never steps in" % id)
-	ok(minors >= 6, "the cast's children and teens were checked (%d)" % minors)
+		no(CastPicker.is_minor(e), "%s is an adult" % id)
+		no(FightSafety.protected(id, e), "%s participates commonly in combat" % id)
+		ok(NpcRules.courage_of(id, e) > 0.0, "%s has adult combat courage" % id)
 	eq(NpcRules.courage_of("security-guard", {}), 0.0, "without cast data (age unknown): never lent to a fight")
 	eq(NpcRules.courage_of("", {"sex": "male", "age": "middle"}), 0.0, "nobody: no courage")
 	return true
@@ -89,9 +83,10 @@ func test_some_adults_fight_back_shopkeepers_more_often_and_fewer_against_a_gun(
 		counts["woman"] = int(counts["woman"]) + int(NpcRules.fights_back(key, "homemaker", woman, false))
 		counts["man_gun"] = int(counts["man_gun"]) + int(NpcRules.fights_back(key, "it-professional-m", man, true))
 	var share_man := float(counts["man"]) / n
+	var share_woman := float(counts["woman"]) / n
 	near(share_man, float(NpcRules.COURAGE_BY_SEX["male"]), 0.04, "a share of grown men fight back (%.2f)" % share_man)
+	near(share_woman, float(NpcRules.COURAGE_BY_SEX["female"]), 0.04, "women share common adult fight-back odds (%.2f)" % share_woman)
 	ok(int(counts["shop"]) > int(counts["man"]) * 2, "a shopkeeper defends far more often (%d, %d)" % [counts["shop"], counts["man"]])
-	ok(int(counts["woman"]) < int(counts["man"]), "fewer women square up (%d, %d)" % [counts["woman"], counts["man"]])
 	ok(int(counts["man_gun"]) < int(counts["man"]) / 2, "few step up to a gun (%d, %d)" % [counts["man_gun"], counts["man"]])
 	eq(NpcRules.fights_back(17, "it-professional-m", man, false), NpcRules.fights_back(17, "it-professional-m", man, false), "the same person decides the same way")
 	# G-1600: what is at hand at the shop, a blunt street prop (the stick was the bat before).

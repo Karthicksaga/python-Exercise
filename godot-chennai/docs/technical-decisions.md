@@ -7174,3 +7174,126 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+## G-1910: Gait styles on the motion-capture walk (8 Dec 2026)
+On the G-1370 gaits a street person's style changed neither the arm swing nor, at a slow pace, the cadence (the test
+missed it unless an earlier test had cached the gaits). The style's `arm_gain` now scales the clip's own upper-arm
+swing, fore and aft only, so the arms stay at the sides (`GaitSwing.apply_styled_over_clip`), and the style's shorter
+stride comes on top of the slow-pace shortening (`PersonView._rate_for`). `test_postures` checks both gait sets.
+
+## G-1911: Rebuilding `hatch_a` (8 Dec 2026; script written, NOT yet run)
+The black speckles and ragged panels are in the GLB itself: the 1.47 M triangle source is split into separate panels
+and was collapsed to 12,000 without welding, so the panels tore and the dark liners under the paint show through.
+`owner_models.py` now welds the body and deletes faces unseen from outside before decimating (`weld_visible`) and
+rebuilds the normals (`fresh_normals`). The model in `assets/vehicles/` is still the old one. Next: in the heavy slot,
+`owner_models.py -- <out> hatch_a`, then `REAL_DIR=<out> python -I tools/blender/real/promote_real.py hatch_a`,
+review the screenshots, and discard the two hooks if the result is not clean.
+
+## G-1912: The title test sets saves aside (8 Dec 2026)
+`test_tour_streams_the_spot_and_continue_hands_the_city_back` failed only when an earlier test of the same run had
+left a save slot: the title then offers CONTINUE, not NEW GAME. The test now moves the save and the slots aside and
+puts them back. The game's behaviour is unchanged.
+
+## G-1913: Walkable landmark floors match their visible tops (10 Dec 2026; asset rebuild pending)
+Use `COL_MESH_*` concave colliders for non-rectangular landmark floors, retaining box shapes for the solid tower cores.
+The Chennai Lighthouse core collider ended at the gallery's lower edge (38.0 m), while the visible slab top is at
+38.35 m. `lighthouse.py` now emits a collider matching that slab. Anna Nagar Tower's source likewise emits colliders
+for the plinth, every step and each viewing floor. `landmark_models.gd` loads those nodes as static concave shapes.
+The source is written; the two GLBs still need rebuilding and the floor height needs an in-game check.
+
+## G-1914: Walkers keep out of landmarks' halls and of ways through buildings (10 Dec 2026)
+Owner's report: people walked through the halls of the Kapaleeshwarar temple and between houses. Cause: the city
+leaves out the mapped buildings a landmark replaces (`ChunkBuilder.without_landmark_buildings`), so the walkers' and
+the crowd's `solid` had nothing inside the temple compound; and a walker's way on after being put down came from
+`RoadGraph.next_edge`, never from the walkers' own choice, so it could lead into a house. Now:
+`LandmarkSolids` (`src/app/city_life/`) gives `CityLife._solid` each landmark's solid parts: the spec's building parts
+(not `building=roof`, not a gateway named `*gopuram*`/`gate`/`arch`: people walk through those) and the model's `COL_`
+boxes that stand on the ground (bottom under 2 m, top over 0.75 m), widened by 0.25 m. The compound and its
+courtyards stay walkable. `AgentSystem.walks_through_solid(e)` (every 2 m, both verges and both road's-edge lines,
+remembered per stretch, asked only when a walker is put down or chooses its way on) keeps walkers off stretches through
+a building: not put down there, not chosen as the way on, else back the way they came. Measured with
+`tests/tools/ai_audit.gd --at=6476,5706 --minutes=5 --hour=18` (landmark solids now counted; `--landmark-rule=0` for
+the old game): walker-seconds inside a building 2914.9 -> 0.0 (of about 10,100), walkers put down inside 32 -> 0,
+crowd-seconds inside 1198.7 -> 0.0. Tests: `tests/unit/test_population_keep_out.gd`. Not checked in the running game.
+
+## G-1950: A fragile or hazard leg that carries a patient or goods is drawn and marked like a reach (10 Dec 2026)
+Found by the mission bot (`tests/tools/mission_bot.gd`, below). `MissionRunner` arms the fare or goods stop of a
+`reach`, `fragile` or `hazard_zone` objective alike, but `MissionSession.fare_scene()` drew people only for `reach`
+and `MarkerKind.of_objective` gave the drop-off marker only for `reach`. So Monsoon Night's patient and the Ther
+Thiruvizha passenger were carried without ever being drawn getting out, and Sambar Sixty, Master Reel and Anna Salai
+Blackout showed the plain mission marker instead of the drop-off one on their stability-meter leg. Both now use
+`MissionSession.REACH_LIKE` (`reach`, `fragile`, `hazard_zone`). Tests:
+`tests/scene/test_mission_playthrough.gd::test_monsoon_night_patient_is_carried_to_the_hospital`.
+
+## G-1951: The share auto's passengers are drawn (10 Dec 2026)
+The share auto job (`ShareShift`) seated and dropped its riders in the rules, but nothing drew them: no one waited at
+the stand, no one got in or out. `MissionSession` now remembers when each rider boarded or was dropped (session
+clock, from the job's `boarded`/`dropped` events) and `share_people()` lists them in the shape of
+`FareStop.people()` plus each one's kerb: waiting at their kerb; after boarding, walking over for 1.6 s
+(`SHARE_WALK`, drawing only: the rules seat them at once) then getting in for `FareStop.door_time("auto")`, then
+riding; after the drop, climbing out and walking off (`walk_off` / `walk_speed`) to the kerb beside the drop on the
+side they waited. `FareFigures.show_scene` takes them as a new last argument `share` and `MissionsLayer` passes
+them. Tests: `test_mission_playthrough.gd::test_share_auto_carries_passengers_it_can_be_seen_picking_up` (the bot
+checks someone is drawn waiting, getting in or riding, and getting out). Not checked by eye in the running game.
+
+## G-1952: The mission bot plays every mission and job end to end (10 Dec 2026)
+`tests/tools/mission_bot.gd` (`MissionBot`) plays one mission, extra, campaign mission, story or job on a flat
+`MissionsGround` through the real entry points (JOBS board, contact TALK then START, INSIDE place rows), gets into
+the vehicle the marker shows and steps through every marker, checking after each step that the objective text and
+marker move on, that passengers, patients and goods are drawn waiting, getting in, riding and getting out, that the
+pay, XP and medals arrive, that nothing is left (no figures, no marker, nothing aboard, not paused) and that the
+engine logged no error (`ErrorLog extends Logger`). It also plays the failure paths: getting out mid-fare, stars,
+knock-out, the job timer running out and the vehicle wrecked on a strict leg. Fights, police, the train cab and the
+city's roads are simulated (`combat_status`/`cab_status` hooks; the ground is flat). `tests/tools/mission_bot_all.gd`
+runs all of them in batches (`--from/--to`, one JSON line each) and writes the report (`--report`, `--audit` adds
+`MissionMarkerAudit`: markers off the road or inside buildings on the real map). Run with
+`godot --headless --fixed-fps 60 --audio-driver Dummy --path . --script res://tests/tools/mission_bot_run.gd -- --from=0 --to=10`
+(about 30 s an item; keep a batch under 9 minutes). Before G-1950/G-1951: 47 of 54 playthroughs and 6 of 8 failure
+paths passed (one of the 7 failures, Cyclone Lifeline, was the bot's own mistake).
+
+## Video review of 11 Dec 2026 (26 min desktop recording): G-1953…G-1962
+An outside review of the owner's gameplay video was checked frame by frame against the recording and the code. Built:
+- **G-1953: the objective follows how the player travels.** A marker that needs a vehicle leads back to the nearest one
+  of its kind ("Get back in the hatchback") when the player is out of it; one walked to says "get out and walk" in a
+  vehicle. Flying is its own mode (`MissionSession.FLYING`; it counted as on foot): no marker, pick-up or chase counts
+  in the air, and the line says "Land first". `MissionSession.objective_text` / `missing_vehicle`.
+- **G-1954: no street banners, turn strip or "Destination reached" in the air.** They covered the helicopter.
+- **G-1955: FIRE stands above DOWN** (the D/R pill's place), not above UP, where it lay under the minimap's turn strip.
+- **G-1956: a burning vehicle can be left on the move.** "FIRE! Get out now" was answered by "Stop the vehicle first"
+  until it blew up. The driver jumps from the door side for `Driving.BAIL_HURT` (8) health.
+- **G-1957: the carjack duel's buttons come back after a pause** (`PlayWiring.set_active` and
+  `RailwayWiring.set_active` both showed them on foot only).
+- **G-1958: the station card** shows in full for 8 s on arriving, then two lines; never from the helicopter.
+- **G-1959: minimap station names** are shortened to fit the plate and never drawn over each other.
+- **G-1960: the knocked-out panel shows the bill really charged** (₹100 was shown to a player with ₹50), and "the rest of
+  your cash" instead of "cash".
+- **G-1961: the haze opens as the helicopter climbs** (`CityEnvironment.air_reach`, up to 2.2 times from 70 m; more showed the edge of the loaded streets), for the
+  exponential haze (High, and OpenGL); Low and Medium's distance haze ends at the camera's far plane and stays. On the
+  ground nothing changes (the frozen desktop look).
+- **G-1962: bougainvillea at 0.7 of its size**: it stood taller than the people beside it.
+
+## Owner's list of 11 Dec 2026 (people, constables, helicopters, cars, buildings): G-1963…G-1971
+- **G-1963: motion blur only at the picture's edges, and Off again.** The saved key is now `speed_blur`, so a stored
+  `motion_blur: true` no longer counts; `MotionBlur.SMEAR` 0.16 to 0.05.
+- **G-1964: a carjacked car stays the car it was.** The theft swapped ten models without an opening door leaf for
+  another model. They now keep their look and show no opening door.
+- **G-1965: bare arms run up inside the sleeve.** `tools/characters/close_arm_gaps.py` rewrote 38 of 70 people; its
+  report mode counts gaps (0 now).
+- **G-1966: helicopters are solid, heard, and outside buildings.** Building colliders are hollow walls without a roof,
+  so a pad in the middle of a large hall passed the space check: `PadFinder.in_building` tests the footprint, and the
+  wiring checks a pad again when the player comes within 130 m. Parked ones keep colliding with their processing off
+  (`DISABLE_MODE_KEEP_ACTIVE`); the rotor sound follows the one being flown.
+- **G-1967: constables fight.** Up to `Combat.HAND_MAX` armed officers near a bare-handed player fight hand to hand.
+  The last steps are walked, a good firing place is kept (a slow side-step, `HOLD_PACE`), and legs move only as fast as
+  the body does. Fighters are eased off one another and off the player.
+- **G-1968: a blow from behind pitches a person forward** and moves them (`AgentSystem.shove`).
+- **G-1969: walkers are eased apart** and walk round people standing (`AgentSystem.part_people`). Traffic and walkers
+  avoid fighters.
+- **G-1970: four buildings of the pack rebuilt.** The arches of CHN_006 and CHN_007 crossed themselves (the outline's
+  points were in the wrong order) and filled their own openings; K06's roof bars lay level through a sloping roof; C03's
+  roof ribs stood 6 m over it. `tools/boot_pack/pack_meshes_build.gd` rebuilds only the pack's baked meshes.
+- **G-1971: the bus destination board is on the bus.** Bus models are centred between their axles, so half the length
+  ahead of that hung the board 0.6 to 0.8 m off the windscreen; it now goes by the model's own `dest_front` panel.
+
+Tests: `test_people_apart`, `test_route_sign_place`, `test_flight_wiring`, `test_pad_finder`. `test_police_fleet`
+changed on purpose: the owner's rule of 10 Dec (one death seen is not a star) was never carried into it.

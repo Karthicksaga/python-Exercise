@@ -128,7 +128,9 @@ func test_officers_get_out_only_when_the_car_has_pulled_up_and_the_player_is_see
 
 func test_only_incidents_with_a_witnessed_rule_count_as_witnessed() -> bool:
 	eq(Wanted.witnessed("pedestrianAssaulted", true), true)
-	eq(Wanted.witnessed("pedestrianKilled", true), true)
+	# Owner, 10 Dec 2026: one death seen is heat, not stars by itself (Wanted.CRIMES).
+	eq(Wanted.witnessed("pedestrianKilled", true), false)
+	eq(Wanted.witnessed("looting", true), true)
 	eq(Wanted.witnessed("gunfire", true), false)
 	eq(Wanted.witnessed("pedestrianInjured", false), false)
 	return true

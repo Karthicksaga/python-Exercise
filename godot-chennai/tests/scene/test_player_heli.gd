@@ -108,7 +108,8 @@ func test_a_slow_touch_is_only_a_bump() -> bool:
 	h.lift = 1.0
 	await wait_game_seconds(0.8)
 	h.lift = 0.0
-	h.stick = Vector2(0.0, 0.2)
+	# A feather of stick: about 3 m/s at the 70 m/s top speed, below WALL_HARD.
+	h.stick = Vector2(0.0, 0.16)
 	await wait_game_seconds(6.0)
 	assert_true(not h.wrecked, "a slow drift into a wall does not wreck it (%s)" % [h.last_impact])
 	return true

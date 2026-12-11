@@ -969,7 +969,7 @@ ko.hospital,அருகிலுள்ள மருத்துவமனை,nee
 ko.hospital_at,அருகிலுள்ள மருத்துவமனை · {0},needs native review
 ko.hospital_government,அரசு மருத்துவமனை,needs native review
 ko.keep,உங்களிடம் இருப்பவை,needs native review
-ko.keep_list,"ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
+ko.keep_list,"ஆயுதங்கள் · மீதிப் பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
 ko.load_save,சேமிப்பைத் திற,needs native review
 ko.title,மயக்கம்,needs native review
 ko.wake_at,நீங்கள் கண் விழிக்கும் இடம்,needs native review
@@ -1636,6 +1636,7 @@ c.missions.the-bandh.objectives.4.label,"பின்வாசல் 3, கட�
 c.missions.the-bandh.objectives.4.hazards.0.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.2.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+msn.on_foot,இறங்கி நடந்து செல்லுங்கள்,needs native review
 ow.contact.amma,"அம்மா, பாட்டி",needs native review
 ow.contact.anthony,ஆண்டனி,needs native review
 ow.contact.divya,திவ்யா,needs native review
@@ -2262,6 +2263,7 @@ brawl.skill_detail.5,+25% தள்ளு விசை மற்றும் ப
 act.fly,பற,needs native review
 flight.up,மேலே,needs native review
 flight.down,கீழே,needs native review
+flight.fire,சுடு,needs native review
 flight.readout,{0} மீ · {1} கிமீ/ம,needs native review
 flight.ceiling,இங்கே இதுவே அதிக உயரம்,needs native review
 flight.land_first,முதலில் தரையிறங்குங்கள்,needs native review
@@ -2273,3 +2275,5 @@ police_heli.warn_title,குறிபார்த்துச் சுடப�
 police_heli.warn_detail,மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும்.,needs native review
 shop.act.use,பயன்படுத்து {0},needs native review
 shop.toast.used,பயன்படுத்தப்பட்டது: {0},needs native review
+act.climb,ஏறு,needs native review
+act.climb_down,இறங்கு,needs native review

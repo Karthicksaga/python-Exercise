@@ -277,19 +277,7 @@ func _pavement_spots(c: Vector2i) -> Array:
 							s.yaw = atan2(to.x, to.y)
 							faced = true
 						out.append(mate)
-				# A family at a station: a child beside the adult (never alone on a pavement).
-				if not footway and FAMILY_PLACES.has(kind) and s.pose != WALK and AiRandom.hash3(seed_a, seed_b, 11) < FAMILY_SHARE:
-					var kid := Spot.new()
-					kid.pos = p + d * 0.55
-					if not _on_carriageway(kid.pos, ri) and not _is_solid(kid.pos) and _in_cell(kid.pos, c):
-						kid.yaw = s.yaw
-						kid.pose = STAND
-						kid.rank = s.rank
-						kid.look = floori(AiRandom.hash3(seed_a, seed_b, 12) * 997)
-						kid.kind = kind
-						kid.layer = layer
-						kid.child = true
-						out.append(kid)
+				# All crowd spots are adults (children removed per project update).
 		return false)
 	return out
 
@@ -426,8 +414,8 @@ func _sand_spots(c: Vector2i) -> Array:
 				s.layer = layer
 				s.stroll = stroll if s.pose == WALK else 0.0
 				s.speed = 0.8 + float(h.call(10)) * 0.35
-				s.child = family and m > 0 and float(k.call(3)) < 0.6
-				s.play = s.child and pose == STAND and m == 1 and float(k.call(4)) < 0.5
+				s.child = false
+				s.play = false
 				out.append(s)
 	return out
 

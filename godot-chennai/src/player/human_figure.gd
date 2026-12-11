@@ -60,8 +60,8 @@ const RUN_SHARE_RATE := 6.0
 ## Seconds to get up (`play_getup`), as the crash throw's own get-up.
 const GETUP_TIME := Knockdown.GETUP_TIME
 ## Degrees each upper arm is brought in at full weight of each gait, and the least it stays out.
-const ARM_SETTLE := {"idle": 9.0, "walk": 8.0, "run": 10.0, "sprint": 10.0}
-const ARM_MIN_OUT := 4.0
+const ARM_SETTLE := {"idle": 3.5, "walk": 3.0, "run": 6.0, "sprint": 6.0}
+const ARM_MIN_OUT := 7.5
 const GAITS: PackedStringArray = ["idle", "walk", "run", "sprint"]
 ## Action clips (G-626): fade in and out, seconds; airborne this long before the jump's air pose.
 const ACTION_FADE := 0.08

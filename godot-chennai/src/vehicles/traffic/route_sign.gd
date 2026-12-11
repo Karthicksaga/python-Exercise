@@ -11,6 +11,8 @@ const BOARD := Color(0.05, 0.05, 0.06)
 const PIXEL := 0.004
 ## Longer destinations are cut (the board is about 2.7 m wide).
 const MAX_CHARS := 20
+## The board stands this far off the body, metres.
+const CLEAR := 0.03
 
 var _ref_labels: Array[Label3D] = []
 var _dest_labels: Array[Label3D] = []
@@ -170,4 +172,23 @@ static func for_vehicle(variant: VehicleCatalog.VariantInfo, model: VehicleModel
 			# Width from the chassis box (the manifest's width counts the mirrors).
 			half = Vector3(half.x + 0.05, half.y, float(size.get("length", half.z * 2.0)) / 2.0)
 			top = model.position.y + float(size.get("height", half.y * 2.0))
-	return RouteSign.make(Vector3(half.x, top, half.z), font)
+	var sign_board := RouteSign.make(Vector3(half.x, top, half.z), font)
+	# The model's own sign panels say where its front and kerb side are (G-1971): a bus's origin is
+	# between its axles, so half its length ahead of that hung the board 0.6-0.8 m off the windscreen.
+	var front := model.find_child("dest_front*", true, false) as MeshInstance3D
+	if front != null:
+		(sign_board.get_child(0) as Node3D).position.z = _box_in(model, front).position.z - CLEAR
+	var side := model.find_child("dest_side*", true, false) as MeshInstance3D
+	if side != null:
+		(sign_board.get_child(1) as Node3D).position.x = _box_in(model, side).position.x - CLEAR
+	return sign_board
+
+
+## `mesh`'s box in the frame `model` stands in (its parent's).
+static func _box_in(model: Node3D, mesh: MeshInstance3D) -> AABB:
+	var xf := mesh.transform
+	var up := mesh.get_parent() as Node3D
+	while up != null and up != model:
+		xf = up.transform * xf
+		up = up.get_parent() as Node3D
+	return (model.transform * xf) * mesh.get_aabb()

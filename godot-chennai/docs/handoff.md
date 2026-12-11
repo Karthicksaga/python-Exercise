@@ -3324,3 +3324,48 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Fixes of 8 Dec (night): gait styles, title test, car speckles (feat/godot-chennai, uncommitted)
+**Done:** G-1910 and G-1912; `test_postures`, `test_title_wiring`, `test_human_figure`, `test_movement`,
+`test_knockdown` pass.
+**Not done:** `hatch_a` still has the speckles. Cause found, script change written but never run (G-1911): the heavy
+slot stayed held, then the queued run was stopped for low memory.
+**Seen, not fixed:** `test_city_life::test_steal_a_standing_bus...` drove 290 m of the 300 m it needs;
+`test_title_wiring` segfaults at exit after all tests pass (also with the unchanged file), so `run_tests.sh` returns 139.
+Other cars: `sport_coupe` shows similar black streaks, `hatch_b` and `electric_suv` small specks.
+
+## Anna Nagar Tower plinth collision (10 Dec 2026; not yet verified in Godot)
+The tower's round plinth has three visible steps, but `tools/blender/landmarks/tower.py` only made
+collision for the outer one. Collision now covers all three step heights. The Anna Nagar Tower GLB
+was regenerated; its collision box count is 10 (previously 6) and its LOD triangle counts are
+unchanged. The only installed Blender here was 5.3.0 (the asset's previous build used 5.2.4 LTS).
+**Not yet done:** run the landmark collision scene test and confirm the character's feet on the
+steps in-game; rebuild with the project's pinned Blender if the 5.3 asset needs to be replaced.
+
+## Collision audit and walkable landmark floors (10 Dec 2026; in progress)
+- The screenshot's round stepped structure maps to `anna-nagar-tower`; the separately named Chennai Lighthouse is
+  triangular and has a gallery. Both source models are covered because the user described the spot as a lighthouse.
+- `lighthouse.py` now exports a polygonal collision slab at the visible gallery top (38.35 m); the old core box ended
+  at 38.0 m. `tower.py` now exports collision meshes for the plinth steps and viewing floors. The runtime loader handles
+  `COL_MESH_*`. Neither current GLB contains these new mesh colliders yet: the tower asset still records 10 boxes and
+  the lighthouse asset 4 boxes. Rebuild both before calling this fix complete.
+- `tests/tools/collision_audit.gd -- --mode=city --radius=40` completed at start, George Town, Mambalam, T. Nagar and
+  Anna Salai. Street walls and coconut/palmyra trunks report 100% coverage. The 0.35 m inset on packed-building wall
+  colliders reduces some measured exterior barriers (e.g. B05 duplex at start: 68.9% to 19.6%; CHN_026 angled corner:
+  80.3% to 38.3%) while a 0.5 m inset put up to 11.4% of B05 surfaces outside collision. Keep 0.35 m; packed models
+  still have residual mismatches from 1.2% to 97.5%, so this is not a complete fix for every archetype.
+- The 7-89% open place-kit readings include deliberately open markets and attractions; no generic walls were added.
+  The body audit still measures animated legs passing up to 0.252 m into a wall while the rigid capsule stops at the
+  correct distance (19/180 straight-on walking frames). This is a separate animation symptom, still unresolved.
+- The light audit is complete. The earlier Godot processes have exited; the heavy-slot build is waiting because
+  available memory remains below the 1.5 GB Blender threshold. No running process was stopped.
+
+## Walkers out of the temple's halls and ways through buildings (G-1914, 10 Dec 2026; uncommitted)
+**Done:** `LandmarkSolids` (landmark halls, walls, piers) feeds `CityLife._solid`; `AgentSystem.walks_through_solid`
+keeps walkers off stretches through a building when they are put down or choose their way on (also the first way on
+after being put down). `ai_audit.gd` now counts landmarks as buildings and prints the walker lines' samples inside
+(`--landmark-rule=0` = the old game). At the temple, 5 game minutes at 18:00: walker-seconds inside 2914.9 -> 0.0,
+put down inside 32 -> 0, crowd-seconds inside 1198.7 -> 0.0. Tests: `unit/test_population_keep_out.gd` (4), and
+`--filter=keep_out`, `population`, `crowd`, `life` were run.
+**Not done:** not looked at in the running game or on the phone; per-step walker cost in the audit was 2.7 ms before
+and 3.4 ms after on a shared, busy PC (not a clean comparison). The tank (`natural=water`) is not solid.

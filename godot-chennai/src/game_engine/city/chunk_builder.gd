@@ -375,6 +375,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var pack_rects: Array[Rect2] = []
 	var pack_polys: Array[PackedVector2Array] = []
 	var pack_replaced: Dictionary[int, bool] = {}
+	var pack_footprints: Dictionary[int, PackedVector2Array] = {}
 	for bi in chunk.buildings.size():
 		var b := chunk.buildings[bi]
 		var lookup_id := b.source_id if b.source_id > 0 else b.id
@@ -390,7 +391,19 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 				if kit.building_pack.lod2_builders[aidx] != null:
 					pack_far.append(kit.building_pack.lod2_builders[aidx], xform)
 				pack_rects.append(fit["rect"] as Rect2)
-				pack_polys.append(fit["fp"] as PackedVector2Array)
+				var world_footprint: PackedVector2Array = fit["fp"]
+				pack_polys.append(world_footprint)
+				# The packed model has a small eave/trim envelope outside its wall faces. Keep the
+				# wall collider just inside that envelope so it does not stop the player in front of
+				# the visible facade. If the inset collapses an unusual footprint, keep the fit.
+				var collision_footprint := world_footprint
+				var inset := Geometry2D.offset_polygon(world_footprint, -0.35)
+				if inset.size() == 1 and inset[0].size() >= 3:
+					collision_footprint = inset[0]
+				var local_footprint := PackedVector2Array()
+				for point in collision_footprint:
+					local_footprint.append(point - out.centre)
+				pack_footprints[bi] = local_footprint
 				out.detail["pack100_replaced"] = out.detail.get("pack100_replaced", 0) + 1
 				pack_replaced[bi] = true
 				continue
@@ -539,7 +552,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		spots = spots.filter(func(sp: TreeSpot) -> bool: return not HospitalSites.covered(hospitals, sp.position))
 	out.spots = spots
 	_add_trees(kit, out, spots)
-	_add_colliders(out, chunk, spots, kit.prop_colliders)
+	_add_colliders(out, chunk, spots, kit.prop_colliders, pack_footprints)
 	if not dm.solids.is_empty():
 		_body(out, "DetailSolids", dm.solids)
 	if not dm.slab_faces.is_empty():
@@ -633,14 +646,18 @@ static func build_l0(kit: Kit, cell: Vector2i) -> Build:
 
 
 ## Building walls as trimesh pieces (from 1 m below ground), as the full build makes them.
-static func _add_wall_colliders(out: Build, chunk: ChunkData) -> void:
+static func _add_wall_colliders(out: Build, chunk: ChunkData, packed_footprints: Dictionary[int, PackedVector2Array] = {}) -> void:
 	var faces := PackedVector3Array()
 	var count := 0
-	for b in chunk.buildings:
-		var o := b.outline
+	for bi in chunk.buildings.size():
+		var b := chunk.buildings[bi]
+		var o: PackedVector2Array = packed_footprints.get(bi, PackedVector2Array())
+		var packed := not o.is_empty()
+		if not packed:
+			o = b.outline
 		for i in o.size():
-			var a := o[i] - out.centre
-			var c := o[(i + 1) % o.size()] - out.centre
+			var a := o[i] if packed else o[i] - out.centre
+			var c := o[(i + 1) % o.size()] if packed else o[(i + 1) % o.size()] - out.centre
 			var low := -1.0 if b.min_height <= 0.0 else b.min_height
 			faces.append_array([Vector3(a.x, low, a.y), Vector3(c.x, b.height, c.y), Vector3(c.x, low, c.y), Vector3(a.x, low, a.y), Vector3(a.x, b.height, a.y), Vector3(c.x, b.height, c.y)])
 		count += 1
@@ -899,8 +916,8 @@ static func _add_trees(kit: Kit, out: Build, spots: Array[TreeSpot]) -> void:
 
 ## Building walls (from 1 m below ground, so nothing slips under) as trimesh pieces, and closed
 ## boxes for trees, poles, shelters and props (`chunkSolids`, `furnitureSolids`, `propSolids`).
-static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot], more: bool = true) -> void:
-	_add_wall_colliders(out, chunk)
+static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot], more: bool = true, packed_footprints: Dictionary[int, PackedVector2Array] = {}) -> void:
+	_add_wall_colliders(out, chunk, packed_footprints)
 	var solids := PackedVector3Array()
 	var tree_faces := PackedVector3Array()
 	for t in trees:

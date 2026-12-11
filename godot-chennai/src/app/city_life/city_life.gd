@@ -108,6 +108,8 @@ var downed: Dictionary[int, bool] = {}
 var downed_crowd: Dictionary[int, bool] = {}
 ## Walkers staggering back (agent id → seconds left): drawn leaning back.
 var stagger: Dictionary[int, float] = {}
+## Which way each leans: 1 back on the heels, -1 forwards (struck from behind, G-1968).
+var stagger_way: Dictionary[int, float] = {}
 ## Crowd people within `StreetHits.BYSTANDER_REACH` of this world point turn to look at it.
 var _watch_at := Vector2.ZERO
 var _watch_left := 0.0
@@ -186,6 +188,10 @@ const VEHICLE_LIFT_MAX := 0.1
 ## Buildings of the shown chunks by cell, [buildings, boxes], a snapshot taken between steps for
 ## the AI thread's `solid` (crowd spots and walkers' verges keep out of buildings).
 var _solid_cells: Dictionary[Vector2i, Array] = {}
+## The landmarks' solid parts (G-1914: halls, shrines, walls, piers), which the chunks' buildings
+## leave out; made between steps when the landmark models are in, read by `_solid` on the AI thread.
+var _landmark_solids: LandmarkSolids = null
+var _landmark_models_seen: int = -1
 ## The realistic NPCs of the start (`ChennaiNpc`), for tests and the ground audit.
 var npcs: Array[ChennaiNpc] = []
 var _sync_start: int = 0
@@ -289,6 +295,7 @@ func prepare(start: Vector2) -> String:
 		k.half_length = t.spec.half_extents.z
 	_ready_cells = _ready_next.duplicate()
 	_solid_cells = _snapshot_solid()
+	_read_landmark_solids()
 	population.crowd_density = crowd_density
 	population.traffic_rush = traffic_rush
 	population.set_stops(_shelters_near(start))
@@ -474,12 +481,27 @@ func _pole_blocked(p: Vector2) -> bool:
 ## Worker-thread side of `AiPopulation.solid`: inside a building of a shown chunk (the snapshot
 ## of `_snapshot_solid`, replaced only between steps).
 func _solid(p: Vector2) -> bool:
+	if _landmark_solids != null and _landmark_solids.has_point(p):
+		return true
 	var entry: Array = _solid_cells.get(_source.cell_at(p), [])
 	if entry.is_empty():
 		return false
 	var buildings: Array[Building] = entry[0]
 	var boxes: Array[Rect2] = entry[1]
 	return StreetFurniture.in_building(buildings, boxes, p, 0.0)
+
+
+## The landmarks' solid parts (`LandmarkSolids`), made again only when the number of landmark models
+## in the city changed (main thread, between steps: the AI thread reads the old one until then).
+func _read_landmark_solids() -> void:
+	if world == null:
+		return
+	var holder := world.get_node_or_null("Landmarks")
+	var models := holder.get_child_count() if holder != null else 0
+	if models == _landmark_models_seen:
+		return
+	_landmark_models_seen = models
+	_landmark_solids = LandmarkSolids.from_city(world.landmarks, holder)
 
 
 ## The shown chunks' buildings and their boxes by cell (main thread, between steps).
@@ -566,6 +588,7 @@ func _physics_process(delta: float) -> void:
 		if _cells_changed:
 			_ready_cells = _ready_next.duplicate()
 			_solid_cells = _snapshot_solid()
+			_read_landmark_solids()
 			if _cells_added:
 				_ground_cache.clear()
 				_lift_cache.clear()
@@ -945,7 +968,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if leaning and stagger.has(i):
 			# Rocked back on the heels, easing upright again (G-362).
 			var u := clampf(stagger[i] / StreetHits.STAGGER_TIME, 0.0, 1.0)
-			fig.rotate_object_local(Vector3.RIGHT, 0.32 * sin(u * PI))
+			fig.rotate_object_local(Vector3.RIGHT, 0.32 * sin(u * PI) * float(stagger_way.get(i, 1.0)))
 		if animate_now:
 			fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
 		else:

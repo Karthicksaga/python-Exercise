@@ -83,4 +83,5 @@ func set_active(on: bool) -> void:
 	if rig != null:
 		rig.reads_devices = on
 		# The walking controls only on foot (DrivingWiring swaps them while driving).
-		rig.controls.visible = on and driving.mode() == &"foot"
+		# The carjack duel shows them while "boarding": back after a pause too (G-1957).
+		rig.controls.visible = on and (driving.mode() == &"foot" or rig.controls.in_duel())

@@ -24,6 +24,13 @@ func _setup() -> Array:
 	return [yard, f]
 
 
+func test_the_haze_opens_with_height() -> bool:
+	assert_eq(FlightWiring.haze_reach(0.0), 1.0, "the streets' own on the ground (G-1961)")
+	check(FlightWiring.haze_reach(40.0) > 1.2, "opening at 40 m (%.2f)" % FlightWiring.haze_reach(40.0))
+	assert_near(FlightWiring.haze_reach(160.0), FlightWiring.HAZE_REACH, 0.001, "open high up")
+	return true
+
+
 func test_fly_is_offered_only_beside_it_on_foot() -> bool:
 	var s: Array = await _setup()
 	var yard: VehicleYard = s[0]
@@ -92,4 +99,29 @@ func test_a_teleport_or_the_title_puts_it_back_on_its_pad() -> bool:
 	await wait_physics_frames(2)
 	f.put_back()
 	check(yard.driving.mode() == &"foot" and not f.flying(), "the title (put_back) ends the flight")
+	return true
+
+
+func test_the_rotor_is_heard_from_the_one_flown_and_a_parked_one_is_solid() -> bool:
+	var s: Array = await _setup()
+	var yard: VehicleYard = s[0]
+	var f: FlightWiring = s[1]
+	var first := f.heli
+	var other := f._new_heli()
+	other.park(PAD + Vector3(60.0, 0.0, 0.0), 0.0)
+	f._extra.append([WorldOrigin.to_world(other.global_position), 0.0, 0.0, null, other])
+	await wait_physics_frames(3)
+	var q := PhysicsPointQueryParameters3D.new()
+	q.collision_mask = PhysicsLayers.VEHICLES
+	q.position = other.global_transform * PlayerHeli.BOXES[0]
+	assert_false(f.get_world_3d().direct_space_state.intersect_point(q).is_empty(), "parked with its processing off, still solid (G-1966)")
+	yard.rig.place(other.global_position + Vector3(3.2, 0.05, -1.0), 0.0)
+	await wait_physics_frames(3)
+	check(f.offer() != null and f.heli == other and f.heli != first, "the second one is the one to fly")
+	check(f.board(), "boards it")
+	await wait_game_seconds(1.5)
+	var rotor := f.get_node("Rotor") as AudioStreamPlayer3D
+	assert_true(rotor.global_position.distance_to(other.global_position) < 0.5, "the rotor is heard from it (G-1966)")
+	assert_true(rotor.playing, "and it plays")
+	f.put_back()
 	return true

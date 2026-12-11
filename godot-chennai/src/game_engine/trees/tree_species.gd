@@ -43,14 +43,16 @@ const IDS: Array[StringName] = [
 
 ## kind, height (m), crown width (m), trunk radius for the collider (m), sway (1 = a leafy tree),
 ## far (the distance beyond which it is not drawn at High, m), size jitter (+- share), caster.
+# Palm collider radii match their LOD 0 ground flares in `TreeModels`; `ChunkBuilder` uses 90% of
+# each value for its half extents (coconut 0.351 m, palmyra 0.510 m, dead palm 0.280 m).
 const TABLE: Dictionary[StringName, Dictionary] = {
 	NEEM: {"kind": TREE, "height": 11.0, "width": 9.0, "trunk": 0.32, "sway": 1.0, "far": 320.0, "jitter": 0.18},
 	RAIN: {"kind": TREE, "height": 14.0, "width": 19.0, "trunk": 0.45, "sway": 0.8, "far": 340.0, "jitter": 0.18},
 	BANYAN: {"kind": TREE, "height": 16.0, "width": 22.0, "trunk": 0.8, "sway": 0.5, "far": 340.0, "jitter": 0.15},
 	TAMARIND: {"kind": TREE, "height": 13.0, "width": 10.0, "trunk": 0.42, "sway": 0.7, "far": 320.0, "jitter": 0.15},
 	GULMOHAR: {"kind": TREE, "height": 8.5, "width": 11.0, "trunk": 0.3, "sway": 0.9, "far": 300.0, "jitter": 0.18},
-	COCONUT: {"kind": PALM, "height": 12.0, "width": 8.0, "trunk": 0.22, "sway": 1.3, "far": 320.0, "jitter": 0.15},
-	PALMYRA: {"kind": PALM, "height": 14.0, "width": 5.0, "trunk": 0.3, "sway": 0.6, "far": 320.0, "jitter": 0.15},
+	COCONUT: {"kind": PALM, "height": 12.0, "width": 8.0, "trunk": 0.39, "sway": 1.3, "far": 320.0, "jitter": 0.15},
+	PALMYRA: {"kind": PALM, "height": 14.0, "width": 5.0, "trunk": 0.57, "sway": 0.6, "far": 320.0, "jitter": 0.15},
 	MANGO: {"kind": TREE, "height": 10.0, "width": 11.5, "trunk": 0.4, "sway": 0.7, "far": 300.0, "jitter": 0.15},
 	PEEPAL: {"kind": TREE, "height": 14.0, "width": 11.0, "trunk": 0.45, "sway": 1.2, "far": 320.0, "jitter": 0.15},
 	CASUARINA: {"kind": TREE, "height": 15.0, "width": 5.0, "trunk": 0.22, "sway": 1.5, "far": 320.0, "jitter": 0.18},
@@ -61,7 +63,7 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 	SCRUB: {"kind": GRASS, "height": 1.2, "width": 1.8, "trunk": 0.0, "sway": 0.5, "far": 90.0, "jitter": 0.3},
 	DEAD_BARE: {"kind": DEAD, "height": 8.0, "width": 6.0, "trunk": 0.3, "sway": 0.1, "far": 260.0, "jitter": 0.15},
 	DEAD_SNAG: {"kind": DEAD, "height": 5.5, "width": 3.0, "trunk": 0.3, "sway": 0.0, "far": 220.0, "jitter": 0.15},
-	DEAD_PALM: {"kind": DEAD, "height": 9.0, "width": 4.0, "trunk": 0.22, "sway": 0.3, "far": 260.0, "jitter": 0.15},
+	DEAD_PALM: {"kind": DEAD, "height": 9.0, "width": 4.0, "trunk": 0.31, "sway": 0.3, "far": 260.0, "jitter": 0.15},
 }
 
 

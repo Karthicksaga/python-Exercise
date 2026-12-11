@@ -40,6 +40,21 @@ func test_the_minimap_draws_the_railway_round_the_player_with_station_names() ->
 	assert_true(m.rail.kind(&"suburban").lines.is_empty(), "no suburban line in Anna Nagar")
 	assert_true(m.rail_labels().has("Anna Nagar Tower"), "the station's name is on the plate: %s" % str(m.rail_labels()))
 	assert_true(m.rail_labels().size() <= Minimap.RAIL_NAMES, "a few names at most")
+	# G-1959: three stations of one name ran over each other and off the plate.
+	var names := m.rail.station_names.duplicate()
+	var points := m.rail.station_points.duplicate()
+	for k: String in ["St. Thomas Mount", "St. Thomas Mount Metro", "St. Thomas Mount MRTS"]:
+		m.rail.station_names.append(k)
+		m.rail.station_points.append(m.player + Vector2(2.0 * m.rail.station_names.size() - 2.0 * names.size(), 3.0))
+	var placed := m.rail_name_rects()
+	assert_false(placed.is_empty(), "names are placed")
+	for i in placed.size():
+		var r: Rect2 = placed[i]["rect"]
+		assert_true(r.position.x >= 0.0 and r.end.x <= m.size.x, "%s inside the plate %s" % [placed[i]["text"], r])
+		for j in range(i + 1, placed.size()):
+			assert_false(r.intersects(placed[j]["rect"] as Rect2), "names apart")
+	m.rail.station_names = names
+	m.rail.station_points = points
 	await _at(Vector2(-700, 1300))  # towards CMBT: the Green Line comes up onto its viaduct
 	assert_false(m.rail.kind(&"metro_green").lines.is_empty(), "the Green Line above the ground")
 	return true

@@ -81,4 +81,5 @@ static func set_active(railway: Railway, rig: PlayerRig, on: bool) -> void:
 		rig.reads_devices = false
 	elif rig != null and on:
 		rig.reads_devices = true
-		rig.controls.visible = rig.body.is_on_foot()
+		# Also in the carjack duel ("boarding"), G-1957.
+		rig.controls.visible = rig.body.is_on_foot() or rig.controls.in_duel()

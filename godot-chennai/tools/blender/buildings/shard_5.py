@@ -1480,7 +1480,12 @@ def build_C03_beach_sports(lod: int) -> MeshAcc:
         n_ribs = 7 if lod == 0 else 4
         for ri in range(n_ribs):
             ry = -12.0 + ri * (27.0 / max(1, n_ribs - 1))
+            before = len(acc.bm.verts)
             acc.arch_slab(0.0, ry, 8.2, 0.34, 9.95, 12 if lod == 0 else 6, PAL["steel_blue"])
+            # As flat as the roof they carry (G-1970): half circles stood 6 m clear of it.
+            acc.bm.verts.ensure_lookup_table()
+            for v in acc.bm.verts[before:]:
+                v.co.z = 8.2 + (v.co.z - 8.2) * 3.55 / 9.95
     else:
         acc.pitched_roof(-9.8, 9.8, -12.8, 15.8, 8.3, 3.2, PAL["white"], PAL["glass_aqua"], hip=False)
     # Glazed side walls
@@ -1760,7 +1765,9 @@ def build_K06_slum_cluster(lod: int) -> MeshAcc:
     if lod == 0:
         for ri in range(14):
             ry = -3.8 + ri * (7.6 / 13)
-            acc.box((-1.40, ry, 3.55), (3.35, 0.10, 0.06), PAL["tile_ridge"])
+            # Lying on the two slopes (G-1970): one level bar across stuck out of the roof.
+            for sx in (-1, 1):
+                acc.box((-1.40 + sx * 0.825, ry, 3.51), (1.95, 0.10, 0.06), PAL["tile_ridge"], rot_y=sx * math.atan2(1.05, 1.65))
 
     # Unit B: X in [0.15, 2.95], Y in [-3.4, 4.3] (slightly lower, irregular ochre/brick + corrugated sheet roof)
     acc.box((1.55, 0.45, 0.16), (2.8, 7.7, 0.32), PAL["plinth"])

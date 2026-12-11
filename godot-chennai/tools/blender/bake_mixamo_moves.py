@@ -168,30 +168,20 @@ def main():
     # the arms across the chest: kept at least 6 degrees out, so the hands pass in front of the hips
     # rather than through them (test_human_figure's 3.5 degrees, measured on the player).
     cast_animation.ARM_IN_SCALE = 0.0
-    cast_animation.ARM_OUT_MIN.update({"idle": 6.0, "walk": 6.0, "run": 6.0, "sprint": 6.0})
-    # These clips stand and walk upright already: take less of their lean out than the CC0 ones.
-    cast_animation.SPINE_UPRIGHT.update({"idle": 0.5, "walk": 0.3, "run": 0.2, "sprint": 0.1})
+    cast_animation.ARM_OUT_MIN.update({"idle": 11.5, "walk": 11.0, "run": 8.0, "sprint": 8.0})
+    # Keep natural torso flow and breathing sway while staying upright enough for third-person walking.
+    cast_animation.SPINE_UPRIGHT.update({"idle": 0.5, "walk": 0.38, "run": 0.2, "sprint": 0.1})
     # The idle stands naturally (the CC0 idle's crouched "ready" stance needed 75 % taken back).
     cast_animation.LEGS_TO_REST.update({"idle": 0.0, "run": 0.1, "sprint": 0.05})
+    cast_animation.KNEE_TO_REST.update({"walk": 0.12})
     cast_animation.LEGS_IN_DEG["idle"] = 2.0
-    # The idle's hands half way back to the forearm's line (as the CC0 idle; standing hands bent
-    # 21 degrees read as claws), the sprint's 40 % (49 degrees at full swing, the jog's 32).
-    cast_animation.WRIST_TO_REST.update({"idle": 0.5, "sprint": 0.4})
-    # The arms at the sides (owner, 8 Dec 2026: "the hands/arms are held out in front"; G-1372).
-    # Retargeted, the idle held both arms 20 degrees forward with 30-degree elbows (wrists 15-18 cm
-    # ahead of the hips); the walk swung them to 37 degrees forward around a 15-degree mean on one
-    # side; the sprint reached 94. Each gait's mean forward angle is set (shoulder to wrist, side
-    # view), the walk's swing narrowed, and the idle's and walk's elbows let down towards straight.
-    # The sprint leans further into the stride than the CC0 one and swings wider: a lower mean and a
-    # smaller swing keep its wrists as far ahead as the CC0 sprint's (0.21-0.24 m, farthest 0.49 m).
-    # The walk keeps a stroll's swing (test_poses: the hands 0.3-0.5 m fore and aft). The idle's arms
-    # barely sway (they moved the hands 3 cm in 0.7 s; a blow's arms must come back to where they hung).
-    cast_animation.ARM_FORWARD_MEAN.update({"idle": 3.0, "walk": 3.0, "run": 10.0, "sprint": 2.0})
-    cast_animation.ARM_SWING_SCALE.update({"idle": 0.4, "walk": 0.72, "sprint": 0.75})
-    # The recorded idle tips the pelvis 2.2 degrees further forwards than the CC0 idle; blows play
-    # over the idle's hips, so a jab came out 2.6 cm lower than at shoulder height.
-    cast_animation.HIPS_BACK_DEG.update({"idle": 2.5})
-    cast_animation.ELBOW_TO_REST.update({"idle": 0.5, "walk": 0.25})
+    # Soften extreme wrist flex while keeping natural finger/hand relaxation.
+    cast_animation.WRIST_TO_REST.update({"idle": 0.45, "sprint": 0.4})
+    # Hang hands naturally beside the pockets (slightly forward of hip centre, not tucked behind).
+    cast_animation.ARM_FORWARD_MEAN.update({"idle": 7.5, "walk": 6.0, "run": 10.0, "sprint": 2.0})
+    cast_animation.ARM_SWING_SCALE.update({"idle": 0.25, "walk": 0.85, "sprint": 0.75})
+    cast_animation.HIPS_BACK_DEG.update({"idle": 2.5, "walk": 1.2})
+    cast_animation.ELBOW_TO_REST.update({"idle": 0.30, "walk": 0.20})
     cast_animation.CLIP_FPS.update({"run": 60, "sprint": 60, "jump_start": 60, "jump_air": 60, "jump_land": 60})
     for n in ("jump_start", "jump_air", "jump_land"):
         cast_animation.FINGER_CURL[n] = (18, 26, 16)

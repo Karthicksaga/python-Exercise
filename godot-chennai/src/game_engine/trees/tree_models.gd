@@ -473,7 +473,9 @@ func _bush(b: MeshBuilder, lod: int, tile: StringName, h: float, hw: float, coun
 
 ## Bougainvillea: a magenta mound of tilted bowl-shaped cards over upright ones.
 func _dome(b: MeshBuilder, lod: int) -> void:
-	var h := 2.4
+	# 0.7 of the first build (G-1962): a ball taller than the people beside it read as a prop.
+	var k := 0.7
+	var h := 2.4 * k
 	var n := _i([8, 4, 2], lod)
 	for i in n:
 		var a := TAU * float(i) / float(n)
@@ -481,13 +483,13 @@ func _dome(b: MeshBuilder, lod: int) -> void:
 		var tilt := 0.55 if i % 2 == 0 else 0.15
 		var up := (UP * cos(tilt) + dir * sin(tilt)).normalized()
 		var side := Vector3(-dir.z, 0.0, dir.x)
-		var c := dir * 0.3 + up * 0.95
+		var c := (dir * 0.3 + up * 0.95) * k
 		var ao := 0.85 + 0.2 * _rng.randf()
-		_card(b, &"bougainvillea", c, side, up, 1.4, 1.25, Color(ao, ao, ao, 1.0), (dir * 0.6 + UP * 0.5).normalized(), _lvl(c.y, h, 0.4))
+		_card(b, &"bougainvillea", c, side, up, 1.4 * k, 1.25 * k, Color(ao, ao, ao, 1.0), (dir * 0.6 + UP * 0.5).normalized(), _lvl(c.y, h, 0.4))
 	if lod == 0:
 		# Tilted upper crown cards inside the dome avoid a hovering horizontal slab at eye level.
-		_card(b, &"bougainvillea", Vector3(0.0, 1.55, 0.0), Vector3(0.92, 0.39, 0.0), Vector3(-0.39, 0.92, 0.0), 1.15, 0.95, Color(1, 1, 1, 1), UP, _lvl(1.55, h, 0.4))
-		_card(b, &"bougainvillea", Vector3(0.0, 1.55, 0.0), Vector3(0.0, 0.39, 0.92), Vector3(0.0, 0.92, -0.39), 1.15, 0.95, Color(0.95, 0.95, 0.95, 1), UP, _lvl(1.55, h, 0.4))
+		_card(b, &"bougainvillea", Vector3(0.0, 1.55 * k, 0.0), Vector3(0.92, 0.39, 0.0), Vector3(-0.39, 0.92, 0.0), 1.15 * k, 0.95 * k, Color(1, 1, 1, 1), UP, _lvl(1.55 * k, h, 0.4))
+		_card(b, &"bougainvillea", Vector3(0.0, 1.55 * k, 0.0), Vector3(0.0, 0.39, 0.92), Vector3(0.0, 0.92, -0.39), 1.15 * k, 0.95 * k, Color(0.95, 0.95, 0.95, 1), UP, _lvl(1.55 * k, h, 0.4))
 
 
 func _scrub(b: MeshBuilder, lod: int) -> void:

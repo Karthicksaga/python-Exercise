@@ -21,14 +21,15 @@ const FOLLOW := 4.0
 ## Below this strength nothing is drawn.
 const MIN_DRAWN := 0.02
 ## Screen share the farthest edge smears over at full strength (radial blur).
-const SMEAR := 0.16
+const SMEAR := 0.05
 const LAYER := -1
 
 const SHADER_CODE := """shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float amount = 0.0;
 void fragment() {
-	vec2 d = (vec2(0.5) - SCREEN_UV) * amount;
+	// Only the edges of the picture smear: the road, the car and the buildings ahead stay sharp (G-1963).
+	vec2 d = (vec2(0.5) - SCREEN_UV) * amount * smoothstep(0.3, 0.7, distance(SCREEN_UV, vec2(0.5)));
 	vec4 c = textureLod(screen, SCREEN_UV, 0.0);
 	c += textureLod(screen, SCREEN_UV + d * 0.25, 0.0);
 	c += textureLod(screen, SCREEN_UV + d * 0.5, 0.0);

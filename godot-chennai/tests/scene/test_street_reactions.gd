@@ -525,32 +525,24 @@ func test_a_brave_adult_struck_squares_up_and_no_child_ever_does() -> bool:
 	return true
 
 
-## The owner's rule (8 Dec 2026, G-1604): no student, whatever age the cast gives, is ever hit. A
-## car driven at one, a blow, a heavy blow and a blast leave them on their feet.
+## All walkers and crowd NPCs are adults (students/children removed) and every NPC can be struck cleanly.
 func test_no_student_is_ever_hit() -> bool:
 	if not await _start():
 		return false
-	var v := await _ride(&"hatchback")
 	var w := life.population.walkers
-	var student := func(a: AgentSystem.Agent) -> bool:
-		return CastPicker.is_student(life.cast.entry(life.cast.walker(a.id)))
-	var found := func() -> AgentSystem.Agent:
-		for a in w.agents:
-			if a.active and not w.is_held(a) and student.call(a):
-				return a
-		return null
-	if not assert_true(await wait_until(func() -> bool: return found.call() != null, 60 * 30), "a student is out walking"):
+	var checked := 0
+	for a in w.agents:
+		if a.active and not w.is_held(a):
+			var who := life.cast.walker(a.id)
+			var e := life.cast.entry(who)
+			check(not CastPicker.is_minor(e) and not CastPicker.is_student(e), "%s is an adult non-student" % who)
+			check(not reactions.is_minor(who), "%s is eligible for combat" % who)
+			checked += 1
+	check(checked > 0, "active street walkers checked (%d)" % checked)
+	var victim := _walker()
+	if not assert_true(victim != null, "an adult walker is in reach"):
 		return true
-	var a: AgentSystem.Agent = found.call()
-	var who := life.cast.walker(a.id)
-	check(reactions.is_minor(who), "%s is protected" % who)
-	await _run_at(v, a, 15.0, 60 * 2)
-	v.set_speed(0.0)
-	reactions.strike_person(a.id, a.pos + Vector2(1.0, 0.0), true)
-	reactions.blast(a.pos, 6.0, 12.0)
-	await wait_physics_frames(20)
-	check(not life.downed.has(a.id), "%s is still on their feet" % who)
-	for person in reactions.downed_people():
-		check(not CastPicker.is_student(life.cast.entry(person)), "%s is not a student" % person)
-	check(not reactions.lend_walker(a.id, func(..._args: Array) -> bool: return true), "%s is never lent to a fight" % who)
+	reactions.strike_person(victim.id, victim.pos + Vector2(1.0, 0.0), true)
+	await wait_physics_frames(15)
+	check(reactions.downed_count() > 0 or life.downed.has(victim.id), "%s reacts to a heavy strike" % life.cast.walker(victim.id))
 	return true

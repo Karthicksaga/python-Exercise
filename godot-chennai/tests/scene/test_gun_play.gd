@@ -26,6 +26,8 @@ func before_each() -> void:
 
 
 func _cw() -> CombatWiring:
+	# These tests are about the focused aim (a lock, the camera over the shoulder); the loose shot has its own.
+	g.combat.force_focus = true
 	return g.combat
 
 

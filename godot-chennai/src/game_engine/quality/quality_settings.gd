@@ -444,7 +444,7 @@ func to_dict() -> Dictionary:
 		if not switches[id]:
 			off.append(id)
 	off.sort()
-	return {"version": VERSION, "preset": preset, "auto": auto, "auto_cap": auto_cap, "overlay": overlay, "motion_blur": motion_blur, "night_brightness": night_brightness, "off": off}
+	return {"version": VERSION, "preset": preset, "auto": auto, "auto_cap": auto_cap, "overlay": overlay, "speed_blur": motion_blur, "night_brightness": night_brightness, "off": off}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -456,7 +456,9 @@ func from_dict(d: Dictionary) -> void:
 	auto_cap = clampi(int(c) if (c is int or c is float) else HIGH, LOW, HIGH)
 	var o: Variant = d.get("overlay", false)
 	overlay = o if o is bool else false
-	var mb: Variant = d.get("motion_blur", false)
+	# Saved as "speed_blur" since G-1963: a choice saved before that (as "motion_blur") starts again at Off,
+	# the owner finding every street smeared by one switched on long ago.
+	var mb: Variant = d.get("speed_blur", false)
 	motion_blur = mb if mb is bool else false
 	var nb: Variant = d.get("night_brightness", 1)
 	night_brightness = clampi(int(nb) if (nb is int or nb is float) else 1, 0, 2)

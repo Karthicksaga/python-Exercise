@@ -269,7 +269,12 @@ func play_flinch(from: Vector3, strength: float = 1.0) -> void:
 	_flinch_axis = Vector3.UP.cross(push).normalized()
 	# Inject spring-damper recoil impulse even when a hit clip plays for weightier impact feel.
 	_recoil_vel += _flinch_axis * (2.6 * clampf(strength, 0.4, 2.2))
-	if _flinch_clip(strength):
+	# From behind (pushed along the way they face) the body pitches forwards (G-1968): the clips rock
+	# back on the heels, towards the fist, as if nothing had pushed.
+	var from_behind := push.z < -0.45
+	if from_behind:
+		strength *= 1.7
+	if not from_behind and _flinch_clip(strength):
 		# A hit-reaction clip (G-628) plays over the procedural bend.
 		_flinch_t = StrikePose.FLINCH_TIME
 		return

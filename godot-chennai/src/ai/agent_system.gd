@@ -128,6 +128,9 @@ const SOLID_GRID := 0.5
 const VREC := 10
 ## A walker whose steps keep ending in a wall for this long turns back, seconds (G-1141).
 const BUMP_TURN := 1.0
+## Walkers: a stretch is looked along every this many metres for a place where no line to walk is
+## out of the buildings (`walks_through_solid`, G-1914).
+const SHUT_STEP := 2.0
 ## A walker is never put on the map where the player's camera sees them (G-1142): not in the
 ## view's cone (VIEW_COS: cos of the half angle, wider than a phone's view so the edges are safe),
 ## and never nearer the focus than `spawn_min`, except when the streets are first filled (loading).
@@ -217,6 +220,8 @@ class Agent:
 	## Vehicles: a burned-out wreck standing on the road (held, G-1380). Traffic does not queue behind
 	## it as behind traffic: the owner feeds it in as an obstacle and it is passed like a parked car.
 	var wreck: bool = false
+	## Walkers: metres a blow still carries them (G-1968).
+	var shove: Vector2 = Vector2.ZERO
 
 
 class Fear:
@@ -315,6 +320,8 @@ var _vcells_fresh: bool = false
 var _vrec: PackedFloat32Array = PackedFloat32Array()
 ## Walkers: `solid` per SOLID_GRID square (G-1141), forgotten with the verges.
 var _solid_memo: Dictionary[Vector2i, bool] = {}
+## Walkers: stretch -> `walks_through_solid`, forgotten with the verges and with a new graph.
+var _shut_memo: Dictionary[int, bool] = {}
 ## Placing while the streets are first filled (`populate`): the view and the ring's inner edge
 ## do not apply (nobody sees the streets yet).
 var _filling: bool = false
@@ -374,6 +381,9 @@ func _index(g: RoadGraph) -> void:
 	_cells.clear()
 	_pool_key = Vector2i(-999999, -999999)
 	_seg_cells.clear()
+	# Remembered per stretch number, which a new graph gives to other stretches.
+	_shut_memo.clear()
+	_verge_memo.clear()
 	for e in g.edge_count():
 		var m := g.middle(e)
 		var key := Vector2i(floori(m.x / CELL), floori(m.y / CELL))
@@ -814,6 +824,9 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 				continue
 			if _verge_blocked(graph.point_on(e, s, lane_offset(a, e, s)), e):
 				continue
+			# Nor on a stretch that leads through a building or a landmark's hall (G-1914).
+			if walks_through_solid(e):
+				continue
 		# Never on top of the player, a parked vehicle or whatever else stood there last step
 		# (where the agent will stand: in its lane or on its verge).
 		var k := kinds[a.kind]
@@ -837,7 +850,8 @@ func _place(a: Agent, focus: Vector2, any_distance: bool) -> bool:
 		a.generation += 1
 		return false
 	put_on(a, chosen, graph.edge_length[chosen] * chosen_t)
-	a.next = graph.next_edge(chosen, rng)
+	# Walkers choose their way on as at any junction (G-1914: not into a building).
+	a.next = graph.next_edge(chosen, rng) if settings.vehicles else _next_of(a)
 	return true
 
 
@@ -856,6 +870,7 @@ func put_on(a: Agent, e: int, along: float) -> void:
 	a.blocker_id = -1
 	a.unjam_backs = 0
 	a.squeeze_left = 0.0
+	a.shove = Vector2.ZERO
 	a.edge = e
 	a.next = e
 	a.side = 0.0
@@ -904,7 +919,16 @@ func _next_of(a: Agent) -> int:
 	var start := mini(options.size() - 1, floori(rng.next() * options.size()))
 	for i in options.size():
 		var e := options[(start + i) % options.size()]
-		if _has_free_verge(e):
+		if _has_free_verge(e) and not walks_through_solid(e):
+			return e
+	# No verge free all along: any way on with a line out of the walls (the road's edge); none (every
+	# way on goes through a building or a landmark's hall, G-1914): back the way they came.
+	for i in options.size():
+		var e := options[(start + i) % options.size()]
+		if not walks_through_solid(e):
+			return e
+	for e in graph.node_out[at]:
+		if graph.edge_to[e] == back and not walks_through_solid(e):
 			return e
 	return options[start]
 
@@ -964,6 +988,40 @@ func _weighted_next(edge: int, among: PackedInt32Array = PackedInt32Array()) -> 
 		if r < 0.0:
 			return options[i]
 	return options[options.size() - 1]
+
+
+## Walkers: somewhere along stretch `e` (looked at every SHUT_STEP metres, its ends too) both verges
+## and both road's-edge lines (`_lane_of`'s fallback) are inside a building or a landmark's solid
+## part (`solid`): whoever walks it goes through a wall (G-1914: paths across the temple's halls,
+## lanes ending inside a house). Asked when a walker is placed or chooses its way on, never per
+## step; remembered per stretch.
+func walks_through_solid(e: int) -> bool:
+	if settings.vehicles or not edge_walk or not solid.is_valid() or e < 0 or e >= graph.edge_count():
+		return false
+	var hit: Variant = _shut_memo.get(e)
+	if hit == null and graph.road(e).is_raised():
+		# A deck passes over whatever stands below it.
+		_shut_memo[e] = false
+		return false
+	if hit != null:
+		return hit == true
+	var out := settings.lane(graph, e, 0.0, 1.0)
+	var inner := maxf(0.5, graph.edge_width[e] / 2.0 - EDGE_WALK)
+	var length := graph.edge_length[e]
+	var n := maxi(1, ceili(length / SHUT_STEP))
+	var shut := false
+	for k in n + 1:
+		var s := length * float(k) / n
+		var free := false
+		for off: float in [out, -out, inner, -inner]:
+			if not _solid_at(graph.point_on(e, s, off)):
+				free = true
+				break
+		if not free:
+			shut = true
+			break
+	_shut_memo[e] = shut
+	return shut
 
 
 ## Either verge of a stretch is free along its length (`_verge_blocked` at three points).
@@ -1042,7 +1100,7 @@ func place_at(a: Agent, p: Vector2, heading: float) -> void:
 	_release_all(a)
 	if best >= 0:
 		a.edge = best
-		a.next = graph.next_edge(best, rng)
+		a.next = graph.next_edge(best, rng) if settings.vehicles else _next_of(a)
 		_choose_side(a, best)
 	a.active = true
 	a.pos = p
@@ -1077,6 +1135,72 @@ func scare(at: Vector2, radius: float, seconds: float) -> void:
 		fear.left = seconds
 		fear.back = STEP_BACK if fear.facing else 0.0
 		_fears[a.id] = fear
+
+
+## A blow carries walker `a` by `by` metres, eased over the next steps, never into a wall (G-1968).
+func shove(a: Agent, by: Vector2) -> void:
+	_changing(&"shove")
+	a.shove = by
+
+
+## Walkers on their feet are eased apart from each other, and from the people standing about
+## (`crowd`, Vector3 x, z, radius) who do not give way (G-1969). Each slides past on one side rather
+## than stopping nose to nose; never into a wall.
+const BODY_APART := 0.62
+const BODY_HALF := 0.3
+const PART_SPEED := 1.6
+
+
+func part_people(dt: float, crowd: PackedVector3Array) -> int:
+	var step := PART_SPEED * dt
+	var parted := 0
+	var cells: Dictionary[Vector2i, Array] = {}
+	for a in agents:
+		if a.active and not _held.has(a.id):
+			var key := Vector2i(floori(a.pos.x / 2.0), floori(a.pos.y / 2.0))
+			if not cells.has(key):
+				cells[key] = []
+			cells[key].append(a)
+	for key: Vector2i in cells:
+		for a: Agent in cells[key]:
+			for cx in range(key.x - 1, key.x + 2):
+				for cy in range(key.y - 1, key.y + 2):
+					for b: Agent in cells.get(Vector2i(cx, cy), []) as Array:
+						if b.id <= a.id or absf(a.y - b.y) > 1.5:
+							continue
+						var d := b.pos - a.pos
+						var gap := d.length()
+						if gap >= BODY_APART:
+							continue
+						var n := d / gap if gap > 0.01 else Vector2(cos(float(a.id)), sin(float(a.id)))
+						var push := minf(step, (BODY_APART - gap) * 0.5)
+						_ease_off(a, -n, push)
+						_ease_off(b, n, push)
+						parted += 1
+	for c in crowd:
+		var at := Vector2(c.x, c.y)
+		var apart := BODY_HALF + c.z
+		var mid := Vector2i(floori(at.x / 2.0), floori(at.y / 2.0))
+		for cx in range(mid.x - 1, mid.x + 2):
+			for cy in range(mid.y - 1, mid.y + 2):
+				for a: Agent in cells.get(Vector2i(cx, cy), []) as Array:
+					var d := a.pos - at
+					var gap := d.length()
+					if gap >= apart or gap < 0.01:
+						continue
+					_ease_off(a, d / gap, minf(step, apart - gap))
+					parted += 1
+	return parted
+
+
+func _ease_off(a: Agent, n: Vector2, push: float) -> void:
+	var side := Vector2(-n.y, n.x)
+	var f := Vector2(-sin(a.heading), -cos(a.heading))
+	if side.dot(f) < 0.0:
+		side = -side
+	var to := a.pos + n * push + side * push * (0.8 if n.dot(f) < -0.3 else 0.0)
+	if not _solid_at(to):
+		a.pos = to
 
 
 func is_scared(a: Agent) -> bool:
@@ -1272,6 +1396,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		_verge_memo_age = 0
 		_verge_memo.clear()
 		_solid_memo.clear()
+		_shut_memo.clear()
 	_apply_active(focus)
 	# Broad phase (G-127): obstacles and agents by BUCKET-metre square, so each agent looks only
 	# at those in the squares its reach touches, not at everyone.
@@ -1554,8 +1679,16 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 					var step := minf(fear.back, STEP_BACK_SPEED * dt)
 					a.pos += away / dist * step
 					fear.back -= step
-			elif not slowed and clear == INF:
-				target = maxf(target, FLEE_SPEED)
+				else:
+					# Turned and gone, back the way they came.
+					fear.facing = false
+					if (a.pos - fear.at).dot(graph.edge_dir[a.edge]) < 0.0:
+						_turn_back(a)
+						fear.left -= dt
+						continue
+			elif not slowed:
+				# No faster than whoever is in front (G-1969: they ran into each other's backs).
+				target = maxf(target, FLEE_SPEED if clear == INF else clampf((clear - k.gap) * 2.0, 0.0, FLEE_SPEED))
 			fear.left -= dt
 			if fear.left <= 0.0:
 				_fears.erase(a.id)
@@ -1623,6 +1756,15 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		if absf(diff) > 0.5:
 			a.speed = minf(a.speed, maxf(1.2, target * 0.45))
 		a.pos += Vector2(-sin(a.heading), -cos(a.heading)) * a.speed * dt
+		if walker and a.shove != Vector2.ZERO:
+			var carried := a.shove * minf(1.0, dt * 8.0)
+			if a.shove.length() < 0.02:
+				a.shove = Vector2.ZERO
+			elif _solid_at(a.pos + carried):
+				a.shove = Vector2.ZERO
+			else:
+				a.pos += carried
+				a.shove -= carried
 		if walker:
 			_keep_on_deck(a)
 			if edge_walk and _solid_at(a.pos) and not _solid_at(before):

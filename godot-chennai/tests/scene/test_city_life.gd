@@ -171,9 +171,8 @@ func test_carjacking_stop_a_car_pull_the_driver_out_and_drive_off() -> bool:
 	if jack._driver != null:
 		assert_eq(jack._driver.clip, &"sit", "stopped vehicle driver keeps sitting clip")
 		assert_true(jack._driver.seat != null, "stopped vehicle driver has SeatPose applied")
-		# G-1461: a closed car drawn without a door leaf is taken as a look with one (its own seat).
-		if Carjacking.door_look(life.views[id].variant) == null:
-			assert_true(jack.last_seat.distance_to(life.views[id].driver_seat) < 0.001, "seated where the traffic car's driver sat")
+		assert_eq(taken.variant.id, life.views[id].variant.id, "the very car that was driving (G-1964), never another model")
+		assert_true(jack.last_seat.distance_to(life.views[id].driver_seat) < 0.001, "seated where the traffic car's driver sat")
 		assert_near(jack._driver.position.y, jack.last_seat.y - CityLife.SEAT_HIP, 0.02, "driver sits at SEAT_HIP offset inside cab")
 		if jack._driver.poser != null:
 			var hips_world := jack._driver.global_transform * jack._driver.poser.at(PoseRig.HIPS)

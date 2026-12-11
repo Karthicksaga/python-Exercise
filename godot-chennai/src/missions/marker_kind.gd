@@ -70,7 +70,8 @@ static func of_objective(o: MissionData.Objective) -> StringName:
 	if o == null:
 		return MISSION
 	match o.type:
-		"reach":
+		"reach", "fragile", "hazard_zone":
+			# G-1950: a fragile or hazard leg that drops its patient or goods is a drop-off too.
 			if o.fare != null:
 				return PICKUP if o.fare.board > 0 and o.fare.alight == 0 else DROPOFF
 			if o.goods != null:

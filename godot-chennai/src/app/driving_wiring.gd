@@ -82,7 +82,7 @@ func get_out() -> void:
 	var v := driving.vehicle
 	if driving.mode() != &"driving" or v == null:
 		return
-	if absf(v.forward_speed()) <= Driving.EXIT_SPEED:
+	if absf(v.forward_speed()) <= Driving.EXIT_SPEED or v.body.stage() == VehicleHealth.Stage.BURNING:
 		stopping_to_exit = false
 		driving.exit()
 		return
@@ -635,7 +635,7 @@ func _stop_to_exit_step() -> void:
 	if driving.mode() != &"driving" or v == null or driving.touch_gas or driving.gas:
 		stopping_to_exit = false  # the player drives on
 		return
-	if absf(v.forward_speed()) <= Driving.EXIT_SPEED:
+	if absf(v.forward_speed()) <= Driving.EXIT_SPEED or v.body.stage() == VehicleHealth.Stage.BURNING:
 		stopping_to_exit = false
 		driving.touch_brake = false
 		driving.exit()

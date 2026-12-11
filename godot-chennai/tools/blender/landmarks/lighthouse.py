@@ -65,6 +65,12 @@ def build(spec, acc, col, lod):
     # Gallery: a wider slab on brackets, railing posts and two rails.
     gal = lkit.offset(top_ring, 1.0)
     acc.prism(gal, g, g + 0.35, cols["gallery"])
+    if lod == 0:
+        # The main tower collider ends at g, but the visible gallery floor is 0.35 m higher.
+        # Give the actual polygonal slab a matching top surface so feet do not sink into it.
+        gallery_floor = lkit.Acc()
+        gallery_floor.prism(gal, g, g + 0.35, (1.0, 1.0, 1.0, 1.0))
+        col.append(lkit.collision_mesh(gallery_floor))
     if lod < 2:
         for a, b, L, u, n in lkit.edges(top_ring):
             k = max(1, int(L / 1.2))
@@ -120,7 +126,7 @@ def build(spec, acc, col, lod):
         by = lkit.part_yaw(spec, name)
         bl, bs = lkit.part_rect(spec, name)
         col.append(((bc[0], bc[1], bh2 / 2), (bl * 0.9, bs * 0.9, bh2), by))
-    # Collision: the tower's minimum rectangle as a box, the gallery as a thinner one.
+    # Core wall boxes; the polygonal gallery slab has its own exact top-floor collider above.
     yaw = lkit.part_yaw(spec, p["part"])
     L, S = lkit.part_rect(spec, p["part"])
     col.append(((c[0], c[1], g / 2), (L * 0.85, S * 0.85, g), yaw))

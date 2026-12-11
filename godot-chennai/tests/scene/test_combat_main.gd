@@ -86,7 +86,10 @@ func test_combat_in_the_real_game() -> bool:
 	main.rig.controls.fire_held = true
 	assert_true(await wait_until(func() -> bool: return cw.combat.arsenal.ammo_of("pistol") < 6, 60), "a shot")
 	main.rig.controls.fire_held = false
-	assert_eq(cw.police.wanted.stars, 1, "one star for gunfire")
+	assert_eq(cw.police.wanted.stars, 0, "a shot alone is no star (owner, 10 Dec 2026)")
+	cw.police.report("pedestrianKilled")
+	cw.police.report("pedestrianKilled")
+	assert_eq(cw.police.wanted.stars, 1, "one star for a couple of deaths")
 	await wait_frames(2)
 	assert_true(cw.hud.stars.is_visible_in_tree(), "the stars show")
 	assert_true(await wait_until(func() -> bool: return cw.police.cars().size() == 1, 60 * 8), "a car is sent")

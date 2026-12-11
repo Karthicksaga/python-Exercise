@@ -66,7 +66,7 @@ static func district(index: WorldIndex, at: Vector2) -> String:
 ## "content" or "spawn"); `name` is the neighbourhood (or the content hospital's own name, or "").
 ## `built`: `HospitalSites.respawn_entries()`; a built pick also carries `yaw` (facing the street)
 ## and `own` (the name is the hospital's own, not a neighbourhood).
-static func hospital_for(index: WorldIndex, content_places: Array[Dictionary], spawn: Dictionary, at: Vector2, bounds: Rect2 = Rect2(), built: Array[Dictionary] = []) -> Dictionary:
+static func hospital_for(index: WorldIndex, content_places: Array[Dictionary], spawn: Dictionary, at: Vector2, bounds: Rect2 = Rect2(), built: Array[Dictionary] = [], extra_osm: Array[Dictionary] = []) -> Dictionary:
 	var ready := nearest(built, at, bounds)
 	if not ready.is_empty() and Vector2(float(ready["x"]), float(ready["z"])).distance_to(at) <= BUILT_REACH:
 		var site := ready.duplicate()
@@ -78,7 +78,10 @@ static func hospital_for(index: WorldIndex, content_places: Array[Dictionary], s
 		site["own"] = own != ""
 		site["name"] = own if own != "" else district(index, Vector2(float(site["x"]), float(site["z"])))
 		return site
-	var pick := nearest(hospitals(index, content_places), at, bounds)
+	var candidates := hospitals(index, content_places)
+	if not extra_osm.is_empty():
+		candidates.append_array(extra_osm)
+	var pick := nearest(candidates, at, bounds)
 	if pick.is_empty():
 		return {"x": float(spawn.get("x", 0.0)), "z": float(spawn.get("z", 0.0)), "name": "", "source": "spawn"}
 	var out := pick.duplicate()

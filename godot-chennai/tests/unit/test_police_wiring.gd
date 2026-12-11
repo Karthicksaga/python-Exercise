@@ -168,3 +168,58 @@ func test_already_wanted_a_carjacking_counts_at_once_as_before() -> bool:
 	assert_eq(p.wanted.stars, 2, "two carjackings while wanted make two stars (as before)")
 	p.queue_free()
 	return true
+
+
+func test_street_police_cruisers_can_be_taken_and_officers_face_movement() -> bool:
+	var p := _police()
+	p.set_stars(3)
+	var me := _driving(0.0, 0.0, 0.0)
+	me["on_foot"] = true
+	for i in 60 * 15:
+		p.step(STEP, me)
+		if not p.takeable_cars().is_empty() and p.officers().size() > 0:
+			break
+	var takeable := p.takeable_cars()
+	assert_true(not takeable.is_empty(), "street police cruiser is takeable via Carjacking")
+	if not takeable.is_empty():
+		var info := p.take_car(int(takeable[0]["police_id"]))
+		assert_true(not info.is_empty(), "take_car hands off the cruiser cleanly")
+		assert_eq(p.takeable_cars().size(), takeable.size() - 1, "taken cruiser leaves PoliceWiring active pool")
+	if p.officers().size() > 0:
+		var o := p.officers()[0]
+		var prev := Vector2(o.x, o.z)
+		var ps := Combat.PlayerState.new()
+		ps.x = 0.0
+		ps.z = 0.0
+		p.combat.update(0.1, ps)
+		var delta := Vector2(o.x - prev.x, o.z - prev.y)
+		if delta.length() > 0.05:
+			var move_yaw := atan2(-delta.x, -delta.y)
+			assert_true(absf(angle_difference(o.heading, move_yaw)) < 0.8, "moving officer faces walk direction")
+		elif o.speed > 0.01:
+			assert_true(delta.length() > 0.001, "non-zero gait speed matches actual position delta")
+	p.queue_free()
+	return true
+
+
+func test_unarmed_police_actually_fight_and_dont_bust_mid_fight() -> bool:
+	var p := _police()
+	p.set_stars(1)
+	_officer_at(p, 0.0, -1.2)
+	var o := p.officers()[0]
+	o.alerted = true
+	var busts := 0
+	p.busted.connect(func(_f: int, _s: int, _at: Vector2, _y: float) -> void: busts += 1)
+	var strikes := 0
+	var ps := Combat.PlayerState.make(0.0, 0.0, 0.0)
+	var me := {"x": 0.0, "z": 0.0, "speed": 0.0, "vx": 0.0, "vz": 0.0, "on_foot": true, "fighting": true, "vehicle_id": "", "vehicle_kind": "", "half_length": 0.0, "impact": 0.0, "allowed_kinds": []}
+	for i in 60 * 5:
+		p.step(STEP, me)
+		var evs := p.combat.update(STEP, ps)
+		for ev: Dictionary in evs:
+			if str(ev.get("type", "")) in ["enemyWindup", "enemyPunch"]:
+				strikes += 1
+	assert_true(strikes > 0, "1-star officer fights and throws blows (%d)" % strikes)
+	assert_eq(busts, 0, "officer fights instead of busting mid-fight")
+	p.queue_free()
+	return true

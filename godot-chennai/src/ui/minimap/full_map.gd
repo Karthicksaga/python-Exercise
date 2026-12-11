@@ -603,7 +603,7 @@ func _paint(v: Control) -> void:
 		if bool(hit["inside"]):
 			MapGlyphs.draw(v, kind, at, 9.0 if primary or person else 6.0, colour, str(m.get("letter", "")))
 			var text := str(m.get("label", MarkerKind.label_of(kind)))
-			if primary or person or ZOOMS[zoom] <= 2600.0:
+			if primary or person or kind == MarkerKind.PLACE or ZOOMS[zoom] <= 2600.0:
 				_label_placer.draw_poi_label(v, at, text, TEXT, colour if primary else Color(1, 1, 1, 0.85))
 		elif primary:
 			MapGlyphs.draw_arrow(v, at, hit["direction"], 10.0, colour)
@@ -816,6 +816,15 @@ func _glyph(v: Control, kind: int, at: Vector2, colour: Color) -> void:
 			v.draw_rect(Rect2(at + Vector2(-1.2, -4), Vector2(2.4, 8)), colour)
 		MapCity.Kind.POLICE:
 			v.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -4), at + Vector2(4, -4), at + Vector2(4, 1), at + Vector2(0, 5), at + Vector2(-4, 1)]), colour)
+		MapCity.Kind.HELIPAD:
+			v.draw_rect(Rect2(at + Vector2(-5, -5), Vector2(10, 10)), colour)
+			v.draw_rect(Rect2(at + Vector2(-3, -3.5), Vector2(1.6, 7)), Color(0, 0, 0, 0.9))
+			v.draw_rect(Rect2(at + Vector2(1.4, -3.5), Vector2(1.6, 7)), Color(0, 0, 0, 0.9))
+			v.draw_rect(Rect2(at + Vector2(-3, -0.7), Vector2(6, 1.4)), Color(0, 0, 0, 0.9))
+		MapCity.Kind.VIEWPOINT:
+			# A little tower: a shaft with a wider top.
+			v.draw_rect(Rect2(at + Vector2(-1.5, -2), Vector2(3, 7)), colour)
+			v.draw_rect(Rect2(at + Vector2(-4, -5), Vector2(8, 3.5)), colour)
 		_:
 			v.draw_circle(at, 3.2, colour)
 

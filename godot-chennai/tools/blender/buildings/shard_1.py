@@ -158,7 +158,9 @@ def add_arch_spandrel_xz(
         corner_x = cx + x_sign * radius
         pts_f = [acc.bm.verts.new((corner_x, y_mid - hy, z_top))]
         pts_b = [acc.bm.verts.new((corner_x, y_mid + hy, z_top))]
-        if x_sign > 0:
+        # Round the outline in order (G-1970): corner, arch, middle on the right; corner, middle, arch on
+        # the left. The other way round the face crosses itself and fills the opening.
+        if x_sign < 0:
             pts_f.append(acc.bm.verts.new((cx, y_mid - hy, z_top)))
             pts_b.append(acc.bm.verts.new((cx, y_mid + hy, z_top)))
         for i in range(i_start, i_end + 1):
@@ -167,7 +169,7 @@ def add_arch_spandrel_xz(
             vz = z_spring + radius * math.sin(ang)
             pts_f.append(acc.bm.verts.new((vx, y_mid - hy, vz)))
             pts_b.append(acc.bm.verts.new((vx, y_mid + hy, vz)))
-        if x_sign < 0:
+        if x_sign > 0:
             pts_f.append(acc.bm.verts.new((cx, y_mid - hy, z_top)))
             pts_b.append(acc.bm.verts.new((cx, y_mid + hy, z_top)))
         faces = [acc.bm.faces.new(pts_f), acc.bm.faces.new(list(reversed(pts_b)))]

@@ -33,6 +33,9 @@ signal ready_to_stream
 @export var manage_origin: bool = false
 ## The Three.js game's spawn: the nearest road to this point (`content.ts`).
 const SPAWN_NEAR := Vector2(40.0, 60.0)
+## Where this game starts (world metres; the nearest drivable road is the spawn): `Main` sets it to
+## one of `StartPlaces` for a new game; the original by default (tests).
+var start_near: Vector2 = SPAWN_NEAR
 
 var source: WorldSource
 var layouts: CityLayouts
@@ -218,8 +221,8 @@ func set_rail_index(index: RailIndex) -> int:
 
 ## The nearest road point to SPAWN_NEAR and its heading (worker thread).
 func _find_spawn() -> Dictionary:
-	var hit := nearest_road_point(SPAWN_NEAR)
-	return {"point": hit.get("point", SPAWN_NEAR), "heading": hit.get("heading", 0.0)}
+	var hit := nearest_road_point(start_near)
+	return {"point": hit.get("point", start_near), "heading": hit.get("heading", 0.0)}
 
 
 ## Nearest drivable road point to a world point (`CityLayout.nearest_road_point`); may build a

@@ -240,6 +240,7 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 	avoid.append_array(walker_obstacles)
 	crowd.density = crowd_density
 	people = crowd.people_near(focus, hour, time, avoid) if crowds_on else ([] as Array[CrowdField.Person])
+	_part_people(dt, obstacles)
 	crowd_moved = 0
 	if not solid_boxes.is_empty():
 		for person in people:
@@ -248,6 +249,41 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 				person.pos = out
 				crowd_moved += 1
 	cost_usec = Vector3i(t1 - t0, t2 - t1, Time.get_ticks_usec() - t2)
+
+
+## How far each struck person of the crowd has been knocked from their spot (G-1968), metres; written
+## between steps (`shove_crowd`).
+var crowd_shoves: Dictionary[int, Vector2] = {}
+const CROWD_SHOVE_MAX := 1.0
+
+
+func shove_crowd(key: int, by: Vector2) -> void:
+	if crowd_shoves.size() > 64:
+		crowd_shoves.clear()
+	var was: Vector2 = crowd_shoves.get(key, Vector2.ZERO)
+	crowd_shoves[key] = (was + by).limit_length(CROWD_SHOVE_MAX)
+
+
+## Nobody walks through anybody (G-1969). The player and the fighters (`obstacles` of a person's
+## size) push the crowd and the walkers aside; the walkers slide past the crowd and each other.
+func _part_people(dt: float, obstacles: PackedVector3Array) -> void:
+	var bodies := PackedVector3Array()
+	for o in obstacles:
+		if o.z <= 0.5:
+			bodies.append(Vector3(o.x, o.y, 0.32))
+	for person in people:
+		if not crowd_shoves.is_empty() and crowd_shoves.has(person.key):
+			var to := person.pos + crowd_shoves[person.key]
+			if not crowd.solid.is_valid() or crowd.solid.call(to) != true:
+				person.pos = to
+		for b in bodies:
+			var d := person.pos - Vector2(b.x, b.y)
+			var gap := d.length()
+			if gap < b.z + 0.3 and gap > 0.01:
+				person.pos += d / gap * (b.z + 0.3 - gap)
+	for person in people:
+		bodies.append(Vector3(person.pos.x, person.pos.y, 0.3))
+	walkers.part_people(dt, bodies)
 
 
 ## Vehicles as circles people keep clear of: one per car, three along a bus.

@@ -467,8 +467,13 @@ func test_firing_in_the_street_gives_a_star_a_car_comes_and_standing_still_gets_
 	assert_true(await wait_until(func() -> bool: return _cw().combat.arsenal.ammo_of("pistol") < 6, 60), "a shot")
 	g.rig.controls.fire_held = false
 	await wait_frames(2)
+	# Owner, 10 Dec 2026: a shot is no star; a couple of deaths are.
+	assert_eq(_cw().police.wanted.stars, 0, "a shot alone is no star")
+	_cw().police.report("pedestrianKilled")
+	_cw().police.report("pedestrianKilled")
+	await wait_frames(2)
 	assert_eq(_cw().police.wanted.stars, 1, "one star")
-	assert_eq(_cw().police.last_crime, "gunfire", "for gunfire")
+	assert_eq(_cw().police.last_crime, "pedestrianKilled", "for the second death")
 	assert_true(_cw().hud.stars.visible and _cw().hud.stars.level == 1, "the HUD shows one star")
 	assert_true(await wait_until(func() -> bool: return _cw().police.cars().size() == 1, 60 * 6), "a car is sent")
 	var car: Dictionary = _cw().police.cars()[0]
@@ -510,6 +515,9 @@ func test_far_away_and_out_of_sight_the_star_fades_but_not_before_its_time() -> 
 	g.rig.controls.fire_held = true
 	assert_true(await wait_until(func() -> bool: return _cw().combat.arsenal.ammo_of("pistol") < 6, 60), "a shot")
 	g.rig.controls.fire_held = false
+	_cw().police.report("pedestrianKilled")
+	_cw().police.report("pedestrianKilled")
+	await wait_frames(2)
 	assert_eq(_cw().police.wanted.stars, 1, "one star")
 	assert_true(await wait_until(func() -> bool: return _cw().police.cars().size() == 1, 60 * 6), "a car is sent")
 	g.put(3500.0, -2500.0)

@@ -15,7 +15,7 @@ extends Node3D
 
 const MANIFEST := "res://assets/people/people.json"
 ## Adults who ride as passengers, and who hand goods over (cast ids).
-const RIDERS: PackedStringArray = ["college-student-f", "it-professional-m", "homemaker", "office-employee-m", "elderly-woman", "manager", "young-woman", "tourist", "temple-goer-f", "father"]
+const RIDERS: PackedStringArray = ["young-professional-f", "it-professional-m", "homemaker", "office-employee-m", "elderly-woman", "manager", "young-woman", "tourist", "temple-goer-f", "father"]
 const SENDERS: PackedStringArray = ["shopkeeper-m", "tea-vendor", "shopkeeper-f", "fruit-vendor"]
 const PARAMEDIC := "health-worker"
 ## People waiting at one kerb spot stand this far apart.
@@ -30,6 +30,7 @@ var vehicle: Vehicle = null
 ## Everyone drawn now: [{stage, action, position: Vector3 (scene), visible, kind}].
 var people: Array[Dictionary] = []
 var _figures: Array[HumanFigure] = []
+var _figure_ids: Dictionary[int, String] = {}
 var _loading: Dictionary[int, bool] = {}
 var _stretcher: Node3D = null
 var _box: MeshInstance3D = null
@@ -122,7 +123,8 @@ static func kerb_door(v: Vehicle, kerb: Vector3) -> VehicleType.PassengerDoor:
 
 ## Update for this frame: `fare` ({} none) from `MissionSession.fare_scene()`, `goods` from
 ## `goods_scene()`, the vehicle the player drives (null on foot), `ground_y` the street's height.
-func show_scene(dt: float, fare: Dictionary, goods: Dictionary, v: Vehicle, ground_y: float, upcoming: Dictionary = {}) -> void:
+##  `share`: the share auto's people (`MissionSession.share_people`, G-1951), each with its own kerb.
+func show_scene(dt: float, fare: Dictionary, goods: Dictionary, v: Vehicle, ground_y: float, upcoming: Dictionary = {}, share: Array[Dictionary] = []) -> void:
 	vehicle = v
 	_clock += dt
 	people.clear()
@@ -135,7 +137,10 @@ func show_scene(dt: float, fare: Dictionary, goods: Dictionary, v: Vehicle, grou
 		var kerb := WorldOrigin.to_scene_xz(stop.fare.kerb_x, stop.fare.kerb_z, ground_y)
 		var list := stop.people()
 		for i in list.size():
-			people.append(_person(list[i], i, kerb, stop.fare.patient, v, ground_y))
+			people.append(_person(list[i], i, kerb, stop.fare.patient, v, ground_y, stop.fare.person))
+	for p in share:
+		var kerb_s := WorldOrigin.to_scene_xz(float(p["kerb_x"]), float(p["kerb_z"]), ground_y)
+		people.append(_person(p, people.size(), kerb_s, false, v, ground_y))
 	if not goods.is_empty():
 		var g: GoodsStop = goods["stop"]
 		var kerb_g := WorldOrigin.to_scene_xz(g.goods.kerb_x, g.goods.kerb_z, ground_y)
@@ -143,11 +148,13 @@ func show_scene(dt: float, fare: Dictionary, goods: Dictionary, v: Vehicle, grou
 	_draw(dt, patient)
 
 
-func _person(p: Dictionary, i: int, kerb: Vector3, fare_patient: bool, v: Vehicle, ground_y: float) -> Dictionary:
+func _person(p: Dictionary, i: int, kerb: Vector3, fare_patient: bool, v: Vehicle, ground_y: float, cast_person: String = "") -> Dictionary:
 	var stage: String = p["stage"]
 	var share: float = p["share"]
 	var spot := kerb + Vector3(([0, 1, -1][i % 3] as int) * SPREAD, 0, (i / 3) * SPREAD)
 	var out := {"stage": stage, "action": p["action"], "position": spot, "visible": true, "kind": "rider", "speed": 0.0, "face": Vector3.ZERO, "sit": 0.0}
+	if cast_person != "":
+		out["cast"] = cast_person
 	if v == null:
 		out["visible"] = stage in ["waiting", "leaving", "gone"] and stage != "gone"
 		if stage == "waiting":
@@ -217,12 +224,29 @@ func _goods_person(g: GoodsStop, kerb: Vector3, v: Vehicle) -> Dictionary:
 	var door := v.ground_point(d.point) if d != null else v.ground_point(Vector2(v.type.spec.half_extents.x + 0.5, v.type.spec.half_extents.z * 0.6))
 	door.y = kerb.y
 	match stage:
+		"waiting":
+			_door(v, d, 0.0)
 		"walking":
 			out["position"] = kerb.lerp(door, float(p["share"]))
 			out["speed"] = kerb.distance_to(door) / maxf(0.1, float(p["walk_seconds"]))
 			out["face"] = door
-		"handing", "done":
-			out["position"] = door
+		"handing":
+			var share := float(p["share"])
+			var hand_s := maxf(0.1, float(GoodsStop.HAND.get(g.vehicle, 1.6)))
+			if share < GoodsStop.SWAP:
+				out["position"] = door
+				out["face"] = v.global_position
+				_door(v, d, clampf(share / GoodsStop.SWAP, 0.0, 1.0))
+			else:
+				# After swap: close the door and carry/walk unloaded goods back onto the kerb.
+				var t_back := clampf((share - GoodsStop.SWAP) / maxf(0.01, 1.0 - GoodsStop.SWAP), 0.0, 1.0)
+				out["position"] = door.lerp(kerb, t_back)
+				out["speed"] = door.distance_to(kerb) / maxf(0.1, hand_s * (1.0 - GoodsStop.SWAP))
+				out["face"] = kerb
+				_door(v, d, clampf(1.0 - t_back, 0.0, 1.0))
+		"done":
+			_door(v, d, 0.0)
+			out["position"] = kerb
 			out["face"] = v.global_position
 	return out
 
@@ -279,13 +303,16 @@ func _draw(dt: float, patient: bool) -> void:
 				_face(medic, medic.global_position, at)
 				medic.advance(dt, float(p["speed"]), true)
 			continue
-		var fig := _figure(used, SENDERS[i % SENDERS.size()] if p["kind"] == "sender" else RIDERS[i % RIDERS.size()])
+		var cast_id := str(p.get("cast", ""))
+		if cast_id == "":
+			cast_id = SENDERS[i % SENDERS.size()] if p["kind"] == "sender" else RIDERS[i % RIDERS.size()]
+		var fig := _figure(used, cast_id)
 		used += 1
-		if p["kind"] == "sender":
-			var in_hands: bool = p.get("holder", "hands") == "hands"
-			_box.visible = in_hands
-			_box.global_position = at + Vector3(0, 1.0, 0) + (Vector3.ZERO if fig == null else -fig.global_transform.basis.z * 0.35)
+		var in_hands: bool = str(p["kind"]) == "sender" and str(p.get("holder", "hands")) == "hands"
 		if fig == null:
+			if p["kind"] == "sender":
+				_box.visible = in_hands
+				_box.global_position = at + Vector3(0, 1.0, 0)
 			continue
 		fig.visible = bool(p["visible"])
 		fig.global_position = at
@@ -295,12 +322,22 @@ func _draw(dt: float, patient: bool) -> void:
 			var slot: Vector3 = p["slot"]
 			fig.global_basis = seat_basis
 			fig.set_seat(seat_pose(vehicle, slot), sit)
+			fig.carry(false)
 		else:
 			fig.set_seat(null)
 			_face(fig, at, p["face"])
+			fig.carry(in_hands, &"box")
 		fig.advance(dt, float(p["speed"]) if sit <= 0.0 else 0.0, true)
 		if bool(p.get("wave", false)):
 			FareWave.apply(fig, _clock)
+		if p["kind"] == "sender":
+			_box.visible = in_hands
+			if in_hands:
+				if fig.poser != null:
+					_box.global_position = (fig.to_global(fig.poser.palm(0)) + fig.to_global(fig.poser.palm(1))) * 0.5
+					_box.global_basis = fig.global_basis
+				else:
+					_box.global_position = at + Vector3(0, 1.0, 0) - fig.global_transform.basis.z * 0.35
 	for k in range(used, _figures.size()):
 		if _figures[k] != null:
 			_figures[k].visible = false
@@ -319,6 +356,10 @@ static func _face(n: Node3D, at: Vector3, towards: Variant) -> void:
 func _figure(i: int, id: String) -> HumanFigure:
 	while _figures.size() <= i:
 		_figures.append(null)
+	if _figures[i] != null and _figure_ids.get(i, "") != id and not _loading.has(i):
+		_figures[i].queue_free()
+		_figures[i] = null
+		_figure_ids.erase(i)
 	if _figures[i] != null and _figures[i].is_ready():
 		return _figures[i]
 	if not load_models or _loading.has(i):
@@ -331,6 +372,7 @@ func _figure(i: int, id: String) -> HumanFigure:
 func _load(i: int, id: String) -> void:
 	var path := _manifest.model_path(id)
 	if path == "":
+		_loading.erase(i)
 		return
 	var f := HumanFigure.new()
 	f.name = "Person%d" % i
@@ -339,11 +381,13 @@ func _load(i: int, id: String) -> void:
 	f.visible = false
 	add_child(f)
 	var error := await f.load_model(path, _manifest.height(id))
+	_loading.erase(i)
 	if error != "":
 		push_warning("fare figure %s: %s" % [id, error])
 		f.queue_free()
 		return
 	_figures[i] = f
+	_figure_ids[i] = id
 
 
 ## Stages of everyone shown, for tests: ["waiting", ...].

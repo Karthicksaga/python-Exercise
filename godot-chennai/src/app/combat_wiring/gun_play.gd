@@ -74,6 +74,12 @@ var drawn: bool = true
 var target_civilian: Dictionary = {}
 ## A loaded gun in hand on foot, and aiming it now.
 var holding := false
+## FOCUS held (owner, 10 Dec 2026): the gun is up, the camera closes in, the aim picks a target and
+## the shot goes where it points. Not held: a quick shot, loose by HIP_SPREAD radians either way,
+## at no one in particular.
+var focus := false
+const HIP_SPREAD := 0.14
+const FOCUS_SPREAD := 0.01
 var aiming := false
 ## The enemy the aim is locked on (null: none), where the aim meets (scene) and its heading.
 var target: Combat.Enemy = null
@@ -114,8 +120,8 @@ func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.Playe
 	_press_left = TAP_HOLD if fire and not _fire_was else maxf(0.0, _press_left - dt)
 	_fire_was = fire
 	var trigger := fire or _press_left > 0.0
-	aiming = trigger or _since_fire < AIM_HOLD
-	rig.camera.aim_mode = 1.0 if aiming else 0.0
+	aiming = trigger or focus or _since_fire < AIM_HOLD
+	rig.camera.aim_mode = 1.0 if (aiming and focus) else 0.0
 	if not aiming:
 		_aim_for = 0.0
 		target = null
@@ -125,6 +131,10 @@ func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.Playe
 	# The wider acquire cone lasts the snap, so a target found as the aim came up is held while the
 	# camera turns onto it.
 	_aim(at, gun, lock_id, civilians, ACQUIRE_SCALE if _aim_for <= SNAP_TIME else 1.0)
+	if not focus:
+		# From the hip: no lock, no magnetism; it goes where the camera points.
+		target = null
+		target_civilian = {}
 	var fig := rig.body.figure
 	if fig != null:
 		fig.aim_gun(aim_point - (rig.body.global_position + Vector3(0.0, SHOULDER, 0.0)), 0.2)
@@ -139,7 +149,7 @@ func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.Playe
 	var facing := RulesMath.angle_between(rig.body.yaw, aim_yaw) < FACE_TOLERANCE or _aim_for >= FACE_WAIT
 	if not raised or not facing:
 		return {"fired": false}
-	state.heading = aim_yaw
+	state.heading = aim_yaw + randf_range(-1.0, 1.0) * (FOCUS_SPREAD if focus else HIP_SPREAD)
 	var shot := combat.shoot(state, events, civilians, target, false)
 	if bool(shot["fired"]):
 		_since_fire = 0.0

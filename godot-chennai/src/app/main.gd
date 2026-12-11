@@ -375,6 +375,11 @@ func _add_city() -> String:
 	add_child(world)
 	move_child(world, 0)
 	world.progress = _mark
+	# A new game begins at one of the starts (owner, 10 Dec 2026); --original-start keeps the old one.
+	# (Headless runs, the tests, keep the original start: their spots are placed round it.)
+	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--original-start"):
+		world.start_near = StartPlaces.choose(source, CityWorld.SPAWN_NEAR)
+		_mark("start place %d, %d" % [roundi(world.start_near.x), roundi(world.start_near.y)])
 	# Phones show every chunk's quick level first (ground, roads, building boxes), the full build after (G-1481).
 	world.streamer.quick_first = phone_start() and not OS.get_cmdline_user_args().has("--no-quick-first")
 	var error := await world.setup(source)
@@ -414,6 +419,7 @@ func _add_player() -> String:
 	if error != "":
 		return error
 	var start: Vector2 = world.spawn["point"]
+	HeliPadSites.spawn_hint = start
 	rig.place(WorldOrigin.to_scene(start, 0.05), world.spawn["heading"])
 	rig.body.ground_lift = world.drawn_ground_y
 	world.focus_node = rig.body
@@ -423,6 +429,8 @@ func _add_player() -> String:
 	add_child(MissionsLayer.for_main(self))
 	homes = HomesLayer.for_main(self)
 	add_child(homes)
+	# Climb the tall landmarks to see the city (owner request, 10 Dec 2026).
+	add_child(ViewpointLayer.for_main(self))
 	# The full map's Homes for sale and Jams chips (G-611).
 	MapLayerMarkers.wire(find_child("MissionsLayer", false, false) as MissionsLayer, func() -> HomesLayer: return homes,
 		func() -> AgentSystem: return life.population.traffic if life != null and life.population != null else null)

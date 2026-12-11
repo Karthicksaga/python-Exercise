@@ -14,6 +14,8 @@ extends Node
 
 ## Faster than this (m/s) the driver cannot get out ("Stop the vehicle first").
 const EXIT_SPEED := 2.5
+## The knock of jumping from a burning vehicle on the move (health).
+const BAIL_HURT := 8.0
 ## Vehicles this close (metres from the chassis edge) offer "Get in".
 const ENTER_REACH := 2.5
 ## The steering beyond this sends a thrown body to that side; otherwise to the left (the kerb).
@@ -272,11 +274,15 @@ func keep_clear_spots() -> PackedVector3Array:
 	return out
 
 
-## Start getting out. Refused (false, with a toast) while moving faster than `EXIT_SPEED`.
+## Start getting out. Refused (false, with a toast) while moving faster than `EXIT_SPEED`, unless the
+## vehicle is on fire: then the driver jumps (G-1956).
 func exit() -> bool:
 	if _mode != &"driving" or vehicle == null:
 		return false
 	if absf(vehicle.forward_speed()) > EXIT_SPEED:
+		if vehicle.body.stage() == VehicleHealth.Stage.BURNING:
+			_bail_out(vehicle)
+			return true
 		toast.emit(Tr.t("toast.stop_first"))
 		return false
 	var v := vehicle
@@ -535,6 +541,25 @@ func _blast_out(v: Vehicle) -> void:
 	var launch := side * (5.0 if exploded else 2.0) + Vector3(0, 4.0 if exploded else 1.5, 0)
 	rider.throw_off(start, launch, 1.6 if exploded else 0.6, v)
 	_pending_damage = VehicleHealth.EXPLOSION_DRIVER if exploded else VehicleHealth.EXPLOSION_DRIVER * 0.4
+	_thrown_from = v
+	_set_mode(&"thrown")
+
+
+## Out of a burning vehicle that has not stopped (G-1956): the driver jumps from the door side (the
+## other one when a wall is there), carries some of its speed and takes a small knock.
+func _bail_out(v: Vehicle) -> void:
+	var speed := v.forward_speed()
+	var entry := Boarding.with_room(v.type.entry, v.type.spec.half_extents.x)
+	var side := float(entry.side)
+	if _door_side_blocked(v, entry):
+		side = -side
+	vehicle = null
+	v.park()
+	v.set_siren(false)
+	var seat := v.global_transform * v.type.driver
+	var start := _keep_clear(Vector3(seat.x, v.global_position.y + v.model.position.y + START_LIFT, seat.z), v)
+	rider.throw_off(start, v.global_basis.x * side * 4.0 - v.global_basis.z * speed * 0.35 + Vector3(0, 1.5, 0), 0.3, v)
+	_pending_damage = BAIL_HURT
 	_thrown_from = v
 	_set_mode(&"thrown")
 

@@ -9,8 +9,8 @@ extends RefCounted
 ## - **LODs:** the GLB's `LOD0`/`LOD1`/`LOD2` meshes get visibility ranges from the spec (each
 ##   begins where the previous ends, with a short fade margin), and the shared vertex-coloured
 ##   landmark material, so a landmark costs one draw call wherever it is seen.
-## - **Collision:** every `COL_*` box becomes a `BoxShape3D` on one `StaticBody3D` (Jolt), and
-##   the box meshes are freed. The visible meshes have no collision of their own.
+## - **Collision:** every `COL_*` box becomes a `BoxShape3D`; `COL_MESH_*` floors become static
+##   concave shapes on the same `StaticBody3D` (Jolt). The source meshes are freed.
 ## - **Signs:** only the landmark's real public names (Tamil above English), as `Label3D` with
 ##   the project's Tamil font when the spec has `signs` (TD-18: nothing else).
 
@@ -22,6 +22,7 @@ const SIGN_FONT := "res://assets/fonts/noto-sans-tamil-signs.woff2"
 class Built:
 	var node: Node3D
 	var lod_meshes: Array[MeshInstance3D] = []
+	## Total collision shapes; the old field name is kept for existing callers.
 	var boxes: int = 0
 	var triangles: PackedInt32Array = PackedInt32Array()
 	var error: String = ""
@@ -89,7 +90,21 @@ static func build(spec: LandmarkSpec, material: Material) -> Built:
 	_collect(scene, meshes)
 	var lods: Dictionary[String, MeshInstance3D] = {}
 	for mi in meshes:
-		if mi.name.begins_with("COL_"):
+		if mi.name.begins_with("COL_MESH_"):
+			var faces := mi.mesh.get_faces()
+			if faces.is_empty() or faces.size() % 3 != 0:
+				out.error = "%s: invalid collision mesh %s" % [spec.id, mi.name]
+				continue
+			var mesh_shape := ConcavePolygonShape3D.new()
+			mesh_shape.backface_collision = true
+			mesh_shape.set_faces(faces)
+			var mesh_cs := CollisionShape3D.new()
+			mesh_cs.name = String(mi.name)
+			mesh_cs.shape = mesh_shape
+			mesh_cs.transform = _global_in(scene, mi)
+			body.add_child(mesh_cs)
+			out.boxes += 1
+		elif mi.name.begins_with("COL_"):
 			var box := BoxShape3D.new()
 			var aabb := mi.mesh.get_aabb()
 			box.size = aabb.size
@@ -101,6 +116,16 @@ static func build(spec: LandmarkSpec, material: Material) -> Built:
 			out.boxes += 1
 		elif LOD_NAMES.has(String(mi.name)):
 			lods[String(mi.name)] = mi
+	var step_faces := TankSteps.faces(spec)
+	if not step_faces.is_empty():
+		var step_shape := ConcavePolygonShape3D.new()
+		step_shape.backface_collision = true
+		step_shape.set_faces(step_faces)
+		var step_cs := CollisionShape3D.new()
+		step_cs.name = "COL_MESH_tank_steps"
+		step_cs.shape = step_shape
+		body.add_child(step_cs)
+		out.boxes += 1
 	for i in LOD_NAMES.size():
 		var mi: MeshInstance3D = lods.get(LOD_NAMES[i])
 		if mi == null:

@@ -45,14 +45,23 @@ func test_a_home_can_be_bought_entered_furnished_slept_in_and_left() -> bool:
 	var session := (main.find_child("MissionsLayer", false, false) as MissionsLayer).session
 	var ctx := rig.controls.action_context
 	await wait_physics_frames(30)
-	# At the door the ACTION button offers BUY with the price, dimmed while the player is too poor.
-	assert_eq(ctx.label(), "BUY · ₹9,000", "BUY with the old house's price")
-	assert_false(ctx.best_enabled(), "dimmed: ₹0 in the pocket")
-	ctx.trigger()
-	assert_false(layer.state.owns(site.id()), "pressing it too poor buys nothing")
+	# At the door ENTER (a free visit) is the button; BUY with the price stays on offer, dimmed while poor.
+	assert_eq(ctx.label(), "ENTER", "ENTER is offered on a home for sale too")
+	var buy_c: ActionCandidate = null
+	for c in ctx.candidates():
+		if c.label.begins_with("BUY"):
+			buy_c = c
+	assert_true(buy_c != null and buy_c.label == "BUY · ₹9,000", "BUY with the old house's price")
+	assert_false(buy_c.enabled, "dimmed: ₹0 in the pocket")
+	buy_c.activate.call()
+	assert_false(layer.state.owns(site.id()), "buying too poor buys nothing")
 	session.runner.earn(15000)
-	assert_true(ctx.best_enabled(), "enabled with enough money")
-	assert_true(ctx.trigger(), "BUY")
+	buy_c = null
+	for c in ctx.candidates():
+		if c.label.begins_with("BUY"):
+			buy_c = c
+	assert_true(buy_c.enabled, "enabled with enough money")
+	buy_c.activate.call()
 	assert_true(layer.state.owns(site.id()), "bought")
 	assert_eq(session.runner.balance(), 6000, "9,000 paid")
 	assert_eq(ctx.label(), "ENTER", "ENTER is offered now")
@@ -124,6 +133,35 @@ func test_a_home_can_be_bought_entered_furnished_slept_in_and_left() -> bool:
 	var back := HomeState.from_save(SaveStore.new().read().section(HomeState.SAVE_KEY), layer.data)
 	assert_eq(back.get_home(site.id()).extensions, 1, "the extension survived the save")
 	assert_eq(back.current, site.id(), "and it is the current home")
+	main.queue_free()
+	return true
+
+
+func test_any_home_can_be_visited_for_free_and_nothing_is_kept() -> bool:
+	assert_true(await _start(), "started")
+	var session := (main.find_child("MissionsLayer", false, false) as MissionsLayer).session
+	var ctx := main.rig.controls.action_context
+	await wait_physics_frames(30)
+	assert_eq(ctx.label(), "ENTER", "ENTER on an unowned home")
+	var money := session.runner.balance()
+	assert_true(ctx.trigger(), "ENTER")
+	assert_true(layer.visiting, "a visit")
+	assert_true(await wait_until(func() -> bool: return layer.interior != null and not layer._busy, 60 * 20), "inside")
+	assert_false(layer.state.owns(site.id()), "not owned")
+	assert_eq(layer.state.current, "", "not the current home")
+	assert_eq(session.runner.balance(), money, "free")
+	layer.set_editing(true)
+	assert_false(layer.editing, "no furnish editor in a home that is not yours")
+	var labels: PackedStringArray = []
+	for c in layer.hud.context.candidates():
+		labels.append(c.label)
+	assert_false(labels.has("FURNISH") or labels.has("SLEEP"), "no FURNISH or SLEEP on a visit")
+	assert_true(labels.has("BUY · ₹9,000"), "BUY is offered inside")
+	layer.leave()
+	assert_true(await wait_until(func() -> bool: return layer.phase == &"street" and not layer._busy, 60 * 30), "back outside")
+	assert_false(layer.visiting, "visit over")
+	assert_false(layer.state.owns(site.id()), "still not owned")
+	assert_false((layer.state.to_save()["owned"] as Dictionary).has(site.id()), "nothing saved as owned")
 	main.queue_free()
 	return true
 

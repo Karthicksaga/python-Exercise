@@ -84,15 +84,26 @@ def build(spec, acc, col, lod):
     acc.dome((cx, cy, cb + 0.62), cr, ct - cb - 0.62, cols["accent"], sides=S, rings=4 if lod == 0 else 2)
     acc.cylinder((cx, cy, ct - 0.2), 0.9, 0.9, 0.7, cols["cream"], sides=12 if lod < 2 else 6)
     acc.cylinder((cx, cy, ct + 0.5), 0.32, 0.0, pr["height"] - ct - 0.5, cols["white"], sides=8 if lod < 2 else 4)
-    # Collision: plinth steps and drum as octagon-ish boxes, the shaft with its levels as a box.
-    for (r, top) in pr["steps"][:1]:
+    # The plinth and every viewing floor must support the player at the visible surface height.
+    # Mesh colliders preserve the round outlines instead of the old overlapping square boxes.
+    if lod == 0:
+        outer_floor = lkit.Acc()
+        outer_floor.prism(ring, 0.0, 0.12, (1.0, 1.0, 1.0, 1.0))
+        col.append(lkit.collision_mesh(outer_floor))
+        for (r, top) in pr["steps"]:
+            step_floor = lkit.Acc()
+            step_floor.cylinder((cx, cy, 0.0), r, r, top + 0.12, (1.0, 1.0, 1.0, 1.0), sides=S)
+            col.append(lkit.collision_mesh(step_floor))
+        for (y, r) in pr["levels"]:
+            level_floor = lkit.Acc()
+            level_floor.cylinder((cx, cy, y - 0.28), r, r, 0.28, (1.0, 1.0, 1.0, 1.0), sides=S)
+            col.append(lkit.collision_mesh(level_floor))
+        # Keep the drum and central shaft solid as before.
         for k in range(2):
-            col.append(((cx, cy, (top + 0.12) / 2), (r * 1.7, r * 1.7, top + 0.12), k * math.pi / 4))
-    for k in range(2):
-        col.append(((cx, cy, dtop / 2), (dr * 1.8, dr * 1.8, dtop), k * math.pi / 4))
-    mid_r = pr["levels"][len(pr["levels"]) // 2][1]
-    col.append(((cx, cy, (dtop + ct) / 2), (mid_r * 1.6, mid_r * 1.6, ct - dtop), 0.0))
-    col.append(((cx, cy, (dtop + ct) / 2), (mid_r * 1.6, mid_r * 1.6, ct - dtop), math.pi / 4))
+            col.append(((cx, cy, dtop / 2), (dr * 1.8, dr * 1.8, dtop), k * math.pi / 4))
+        mid_r = pr["levels"][len(pr["levels"]) // 2][1]
+        col.append(((cx, cy, (dtop + ct) / 2), (mid_r * 1.6, mid_r * 1.6, ct - dtop), 0.0))
+        col.append(((cx, cy, (dtop + ct) / 2), (mid_r * 1.6, mid_r * 1.6, ct - dtop), math.pi / 4))
 
 
 if __name__ == "__main__":

@@ -80,6 +80,27 @@ func test_a_motorbike_burns_out_and_throws_a_rider_who_stayed_on() -> bool:
 	return true
 
 
+func test_a_burning_car_can_be_left_while_it_still_rolls() -> bool:
+	# G-1956 (the 11 Dec video): "FIRE! Get out now", then "Stop the vehicle first" until it went up.
+	var car := await spawn(&"hatchback", Vector3(0, 0, -20))
+	await board(car)
+	car.set_speed(9.0)
+	await wait_physics_frames(4)
+	assert_false(yard.driving.exit(), "a sound car at %.1f m/s is not left" % car.forward_speed())
+	await _hit_to_flames(car)
+	car.set_speed(9.0)
+	await wait_physics_frames(4)
+	assert_true(absf(car.forward_speed()) > Driving.EXIT_SPEED, "rolling at %.1f m/s" % car.forward_speed())
+	var before := yard.rider.health
+	assert_true(yard.driving.exit(), "a burning one is")
+	assert_eq(yard.driving.mode(), &"thrown", "jumped out")
+	await wait_until(func() -> bool: return yard.driving.mode() == &"foot", 60 * 8)
+	assert_eq(yard.driving.mode(), &"foot", "and on their feet")
+	var lost := before - yard.rider.health
+	assert_true(lost > 0.0 and lost <= Driving.BAIL_HURT + 1.0, "a small knock (%.1f)" % lost)
+	return true
+
+
 func test_a_repair_makes_it_new() -> bool:
 	var car := await spawn(&"hatchback", Vector3(0, 0, -20))
 	await board(car)
