@@ -2981,6 +2981,8 @@ fades the city, market and tea beds by up to 80 % and makes the temple bell come
 it uses the existing `bell.temple` recording, no new sound asset.
 
 ### G-484: Swimming: shallow, roped, never fatal
+**Superseded in part by G-2450…G-2455 (owner, 11 Dec 2026):** every drawn water is swimmable, no rope line at sea, and the swimmer drowns at zero energy. The rest (how SWIM works, the figure, the bank margin) still holds.
+
 Where: the sea out to a rope line 30 m from the coast (`WorldSea` coast and outline), rivers and canals inside
 their banks (`WorldWaterway` centre line and width, the ribbon the map draws); streams, drains, ditches and
 covered waterways are not swimming water; temple tanks are map water areas, not waterways, so they are never
@@ -7397,3 +7399,76 @@ door (the airliner's is the front left one at the nose); the camera stands 60 m 
 105A and the airport helicopter stay static (their tests count them). The helicopter on its pad near the start is flyable (G-1502). Not yet:
 the utility helicopter at the airport, and the two Sketchfab models the owner named (the files must be downloaded by the owner; real airline
 liveries are not allowed by AGENTS.md, so they would be repainted).
+
+## Swim wherever there is water; drowning (G-2450 to G-2455, owner, 11 Dec 2026)
+
+Owner: "wherever water exists I should be allowed to swim; also I should die if I lose energy." This
+overrides G-484's "safe by construction" (only sea, rivers and canals; a 30 m rope line; tired swimmers
+carried ashore; nobody drowns).
+
+### G-2450: Every drawn water that is big enough is swimming water
+Research over the regional world (43,885 chunk records, all infra tiles; scratch scan, 11 Dec 2026):
+| Water in the data | Drawn? | Swimmable before | Swimmable now |
+|---|---|---|---|
+| Sea (`WorldSea`, 1,994 coast points) | yes (chunk ground water) | yes, to a 30 m rope | yes, no rope (G-2451) |
+| Rivers (91 ways, 3-30 m wide) | yes (`WaterMeshes`) | yes | yes |
+| Canals (155, 5-18 m) | yes | yes | yes |
+| Streams (114, 6-10 m) | yes | no | **yes** |
+| Drains (618, 3-8 m), ditches (77, 1.5 m) | no | no | no (not drawn; mostly covered) |
+| Tunnelled waterways (354) | no | no | no |
+| Areas `water` (natural=water: lakes, ponds, tanks; 1,640) | yes | no | **yes** |
+| Areas `reservoir` (landuse=reservoir/basin, riverbank, dock; 30) | yes | no | **yes** |
+| Wetland (171), mangrove (16), saltpan (288) | no (ground covers) | no | no (not drawn as water) |
+| Swimming pools (`leisure=swimming_pool`, detail zones) | yes, at ground level | no | no: drawn flat on the ground with no sunk surface or bank, inside compounds, from the detail tile on a worker; not cheap to do honestly |
+| Monsoon flood (`FloodLayer`, G-1430) | yes, temporary | wading | wading only: street water to chest depth, not a water body |
+
+`SwimWater` answers for water areas too: the wiring prepares, once per shown chunk build, the chunk's
+`water`/`reservoir` areas clipped to the chunk square (`SwimWater.patches_of`: pieces under `min_area`
+25 m2 left out, edges along the square are the chunk cut, not a shore, shore segments bucketed in 16 m
+squares) and keeps them while that build is shown (no chunk file is read, nothing loads on the main
+thread). A query: inside test on the pieces, nearest shore segment ring by ring of buckets; far inside a
+big lake (no shore within 40 m) the depth is a lower bound and the shore unknown. Surface `area_surface`
+-0.75 m, the level `WaterMeshes` draws. Waterways narrower than `min_width` 2.5 m are not swimming water
+(none drawn is). Cost on the development machine: 55 us per look-up on a synthetic 2,000-edge lake
+(`test_the_area_look_up_is_cheap_on_a_big_lake`), 103 us per entry look-up at a real pond, 124-173 us at
+the Marina (was about 150; sea + river + areas now). Not measured on a phone. No draw call added: nothing
+new is drawn per chunk.
+**The Kapaleeshwarar temple tank is a no-swim circle** (`no_swim_zones`, 135 m round the tank, the tank
+outline is about 170 x 200 m): a working temple tank is sacred; one JSON row to remove if the owner wants it.
+
+### G-2451: No rope line at sea; only the world's edge holds a swimmer
+`sea_limit` is 0 (no rope; a positive value still makes one). The swimmer is held `edge_margin` 60 m
+inside the world's bounds (`SwimWater.inside_bounds`, toast "The map ends here. Swim back."). Far out at
+sea, past the 520 m coast window, the sea sample is water with no known shore.
+
+### G-2452: GET OUT only near a shore
+GET OUT is offered within `exit_reach` 3 m of a shore (1.5 m while struggling); further out the swimmer
+has to swim back. Pushing towards a shore within 0.9 m still gets out by itself. Otherwise the button would
+cancel every drowning.
+
+### G-2453: Out of energy the swimmer drowns, down the game's own death path
+Stamina numbers stay as G-484 (75 s swimming, a third treading water, 20 s on land to refill), now all
+data in `culture.json` `swim` with the new rules: below `low_energy` 25 % a toast "Energy low / Head for
+the shore now." once and the plate turns red and pulses; at zero "You are exhausted / Reach the shore or
+you will drown.", a gasp (the existing `hurt` cue) and a splash (the props' `splash`) every 1.4 s; for
+`drown_seconds` 5 s the swimmer cannot stroke, only struggles at 0.3 m/s, and gets out if it reaches
+within `rescue_reach` 1.5 m of a shore heading for it, or by GET OUT there. Then it drowns: out of the
+water where it was and `CultureWiring.die` = `CombatWiring.player_died(&"drowned")`, which hurts the
+player's real health (`Combat.hurt`) so the `playerDied` event runs the same `_knocked_out` ->
+`RespawnFlow` as any death: slow fall, black, nearest hospital, the bill, the stage again, the wanted level
+cleared, an autosave. The title is DROWNED / நீரில் மூழ்கினீர்கள் (`RespawnFlow.CAUSE_TITLES`, `ko.title_drowned`)
+and the wake-up toast says it. A god-mode cheat (`Combat.invulnerable`) or a respawn already running
+refuses; the swimmer is then pulled out onto the nearest shore ("Pulled out of the water."). The tired
+drift to the shore is removed.
+
+### G-2454: The energy plate warns
+`SwimHud`: ENERGY normally; below 25 % ENERGY LOW, a chilli rim and bar, a 1.1 Hz pulse; struggling
+EXHAUSTED with a 3.2 Hz flash. Reduced motion: colours only. One flat plate as before (no full-screen
+effect). `MeterBar.override` gives the bar one colour.
+
+### G-2455: Not done
+- Swimming pools (see G-2450) and flood water are not swimmable.
+- No swim or drowning animation: the walk clip at stroke speed as before; a drowning swimmer does not sink.
+- Not seen on a phone; the look-up costs are development-machine numbers.
+- Tamil of the 10 new rows is machine Tamil, `needs native review`.
+

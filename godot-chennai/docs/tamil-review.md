@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2366 Tamil strings, 2366 still need native review, 0 reviewed.**
+**2375 Tamil strings, 2375 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -752,11 +752,19 @@ English only.
 | `cul.stop.ripon-building.line` | Home of the Greater Chennai Corporation; its foundation stone was laid in 1909. | பெருநகர சென்னை மாநகராட்சியின் தலைமையகம்; அதன் அடிக்கல் 1909-இல் நாட்டப்பட்டது. | needs native review |
 | `cul.stop.ripon-building.name` | Ripon Building | ரிப்பன் மாளிகை | needs native review |
 | `cul.swim.bank` | Stay between the banks. | கரைகளுக்கு இடையே இருங்கள். | needs native review |
+| `cul.swim.edge` | The map ends here. Swim back. | வரைபடம் இங்கே முடிகிறது. திரும்பி நீந்துங்கள். | needs native review |
 | `cul.swim.energy` | ENERGY | சக்தி | needs native review |
-| `cul.swim.hint` | Shallow water. Swim towards the shore to get out. | ஆழமில்லாத தண்ணீர். வெளியேற கரையை நோக்கி நீந்துங்கள். | needs native review |
+| `cul.swim.energy_low` | ENERGY LOW | சக்தி குறைவு | needs native review |
+| `cul.swim.exhausted` | You are exhausted | நீங்கள் சோர்ந்துவிட்டீர்கள் | needs native review |
+| `cul.swim.exhausted_detail` | Reach the shore or you will drown. | கரையை அடையுங்கள், இல்லையெனில் மூழ்கிவிடுவீர்கள். | needs native review |
+| `cul.swim.exhausted_plate` | EXHAUSTED | சோர்வு | needs native review |
+| `cul.swim.hint` | Swim towards the shore to get out. | வெளியேற கரையை நோக்கி நீந்துங்கள். | needs native review |
+| `cul.swim.hint_energy` | Swimming uses energy. Run out of it and you drown. | நீச்சலுக்குச் சக்தி தேவை. சக்தி தீர்ந்தால் மூழ்கிவிடுவீர்கள். | needs native review |
+| `cul.swim.low` | Energy low | சக்தி குறைவு | needs native review |
+| `cul.swim.low_detail` | Head for the shore now. | இப்போதே கரைக்குச் செல்லுங்கள். | needs native review |
 | `cul.swim.not_here` | Not here: this water is not for swimming. | இங்கே வேண்டாம்: இந்தத் தண்ணீர் நீந்துவதற்கு அல்ல. | needs native review |
+| `cul.swim.pulled_out` | Pulled out of the water. | தண்ணீரிலிருந்து வெளியே இழுக்கப்பட்டீர்கள். | needs native review |
 | `cul.swim.rope` | Stay inside the rope line. | கயிற்றுக் கோட்டுக்குள் இருங்கள். | needs native review |
-| `cul.swim.tired` | You are tired. The water carries you back to the shore. | களைப்பாக இருக்கிறது. தண்ணீர் உங்களைக் கரைக்குக் கொண்டு செல்கிறது. | needs native review |
 | `cul.temple.complete` | You have walked round the shrines | சன்னதிகளைச் சுற்றி வந்தீர்கள் | needs native review |
 | `cul.temple.complete_detail` | A quiet visit. It is written in your heritage journal. | அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது. | needs native review |
 | `cul.temple.half` | Halfway round. | பாதி சுற்று முடிந்தது. | needs native review |
@@ -1070,6 +1078,7 @@ English only.
 | `ko.keep_list` | Weapons · cash · the stage, from its start | ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
 | `ko.load_save` | LOAD SAVE | சேமிப்பைத் திற | needs native review |
 | `ko.title` | Knocked out | மயக்கம் | needs native review |
+| `ko.title_drowned` | Drowned | நீரில் மூழ்கினீர்கள் | needs native review |
 | `ko.wake_at` | You wake up at | நீங்கள் கண் விழிக்கும் இடம் | needs native review |
 | `ko.wake_up` | WAKE UP | கண் விழி | needs native review |
 | `ko.waking` | Waking up… | கண் விழிக்கிறீர்கள்… | needs native review |

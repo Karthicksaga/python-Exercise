@@ -112,6 +112,8 @@ var _minors: Dictionary = {}
 var _shots := PackedVector3Array()
 var _shown := ""
 var _down_now := false
+## Why the player is going down, for the knock-out's title: &"" a beating or a blast, &"drowned".
+var _death_cause: StringName = &""
 var _respawn_pending := Vector3.INF
 ## Seconds sat in the flames since the last burn step.
 var _burn_owed := 0.0
@@ -1204,7 +1206,30 @@ func _knocked_out() -> void:
 	swing.cancel()
 	chain.reset()
 	_down_now = true
-	_respawn_flow().knocked_out(_hospital())
+	var cause := _death_cause
+	_death_cause = &""
+	_respawn_flow().knocked_out(_hospital(), cause)
+
+
+## The player dies of something that is not a blow (G-2453; `CultureWiring.die`: &"drowned"): the
+## same path as any other death, through the player's health (`Combat.hurt`, so a god-mode cheat
+## still protects) to `_knocked_out`: the fall, the black, the hospital, the bill, the stage again,
+## the wanted level cleared. True when the player is going down; false when nothing happened (no
+## combat yet, a respawn already running, or the player cannot be hurt).
+func player_died(cause: StringName) -> bool:
+	if combat == null or rig == null or _respawn_flow().busy():
+		return false
+	_death_cause = cause
+	var events := combat.hurt(Combat.PLAYER_MAX_HEALTH * 10.0)
+	var dies := false
+	for ev in events:
+		if str(ev["type"]) == "playerDied":
+			dies = true
+	if not dies:
+		_death_cause = &""
+		return false
+	_handle(events, _player_at())
+	return true
 
 
 ## The nearest hospital to the player (`RespawnPlaces`): {x, z, name, source}.
@@ -1238,7 +1263,7 @@ func _ko_wake(place: String, toast: bool) -> void:
 	_autosave("knocked_out")
 	police.clear()
 	if toast:
-		layer.hud.toast(Tr.t("ko.title"), Tr.t("toast.ko_woke", [place, MissionSession.rupees(bill)]) if bill > 0 else Tr.t("toast.ko_woke_free", [place]), 4.5)
+		layer.hud.toast(Tr.t(_respawn_flow().title_key), Tr.t("toast.ko_woke", [place, MissionSession.rupees(bill)]) if bill > 0 else Tr.t("toast.ko_woke_free", [place]), 4.5)
 	knocked_out.emit(bill)
 
 

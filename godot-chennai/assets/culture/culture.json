@@ -59,17 +59,26 @@
     "barefoot_step_gain": 0.45
   },
   "swim": {
-    "kinds": ["sea", "river", "canal"],
+    "kinds": ["sea", "river", "canal", "stream", "water", "reservoir"],
     "entry_reach": 4.5,
-    "sea_limit": 30.0,
+    "sea_limit": 0.0,
+    "edge_margin": 60.0,
     "bank_margin": 0.45,
     "speed": 1.7,
     "stamina_seconds": 75.0,
     "recover_seconds": 20.0,
     "idle_drain": 0.3,
-    "tired_drift_speed": 1.3,
+    "min_entry_stamina": 0.2,
+    "exit_reach": 3.0,
+    "low_energy": 0.25,
+    "drown_seconds": 5.0,
+    "rescue_reach": 1.5,
+    "struggle_speed": 0.3,
     "sea_surface": 0.01,
     "river_surface": -0.75,
-    "no_swim_zones": []
+    "area_surface": -0.75,
+    "min_area": 25.0,
+    "min_width": 2.5,
+    "no_swim_zones": [[6346.36, 5734.56, 135.0]]
   }
 }

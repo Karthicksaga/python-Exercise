@@ -9,14 +9,17 @@ extends Node
 ##   the lamp, the walk round counts, the bell sounds, the city's sound calms inside the zone;
 ## - keeps the peace zone's rules for the systems that ask `peace.allows(rule, point)` (vehicles stay
 ##   outside, no horn, no crash effects, no take-over, no wanted level, walking pace only);
-## - offers SWIM at the water's edge and GET OUT in the water, and moves the swimmer inside the
-##   water's safe limits.
+## - offers SWIM at any swimmable water's edge (sea, rivers, canals, streams, ponds, lakes,
+##   reservoirs; G-2450) and GET OUT near a shore, moves the swimmer, warns on low energy and, when
+##   the swimmer drowns, sends the player down the game's death path (`die`, G-2453).
 ## It never touches the AI's agents (G-364): it reads the player only.
 ##
 ## In the game: `CultureWiring.make(world, rig, driving)` then `world.add_child`. Tests give their own
 ## `save_path`, `data`, `sound` and `toast`.
 
 signal toast_shown(title: String, detail: String)
+## A swimmer drowned at a world point (the death path has been asked, G-2453).
+signal swimmer_drowned(point: Vector2)
 
 ## Journal stops are checked this often (seconds): they are few and far apart.
 const STOP_EVERY := 0.25
@@ -25,6 +28,8 @@ const CALM_RAMP := 20.0
 ## Swimming entry is looked up this often (seconds).
 const ENTRY_EVERY := 0.2
 const ROPE_HINT_EVERY := 8.0
+## A struggling swimmer gasps and splashes this often (seconds).
+const GASP_EVERY := 1.4
 
 var data: CultureData
 var peace: PeaceZones
@@ -41,11 +46,15 @@ var driving: Driving
 ## (title, detail, seconds): the mission HUD's toast; the composition root sets it.
 var toast: Callable = Callable()
 var sound: SoundSystem = null
+## (cause: StringName) -> bool: the game's death path (`CombatWiring.player_died`); true when the
+## player is dying. Invalid, or false (a god-mode cheat), and a drowned swimmer is pulled out onto
+## the nearest shore instead.
+var die: Callable = Callable()
 var save_path: String = SaveStore.DEFAULT_PATH
 ## Only works while true (play, not the title).
 var active: bool = true
 ## What the last steps did, for tests.
-var stats: Dictionary = {"visited": 0, "lamps": 0, "completed": 0, "swims": 0, "tired": 0}
+var stats: Dictionary = {"visited": 0, "lamps": 0, "completed": 0, "swims": 0, "low": 0, "exhausted": 0, "drowned": 0, "saved": 0}
 
 var _stop_clock: float = 0.0
 var _entry_clock: float = 0.0
@@ -55,6 +64,10 @@ var _vehicle_warned: bool = false
 var _run_scale_saved: float = 1.0
 var _run_capped: bool = false
 var _ground_set: bool = false
+var _gasp_clock: float = 0.0
+var _splash: AudioStreamPlayer = null
+## Water-area patches per chunk (G-2450): cell -> [build instance id, Array[SwimWater.Patch]].
+var _patches: Dictionary[Vector2i, Array] = {}
 
 
 ## The wiring for the city: `culture_data` overrides what `culture.json` says (tests).
@@ -84,9 +97,13 @@ func _build() -> void:
 		var gate := zone.centre
 		props = TempleProps.make(data.temple.stand, data.temple.lamp, gate)
 		add_child(props)
-	water = SwimWater.make(data.swim, world.source.get_sea() if world != null and world.source != null else null, _waterways_near)
+	water = SwimWater.make(data.swim, world.source.get_sea() if world != null and world.source != null else null, _waterways_near, _areas_near)
+	if world != null and world.source != null:
+		water.bounds = world.source.get_bounds()
 	swim = SwimState.make(data.swim, water)
-	swim.got_tired.connect(_on_tired)
+	swim.low_energy.connect(_on_low_energy)
+	swim.exhausted.connect(_on_exhausted)
+	swim.drowned.connect(_on_drowned)
 	screen = HeritageJournalScreen.new()
 	add_child(screen)
 	swim_hud = SwimHud.new()
@@ -261,7 +278,10 @@ func _offer() -> Variant:
 	if not active or rig == null or rig.body == null:
 		return null
 	if rig.body.swimming:
-		return ActionCandidate.make(Tr.t("cul.act.get_out"), ActionContext.P_TALK, 0.0, get_out)
+		# GET OUT only near a shore (G-2452): out in the water the swimmer has to swim back.
+		if swim.can_leave(_here()):
+			return ActionCandidate.make(Tr.t("cul.act.get_out"), ActionContext.P_TALK, 0.0, get_out)
+		return null
 	if not _on_foot():
 		return null
 	var here := _here()
@@ -303,11 +323,51 @@ func _waterways_near(point: Vector2, radius: float) -> Array[WorldWaterway]:
 	return out
 
 
+## The swimmable water areas near a world point (G-2450): ponds, lakes, tanks and reservoirs of the
+## chunks that are built and shown, prepared once per chunk build (`SwimWater.patches_of`) and kept
+## while that build is shown. Never reads a chunk file: a chunk that is not shown has no water yet.
+func _areas_near(point: Vector2, radius: float) -> Array:
+	var out: Array = []
+	if world == null or world.source == null or world.streamer == null:
+		return out
+	var size := world.source.get_chunk_size()
+	var origin := world.source.get_grid_origin()
+	var lo := world.source.cell_at(point - Vector2(radius, radius))
+	var hi := world.source.cell_at(point + Vector2(radius, radius))
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var cell := Vector2i(cx, cz)
+			var build := world.streamer.build_of(cell)
+			if build == null or build.chunk == null:
+				continue
+			var id := build.get_instance_id()
+			var cached: Array = _patches.get(cell, [])
+			if cached.is_empty() or int(cached[0]) != id:
+				var square := Rect2(origin + Vector2(cell) * size, Vector2(size, size))
+				cached = [id, SwimWater.patches_of(build.chunk.areas, square, data.swim)]
+				_patches[cell] = cached
+				if _patches.size() > 64:
+					_forget_far_patches(cell)
+			out.append_array(cached[1] as Array)
+	return out
+
+
+func _forget_far_patches(keep: Vector2i) -> void:
+	for c: Vector2i in _patches.keys():
+		if absi(c.x - keep.x) > 3 or absi(c.y - keep.y) > 3:
+			_patches.erase(c)
+
+
 func _swim_step(here: Vector2, foot: bool, dt: float) -> void:
 	var body := rig.body
 	if body.swimming:
-		swim_hud.show_energy(true, swim.stamina)
+		swim_hud.show_energy(true, swim.stamina, swim.low(), swim.struggling)
 		_entry = null
+		if swim.struggling:
+			_gasp_clock -= dt
+			if _gasp_clock <= 0.0:
+				_gasp_clock = GASP_EVERY
+				_gasp()
 		return
 	swim_hud.show_energy(false)
 	swim.rest(dt)
@@ -329,28 +389,38 @@ func start_swim() -> void:
 		return
 	stats["swims"] = int(stats["swims"]) + 1
 	body.begin_swim(WorldOrigin.to_scene(start, swim.here.surface if swim.here != null else 0.0))
-	_toast(Tr.t("cul.swim.hint"), "", 3.5)
+	_toast(Tr.t("cul.swim.hint"), Tr.t("cul.swim.hint_energy"), 3.5)
 
 
-## GET OUT on the ACTION button: to the nearest shore.
+## GET OUT on the ACTION button: to the nearest shore (offered only near one).
 func get_out() -> void:
 	if not rig.body.swimming:
 		return
-	_land(swim.leave(WorldOrigin.to_world(rig.body.global_position)))
+	var at := WorldOrigin.to_world(rig.body.global_position)
+	if not swim.can_leave(at):
+		return
+	if swim.struggling:
+		stats["saved"] = int(stats["saved"]) + 1
+	_land(swim.leave(at))
 
 
 ## The swimmer's step (`PlayerController.swim_mover`): where the water's limits let it go.
 func _swim_mover(from: Vector3, want: Vector2, dt: float) -> Variant:
 	var w := WorldOrigin.to_world(from)
+	var was_struggling := swim.struggling
 	var to := swim.move(w, want, dt)
 	if not swim.swimming:
-		_land(to)
+		if rig.body.swimming:
+			# Out by itself onto the shore (a drowning is handled by `_on_drowned`).
+			if was_struggling:
+				stats["saved"] = int(stats["saved"]) + 1
+			_land(to)
 		return from
-	if want.length() > 0.1 and swim.at_rope(to):
+	if want.length() > 0.1 and (swim.at_rope(to) or swim.at_edge(to)):
 		_rope_hint -= dt
 		if _rope_hint <= 0.0:
 			_rope_hint = ROPE_HINT_EVERY
-			_toast(Tr.t("cul.swim.rope"), "", 2.5)
+			_toast(Tr.t("cul.swim.edge" if swim.at_edge(to) else "cul.swim.rope"), "", 2.5)
 	elif swim.here != null and swim.here.kind != &"sea" and want.length() > 0.1 and swim.here.depth < swim.rules.bank_margin + 0.1:
 		_rope_hint -= dt
 		if _rope_hint <= 0.0:
@@ -372,9 +442,69 @@ func _land(at: Vector2) -> void:
 	swim_hud.show_energy(false)
 
 
-func _on_tired() -> void:
-	stats["tired"] = int(stats["tired"]) + 1
-	_toast(Tr.t("cul.swim.tired"), "", 4.0)
+## On the ground at a world point when the body is no longer swimming.
+func _place_on_land(at: Vector2) -> void:
+	var scene := WorldOrigin.to_scene(at, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(scene + Vector3(0, 4.0, 0), scene + Vector3(0, -4.0, 0))
+	q.collision_mask = PlayerController.LAYER_WORLD
+	var hit := rig.body.get_world_3d().direct_space_state.intersect_ray(q)
+	var y := 0.05
+	if not hit.is_empty():
+		y = (hit["position"] as Vector3).y + 0.05
+	rig.place(Vector3(scene.x, y, scene.z), rig.body.yaw)
+
+
+## Below the low-energy share: a warning, once a swim (the plate turns red by itself).
+func _on_low_energy() -> void:
+	stats["low"] = int(stats["low"]) + 1
+	_toast(Tr.t("cul.swim.low"), Tr.t("cul.swim.low_detail"), 3.5)
+
+
+## Out of energy: the struggle starts (G-2453): a toast, a gasp and a splash.
+func _on_exhausted() -> void:
+	stats["exhausted"] = int(stats["exhausted"]) + 1
+	_gasp_clock = GASP_EVERY
+	_gasp()
+	_toast(Tr.t("cul.swim.exhausted"), Tr.t("cul.swim.exhausted_detail"), 4.0)
+
+
+## A struggling swimmer's gasp (the hurt cue) and splash (the props' splash), reusing both sounds.
+func _gasp() -> void:
+	if sound != null:
+		sound.cue("hurt")
+		if sound.enabled:
+			if _splash == null:
+				_splash = AudioStreamPlayer.new()
+				_splash.name = "SwimSplash"
+				_splash.bus = &"World"
+				add_child(_splash)
+			_splash.stream = PropSounds.stream("splash")
+			_splash.volume_linear = 0.8
+			_splash.play()
+
+
+## Drowned (G-2453): out of the water where it happened and down the game's death path, cause
+## "drowned" (the knock-out flow, the hospital, the bill, as any other death). When the death path
+## refuses (no combat, a god-mode cheat), pulled out onto the nearest shore instead.
+func _on_drowned(point: Vector2) -> void:
+	stats["drowned"] = int(stats["drowned"]) + 1
+	var surface := swim.rules.area_surface
+	var s := water.sample(point)
+	if s != null:
+		surface = s.surface
+	if rig.body.swimming:
+		rig.body.end_swim(WorldOrigin.to_scene(point, surface), rig.body.yaw)
+	swim_hud.show_energy(false)
+	swimmer_drowned.emit(point)
+	var dying := false
+	if die.is_valid():
+		dying = bool(die.call(&"drowned"))
+	if not dying:
+		var out := point
+		if s != null and s.has_shore():
+			out = s.shore - s.inward * SwimState.LAND_STEP
+		_place_on_land(out)
+		_toast(Tr.t("cul.swim.pulled_out"), "", 3.0)
 
 
 ## The hook for blows, weapons and fights (the phase 5 combat runtime asks before it starts one):
