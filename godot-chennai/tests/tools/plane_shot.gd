@@ -62,13 +62,15 @@ func _run() -> void:
 	var to: Vector3
 	if view == "stand":
 		plane.call("park", origin.call("to_scene_xz", at.x, at.y, y), yaw)
-		plane.call("open_doors", true)
+		var door := float(_arg("door", "1"))
+		plane.call("open_doors", door > 0.5)
 		plane.process_mode = Node.PROCESS_MODE_DISABLED
-		plane.set("door_amount", 1.0)
-		(plane.get("model") as Node).call("set_door", 1.0)
-		var left := Vector3(-cos(yaw), 0.0, sin(yaw))
+		plane.set("door_amount", door)
+		(plane.get("model") as Node).call("set_door", door)
+		var side := deg_to_rad(float(_arg("side", "0")))
+		var left := Vector3(-cos(yaw + side), 0.0, sin(yaw + side))
 		var dist := float(_arg("dist", "9"))
-		from = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + left * dist + Vector3(0.0, dist * 0.33, 0.0)
+		from = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + left * dist + Vector3(0.0, dist * float(_arg("up", "0.33")), 0.0)
 		to = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + Vector3(0.0, 1.3, 0.0)
 	else:
 		var rw := (a["runways"] as Array[Dictionary])[0]
