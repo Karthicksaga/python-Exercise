@@ -67,7 +67,8 @@ func _run() -> void:
 		plane.set("door_amount", 1.0)
 		(plane.get("model") as Node).call("set_door", 1.0)
 		var left := Vector3(-cos(yaw), 0.0, sin(yaw))
-		from = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + left * 9.0 + Vector3(0.0, 3.0, 0.0)
+		var dist := float(_arg("dist", "9"))
+		from = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + left * dist + Vector3(0.0, dist * 0.33, 0.0)
 		to = (origin.call("to_scene_xz", at.x, at.y, y) as Vector3) + Vector3(0.0, 1.3, 0.0)
 	else:
 		var rw := (a["runways"] as Array[Dictionary])[0]

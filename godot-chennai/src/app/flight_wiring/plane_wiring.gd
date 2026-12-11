@@ -37,6 +37,9 @@ const CRASH_HURT := 400.0
 const HARD_HURT := 12.0
 ## Door shut this long after boarding; opened this long before the pilot steps out.
 const DOOR_WAIT := 1.4
+## Walking to the open door: m/s, and the longest it may take (s). The door starts opening at once.
+const WALK_SPEED := 2.0
+const WALK_MAX := 2.6
 const ENGINE_GAIN_DB := -4.0
 const PAINT := Color(0.92, 0.92, 0.9)
 
@@ -66,6 +69,10 @@ var _door: AudioStreamPlayer3D = null
 var _back_in: Array[float] = []
 var _aboard_for := 0.0
 var _door_timer := -1.0
+var _walking := false
+var _walk_t := 0.0
+var _walk_dur := 1.0
+var _walk_from := Vector3.ZERO
 var _stall_shown := false
 var usec := 0
 var usec_max := 0
@@ -112,8 +119,9 @@ static func add(main: Main) -> String:
 
 
 func prepare(ui: Node) -> String:
-	var high := QualitySettings.shared().preset == QualitySettings.HIGH
-	var near := 0 if high else 1
+	# The nearest level on every preset: only it has the doors, and it is drawn within 40 to 90 m only
+	# (6.5k and 7.7k triangles), so a phone pays for one aircraft at a time.
+	var near := 0
 	var loaded: Dictionary[StringName, bool] = {}
 	for spec in FLEET:
 		var type: StringName = spec["type"]
@@ -210,6 +218,12 @@ func _stand_scene(i: int) -> Vector3:
 
 ## The pilot out (at once) and every aircraft back on its stand, engine off, doors shut.
 func put_back() -> void:
+	if _walking:
+		_walking = false
+		rig.body.collision_layer = PlayerController.LAYER_PLAYER
+		rig.body.collision_mask = PlayerController.LAYER_WORLD | PlayerController.LAYER_PEOPLE | PlayerController.LAYER_VEHICLES
+		if driving.hold_target == plane:
+			driving.release_hold()
 	if flying():
 		_eject(false)
 	_door_timer = -1.0
@@ -257,6 +271,8 @@ func _gap_to_door(pl: PlayerPlane, p: Vector3) -> float:
 	return Vector2(local.x, local.z).distance_to(_spec_of(pl)["door"] as Vector2)
 
 
+## Boarding: the door opens, the player walks to it (the body passes through the aircraft), steps
+## in and sits, the door shuts. False when it cannot be now.
 func board() -> bool:
 	if plane == null or plane.wrecked or flying():
 		return false
@@ -266,6 +282,27 @@ func board() -> bool:
 	plane.open_doors(true)
 	_play_door()
 	_attach_sounds()
+	var door: Vector2 = _spec_of(plane)["door"]
+	var to := plane.global_transform * Vector3(door.x, 0.0, door.y)
+	to.y = rig.body.global_position.y
+	_walk_from = rig.body.global_position
+	_walk_dur = clampf(_walk_from.distance_to(to) / WALK_SPEED, 0.4, WALK_MAX)
+	_walk_t = 0.0
+	_walking = true
+	rig.body.collision_layer = 0
+	rig.body.collision_mask = 0
+	rig.body.velocity = Vector3.ZERO
+	_aboard_for = 0.0
+	return true
+
+
+func is_boarding() -> bool:
+	return _walking
+
+
+## At the door: into the pilot's seat, the engine starts, the door shuts a moment later.
+func _sit() -> void:
+	_walking = false
 	rig.body.enter_vehicle(plane, plane.seat)
 	if rig.body.figure != null:
 		rig.body.figure.set_seat(plane.pilot_pose(), 1.0)
@@ -282,7 +319,25 @@ func board() -> bool:
 	controls.set_gear_down(true)
 	rig.camera.reach = float(_spec_of(plane)["camera"])
 	rig.camera.pitch = CAMERA_PITCH
-	return true
+
+
+## One step of the walk to the door: the body glides at walking pace, the figure walks.
+func _walk_step(dt: float) -> void:
+	_walk_t += dt
+	var door: Vector2 = _spec_of(plane)["door"]
+	var to := plane.global_transform * Vector3(door.x, 0.0, door.y)
+	to.y = _walk_from.y
+	var k := clampf(_walk_t / _walk_dur, 0.0, 1.0)
+	var at := _walk_from.lerp(to, k)
+	rig.body.global_position = at
+	rig.body.velocity = Vector3.ZERO
+	var dir := to - at
+	if dir.length() > 0.1:
+		rig.body.yaw = atan2(-dir.x, -dir.z)
+	if rig.body.figure != null:
+		rig.body.figure.advance(dt, WALK_SPEED if k < 1.0 else 0.0, true)
+	if k >= 1.0:
+		_sit()
 
 
 ## The sound players ride on the aircraft being flown.
@@ -295,7 +350,7 @@ func _attach_sounds() -> void:
 
 
 func get_out() -> bool:
-	if not flying():
+	if not flying() or _walking:
 		return false
 	if not _can_exit():
 		if toast.is_valid():
@@ -379,7 +434,7 @@ func _on_bump(strength: float, pl: PlayerPlane) -> void:
 
 ## For the air traffic controller: the player's aircraft as a Dictionary, or {} when not flying one.
 func aircraft_record() -> Dictionary:
-	if not flying():
+	if not flying() or _walking:
 		return {}
 	var f := plane.flight
 	return {"pos": plane.global_position, "heading_deg": fposmod(-rad_to_deg(f.yaw), 360.0), "speed": f.velocity.length(), "on_ground": f.on_ground, "callsign": callsign}
@@ -404,6 +459,9 @@ func _physics_process(dt: float) -> void:
 	if not flying():
 		if plane != null and plane.process_mode != Node.PROCESS_MODE_DISABLED and plane.flight.on_ground and plane.flight.thrust_level <= 0.0 and plane.door_amount == 0.0:
 			plane.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	if _walking:
+		_walk_step(dt)
 		return
 	var t0 := Time.get_ticks_usec()
 	_aboard_for += dt
