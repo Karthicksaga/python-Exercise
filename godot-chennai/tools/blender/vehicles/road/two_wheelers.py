@@ -75,8 +75,9 @@ def export(name, lod):
 def bike_wheel(name, y, r, width, rim_r, rim_role="dark_alloy", spokes=False):
     """A two-wheeler wheel: tyre, a rim faced on both sides, a hub (and wire spokes on the
     commuter bike at LOD0). Origin on the axle, spinning about X."""
-    halves = [T.steel_wheel(name + "_r", (0, 0, 0), r, width, rim_r, rim_role=rim_role, studs=0, face_sign=1),
-              T.steel_wheel(name + "_l", (0, 0, 0), r, width, rim_r, rim_role=rim_role, studs=0, face_sign=-1)]
+    # One tyre (G-1916: a round-crowned bike tyre); the second half only faces the rim on the left.
+    halves = [T.steel_wheel(name + "_r", (0, 0, 0), r, width, rim_r, rim_role=rim_role, studs=0, face_sign=1, tread="bike"),
+              T.steel_wheel(name + "_l", (0, 0, 0), r, width, rim_r, rim_role=rim_role, studs=0, face_sign=-1, with_tyre=False)]
     if spokes and K.LOD == 0:
         for i in range(18):
             a = 2 * math.pi * i / 18

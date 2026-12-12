@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "ambulance.glb",
-   "triangles": 7624,
+   "triangles": 9032,
    "max_distance_m": 28
   },
   {

@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "share_auto.glb",
-   "triangles": 4898,
+   "triangles": 5954,
    "max_distance_m": 28
   },
   {
@@ -204,7 +204,6 @@
    "what": "floor between the benches"
   }
  ],
- "seat_drop_m": 0.035,
  "pose": {
   "lean": 0.4,
   "hand": [

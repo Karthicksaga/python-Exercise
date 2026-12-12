@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "bus_small.glb",
-   "triangles": 11604,
+   "triangles": 12244,
    "max_distance_m": 40
   },
   {

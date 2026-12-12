@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "commuter_bike.glb",
-   "triangles": 4932,
+   "triangles": 4804,
    "max_distance_m": 28
   },
   {
    "file": "commuter_bike_lod1.glb",
-   "triangles": 1382,
+   "triangles": 1222,
    "min_distance_m": 28,
    "max_distance_m": 250
   }

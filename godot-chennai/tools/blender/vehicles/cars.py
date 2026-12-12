@@ -568,7 +568,7 @@ def formula_build(d, lod):
     for nm, y, tr, r, w in (("wheel_fl", fa, d["track_f"], d["tyre_f"], d["w_f"]), ("wheel_fr", fa, d["track_f"], d["tyre_f"], d["w_f"]),
                             ("wheel_rl", ra, d["track_r"], d["tyre_r"], d["w_r"]), ("wheel_rr", ra, d["track_r"], d["tyre_r"], d["w_r"])):
         sx = 1 if nm.endswith("r") else -1
-        wheels.append(K.car_wheel(nm, (sx * (tr + w / 2), y, r), r, w, spokes=6, rim_role="dark_alloy", sidewall=0.42))
+        wheels.append(K.car_wheel(nm, (sx * (tr + w / 2), y, r), r, w, spokes=6, rim_role="dark_alloy", sidewall=0.42, tread="slick"))
     centre = Vector((0, 0.05, 0.62))
     st = K.box("steering_rim", (0.28, 0.03, 0.14), centre, role("carbon"), bevel=0.02)
     st2 = K.box("steering_screen", (0.1, 0.035, 0.05), centre + Vector((0, -0.005, 0.02)), role("screen"))

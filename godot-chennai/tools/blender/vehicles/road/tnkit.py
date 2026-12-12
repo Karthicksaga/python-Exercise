@@ -38,7 +38,8 @@ def lod_name(name, lod):
 # ----------------------------------------------------------------------------- wheels
 
 
-def steel_wheel(name, location, radius, width, rim_r, rim_role="steel", studs=4, dual=False, face_sign=None, hubcap=None):
+def steel_wheel(name, location, radius, width, rim_r, rim_role="steel", studs=4, dual=False, face_sign=None, hubcap=None,
+                tread="road", with_tyre=True):
     """A tyre on a pressed-steel (or painted) disc rim with a hub and studs; `dual` adds a second
     tyre inboard (bus and lorry rear axles). Origin on the axle, spinning about X."""
     sx = face_sign if face_sign is not None else (1 if location[0] >= 0 else -1)
@@ -46,9 +47,9 @@ def steel_wheel(name, location, radius, width, rim_r, rim_role="steel", studs=4,
     sidewall = 1 - rim_r / radius
     segs = K.seg(24, 14, 8)
     parts = []
-    offsets = [0.0] if not dual else [0.0, -width * 1.06]
+    offsets = ([0.0] if not dual else [0.0, -width * 1.06]) if with_tyre else []
     for off in offsets:
-        t = K.tyre(radius, width, role("rubber"), sidewall=sidewall, segments=segs)
+        t = K.tyre(radius, width, role("rubber"), sidewall=sidewall, segments=segs, tread=tread)
         t.location.x = off
         parts.append(t)
     face = hw * 0.7

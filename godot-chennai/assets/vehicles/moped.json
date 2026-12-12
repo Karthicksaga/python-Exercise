@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "moped.glb",
-   "triangles": 4484,
+   "triangles": 4356,
    "max_distance_m": 28
   },
   {
    "file": "moped_lod1.glb",
-   "triangles": 1172,
+   "triangles": 1012,
    "min_distance_m": 28,
    "max_distance_m": 250
   }

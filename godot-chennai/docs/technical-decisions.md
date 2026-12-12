@@ -7294,3 +7294,20 @@ reference sheets.
   now reads the current page in `destination_text()` and when it is shown again.
 - Shard 8 hit its 25 min test limit with the larger traffic; the test limit is now 30 min and the
   job limit 35 min.
+
+## G-1916: Real tyres on the cars, autos and two-wheelers (12 Dec 2026)
+
+The owner asked for the same kind of tyres on the other road vehicles. `vkit.tyre` now builds the
+LOD0 tyre the way the bus tyre does, and every vehicle that uses it gets it: the four premium cars,
+the hatchback, sedan, taxi and ambulance, the three-wheelers and the goods carrier, and the three
+two-wheelers. The buses' inner rear tyres use it too.
+
+- Tyre (LOD0): sidewalls lathed in the `tyre_wall` cell with a bulge and a rounded shoulder, and a
+  crown in the tyre's own colour. `tread` picks the crown: `road` (two grooves round the tread and
+  shoulder blocks on every other segment), `bike` (a round crown with staggered blocks) or `slick`
+  (plain, for the open-wheel race car). At most 24 segments; LOD1 and LOD2 are unchanged.
+- Two-wheelers: each wheel used to carry two tyres in the same place (one per half of the wheel);
+  the second half now builds the rim only, so LOD1 is smaller than before.
+- No new palette role; the palette is unchanged. Every changed model stays inside its budget (cars
+  10.3k to 11.3k, the mofussil bus 14.0k of 15k). Counts are in `docs/vehicles.md`.
+- Not looked at in Godot: Blender renders of a hatchback, an auto and two bikes were checked.

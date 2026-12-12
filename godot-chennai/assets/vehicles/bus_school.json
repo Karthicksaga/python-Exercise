@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "bus_school.glb",
-   "triangles": 11880,
+   "triangles": 12520,
    "max_distance_m": 40
   },
   {

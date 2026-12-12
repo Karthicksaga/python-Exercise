@@ -14,12 +14,12 @@
  "lods": [
   {
    "file": "scooter.glb",
-   "triangles": 4492,
+   "triangles": 4364,
    "max_distance_m": 28
   },
   {
    "file": "scooter_lod1.glb",
-   "triangles": 1232,
+   "triangles": 1072,
    "min_distance_m": 28,
    "max_distance_m": 250
   }

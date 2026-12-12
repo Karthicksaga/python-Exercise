@@ -10,14 +10,14 @@ lettering or real numbers (TD-18 of the Three.js game; brief §11). Decisions G-
 
 | Model (`assets/…`) | What | Size L × W × H (m) | Triangles LOD0 / LOD1 / LOD2 | Files |
 |---|---|---|---|---|
-| `vehicles/saloon` | original luxury saloon, 4 doors, 6 paints | 5.13 × 1.99 × 1.47 | 9,894 / 2,088 | 451 KB |
-| `vehicles/suv` | original large SUV (7 seats): high ride, 0.80 m wheels, flat high bonnet, upright screen and tailgate, flared arch cladding, short overhangs | 4.6 × 2.1 × 1.9 | 9,958 / 2,096 | ~470 KB |
-| `vehicles/coupe` | original sports coupé, 2 doors, 6 paints | 4.58 × 1.93 × 1.25 | 9,018 / 2,090 | 410 KB |
-| `vehicles/formula` | original open-wheel race car, 4 invented team-less liveries | 5.60 × 2.36 × 1.19 | 6,834 / 1,638 | 353 KB |
+| `vehicles/saloon` | original luxury saloon, 4 doors, 6 paints | 5.13 × 1.99 × 1.47 | 11,206 / 2,088 | 451 KB |
+| `vehicles/suv` | original large SUV (7 seats): high ride, 0.80 m wheels, flat high bonnet, upright screen and tailgate, flared arch cladding, short overhangs | 4.6 × 2.1 × 1.9 | 11,270 / 2,096 | ~470 KB |
+| `vehicles/coupe` | original sports coupé, 2 doors, 6 paints | 4.58 × 1.93 × 1.25 | 10,330 / 2,090 | 410 KB |
+| `vehicles/formula` | original open-wheel race car, 4 invented team-less liveries | 5.60 × 2.36 × 1.19 | 7,378 / 1,638 | 353 KB |
 | `vehicles/legacy/hatchback`, `motorbike`, `auto_rickshaw`, `ambulance`, `bus` | the Three.js game's, synced byte for byte by `tools/sync_from_threejs.py` (G-36); manifests by `port_road_vehicles.py` | as before | 10,460 / 3,050 · 7,616 / 2,262 · 16,382 / 12,306 · 14,576 / 3,900 · 12,370 / 5,328 | 3.3 MB |
-| `vehicles/auto_rickshaw`, `share_auto`, `goods_carrier` | Tamil Nadu three-wheelers and the mini goods carrier (see "Tamil Nadu road vehicles" below) | 2.69 × 1.50 × 1.70 · 3.43 × 1.69 × 1.92 · 3.78 × 1.90 × 1.95 | 5,586 / 2,040 · 4,898 / 1,690 · 5,596 / 1,272 | 1.0 MB |
-| `vehicles/hatchback`, `sedan`, `taxi`, `ambulance` | Indian small hatchback, compact sedan, Chennai taxi, high-roof van ambulance | 3.68 × 1.71 × 1.54 · 4.06 × 1.80 × 1.49 · 4.06 × 1.80 × 1.73 · 5.38 × 2.42 × 2.57 | 9,206 / 1,902 · 9,484 / 2,054 · 9,648 / 2,058 · 7,624 / 1,564 | 1.7 MB |
-| `vehicles/bus_city`, `bus_lowfloor`, `bus_intercity`, `bus_mofussil`, `bus_school` | Tamil Nadu buses: city high-floor, low-floor, state-transport intercity, private mofussil, school | 9.5 to 12.2 × 2.56 (3.22 with mirrors) × 3.1 to 3.6 | 12,852 / 2,882 / 308 · 11,698 / 2,546 / 308 · 12,390 / 2,908 / 308 · 13,378 / 3,300 / 308 · 11,880 / 2,660 / 308 | 3.7 MB |
+| `vehicles/auto_rickshaw`, `share_auto`, `goods_carrier` | Tamil Nadu three-wheelers and the mini goods carrier (see "Tamil Nadu road vehicles" below) | 2.69 × 1.50 × 1.70 · 3.43 × 1.69 × 1.92 · 3.78 × 1.90 × 1.95 | 6,642 / 2,040 · 5,954 / 1,690 · 7,004 / 1,272 | 1.0 MB |
+| `vehicles/hatchback`, `sedan`, `taxi`, `ambulance` | Indian small hatchback, compact sedan, Chennai taxi, high-roof van ambulance | 3.68 × 1.71 × 1.54 · 4.06 × 1.80 × 1.49 · 4.06 × 1.80 × 1.73 · 5.38 × 2.42 × 2.57 | 10,614 / 1,902 · 10,796 / 2,054 · 11,056 / 2,058 · 9,032 / 1,564 | 1.7 MB |
+| `vehicles/bus_city`, `bus_lowfloor`, `bus_intercity`, `bus_mofussil`, `bus_school` | Tamil Nadu buses: city high-floor, low-floor, state-transport intercity, private mofussil, school | 9.5 to 12.2 × 2.56 (3.22 with mirrors) × 3.1 to 3.6 | 13,492 / 2,882 / 308 · 12,338 / 2,546 / 308 · 13,030 / 2,908 / 308 · 14,018 / 3,300 / 308 · 12,520 / 2,660 / 308 | 3.7 MB |
 | `aircraft/helicopter` | light utility helicopter: 3-blade main rotor, tail rotor, skids, 5 seats | 12.8 (rotor) × 9.4 × 2.9 | 5,580 / 2,162 / 322 | 392 KB |
 | `aircraft/airliner` | small narrow-body twin, about 150 seats, invented airline colours | 37.4 × 34.6 × 11.8 | 7,704 / 2,664 / 556 | 595 KB |
 | `aircraft/light_aircraft` | high-wing four-seat single-engine | 8.5 × 11.1 × 2.8 | 6,470 / 1,886 / 340 | 394 KB |
@@ -180,11 +180,11 @@ the same way as the Tamil Nadu vehicles above (palette atlas, `paint` material, 
 
 | Model | Built as | Triangles (LOD0 / 1 / 2) |
 |---|---|---|
-| `bus_electric` | electric low-floor city bus, 12 m: kneeling flat front, one step, glazed front and middle doors, battery fairings on the roof (G-1914: reshaped and repainted to the owner's reference sheet), fleet number `E 0425` | 12,292 / 2,678 / 308 |
-| `bus_small` | short metro feeder bus (about 7.6 m, one front door, two steps), white with a sky-blue skirt; destinations are metro feeder stops (Alandur Metro, Madipakkam, Porur, Koyambedu Metro, Manali, Kundrathur) | 11,604 / 2,580 / 308 |
-| `scooter` | 110-125 cc step-through scooter: apron and leg shield, floorboard, enclosed rear body, handlebar cover with the headlamp, two-up seat and grab rail | 4,492 / 1,232 |
-| `moped` | light moped with an open tube frame, single seat and a big rear carrier with a tied sack | 4,444 / 1,148 |
-| `commuter_bike` | 100-125 cc commuter motorcycle: tank, long seat, round headlamp cowl, spoked wheels, silencer on the right, chain cover and sari guard on the left | 4,892 / 1,358 |
+| `bus_electric` | electric low-floor city bus, 12 m: kneeling flat front, one step, glazed front and middle doors, battery fairings on the roof (G-1914: reshaped and repainted to the owner's reference sheet), fleet number `E 0425` | 12,932 / 2,678 / 308 |
+| `bus_small` | short metro feeder bus (about 7.6 m, one front door, two steps), white with a sky-blue skirt; destinations are metro feeder stops (Alandur Metro, Madipakkam, Porur, Koyambedu Metro, Manali, Kundrathur) | 12,244 / 2,580 / 308 |
+| `scooter` | 110-125 cc step-through scooter: apron and leg shield, floorboard, enclosed rear body, handlebar cover with the headlamp, two-up seat and grab rail | 4,364 / 1,072 |
+| `moped` | light moped with an open tube frame, single seat and a big rear carrier with a tied sack | 4,356 / 1,012 |
+| `commuter_bike` | 100-125 cc commuter motorcycle: tank, long seat, round headlamp cowl, spoked wheels, silencer on the right, chain cover and sari guard on the left | 4,804 / 1,222 |
 
 The two-wheelers' manifests carry the `sport_bike` fields (seats, grips, pose, foot pegs, `leans`,
 `open_seat`, steering about a tilted axis). Their handling is a starting value from the motorbike's,
@@ -348,11 +348,11 @@ non-AC and AC. The bodies were reshaped and repainted to them; the sheets are no
 
 | Model | Now (LOD0 / 1 / 2 triangles) |
 |---|---|
-| `bus_city` | ordinary town bus: one-piece windscreen with a black surround under a full-width board, cream over maroon with a yellow and a maroon waist line (#E8D4A0, #7A1E2B, #FFC107), black window band and pillars to a thin cream roof edge, maroon bumper panel, chrome slatted grille, rear door moved behind the rear axle, two-piece rear window with the board above it, blue seats, yellow rails and poles; "தமிழ்நாடு அரசு" in brown below the windows (12,852 / 2,882 / 308) |
-| `bus_city_pink` | pink express bus on the same body: white upper, pink lower (#FF4FA3) with two white lines and a deep-pink edge (#E4007F), a low roof vent (12,896 / 2,926 / 308) |
-| `bus_deluxe` | deluxe bus on the same body: cream (#F5E3B3) with a maroon lower body (#7A1F2A) that sweeps up to the rear, a gold line (#E6C86A) inside the sweep, amber fog lamps, a low roof vent (12,984 / 2,982 / 308) |
-| `bus_electric` | 12 m non-AC electric bus: white body, blue base (#0D47A1) rising to the rear, green wave (#00A651, edge #9EDE5E) with an invented skyline behind the rear wheel, black window band and windscreen mask, blue lower corners round the LED lamps, glazed doors, white battery fairings, rear grille and LED clusters (12,292 / 2,678 / 308) |
-| `bus_electric_ac` | new: 12 m AC electric bus on the electric bus's body: a large roof air-conditioning unit between the battery pods, tall LED tail strips, a wheelchair bay with a stowed ramp at the middle door (12,372 / 2,698 / 308); in traffic and on the spawn cheat SPAWNBUSELECTRICAC |
+| `bus_city` | ordinary town bus: one-piece windscreen with a black surround under a full-width board, cream over maroon with a yellow and a maroon waist line (#E8D4A0, #7A1E2B, #FFC107), black window band and pillars to a thin cream roof edge, maroon bumper panel, chrome slatted grille, rear door moved behind the rear axle, two-piece rear window with the board above it, blue seats, yellow rails and poles; "தமிழ்நாடு அரசு" in brown below the windows (13,492 / 2,882 / 308) |
+| `bus_city_pink` | pink express bus on the same body: white upper, pink lower (#FF4FA3) with two white lines and a deep-pink edge (#E4007F), a low roof vent (13,536 / 2,926 / 308) |
+| `bus_deluxe` | deluxe bus on the same body: cream (#F5E3B3) with a maroon lower body (#7A1F2A) that sweeps up to the rear, a gold line (#E6C86A) inside the sweep, amber fog lamps, a low roof vent (13,624 / 2,982 / 308) |
+| `bus_electric` | 12 m non-AC electric bus: white body, blue base (#0D47A1) rising to the rear, green wave (#00A651, edge #9EDE5E) with an invented skyline behind the rear wheel, black window band and windscreen mask, blue lower corners round the LED lamps, glazed doors, white battery fairings, rear grille and LED clusters (12,932 / 2,678 / 308) |
+| `bus_electric_ac` | new: 12 m AC electric bus on the electric bus's body: a large roof air-conditioning unit between the battery pods, tall LED tail strips, a wheelchair bay with a stowed ramp at the middle door (13,012 / 2,698 / 308); in traffic and on the spawn cheat SPAWNBUSELECTRICAC |
 
 Left out on purpose: the MTC emblem and the corporation's name, the bus makers' badges, route
 numbers and registrations (G-1913), and the English "100% Electric" and "A/C" marks (the repo's
