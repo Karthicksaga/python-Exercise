@@ -7594,3 +7594,57 @@ outfit: nothing on screen changed. Each outfit now has a colour variant of the p
 an index of `PlayerCast.TINTS`); `MissionsLayer.outfit_worn` → `CharacterWiring.wear_look` puts it on the current model
 at once (no reload) and saves it with the character, so the next game starts in it. The variants turn the model's own
 colours, so the outfit's name ("green festival shirt") is not always the colour shown: a limit, not a bug.
+
+## G-2500: the starting Home is an owned home you walk into (owner, 12 Dec 2026)
+Owner: "make the starting home a walk-in room". The content's Home (place `home`, GO INSIDE at (18, 42.8)) was a dialog.
+Decisions: (1) It is OSM building 354245968, the drawn building beside the GO INSIDE spot, as `listings.json starter`
+(not among the homes for sale; its footprint is kept like a listing's, `HomeListings.osm_ids`). `HomeListing.door_near`
+slides its door along the road-facing wall to the GO INSIDE spot (`HomeSite.resolve`, corners 1.3 m clear): the standing
+spot is 2.0 m from the place, inside its 4 m ring; the audit (`test_home_site_audit.gd`) passes with no problems.
+(2) `HomeState` version 2: the starter (type `old`, 9 x 6, kolam on) is owned from the start with the `starter`
+furnishing; a version 1 section is migrated explicitly (`migrate_v1`: the starter is added, everything else as it was,
+`migrated_from` = 1), a damaged section or none is a new game with the starter, NEW GAME gives a fresh one, a section
+above 2 stays read-only (then GO INSIDE falls back to the dialog). An older build reading a version 2 save treats it as
+too new and keeps it untouched. (3) GO INSIDE asks `MissionsLayer.enter_place` (set by `HomesLayer`); when the starter's
+building is found it runs the bought-home flow (door, walk, fade, room, LEAVE back to the door), otherwise the place's
+dialog opens as before. No board and no ENTER button at the starter (GO INSIDE is its way in). (4) Inside, the room adds
+the dialog's actions: CLOTHES (`MissionsLayer.do_place_action`, the outfit on the model), STORIES (a list in `HomeHud`;
+a story chosen takes the player out and starts on the street, as the dialog did) beside FURNISH, SLEEP and LEAVE.
+
+## G-2501: homes start furnished; gifts; moving a piece (12 Dec 2026)
+Owner: "include more properties inside the home". `homes.json furnishings`: `starter` (22 pieces: cot with mat, almirah,
+bedside alarm clock, kitchen counter with gas stove, water filter and pot, TV, pooja shelf, brass lamp, garlanded frames,
+easy chair with newspaper, shoe rack, kolam doormat, fan, bulb, tube light, wall clock, calendar, two curtains, photo
+frames) and `move_in` (tube light, wall clock, calendar: wall pieces only, so every bought home's floor stays the
+player's). Each is checked by the editor's rules for every home type (unit test). Pieces a home came with are gifts
+(`PlacedProp.gift`, saved as `g: 1`): removing them pays nothing (no free money from CLEAR). A walkable piece (a doormat)
+may lie in the doorway cells. In FURNISH a tap on an empty spot moves the selected piece there for free
+(`HomeEditor.move`; a floor piece keeps its turn); tapping the selected piece again unselects it. No new button: the
+tool row is full at 915 wide.
+
+## G-2502: ten new home pieces and live clocks, calendars and TV (12 Dec 2026)
+Added (props.json, procedural like the rest, prices on the same scale): bedside table and alarm clock, steel almirah,
+wall mirror, steel trunk (petti), window curtain, easy chair and newspaper, wall shelf with radio, garlanded frames (plain
+panels, no deity images), kolam doormat, broom/winnow/bucket; the wall clock, calendar, TV unit and counter were
+remodelled (hour marks; tear-off pad; stand and set-top box; gas stove, pots, tumblers). 57 props, 8,446 triangles in all,
+the catalogue's total price ₹6,410 (under the ₹10,000 bound). No new category (an eighth tab does not fit 412 high).
+Live parts are data (`clock`, `calendar`, `screen` in a prop): `ClockHands` draws every clock's hands in one mesh,
+redrawn only when the game minute changes (the minute hand ticks, the hour hand moves each minute); the calendar is one
+`Label3D` per calendar with the day and the month from the game's date (`MonsoonCalendar`; Tamil months need native
+review); TV screens are one mesh whose unshaded colour cycles when switched on (TV ON/OFF button when a TV is in the
+room). The fan already spins (the approved model). The windows' middles moved to whole metres (3.0) so a two-slot curtain
+hangs centred.
+
+## G-2503: the street is really put away inside a home; the view after leaving (12 Dec 2026)
+Found with the starting home's screenshots: the city's chunks, parked cars and the homes' street doors were drawn all
+round the room (91 draw calls and 116,929 primitives inside at 915x412, the room alone being under 10,000). The cause:
+`CityWorld.visible = false` does not reach the streamed chunks or the play layer's vehicles, because they hang under
+plain `Node`s (`ChunkStreamer`, `Play`, `ParkedVehicles`) and Node3D visibility does not pass through a node that is not
+a Node3D; the 30 Nov "belt and braces" check only looked at `CityWorld.visible`. Also, entering sets the game state to
+`home`, and the performance switches then show the parked vehicles again. `HomesLayer._hide_world` now hides every Node3D
+under such a plain node and the layer's own street doors, again after the state change, and shows exactly those again
+on leaving (before the state change back, so the switches decide the parked cars as before). Inside: 41 draw calls and
+13,091 primitives with the HUD; 0 street meshes drawn (scene test counts them). The streamer and vehicles are unchanged.
+On leaving, the camera now looks at the house (the player walks out towards it): behind a player facing the street it sat
+in the building, since the drawn wall can be in front of the city's collider (0.4 m at the starting home) and the
+camera's sweep never meets it. Tested: the camera is on the street side of the door after leaving.

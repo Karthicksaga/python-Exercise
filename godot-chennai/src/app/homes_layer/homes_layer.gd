@@ -69,6 +69,8 @@ var _since_view: float = 99.0
 var _fade: ColorRect
 var _fade_layer: CanvasLayer
 var _world_mode: Node.ProcessMode = Node.PROCESS_MODE_PAUSABLE
+## The street's 3D nodes hidden one by one while inside (`_hide_world`).
+var _hidden: Array[Node3D] = []
 var _busy: bool = false
 var _pending: Dictionary[String, BackgroundTask] = {}
 var _missing: Dictionary[String, bool] = {}
@@ -409,6 +411,8 @@ func _go_inside() -> void:
 	_make_hud()
 	if _main != null and _main.has_method(&"set_home"):
 		_main.call(&"set_home", true)
+		# The state change re-applies the performance switches, which show the parked vehicles again.
+		_hide_world()
 	Sound.suspend()
 	Sound.active = true
 	Sound.set_place(INF, 0.08, true)
@@ -453,7 +457,7 @@ func _suspend_world() -> void:
 	if world.process_mode != Node.PROCESS_MODE_DISABLED:
 		_world_mode = world.process_mode
 	world.process_mode = Node.PROCESS_MODE_DISABLED
-	world.visible = false
+	_hide_world()
 	PhysicsServer3D.set_active(false)
 
 
@@ -461,6 +465,34 @@ func _resume_world() -> void:
 	PhysicsServer3D.set_active(true)
 	world.process_mode = _world_mode
 	world.visible = true
+	for n in _hidden:
+		if is_instance_valid(n):
+			n.visible = true
+	_hidden.clear()
+
+
+## Hides the street. `world.visible = false` alone is not enough: the streamed chunks hang under
+## `ChunkStreamer`, a plain Node, and Node3D visibility does not pass through a Node that is not a
+## Node3D, so every chunk near the player stayed drawn around the room (the street seen through the
+## starting home, G-2503). Each Node3D under such a Node is hidden itself and shown again on leaving.
+func _hide_world() -> void:
+	world.visible = false
+	_hide_under_plain(world)
+	# The homes' street doors and boards are this layer's own, not the city's.
+	for id in views:
+		if views[id].visible:
+			views[id].visible = false
+			_hidden.append(views[id])
+
+
+func _hide_under_plain(node: Node) -> void:
+	for child in node.get_children():
+		if node is not Node3D and child is Node3D:
+			var n := child as Node3D
+			if n.visible:
+				n.visible = false
+				_hidden.append(n)
+		_hide_under_plain(child)
 
 
 func in_home() -> bool:
@@ -557,7 +589,7 @@ func _process(_dt: float) -> void:
 	# not only once when going in.
 	if phase == &"inside" and world != null:
 		if world.visible:
-			world.visible = false
+			_hide_world()
 		if world.process_mode != Node.PROCESS_MODE_DISABLED:
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 	if interior == null or hud == null:
@@ -791,6 +823,11 @@ func _leave_async() -> void:
 	_resume_world()
 	rig.camera.camera.make_current()
 	rig.place(WorldOrigin.to_scene(_site.stand, _site.ground_y + 0.05), _site.yaw_out)
+	# The view looks at the house, the player coming out of the door towards it: behind a player
+	# facing the street the camera would sit in the building (G-2503), where the drawn wall can be in
+	# front of the city's collider (the starting home's is 0.4 m) and the camera's sweep never meets it.
+	rig.camera.yaw = _site.yaw_in
+	rig.camera.snap()
 	rig.reads_devices = true
 	var view: HomeSiteView = views.get(id)
 	if view != null:
