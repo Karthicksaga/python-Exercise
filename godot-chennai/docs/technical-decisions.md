@@ -7346,3 +7346,12 @@ one waterfall. Sound sites are still blocked here, so both layers are synthesise
   writes only the rows of the sounds it made, in place, and keeps the manifest's order and escaping.
 - Audio is 4.6 MB of the 8.9 MB budget. A real recording can replace either loop
   (`docs/sound-recordings.md`). Not heard in Godot here.
+
+## G-1919: The crowd's building snapshot keeps its own copy (12 Dec 2026)
+
+CI shard 6 logged `Out of bounds get index '5' (on base: 'Array[Building]')` in
+`StreetFurniture.in_building`, called from `CityLife._solid` on the crowd worker. `_snapshot_solid`
+kept a reference to each shown chunk's `buildings` list, and when a chunk is hidden a streamer
+worker clears that same list (`ChunkStreamer`, to free memory) while a crowd step can still be
+reading the snapshot. The snapshot now holds a copy of the list (one per chunk when it is first
+shown), so clearing the chunk no longer changes what the step reads.
