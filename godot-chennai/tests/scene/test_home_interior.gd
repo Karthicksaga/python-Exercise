@@ -286,3 +286,111 @@ func test_hud_reports_what_was_pressed() -> bool:
 	assert_true((hud.find_child("Item_kudam", true, false) as Button).modulate.a > 0.9, "the water pot is not")
 	vp.queue_free()
 	return true
+
+
+## The starting home's HUD (G-2500) at 915x412 (1830x824 is the same in UI units) in English and in
+## Tamil: its six context buttons (FURNISH, SLEEP, CLOTHES, STORIES, TV, LEAVE) and the stories list,
+## every button at least 48 tall, on the screen and apart.
+func test_the_starting_home_hud_fits_in_english_and_tamil() -> bool:
+	var session := MissionSession.open("user://home-hud-layout.json")
+	for mode: Tr.Mode in [Tr.Mode.ENGLISH, Tr.Mode.TAMIL]:
+		Tr.set_mode(mode)
+		var vp := _viewport(Vector2i(915, 412))
+		var hud := HomeHud.new()
+		vp.add_child(hud)
+		hud.bind(data)
+		hud.set_home(Tr.lang("home.clothes", "en"), "வீடு")
+		hud.set_wallet(24665)
+		hud.set_clock("21:03")
+		for key: String in ["home.clothes", "home.stories", "home.tv_on"]:
+			hud.set_tamil(Tr.lang(key, "en"), Tr.lang(key, "ta"))
+		hud.context.add_source(func() -> Variant:
+			var nop := func() -> void: pass
+			return [ActionCandidate.make("FURNISH", 12, 0.0, nop), ActionCandidate.make("SLEEP", 30, 0.0, nop),
+				ActionCandidate.make(Tr.lang("home.clothes", "en"), 10, 0.0, nop), ActionCandidate.make(Tr.lang("home.stories", "en"), 9, 0.0, nop),
+				ActionCandidate.make(Tr.lang("home.tv_on", "en"), 8, 0.0, nop), ActionCandidate.make("LEAVE", 60, 0.0, nop)])
+		await wait_frames(3)
+		var tag := Tr.Mode.keys()[mode] as String
+		assert_eq(hud.action_buttons().size(), 6, "%s: six context buttons" % tag)
+		_hud_check(vp, hud, "%s starting home" % tag)
+		for b in hud.action_buttons():
+			var ta := b.find_child("Ta", true, false) as Label
+			assert_true(ta != null and ta.text != "", "%s: %s has its Tamil line" % [tag, b.name])
+		# The stories list with the real rows of a new game's Home and two long made-up ones.
+		var rows: Array[Dictionary] = []
+		for r in session.place_actions("home", 21.0):
+			rows.append({"id": str(r["id"]), "en": str(r["label"]), "ta": str(r.get("detail", ""))})
+		for i in 2:
+			rows.append({"id": "story:long-%d" % i, "en": Tr.t("msn.story_label", ["A very long story title that runs on and on %d" % i]), "ta": Tr.t("msn.story_detail", [500, "Go to the far end of the beach and bring back what paati asked for"])})
+		hud.show_choices(Tr.line("home.stories_title"), rows)
+		await wait_frames(3)
+		assert_true(hud.choices_open(), "%s: the list is up" % tag)
+		for b in hud.action_buttons():
+			assert_false(b.is_visible_in_tree(), "%s: the context buttons step aside" % tag)
+		var screen := Rect2(Vector2.ZERO, Vector2(vp.size)).grow(0.5)
+		var list := hud.find_child("ChoiceList", true, false) as ScrollContainer
+		for id: String in hud.choice_buttons():
+			var r := hud.choice_buttons()[id].get_global_rect()
+			assert_true(r.size.y >= UiTheme.MIN_TARGET - 0.5, "%s: %s is %.0f tall" % [tag, id, r.size.y])
+			if list.get_global_rect().intersects(r):
+				assert_true(screen.encloses(r), "%s: %s on the screen" % [tag, id])
+		var close := hud.find_child("ChoicesClose", true, false) as Button
+		var leave := hud.find_child("Leave", true, false) as Button
+		assert_true(screen.encloses(close.get_global_rect()) and close.get_global_rect().size.y >= UiTheme.MIN_TARGET - 0.5, "%s: CLOSE on the screen, full size" % tag)
+		assert_false(list.get_global_rect().intersects(close.get_global_rect()), "%s: CLOSE outside the list" % tag)
+		assert_false((hud.find_child("Choices", true, false) as Control).get_global_rect().intersects(leave.get_global_rect()), "%s: the list leaves LEAVE free" % tag)
+		close.pressed.emit()
+		await wait_frames(2)
+		assert_false(hud.choices_open(), "%s: CLOSE hides it" % tag)
+		assert_true(hud.action_buttons()[0].is_visible_in_tree(), "%s: the buttons are back" % tag)
+		vp.queue_free()
+	Tr.set_mode(Tr.Mode.ENGLISH)
+	return true
+
+
+## The clocks of a room show the game's time: hands for the hour set, redrawn when the minute changes;
+## the calendar shows the date it is given; the TV screen lights when switched on.
+func test_clocks_calendar_and_tv_are_live() -> bool:
+	var vp := _viewport(Vector2i(915, 412))
+	var s := HomeState.from_save(null, data)
+	var inside: HomeInterior = INTERIOR.instantiate()
+	vp.add_child(inside)
+	inside.setup(data, s.get_home("home"), s.editor("home", data))
+	inside.camera.current = true
+	inside.set_hour(15.0 + 20.0 / 60.0)
+	assert_eq(inside.clock_count(), 2, "the wall clock and the alarm clock")
+	assert_eq(inside.hands_minute, 15 * 60 + 20, "15:20")
+	# The wall clock's minute hand: at 15:20 it points at the four (120 degrees clockwise from twelve).
+	var clock: PlacedProp = null
+	for it in inside.home.items:
+		if it.k == "clock":
+			clock = it
+	var def := data.props.get_prop("clock")
+	var xf := FurnitureMesh.transform_of(def, clock)
+	var centre := xf * def.clock_centre
+	var tip := xf * ClockHands.tip(def.clock_centre, TAU * 20.0 / 60.0, def.clock_reach)
+	var hands := (inside.get_node("ClockHands") as MeshInstance3D).mesh
+	var arrays := hands.surface_get_arrays(0)
+	var near_tip := false
+	for v: Vector3 in arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+		if v.distance_to(tip) < 0.03:
+			near_tip = true
+	assert_true(near_tip, "a hand reaches the four on the wall clock (tip %s, centre %s)" % [tip, centre])
+	var before := hands
+	inside.set_hour(15.0 + 20.5 / 60.0)
+	assert_true((inside.get_node("ClockHands") as MeshInstance3D).mesh == before, "half a minute later the hands have not moved (they tick)")
+	inside.set_hour(15.0 + 21.0 / 60.0)
+	assert_true((inside.get_node("ClockHands") as MeshInstance3D).mesh != before, "the next minute they have")
+	inside.set_date(12, 12)
+	var label := inside.get_node("Calendars").get_child(0) as Label3D
+	assert_eq(label.text, "12\n%s" % Tr.t("home.month_12"), "the calendar shows 12 December")
+	var cal := data.props.get_prop("calendar")
+	var lines := label.text.split("\n").size()
+	assert_true(label.pixel_size > 0.0 and float(lines) * 64.0 * 1.25 * label.pixel_size <= cal.calendar_size.y + 0.001, "sized to its pad (%d lines)" % lines)
+	var mat := (inside.get_node("TvScreens") as MeshInstance3D).material_override as StandardMaterial3D
+	assert_eq(mat.albedo_color, HomeInterior.SCREEN_OFF, "the TV is off")
+	inside.set_tv(true)
+	await wait_frames(3)
+	assert_true(mat.albedo_color != HomeInterior.SCREEN_OFF and mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, "and lights up when on")
+	vp.queue_free()
+	return true

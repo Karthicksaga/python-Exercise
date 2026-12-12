@@ -47,6 +47,8 @@ var materials: CityMaterials
 ## The committed tree kit every chunk plants from; the hill plants from it too (G-893).
 var tree_kit: TreeKit = null
 var streamer: ChunkStreamer
+## The airfields (G-2102): built when the focus is within `AirportLayer.LOAD_RADIUS` of one.
+var airports: AirportLayer
 ## {"point": Vector2, "heading": float} on the road nearest SPAWN_NEAR.
 var spawn: Dictionary = {}
 var error: String = ""
@@ -168,6 +170,8 @@ func setup(world: WorldSource) -> String:
 			kit.building_pack = building_pack
 		_progress("city setup: building pack")
 	kit.landmarks = landmarks
+	# The homes for sale keep their own footprint (G-2480): their door and board are on its wall.
+	kit.own_footprint = HomeListings.osm_ids()
 	# The built hospitals (G-1350): the chunks leave their ground clear, the layer draws them.
 	kit.hospitals = HospitalSites.all()
 	var hospital_layer := HospitalLayer.make(self, kit.hospitals)
@@ -181,6 +185,8 @@ func setup(world: WorldSource) -> String:
 	streamer.focus = _focus_world()
 	streamer.start(kit)
 	add_child(hospital_layer)
+	airports = AirportLayer.make(self, AirportRegistry.data())
+	add_child(airports)
 	var fixed: Dictionary = _build_fixed() if headless else await fixed_task.finish(get_tree())
 	_progress("city setup: landmark models")
 	var fixed_nodes: Array = fixed["nodes"]

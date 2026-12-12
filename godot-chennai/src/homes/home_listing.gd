@@ -12,3 +12,8 @@ var area_id: String = ""
 var area_en: String = ""
 var area_ta: String = ""
 var type_id: String = ""
+## Where the door should be (world metres): the door slides along its wall towards this point
+## (the starting home's GO INSIDE spot, G-2500). INF: the middle of the wall.
+var door_near: Vector2 = Vector2.INF
+## The family home the game starts in: owned from the start, never for sale (G-2500).
+var starter: bool = false

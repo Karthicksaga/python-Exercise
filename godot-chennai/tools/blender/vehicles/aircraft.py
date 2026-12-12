@@ -651,11 +651,14 @@ def light_aircraft(lod):
             t = (lambda sx: lambda c, n: abs(n.x) > 0.45 and c.x * sx > 0.3 and 0.1 < c.y < 1.25 and 0.95 < c.z < 2.0)(sx)
             dd = K.separate(fus, "door_" + ("r" if sx > 0 else "l"), t)
             doors.append((dd, sx))
-        parts.append(K.box("cabin", (1.0, 2.0, 0.04), (0, 0.2, 0.85), role("interior")))
-        for x, y in ((0.27, 0.55), (-0.27, 0.55), (0.27, -0.45), (-0.27, -0.45)):
-            parts.append(K.box("seat", (0.44, 0.45, 0.1), (x, y, 1.05), role("seat_dark"), bevel=0.02))
-            parts.append(K.box("seat_back", (0.44, 0.08, 0.6), (x, y - 0.25, 1.35), role("seat_dark"), bevel=0.02))
-        parts.append(K.box("panel", (1.0, 0.1, 0.3), (0, 1.35, 1.55), role("interior"), bevel=0.03))
+        # Cabin inside (seen with a door open): light-grey liner and seats, so an open door shows a
+        # cabin and not black holes; the floor sits inside the hull (the hull is only 0.26 m
+        # half-wide at z 0.85 and 0.43 m at z 1.0).
+        parts.append(K.box("cabin", (0.7, 2.0, 0.04), (0, 0.2, 0.98), role("light_grey")))
+        for x, y in ((0.24, 0.55), (-0.24, 0.55), (0.24, -0.45), (-0.24, -0.45)):
+            parts.append(K.box("seat", (0.38, 0.45, 0.1), (x, y, 1.08), role("light_grey"), bevel=0.02))
+            parts.append(K.box("seat_back", (0.38, 0.08, 0.6), (x, y - 0.25, 1.38), role("light_grey"), bevel=0.02))
+        parts.append(K.box("panel", (0.9, 0.1, 0.3), (0, 1.35, 1.55), role("light_grey"), bevel=0.03))
     # Engine cowl inlets, exhaust; spinner is part of the propeller node.
     for sx in (1, -1):
         parts.append(K.box("inlet", (0.14, 0.04, 0.09), (sx * 0.17, 2.27, 1.02), role("inside_dark")))

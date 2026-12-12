@@ -51,31 +51,38 @@ func _apart(a: Control, b: Control, what: String) -> void:
 
 
 func test_the_knocked_out_panel_fits_every_size() -> bool:
-	for mode: Tr.Mode in [Tr.Mode.ENGLISH, Tr.Mode.TAMIL]:
-		Tr.set_mode(mode)
-		for size in SIZES:
-			var vp := _viewport(size)
-			var s := KnockedOutScreen.new()
-			vp.add_child(s)
-			await wait_frames(1)
-			s.fall()
-			await wait_frames(2)
-			s.show_panel(Tr.t("ko.hospital_at", ["Thousand Lights"]), Tr.t("ko.bill_amount", ["100"]), Tr.t("ko.keep_list"), true)
-			# The buttons' pop has ended (they are measured at their resting size).
-			await wait_until(func() -> bool: return s.load_button.scale.is_equal_approx(Vector2.ONE) and s.wake_button.scale.is_equal_approx(Vector2.ONE), 600)
-			await wait_frames(2)
-			var what := "knocked out %s" % mode
-			_check_fit(vp, what)
-			assert_true(s.wake_button.is_visible_in_tree() and s.load_button.is_visible_in_tree(), "%s at %s: both buttons" % [what, size])
-			assert_true(s.wake_button.has_focus(), "%s at %s: WAKE UP has the focus (A / Enter)" % [what, size])
-			_apart(s.subtitle, s.panel, "%s at %s" % [what, size])
-			_apart(s.panel, s.wake_button, "%s at %s" % [what, size])
-			s.set_waiting(true)
-			await wait_frames(2)
-			_check_fit(vp, what + " waiting")
-			assert_true(s.wake_button.disabled, "waiting: WAKE UP waits")
-			vp.queue_free()
+	# KNOCKED OUT and, for a drowning, DROWNED (G-2453): the longer Tamil title must fit too.
+	for key: String in ["ko.title", "ko.title_drowned"]:
+		for mode: Tr.Mode in [Tr.Mode.ENGLISH, Tr.Mode.TAMIL]:
+			await _knocked_out_fits(key, mode)
 	return _done()
+
+
+func _knocked_out_fits(key: String, mode: Tr.Mode) -> void:
+	Tr.set_mode(mode)
+	for size in SIZES:
+		var vp := _viewport(size)
+		var s := KnockedOutScreen.new()
+		vp.add_child(s)
+		await wait_frames(1)
+		s.set_title(key)
+		s.fall()
+		await wait_frames(2)
+		s.show_panel(Tr.t("ko.hospital_at", ["Thousand Lights"]), Tr.t("ko.bill_amount", ["100"]), Tr.t("ko.keep_list"), true)
+		# The buttons' pop has ended (they are measured at their resting size).
+		await wait_until(func() -> bool: return s.load_button.scale.is_equal_approx(Vector2.ONE) and s.wake_button.scale.is_equal_approx(Vector2.ONE), 600)
+		await wait_frames(2)
+		var what := "%s %s" % [key, mode]
+		_check_fit(vp, what)
+		assert_true(s.wake_button.is_visible_in_tree() and s.load_button.is_visible_in_tree(), "%s at %s: both buttons" % [what, size])
+		assert_true(s.wake_button.has_focus(), "%s at %s: WAKE UP has the focus (A / Enter)" % [what, size])
+		_apart(s.subtitle, s.panel, "%s at %s" % [what, size])
+		_apart(s.panel, s.wake_button, "%s at %s" % [what, size])
+		s.set_waiting(true)
+		await wait_frames(2)
+		_check_fit(vp, what + " waiting")
+		assert_true(s.wake_button.disabled, "waiting: WAKE UP waits")
+		vp.queue_free()
 
 
 func test_load_save_is_only_there_when_a_saves_screen_is() -> bool:

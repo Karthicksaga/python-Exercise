@@ -66,20 +66,53 @@ class Temple:
 ## The swimming rules (safe by construction: shallow, roped, tiring is never dangerous).
 class Swim:
 	extends RefCounted
+	## Water kinds that can be swum: "sea", the waterway kinds ("river", "canal", "stream") and the
+	## map's water-area kinds ("water": lakes, ponds and tanks; "reservoir") (G-2450).
 	var kinds: Array[StringName] = []
 	var entry_reach: float = 4.5
-	## The sea's rope line: metres from the shore the swimmer cannot pass.
-	var sea_limit: float = 30.0
-	## A swimmer stays this far inside a river's banks.
+	## The sea's rope line: metres from the shore the swimmer cannot pass; 0 or less: none (G-2451).
+	var sea_limit: float = 0.0
+	## The swimmer is held this far inside the world's bounds (the streamed map ends there), metres.
+	var edge_margin: float = 60.0
+	## A swimmer stays this far inside a river's banks or a pond's edge.
 	var bank_margin: float = 0.45
 	var speed: float = 1.7
 	var stamina_seconds: float = 75.0
 	var recover_seconds: float = 20.0
 	## Treading water costs this share of swimming's stamina.
 	var idle_drain: float = 0.3
-	var tired_drift_speed: float = 1.3
+	## Stamina share below which nobody gets in.
+	var min_entry_stamina: float = 0.2
+	## GET OUT works within this many metres of the shore (G-2452).
+	var exit_reach: float = 3.0
+	## Stamina share below which the energy is low: the plate turns red and a toast warns, once.
+	var low_energy: float = 0.25
+	## Out of stamina: seconds of struggling before the swimmer drowns (G-2453).
+	var drown_seconds: float = 5.0
+	## While struggling the swimmer can still get out within this many metres of the shore.
+	var rescue_reach: float = 1.5
+	## While struggling the swimmer moves at this speed (metres per second), no more strokes.
+	var struggle_speed: float = 0.3
 	var sea_surface: float = 0.01
 	var river_surface: float = -0.75
+	## The surface of the map's ponds, lakes and reservoirs (`WaterMeshes.SURFACE`).
+	var area_surface: float = -0.75
+	## A swimming pool's swim surface (the pool is drawn flat on the ground, G-2456).
+	var pool_surface: float = 0.05
+	## Monsoon flood water at least this deep (metres) can be swum (G-2457); shallower is wading.
+	var flood_swim_depth: float = 0.9
+	## A player wading into flood water this deep starts swimming by itself.
+	var flood_auto_depth: float = 1.3
+	## Flood water: metres of "distance to the shore" per metre of water above `flood_swim_depth`
+	## (the flood has no edge line; this makes the exit and rescue reaches work in it).
+	var flood_scale: float = 10.0
+	## On foot this far inside swimmable water with the feet at its surface, swimming starts by
+	## itself (a pool, a flood, a gap in a bank; G-2458).
+	var auto_depth: float = 0.5
+	## Water areas smaller than this (square metres per chunk piece) are not swimming water.
+	var min_area: float = 25.0
+	## Waterways narrower than this (metres) are not swimming water.
+	var min_width: float = 2.5
 	## Circles (x, z, radius) where nobody can swim: [Vector3].
 	var no_swim: Array[Vector3] = []
 
@@ -161,15 +194,29 @@ static func _read(d: Dictionary, out: CultureData) -> CultureData:
 		for k: Variant in sd2.get("kinds", []):
 			swim.kinds.append(StringName(str(k)))
 		swim.entry_reach = float(sd2.get("entry_reach", 4.5))
-		swim.sea_limit = float(sd2.get("sea_limit", 30.0))
+		swim.sea_limit = float(sd2.get("sea_limit", 0.0))
+		swim.edge_margin = float(sd2.get("edge_margin", 60.0))
 		swim.bank_margin = float(sd2.get("bank_margin", 0.45))
 		swim.speed = float(sd2.get("speed", 1.7))
 		swim.stamina_seconds = float(sd2.get("stamina_seconds", 75.0))
 		swim.recover_seconds = float(sd2.get("recover_seconds", 20.0))
 		swim.idle_drain = float(sd2.get("idle_drain", 0.3))
-		swim.tired_drift_speed = float(sd2.get("tired_drift_speed", 1.3))
+		swim.min_entry_stamina = float(sd2.get("min_entry_stamina", 0.2))
+		swim.exit_reach = float(sd2.get("exit_reach", 3.0))
+		swim.low_energy = float(sd2.get("low_energy", 0.25))
+		swim.drown_seconds = float(sd2.get("drown_seconds", 5.0))
+		swim.rescue_reach = float(sd2.get("rescue_reach", 1.5))
+		swim.struggle_speed = float(sd2.get("struggle_speed", 0.3))
 		swim.sea_surface = float(sd2.get("sea_surface", 0.01))
 		swim.river_surface = float(sd2.get("river_surface", -0.75))
+		swim.area_surface = float(sd2.get("area_surface", -0.75))
+		swim.min_area = float(sd2.get("min_area", 25.0))
+		swim.pool_surface = float(sd2.get("pool_surface", 0.05))
+		swim.flood_swim_depth = float(sd2.get("flood_swim_depth", 0.9))
+		swim.flood_auto_depth = float(sd2.get("flood_auto_depth", 1.3))
+		swim.flood_scale = float(sd2.get("flood_scale", 10.0))
+		swim.auto_depth = float(sd2.get("auto_depth", 0.5))
+		swim.min_width = float(sd2.get("min_width", 2.5))
 		for n: Variant in sd2.get("no_swim_zones", []):
 			var nz: Array = n
 			swim.no_swim.append(Vector3(float(nz[0]), float(nz[1]), float(nz[2])))

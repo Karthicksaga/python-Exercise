@@ -95,6 +95,7 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0186 | TPGUINDY | 87484639 | Go to: Guindy | teleport | yes |
 | 1-555-0187 | TPVELACHERY | 87835224379 | Go to: Velachery | teleport | yes |
 | 1-555-0188 | TPAIRPORT | 872477678 | Go to: Airport station | teleport | yes |
+| 1-555-0199 | TPPLANE | 8775263 | Go to: the aeroplane at the airport | teleport | yes |
 | 1-555-0189 | TPTAMBARAM | 8782622726 | Go to: Tambaram | teleport | yes |
 | 1-555-0190 | TPPERAMBUR | 8773726287 | Go to: Perambur | teleport | yes |
 | 1-555-0191 | TPAVADI | 8728234 | Go to: Avadi | teleport | yes |

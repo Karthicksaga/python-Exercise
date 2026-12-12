@@ -8,6 +8,84 @@ about.tamil_review,இந்த ஆட்டத்தில் உள்ள த�
 act.board_train,ரயிலில் ஏறு,needs native review
 act.get_in,ஏறு,needs native review
 act.take_over,வண்டியைப் பிடி,needs native review
+atc.abort_takeoff,"{callsign}, உடனே நிறுத்துங்கள், மீண்டும் சொல்கிறேன், உடனே நிறுத்துங்கள்! புறப்பாடு ரத்து.",needs native review
+atc.airline.annam,அன்னம்,needs native review
+atc.airline.kili,கிளி,needs native review
+atc.airline.kuyil,குயில்,needs native review
+atc.airline.mayil,மயில்,needs native review
+atc.btn.go_around,மீண்டும் ஏறு,needs native review
+atc.btn.land,தரையிறக்கம்,needs native review
+atc.btn.pushback,பின்தள்ளல்,needs native review
+atc.btn.say_again,மீண்டும் சொல்,needs native review
+atc.btn.takeoff,புறப்பாடு,needs native review
+atc.btn.taxi,டாக்ஸி,needs native review
+atc.btn.vacate,வெளியேறு,needs native review
+atc.callsign,{airline} {number},needs native review
+atc.cleared_land,"{callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, தரையிறங்க அனுமதி.",needs native review
+atc.cleared_takeoff,"{callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, புறப்பட அனுமதி.",needs native review
+atc.continue_approach,"{callsign}, நீங்கள் {n}-ஆவது, ஓடுபாதை {runway}-க்கு அணுகுதலைத் தொடருங்கள்.",needs native review
+atc.cross_runway,"{callsign}, தாமதமின்றி ஓடுபாதை {runway}-ஐக் கடந்து செல்லுங்கள்.",needs native review
+atc.extend,"{callsign}, நீங்கள் {n}-ஆவது, சுற்றை நீட்டுங்கள், ஓடுபாதை {runway}-க்கு சுமார் {delay} வினாடி தாமதம்.",needs native review
+atc.go_around_ack,"{callsign}, சரி, ஓடுபாதை {runway} திசையில் ஏறுங்கள், மீண்டும் வரிசையில் சேர்ப்போம்.",needs native review
+atc.go_around_no_clearance,"{callsign}, மேலே ஏறுங்கள், இன்னும் தரையிறங்க அனுமதி இல்லை. ஓடுபாதை {runway} திசையில் ஏறுங்கள்.",needs native review
+atc.go_around_occupied,"{callsign}, மேலே ஏறுங்கள், மீண்டும் சொல்கிறேன், மேலே ஏறுங்கள்! ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது.",needs native review
+atc.handoff,"{callsign}, சுற்றை விட்டுச் செல்கிறீர்கள், அலைவரிசை மாற்ற அனுமதி. நல்வாழ்த்துகள்.",needs native review
+atc.hold_short_landing,"{callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், ஒரு விமானம் தரையிறங்குகிறது.",needs native review
+atc.hold_short_spacing,"{callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், புறப்பட நீங்கள் {n}-ஆவது.",needs native review
+atc.hold_traffic,"{callsign}, இருந்த இடத்திலேயே நில்லுங்கள், முன்னால் வேறு விமானம் உள்ளது.",needs native review
+atc.incursion,"{callsign}, பயன்பாட்டில் உள்ள ஓடுபாதை {runway}-இல் இருக்கிறீர்கள்! உடனே ஓடுபாதையை விட்டு வெளியேறுங்கள்.",needs native review
+atc.line_up,"{callsign}, ஓடுபாதை {runway}, வரிசையில் நின்று காத்திருங்கள்.",needs native review
+atc.next.approach,"ஓடுபாதை {runway}-ஐ நோக்கிப் பறந்து, தரையிறங்கும் அனுமதிக்குக் காத்திருங்கள்.",needs native review
+atc.next.climb_away,விமான நிலையத்திலிருந்து மேலே ஏறிச் செல்லுங்கள். திரும்பி வர விரும்பும்போது தரையிறங்க அனுமதி கேளுங்கள்.,needs native review
+atc.next.cross,நிற்காமல் இப்போதே ஓடுபாதையைக் கடந்து செல்லுங்கள்.,needs native review
+atc.next.go_around,"முழு வேகம், நேராக மேலே ஏறுங்கள், சக்கரங்களையும் இறக்கைத் தட்டுகளையும் உயர்த்துங்கள். கோபுரம் உங்களை மீண்டும் வரிசையில் சேர்க்கும்.",needs native review
+atc.next.hold,இங்கேயே நின்று கோபுரத்தின் அறிவிப்புக்குக் காத்திருங்கள்.,needs native review
+atc.next.land,"அனுமதி கிடைத்தது: ஓடுபாதை {runway}-இல் தரையிறங்கி, வேகத்தைக் குறையுங்கள்.",needs native review
+atc.next.leave_runway,அனுமதியின்றி ஓடுபாதையில் இருக்கிறீர்கள்: உடனே வெளியேறுங்கள்.,needs native review
+atc.next.line_up,"ஓடுபாதை {runway}-க்குள் சென்று, நடுக்கோட்டில் நின்று காத்திருங்கள்.",needs native review
+atc.next.parked,"நிறுத்திவிட்டீர்கள். இறங்க கதவைத் திறங்கள், அல்லது மீண்டும் பறக்க டாக்ஸி அனுமதி கேளுங்கள்.",needs native review
+atc.next.pushback,"நிறுத்துமிடத்திலிருந்து பின்னோக்கி வந்து, பிறகு டாக்ஸி அனுமதி கேளுங்கள்.",needs native review
+atc.next.request_landing,அணுகுதலில் சேரும் முன் கோபுரத்திடம் தரையிறங்க அனுமதி கேளுங்கள்.,needs native review
+atc.next.request_takeoff,காத்திருப்பு இடத்தில் இருக்கிறீர்கள்: கோபுரத்திடம் புறப்பட அனுமதி கேளுங்கள்.,needs native review
+atc.next.request_taxi,பறக்கத் தயாரானதும் கோபுரத்திடம் டாக்ஸி அனுமதி கேளுங்கள்.,needs native review
+atc.next.takeoff,"நடுக்கோட்டில் முழு வேகம் கொடுத்து, எழும் வேகம் வந்ததும் மேலே இழுங்கள்.",needs native review
+atc.next.taxi,"டாக்ஸி கோட்டைப் பின்பற்றி காத்திருப்பு இடத்துக்குச் சென்று, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள்.",needs native review
+atc.next.taxi_gate,டாக்ஸி கோட்டைப் பின்பற்றி உங்கள் நிறுத்துமிடத்துக்குச் செல்லுங்கள்.,needs native review
+atc.next.vacate,வேகத்தைக் குறைத்து அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு வெளியேறுங்கள்.,needs native review
+atc.nothing_to_repeat,"{callsign}, உங்களுக்கு இன்னும் அறிவுறுத்தல் இல்லை, காத்திருங்கள்.",needs native review
+atc.parked,"{callsign}, நிறுத்திவிட்டீர்கள். தயாரானதும் எஞ்சினை அணைக்கலாம்.",needs native review
+atc.pushback,"{callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி.",needs native review
+atc.rb.continue,"அணுகுதலைத் தொடர்கிறோம், {n}-ஆவது, {callsign}.",needs native review
+atc.rb.go_around,"மேலே ஏறுகிறோம், {callsign}.",needs native review
+atc.rb.handoff,"நன்றி, வணக்கம், {callsign}.",needs native review
+atc.rb.hold,"இருந்த இடத்தில் நிற்கிறோம், {callsign}.",needs native review
+atc.rb.hold_short,"ஓடுபாதை {runway}-க்கு முன் நிற்கிறோம், {callsign}.",needs native review
+atc.rb.land,"ஓடுபாதை {runway}-இல் தரையிறங்க அனுமதி பெற்றோம், {callsign}.",needs native review
+atc.rb.line_up,"ஓடுபாதை {runway}-இல் வரிசையில் நின்று காத்திருக்கிறோம், {callsign}.",needs native review
+atc.rb.pushback,"பின்னோக்கித் தள்ளுகிறோம், {callsign}.",needs native review
+atc.rb.takeoff,"ஓடுபாதை {runway}-இலிருந்து புறப்பட அனுமதி பெற்றோம், {callsign}.",needs native review
+atc.rb.taxi,"அனுமதித்தபடி டாக்ஸி செய்கிறோம், {callsign}.",needs native review
+atc.rb.vacated,"ஓடுபாதையை விட்டு வெளியேறினோம், {callsign}.",needs native review
+atc.rb.wilco,"அப்படியே செய்கிறோம், {callsign}.",needs native review
+atc.req.go_around,"{tower}, {callsign}, மேலே ஏறுகிறோம்.",needs native review
+atc.req.landing,"{tower}, {callsign}, விமான நிலையத்தை நோக்கி வருகிறோம், தரையிறங்க அனுமதி கேட்கிறோம்.",needs native review
+atc.req.pushback,"{tower}, {callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி கேட்கிறோம்.",needs native review
+atc.req.say_again,"{tower}, {callsign}, மீண்டும் சொல்லுங்கள்.",needs native review
+atc.req.takeoff,"{tower}, {callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்தில் இருக்கிறோம், புறப்படத் தயார்.",needs native review
+atc.req.taxi,"{tower}, {callsign}, டாக்ஸி செய்ய அனுமதி கேட்கிறோம்.",needs native review
+atc.req.vacate,"{tower}, {callsign}, ஓடுபாதையை விட்டு வெளியேற அனுமதி கேட்கிறோம்.",needs native review
+atc.runway_change,அனைவருக்கும்: இப்போது பயன்பாட்டில் உள்ள ஓடுபாதை {runway}.,needs native review
+atc.runway_entered,"{callsign}, அனுமதியின்றி ஓடுபாதை {runway}-இல் நுழைந்தீர்கள். ஓடுபாதையை விட்டு வெளியேறுங்கள்.",needs native review
+atc.say_again,"{callsign}, மீண்டும் சொல்கிறேன்: {text}",needs native review
+atc.taxi_cross_hold,"{callsign}, அனுமதித்த வழியில் டாக்ஸி செய்து, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள்.",needs native review
+atc.taxi_gate,"{callsign}, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள்.",needs native review
+atc.taxi_holding,"{callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்துக்கு டாக்ஸி செய்து, ஓடுபாதைக்கு முன் நில்லுங்கள்.",needs native review
+atc.tower_generic,கட்டுப்பாட்டுக் கோபுரம்,needs native review
+atc.tower_name,{place} கட்டுப்பாட்டுக் கோபுரம்,needs native review
+atc.traffic_alert,"{callsign}, எச்சரிக்கை, ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது.",needs native review
+atc.unable,"{callsign}, இப்போது முடியாது, காத்திருங்கள்.",needs native review
+atc.vacate,"{callsign}, அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள்.",needs native review
+atc.vacated,"{callsign}, ஓடுபாதையை விட்டு வெளியேறினீர்கள், நிறுத்துமிடம் {gate}-க்குத் தொடருங்கள்.",needs native review
 brand.clock,24/7,needs native review
 brand.name,மெட்ராஸ்,needs native review
 brand.tagline,"சென்னை, இரவும் பகலும்",needs native review
@@ -654,11 +732,19 @@ cul.stop.marina-beach.name,மெரினா கடற்கரை,needs native
 cul.stop.ripon-building.line,பெருநகர சென்னை மாநகராட்சியின் தலைமையகம்; அதன் அடிக்கல் 1909-இல் நாட்டப்பட்டது.,needs native review
 cul.stop.ripon-building.name,ரிப்பன் மாளிகை,needs native review
 cul.swim.bank,கரைகளுக்கு இடையே இருங்கள்.,needs native review
+cul.swim.edge,வரைபடம் இங்கே முடிகிறது. திரும்பி நீந்துங்கள்.,needs native review
 cul.swim.energy,சக்தி,needs native review
-cul.swim.hint,ஆழமில்லாத தண்ணீர். வெளியேற கரையை நோக்கி நீந்துங்கள்.,needs native review
+cul.swim.energy_low,சக்தி குறைவு,needs native review
+cul.swim.exhausted,நீங்கள் சோர்ந்துவிட்டீர்கள்,needs native review
+cul.swim.exhausted_detail,"கரையை அடையுங்கள், இல்லையெனில் மூழ்கிவிடுவீர்கள்.",needs native review
+cul.swim.exhausted_plate,சோர்வு,needs native review
+cul.swim.hint,வெளியேற கரையை நோக்கி நீந்துங்கள்.,needs native review
+cul.swim.hint_energy,நீச்சலுக்குச் சக்தி தேவை. சக்தி தீர்ந்தால் மூழ்கிவிடுவீர்கள்.,needs native review
+cul.swim.low,சக்தி குறைவு,needs native review
+cul.swim.low_detail,இப்போதே கரைக்குச் செல்லுங்கள்.,needs native review
 cul.swim.not_here,இங்கே வேண்டாம்: இந்தத் தண்ணீர் நீந்துவதற்கு அல்ல.,needs native review
+cul.swim.pulled_out,தண்ணீரிலிருந்து வெளியே இழுக்கப்பட்டீர்கள்.,needs native review
 cul.swim.rope,கயிற்றுக் கோட்டுக்குள் இருங்கள்.,needs native review
-cul.swim.tired,களைப்பாக இருக்கிறது. தண்ணீர் உங்களைக் கரைக்குக் கொண்டு செல்கிறது.,needs native review
 cul.temple.complete,சன்னதிகளைச் சுற்றி வந்தீர்கள்,needs native review
 cul.temple.complete_detail,அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது.,needs native review
 cul.temple.half,பாதி சுற்று முடிந்தது.,needs native review
@@ -735,6 +821,7 @@ fare.out.one,பயணி இறங்குகிறார்,needs native revi
 fare.out.other,பயணிகள் இறங்குகிறார்கள்,needs native review
 fare.patient_in,நோயாளியை ஏற்றுகிறார்கள்,needs native review
 fare.patient_out,நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள்,needs native review
+flight.no_ammo,தோட்டாக்கள் தீர்ந்தன,needs native review
 flood.alert,வெள்ள எச்சரிக்கை: {0},needs native review
 flood.car.flooded,நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள்.,needs native review
 flood.car.restarted,நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது.,needs native review
@@ -972,6 +1059,7 @@ ko.keep,உங்களிடம் இருப்பவை,needs native review
 ko.keep_list,"ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து",needs native review
 ko.load_save,சேமிப்பைத் திற,needs native review
 ko.title,மயக்கம்,needs native review
+ko.title_drowned,நீரில் மூழ்கினீர்கள்,needs native review
 ko.wake_at,நீங்கள் கண் விழிக்கும் இடம்,needs native review
 ko.wake_up,கண் விழி,needs native review
 ko.waking,கண் விழிக்கிறீர்கள்…,needs native review
@@ -2273,3 +2361,38 @@ police_heli.warn_title,குறிபார்த்துச் சுடப�
 police_heli.warn_detail,மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும்.,needs native review
 shop.act.use,பயன்படுத்து {0},needs native review
 shop.toast.used,பயன்படுத்தப்பட்டது: {0},needs native review
+plane.throttle_up,த்ராட்டில் +,needs native review
+plane.throttle_down,த்ராட்டில் -,needs native review
+plane.flaps,படல்கள்,needs native review
+plane.flaps_n,படல்கள் {0},needs native review
+plane.gear,சக்கரம்,needs native review
+plane.gear_down,சக்கரம் கீழே,needs native review
+plane.gear_up,சக்கரம் மேலே,needs native review
+plane.radio,ரேடியோ: {0},needs native review
+plane.wheel_brake,பிரேக்,needs native review
+plane.readout,{0} கிமீ/ம · {1} மீ · த்ராட்டில் {2}%,needs native review
+plane.stall,"நிலைதவறல்! மூக்கைக் கீழே, சக்தி கூட்டு",needs native review
+plane.crashed_title,விமானம் விழுந்தது,needs native review
+plane.crashed_detail,விரைவில் அது நிறுத்துமிடத்துக்குத் திரும்பும்.,needs native review
+plane.stop_first,முதலில் தரையில் நிறுத்துங்கள்,needs native review
+cheat.n.tp_plane,செல்: விமான நிலையத்தில் விமானம்,needs native review
+home.clothes,உடை மாற்று,needs native review
+home.stories,கதைகள்,needs native review
+home.stories_title,வீட்டில் கதைகள்,needs native review
+home.tv_on,டிவி இயக்கு,needs native review
+home.tv_off,டிவி நிறுத்து,needs native review
+home.close,மூடு,needs native review
+home.move_hint,"காலியான இடத்தைத் தொட்டு நகர்த்தவும், அல்லது திருப்பவும், அகற்றவும்",needs native review
+home.removed_gift,அகற்றப்பட்டது. வீட்டுடன் வந்ததால் பணம் திரும்பக் கிடைக்காது.,needs native review
+home.month_1,ஜன,needs native review
+home.month_2,பிப்,needs native review
+home.month_3,மார்,needs native review
+home.month_4,ஏப்,needs native review
+home.month_5,மே,needs native review
+home.month_6,ஜூன்,needs native review
+home.month_7,ஜூலை,needs native review
+home.month_8,ஆக,needs native review
+home.month_9,செப்,needs native review
+home.month_10,அக்,needs native review
+home.month_11,நவ,needs native review
+home.month_12,டிச,needs native review

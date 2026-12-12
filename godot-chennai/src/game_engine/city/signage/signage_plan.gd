@@ -28,9 +28,18 @@ extends RefCounted
 ## - Hoardings every 70 m with fallbacks (the other side, 15 m either way, further back) when a
 ##   slot is blocked; more rooftop boards, shop boards and wall paintings.
 
-const HOARDING_KINDS: Array[StringName] = [&"primary", &"secondary", &"motorway"]
+const HOARDING_KINDS: Array[StringName] = [&"primary", &"secondary", &"motorway", &"tertiary", &"residential", &"unclassified"]
+## Streets below the main roads took no hoarding at all (owner, 11 Dec 2026: "near St. Thomas Mount
+## nothing is populated ... populate billboards wherever the slot is empty", G-2401): tertiary roads
+## and the residential lanes get them too, smaller (width, share of the slots used), and the main
+## roads use every slot (was 4 in 5), with two more fall-back positions and a higher cap.
+const HOARDING_MINOR: Dictionary[StringName, Vector2] = {
+	&"tertiary": Vector2(7.2, 0.8),
+	&"residential": Vector2(5.4, 0.35),
+	&"unclassified": Vector2(5.4, 0.35),
+}
 const HOARDING_PITCH := 70.0
-const HOARDING_SHARE := 0.8
+const HOARDING_SHARE := 1.0
 const HOARDING_W := 9.6
 const HOARDING_BOTTOM := 4.2
 ## Beyond the carriageway edge to the board's legs (behind the footpath), metres.
@@ -38,7 +47,7 @@ const HOARDING_SETBACK := 4.0
 ## Turned towards the oncoming traffic of its side, radians.
 const HOARDING_TURN := 0.42
 const HOARDING_GAP := 35.0
-const ROOF_SHARE := 0.3
+const ROOF_SHARE := 0.5
 const ROOF_MIN_FLOORS := 2
 const ROOF_REACH := 30.0
 const ROOF_LIFT := 1.0
@@ -59,7 +68,7 @@ const STREET_W := 1.2
 const STREET_BOTTOM := 2.2
 const STREET_DEDUPE := 150.0
 ## Most of each kind a chunk keeps (the lettering image and the draw budget).
-const MAX: Dictionary[StringName, int] = {&"hoarding": 8, &"rooftop": 4, &"flyover": 6, &"paint": 3, &"shop": 10, &"gantry": 4, &"road_name": 2, &"street": 8, &"flex": 4, &"kiosk": 8, &"pillar": 6, &"direction": 3, &"area": 2}
+const MAX: Dictionary[StringName, int] = {&"hoarding": 14, &"rooftop": 6, &"flyover": 6, &"paint": 6, &"shop": 10, &"gantry": 4, &"road_name": 2, &"street": 8, &"flex": 4, &"kiosk": 8, &"pillar": 6, &"direction": 3, &"area": 2}
 ## Night glow of each kind (0 unlit, 1 a lit hoarding), carried to the shader in the vertex alpha.
 const LIT: Dictionary[StringName, float] = {&"hoarding": 1.0, &"rooftop": 1.0, &"flyover": 0.6, &"paint": 0.0, &"shop": 0.7, &"gantry": 0.35, &"street": 0.25, &"stop": 0.9, &"stop_ad": 1.0, &"route": 0.35, &"stop_header": 0.35, &"stop_side": 1.0, &"flex": 0.3, &"kiosk": 0.9, &"pillar": 0.5, &"road_name": 0.35, &"direction": 0.35, &"area": 0.25}
 
@@ -68,7 +77,7 @@ const ARROW_LEFT := 1
 const ARROW_RIGHT := 2
 const ARROW_AHEAD := 4
 ## Hoarding slots tried when the first is blocked: [side, metres along, extra setback].
-const HOARDING_TRIES: Array[Vector3] = [Vector3(1, 0, 0), Vector3(1, 15, 0), Vector3(1, -15, 0), Vector3(1, 0, 2.5), Vector3(-1, 0, 0), Vector3(-1, 15, 0), Vector3(-1, -15, 0)]
+const HOARDING_TRIES: Array[Vector3] = [Vector3(1, 0, 0), Vector3(1, 15, 0), Vector3(1, -15, 0), Vector3(1, 0, 2.5), Vector3(-1, 0, 0), Vector3(-1, 15, 0), Vector3(-1, -15, 0), Vector3(1, 30, 1.5), Vector3(1, -30, 1.5), Vector3(-1, 30, 1.5), Vector3(-1, -30, 1.5), Vector3(1, 0, 6)]
 const FLEX_BOTTOM := 2.2
 const FLEX_TURN := 0.6
 ## Flex banner spots tried at a junction corner: [metres from the junction, beyond the carriageway
@@ -335,6 +344,20 @@ func _clear(ctx: Context, p: Vector2, margin: float, building_margin: float = 0.
 	return true
 
 
+## Whether the board's footprint (its width, 1.2 m deep, a little proud of the face) overlaps any
+## building outline: catches a corner that falls between the sample points (G-2402).
+func _board_hits_building(ctx: Context, foot: Vector2, across: Vector2, normal: Vector2, board_w: float) -> bool:
+	var hw := board_w / 2.0 + 0.3
+	var rect := PackedVector2Array([foot - across * hw - normal * 0.9, foot + across * hw - normal * 0.9, foot + across * hw + normal * 0.9, foot - across * hw + normal * 0.9])
+	var lo := rect[0].min(rect[1]).min(rect[2]).min(rect[3])
+	var hi := rect[0].max(rect[1]).max(rect[2]).max(rect[3])
+	var box := Rect2(lo, hi - lo)
+	for k in ctx.buildings.size():
+		if box.intersects(ctx.boxes[k]) and not Geometry2D.intersect_polygons(rect, ctx.buildings[k].outline).is_empty():
+			return true
+	return false
+
+
 func _far_from(kinds: Array[StringName], p: Vector2, gap: float) -> bool:
 	for b in boards:
 		if kinds.has(b.kind) and b.at.distance_to(p) < gap:
@@ -360,7 +383,8 @@ func _hoardings(ctx: Context) -> void:
 			k += 1
 			if _full(&"hoarding"):
 				return
-			if s < from or CityHash.unit(road.id * 977 + k, 922) >= HOARDING_SHARE:
+			var minor: Vector2 = HOARDING_MINOR.get(road.kind, Vector2(HOARDING_W, HOARDING_SHARE))
+			if s < from or CityHash.unit(road.id * 977 + k, 922) >= minor.y:
 				continue
 			var first_side := 1.0 if road.oneway or CityHash.unit(road.id * 31 + k, 923) < 0.5 else -1.0
 			var placed := false
@@ -385,17 +409,24 @@ func _hoardings(ctx: Context) -> void:
 				if not ctx.square.has_point(foot) or not _far_from([&"hoarding", &"gantry", &"road_name"], foot, HOARDING_GAP):
 					continue
 				var across := Vector2(normal.y, -normal.x)
+				var board_w := minor.x
+				# The whole footprint (G-2402): seven points across the board at its back, middle and
+				# face, so a building corner between the old three points cannot poke through it.
 				var ok := true
-				for q: Vector2 in [foot, foot + across * (HOARDING_W / 2.0 - 0.4), foot - across * (HOARDING_W / 2.0 - 0.4)]:
-					ok = ok and _clear(ctx, q, 1.2)
+				for i in 7:
+					var along_board := across * (board_w / 2.0 - 0.2) * (float(i) / 3.0 - 1.0)
+					for depth: float in [-0.6, 0.0, 0.6]:
+						ok = ok and _clear(ctx, foot + along_board + normal * depth, 0.6 if i % 3 != 0 or depth != 0.0 else 1.2)
+				if ok:
+					ok = not _board_hits_building(ctx, foot, across, normal, board_w)
 				if not ok:
 					continue
 				var b := Board.new()
 				b.kind = &"hoarding"
 				b.at = foot
 				b.normal = normal
-				b.width = HOARDING_W
-				b.height = HOARDING_W / 4.0
+				b.width = board_w
+				b.height = board_w / 4.0
 				b.bottom = HOARDING_BOTTOM
 				b.mount = &"posts"
 				b.art = _art_for(ctx, CityHash.unit(road.id * 131 + k, 924), 0.18)

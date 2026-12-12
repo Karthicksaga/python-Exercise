@@ -11,6 +11,9 @@ var types: Array[HomeType] = []
 ## The wall colours the player can choose (#rrggbb).
 var wall_colours: Array[String] = []
 var error: String = ""
+## The pieces a home starts with (G-2501), by name: "move_in" (every bought home) and "starter"
+## (the family home). Raw save-style dictionaries; `furnishing` makes the pieces.
+var furnishings: Dictionary[String, Array] = {}
 
 
 static func load_file(path: String = PATH) -> HomeCatalog:
@@ -21,6 +24,10 @@ static func load_file(path: String = PATH) -> HomeCatalog:
 		return c
 	for w: Variant in HomeJson.array_of(d, "wall_colours"):
 		c.wall_colours.append(str(w))
+	var kits := HomeJson.dict_of(d, "furnishings")
+	for k: Variant in kits:
+		if kits[k] is Array:
+			c.furnishings[str(k)] = kits[k]
 	for t: Variant in HomeJson.array_of(d, "types"):
 		if not (t is Dictionary):
 			continue
@@ -45,3 +52,14 @@ func type_of(id: String) -> HomeType:
 		if t.id == id:
 			return t
 	return null
+
+
+## The pieces of a named furnishing (new objects each call; empty for an unknown name).
+func furnishing(furnishing_name: String) -> Array[PlacedProp]:
+	var out: Array[PlacedProp] = []
+	for raw: Variant in furnishings.get(furnishing_name, []):
+		var it := PlacedProp.from_dict(raw)
+		if it != null:
+			it.gift = true
+			out.append(it)
+	return out

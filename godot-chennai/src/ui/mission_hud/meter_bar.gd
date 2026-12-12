@@ -8,6 +8,8 @@ extends Control
 var value := 100.0
 ## True for suspicion: a high value is the danger.
 var bad_when_high := false
+## When opaque, the bar is drawn in this colour whatever the value (the swimmer's low energy).
+var override := Color(0, 0, 0, 0)
 
 
 func _init() -> void:
@@ -16,6 +18,8 @@ func _init() -> void:
 
 
 func colour() -> Color:
+	if override.a > 0.0:
+		return override
 	if bad_when_high:
 		if value >= 80.0:
 			return UiTheme.DANGER
@@ -23,6 +27,12 @@ func colour() -> Color:
 	if value < 20.0:
 		return UiTheme.DANGER
 	return UiTheme.AMBER if value < 40.0 else Color("#4ccb6b")
+
+
+func set_override(c: Color) -> void:
+	if c != override:
+		override = c
+		queue_redraw()
 
 
 func set_value(v: float) -> void:

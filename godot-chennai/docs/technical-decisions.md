@@ -2981,6 +2981,8 @@ fades the city, market and tea beds by up to 80 % and makes the temple bell come
 it uses the existing `bell.temple` recording, no new sound asset.
 
 ### G-484: Swimming: shallow, roped, never fatal
+**Superseded in part by G-2450…G-2455 (owner, 11 Dec 2026):** every drawn water is swimmable, no rope line at sea, and the swimmer drowns at zero energy. The rest (how SWIM works, the figure, the bank margin) still holds.
+
 Where: the sea out to a rope line 30 m from the coast (`WorldSea` coast and outline), rivers and canals inside
 their banks (`WorldWaterway` centre line and width, the ribbon the map draws); streams, drains, ditches and
 covered waterways are not swimming water; temple tanks are map water areas, not waterways, so they are never
@@ -7174,3 +7176,478 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+
+## G-2101: The airfields are data: fitted runways, an exported file, one reader (airport work part B, 11 Dec 2026)
+`tools/geo/export_airports.py` reads the map's `aeroways` (runway, taxiway, stopway, apron, terminal, hangar, gate,
+holding position, windsock, helipad, the `aerodrome` outline) and writes `data/airport/airports.json` (60 KB, checked
+in; `tools/geo/tests/test_airports.py` fails when the file is not what the exporter makes). Three airfields: Chennai
+(MAA, the first), Tambaram (TBM), Cholavaram (CHV); the ids of the last two are ours, the names are generic in the UI
+("Chennai Airport"; the OSM name stays in `osm_name`).
+- A runway is mapped as several ways (12/30 at Chennai is three): they are merged end to end and one straight line is
+  fitted through the densified polyline (total least squares); the worst point is 3.3 m off (12/30), most under 1.5 m.
+  The ends are the thresholds (`displaced_m` 0: the map has none; `stopway_m` where a mapped stopway meets an end).
+- Idents come from the mapped ref ("07/25") when it agrees with the fitted heading within one number (05/23 at Tambaram
+  fits 43 degrees: 04 by rounding, 05 by the ref), else from the heading; a runway without a ref (Cholavaram) gets a
+  made-up one. Ends are listed in the ref's order. Widths the map lacks are estimated (`width_estimated`).
+- The map has no control tower: one is invented beside the largest terminal (or hangar), clear of runways, taxiways and
+  buildings, marked `"invented": true`. Gates get a nose-in heading away from the nearest taxiway. Elevation is 0
+  (the game's ground is flat).
+- `AirportData` (pure) loads it and builds the taxi graph at first use: taxiway points within 3 m are one node, a
+  taxiway end within 8 m of another's line splits it (T junction), the taxiways that reach a runway join its centre
+  line, which runs threshold to threshold. 913 of 966 Chennai nodes are one connected part; routes snap to that part
+  (`route` = A* on `AStar2D`, gate to threshold in the tests). `runway(ident)`, `runway_at(p, margin)`,
+  `line_on_runway`, `footprints`. `AirportRegistry` holds the shared instance and `nearest(p)`.
+
+## G-2102: The airport layer: built near the player, one step a frame (airport work part B)
+`AirportLayer` (child of `CityWorld`, `city.airports`) builds an airfield when the focus is within 3 km of its bounds
+and drops it at 3.6 km. `AirportBuild` makes the geometry on a worker thread (plain `MeshBuilder` arrays and collider
+triangles); the main thread adds one mesh or one collider body per frame (trimesh bodies of at most 1200 triangles like
+the chunks, G-257). Four draw calls: pavement, paint, lights, buildings.
+- Heights (strict layers, no shared plane): apron 0.065, taxiway 0.082, runway 0.100, paint 0.116 above the city ground (gaps of 1.5 to 1.8 cm: the depth buffer keeps them apart to about 200 m, G-500; a runway seen from far away is paint on dark asphalt either way).
+  The runway is one box slab per runway (1.2 m thick, top at 0.100), so it is flat to the millimetre and nothing tunnels
+  through it; taxiways, aprons and the stand before each gate are trimesh bodies at their own height. All on the WORLD layer.
+- Paint: edge lines, 30 m centre dashes, threshold bars, the designator as a 3 by 5 block font (meshes, no texture),
+  aiming point and touchdown zone bars on runways over 1.2 km, yellow taxi centre lines, hold-short bars, stand lead-in
+  lines. Buildings: terminals and hangars extruded from their mapped outlines (heights estimated: 16 m T2, 12 m, cargo
+  9 m, hangars 11 m, glazed upper band), jet bridges at the gates that touch a terminal, the tower (base, shaft, glass
+  cab, mast, red light), windsocks.
+- The mapped terminals and hangars are chunk buildings too (as generic 7 m blocks): `Clearway` drops them by OSM id so the
+  layer's are the only ones. Beyond 3 km (chunks only) the terminals are therefore not drawn.
+
+## G-2103: Airfield lights: one additive shader, glow with `city_night` (airport work part B)
+`airport_lights.gdshader`: every light is a card whose four corners sit at its centre; the vertex stage opens it to a
+camera-facing square (grown with distance up to 8 times so far lights stay visible), the fragment stage gives a round
+falloff in the light's colour; faint by day (12 %), full at night (`city_night`). Runway edge (white, 60 m), threshold
+(green) and end (red) bars, approach lights (centre barrettes every 30 m to 300 m, crossbar at 150 m), blue taxiway edge
+lights every 45 m, a red beacon on the tower. About 2,000 lights, one draw call, no light nodes. Added to the shader warm-up.
+
+## G-2104: Nothing of the city stands on the pavement (airport work part B)
+`Clearway.add_airports` registers every runway, taxiway, apron and stand polygon (grown 3 m) by chunk cell. A building
+overlapping one by more than 1 m2 is cut back like one on a platform (`clear_buildings`, `is_clear` for the pack
+placement); poles, shelters, posts, avenue trees and plants stay off (`on_deck` now includes `on_air`). The AI keeps
+vehicles off runways (`AiArea.make`: a road mapped over a runway is not in the drive graph; none is today). The old
+clearway tests are unchanged and pass.
+
+## G-2105: Phone: the cheaper airfield only under Low and Medium (airport work part B)
+Desktop (High) builds the full airfield. Under Low and Medium (`AirportBuild.DETAIL_LOW`): runway edge lights every
+120 m and threshold lights every 6 m, approach lights every 60 m, blue taxiway lights on one side every 90 m, one touchdown
+pair, no stand lines, per-vertex shading. Geometry and colliders are the same. Nothing is built unless the player is
+within 3 km of an airfield, so the start (Anna Nagar, 10 km away) pays nothing. Not measured on the phone.
+
+## G-2106: Parked aircraft stand on the gates' stands (airport work part B)
+The two airliners stood on taxiway H (found by the exporter's data); they now stand nose-in on the stands of Terminal 1's
+gates 103A and 105A (a test checks 20 m of wing clearance from every runway and taxiway) and the helicopter on the remote
+stand of Bay 93A. `tests/tools/transport_play_shot_runner.gd` looks at the new spots.
+## G-2201: Air traffic control is pure logic in `src/aviation/atc/` (block G-2201…G-2209, 11 Dec 2026)
+- **Why**: the owner asked for "proper runway/air traffic controllers" with the airport (brief of 11 Dec,
+  `docs/airport_contract.md` Part C). The controller is written like `ai/` and `combat/`: plain `RefCounted`
+  classes, no nodes, no signals, no randomness except a seeded `AiRandom` in the scheduler, so it runs in fast
+  unit tests and could run on a worker thread.
+- **Shape** (the contract's Part C API): the wiring passes every aircraft near a field as an `AtcAircraft`
+  record `{id, callsign, kind, type, pos, heading_deg, speed, on_ground, phase}` to `Tower.update(dt, list)` each
+  frame; aircraft ask with `Tower.request(id, req)`; each reads its instruction from `Tower.clearance_for(id)`
+  `{kind, runway, route, text}` (+ `hold_short`, `sequence`, `delay_s`, `gate` where they apply); radio lines
+  collect in `Tower.messages` (`take_messages()`), `{from, to, key, args, text, kind}`.
+- **Additions to the contract** (additive, nothing removed): clearance kinds `&"continue_approach"` (an arrival's
+  number and delay before its landing clearance), `&"pushback"` and `&"handoff"`; `Tower.set_router()` to use
+  `AirportData.route`, `assign_gate()`, `state_of()`, `occupants()`, `eta_of()`, `holding_point()`, `stats`;
+  `AtcAircraft.type`. `request` also takes `&"say_again"`.
+- **Field height**: the city is flat at y = 0, so heights above the field are `pos.y - field_y` with `field_y`
+  0 unless the airport dictionary gives one; the OSM `elevation_m` is not a scene height.
+
+## G-2202: One runway in use, chosen into the wind, and a lock on it
+- The tower uses one runway end at a time: the end with the most headwind for `set_wind(dir_from, speed)`
+  (meteorological direction); calm (under 1.5 m/s) keeps the current end, a change needs 1 m/s more headwind
+  (no swinging in a crosswind), and waits until nobody holds the runway. Without wind it starts on the
+  data's `preferred_runway` or the longest runway's first end. "All stations" hear a change; departures still
+  taxiing are re-cleared to the new holding point.
+- **The lock**: line-up, take-off, landing and crossing clearances take the runway's lock and are only given
+  when the runway is physically empty (no aircraft on the ground inside the runway rectangle, 8 m margin).
+  The lock is released when a departure is 50 m up or past the far end, a landing has rolled off the runway,
+  a crossing has crossed, or a holder never used it within 120 s.
+- **Numbers** (game scale, the real "two minutes" squeezed; all estimates): departure cleared only when the
+  next arrival is more than 70 s out (`DEP_GAP`), 40 s between take-offs (`DEP_SPACING`), line-up and wait
+  when the spacing still runs and the arrival leaves time for both; landing clearance inside 50 s
+  (`CLEAR_LAND_ETA`); go-around without a clearance at 15 s; 80 s between landings (`ARR_SPACING`); vacate
+  below 22 m/s. A take-off is stopped for an incursion only below 40 m/s (the V1 idea); above, a traffic alert.
+
+## G-2203: Taxi routes, hold short, crossings and give-way
+- Taxi routes come from `AirportData.route` when the wiring sets it, else from the tower's own graph built from
+  the taxiway centrelines (`AtcTaxiGraph`: points within 4 m merge, a point on another taxiway's segment splits
+  it, Dijkstra). A departure is cleared to the holding point of the runway in use (the data's, or one made
+  60 m beside the threshold) and holds short there.
+- A route that enters the runway in use stops 40 m before it (`hold_short`); the crossing is cleared with the
+  lock when the runway is empty and no arrival is within 70 s.
+- AI aircraft hold position when another aircraft is within 55 m ahead in a 40 degree cone and continue 1.5 s
+  after it is clear; between two AI aircraft facing each other the larger id waits; everyone gives way to the
+  player, who is told, never stopped. This is not a reservation system: two aircraft meeting head-on on one
+  taxiway can still pass through each other in the toy tests (the autopilot's steering has to avoid that).
+
+## G-2204: Radio phraseology as `atc.*` text keys
+- Instructions put the callsign first, readbacks put it last ("Kili 214, runway 09, cleared to land." /
+  "Cleared to land runway 09, Kili 214."); AI aircraft read back every instruction. Each message keeps its key
+  and arguments so the radio panel can redraw it in another language; SAY AGAIN quotes the last line through
+  `Tr.ref`. The tower's radio name is the first word of the airport's map name ("Chennai Tower"), never the full
+  official name; AI airliners use invented airlines (Tamil bird names: Kili, Mayil, Kuyil, Annam) and light
+  aircraft Indian-style registrations ("VT-KQB"). Wind is read in tens of degrees (north 360) and knots.
+- Real towers speak English everywhere; the game still shows its Tamil lines in Tamil and Both modes because
+  the radio panel is ordinary game text. 78 keys, Tamil `needs native review`.
+
+## G-2205: `AiTraffic`, the airfield's AI traffic scheduler
+- Spawn attempts every 35-75 s (the first within 10 s); half arrivals, half departures, but at most two
+  arrivals in the air and 60 s between arrival spawns; 60 % airliners. Arrivals appear on the extended
+  centreline of the runway in use on the 3 degree glide path (9 km out for airliners, 5 km for light
+  aircraft) with a free gate assigned; departures appear parked at a free gate and ask for taxi after 20-60 s
+  of boarding; landed arrivals turn round at their gate for 90-180 s and leave again as departures; aircraft
+  are taken away when the tower says `gone` (6 km out after the handoff), or after 25 minutes as a safety net.
+- **Caps**: 3 aircraft at once on phones and Low, 4 on Medium, 6 on High (`AiTraffic.cap_for(quality,
+  mobile)`); no spawn without a free gate. Commands `{op, id, type, route: Array[Vector3], phase, callsign,
+  heading_deg, gate}` for the wiring to carry out with `PlaneAutopilot`.
+
+## G-2206: `PlayerAtcSession`, the player's radio panel model
+- The panel offers only requests that make sense where the player is: PUSHBACK and TAXI at a stand, TAKEOFF
+  at the holding point, LAND in the air, GO AROUND on the approach, VACATE when on a runway without a
+  clearance or rolling out; SAY AGAIN always. Pressing one puts the player's own line on the radio, asks the
+  tower and returns `{said, reply, next, clearance}`; `next_step()` gives the hint line under the radio
+  (`atc.next.*`). The tower answers at once (no queue), so the HUD can show the reply in the same frame.
+
+## G-2207: Radio sounds are synthesised stand-ins
+- `radio.atc.crackle` (squelch click, static, squelch tail) and `radio.atc.voice` (a wordless voice in the
+  300-3000 Hz radio band) made by `tools/audio/add_atc_sfx.py`, CC0, flagged synthetic in the manifest and in
+  `assets/LICENSES.md`. No recording was searched for; a recorded squelch replaces them by a manifest change.
+  Not wired yet (Part D plays them under each radio line).
+
+## G-2401: hoardings in every empty slot, on every road class (owner, 11 Dec 2026)
+Owner: "near St. Thomas Mount nothing is populated ... populate billboards wherever the slot is empty". Measured with a
+per-chunk probe round the Mount (25 chunks): hoardings stood only on primary, secondary and motorway roads, four slots in five,
+at most 8 a chunk, so the cantonment's tertiary and residential streets had none and several chunks held only the 3 wall paintings
+(the cap). `SignagePlan` now: hoardings also on tertiary (7.2 m wide, 80% of slots), residential and unclassified roads (5.4 m, 35%);
+every slot on main roads is used (was 80%); 5 more fall-back positions (+-30 m, further back); caps raised (hoarding 8 to 14, paint 3
+to 6, rooftop 4 to 6; rooftop share 0.3 to 0.5). Text and art are unchanged (brands and public service messages in Tamil and English,
+no blank boards found: 0 text-less boards in the probe). The boards join the chunk's one objects mesh, so no extra draw calls.
+Tool: `tests/tools/signage_area_shot.gd` (street-level shot at any world point). Not measured on a phone.
+## G-2001: Aeroplane flight model `PlaneFlight`: real forces, forgiving controls (11 Dec 2026)
+Contract `docs/airport_contract.md` Part A (owner, 11 Dec: aeroplanes that really fly, with lift, stall, takeoff and
+landing; supersedes the "not built" note G-1503). `src/vehicles/aircraft/plane_flight.gd` is pure (RefCounted) like
+`HeliFlight`. Forces, not scripted paths: thrust from throttle (spooling 1 s light, 4 s airliner; propeller thrust fades
+more with speed than jet thrust); lift = K v^2 CL(alpha) with one lift curve (CL0 0.25, 4.8 per rad, stall at 15
+degrees) and K set so the clean wing holds 1 g at exactly the stall speed; drag = parasite (solved so full throttle
+tops out at `v_max`) + induced + flaps + gear; ground effect within half a span (lift +10 %, induced drag -40 %).
+Chosen for play on a phone: the stick commands roll and pitch rates (not surface angles); let go, the wings level and
+the nose eases to the attitude that holds height, capped short of the stall warning, so a released stick never
+stalls (slow, it sinks instead); turns are coordinated by construction (banked lift turns the path, the nose
+weathervanes after it, a keel force kills sideslip); a stall drops lift to 65 % and the nose by itself, with half
+the pull authority, and clears 2 degrees under the stall angle (no spin). Ground: wheels roll along the nose,
+rolling friction 0.025 g, brakes 3.5 / 3.0 m/s^2, nose-wheel steering by rudder (full at taxi speed, a tenth near
+rotation), the nose lifts only from 0.8 v_rotate up to a tail-strike limit. Touchdown is predicted one step ahead
+from the height above ground and judged by sink rate (light: hard from 3, crash from 6 m/s; airliner 3 / 5.5),
+gear (belly landing: hard only if gentle), bank (wing strike) and a nose-down attitude. Types: `&"light"` with its
+manifest's numbers (rotate 28, stall 24, cruise 58 m/s) and `&"airliner"` (rotate 75, stall 60, cruise 220, max
+240 m/s at sea level: game numbers, kept simple as asked). The light aircraft's gear is fixed (its GLB has no
+retracting legs). Measured with `tests/unit/test_plane_flight.gd` and a scratch run at 1/30 s: stalls at 24.0 / 20.2
+m/s (light, flaps 0 / 2; computed 24.0 / 20.3), 60.0 / 50.6 (airliner), the warning at 26.7 / 21.7 and 66.7 / 54.6;
+full-throttle lift-off after 204 m (light, flaps 1) and 1,237 m (airliner).
+
+## G-2002: Aeroplane body and model: `PlayerPlane`, `PlaneModel` (11 Dec 2026)
+`PlayerPlane` is a CharacterBody3D like `PlayerHeli`: the manifests' collision shapes (light: three boxes; airliner:
+the fuselage capsule along Z and three boxes, copied into code because the export leaves the JSONs out; a test checks
+they still match) plus one box round the wheels that the manifests do not have, so the body stands on its gear. The
+flight model judges the ground; the body judges the rest: anything met at 8 m/s or more is a crash, from 2.5 m/s a
+bump; a fast drop onto a roof the height ray missed (under a wing) is a crash. Shapes stay level with the body; only
+the drawn model pitches and banks (about the main wheels: the GLBs' origin). `park(at, heading_rad)` takes a yaw
+like `PlayerHeli.park` (convert a heading in degrees with `PlaneFlight.yaw_for_heading`). Doors open and shut only
+on the ground and stopped, over 1.6 s; `door_changed` is sent when the command is taken. `PlaneModel` loads the LOD
+GLBs through `ThreadedLoads` like `HeliModel` (light 40/250/2000 m, airliner 90/600/4000 m) and moves the GLBs' own
+nodes (names checked with a headless script; a test checks them against the manifests): propeller / fans with
+thrust, flaps, ailerons, elevator(s), rudder, the light aircraft's nose-wheel steering, the airliner's gear legs
+(the manifest's ranges), wheels rolling, doors on their hinges (the airliner's plug door simplified to a 150 degree
+swing). The manifest mirrors the left surfaces' axes without negating the angle, so each surface's sign is found
+from its own motion (trailing edge down for flaps; checked headlessly: both flaps drop the same 0.18 m / 1.03 m).
+Not faked: LOD 1 and 2 have no door nodes, so a model made with `near_lod` 1 (phones) shows its doors shut; the
+airliner's nose wheel does not steer visibly (its `gear_nose` node is the retracting leg).
+
+## G-2003: AI pilot `PlaneAutopilot` flies the same physics (11 Dec 2026)
+`src/vehicles/aircraft/plane_autopilot.gd` (pure) sets only a pilot's inputs (stick, rudder, throttle, brakes, flaps,
+gear) on a `PlaneFlight`, so AI traffic obeys the player's physics. Taxi: pure pursuit along an `Array[Vector3]`
+(light 7 m/s, 3 in turns; airliner 9 / 4), stops at the end. Takeoff: full power along the centreline, rotate at
+`v_rotate` to 8 degrees. Climb and circuit: legs in runway frame (upwind, crosswind, downwind, base) followed with
+cross-track correction and turns begun a turn's lead early; pitch flies a vertical speed traded for airspeed (no climb
+at 1.2 x stall), throttle holds the leg's speed. Final: the 3 degree glide path to an aim point 150 m (light) / 300 m
+(airliner) past the threshold, then flare (idle, sink eased to 0.6 / 1.0 m/s), rollout with brakes on the centreline.
+Go-around on command (or when far off the centreline low, or long): power, climb, a new circuit. `land(at,
+straight_in)` joins the circuit (or flies straight in, for arrivals); `take_off(&"depart")` climbs away to
+`cruise_height`. Circuit sizes are game estimates: light 150 m high, 700 m out, 1.5 km final; airliner 450 m, 3.5 km,
+7 km. Measured (`tests/unit/test_plane_autopilot.gd`, 1/30 s): light circuit from takeoff to stop 283 s, stopped 348 m
+past the threshold of a 1,500 m strip, touchdown sink 0.44 m/s; airliner circuit 456 s, stopped 1,719 m past the
+threshold of a 3,600 m runway, sink 0.65 m/s.
+
+## G-2310: the player's aeroplane in the game (owner, 11 Dec 2026)
+`PlaneWiring` (`src/app/flight_wiring/plane_wiring.gd`, one line in `main.gd` after `FlightWiring`) puts a light aircraft on stand
+"Bay 95" of Chennai Airport (a gate of `data/airport/airports.json`, nose away from the terminal). On foot beside it the ACTION
+button offers FLY: the door opens, the pilot sits, the door shuts 1.4 s later, the engine starts. `PlaneControls`: stick (roll, pitch;
+on the ground steering), THROTTLE + / - (held, the level stays), FLAPS (tap), WHEEL BRAKE (held), GET OUT (only when stopped on the
+ground). Keys W/S A/D, Space/Shift throttle, B brake, F flaps, E out. Engine sound `engine.race.loop.2.on` pitched by thrust, door
+sound `door.car`, stall beep `vehicle.reverse_beep` (stand-ins; real aircraft recordings are not in the library). Crash: pilot hurt
+and thrown clear, the plane is back on its stand after 25 s. `aircraft_record()` feeds the controller. Cheat `TPPLANE` (1-555-0199)
+teleports to it. Not done: a flyable airliner, gear retraction (the light aircraft's gear is fixed), the far-city layer for flying
+high over the whole city (the street ring is still the view), radio panel buttons.
+
+G-2310 (11 Dec, later): "all are fly". `PlaneWiring.FLEET` lists the player-flyable aircraft: the light aircraft on "Bay 95" and two airliners
+(the `aircraft/airliner` model, v_rotate 75 m/s, gear that retracts with GEAR or G) on "Bay 97" and "Bay 98". Boarding is at the aircraft's
+door (the airliner's is the front left one at the nose); the camera stands 60 m back for an airliner. The scenery airliners at gates 103A and
+105A and the airport helicopter stay static (their tests count them). The helicopter on its pad near the start is flyable (G-1502). Not yet:
+the utility helicopter at the airport, and the two Sketchfab models the owner named (the files must be downloaded by the owner; real airline
+liveries are not allowed by AGENTS.md, so they would be repainted).
+
+## Swim wherever there is water; drowning (G-2450 to G-2455, owner, 11 Dec 2026)
+
+Owner: "wherever water exists I should be allowed to swim; also I should die if I lose energy." This
+overrides G-484's "safe by construction" (only sea, rivers and canals; a 30 m rope line; tired swimmers
+carried ashore; nobody drowns).
+
+### G-2450: Every drawn water that is big enough is swimming water
+Research over the regional world (43,885 chunk records, all infra tiles; scratch scan, 11 Dec 2026):
+| Water in the data | Drawn? | Swimmable before | Swimmable now |
+|---|---|---|---|
+| Sea (`WorldSea`, 1,994 coast points) | yes (chunk ground water) | yes, to a 30 m rope | yes, no rope (G-2451) |
+| Rivers (91 ways, 3-30 m wide) | yes (`WaterMeshes`) | yes | yes |
+| Canals (155, 5-18 m) | yes | yes | yes |
+| Streams (114, 6-10 m) | yes | no | **yes** |
+| Drains (618, 3-8 m), ditches (77, 1.5 m) | no | no | no (not drawn; mostly covered) |
+| Tunnelled waterways (354) | no | no | no |
+| Areas `water` (natural=water: lakes, ponds, tanks; 1,640) | yes | no | **yes** |
+| Areas `reservoir` (landuse=reservoir/basin, riverbank, dock; 30) | yes | no | **yes** |
+| Wetland (171), mangrove (16), saltpan (288) | no (ground covers) | no | no (not drawn as water) |
+| Swimming pools (`leisure=swimming_pool`, detail zones) | yes, at ground level | no | no: drawn flat on the ground with no sunk surface or bank, inside compounds, from the detail tile on a worker; not cheap to do honestly |
+| Monsoon flood (`FloodLayer`, G-1430) | yes, temporary | wading | wading only: street water to chest depth, not a water body |
+
+`SwimWater` answers for water areas too: the wiring prepares, once per shown chunk build, the chunk's
+`water`/`reservoir` areas clipped to the chunk square (`SwimWater.patches_of`: pieces under `min_area`
+25 m2 left out, edges along the square are the chunk cut, not a shore, shore segments bucketed in 16 m
+squares) and keeps them while that build is shown (no chunk file is read, nothing loads on the main
+thread). A query: inside test on the pieces, nearest shore segment ring by ring of buckets; far inside a
+big lake (no shore within 40 m) the depth is a lower bound and the shore unknown. Surface `area_surface`
+-0.75 m, the level `WaterMeshes` draws. Waterways narrower than `min_width` 2.5 m are not swimming water
+(none drawn is). Cost on the development machine: 55 us per look-up on a synthetic 2,000-edge lake
+(`test_the_area_look_up_is_cheap_on_a_big_lake`), 103 us per entry look-up at a real pond, 124-173 us at
+the Marina (was about 150; sea + river + areas now). Not measured on a phone. No draw call added: nothing
+new is drawn per chunk.
+**The Kapaleeshwarar temple tank is a no-swim circle** (`no_swim_zones`, 135 m round the tank, the tank
+outline is about 170 x 200 m): a working temple tank is sacred; one JSON row to remove if the owner wants it.
+
+### G-2451: No rope line at sea; only the world's edge holds a swimmer
+`sea_limit` is 0 (no rope; a positive value still makes one). The swimmer is held `edge_margin` 60 m
+inside the world's bounds (`SwimWater.inside_bounds`, toast "The map ends here. Swim back."). Far out at
+sea, past the 520 m coast window, the sea sample is water with no known shore.
+
+### G-2452: GET OUT only near a shore
+GET OUT is offered within `exit_reach` 3 m of a shore (1.5 m while struggling); further out the swimmer
+has to swim back. Pushing towards a shore within 0.9 m still gets out by itself. Otherwise the button would
+cancel every drowning.
+
+### G-2453: Out of energy the swimmer drowns, down the game's own death path
+Stamina numbers stay as G-484 (75 s swimming, a third treading water, 20 s on land to refill), now all
+data in `culture.json` `swim` with the new rules: below `low_energy` 25 % a toast "Energy low / Head for
+the shore now." once and the plate turns red and pulses; at zero "You are exhausted / Reach the shore or
+you will drown.", a gasp (the existing `hurt` cue) and a splash (the props' `splash`) every 1.4 s; for
+`drown_seconds` 5 s the swimmer cannot stroke, only struggles at 0.3 m/s, and gets out if it reaches
+within `rescue_reach` 1.5 m of a shore heading for it, or by GET OUT there. Then it drowns: out of the
+water where it was and `CultureWiring.die` = `CombatWiring.player_died(&"drowned")`, which hurts the
+player's real health (`Combat.hurt`) so the `playerDied` event runs the same `_knocked_out` ->
+`RespawnFlow` as any death: slow fall, black, nearest hospital, the bill, the stage again, the wanted level
+cleared, an autosave. The title is DROWNED / நீரில் மூழ்கினீர்கள் (`RespawnFlow.CAUSE_TITLES`, `ko.title_drowned`)
+and the wake-up toast says it. A god-mode cheat (`Combat.invulnerable`) or a respawn already running
+refuses; the swimmer is then pulled out onto the nearest shore ("Pulled out of the water."). The tired
+drift to the shore is removed.
+
+### G-2454: The energy plate warns
+`SwimHud`: ENERGY normally; below 25 % ENERGY LOW, a chilli rim and bar, a 1.1 Hz pulse; struggling
+EXHAUSTED with a 3.2 Hz flash. Reduced motion: colours only. One flat plate as before (no full-screen
+effect). `MeterBar.override` gives the bar one colour.
+
+### G-2455: Not done
+- Swimming pools (see G-2450) and flood water are not swimmable.
+- No swim or drowning animation: the walk clip at stroke speed as before; a drowning swimmer does not sink.
+- Not seen on a phone; the look-up costs are development-machine numbers.
+- Tamil of the 10 new rows is machine Tamil, `needs native review`.
+
+## G-2301: AI aeroplanes are Node3Ds with their own flight model, driven by the tower's clearances (11 Dec 2026)
+`AirTrafficWiring` (`src/app/air_traffic/`, a Node3D under `CityWorld`) runs one `Tower` and one `AiTraffic` for MAA
+while the player (the world's focus node, or a `focus` callable) is within 7 km of the airfield's bounds (asleep
+beyond 7.4 km: no tower, no nodes). `AiTraffic` spawn and despawn commands become `AiAircraft` (Node3D, `PlaneModel`
+child, own `PlaneFlight` + `PlaneAutopilot`, no body, in `WorldOrigin.GROUP`). Each step the aircraft reads
+`Tower.clearance_for(id)`: `taxi_via`/`vacated` start `taxi(route)`; a route that starts more than 0.6 rad off the nose
+from standstill is first turned on the spot (PIVOT, 0.6 rad/s: nose-wheel steering cannot turn at rest, and gates are
+nose-in); `line_up` taxis to the tower's line-up point (30 m past the threshold) and turns onto the runway heading the same
+way; `cleared_takeoff` calls `take_off(&"depart")` once lined up; `go_around` calls `go_around()` once per tower go-around;
+landings are the autopilot's straight-in `land()` from the spawn point, and after touchdown the taxi route replaces the
+roll-out below 10 m/s; holds (`hold_short`, `hold_position`) put the autopilot idle. **Departures climb away
+(`&"depart"`), they do not fly a circuit**: the tower hands them off and the scheduler removes them past 6 km; a
+circuit would bring them back to the runway without a landing request. Arrivals reach the circuit only through a go-around.
+`delay_s` of a `continue_approach` is not flown (no orbit); the tower sends a late arrival round instead.
+Wind: `Weather.wind_from()` if it ever exists (it does not), else a fixed 4 m/s from 70 degrees (runway 07).
+
+## G-2302: aircraft stand on the pavement heights from the same footprints the layer builds from (11 Dec 2026)
+`AirportSurface` reads `AirportData.footprints` (runway 0.100 m, taxiway 0.082, apron and stands 0.065, else 0) and gives
+the AI aeroplane its ground height analytically (cached while it moves under 0.5 m). The airport layer's colliders only
+exist within 3 km of the airfield and the traffic flies from 7 km, so a ray cast could not be the source; the test builds
+the layer and compares every grounded aircraft's height with a ray against its colliders every half second (worst
+difference under 5 cm over 15 simulated minutes).
+
+## G-2303: the player's gate is not the traffic's (11 Dec 2026)
+The player-flyable aircraft stand on gates "Bay 95", "Bay 97" and "Bay 98". The wiring builds the dictionary it gives the tower and the scheduler without
+the gates in `AirTrafficWiring.RESERVED_GATES`, so no AI aircraft is assigned it, taxis to it or spawns on it
+(test: no AI aircraft comes within 25 m of any of them).
+
+## G-2304: phone budget of the AI traffic (11 Dec 2026)
+Near model LOD 1 on Low and Medium (0 on High), no shadow casting below High, hidden beyond 2.5 km (Low), 3.5 km (Medium),
+6 km (High; the model's own range ends at 2 km light and 4 km airliner), aeroplanes farther than 1.5 km from the player
+step at 30 Hz and are not animated while hidden, cap 3 / 4 / 6 aircraft (`AiTraffic.cap_for`, 3 on a phone). Desktop
+(High) keeps full detail. "No shadows beyond Medium" was read as: shadows only on High. Not measured on the phone.
+
+## G-2305: radio sound (11 Dec 2026)
+A tower or AI line is shown (`radio` signal, `take_radio()`) and sounded when the aircraft it is to is within 5 km of the
+player or is the player's; sound is `radio.atc.crackle` and then `radio.atc.voice` on one `AudioStreamPlayer` on the
+`Vehicles` bus (there is no Radio bus), only when `Sound.enabled`; a line arriving while one plays is shown but not sounded.
+Landing lights at night are not done: the aircraft models have no light nodes.
+
+## Swim in pools and deep flood water; walking in starts a swim (G-2456 to G-2459, owner, 11 Dec 2026)
+
+Owner: "Wherever water exists I can swim." Closes the gaps G-2455 left.
+
+### G-2456: Mapped swimming pools are swimming water
+The 360 pools of the detail tiles (`leisure=swimming_pool`, `DetailTile.Zone`, median 70 m2, drawn flat at
+ground level by `DetailMeshes._pool` in the full chunk build, in the chunk holding the pool's centre) become
+`SwimWater` patches of kind `swimming_pool`: `CultureWiring._pools_of` reads them from the detail tile the
+build already read (`WorldSource.cached_detail`, new: never reads a file) for builds of level 2, unclipped
+(a pool is drawn whole, so all its edge is the shore). Their swim surface is `pool_surface` 0.05 m, the
+pool's drawn level: the figure drops 0.95 m below it as everywhere, so the ground hides the legs. No mesh
+or draw call is added. Pools under 25 m2 (6 of 360) are left out like small ponds. Pools inside a built
+hospital compound are not drawn but are still swimmable (not filtered; rare).
+
+### G-2457: Monsoon flood water 0.9 m deep or more can be swum
+`SwimWater.flood` = `FloodLayer.street_depth_at` (the street water `level - lift`, not the subways, whose
+floor is below the ground). The flood has no edge line, so its sample's "depth" is the water above
+`flood_swim_depth` 0.9 m times `flood_scale` 10, the shore is the swimmer's own point and the surface the
+water's top over the flat ground. SWIM is offered standing in 0.9 m or more; from `flood_auto_depth` 1.3 m
+the swim starts by itself; shallower than 0.9 m the swimmer stands up and wades (G-1431). GET OUT where
+the water is 1.2 m or less (1.05 m while struggling); energy and drowning as G-2453. Cost: one
+`FloodGround.lift_at` per sample while the flood is wet, none while dry.
+
+### G-2458: Walking into swimmable water starts a swim where the feet are at its surface
+Every 0.2 s on foot: if the player stands 0.5 m or more inside swimmable water (`SwimState.wet_entry`) and
+the feet are within 0.3 m above its surface (not more than 2 m below), the swim starts there. That is a pool
+walked onto, a deep flood, or a gap in a bank. Rivers, ponds, lakes and the sea keep their barriers
+(`WaterMeshes` bunds with 2.2 m colliders, the coast's solids): nobody walks or jumps into them, so their
+SWIM button stays; and a road or causeway at ground level over a river or pond (surface 0.75 m down) never
+starts a swim. Not while a respawn flow holds the body, and not within 50 m of where the player last drowned
+until moved away (the knock-out holds the body on the water while the screen fades; found by
+`test_swimming_in_a_real_pond_and_drowning_there`).
+
+### G-2459: What stays refused
+Wetland (171), mangrove (16) and saltpan (288) areas are drawn as ground covers, not water: not swimmable
+(tested). Drains, ditches and tunnelled waterways are not drawn: not swimmable. The Kapaleeshwarar tank
+stays a no-swim circle (G-2450). The peace zone's `swim` rule still applies.
+
+## G-1920: The helicopter's FIRE button and nose gun (owner, 11 Dec 2026: "Helicopter fire button not work")
+- **Root cause**: there was no FIRE for the helicopter at all. G-1502 gave the flight controls a stick, UP, DOWN and GET OUT;
+  the walking FIRE hides once the mode is `flying`, and `GunPlay` only fires on foot (`Combat.shoot` also refuses when in a
+  vehicle). So the walking FIRE the owner remembered was gone in the air and nothing replaced it.
+- **Design** (small, original, phone-cheap): a fixed forward machine gun, `HeliGun` (`src/combat/heli_gun.gd`, pure rules):
+  300 rounds, 10 a second, 12 damage fading to half at 110 m, rearmed on every boarding (on the pad), not in the air.
+  FIRE is a `HoldButton` in `FlightControls` above UP (on UP's outer edge; the mirror when left-handed) with the rounds left on
+  its face; keys: `player_fire` (R) and pad RB (the walking FIRE's own bindings).
+- **Aim**: where the camera's centre ray meets the world or vehicles or people (the crosshair a chase view has), else straight
+  ahead and 9 degrees down; the round runs from the muzzle under the nose to the first world or vehicle hit. At about 40 m
+  height the ground is out of its 110 m reach: fly lower to hit anything (weak: no crosshair is drawn yet).
+- **Effects**: the existing `GunFx` pool (tracer, flash: one draw call while shots show) and `HitPuffs`; the `shot` cue;
+  a small camera shake. One reused ray query, no per-frame allocations.
+- **Damage and rules**: `CombatWiring.air_shot` feeds the landing point to `Combat.blast` (splash 2.4 m, full within 1 m), so
+  knock-downs, deaths and group reactions are the existing ones; a police car or bike it met takes the damage as on foot;
+  `PoliceWiring.gunfire` reports it (wanted level), the street scatters, the fight points keep children away. Walkers and the
+  crowd are never hurt by it. Peace zones: `FlightWiring.may_fire` is `CultureWiring.allow_violence`, asked for the muzzle and
+  the impact (at most every 1.5 s while held); a refusal spends no round.
+- **Not done**: a crosshair, a sound of its own (the walking `shot` cue), police helicopter targets, civilians as targets.
+
+## G-2480: homes for sale are placed and audited on the building the city draws (11 Dec 2026)
+Owner: "the building is present in the middle of the road". Measured (`tests/tools/home_audit.gd`): all 11 listed
+buildings were drawn as building-pack models of another shape (the door and FOR SALE board stood on an OSM wall that
+was not there), and three listings had their wall on the carriageway's edge (the standing spot fell inside the home, the
+doorstep and board on the road; mylapore-3's footprint reached 1.3 m into a carriageway and was cut back by the
+clearway, leaving the door 1.2 m off the drawn wall). Decisions: (1) `ChunkBuilder.settle_buildings` holds the steps
+that change footprints (fusion, landmarks, detail, overlaps, clearway, hospitals); `build` calls it and
+`drawn_buildings(kit, cell)` gives the same result to anyone else. (2) `Kit.own_footprint` (filled from
+`HomeListings.osm_ids()`): a listed home is never replaced by a pack model; its procedural building is its OSM footprint.
+(3) `HomeSite.resolve` takes the city's kit and puts the door on the largest drawn piece; a site whose standing spot is
+inside the home is not offered. (4) `HomeSiteAudit` measures every listing (footprint into a carriageway with a 0.5 m
+tolerance, door on the drawn wall, standing spot not on a carriageway or inside a building and 0.35 m clear of other
+walls, the walk to the door free, board posts and doorstep off the road and out of buildings, door facing a road within
+30 m, no pack model); `test_home_site_audit.gd` asserts it for every listing, `test_homes_layer.gd` for the running
+city. besant-nagar-3, velachery-1 and mylapore-3 were replaced by clean buildings in the same areas (`--at=x,z` lists
+them).
+
+## G-2481: CHANGE CLOTHES and bought outfits show on the player's model (11 Dec 2026)
+Owner: GO INSIDE at home showed "two or three options" and "those buttons not worked". Through the real HUD every option
+answered, but CHANGE CLOTHES (and an outfit bought at the mall, "you wear it out of the shop") only changed the saved
+outfit: nothing on screen changed. Each outfit now has a colour variant of the player's clothes (`Life.OUTFIT_LOOKS`,
+an index of `PlayerCast.TINTS`); `MissionsLayer.outfit_worn` → `CharacterWiring.wear_look` puts it on the current model
+at once (no reload) and saves it with the character, so the next game starts in it. The variants turn the model's own
+colours, so the outfit's name ("green festival shirt") is not always the colour shown: a limit, not a bug.
+
+## G-2500: the starting Home is an owned home you walk into (owner, 12 Dec 2026)
+Owner: "make the starting home a walk-in room". The content's Home (place `home`, GO INSIDE at (18, 42.8)) was a dialog.
+Decisions: (1) It is OSM building 354245968, the drawn building beside the GO INSIDE spot, as `listings.json starter`
+(not among the homes for sale; its footprint is kept like a listing's, `HomeListings.osm_ids`). `HomeListing.door_near`
+slides its door along the road-facing wall to the GO INSIDE spot (`HomeSite.resolve`, corners 1.3 m clear): the standing
+spot is 2.0 m from the place, inside its 4 m ring; the audit (`test_home_site_audit.gd`) passes with no problems.
+(2) `HomeState` version 2: the starter (type `old`, 9 x 6, kolam on) is owned from the start with the `starter`
+furnishing; a version 1 section is migrated explicitly (`migrate_v1`: the starter is added, everything else as it was,
+`migrated_from` = 1), a damaged section or none is a new game with the starter, NEW GAME gives a fresh one, a section
+above 2 stays read-only (then GO INSIDE falls back to the dialog). An older build reading a version 2 save treats it as
+too new and keeps it untouched. (3) GO INSIDE asks `MissionsLayer.enter_place` (set by `HomesLayer`); when the starter's
+building is found it runs the bought-home flow (door, walk, fade, room, LEAVE back to the door), otherwise the place's
+dialog opens as before. No board and no ENTER button at the starter (GO INSIDE is its way in). (4) Inside, the room adds
+the dialog's actions: CLOTHES (`MissionsLayer.do_place_action`, the outfit on the model), STORIES (a list in `HomeHud`;
+a story chosen takes the player out and starts on the street, as the dialog did) beside FURNISH, SLEEP and LEAVE.
+
+## G-2501: homes start furnished; gifts; moving a piece (12 Dec 2026)
+Owner: "include more properties inside the home". `homes.json furnishings`: `starter` (22 pieces: cot with mat, almirah,
+bedside alarm clock, kitchen counter with gas stove, water filter and pot, TV, pooja shelf, brass lamp, garlanded frames,
+easy chair with newspaper, shoe rack, kolam doormat, fan, bulb, tube light, wall clock, calendar, two curtains, photo
+frames) and `move_in` (tube light, wall clock, calendar: wall pieces only, so every bought home's floor stays the
+player's). Each is checked by the editor's rules for every home type (unit test). Pieces a home came with are gifts
+(`PlacedProp.gift`, saved as `g: 1`): removing them pays nothing (no free money from CLEAR). A walkable piece (a doormat)
+may lie in the doorway cells. In FURNISH a tap on an empty spot moves the selected piece there for free
+(`HomeEditor.move`; a floor piece keeps its turn); tapping the selected piece again unselects it. No new button: the
+tool row is full at 915 wide.
+
+## G-2502: ten new home pieces and live clocks, calendars and TV (12 Dec 2026)
+Added (props.json, procedural like the rest, prices on the same scale): bedside table and alarm clock, steel almirah,
+wall mirror, steel trunk (petti), window curtain, easy chair and newspaper, wall shelf with radio, garlanded frames (plain
+panels, no deity images), kolam doormat, broom/winnow/bucket; the wall clock, calendar, TV unit and counter were
+remodelled (hour marks; tear-off pad; stand and set-top box; gas stove, pots, tumblers). 57 props, 8,446 triangles in all,
+the catalogue's total price ₹6,410 (under the ₹10,000 bound). No new category (an eighth tab does not fit 412 high).
+Live parts are data (`clock`, `calendar`, `screen` in a prop): `ClockHands` draws every clock's hands in one mesh,
+redrawn only when the game minute changes (the minute hand ticks, the hour hand moves each minute); the calendar is one
+`Label3D` per calendar with the day and the month from the game's date (`MonsoonCalendar`; Tamil months need native
+review); TV screens are one mesh whose unshaded colour cycles when switched on (TV ON/OFF button when a TV is in the
+room). The fan already spins (the approved model). The windows' middles moved to whole metres (3.0) so a two-slot curtain
+hangs centred.
+
+## G-2503: the street is really put away inside a home; the view after leaving (12 Dec 2026)
+Found with the starting home's screenshots: the city's chunks, parked cars and the homes' street doors were drawn all
+round the room (91 draw calls and 116,929 primitives inside at 915x412, the room alone being under 10,000). The cause:
+`CityWorld.visible = false` does not reach the streamed chunks or the play layer's vehicles, because they hang under
+plain `Node`s (`ChunkStreamer`, `Play`, `ParkedVehicles`) and Node3D visibility does not pass through a node that is not
+a Node3D; the 30 Nov "belt and braces" check only looked at `CityWorld.visible`. Also, entering sets the game state to
+`home`, and the performance switches then show the parked vehicles again. `HomesLayer._hide_world` now hides every Node3D
+under such a plain node and the layer's own street doors, again after the state change, and shows exactly those again
+on leaving (before the state change back, so the switches decide the parked cars as before). Inside: 41 draw calls and
+13,091 primitives with the HUD; 0 street meshes drawn (scene test counts them). The streamer and vehicles are unchanged.
+On leaving, the camera now looks at the house (the player walks out towards it): behind a player facing the street it sat
+in the building, since the drawn wall can be in front of the city's collider (0.4 m at the starting home) and the
+camera's sweep never meets it. Tested: the camera is on the street side of the door after leaving.
+
+## G-2402: a hoarding's whole footprint stays clear of buildings (owner, 12 Dec 2026)
+Owner: "I see some board is colliding". A probe over 36 hoardings in 7 chunks (St. Thomas Mount, Vadapalani and other dense spots) found 3 whose body overlapped a building: the planner only tested the foot and the two ends. It now tests seven points across the board at back, middle and face, plus a polygon overlap of the footprint (1.8 m deep) against every building outline (`_board_hits_building`). A new assertion in `test_signs_stand_off_the_carriageways_and_keep_the_budget` checks every hoarding. Result: 0 of 34 overlap; boards that failed move to a fall-back spot or are dropped.

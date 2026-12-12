@@ -8,6 +8,84 @@ about.tamil_review,"The Tamil text in this game is still being checked by Tamil 
 act.board_train,BOARD THE TRAIN
 act.get_in,GET IN
 act.take_over,TAKE OVER
+atc.abort_takeoff,"{callsign}, stop immediately, I say again, stop immediately! Takeoff cancelled."
+atc.airline.annam,Annam
+atc.airline.kili,Kili
+atc.airline.kuyil,Kuyil
+atc.airline.mayil,Mayil
+atc.btn.go_around,GO AROUND
+atc.btn.land,LAND
+atc.btn.pushback,PUSHBACK
+atc.btn.say_again,SAY AGAIN
+atc.btn.takeoff,TAKEOFF
+atc.btn.taxi,TAXI
+atc.btn.vacate,VACATE
+atc.callsign,{airline} {number}
+atc.cleared_land,"{callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared to land."
+atc.cleared_takeoff,"{callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared for takeoff."
+atc.continue_approach,"{callsign}, number {n}, continue approach runway {runway}."
+atc.cross_runway,"{callsign}, cross runway {runway} without delay."
+atc.extend,"{callsign}, number {n}, extend downwind, expect {delay} seconds delay for runway {runway}."
+atc.go_around_ack,"{callsign}, roger, climb on runway {runway} heading, you will be sequenced again."
+atc.go_around_no_clearance,"{callsign}, go around, no landing clearance yet. Climb on runway {runway} heading."
+atc.go_around_occupied,"{callsign}, go around, I say again, go around! Runway {runway} is occupied."
+atc.handoff,"{callsign}, leaving the circuit, frequency change approved. Good day."
+atc.hold_short_landing,"{callsign}, hold short runway {runway}, landing traffic."
+atc.hold_short_spacing,"{callsign}, hold short runway {runway}, number {n} for departure."
+atc.hold_traffic,"{callsign}, hold position, traffic ahead."
+atc.incursion,"{callsign}, runway {runway} is in use and you are on it! Vacate the runway immediately."
+atc.line_up,"{callsign}, runway {runway}, line up and wait."
+atc.next.approach,Fly the approach to runway {runway} and wait for landing clearance.
+atc.next.climb_away,Climb away from the airport. Ask for landing when you want to come back.
+atc.next.cross,"Cross the runway now, without stopping."
+atc.next.go_around,"Full throttle, climb straight ahead, gear and flaps up. The tower will sequence you again."
+atc.next.hold,Hold here and wait for the tower.
+atc.next.land,"Cleared: land on runway {runway}, then slow down."
+atc.next.leave_runway,You are on a runway without clearance: leave it now.
+atc.next.line_up,"Taxi onto runway {runway}, line up on the centre line and wait."
+atc.next.parked,"Parked. Open the door to get out, or ask for taxi to fly again."
+atc.next.pushback,"Push back from the stand, then ask for taxi."
+atc.next.request_landing,Ask the tower for landing before you join the approach.
+atc.next.request_takeoff,At the holding point: ask the tower for takeoff.
+atc.next.request_taxi,Ask the tower for taxi when you are ready to fly.
+atc.next.takeoff,"Full throttle along the centre line, pull up at rotation speed."
+atc.next.taxi,Follow the taxi line to the holding point and stop before runway {runway}.
+atc.next.taxi_gate,Follow the taxi line to your stand.
+atc.next.vacate,Slow down and leave the runway at the next exit.
+atc.nothing_to_repeat,"{callsign}, no instruction for you yet, stand by."
+atc.parked,"{callsign}, parked. Shut down when ready."
+atc.pushback,"{callsign}, push back and start approved."
+atc.rb.continue,"Continuing approach, number {n}, {callsign}."
+atc.rb.go_around,"Going around, {callsign}."
+atc.rb.handoff,"Good day, {callsign}."
+atc.rb.hold,"Holding position, {callsign}."
+atc.rb.hold_short,"Holding short runway {runway}, {callsign}."
+atc.rb.land,"Cleared to land runway {runway}, {callsign}."
+atc.rb.line_up,"Lining up and waiting runway {runway}, {callsign}."
+atc.rb.pushback,"Pushing back, {callsign}."
+atc.rb.takeoff,"Cleared for takeoff runway {runway}, {callsign}."
+atc.rb.taxi,"Taxiing as cleared, {callsign}."
+atc.rb.vacated,"Runway vacated, {callsign}."
+atc.rb.wilco,"Wilco, {callsign}."
+atc.req.go_around,"{tower}, {callsign}, going around."
+atc.req.landing,"{tower}, {callsign}, inbound, request landing."
+atc.req.pushback,"{tower}, {callsign}, request push back and start."
+atc.req.say_again,"{tower}, {callsign}, say again."
+atc.req.takeoff,"{tower}, {callsign}, holding point runway {runway}, ready for departure."
+atc.req.taxi,"{tower}, {callsign}, request taxi."
+atc.req.vacate,"{tower}, {callsign}, request to vacate the runway."
+atc.runway_change,"All stations, runway in use is now {runway}."
+atc.runway_entered,"{callsign}, you entered runway {runway} without clearance. Vacate the runway."
+atc.say_again,"{callsign}, I say again: {text}"
+atc.taxi_cross_hold,"{callsign}, taxi as cleared, hold short of runway {runway}."
+atc.taxi_gate,"{callsign}, taxi to stand {gate}."
+atc.taxi_holding,"{callsign}, taxi to holding point runway {runway} and hold short."
+atc.tower_generic,Tower
+atc.tower_name,{place} Tower
+atc.traffic_alert,"{callsign}, caution, traffic on runway {runway}."
+atc.unable,"{callsign}, unable at this time, stand by."
+atc.vacate,"{callsign}, vacate the runway at the next exit, taxi to stand {gate}."
+atc.vacated,"{callsign}, runway vacated, continue to stand {gate}."
 brand.clock,24/7
 brand.name,MADRAS
 brand.tagline,"CHENNAI, DAY AND NIGHT"
@@ -654,11 +732,19 @@ cul.stop.marina-beach.name,Marina Beach
 cul.stop.ripon-building.line,Home of the Greater Chennai Corporation; its foundation stone was laid in 1909.
 cul.stop.ripon-building.name,Ripon Building
 cul.swim.bank,Stay between the banks.
+cul.swim.edge,The map ends here. Swim back.
 cul.swim.energy,ENERGY
-cul.swim.hint,Shallow water. Swim towards the shore to get out.
+cul.swim.energy_low,ENERGY LOW
+cul.swim.exhausted,You are exhausted
+cul.swim.exhausted_detail,Reach the shore or you will drown.
+cul.swim.exhausted_plate,EXHAUSTED
+cul.swim.hint,Swim towards the shore to get out.
+cul.swim.hint_energy,Swimming uses energy. Run out of it and you drown.
+cul.swim.low,Energy low
+cul.swim.low_detail,Head for the shore now.
 cul.swim.not_here,Not here: this water is not for swimming.
+cul.swim.pulled_out,Pulled out of the water.
 cul.swim.rope,Stay inside the rope line.
-cul.swim.tired,You are tired. The water carries you back to the shore.
 cul.temple.complete,You have walked round the shrines
 cul.temple.complete_detail,A quiet visit. It is written in your heritage journal.
 cul.temple.half,Halfway round.
@@ -735,6 +821,7 @@ fare.out.one,Passenger getting out
 fare.out.other,Passengers getting out
 fare.patient_in,The patient is being loaded
 fare.patient_out,The patient is being taken in
+flight.no_ammo,Out of ammo
 flood.alert,Flood alert: {0}
 flood.car.flooded,Water too deep: the engine flooded. Get out and wade.
 flood.car.restarted,Out of the water: the engine starts again.
@@ -972,6 +1059,7 @@ ko.keep,You keep
 ko.keep_list,"Weapons · cash · the stage, from its start"
 ko.load_save,LOAD SAVE
 ko.title,Knocked out
+ko.title_drowned,Drowned
 ko.wake_at,You wake up at
 ko.wake_up,WAKE UP
 ko.waking,Waking up…
@@ -2273,3 +2361,38 @@ police_heli.warn_title,Marksman aiming!
 police_heli.warn_detail,Get under cover: roofs and walls stop the shots.
 shop.act.use,USE {0}
 shop.toast.used,Used: {0}
+plane.throttle_up,THROTTLE +
+plane.throttle_down,THROTTLE -
+plane.flaps,FLAPS
+plane.flaps_n,FLAPS {0}
+plane.gear,GEAR
+plane.gear_down,GEAR DOWN
+plane.gear_up,GEAR UP
+plane.radio,RADIO: {0}
+plane.wheel_brake,BRAKE
+plane.readout,{0} km/h · {1} m · THR {2}%
+plane.stall,"STALL! Nose down, more power"
+plane.crashed_title,Aeroplane down
+plane.crashed_detail,It will be back at its stand soon.
+plane.stop_first,Stop on the ground first
+cheat.n.tp_plane,Go to: the aeroplane at the airport
+home.clothes,CLOTHES
+home.stories,STORIES
+home.stories_title,Stories at home
+home.tv_on,TV ON
+home.tv_off,TV OFF
+home.close,CLOSE
+home.move_hint,"Tap an empty spot to move it, or ROTATE or REMOVE it"
+home.removed_gift,"Removed. It came with the home, so nothing is paid back."
+home.month_1,JAN
+home.month_2,FEB
+home.month_3,MAR
+home.month_4,APR
+home.month_5,MAY
+home.month_6,JUN
+home.month_7,JUL
+home.month_8,AUG
+home.month_9,SEP
+home.month_10,OCT
+home.month_11,NOV
+home.month_12,DEC

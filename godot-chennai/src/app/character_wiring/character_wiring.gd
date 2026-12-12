@@ -181,6 +181,16 @@ func apply(id: String, tint: int) -> String:
 	return ""
 
 
+## CHANGE CLOTHES (G-2481): the outfit's colour variant `look` goes on the model the player is
+## now, at once (no model reload), and is saved with the character so the next game starts in it.
+func wear_look(look: int) -> void:
+	current_tint = PlayerCast.tint_index(look)
+	var rig: PlayerRig = main.rig if main != null else null
+	if rig != null and not _model_missing(rig):
+		PlayerCast.apply_tint(rig.body.figure.model, current_tint)
+	write_choice(save_path, current_id, current_tint)
+
+
 static func _model_missing(rig: PlayerRig) -> bool:
 	return rig.body.figure == null or rig.body.figure.model == null
 

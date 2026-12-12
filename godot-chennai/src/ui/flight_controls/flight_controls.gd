@@ -6,6 +6,8 @@ extends Control
 ## - the stick (`FlightStick`) in the steering zone, its ring at rest where the steering ring rests;
 ## - UP (amber, where GAS is) and DOWN (coral, where BRAKE is) under the right thumb, held to climb
 ##   and sink; neither held: it holds its height;
+## - FIRE (G-1920) above UP, where the driving set keeps HORN: held to fire the nose gun, with the
+##   rounds left on its face;
 ## - GET OUT top-right in the corner cluster, shown only once it stands on the ground;
 ## - height and speed as a read-out at the bottom middle (messages go to the mission HUD's toast).
 ## It knows nothing of helicopters: `FlightWiring` reads `stick_value()`, `lift_value()`, listens
@@ -21,9 +23,12 @@ var stick: FlightStick
 var up_button: HoldButton
 var down_button: HoldButton
 var exit_button: HoldButton
+var fire_button: HoldButton
+var ammo_label: Label
 var readout: Label
 var _area: Control
 var _can_exit := false
+var _ammo_shown := -1
 
 
 func _init() -> void:
@@ -48,6 +53,19 @@ func _init() -> void:
 	down_button = _button("flight.down", "Down", 14)
 	down_button.dress(HoldButton.Look.PEDAL, PlateStyle.Tone.STOP)
 	_area.add_child(down_button)
+	fire_button = _button("ctl.fire", "Fire", 13)
+	fire_button.dress(HoldButton.Look.ROUND, PlateStyle.Tone.STOP)
+	_area.add_child(fire_button)
+	ammo_label = UiTheme.label("", 12, UiTheme.TEXT)
+	ammo_label.name = "Ammo"
+	ammo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ammo_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	ammo_label.add_theme_constant_override("outline_size", 3)
+	ammo_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	ammo_label.offset_top = -17.0
+	ammo_label.offset_bottom = -5.0
+	fire_button.add_child(ammo_label)
 	exit_button = _button("ctl.get_out", "Exit", 15)
 	exit_button.dress(HoldButton.Look.PILL, PlateStyle.Tone.NEUTRAL, UiIcons.DOOR, false, EXIT_INSET)
 	exit_button.pressed_down.connect(func() -> void: exit_pressed.emit())
@@ -95,6 +113,18 @@ func _place() -> void:
 		var rect: Rect2 = r[pair[1]]
 		c.position = rect.position
 		c.size = rect.size
+	# FIRE sits above UP where HORN does, at FIRE's size, on UP's outer edge (the mirror when
+	# left-handed: clear of GET OUT in the corner at 640 x 320); its word rides above the ammo count.
+	var horn: Rect2 = r[&"horn"]
+	var gas: Rect2 = r[&"gas"]
+	var fire_side := maxf(horn.size.x, ControlsLayout.FIRE_SIZE * settings.button_scale())
+	fire_button.size = Vector2(fire_side, fire_side)
+	var fire_x := gas.position.x if settings.left_handed else gas.end.x - fire_side
+	fire_button.position = Vector2(fire_x, horn.end.y - fire_side)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var box := fire_button.get_theme_stylebox(state)
+		if box is StyleBoxEmpty:
+			box.content_margin_bottom = fire_side * 0.22
 	# On the smallest screens (640 x 320) the bottom-middle read-out would touch DOWN: it moves to
 	# the left of the pedals, 8 px clear.
 	for b: HoldButton in [down_button, up_button]:
@@ -110,7 +140,7 @@ func _place() -> void:
 	stick.rest = Rect2((r[&"steer_rest"] as Rect2).position - zone.position, (r[&"steer_rest"] as Rect2).size)
 	stick.queue_redraw()
 	exit_button.visible = _can_exit
-	for b: HoldButton in [up_button, down_button, exit_button]:
+	for b: HoldButton in [up_button, down_button, exit_button, fire_button]:
 		b.fit_text()
 		b.modulate.a = settings.opacity
 
@@ -135,3 +165,15 @@ func set_can_exit(on: bool) -> void:
 
 func set_readout(text: String) -> void:
 	readout.text = text
+
+
+## FIRE is held (the nose gun fires while it is).
+func fire_held() -> bool:
+	return fire_button.held()
+
+
+## Rounds left, on FIRE's face.
+func set_ammo(rounds: int) -> void:
+	if rounds != _ammo_shown:
+		_ammo_shown = rounds
+		ammo_label.text = str(rounds)

@@ -3324,3 +3324,144 @@ The owner asked to finish the hill's remaining items.
   (`near:packbuildings+packbuildings`) and 37,605 within 1-10 mm; the chunk ground has 9,120 coplanar pairs and the far
   pack blocks 7,066. The tool's depth reach for the 0.1 m near plane: coplanar 29 m, 1-10 mm 130 m, 1-3 cm 224 m,
   3-10 cm 410 m. Not fixed here; a lead for the flicker work (pairs are not pixels: `flicker_shots` measures those).
+
+## Airport, part B: airfields as data, runways, lights, terminals (11 Dec 2026, worktree branch, G-2101…G-2106)
+Shared contract: `docs/airport_contract.md` (parts A flight and C air traffic control are other agents').
+- **What exists:** `tools/geo/export_airports.py` -> `data/airport/airports.json` (Chennai first, Tambaram, Cholavaram);
+  `AirportData` / `AirportRegistry` (`src/game_world/airport/`: `runway(ident)`, `runway_at(p, margin)`, `taxi_graph()`,
+  `route(from, to)`, `footprints`, `stand_polygon`, `line_on_runway`); `AirportLayer` / `AirportBuild` / `AirportPaint` and
+  `airport_lights.gdshader` (`src/game_engine/airport/`), wired in `CityWorld.setup` as `city.airports` (built within 3 km of an
+  airfield); `Clearway.add_airports` keeps buildings, poles, trees off the pavement and drops the mapped terminals and hangars
+  the layer draws; `AiArea.make` keeps traffic off runways; the parked airliners moved onto the Terminal 1 stands.
+- **For part C (`Tower`):** `AirportData.airports[i]` has `runways[].ends[].threshold/heading_deg/ident`, `holding_points[]`
+  (`runway_ident`), `gates[]` (nose-in `heading_deg`), `taxi_graph()` (nodes include the runway centre line between
+  thresholds: `runway_nodes`) and `route()`. Part A: runway colliders are boxes whose top is exactly
+  `AirportBuild.Y_RUNWAY` (0.100 m), the apron 0.065, the taxiways 0.082.
+- **Tests:** `tests/unit/test_airport_data.gd` (7), `tests/scene/test_airport_layer.gd` (9: flat colliders, one step a frame,
+  nothing of the city on the pavement, aircraft on stands), `tools/geo/tests/test_airports.py` (11). Screenshots:
+  `tests/tools/airport_shot.gd` under `xvfb-run` with the Compatibility renderer (software GL works).
+- **Weak / left:** nothing on a phone (no measurement of the layer's frame cost or its build time on the Adreno 613);
+  the terminals are drawn only within 3 km (chunks alone leave them out); the taxi graph has 53 of 966 nodes in small
+  islands that routes ignore; runway 12/30 is fitted 3.3 m worst-case off its mapped points; Tambaram and Cholavaram have no
+  gates (planes there stand where the AI puts them); wind-dependent windsock direction, apron floodlights, a
+  map/minimap hook and stopway chevrons are not done; approach lights sit over whatever the city has beyond the runway
+  ends only to 300 m (the clearway keeps buildings off the pavement, not off the approach corridor).
+## Air traffic control (airport Part C), 11 Dec 2026
+**Built** (`src/aviation/atc/`, decisions G-2201…G-2207): `Tower` (runway in use from the wind, runway lock,
+landing priority, departure spacing, taxi to the holding point with hold short, crossings, line-up and wait,
+take-off and landing clearances, go-arounds, vacate, give-way on taxiways, incursion warnings, handoff,
+arrival sequence with spacing), `AtcAircraft`, `AtcPhrases` (78 `atc.*` keys, Tamil needs native review),
+`AiTraffic` (spawns, gates, turnaround, caps 3/4/6), `PlayerAtcSession` (the radio panel's requests, replies
+and next step), `AtcRunway` and `AtcTaxiGraph` helpers; two synthesised radio sounds.
+
+**Tests** (`tests/unit/test_atc_*.gd`, toy mover in `tests/support/atc_fixture.gd` and `atc_sim.gd`): tower
+rules one by one, phraseology, the scheduler, and 20 simulated minutes of 6 AI aircraft with a player who
+blunders onto the runway three times (no two AI aircraft on the runway, no AI rolls onto it while the player
+is there, every arrival lands or goes around, every departure leaves, every blunder warned at once).
+
+**For Part D (wiring).** Build a `Tower` per airfield from `AirportData` (`tower.set_router(data.route)`),
+feed it every aircraft near the field each physics frame (player plane as kind `&"player"`; the player on
+foot or in a car on a runway can be passed too, it gets the same warnings), `set_wind` from `Weather`, step
+`AiTraffic` with the quality preset's cap and carry out its spawn/despawn commands with `PlaneAutopilot`
+following `clearance_for(id)` (taxi routes are ground points; `continue_approach` with `delay_s > 0` means
+extend or orbit that long; `go_around` gives a climb-out point). Drain `take_messages()` into the radio panel
+and play `radio.atc.crackle` / `radio.atc.voice` under each line; draw `PlayerAtcSession.options()` as
+buttons.
+
+**Weak or not done.** Tested only against toy straight-line movers and an invented field, never with
+`AirportData`'s real Chennai data or `PlaneAutopilot`. Taxi give-way is a cone check, not route
+reservations (head-on pairs on one taxiway are not solved). One runway in use per field; intersection
+departures, parallel runways and helicopters are not handled. Arrivals are sequenced only after they call;
+the approach path itself (downwind, base) is the autopilot's. Radio sounds not wired, never listened to on a
+phone. The Tamil radio lines need a native speaker.
+## Aeroplanes, Part A: flight, body, model, AI pilot (G-2001 to G-2003), 11 Dec 2026
+Contract: `docs/airport_contract.md` (Part A). Built in `src/vehicles/aircraft/`: `plane_flight.gd` (`PlaneFlight`,
+forces, stall, ground roll, touchdown judging), `player_plane.gd` (`PlayerPlane`, body, crashes, doors, seat),
+`plane_model.gd` (`PlaneModel`, LOD GLBs, moving parts), `plane_autopilot.gd` (`PlaneAutopilot`, taxi, takeoff,
+circuit, glide path, flare, rollout, go-around, depart). Tests: `tests/unit/test_plane_flight.gd` (10),
+`tests/unit/test_plane_autopilot.gd` (6), `tests/scene/test_player_plane.gd` (8), headless only; no screenshots yet
+(nothing is in the game until Part D wires it). For Part D: inputs are `stick`, `rudder`, `flight.throttle/flaps/
+gear_down/brakes/engine_on`; HUD reads `flight.airspeed`, `stall_warning`, `stalled`, `last_event`; sounds can key off
+`last_event` and `door_changed`; `park` takes a yaw (not a compass heading). Left: doors move only on LOD 0 (LOD 1/2
+have no door nodes; pass `near_lod` 0 for the player's own plane if doors must show on phones); collision shapes do
+not pitch with the model; the airliner reaches 240 m/s at full throttle (no altitude model, no Mach); no wind; the
+light aircraft's propeller turn rate is visual (32 rad/s), not its 2,400 rpm.
+
+## Swim wherever there is water, and drowning (G-2450 to G-2455), 11 Dec 2026
+Owner: swim wherever water exists, die when out of energy. Done and tested headless (not on a phone):
+- `SwimWater` answers for the map's ponds, lakes, tanks and reservoirs (`patches_of`, cached per shown
+  chunk build in `CultureWiring._areas_near`), and streams; the sea has no rope line, only the world's
+  edge (60 m inside the bounds). The Kapaleeshwarar tank is a no-swim circle (respect; one JSON row).
+- GET OUT only within 3 m of a shore. Below 25 % energy: toast and a red pulsing plate. At zero: "You are
+  exhausted", gasps, 5 s of struggling (saved within 1.5 m of a shore), then `CombatWiring.player_died
+  (&"drowned")`: the usual knock-out flow titled DROWNED, the hospital, the bill.
+- Tests: `test_culture.gd` (pond, lake budget, real pond tile, drowning, rescue, edge),
+  `test_culture_wiring.gd` (pond, drowning through `die`, rescue, god mode), `test_respawn_flow.gd`
+  (`player_died(&"drowned")`), `test_respawn_layout.gd` (DROWNED fits), `test_culture_layout.gd` (plate
+  states), `test_culture_game.gd` (a real pond at (3445, 2775): SWIM, drown, hospital).
+- Not done: swimming pools, flood water, a swim/drown animation; Tamil unread.
+
+## AI air traffic wiring (airport Part D, traffic half), 11 Dec 2026, G-2301…G-2305
+**Built** (`src/app/air_traffic/`): `AirTrafficWiring` (`static add(main)`, `make(world, focus)`, `step(dt)` for tests;
+`player_aircraft: Callable` returning `{pos (scene), heading_deg, speed, on_ground, callsign}` or `{}`; `player_session`,
+`take_radio()`, `request(kind)`, `options()`, signal `radio(text, from)`), `AiAircraft` (one AI plane), `AirportSurface`
+(pavement heights). `add(main)` is not called from `main.gd` yet: the coordinator wires it (and `active` follows
+`main.state == &"play"`). The player's plane must pass its record through `player_aircraft` (`PlaneWiring.aircraft_record()`).
+**Tests**: `tests/scene/test_air_traffic_wiring.gd` (9, headless, no GLBs, stepped by hand: sleep/wake at 7 km, cap, one
+aircraft on the runway at a time over 15 minutes, landing then vacate then gate, heights against the layer's colliders within
+5 cm, the reserved gates unused, a player on the runway is warned, radio sound). Screenshot tool `tests/tools/air_traffic_shot.gd`.
+**Weak or not done**: models and the 30 Hz far steps never run with the GLBs in a test (only the shot tool loads them);
+nothing measured on the phone; no landing lights; departures do not fly a circuit (G-2301); extended arrivals (`delay_s`) are
+not orbited; aircraft are not collision-checked against the player's plane or scenery; a crashed AI aircraft stays frozen
+until `AiTraffic.MAX_LIFE`; arrivals stop where the route ends, not nose-in at the gate heading.
+
+## Pools, flood water and walking in (G-2456 to G-2459), 11 Dec 2026
+- Mapped swimming pools are swimmable at their drawn level (`CultureWiring._pools_of`, from the detail tile
+  the chunk build read; `WorldSource.cached_detail`). Standing on a pool starts a swim by itself.
+- Monsoon flood water: SWIM offered from 0.9 m, a swim starts by itself from 1.3 m, standing up below 0.9 m
+  (`FloodLayer.street_depth_at` -> `SwimWater.flood`).
+- Walking in starts a swim only where the feet are at the water (pools, floods, bank gaps); rivers, ponds and
+  the sea keep their barriers and the SWIM button.
+- Tests: `test_culture.gd` (pool, flood, refusals, a real pool), `test_culture_wiring.gd` (walking onto a
+  pool, a causeway refusal, flood), `test_culture_game.gd` (a real pool at (5534, 2496)).
+
+## Helicopter FIRE (G-1920), `worktree-agent-a423ed1bba7296364`, 11 Dec 2026
+Owner: "Helicopter fire button not work." Cause: the flight controls had no FIRE (the walking one hides in `flying` and
+`GunPlay` only fires on foot). Now `HeliGun` (rules), FIRE in `FlightControls` (button, R, pad RB), `FlightWiring._fire`
+(aim, tracer via `GunFx`, peace-zone hook) and `CombatWiring.air_shot` (damage through `Combat.blast`, police, scare).
+Tests: `tests/unit/test_heli_gun.gd`, `tests/scene/test_heli_gun.gd` (button touch, ammo, cooldown, key, on foot, peace, empty,
+rearm), `test_heli_gun_damage.gd`, FIRE cases in `test_flight_controls_layout.gd` (915x412 and 640x320, English, Tamil, both,
+both hands). Weak: no crosshair, no screenshots yet (headless), range 110 m so high flight cannot hit the ground; Tamil
+`flight.no_ammo` needs native review.
+
+## Homes on the road and the GO INSIDE options (11 Dec 2026, G-2480, G-2481)
+Owner: a home "in the middle of the road"; GO INSIDE at home shows options that "not worked".
+- Found: all 11 listed homes were drawn as building-pack models of another shape (door and board on a wall that was not
+  drawn); 3 listings had no pavement (spot inside the home, board on the road). Fixed in the chunk build (listed homes
+  keep their footprint), in `HomeSite` (door on the drawn footprint) and in `listings.json` (3 replaced). Audit:
+  `tests/tools/home_audit.gd` (rows per home; `-- --at=x,z` for clean replacements), test `test_home_site_audit.gd`.
+  Screenshots (12 Dec) showed the first besant-nagar-3 replacement's door behind a flowering bush: replaced again by
+  OSM 355989693 (clear front). The audit does not check plants in front of the door; screenshots still matter.
+- GO INSIDE at Home: SLEEP, CHANGE CLOTHES, the stories and LEAVE all worked through the HUD except that CHANGE CLOTHES
+  changed nothing visible; now the outfit's colour goes on the model (also for outfits bought at the mall).
+  `test_place_dialog.gd` taps every option of every place; layout at 915x412 in English, Tamil and both.
+- Not done (the room part done 12 Dec, G-2500): the content's own Home (GO INSIDE near the start) is still a dialog, not a room you walk into like a bought
+  home; making it one needs a starter listing owned from the start (save format, HomeState). Outfit colours are hue turns
+  of the model's own clothes, so names and colours do not always match. Nothing measured on the phone.
+
+## The starting home is a room; more for the home (12 Dec 2026, G-2500 to G-2503)
+Owner: make the starting home a walk-in room; "include more properties inside the home and decorate ... clock".
+- GO INSIDE at Home walks into the family home's room (door, fade, room, LEAVE at the door), owned from the start
+  (`listings.json starter`, `HomeState` save version 2 with an explicit `migrate_v1`; old saves load). Inside: SLEEP,
+  CLOTHES, STORIES (a story chosen takes the player out and starts), TV ON/OFF, FURNISH, LEAVE. Other places keep
+  their dialog. Door and standing spot pass `HomeSiteAudit` (`door_near` hint).
+- Ten new pieces (57 in all), remodelled clock, calendar, TV and counter; live wall and alarm clocks (game time, minute
+  hand ticks), tear-off calendar (game date), TV on/off. New homes come with a tube light, wall clock and calendar; the
+  starting home with 22 pieces. Gifts refund nothing; a tap on an empty spot in FURNISH moves the selected piece.
+- Fixed on the way (G-2503): the street was drawn round every home's room (chunks under plain Nodes); the camera after
+  leaving sat inside the building.
+- Tests: `tests/unit/test_home_furnishing.gd` (catalogue, layouts, clock angles, save v1/v2), scene tests in
+  `test_homes_layer.gd`, `test_home_interior.gd`, `test_place_dialog.gd`. Shots: `tests/tools/starter_home_shots.gd`.
+- Not done: Tamil names and months need native review; nothing measured on a phone; the TV shows changing colours, not
+  pictures; an older build reads a version 2 save's homes as too new (it keeps the file, ignores the homes).
+

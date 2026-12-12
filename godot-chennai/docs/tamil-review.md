@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2274 Tamil strings, 2274 still need native review, 0 reviewed.**
+**2397 Tamil strings, 2397 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -28,6 +28,84 @@ English only.
 | `act.board_train` | BOARD THE TRAIN | ரயிலில் ஏறு | needs native review |
 | `act.get_in` | GET IN | ஏறு | needs native review |
 | `act.take_over` | TAKE OVER | வண்டியைப் பிடி | needs native review |
+| `atc.abort_takeoff` | {callsign}, stop immediately, I say again, stop immediately! Takeoff cancelled. | {callsign}, உடனே நிறுத்துங்கள், மீண்டும் சொல்கிறேன், உடனே நிறுத்துங்கள்! புறப்பாடு ரத்து. | needs native review |
+| `atc.airline.annam` | Annam | அன்னம் | needs native review |
+| `atc.airline.kili` | Kili | கிளி | needs native review |
+| `atc.airline.kuyil` | Kuyil | குயில் | needs native review |
+| `atc.airline.mayil` | Mayil | மயில் | needs native review |
+| `atc.btn.go_around` | GO AROUND | மீண்டும் ஏறு | needs native review |
+| `atc.btn.land` | LAND | தரையிறக்கம் | needs native review |
+| `atc.btn.pushback` | PUSHBACK | பின்தள்ளல் | needs native review |
+| `atc.btn.say_again` | SAY AGAIN | மீண்டும் சொல் | needs native review |
+| `atc.btn.takeoff` | TAKEOFF | புறப்பாடு | needs native review |
+| `atc.btn.taxi` | TAXI | டாக்ஸி | needs native review |
+| `atc.btn.vacate` | VACATE | வெளியேறு | needs native review |
+| `atc.callsign` | {airline} {number} | {airline} {number} | needs native review |
+| `atc.cleared_land` | {callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared to land. | {callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, தரையிறங்க அனுமதி. | needs native review |
+| `atc.cleared_takeoff` | {callsign}, wind {wind_dir} at {wind_kt} knots, runway {runway}, cleared for takeoff. | {callsign}, காற்று {wind_dir} திசையில் {wind_kt} நாட்ஸ், ஓடுபாதை {runway}, புறப்பட அனுமதி. | needs native review |
+| `atc.continue_approach` | {callsign}, number {n}, continue approach runway {runway}. | {callsign}, நீங்கள் {n}-ஆவது, ஓடுபாதை {runway}-க்கு அணுகுதலைத் தொடருங்கள். | needs native review |
+| `atc.cross_runway` | {callsign}, cross runway {runway} without delay. | {callsign}, தாமதமின்றி ஓடுபாதை {runway}-ஐக் கடந்து செல்லுங்கள். | needs native review |
+| `atc.extend` | {callsign}, number {n}, extend downwind, expect {delay} seconds delay for runway {runway}. | {callsign}, நீங்கள் {n}-ஆவது, சுற்றை நீட்டுங்கள், ஓடுபாதை {runway}-க்கு சுமார் {delay} வினாடி தாமதம். | needs native review |
+| `atc.go_around_ack` | {callsign}, roger, climb on runway {runway} heading, you will be sequenced again. | {callsign}, சரி, ஓடுபாதை {runway} திசையில் ஏறுங்கள், மீண்டும் வரிசையில் சேர்ப்போம். | needs native review |
+| `atc.go_around_no_clearance` | {callsign}, go around, no landing clearance yet. Climb on runway {runway} heading. | {callsign}, மேலே ஏறுங்கள், இன்னும் தரையிறங்க அனுமதி இல்லை. ஓடுபாதை {runway} திசையில் ஏறுங்கள். | needs native review |
+| `atc.go_around_occupied` | {callsign}, go around, I say again, go around! Runway {runway} is occupied. | {callsign}, மேலே ஏறுங்கள், மீண்டும் சொல்கிறேன், மேலே ஏறுங்கள்! ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது. | needs native review |
+| `atc.handoff` | {callsign}, leaving the circuit, frequency change approved. Good day. | {callsign}, சுற்றை விட்டுச் செல்கிறீர்கள், அலைவரிசை மாற்ற அனுமதி. நல்வாழ்த்துகள். | needs native review |
+| `atc.hold_short_landing` | {callsign}, hold short runway {runway}, landing traffic. | {callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், ஒரு விமானம் தரையிறங்குகிறது. | needs native review |
+| `atc.hold_short_spacing` | {callsign}, hold short runway {runway}, number {n} for departure. | {callsign}, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள், புறப்பட நீங்கள் {n}-ஆவது. | needs native review |
+| `atc.hold_traffic` | {callsign}, hold position, traffic ahead. | {callsign}, இருந்த இடத்திலேயே நில்லுங்கள், முன்னால் வேறு விமானம் உள்ளது. | needs native review |
+| `atc.incursion` | {callsign}, runway {runway} is in use and you are on it! Vacate the runway immediately. | {callsign}, பயன்பாட்டில் உள்ள ஓடுபாதை {runway}-இல் இருக்கிறீர்கள்! உடனே ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.line_up` | {callsign}, runway {runway}, line up and wait. | {callsign}, ஓடுபாதை {runway}, வரிசையில் நின்று காத்திருங்கள். | needs native review |
+| `atc.next.approach` | Fly the approach to runway {runway} and wait for landing clearance. | ஓடுபாதை {runway}-ஐ நோக்கிப் பறந்து, தரையிறங்கும் அனுமதிக்குக் காத்திருங்கள். | needs native review |
+| `atc.next.climb_away` | Climb away from the airport. Ask for landing when you want to come back. | விமான நிலையத்திலிருந்து மேலே ஏறிச் செல்லுங்கள். திரும்பி வர விரும்பும்போது தரையிறங்க அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.cross` | Cross the runway now, without stopping. | நிற்காமல் இப்போதே ஓடுபாதையைக் கடந்து செல்லுங்கள். | needs native review |
+| `atc.next.go_around` | Full throttle, climb straight ahead, gear and flaps up. The tower will sequence you again. | முழு வேகம், நேராக மேலே ஏறுங்கள், சக்கரங்களையும் இறக்கைத் தட்டுகளையும் உயர்த்துங்கள். கோபுரம் உங்களை மீண்டும் வரிசையில் சேர்க்கும். | needs native review |
+| `atc.next.hold` | Hold here and wait for the tower. | இங்கேயே நின்று கோபுரத்தின் அறிவிப்புக்குக் காத்திருங்கள். | needs native review |
+| `atc.next.land` | Cleared: land on runway {runway}, then slow down. | அனுமதி கிடைத்தது: ஓடுபாதை {runway}-இல் தரையிறங்கி, வேகத்தைக் குறையுங்கள். | needs native review |
+| `atc.next.leave_runway` | You are on a runway without clearance: leave it now. | அனுமதியின்றி ஓடுபாதையில் இருக்கிறீர்கள்: உடனே வெளியேறுங்கள். | needs native review |
+| `atc.next.line_up` | Taxi onto runway {runway}, line up on the centre line and wait. | ஓடுபாதை {runway}-க்குள் சென்று, நடுக்கோட்டில் நின்று காத்திருங்கள். | needs native review |
+| `atc.next.parked` | Parked. Open the door to get out, or ask for taxi to fly again. | நிறுத்திவிட்டீர்கள். இறங்க கதவைத் திறங்கள், அல்லது மீண்டும் பறக்க டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.pushback` | Push back from the stand, then ask for taxi. | நிறுத்துமிடத்திலிருந்து பின்னோக்கி வந்து, பிறகு டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_landing` | Ask the tower for landing before you join the approach. | அணுகுதலில் சேரும் முன் கோபுரத்திடம் தரையிறங்க அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_takeoff` | At the holding point: ask the tower for takeoff. | காத்திருப்பு இடத்தில் இருக்கிறீர்கள்: கோபுரத்திடம் புறப்பட அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.request_taxi` | Ask the tower for taxi when you are ready to fly. | பறக்கத் தயாரானதும் கோபுரத்திடம் டாக்ஸி அனுமதி கேளுங்கள். | needs native review |
+| `atc.next.takeoff` | Full throttle along the centre line, pull up at rotation speed. | நடுக்கோட்டில் முழு வேகம் கொடுத்து, எழும் வேகம் வந்ததும் மேலே இழுங்கள். | needs native review |
+| `atc.next.taxi` | Follow the taxi line to the holding point and stop before runway {runway}. | டாக்ஸி கோட்டைப் பின்பற்றி காத்திருப்பு இடத்துக்குச் சென்று, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள். | needs native review |
+| `atc.next.taxi_gate` | Follow the taxi line to your stand. | டாக்ஸி கோட்டைப் பின்பற்றி உங்கள் நிறுத்துமிடத்துக்குச் செல்லுங்கள். | needs native review |
+| `atc.next.vacate` | Slow down and leave the runway at the next exit. | வேகத்தைக் குறைத்து அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.nothing_to_repeat` | {callsign}, no instruction for you yet, stand by. | {callsign}, உங்களுக்கு இன்னும் அறிவுறுத்தல் இல்லை, காத்திருங்கள். | needs native review |
+| `atc.parked` | {callsign}, parked. Shut down when ready. | {callsign}, நிறுத்திவிட்டீர்கள். தயாரானதும் எஞ்சினை அணைக்கலாம். | needs native review |
+| `atc.pushback` | {callsign}, push back and start approved. | {callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி. | needs native review |
+| `atc.rb.continue` | Continuing approach, number {n}, {callsign}. | அணுகுதலைத் தொடர்கிறோம், {n}-ஆவது, {callsign}. | needs native review |
+| `atc.rb.go_around` | Going around, {callsign}. | மேலே ஏறுகிறோம், {callsign}. | needs native review |
+| `atc.rb.handoff` | Good day, {callsign}. | நன்றி, வணக்கம், {callsign}. | needs native review |
+| `atc.rb.hold` | Holding position, {callsign}. | இருந்த இடத்தில் நிற்கிறோம், {callsign}. | needs native review |
+| `atc.rb.hold_short` | Holding short runway {runway}, {callsign}. | ஓடுபாதை {runway}-க்கு முன் நிற்கிறோம், {callsign}. | needs native review |
+| `atc.rb.land` | Cleared to land runway {runway}, {callsign}. | ஓடுபாதை {runway}-இல் தரையிறங்க அனுமதி பெற்றோம், {callsign}. | needs native review |
+| `atc.rb.line_up` | Lining up and waiting runway {runway}, {callsign}. | ஓடுபாதை {runway}-இல் வரிசையில் நின்று காத்திருக்கிறோம், {callsign}. | needs native review |
+| `atc.rb.pushback` | Pushing back, {callsign}. | பின்னோக்கித் தள்ளுகிறோம், {callsign}. | needs native review |
+| `atc.rb.takeoff` | Cleared for takeoff runway {runway}, {callsign}. | ஓடுபாதை {runway}-இலிருந்து புறப்பட அனுமதி பெற்றோம், {callsign}. | needs native review |
+| `atc.rb.taxi` | Taxiing as cleared, {callsign}. | அனுமதித்தபடி டாக்ஸி செய்கிறோம், {callsign}. | needs native review |
+| `atc.rb.vacated` | Runway vacated, {callsign}. | ஓடுபாதையை விட்டு வெளியேறினோம், {callsign}. | needs native review |
+| `atc.rb.wilco` | Wilco, {callsign}. | அப்படியே செய்கிறோம், {callsign}. | needs native review |
+| `atc.req.go_around` | {tower}, {callsign}, going around. | {tower}, {callsign}, மேலே ஏறுகிறோம். | needs native review |
+| `atc.req.landing` | {tower}, {callsign}, inbound, request landing. | {tower}, {callsign}, விமான நிலையத்தை நோக்கி வருகிறோம், தரையிறங்க அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.pushback` | {tower}, {callsign}, request push back and start. | {tower}, {callsign}, பின்னோக்கித் தள்ளவும் எஞ்சினைத் தொடங்கவும் அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.say_again` | {tower}, {callsign}, say again. | {tower}, {callsign}, மீண்டும் சொல்லுங்கள். | needs native review |
+| `atc.req.takeoff` | {tower}, {callsign}, holding point runway {runway}, ready for departure. | {tower}, {callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்தில் இருக்கிறோம், புறப்படத் தயார். | needs native review |
+| `atc.req.taxi` | {tower}, {callsign}, request taxi. | {tower}, {callsign}, டாக்ஸி செய்ய அனுமதி கேட்கிறோம். | needs native review |
+| `atc.req.vacate` | {tower}, {callsign}, request to vacate the runway. | {tower}, {callsign}, ஓடுபாதையை விட்டு வெளியேற அனுமதி கேட்கிறோம். | needs native review |
+| `atc.runway_change` | All stations, runway in use is now {runway}. | அனைவருக்கும்: இப்போது பயன்பாட்டில் உள்ள ஓடுபாதை {runway}. | needs native review |
+| `atc.runway_entered` | {callsign}, you entered runway {runway} without clearance. Vacate the runway. | {callsign}, அனுமதியின்றி ஓடுபாதை {runway}-இல் நுழைந்தீர்கள். ஓடுபாதையை விட்டு வெளியேறுங்கள். | needs native review |
+| `atc.say_again` | {callsign}, I say again: {text} | {callsign}, மீண்டும் சொல்கிறேன்: {text} | needs native review |
+| `atc.taxi_cross_hold` | {callsign}, taxi as cleared, hold short of runway {runway}. | {callsign}, அனுமதித்த வழியில் டாக்ஸி செய்து, ஓடுபாதை {runway}-க்கு முன் நில்லுங்கள். | needs native review |
+| `atc.taxi_gate` | {callsign}, taxi to stand {gate}. | {callsign}, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள். | needs native review |
+| `atc.taxi_holding` | {callsign}, taxi to holding point runway {runway} and hold short. | {callsign}, ஓடுபாதை {runway} காத்திருப்பு இடத்துக்கு டாக்ஸி செய்து, ஓடுபாதைக்கு முன் நில்லுங்கள். | needs native review |
+| `atc.tower_generic` | Tower | கட்டுப்பாட்டுக் கோபுரம் | needs native review |
+| `atc.tower_name` | {place} Tower | {place} கட்டுப்பாட்டுக் கோபுரம் | needs native review |
+| `atc.traffic_alert` | {callsign}, caution, traffic on runway {runway}. | {callsign}, எச்சரிக்கை, ஓடுபாதை {runway}-இல் வேறு வாகனம் உள்ளது. | needs native review |
+| `atc.unable` | {callsign}, unable at this time, stand by. | {callsign}, இப்போது முடியாது, காத்திருங்கள். | needs native review |
+| `atc.vacate` | {callsign}, vacate the runway at the next exit, taxi to stand {gate}. | {callsign}, அடுத்த வெளியேறும் வழியில் ஓடுபாதையை விட்டு, நிறுத்துமிடம் {gate}-க்கு டாக்ஸி செய்யுங்கள். | needs native review |
+| `atc.vacated` | {callsign}, runway vacated, continue to stand {gate}. | {callsign}, ஓடுபாதையை விட்டு வெளியேறினீர்கள், நிறுத்துமிடம் {gate}-க்குத் தொடருங்கள். | needs native review |
 | `brand.clock` | 24/7 | 24/7 | needs native review |
 | `brand.name` | MADRAS | மெட்ராஸ் | needs native review |
 | `brand.tagline` | CHENNAI, DAY AND NIGHT | சென்னை, இரவும் பகலும் | needs native review |
@@ -674,11 +752,19 @@ English only.
 | `cul.stop.ripon-building.line` | Home of the Greater Chennai Corporation; its foundation stone was laid in 1909. | பெருநகர சென்னை மாநகராட்சியின் தலைமையகம்; அதன் அடிக்கல் 1909-இல் நாட்டப்பட்டது. | needs native review |
 | `cul.stop.ripon-building.name` | Ripon Building | ரிப்பன் மாளிகை | needs native review |
 | `cul.swim.bank` | Stay between the banks. | கரைகளுக்கு இடையே இருங்கள். | needs native review |
+| `cul.swim.edge` | The map ends here. Swim back. | வரைபடம் இங்கே முடிகிறது. திரும்பி நீந்துங்கள். | needs native review |
 | `cul.swim.energy` | ENERGY | சக்தி | needs native review |
-| `cul.swim.hint` | Shallow water. Swim towards the shore to get out. | ஆழமில்லாத தண்ணீர். வெளியேற கரையை நோக்கி நீந்துங்கள். | needs native review |
+| `cul.swim.energy_low` | ENERGY LOW | சக்தி குறைவு | needs native review |
+| `cul.swim.exhausted` | You are exhausted | நீங்கள் சோர்ந்துவிட்டீர்கள் | needs native review |
+| `cul.swim.exhausted_detail` | Reach the shore or you will drown. | கரையை அடையுங்கள், இல்லையெனில் மூழ்கிவிடுவீர்கள். | needs native review |
+| `cul.swim.exhausted_plate` | EXHAUSTED | சோர்வு | needs native review |
+| `cul.swim.hint` | Swim towards the shore to get out. | வெளியேற கரையை நோக்கி நீந்துங்கள். | needs native review |
+| `cul.swim.hint_energy` | Swimming uses energy. Run out of it and you drown. | நீச்சலுக்குச் சக்தி தேவை. சக்தி தீர்ந்தால் மூழ்கிவிடுவீர்கள். | needs native review |
+| `cul.swim.low` | Energy low | சக்தி குறைவு | needs native review |
+| `cul.swim.low_detail` | Head for the shore now. | இப்போதே கரைக்குச் செல்லுங்கள். | needs native review |
 | `cul.swim.not_here` | Not here: this water is not for swimming. | இங்கே வேண்டாம்: இந்தத் தண்ணீர் நீந்துவதற்கு அல்ல. | needs native review |
+| `cul.swim.pulled_out` | Pulled out of the water. | தண்ணீரிலிருந்து வெளியே இழுக்கப்பட்டீர்கள். | needs native review |
 | `cul.swim.rope` | Stay inside the rope line. | கயிற்றுக் கோட்டுக்குள் இருங்கள். | needs native review |
-| `cul.swim.tired` | You are tired. The water carries you back to the shore. | களைப்பாக இருக்கிறது. தண்ணீர் உங்களைக் கரைக்குக் கொண்டு செல்கிறது. | needs native review |
 | `cul.temple.complete` | You have walked round the shrines | சன்னதிகளைச் சுற்றி வந்தீர்கள் | needs native review |
 | `cul.temple.complete_detail` | A quiet visit. It is written in your heritage journal. | அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது. | needs native review |
 | `cul.temple.half` | Halfway round. | பாதி சுற்று முடிந்தது. | needs native review |
@@ -755,6 +841,7 @@ English only.
 | `fare.out.other` | Passengers getting out | பயணிகள் இறங்குகிறார்கள் | needs native review |
 | `fare.patient_in` | The patient is being loaded | நோயாளியை ஏற்றுகிறார்கள் | needs native review |
 | `fare.patient_out` | The patient is being taken in | நோயாளியை உள்ளே அழைத்துச் செல்கிறார்கள் | needs native review |
+| `flight.no_ammo` | Out of ammo | தோட்டாக்கள் தீர்ந்தன | needs native review |
 | `flood.alert` | Flood alert: {0} | வெள்ள எச்சரிக்கை: {0} | needs native review |
 | `flood.car.flooded` | Water too deep: the engine flooded. Get out and wade. | நீர் மிக ஆழம்: இன்ஜினில் நீர் புகுந்துவிட்டது. இறங்கி நடந்து செல்லுங்கள். | needs native review |
 | `flood.car.restarted` | Out of the water: the engine starts again. | நீரிலிருந்து வெளியே: இன்ஜின் மீண்டும் இயங்குகிறது. | needs native review |
@@ -992,6 +1079,7 @@ English only.
 | `ko.keep_list` | Weapons · cash · the stage, from its start | ஆயுதங்கள் · பணம் · கட்டம், தொடக்கத்திலிருந்து | needs native review |
 | `ko.load_save` | LOAD SAVE | சேமிப்பைத் திற | needs native review |
 | `ko.title` | Knocked out | மயக்கம் | needs native review |
+| `ko.title_drowned` | Drowned | நீரில் மூழ்கினீர்கள் | needs native review |
 | `ko.wake_at` | You wake up at | நீங்கள் கண் விழிக்கும் இடம் | needs native review |
 | `ko.wake_up` | WAKE UP | கண் விழி | needs native review |
 | `ko.waking` | Waking up… | கண் விழிக்கிறீர்கள்… | needs native review |
@@ -2293,3 +2381,38 @@ English only.
 | `police_heli.warn_detail` | Get under cover: roofs and walls stop the shots. | மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும். | needs native review |
 | `shop.act.use` | USE {0} | பயன்படுத்து {0} | needs native review |
 | `shop.toast.used` | Used: {0} | பயன்படுத்தப்பட்டது: {0} | needs native review |
+| `plane.throttle_up` | THROTTLE + | த்ராட்டில் + | needs native review |
+| `plane.throttle_down` | THROTTLE - | த்ராட்டில் - | needs native review |
+| `plane.flaps` | FLAPS | படல்கள் | needs native review |
+| `plane.flaps_n` | FLAPS {0} | படல்கள் {0} | needs native review |
+| `plane.gear` | GEAR | சக்கரம் | needs native review |
+| `plane.gear_down` | GEAR DOWN | சக்கரம் கீழே | needs native review |
+| `plane.gear_up` | GEAR UP | சக்கரம் மேலே | needs native review |
+| `plane.radio` | RADIO: {0} | ரேடியோ: {0} | needs native review |
+| `plane.wheel_brake` | BRAKE | பிரேக் | needs native review |
+| `plane.readout` | {0} km/h · {1} m · THR {2}% | {0} கிமீ/ம · {1} மீ · த்ராட்டில் {2}% | needs native review |
+| `plane.stall` | STALL! Nose down, more power | நிலைதவறல்! மூக்கைக் கீழே, சக்தி கூட்டு | needs native review |
+| `plane.crashed_title` | Aeroplane down | விமானம் விழுந்தது | needs native review |
+| `plane.crashed_detail` | It will be back at its stand soon. | விரைவில் அது நிறுத்துமிடத்துக்குத் திரும்பும். | needs native review |
+| `plane.stop_first` | Stop on the ground first | முதலில் தரையில் நிறுத்துங்கள் | needs native review |
+| `cheat.n.tp_plane` | Go to: the aeroplane at the airport | செல்: விமான நிலையத்தில் விமானம் | needs native review |
+| `home.clothes` | CLOTHES | உடை மாற்று | needs native review |
+| `home.stories` | STORIES | கதைகள் | needs native review |
+| `home.stories_title` | Stories at home | வீட்டில் கதைகள் | needs native review |
+| `home.tv_on` | TV ON | டிவி இயக்கு | needs native review |
+| `home.tv_off` | TV OFF | டிவி நிறுத்து | needs native review |
+| `home.close` | CLOSE | மூடு | needs native review |
+| `home.move_hint` | Tap an empty spot to move it, or ROTATE or REMOVE it | காலியான இடத்தைத் தொட்டு நகர்த்தவும், அல்லது திருப்பவும், அகற்றவும் | needs native review |
+| `home.removed_gift` | Removed. It came with the home, so nothing is paid back. | அகற்றப்பட்டது. வீட்டுடன் வந்ததால் பணம் திரும்பக் கிடைக்காது. | needs native review |
+| `home.month_1` | JAN | ஜன | needs native review |
+| `home.month_2` | FEB | பிப் | needs native review |
+| `home.month_3` | MAR | மார் | needs native review |
+| `home.month_4` | APR | ஏப் | needs native review |
+| `home.month_5` | MAY | மே | needs native review |
+| `home.month_6` | JUN | ஜூன் | needs native review |
+| `home.month_7` | JUL | ஜூலை | needs native review |
+| `home.month_8` | AUG | ஆக | needs native review |
+| `home.month_9` | SEP | செப் | needs native review |
+| `home.month_10` | OCT | அக் | needs native review |
+| `home.month_11` | NOV | நவ | needs native review |
+| `home.month_12` | DEC | டிச | needs native review |

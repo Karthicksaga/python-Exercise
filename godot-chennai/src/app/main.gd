@@ -420,7 +420,12 @@ func _add_player() -> String:
 	world.manage_origin = true
 	WorldOrigin.shifted.connect(func(_offset: Vector3) -> void: rig.camera.snap())
 	# The missions, jobs, fares and their HUD (G-130): they follow `state_changed` and NEW GAME.
-	add_child(MissionsLayer.for_main(self))
+	var missions_layer := MissionsLayer.for_main(self)
+	add_child(missions_layer)
+	# CHANGE CLOTHES at home dresses the player's own model (G-2481).
+	missions_layer.outfit_worn.connect(func(look: int) -> void:
+		if character != null:
+			character.wear_look(look))
 	homes = HomesLayer.for_main(self)
 	add_child(homes)
 	# The full map's Homes for sale and Jams chips (G-611).
@@ -463,6 +468,12 @@ func _add_play() -> String:
 	if error == "":
 		# The helicopter the player can fly, on a pad near the start (G-1502).
 		error = await FlightWiring.add(self)
+	if error == "":
+		# The aeroplane on a stand of Chennai Airport (G-2310).
+		error = await PlaneWiring.add(self)
+	if error == "":
+		# The tower and the AI aeroplanes of Chennai Airport (G-2301).
+		error = await AirTrafficWiring.add(self)
 	if error == "":
 		error = await _add_works()
 		_mark("road works ready")
@@ -571,6 +582,9 @@ func _add_combat() -> String:
 	title.new_game_requested.connect(combat.new_game)
 	# Every vehicle blast reaches the player, the fight, the police and the street (G-1320).
 	play_wiring.wiring.exploded.connect(combat.blast)
+	# A swimmer who drowns dies the way anyone does: the knock-out, the hospital (G-2453).
+	if culture != null:
+		culture.die = combat.player_died
 	# G-1453: the Kaipesi phone's home screen asks for the heritage journal.
 	layer.journal_wanted.connect(_open_journal)
 	if perf != null:
@@ -603,6 +617,9 @@ func _add_flood() -> void:
 			missions.notify("alert", Tr.t("flood.phone.from"), title, detail, {"colour": FloodLayer.PHONE_COLOUR, "icon": "!"})
 	world.add_child(flood)
 	flood.attach(play_wiring.driving if play_wiring != null else null, rig.body if rig != null else null)
+	# Deep flood water can be swum (G-2457).
+	if culture != null:
+		culture.water.flood = flood.street_depth_at
 	flood.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
 	if pause_menu != null:

@@ -99,3 +99,8 @@ func bus_stop_table() -> BusStopTable:
 ## Format 2.2 detail (`detail.bin`, G-190) of the tile holding a cell, or null when the world has none.
 func detail_for(_cell: Vector2i) -> DetailTile:
 	return null
+
+
+## The same, only when it is already read (never reads a file; for the main thread), else null.
+func cached_detail(_cell: Vector2i) -> DetailTile:
+	return null

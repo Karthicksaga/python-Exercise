@@ -1,6 +1,6 @@
 {
  "format": 1,
- "note": "Homes for sale: real OSM buildings (way ids) picked by tests/tools/home_picker.gd for each area, 2 to 3 per area, residential, of a size a home could have, with a road within 28 m. `at` is the building's centre in world metres (a hint: the game looks the building up by id when the player comes near, and skips a listing whose building is not in the world data). Area ids, Tamil names and boundaries follow data/areas/areas.json (checked by test_homes.gd; the names are OSM's and need native review). No business names anywhere: a sign says only the category.",
+ "note": "Homes for sale: real OSM buildings (way ids) picked by tests/tools/home_picker.gd for each area, 2 to 3 per area, residential, of a size a home could have, with a road within 28 m. Since G-2480 every listing must pass tests/unit/test_home_site_audit.gd (tests/tools/home_audit.gd prints the numbers and `--at=x,z` lists clean replacements): footprint out of the carriageway, door on the drawn wall, standing spot on open ground, board off the road. `at` is the building's centre in world metres (a hint: the game looks the building up by id when the player comes near, and skips a listing whose building is not in the world data). Area ids, Tamil names and boundaries follow data/areas/areas.json (checked by test_homes.gd; the names are OSM's and need native review). No business names anywhere: a sign says only the category.",
  "areas": [
   {
    "id": "anna-nagar",
@@ -50,10 +50,10 @@
     },
     {
      "id": "besant-nagar-3",
-     "osm": 355989836,
+     "osm": 355989693,
      "at": [
-      6394.2,
-      9445.1
+      6423.2,
+      9419.5
      ]
     }
    ]
@@ -66,10 +66,10 @@
    "buildings": [
     {
      "id": "velachery-1",
-     "osm": 354740475,
+     "osm": 354740461,
      "at": [
-      1226.1,
-      11994.7
+      1260.7,
+      11991.8
      ]
     },
     {
@@ -114,13 +114,15 @@
     },
     {
      "id": "mylapore-3",
-     "osm": 364280056,
+     "osm": 356256435,
      "at": [
-      6394.6,
-      5995.7
+      6353.5,
+      6025.9
      ]
     }
    ]
   }
- ]
+ ],
+ "starter_note": "The family home the game starts in (G-2500): the content's own Home (GO INSIDE, place `home` at (18, 42.8)) is this OSM building, owned from the start and never for sale. `door_near` slides the door along its road-facing wall to the GO INSIDE spot. It passes the same audit as the listings (test_home_site_audit.gd).",
+ "starter": {"id": "home", "osm": 354245968, "at": [27.9, 49.0], "door_near": [18.0, 42.8], "type": "old", "en": "Home", "ta": "வீடு"}
 }
