@@ -7648,3 +7648,6 @@ on leaving (before the state change back, so the switches decide the parked cars
 On leaving, the camera now looks at the house (the player walks out towards it): behind a player facing the street it sat
 in the building, since the drawn wall can be in front of the city's collider (0.4 m at the starting home) and the
 camera's sweep never meets it. Tested: the camera is on the street side of the door after leaving.
+
+## G-2402: a hoarding's whole footprint stays clear of buildings (owner, 12 Dec 2026)
+Owner: "I see some board is colliding". A probe over 36 hoardings in 7 chunks (St. Thomas Mount, Vadapalani and other dense spots) found 3 whose body overlapped a building: the planner only tested the foot and the two ends. It now tests seven points across the board at back, middle and face, plus a polygon overlap of the footprint (1.8 m deep) against every building outline (`_board_hits_building`). A new assertion in `test_signs_stand_off_the_carriageways_and_keep_the_budget` checks every hoarding. Result: 0 of 34 overlap; boards that failed move to a fall-back spot or are dropped.

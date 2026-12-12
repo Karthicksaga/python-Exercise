@@ -344,6 +344,20 @@ func _clear(ctx: Context, p: Vector2, margin: float, building_margin: float = 0.
 	return true
 
 
+## Whether the board's footprint (its width, 1.2 m deep, a little proud of the face) overlaps any
+## building outline: catches a corner that falls between the sample points (G-2402).
+func _board_hits_building(ctx: Context, foot: Vector2, across: Vector2, normal: Vector2, board_w: float) -> bool:
+	var hw := board_w / 2.0 + 0.3
+	var rect := PackedVector2Array([foot - across * hw - normal * 0.9, foot + across * hw - normal * 0.9, foot + across * hw + normal * 0.9, foot - across * hw + normal * 0.9])
+	var lo := rect[0].min(rect[1]).min(rect[2]).min(rect[3])
+	var hi := rect[0].max(rect[1]).max(rect[2]).max(rect[3])
+	var box := Rect2(lo, hi - lo)
+	for k in ctx.buildings.size():
+		if box.intersects(ctx.boxes[k]) and not Geometry2D.intersect_polygons(rect, ctx.buildings[k].outline).is_empty():
+			return true
+	return false
+
+
 func _far_from(kinds: Array[StringName], p: Vector2, gap: float) -> bool:
 	for b in boards:
 		if kinds.has(b.kind) and b.at.distance_to(p) < gap:
@@ -396,9 +410,15 @@ func _hoardings(ctx: Context) -> void:
 					continue
 				var across := Vector2(normal.y, -normal.x)
 				var board_w := minor.x
+				# The whole footprint (G-2402): seven points across the board at its back, middle and
+				# face, so a building corner between the old three points cannot poke through it.
 				var ok := true
-				for q: Vector2 in [foot, foot + across * (board_w / 2.0 - 0.4), foot - across * (board_w / 2.0 - 0.4)]:
-					ok = ok and _clear(ctx, q, 1.2)
+				for i in 7:
+					var along_board := across * (board_w / 2.0 - 0.2) * (float(i) / 3.0 - 1.0)
+					for depth: float in [-0.6, 0.0, 0.6]:
+						ok = ok and _clear(ctx, foot + along_board + normal * depth, 0.6 if i % 3 != 0 or depth != 0.0 else 1.2)
+				if ok:
+					ok = not _board_hits_building(ctx, foot, across, normal, board_w)
 				if not ok:
 					continue
 				var b := Board.new()
