@@ -151,6 +151,14 @@ func _say(label: Label3D, text: String, size: int, colour: Color) -> void:
 	label.font_size = mini(size, fit)
 
 
+## The board on its posts: hidden at the family home the game starts in (G-2500), which is not for
+## sale and needs no sign; the door and its frame stay.
+func show_board(on: bool) -> void:
+	var board := get_node_or_null(^"Board") as Node3D
+	if board != null:
+		board.visible = on
+
+
 func open_door(on: bool) -> void:
 	_want_open = 1.0 if on else 0.0
 

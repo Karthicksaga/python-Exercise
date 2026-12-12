@@ -68,7 +68,8 @@ func test_the_audit_sees_a_door_on_the_road() -> bool:
 
 func test_the_city_keeps_listed_homes_own_footprint() -> bool:
 	var ids := HomeListings.osm_ids()
-	assert_eq(ids.size(), data.listings.listings.size(), "one id per listing")
+	# The listings and, since G-2500, the starting home.
+	assert_eq(ids.size(), data.listings.listings.size() + 1, "one id per listing and the starting home")
 	if kit.building_pack == null:
 		return true
 	var mapped := 0
@@ -102,4 +103,25 @@ func test_the_content_home_is_by_the_road_not_on_it() -> bool:
 	print("  content Home at %s: nearest drawn wall %.1f m, road %.1f m" % [at, nearest, float(layout.nearest_road_point(at)["distance"])])
 	assert_false(inside, "the entrance is not inside a building")
 	assert_true(nearest <= 6.0, "a building stands by the entrance (%.1f m)" % nearest)
+	return true
+
+
+## The family home the game starts in (G-2500) is a home you walk into: its door and standing spot
+## pass the same audit as every home for sale, and the door is at the content's GO INSIDE spot, so
+## the button and the door are one place.
+func test_the_starting_home_passes_the_audit_at_its_go_inside_spot() -> bool:
+	var st := data.listings.starter
+	assert_true(st != null, "the data has a starting home")
+	var a := HomeSiteAudit.audit(st, kit)
+	print("  ", a.row())
+	assert_true(a.resolved and a.drawn, "it resolves on the drawn city")
+	assert_true(a.problems().is_empty(), "no problems (%s)" % "; ".join(a.problems()))
+	assert_true(a.stand_clear >= HomeSiteAudit.STAND_CLEAR, "the spot is clear of other walls (%.2f m)" % a.stand_clear)
+	var s := HomeSite.resolve(st, source, layouts, kit)
+	var place := Vector2(float(GameContent.load_file().place("home")["x"]), float(GameContent.load_file().place("home")["z"]))
+	print("  GO INSIDE at %s, door %s, stand %s: %.2f m" % [place, s.door, s.stand, s.stand.distance_to(place)])
+	# GO INSIDE shows within the place's radius + 1 m (MissionSession.place_near): the standing spot
+	# must be inside that, so the player who sees the button is at the door.
+	assert_true(s.stand.distance_to(place) <= 3.0, "the standing spot is at the GO INSIDE ring (%.2f m)" % s.stand.distance_to(place))
+	assert_true(s.door.distance_to(place) <= 4.0, "and the door beside it (%.2f m)" % s.door.distance_to(place))
 	return true

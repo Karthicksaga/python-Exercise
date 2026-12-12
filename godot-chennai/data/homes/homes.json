@@ -99,5 +99,33 @@
     }
    ]
   }
- ]
+ ],
+ "furnishings_note": "Furnishings (G-2501): pieces a home starts with, free and not refunded (a gift, `g` in the save). `move_in` goes into every home bought (wall pieces only, so the floor is the player's to fill; it fits the smallest type), `starter` into the family home the game starts with (data/homes/listings.json `starter`, type old). Each list must be valid under the HomeEditor rules (tests/unit/test_homes.gd).",
+ "furnishings": {
+  "move_in": [{"k":"tube","x":0,"z":0,"r":0,"wall":"l"},{"k":"clock","x":1,"z":0,"r":0,"wall":"b"},{"k":"calendar","x":5,"z":0,"r":0,"wall":"b"}],
+  "starter": [
+   {"k":"almirah","x":0,"z":0,"r":0},
+   {"k":"alarm","x":0,"z":1,"r":0},
+   {"k":"cot","x":0,"z":2,"r":3},
+   {"k":"mat","x":0,"z":4,"r":3},
+   {"k":"filter","x":1,"z":0,"r":0},
+   {"k":"kudam","x":1,"z":1,"r":0},
+   {"k":"counter","x":2,"z":0,"r":0},
+   {"k":"tvunit","x":4,"z":0,"r":0},
+   {"k":"pooja","x":6,"z":0,"r":0},
+   {"k":"brass","x":7,"z":0,"r":0},
+   {"k":"easychair","x":5,"z":2,"r":2},
+   {"k":"shoe","x":8,"z":3,"r":0},
+   {"k":"doormat","x":8,"z":4,"r":0},
+   {"k":"fan","x":4,"z":3,"r":0},
+   {"k":"pend","x":2,"z":1,"r":0},
+   {"k":"curtain","x":2,"z":0,"r":0,"wall":"b"},
+   {"k":"tube","x":4,"z":0,"r":0,"wall":"b"},
+   {"k":"poojaframes","x":6,"z":0,"r":0,"wall":"b"},
+   {"k":"clock","x":8,"z":0,"r":0,"wall":"b"},
+   {"k":"calendar","x":0,"z":1,"r":0,"wall":"l"},
+   {"k":"curtain","x":0,"z":2,"r":0,"wall":"l"},
+   {"k":"frames","x":0,"z":4,"r":0,"wall":"l"}
+  ]
+ }
 }

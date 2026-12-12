@@ -13,6 +13,12 @@ extends Node
 ## traffic, no AI, no streaming), the interior scene is made and the person walks in. Going out
 ## is the same backwards; the interior is freed. While inside the game's clock keeps running and
 ## the sound is the quiet interior bed. Inside is a peace zone (`HomeRules`).
+##
+## The family home the game starts in (G-2500, `HomeListings.starter`) is an owned home like the
+## others: GO INSIDE at the content's Home place (`MissionsLayer.enter_place`) walks the player in
+## through its door, and its room offers the place's own actions too (CHANGE CLOTHES, the stories),
+## besides FURNISH, SLEEP and LEAVE. It has no board on the street and no ENTER button (GO INSIDE is
+## its way in).
 
 const INTERIOR := preload("res://src/app/homes_layer/home_interior.tscn")
 ## Boards are made and shown within this distance of the player, hidden beyond FAR.
@@ -47,6 +53,13 @@ var wanted_stars: Callable = Callable()
 var ready_to_use: bool = false
 var editing: bool = false
 var selected: PlacedProp = null
+## The missions' layer (money, the place actions, the stories), when in the game.
+var missions: MissionsLayer = null
+## The game's date for the calendars: () -> Vector2i(day of the month, month). Unset: the flood
+## layer's monsoon calendar in the game, or the life rules' day counted from 1 November.
+var date_source: Callable = Callable()
+## A place action to run once the player is back on the street (a story chosen inside).
+var _after_leave: String = ""
 
 var _main: Node = null
 var _source: Callable
@@ -93,14 +106,22 @@ func _ready() -> void:
 func _attach_main() -> void:
 	var w: Variant = _main.get(&"world")
 	var r: Variant = _main.get(&"rig")
-	var missions := _main.find_child("MissionsLayer", false, false) as MissionsLayer
-	setup(w as CityWorld, r as PlayerRig, missions.session if missions != null else null)
+	var ml := _main.find_child("MissionsLayer", false, false) as MissionsLayer
+	setup(w as CityWorld, r as PlayerRig, ml.session if ml != null else null)
+	attach_missions(ml)
 	if _main.has_signal(&"state_changed"):
 		_main.connect(&"state_changed", func(s: StringName) -> void: active = (s == &"play"))
 	var t: Variant = _main.get(&"title")
 	if t is TitleMenu:
 		(t as TitleMenu).new_game_requested.connect(new_game)
 	active = str(_main.get(&"state")) == "play"
+
+
+## GO INSIDE at the starting Home walks into its room (G-2500); its actions go through `ml`.
+func attach_missions(ml: MissionsLayer) -> void:
+	missions = ml
+	if ml != null:
+		ml.enter_place = enter_place
 
 
 ## Wires the layer to the city, the player and the missions' session (money and save file), and
@@ -159,7 +180,7 @@ func _resolve_step() -> void:
 	if not _pending.is_empty():
 		return
 	var at := player_world()
-	for l in data.listings.listings:
+	for l in data.listings.all():
 		if sites.has(l.id) or _missing.has(l.id):
 			continue
 		if at.distance_to(l.at) <= RESOLVE_NEAR and _city_kit() != null:
@@ -177,12 +198,21 @@ func _resolve_task(l: HomeListing) -> BackgroundTask:
 	return BackgroundTask.start(HomeSite.resolve.bind(l, world.source, world.layouts, _city_kit()))
 
 
-## NEW GAME forgets the homes too.
+## NEW GAME forgets the homes too (the starting home comes back as it was at the start).
 func new_game() -> void:
-	state.reset()
+	state.reset(data)
 	for id in views:
 		var s := sites[id]
-		views[id].show_state(false, data.prices.home(s.listing.type_id), data.homes.type_of(s.listing.type_id))
+		views[id].show_state(state.owns(id), data.prices.home(s.listing.type_id), data.homes.type_of(s.listing.type_id))
+
+
+## The starting home's id ("" when the data has none or it is not loaded yet).
+func starter_id() -> String:
+	return data.listings.starter_id() if data != null else ""
+
+
+func is_starter(site: HomeSite) -> bool:
+	return site != null and site.listing.starter
 
 
 # --- on the street ----------------------------------------------------------------------------
@@ -218,6 +248,7 @@ func _update_views() -> void:
 			view = HomeSiteView.make(s)
 			world.add_child(view)
 			views[id] = view
+			view.show_board(not is_starter(s))
 			_show_state(s)
 		elif view != null:
 			var want := d <= FAR
@@ -259,7 +290,8 @@ func _street_source() -> Variant:
 	if driving != null and driving.mode() != &"foot":
 		return null
 	var s := site_near()
-	if s == null:
+	if s == null or is_starter(s):
+		# The starting home's way in is GO INSIDE (G-2500).
 		return null
 	var d := player_world().distance_to(s.stand)
 	if state.owns(s.id()):
@@ -305,6 +337,20 @@ func save() -> void:
 
 
 # --- going in -----------------------------------------------------------------------------------
+
+## GO INSIDE at a content place (`MissionsLayer.enter_place`): the starting Home is its room
+## (G-2500). False (the place's dialog opens instead) for any other place, before the data is read,
+## while the home's building is not found yet, or when the save is from a newer game.
+func enter_place(place_id: String) -> bool:
+	if not ready_to_use or place_id != starter_id() or not state.owns(place_id):
+		return false
+	var s: HomeSite = sites.get(place_id)
+	if s == null:
+		return false
+	if phase == &"street" and not _busy:
+		enter(s)
+	return true
+
 
 func enter(s: HomeSite) -> void:
 	if phase != &"street" or _busy:
@@ -353,6 +399,8 @@ func _go_inside() -> void:
 	add_child(interior)
 	interior.hour = GameLoop.clock.hour
 	interior.setup(data, home, editor)
+	var day := date_now()
+	interior.set_date(day.x, day.y)
 	interior.attach_figure(rig.body.figure)
 	interior.door_open = 1.0
 	interior.door_want = 1.0
@@ -377,7 +425,13 @@ func _make_hud() -> void:
 	add_child(hud)
 	hud.bind(data)
 	var type := data.homes.type_of(state.get_home(_site.id()).type_id)
-	hud.set_home(type.en, type.ta)
+	if is_starter(_site):
+		hud.set_home(_site.listing.area_en, _site.listing.area_ta)
+	else:
+		hud.set_home(type.en, type.ta)
+	for key: String in ["home.clothes", "home.stories", "home.tv_on", "home.tv_off"]:
+		hud.set_tamil(Tr.lang(key, "en"), Tr.lang(key, "ta"))
+	hud.choice_picked.connect(_on_choice)
 	hud.set_wallet(session.runner.balance() if session != null else 0)
 	hud.set_clock(GameLoop.clock.text())
 	hud.leave_pressed.connect(leave)
@@ -423,6 +477,13 @@ func _inside_source() -> Variant:
 	var cot_near := _near_prop("cot")
 	out.append(ActionCandidate.make("FURNISH", 12, 0.0, set_editing.bind(true)))
 	out.append(ActionCandidate.make("SLEEP", 30 if cot_near else 11, 0.0, sleep))
+	if is_starter(_site) and missions != null:
+		# The Home's own actions (G-2500), as its dialog had them.
+		out.append(ActionCandidate.make(Tr.lang("home.clothes", "en"), 10, 0.0, change_clothes))
+		if not story_rows().is_empty():
+			out.append(ActionCandidate.make(Tr.lang("home.stories", "en"), 9, 0.0, open_stories))
+	if interior.has_tv():
+		out.append(ActionCandidate.make(Tr.lang("home.tv_off" if interior.tv_on else "home.tv_on", "en"), 8, 0.0, toggle_tv))
 	if interior.near_door():
 		out.append(ActionCandidate.make("LEAVE", ActionContext.P_ENTER + 20, 0.0, leave))
 	return out
@@ -433,6 +494,61 @@ func _near_prop(prop_id: String) -> bool:
 		if it.k == prop_id and Vector2(float(it.x) + 1.0, float(it.z) + 1.0).distance_to(interior.walker.position) <= 2.2:
 			return true
 	return false
+
+
+## CHANGE CLOTHES in the starting home: the place's own action (the next outfit, on the model).
+func change_clothes() -> void:
+	if _busy or phase != &"inside" or missions == null:
+		return
+	var out := missions.do_place_action(starter_id(), "clothes")
+	hud.toast(str(out.get("message", "")), "", 3.5)
+
+
+## The stories the starting home offers now: [{id, en, ta}] (the place's story and activity rows).
+func story_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if session == null:
+		return out
+	for r in session.place_actions(starter_id(), GameLoop.clock.hour):
+		var id := str(r["id"])
+		if id.begins_with("story:") or id.begins_with("activity:"):
+			out.append({"id": id, "en": str(r.get("label", "")), "ta": str(r.get("detail", ""))})
+	return out
+
+
+func open_stories() -> void:
+	if _busy or phase != &"inside":
+		return
+	hud.show_choices(Tr.line("home.stories_title"), story_rows())
+
+
+## A story chosen inside: the player goes out to play it (it starts on the street, as it did from
+## the Home's dialog).
+func _on_choice(id: String) -> void:
+	if phase != &"inside" or _busy:
+		return
+	_after_leave = id
+	leave()
+
+
+func toggle_tv() -> void:
+	if interior != null:
+		interior.set_tv(not interior.tv_on)
+
+
+## The game's date: (day of the month, month 1 to 12).
+func date_now() -> Vector2i:
+	if date_source.is_valid():
+		return date_source.call() as Vector2i
+	var cal: MonsoonCalendar = null
+	if _main != null:
+		var f: Variant = _main.get(&"flood")
+		if f is FloodLayer:
+			cal = (f as FloodLayer).calendar
+	if cal == null:
+		cal = MonsoonCalendar.new()
+		cal.days = session.life.day() if session != null else 0
+	return Vector2i(cal.day_of_month(), cal.month())
 
 
 func _process(_dt: float) -> void:
@@ -447,6 +563,8 @@ func _process(_dt: float) -> void:
 	if interior == null or hud == null:
 		return
 	hud.set_clock(GameLoop.clock.text())
+	var day := date_now()
+	interior.set_date(day.x, day.y)
 	if not _busy and phase == &"inside" and Input.is_action_just_pressed(&"player_action"):
 		hud.context.trigger()
 
@@ -498,10 +616,25 @@ func _on_floor_tapped(point: Vector2) -> void:
 		_refresh_tools()
 		return
 	var hit := editor.item_at(cell)
+	if hit == null and selected != null:
+		# A tap on an empty spot moves the selected piece there, free (G-2501).
+		var moved := editor.move(selected, cell)
+		if moved.ok:
+			interior.rebuild_furniture()
+			interior.show_selection(selected)
+			save()
+		else:
+			hud.toast(moved.reason, moved.reason_ta)
+		_refresh_tools()
+		return
+	if hit != null and hit == selected:
+		hit = null
 	selected = hit
 	interior.show_selection(hit)
 	_refresh_tools()
-	if hit == null:
+	if hit != null:
+		hud.show_hint(Tr.line("home.move_hint"))
+	elif editing:
 		interior.walk_to(point)
 
 
@@ -549,7 +682,10 @@ func remove_selected() -> void:
 		interior.show_selection(null)
 		interior.rebuild_furniture()
 		save()
-		hud.toast("Removed. You got ₹%d back." % r.delta, "அகற்றப்பட்டது. ₹%d திரும்பக் கிடைத்தது." % r.delta)
+		if r.delta > 0:
+			hud.toast("Removed. You got ₹%d back." % r.delta, "அகற்றப்பட்டது. ₹%d திரும்பக் கிடைத்தது." % r.delta)
+		else:
+			hud.toast(Tr.lang("home.removed_gift", "en"), Tr.lang("home.removed_gift", "ta"))
 	_refresh_tools()
 
 
@@ -669,6 +805,11 @@ func _leave_async() -> void:
 	await _fade_to(0.0)
 	_busy = false
 	left.emit(id)
+	if _after_leave != "" and missions != null:
+		# The story chosen inside starts now, on the street (G-2500).
+		var action := _after_leave
+		_after_leave = ""
+		missions.do_place_action(id, action)
 	# The door swings shut behind the player.
 	await get_tree().create_timer(1.2).timeout
 	if view != null and is_instance_valid(view) and phase == &"street":

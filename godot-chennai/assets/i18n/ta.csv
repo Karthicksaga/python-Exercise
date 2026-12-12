@@ -2376,3 +2376,23 @@ plane.crashed_title,விமானம் விழுந்தது,needs nati
 plane.crashed_detail,விரைவில் அது நிறுத்துமிடத்துக்குத் திரும்பும்.,needs native review
 plane.stop_first,முதலில் தரையில் நிறுத்துங்கள்,needs native review
 cheat.n.tp_plane,செல்: விமான நிலையத்தில் விமானம்,needs native review
+home.clothes,உடை மாற்று,needs native review
+home.stories,கதைகள்,needs native review
+home.stories_title,வீட்டில் கதைகள்,needs native review
+home.tv_on,டிவி இயக்கு,needs native review
+home.tv_off,டிவி நிறுத்து,needs native review
+home.close,மூடு,needs native review
+home.move_hint,"காலியான இடத்தைத் தொட்டு நகர்த்தவும், அல்லது திருப்பவும், அகற்றவும்",needs native review
+home.removed_gift,அகற்றப்பட்டது. வீட்டுடன் வந்ததால் பணம் திரும்பக் கிடைக்காது.,needs native review
+home.month_1,ஜன,needs native review
+home.month_2,பிப்,needs native review
+home.month_3,மார்,needs native review
+home.month_4,ஏப்,needs native review
+home.month_5,மே,needs native review
+home.month_6,ஜூன்,needs native review
+home.month_7,ஜூலை,needs native review
+home.month_8,ஆக,needs native review
+home.month_9,செப்,needs native review
+home.month_10,அக்,needs native review
+home.month_11,நவ,needs native review
+home.month_12,டிச,needs native review

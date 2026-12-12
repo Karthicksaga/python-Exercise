@@ -17,6 +17,8 @@ const STAND_OUT := 1.3
 const REACH := 3.2
 ## A footprint edge shorter than this cannot hold a door.
 const MIN_EDGE := 2.6
+## A door slid along its wall (`HomeListing.door_near`) keeps its middle this far from the corners.
+const DOOR_END := 1.3
 
 var listing: HomeListing
 var outline: PackedVector2Array = PackedVector2Array()
@@ -77,9 +79,16 @@ static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts, k
 		var d := float(hit["distance"])
 		# The road must be on this edge's outside; an edge facing away is penalised hard.
 		var score := d + (0.0 if out.dot(at - mid) > 0.0 else 60.0) - minf(len, 12.0) * 0.05
+		var on_wall := mid
+		if l.door_near != Vector2.INF:
+			# The starting home (G-2500): the wall nearest its GO INSIDE spot, the door slid along
+			# it towards the spot, DOOR_END clear of the corners.
+			var t := clampf((l.door_near - a).dot(c - a) / (len * len), DOOR_END / len, 1.0 - DOOR_END / len)
+			on_wall = a.lerp(c, t)
+			score += on_wall.distance_to(l.door_near)
 		if score < best_score:
 			best_score = score
-			s.door = mid + out * 0.1
+			s.door = on_wall + out * 0.1
 			s.normal = out
 			s.edge_length = len
 	if best_score == INF:

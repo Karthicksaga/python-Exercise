@@ -2376,3 +2376,23 @@ plane.crashed_title,Aeroplane down
 plane.crashed_detail,It will be back at its stand soon.
 plane.stop_first,Stop on the ground first
 cheat.n.tp_plane,Go to: the aeroplane at the airport
+home.clothes,CLOTHES
+home.stories,STORIES
+home.stories_title,Stories at home
+home.tv_on,TV ON
+home.tv_off,TV OFF
+home.close,CLOSE
+home.move_hint,"Tap an empty spot to move it, or ROTATE or REMOVE it"
+home.removed_gift,"Removed. It came with the home, so nothing is paid back."
+home.month_1,JAN
+home.month_2,FEB
+home.month_3,MAR
+home.month_4,APR
+home.month_5,MAY
+home.month_6,JUN
+home.month_7,JUL
+home.month_8,AUG
+home.month_9,SEP
+home.month_10,OCT
+home.month_11,NOV
+home.month_12,DEC

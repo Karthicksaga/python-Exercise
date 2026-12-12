@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2377 Tamil strings, 2377 still need native review, 0 reviewed.**
+**2397 Tamil strings, 2397 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -2396,3 +2396,23 @@ English only.
 | `plane.crashed_detail` | It will be back at its stand soon. | விரைவில் அது நிறுத்துமிடத்துக்குத் திரும்பும். | needs native review |
 | `plane.stop_first` | Stop on the ground first | முதலில் தரையில் நிறுத்துங்கள் | needs native review |
 | `cheat.n.tp_plane` | Go to: the aeroplane at the airport | செல்: விமான நிலையத்தில் விமானம் | needs native review |
+| `home.clothes` | CLOTHES | உடை மாற்று | needs native review |
+| `home.stories` | STORIES | கதைகள் | needs native review |
+| `home.stories_title` | Stories at home | வீட்டில் கதைகள் | needs native review |
+| `home.tv_on` | TV ON | டிவி இயக்கு | needs native review |
+| `home.tv_off` | TV OFF | டிவி நிறுத்து | needs native review |
+| `home.close` | CLOSE | மூடு | needs native review |
+| `home.move_hint` | Tap an empty spot to move it, or ROTATE or REMOVE it | காலியான இடத்தைத் தொட்டு நகர்த்தவும், அல்லது திருப்பவும், அகற்றவும் | needs native review |
+| `home.removed_gift` | Removed. It came with the home, so nothing is paid back. | அகற்றப்பட்டது. வீட்டுடன் வந்ததால் பணம் திரும்பக் கிடைக்காது. | needs native review |
+| `home.month_1` | JAN | ஜன | needs native review |
+| `home.month_2` | FEB | பிப் | needs native review |
+| `home.month_3` | MAR | மார் | needs native review |
+| `home.month_4` | APR | ஏப் | needs native review |
+| `home.month_5` | MAY | மே | needs native review |
+| `home.month_6` | JUN | ஜூன் | needs native review |
+| `home.month_7` | JUL | ஜூலை | needs native review |
+| `home.month_8` | AUG | ஆக | needs native review |
+| `home.month_9` | SEP | செப் | needs native review |
+| `home.month_10` | OCT | அக் | needs native review |
+| `home.month_11` | NOV | நவ | needs native review |
+| `home.month_12` | DEC | டிச | needs native review |

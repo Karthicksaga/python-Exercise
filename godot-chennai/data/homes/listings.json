@@ -122,5 +122,7 @@
     }
    ]
   }
- ]
+ ],
+ "starter_note": "The family home the game starts in (G-2500): the content's own Home (GO INSIDE, place `home` at (18, 42.8)) is this OSM building, owned from the start and never for sale. `door_near` slides the door along its road-facing wall to the GO INSIDE spot. It passes the same audit as the listings (test_home_site_audit.gd).",
+ "starter": {"id": "home", "osm": 354245968, "at": [27.9, 49.0], "door_near": [18.0, 42.8], "type": "old", "en": "Home", "ta": "வீடு"}
 }

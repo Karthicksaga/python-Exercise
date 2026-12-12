@@ -19,6 +19,8 @@ signal clear_pressed
 signal extend_pressed
 signal wall_chosen(colour: String)
 signal kolam_pressed
+## A row of the choices list was tapped (the starting home's stories, G-2500).
+signal choice_picked(id: String)
 
 const PANEL_WIDTH := 392.0
 const TAB_WIDTH := 132.0
@@ -60,6 +62,12 @@ var _home_en: String = ""
 var _home_ta: String = ""
 var _clock: String = ""
 var _labels: String = ""
+## Tamil lines for context buttons added at run time (`set_tamil`), beside `TAMIL`.
+var _tamil_extra: Dictionary[String, String] = {}
+var _choices: PanelContainer
+var _choice_title: Label
+var _choice_rows: VBoxContainer
+var _choice_buttons: Dictionary[String, Button] = {}
 
 
 func _ready() -> void:
@@ -88,6 +96,7 @@ func _ready() -> void:
 	_build_actions(layer_box)
 	_build_editor(layer_box)
 	_build_toast(layer_box)
+	_build_choices(layer_box)
 	set_editing(false)
 
 
@@ -256,6 +265,90 @@ func _build_toast(parent: Control) -> void:
 	parent.add_child(_hint)
 
 
+## The choices list (G-2500): a panel over the room's middle, below the LEAVE row and clear of the
+## context buttons' column, a title, a scrolling list of rows (English over Tamil, each at least 56
+## tall) and CLOSE. Shown by `show_choices`; the context buttons hide while it is up.
+func _build_choices(parent: Control) -> void:
+	_choices = PanelContainer.new()
+	_choices.name = "Choices"
+	_choices.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_choices.offset_top = 56.0
+	_choices.offset_left = 40.0
+	_choices.offset_right = -40.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.07, 0.09, 0.94)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(10)
+	_choices.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	_choices.add_child(col)
+	_choice_title = UiTheme.label("", 16, UiTheme.AMBER)
+	_choice_title.name = "ChoicesTitle"
+	_choice_title.clip_text = true
+	col.add_child(_choice_title)
+	var scroll := ScrollContainer.new()
+	scroll.name = "ChoiceList"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	_choice_rows = VBoxContainer.new()
+	_choice_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choice_rows.add_theme_constant_override("separation", 5)
+	scroll.add_child(_choice_rows)
+	var close := _button(Tr.lang("home.close", "en"), Tr.lang("home.close", "ta"), 160)
+	close.name = "ChoicesClose"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close.pressed.connect(hide_choices)
+	col.add_child(close)
+	_choices.visible = false
+	parent.add_child(_choices)
+
+
+## Shows a list to choose from: rows are {id, en, ta} (two lines on each row's button).
+func show_choices(title: String, rows: Array[Dictionary]) -> void:
+	_choice_title.text = title
+	for b in _choice_rows.get_children():
+		_choice_rows.remove_child(b)
+		b.queue_free()
+	_choice_buttons.clear()
+	for r in rows:
+		var id := str(r["id"])
+		var b := Button.new()
+		b.name = "Choice_%s" % id.replace(":", "_")
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 58)
+		b.clip_contents = true
+		set_lines(b, str(r.get("en", "")), str(r.get("ta", "")), true, 14, 12)
+		b.pressed.connect(func() -> void:
+			hide_choices()
+			choice_picked.emit(id))
+		_choice_rows.add_child(b)
+		_choice_buttons[id] = b
+	_choices.visible = true
+	_actions.visible = false
+
+
+func hide_choices() -> void:
+	_choices.visible = false
+	_actions.visible = not editing
+
+
+func choices_open() -> bool:
+	return _choices.visible
+
+
+## The rows' buttons by id while the list is up (tests).
+func choice_buttons() -> Dictionary[String, Button]:
+	return _choice_buttons
+
+
+## The Tamil line under a context button whose label is not in `TAMIL`.
+func set_tamil(label: String, ta: String) -> void:
+	_tamil_extra[label] = ta
+	_labels = ""
+
+
 ## Fills the tabs, the wall colours and the first category from the data.
 func bind(d: HomeData) -> void:
 	data = d
@@ -367,7 +460,9 @@ func set_editing(on: bool) -> void:
 	_tools.visible = on
 	_done.visible = on
 	_leave.visible = not on
-	_actions.visible = not on
+	_actions.visible = not on and not (_choices != null and _choices.visible)
+	if on and _choices != null:
+		_choices.visible = false
 	_walls.visible = false
 	if not on:
 		disarm()
@@ -435,7 +530,7 @@ func _make_action(c: ActionCandidate, index: int) -> void:
 	var b := Button.new()
 	b.name = "Action_%s" % c.label.replace(" ", "_")
 	b.focus_mode = Control.FOCUS_NONE
-	set_lines(b, c.label, str(TAMIL.get(c.label, "")), false, 20 if index == 0 else 15, 14 if index == 0 else 12)
+	set_lines(b, c.label, str(TAMIL.get(c.label, _tamil_extra.get(c.label, ""))), false, 20 if index == 0 else 15, 14 if index == 0 else 12)
 	if index == 0:
 		for l in b.find_children("*", "Label", true, false):
 			(l as Label).add_theme_color_override("font_color", Color.BLACK)

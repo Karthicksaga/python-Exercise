@@ -11,6 +11,10 @@ extends Node3D
 ## (`HomeWalker`) over the grid, round the furniture. Lighting reads `Lighting.at(hour)`: sun and
 ## sky by day; at night the room's own warm light comes on, the lamps and the window glow, and
 ## nothing else is a real light.
+##
+## Live pieces (G-2502): the clocks' hands follow the game clock (one small mesh for every clock in
+## the room, redrawn when the minute changes), each calendar's pad shows the game's date (a
+## `Label3D`), and the TVs' screens (one mesh) can be switched on (`set_tv`).
 
 signal floor_tapped(point: Vector2)
 signal arrived
@@ -65,6 +69,25 @@ const FAN_SPIN := 25.0
 var _look_clock: float = 99.0
 var _down: Vector2 = Vector2(-1, -1)
 var _walking_in: bool = false
+## The clocks' hands (one mesh), the calendars' dates and the TV screens (G-2502).
+var _hands: MeshInstance3D
+var _calendars: Node3D
+var _screens: MeshInstance3D
+var _screen_mat: StandardMaterial3D
+## [placement, face centre, reach] of every clock in the room.
+var _clocks: Array[Array] = []
+## The minute of the day the hands show now (-1: not drawn yet).
+var hands_minute: int = -1
+## The hour the hands were last drawn for.
+var hands_hour: float = 0.0
+## The game's date the calendars show: (day of the month, month 1-12).
+var date: Vector2i = Vector2i(1, 11)
+## TV screens switched on.
+var tv_on: bool = false
+var _tv_clock: float = 0.0
+## What is on the screen: a slow cycle of colours (a programme, no picture), metres of nothing else.
+const PROGRAMME: Array[Color] = [Color("#3a7bd5"), Color("#e2a62c"), Color("#2f9a5a"), Color("#c0392b"), Color("#8e6bbf")]
+const SCREEN_OFF := Color("#0d0f12")
 
 
 func setup(d: HomeData, h: OwnedHome, e: HomeEditor) -> void:
@@ -117,6 +140,18 @@ func _make_nodes() -> void:
 	_glow = MeshInstance3D.new()
 	_glow.name = "FurnitureGlow"
 	add_child(_glow)
+	_hands = MeshInstance3D.new()
+	_hands.name = "ClockHands"
+	add_child(_hands)
+	_calendars = Node3D.new()
+	_calendars.name = "Calendars"
+	add_child(_calendars)
+	_screens = MeshInstance3D.new()
+	_screens.name = "TvScreens"
+	_screen_mat = StandardMaterial3D.new()
+	_screen_mat.roughness = 0.3
+	_screens.material_override = _screen_mat
+	add_child(_screens)
 	_leaf = Node3D.new()
 	_leaf.name = "DoorLeaf"
 	add_child(_leaf)
@@ -165,7 +200,36 @@ func rebuild_furniture() -> void:
 	var m := furniture.meshes(_solid_mat, _glow_mat)
 	_solid.mesh = m[0]
 	_glow.mesh = m[1]
-	triangles = furniture.triangles + _shell_triangles + _build_real_furniture()
+	triangles = furniture.triangles + _shell_triangles + _build_real_furniture() + _build_live_pieces()
+
+
+## The clocks, calendars and TV screens of the layout (G-2502). Returns their triangles.
+func _build_live_pieces() -> int:
+	_clocks.clear()
+	for c in _calendars.get_children():
+		_calendars.remove_child(c)
+		c.queue_free()
+	var screens := MeshBuilder.new()
+	for it in home.items:
+		var def := data.props.get_prop(it.k)
+		if def == null:
+			continue
+		var xf := FurnitureMesh.transform_of(def, it)
+		if def.has_clock():
+			_clocks.append([xf, def.clock_centre, def.clock_reach])
+		if def.has_calendar():
+			_calendars.add_child(_calendar_label(xf, def))
+		if def.has_screen():
+			var one := MeshBuilder.new()
+			var at := def.screen_centre
+			PropMesh.add_part(one, {"t": "box", "a": [def.screen_size.x, def.screen_size.y, 0.004], "c": "#ffffff", "p": [at.x, at.y, at.z]})
+			screens.append(one, xf)
+	_screens.mesh = null if screens.is_empty() else screens.commit(null)
+	hands_minute = -1
+	_draw_hands(hour)
+	_show_date()
+	_show_screens(0.0)
+	return screens.triangle_count() + _clocks.size() * 36
 
 
 ## The approved cot, ceiling fan and brass lamp (G-682) in place of their scripted solids: the
@@ -199,6 +263,98 @@ func _build_real_furniture() -> int:
 	return tris
 
 
+## Redraws the clocks' hands for a game hour when the minute they show has changed.
+func _draw_hands(h: float) -> void:
+	var minute := ClockHands.minute_of(h)
+	if minute == hands_minute:
+		return
+	hands_minute = minute
+	hands_hour = h
+	if _clocks.is_empty():
+		_hands.mesh = null
+		return
+	var b := MeshBuilder.new()
+	for c in _clocks:
+		ClockHands.add(b, c[0] as Transform3D, c[1] as Vector3, float(c[2]), h)
+	_hands.mesh = b.commit(_solid_mat)
+
+
+## The number of clocks in the room (the report's and the tests' count).
+func clock_count() -> int:
+	return _clocks.size()
+
+
+## The game's date on every calendar: `day` of the month and `month` 1 to 12.
+func set_date(day: int, month: int) -> void:
+	var d := Vector2i(clampi(day, 1, 31), clampi(month, 1, 12))
+	if d == date and _calendars.get_child_count() > 0 and (_calendars.get_child(0) as Label3D).text != "":
+		return
+	date = d
+	_show_date()
+
+
+func _show_date() -> void:
+	for c in _calendars.get_children():
+		var l := c as Label3D
+		l.text = calendar_text(date)
+		_fit_label(l)
+
+
+## What a calendar's pad reads: the day, then the month in the display language.
+static func calendar_text(d: Vector2i) -> String:
+	return "%d\n%s" % [d.x, Tr.t("home.month_%d" % d.y)]
+
+
+func _calendar_label(xf: Transform3D, def: PropDef) -> Label3D:
+	var l := Label3D.new()
+	l.name = "Date"
+	l.font = TitleFonts.display(true, 1.0)
+	l.modulate = Color("#9b1b1b")
+	l.outline_size = 0
+	l.double_sided = false
+	l.shaded = true
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.transform = xf * Transform3D(Basis.IDENTITY, def.calendar_centre + Vector3(0.0, 0.0, 0.004))
+	l.set_meta(&"size", def.calendar_size)
+	return l
+
+
+## Sizes a calendar's text to its pad: every line fits the width and all of them the height.
+func _fit_label(l: Label3D) -> void:
+	var size: Vector2 = l.get_meta(&"size", Vector2(0.3, 0.25))
+	var lines := l.text.split("\n")
+	var widest := 1
+	for line in lines:
+		widest = maxi(widest, line.length())
+	l.font_size = 64
+	var by_height := size.y * 0.9 / (float(lines.size()) * 64.0 * 1.25)
+	var by_width := size.x * 0.9 / (float(widest) * 64.0 * 0.62)
+	l.pixel_size = minf(by_height, by_width)
+
+
+## Switches the TV screens on or off.
+func set_tv(on: bool) -> void:
+	tv_on = on
+	_show_screens(0.0)
+
+
+func has_tv() -> bool:
+	return _screens.mesh != null
+
+
+func _show_screens(dt: float) -> void:
+	if not tv_on:
+		_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		_screen_mat.albedo_color = SCREEN_OFF
+		return
+	_tv_clock += dt
+	var step := _tv_clock / 2.5
+	var i := floori(step) % PROGRAMME.size()
+	_screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_screen_mat.albedo_color = PROGRAMME[i].lerp(PROGRAMME[(i + 1) % PROGRAMME.size()], smoothstep(0.7, 1.0, step - floorf(step))).lerp(Color.WHITE, 0.15)
+
+
 var _shell_triangles: int = 0
 
 
@@ -219,9 +375,10 @@ func _build_shell() -> void:
 	_box(b, Vector3(w, 0.12, 0.05), Vector3(w * 0.5, 0.06, 0.03), FRAME)
 	_box(b, Vector3(0.05, 0.12, d), Vector3(0.03, 0.06, d * 0.5), FRAME)
 	# Window frames (the glass is a second mesh so it can glow).
-	var wx := minf(w - 2.0, 3.2)
+	# The windows' middles are on whole metres so a two-slot curtain hangs centred on them (G-2502).
+	var wx := minf(w - 2.0, 3.0)
 	_box(b, Vector3(1.6, 1.3, 0.1), Vector3(wx, 1.8, 0.02), FRAME)
-	var wz := d * 0.5 + 0.2
+	var wz := minf(d - 2.0, 3.0)
 	_box(b, Vector3(0.1, 1.3, 1.6), Vector3(0.02, 1.8, wz), FRAME)
 	# The door frame in the right wall.
 	var dz := d - HomeRoom.DOOR_FROM_FRONT
@@ -304,6 +461,7 @@ func set_hour(h: float) -> void:
 	hour = h
 	if _env == null:
 		return
+	_draw_hands(h)
 	var look := Lighting.at(h)
 	var night := look.night
 	_env.background_color = look.zenith.lerp(look.horizon, 0.45)
@@ -478,6 +636,8 @@ func _process(dt: float) -> void:
 	_fit_camera(dt)
 	for blades in fan_blades:
 		blades.rotate_y(-FAN_SPIN * dt)
+	if tv_on:
+		_show_screens(dt)
 	door_open = move_toward(door_open, door_want, dt * 2.0)
 	_apply_door()
 	var was := walker.arrived()

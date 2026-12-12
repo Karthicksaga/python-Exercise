@@ -65,6 +65,10 @@ var board_refusal: Callable = Callable()
 ## (at: Vector2, reach: float) -> Array[Dictionary] markers; (at: Vector2) -> Array[Dictionary] entrances.
 var extra_markers: Callable = Callable()
 var extra_entrances: Callable = Callable()
+## GO INSIDE at a place another layer shows as a room (G-2500: the starting Home is a home you walk
+## into, `HomesLayer`): `func(place_id: String) -> bool`, true when it took the player in. False or
+## unset: the place's dialog opens, as for every other place.
+var enter_place: Callable = Callable()
 ## G-623: () -> bool, another layer's side job runs (a bus route or train run): the story's
 ## objective panel steps aside for that job's panel in the same column. Invalid: none.
 var side_job: Callable = Callable()
@@ -773,6 +777,8 @@ func _go_inside() -> void:
 	if place.is_empty():
 		return
 	_place_id = str(place["id"])
+	if enter_place.is_valid() and bool(enter_place.call(_place_id)):
+		return
 	_hold()
 	_show_place("")
 
@@ -812,14 +818,7 @@ func _on_lift() -> void:
 
 
 func _apply_place(id: String, good: int) -> void:
-	var out := session.do_place(_place_id, id, GameLoop.clock.hour, good)
-	if (id == "clothes" or id.begins_with("outfit:")) and bool(out.get("ok", false)):
-		# The new outfit (changed at home, or bought and worn out of the shop) goes on the player's
-		# own model (G-2481), not only into the save.
-		outfit_worn.emit(Life.outfit_tint(str(session.life.outfit()["id"])))
-	var hours := float(out.get("hours", 0.0))
-	if hours > 0.0:
-		GameLoop.clock.hour = GameLoop.clock.hour + hours
+	var out := do_place_action(_place_id, id, good)
 	if bool(out.get("close", false)):
 		close_dialog()
 		return
@@ -828,6 +827,20 @@ func _apply_place(id: String, good: int) -> void:
 	if lines is Array and not (lines as Array).is_empty():
 		text = " ".join(PackedStringArray(lines as Array)) + " " + text
 	_show_place(text)
+
+
+## Does one action of a place (the dialog's rows, or the starting home's room, G-2500): the session's
+## rules, the outfit on the player's model, the game clock moved on. Returns the session's outcome.
+func do_place_action(place_id: String, id: String, good: int = 0) -> Dictionary:
+	var out := session.do_place(place_id, id, GameLoop.clock.hour, good)
+	if (id == "clothes" or id.begins_with("outfit:")) and bool(out.get("ok", false)):
+		# The new outfit (changed at home, or bought and worn out of the shop) goes on the player's
+		# own model (G-2481), not only into the save.
+		outfit_worn.emit(Life.outfit_tint(str(session.life.outfit()["id"])))
+	var hours := float(out.get("hours", 0.0))
+	if hours > 0.0:
+		GameLoop.clock.hour = GameLoop.clock.hour + hours
+	return out
 
 
 # --- Contacts and the briefing card (G-595) -------------------------------------------------
