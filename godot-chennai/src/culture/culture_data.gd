@@ -61,6 +61,8 @@ class Temple:
 	var circle_turns: float = 0.9
 	var clockwise: bool = true
 	var barefoot_step_gain: float = 0.5
+	## The temple proper's line (m from `circle_centre`): sandals off before crossing it. 0: none.
+	var threshold: float = 0.0
 
 
 ## The swimming rules (safe by construction: shallow, roped, tiring is never dangerous).
@@ -153,6 +155,7 @@ static func _read(d: Dictionary, out: CultureData) -> CultureData:
 		temple.circle_turns = float(c.get("turns", 0.9))
 		temple.clockwise = bool(c.get("clockwise", true))
 		temple.barefoot_step_gain = float(td.get("barefoot_step_gain", 0.5))
+		temple.threshold = float(td.get("threshold", 0.0))
 		out.temple = temple
 	var s: Variant = d.get("swim")
 	if s is Dictionary:

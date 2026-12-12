@@ -632,7 +632,7 @@ ctl.siren,SIREN
 ctl.swing,SWING
 ctl.view.driver,Driver's view
 cul.act.get_out,GET OUT
-cul.act.leave_shoes,LEAVE SANDALS
+cul.act.leave_shoes,REMOVE SLIPPERS
 cul.act.light_lamp,LIGHT LAMP
 cul.act.swim,SWIM
 cul.journal.close_tip,Close the journal
@@ -670,13 +670,15 @@ cul.swim.tired,You are tired. The water carries you back to the shore.
 cul.temple.complete,You have walked round the shrines
 cul.temple.complete_detail,A quiet visit. It is written in your heritage journal.
 cul.temple.half,Halfway round.
+cul.temple.held,"Slippers off first, please"
+cul.temple.held_detail,Leave your slippers at the stand by the gate before you step inside.
 cul.temple.lamp,The lamp is lit
 cul.temple.lamp_detail,"Walk once round the shrines, keeping them on your right."
-cul.temple.shoes_off,Your sandals are on the stand.
-cul.temple.shoes_on,You take your sandals back. Come again.
+cul.temple.shoes_off,Your slippers are on the stand.
+cul.temple.shoes_on,You take your slippers back. Come again.
 cul.temple.vehicle_outside,Please leave your vehicle outside the temple.
 cul.temple.welcome,Kapaleeshwarar Temple
-cul.temple.welcome_detail,"A place of worship. Please walk quietly, and leave your sandals at the stand."
+cul.temple.welcome_detail,"A place of worship. Please walk quietly, and leave your slippers at the stand by the gate."
 cul.toast.added,Added to your heritage journal
 dlg.choice_wait,Nothing happens until you decide.
 dlg.choose,CHOOSE

@@ -7311,3 +7311,20 @@ two-wheelers. The buses' inner rear tyres use it too.
 - No new palette role; the palette is unchanged. Every changed model stays inside its budget (cars
   10.3k to 11.3k, the mofussil bus 14.0k of 15k). Counts are in `docs/vehicles.md`.
 - Not looked at in Godot: Blender renders of a hatchback, an auto and two bikes were checked.
+
+## G-1917: Slippers off before the temple proper (12 Dec 2026)
+
+The owner asked that the player take off their slippers before entering the temple. The visit
+(G-483) already had the sandal stand, but it was optional: a player could walk in with them on.
+
+- `temple_visit.threshold` in `assets/culture/culture.json` (40 m from the shrines' centre, the line
+  of the east gopuram's passage) marks the temple proper. The walk round (34 m) and the lamp are
+  inside it; the stand (51 m, by the gate) is outside it.
+- `TempleVisit.hold` keeps a visitor on foot who walks across the line with slippers on just
+  outside it, and says once why (`cul.temple.held`). `CultureWiring` moves the body back to that
+  place and takes the inward part out of its speed. Nothing fails and nothing is scored, as before.
+- A jump inside (more than 3 m in one step: a teleport, a load) is not held, so missions and
+  spawns that place the player inside still work.
+- The English now says slippers (REMOVE SLIPPERS), the word the owner uses; the Tamil already
+  said செருப்பு. The two new Tamil strings need native review.
+- Not run in Godot here: the CI runs the new unit and scene tests.

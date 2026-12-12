@@ -5,7 +5,7 @@ extends Node
 ## `src/culture/` (`HeritageJournal`, `TempleVisit`, `PeaceZones`, `SwimState`). Each physics step,
 ## after the player has moved, it reads where the player is (world metres) and:
 ## - writes new places into the journal (a toast, the save) and opens the journal's screen;
-## - runs the temple visit: the ACTION button offers LEAVE SANDALS at the stand and LIGHT LAMP at
+## - runs the temple visit: the ACTION button offers REMOVE SLIPPERS at the stand and LIGHT LAMP at
 ##   the lamp, the walk round counts, the bell sounds, the city's sound calms inside the zone;
 ## - keeps the peace zone's rules for the systems that ask `peace.allows(rule, point)` (vehicles stay
 ##   outside, no horn, no crash effects, no take-over, no wanted level, walking pace only);
@@ -45,7 +45,7 @@ var save_path: String = SaveStore.DEFAULT_PATH
 ## Only works while true (play, not the title).
 var active: bool = true
 ## What the last steps did, for tests.
-var stats: Dictionary = {"visited": 0, "lamps": 0, "completed": 0, "swims": 0, "tired": 0}
+var stats: Dictionary = {"visited": 0, "lamps": 0, "completed": 0, "swims": 0, "tired": 0, "held": 0}
 
 var _stop_clock: float = 0.0
 var _entry_clock: float = 0.0
@@ -134,6 +134,7 @@ func _physics_process(dt: float) -> void:
 		_stop_clock = 0.0
 		_check_stops(here, foot)
 	if visit != null:
+		here = _hold_at_threshold(here, foot)
 		visit.update(here, foot)
 	_peace_effects(here, foot)
 	_ground_for_props(here)
@@ -196,8 +197,30 @@ func _peace_effects(here: Vector2, foot: bool) -> void:
 		_set_step_gain(visit != null and visit.shoes_off)
 
 
+## Sandals off before the temple proper (G-1916): a walk across the threshold with them on stops at
+## the line. Only the player's flat position moves; nothing inward is left in the velocity.
+func _hold_at_threshold(here: Vector2, foot: bool) -> Vector2:
+	var kept := visit.hold(here, foot)
+	if kept.is_equal_approx(here):
+		return here
+	var body := rig.body
+	var at := WorldOrigin.to_scene(kept, body.global_position.y)
+	body.global_position = Vector3(at.x, body.global_position.y, at.z)
+	var inward := WorldOrigin.to_scene(data.temple.circle_centre, body.global_position.y) - body.global_position
+	inward.y = 0.0
+	if inward.length() > 0.001:
+		var n := inward.normalized()
+		var into := body.velocity.dot(n)
+		if into > 0.0:
+			body.velocity -= n * into
+	stats["held"] = int(stats["held"]) + 1
+	return kept
+
+
 func _on_visit(what: StringName, number: int) -> void:
 	match what:
+		&"held":
+			_toast(Tr.t("cul.temple.held"), Tr.t("cul.temple.held_detail"), 4.0)
 		&"entered":
 			if not visit.shoes_off:
 				_toast(Tr.t("cul.temple.welcome"), Tr.t("cul.temple.welcome_detail"), 4.5)

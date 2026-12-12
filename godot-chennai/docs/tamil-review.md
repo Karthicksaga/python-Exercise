@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2282 Tamil strings, 2282 still need native review, 0 reviewed.**
+**2284 Tamil strings, 2284 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -652,7 +652,7 @@ English only.
 | `ctl.swing` | SWING | வீசு | needs native review |
 | `ctl.view.driver` | Driver's view | ஓட்டுநர் இருக்கை பார்வை | needs native review |
 | `cul.act.get_out` | GET OUT | வெளியேறு | needs native review |
-| `cul.act.leave_shoes` | LEAVE SANDALS | செருப்பை விடு | needs native review |
+| `cul.act.leave_shoes` | REMOVE SLIPPERS | செருப்பை விடு | needs native review |
 | `cul.act.light_lamp` | LIGHT LAMP | விளக்கை ஏற்று | needs native review |
 | `cul.act.swim` | SWIM | நீந்து | needs native review |
 | `cul.journal.close_tip` | Close the journal | குறிப்பேட்டை மூடு | needs native review |
@@ -690,13 +690,15 @@ English only.
 | `cul.temple.complete` | You have walked round the shrines | சன்னதிகளைச் சுற்றி வந்தீர்கள் | needs native review |
 | `cul.temple.complete_detail` | A quiet visit. It is written in your heritage journal. | அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது. | needs native review |
 | `cul.temple.half` | Halfway round. | பாதி சுற்று முடிந்தது. | needs native review |
+| `cul.temple.held` | Slippers off first, please | முதலில் செருப்பைக் கழற்றுங்கள் | needs native review |
+| `cul.temple.held_detail` | Leave your slippers at the stand by the gate before you step inside. | உள்ளே செல்லும் முன் வாசலில் உள்ள அடுக்கில் செருப்பை விடுங்கள். | needs native review |
 | `cul.temple.lamp` | The lamp is lit | விளக்கு ஏற்றப்பட்டது | needs native review |
 | `cul.temple.lamp_detail` | Walk once round the shrines, keeping them on your right. | சன்னதிகளை வலப்பக்கம் வைத்து ஒரு முறை சுற்றி வாருங்கள். | needs native review |
-| `cul.temple.shoes_off` | Your sandals are on the stand. | உங்கள் செருப்புகள் அடுக்கில் உள்ளன. | needs native review |
-| `cul.temple.shoes_on` | You take your sandals back. Come again. | செருப்பை எடுத்துக்கொள்கிறீர்கள். மீண்டும் வாருங்கள். | needs native review |
+| `cul.temple.shoes_off` | Your slippers are on the stand. | உங்கள் செருப்புகள் அடுக்கில் உள்ளன. | needs native review |
+| `cul.temple.shoes_on` | You take your slippers back. Come again. | செருப்பை எடுத்துக்கொள்கிறீர்கள். மீண்டும் வாருங்கள். | needs native review |
 | `cul.temple.vehicle_outside` | Please leave your vehicle outside the temple. | உங்கள் வாகனத்தைக் கோயிலுக்கு வெளியே விடுங்கள். | needs native review |
 | `cul.temple.welcome` | Kapaleeshwarar Temple | கபாலீசுவரர் கோயில் | needs native review |
-| `cul.temple.welcome_detail` | A place of worship. Please walk quietly, and leave your sandals at the stand. | இது வழிபாட்டு இடம். அமைதியாக நடந்து செல்லுங்கள்; செருப்பை அடுக்கில் விடுங்கள். | needs native review |
+| `cul.temple.welcome_detail` | A place of worship. Please walk quietly, and leave your slippers at the stand by the gate. | இது வழிபாட்டு இடம். அமைதியாக நடந்து செல்லுங்கள்; செருப்பை அடுக்கில் விடுங்கள். | needs native review |
 | `cul.toast.added` | Added to your heritage journal | பாரம்பரியக் குறிப்பேட்டில் சேர்க்கப்பட்டது | needs native review |
 | `dlg.choice_wait` | Nothing happens until you decide. | நீங்கள் முடிவு செய்யும் வரை எதுவும் நடக்காது. | needs native review |
 | `dlg.choose` | CHOOSE | தேர்ந்தெடு | needs native review |
