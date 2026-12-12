@@ -7174,3 +7174,212 @@ surface, because railing bars thinner than a pixel flashed on and off. It is lef
 - the branch's last commit is marked work in progress.
 If the flicker measure shows the railings are the worst flashing left, try it again behind a quality
 key (Medium and High only) and measure it on the phone first.
+
+## G-1912: More buses and two-wheelers in traffic, pavement stall models (11 Dec 2026)
+The owner asked for more buses, cars and bikes as 3D models, and more flowers, vegetables and shops.
+- Two buses Chennai runs now and the game lacked: the electric low-floor bus (the 2025 fleet of
+  low-floor green buses) and the small metro feeder bus. Added to `buses.py` as two more entries,
+  so they share the bus kit, livery projection, doors, seats and LODs. Liveries are invented colour
+  families only (no operator mark), as G-90.
+- The most common vehicles on the city's roads were missing: the scooter, the commuter motorcycle
+  and the moped. A new script `road/two_wheelers.py` builds them with the `sport_bike` manifest
+  shape, so the bike rider code takes them unchanged. They take their traffic share from the old
+  ported motorbike, so the totals the population test holds (two-wheelers, autos, buses, premium
+  cars) are unchanged.
+- Shops already open on the start streets with vegetable, fruit and flower goods (G-1700). What the
+  streets lacked is the pavement trade, so five stall props were built. They are not placed yet:
+  placing them belongs with the street dressing layer and needs the phone's draw-call budget measured.
+- Cars were left out of this round: the catalogue already has eleven, while two-wheelers and buses
+  had the biggest gaps against what is seen on Chennai's roads.
+- A join whose first part is a loft has no UV set of its own, and the glTF exporter then writes the
+  atlas with `texCoord: -1` (the palette is not bound). The new scripts set the one UV set as the
+  render set before export. The existing bus wheels, bus LOD2 bodies and auto steering have the same
+  fault in their files; it is left for a separate change (it would rewrite committed models).
+- The first rider fit failed `tests/scene/test_seating.gd`: the hips sat in the cushion and the grips
+  were 0.7-1.0 m from them, so the palms stopped about 12 cm short. The three now copy the proven
+  `motorbike` fit: hips 8 cm over the cushion, the grips 0.62 m ahead and 0.175 m above them, lean
+  0.5. The scooter's seat runs 6 cm further forward and its handlebar sits higher; the moped and the
+  commuter bike have a raised bar on two risers. No `marker_front` on them: the body ends behind the
+  steered parts, so the front wheel marks the front.
+- Spawn words follow the variant id (`SPAWNBUSELECTRIC`, `SPAWNBUSSMALL`), as the cheat test spells
+  them from the id.
+
+
+## G-1913: Bus liveries from Chennai's real fleet, "தமிழ்நாடு அரசு" side lettering (11 Dec 2026)
+The owner asked for buses that look like Chennai's real ones, from research, "Tamil Nadu Arasu" style.
+- Colours now follow published descriptions of the real fleets instead of invented families: the
+  ordinary city bus brown and cream, the deluxe city bus red, the AC deluxe colours (red and grey) on
+  the low-floor bus, the small bus grey (Wikipedia, MTC (Chennai) and TNSTC fleet tables); the
+  state-transport intercity bus the current blue and grey of the Superfast and Point-to-Point
+  services; the electric low-floor bus red, black and white, as the first pictures of Chennai's AC
+  electric buses (March 2025) were described. Layouts (where each band sits) are still ours.
+- Two buses added on the city bus's body: the pink fare-free bus for women (painted pink all over
+  since August 2022) and the red deluxe bus (automatic doors and LED boards, 2019).
+- Lettering: the owner asked for "Tamil Nadu Arasu" on the buses, which departs from G-90 (no
+  operator marks). The city buses and the intercity bus carry the words "தமிழ்நாடு அரசு"
+  ("Government of Tamil Nadu") on both sides, as plain lettering: no state emblem, no corporation
+  name or logo, no route numbers or registrations. The emblem is a protected government symbol, and
+  the corporations' names and logos are their marks; the words alone say whose bus it is. The
+  private mofussil, school, electric (operated by a private contractor for MTC) and small buses
+  carry none.
+- The lettering is a decal: one quad per side with its own 512 x 128 alpha-clipped texture
+  (`tools/blender/vehicles/road/lettering/tn_arasu.png`, drawn by `make_lettering.py` with Pillow and
+  libraqm for Tamil shaping, from the repo's Noto Sans Tamil Bold, OFL). Baking it into the 512 px
+  livery would leave the letters about 11 texels tall; the decal keeps them sharp at one more draw
+  call per bus at LOD0 and LOD1 (none at LOD2).
+- Reference pictures could not be downloaded in the session that made this (the image hosts were
+  not reachable), so shapes are unchanged and colours come from the written sources; checking them
+  against photographs is a listed next step.
+- The model checks gain two colour families, pink and grey.
+
+## G-1914: Buses reshaped to the owner's reference sheets, an AC electric bus (11 Dec 2026)
+The owner sent five reference sheets (ordinary town bus, pink express bus, deluxe bus, 12 m non-AC
+and AC electric buses: front, rear, both sides, interior, palette, rough sizes) and asked for models
+"exactly like this".
+- The city bus body follows the sheets: one-piece windscreen under a full-width destination board
+  (no centre post), front door ahead of the front axle, rear door moved behind the rear axle, tall
+  windows with black pillars, body-coloured bumper panel, chrome grille slats, two-piece rear window
+  with the rear board above it. The pink and deluxe buses share it, as on the sheets.
+- The electric body is now 12.0 m on a 6.5 m wheelbase with a 2.98 m body, glazed doors, white
+  battery fairings, a rear grille and LED tail lamps. `bus_electric_ac` is new on the same body, with
+  a large roof air-conditioning unit, tall LED tail strips and a wheelchair bay with a ramp. The
+  sheets disagree with each other on the door count of the AC bus (two in the three-quarter view,
+  three in one side view); the model keeps two, as most views show.
+  In traffic it takes a 0.8 % share from the low-floor bus (2 % to 1.2 %), so buses stay the same
+  part of the mix.
+- With the rear door now behind the rear axle, the conductor's seat on the city body moves to just
+  behind the middle (as before G-1914). By the door it left only six seats behind it, and boarding
+  riders take seats behind the conductor, so a seventh rider had to stand.
+- Colours are the sheets' own palette values. Interiors reuse the shared atlas's `navy` (seats) and
+  `yellow` (grab rails) cells: a new cell would change the atlas embedded in every vehicle model.
+- Kept from G-1913: no MTC emblem or corporation name, no makers' badges, no route numbers or
+  registrations; "தமிழ்நாடு அரசு" stays the only lettering. The English marks on the electric buses
+  ("100% Electric", "A/C") are left out: the repo's lettering font has Tamil glyphs only, and a
+  second font would be a new asset for two words. The skyline on the electric buses is invented.
+- The sheets look generated (their side views do not agree on which side the doors are), so sizes
+  are taken as rough and the doors stay on the kerb side, as on Indian buses.
+- No reference pixel is in the repo; the sheets were looked at, not traced.
+
+## G-1915: Realistic bus tyres and steel wheels (11 Dec 2026)
+
+The owner asked for real tyres on the buses. Every bus now uses `tnkit.bus_wheel` and
+`tnkit.truck_tyre` in place of the plain `steel_wheel`, after the wheel close-up on the owner's
+reference sheets.
+
+- Tyre (LOD0): a radial-tyre section lathed round the axle: the bead on the rim, a sidewall that
+  bulges just below its middle with a rim-protector ridge, rounded shoulders, and a crown with two
+  grooves round the tread. Every other segment's shoulder is pulled in slightly, so the outline
+  shows tread blocks. LOD1 and LOD2 keep the plain tyre.
+- Wheel (LOD0): a bright rim lip, a light-grey steel disc dished in, ten round hand holes, ten
+  wheel nuts on a raised ring and a hub cap (black at the front, dark alloy on the rear duals;
+  chrome on the mofussil bus). Rear axles carry dual tyres (the inner one plain, mostly hidden).
+- Colours come from the existing palette cells (`rubber`, `tyre_wall`, `light_grey`, `chrome`,
+  `inside_dark`, `black`, `dark_alloy`); the shared palette is unchanged, so no other vehicle's
+  embedded atlas changes. The rubber cells are already near-black; tyres look lighter only in
+  bright renders.
+- No lettering or brand marks on the tyres.
+- Triangles: the ten buses are now 11,604 to 13,378 at LOD0 (budget 15,000); LOD1 and LOD2 are
+  unchanged apart from the intercity, low-floor, mofussil, school and small buses' LOD1, which
+  pick up the simple disc wheel (all under 3,500).
+- Export fix in `vkit.to_atlas`: a mesh built by joining parts could keep its one UV set without
+  the render flag, and the glTF exporter then wrote the atlas material a second time with
+  `texCoord: -1`. Blender's importer (and any viewer that honours the field) then shades the whole
+  mesh with one cell, which is why the old wheels looked flat black in renders. `to_atlas` now sets
+  the flag. 53 older models (aircraft, EMU and coach wheelsets, `mpv_scripted` and others) still
+  carry the old field until they are next rebuilt (item 4 of the 11 Dec suggestion on more
+  vehicles and street life).
+- CI on the bus seating fix: `test_transit_jobs_game` now gets past seating and reached the carjack
+  board check, which read the AI bus's board while the sign was outside the visible tree. Such a sign
+  stops paging, so its label could show an older page than the copy on the taken bus. `RouteSign`
+  now reads the current page in `destination_text()` and when it is shown again.
+- Shard 8 hit its 25 min test limit with the larger traffic; the test limit is now 30 min and the
+  job limit 35 min.
+
+## G-1916: Real tyres on the cars, autos and two-wheelers (12 Dec 2026)
+
+The owner asked for the same kind of tyres on the other road vehicles. `vkit.tyre` now builds the
+LOD0 tyre the way the bus tyre does, and every vehicle that uses it gets it: the four premium cars,
+the hatchback, sedan, taxi and ambulance, the three-wheelers and the goods carrier, and the three
+two-wheelers. The buses' inner rear tyres use it too.
+
+- Tyre (LOD0): sidewalls lathed in the `tyre_wall` cell with a bulge and a rounded shoulder, and a
+  crown in the tyre's own colour. `tread` picks the crown: `road` (two grooves round the tread and
+  shoulder blocks on every other segment), `bike` (a round crown with staggered blocks) or `slick`
+  (plain, for the open-wheel race car). At most 24 segments; LOD1 and LOD2 are unchanged.
+- Two-wheelers: each wheel used to carry two tyres in the same place (one per half of the wheel);
+  the second half now builds the rim only, so LOD1 is smaller than before.
+- No new palette role; the palette is unchanged. Every changed model stays inside its budget (cars
+  10.3k to 11.3k, the mofussil bus 14.0k of 15k). Counts are in `docs/vehicles.md`.
+- Not looked at in Godot: Blender renders of a hatchback, an auto and two bikes were checked.
+
+## G-1917: Slippers off before the temple proper (12 Dec 2026)
+
+The owner asked that the player take off their slippers before entering the temple. The visit
+(G-483) already had the sandal stand, but it was optional: a player could walk in with them on.
+
+- `temple_visit.threshold` in `assets/culture/culture.json` (40 m from the shrines' centre, the line
+  of the east gopuram's passage) marks the temple proper. The walk round (34 m) and the lamp are
+  inside it; the stand (51 m, by the gate) is outside it.
+- `TempleVisit.hold` keeps a visitor on foot who walks across the line with slippers on just
+  outside it, and says once why (`cul.temple.held`). `CultureWiring` moves the body back to that
+  place and takes the inward part out of its speed. Nothing fails and nothing is scored, as before.
+- A jump inside (more than 3 m in one step: a teleport, a load) is not held, so missions and
+  spawns that place the player inside still work.
+- The English now says slippers (REMOVE SLIPPERS), the word the owner uses; the Tamil already
+  said செருப்பு. The two new Tamil strings need native review.
+- Not run in Godot here: the CI runs the new unit and scene tests.
+
+## G-1918: Proper sounds at Thendral Falls (12 Dec 2026)
+
+The owner asked for proper sounds at the falls. Read as Thendral Falls on Kurinji Hill, the game's
+one waterfall. Sound sites are still blocked here, so both layers are synthesised (CC0).
+
+- `bed.falls` (at the pool) is rebuilt: 16 s instead of 10 s, so the loop is harder to hear. The
+  roar is three layers (plunge rumble, falling body, spray hiss) that each swell on their own, with
+  lumps of water landing in the pool (low thumps, about four a second), splash crashes, and bubble
+  rings that now come in clusters.
+- New `bed.falls_far` (20 s): what is left of the falls a few hundred metres away, a low rumble with
+  slow swells and deep thumps. `HillWiring` plays it from the top of the drop (`FallsFarSound`, heard
+  up to 450 m, no distance filter); the pool's roar stays at the pool. Both follow the month's flow.
+- `synth_extras.py` used to rewrite every row of its licence block and resort the manifest, which
+  credited sounds made by other scripts (`add_gta_sfx.py`, `add_sr_rail_sfx.py`) to itself. It now
+  writes only the rows of the sounds it made, in place, and keeps the manifest's order and escaping.
+- Audio is 4.6 MB of the 8.9 MB budget. A real recording can replace either loop
+  (`docs/sound-recordings.md`). Not heard in Godot here.
+
+## G-1919: The crowd's building snapshot keeps its own copy (12 Dec 2026)
+
+CI shard 6 logged `Out of bounds get index '5' (on base: 'Array[Building]')` in
+`StreetFurniture.in_building`, called from `CityLife._solid` on the crowd worker. `_snapshot_solid`
+kept a reference to each shown chunk's `buildings` list, and when a chunk is hidden a streamer
+worker clears that same list (`ChunkStreamer`, to free memory) while a crowd step can still be
+reading the snapshot. The snapshot now holds a copy of the list (one per chunk when it is first
+shown), so clearing the chunk no longer changes what the step reads.
+
+## G-1920: More detail in the city and tree textures (12 Dec 2026)
+
+The owner asked for the whole game's graphics and textures to look better. This first step
+changes only pictures, never a shader, a quality preset or a mesh, so the Low preset on phones
+keeps its cost and the High values pinned by `test_desktop_quality_frozen.gd` stay as they are.
+
+- `tools/textures/enrich_city_textures.py` runs after the bake (`tools/bake_city_textures.gd`) and
+  keeps every atlas layout, so all UVs stay right:
+  - `ground.png`, same size: tileable grain and blotches, aggregate stones and tar seal patches on
+    asphalt, grime in paving and slab joints, dry and lush patches in grass, pebbles in sand, earth,
+    laterite and mud. Each tile keeps its average colour (to 0.01 of a level), so the vertex
+    colours and the far look do not change; the edges still wrap.
+  - `facade.png` and `facade_glow.png`: twice the size (4096 x 512, Lanczos), so walls stay sharp up
+    close; a fine plaster grain on plain wall only (picked by brightness and low saturation). The
+    glow atlas is scaled the same way, so lit windows line up. `CityAtlas` works in fractions of
+    the atlas, so nothing else changes; `FACADE_TILE_PX` stays the bake's size.
+  - `roof_tiles.png`: 512 x 512, each clay tile shaded as curved between its own joints and grained.
+    The white band of every course is kept pure white, so `ROOF_PLAIN` still shows the vertex colour.
+  - The pictures carry a `city-enriched` PNG text chunk and the script refuses to run twice.
+- `tools/trees/bake_tree_atlas.py` gains a detail pass (leaf grain, soft blotches, darker shape
+  edges); the alpha cut-outs and each tile's average colour stay the same, and the atlas stays
+  1024 x 512 (`--flat` bakes it without the pass).
+- Cost: the facade atlas goes from about 0.3 to 1.3 MB of video memory and the roof from about
+  11 KB to 170 KB (ETC2 with mip maps); the ground and tree atlases keep their size. Far away the
+  game samples the same mip level as before.
+- Not seen in Godot here (no Godot install). Lighting and sky are unchanged: tuning them needs a
+  look at the game on the phone.

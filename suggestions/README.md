@@ -14,6 +14,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-11 | [Godot: next steps after the new buses, two-wheelers and pavement stalls (place the stalls, tune the bikes, fix the unbound atlas)](2026-12-11-godot-more-vehicles-and-street-life-next.md) | Proposed; follows G-1912 and G-1913; item 4 partly done (G-1915) |
 | 2026-12-07 | [Godot: getting in and out of vehicles (doors, carjack, bus, bike), the head through the roof, hands on the bars](2026-12-07-godot-enter-exit-vehicles.md) | In progress: option A built on the recorded clips (G-1371), the carjack pull (G-1460, 8 Dec); seating fixes built |
 | 2026-12-07 | [Godot: collision gaps the collision audit found and that are not fixed yet (pack buildings inside their colliders, place kits, tree trunks, slow pushes)](2026-12-07-godot-collision-gaps-left.md) | Proposed; measured with `tests/tools/collision_audit.gd` |
 | 2026-12-07 | [Godot: pending bugs and enhancements, one list](2026-12-07-godot-pending-bugs-and-enhancements.md) | Open: the working list |

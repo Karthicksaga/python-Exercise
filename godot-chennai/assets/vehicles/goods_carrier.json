@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "goods_carrier.glb",
-   "triangles": 5596,
+   "triangles": 7004,
    "max_distance_m": 28
   },
   {
@@ -165,7 +165,6 @@
    "what": "driver steps out (right)"
   }
  ],
- "seat_drop_m": 0.065,
  "pose": {
   "lean": -0.05,
   "hand": [

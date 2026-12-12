@@ -83,6 +83,10 @@ func test_zone_and_temple_places_agree() -> bool:
 		assert_true(place.distance_to(zone.centre) < zone.radius, "%s is inside the zone" % place)
 	assert_true(_data.temple.stand.distance_to(zone.centre) > zone.walk_radius * 0.6, "the sandal stand is out at the forecourt, not in the sanctum")
 	assert_true(_data.temple.circle_max < zone.walk_radius, "the walk round stays inside the walk radius")
+	var t := _data.temple
+	assert_true(t.threshold > t.circle_max and t.threshold < zone.walk_radius, "the threshold rings the walk round, inside the grounds")
+	assert_true(t.lamp.distance_to(t.circle_centre) < t.threshold, "the lamp is inside the threshold")
+	assert_true(t.stand.distance_to(t.circle_centre) - t.stand_reach > t.threshold, "the stand is outside it, with its reach")
 	# The rules a place of worship has: nothing violent, no police heat, no crash show, no horn, no vehicles, walking pace.
 	for rule: String in ["violence", "wanted", "crash_effects", "horn", "boarding", "take_over", "run", "swim"]:
 		assert_true(zone.rules.has(rule) and zone.rules[rule] == false, "the temple forbids %s" % rule)
@@ -200,6 +204,48 @@ func test_temple_visit_goes_stand_lamp_walk_round_in_that_order() -> bool:
 	_ring(v, r, 0.0, TAU * 0.95, 240)
 	assert_true(v.done, "the walk round counts")
 	assert_eq(events, [&"entered", &"shoes_off", &"lamp", &"quarter", &"quarter", &"quarter", &"complete"] as Array[StringName], "the whole visit in order")
+	return true
+
+
+## G-1916: slippers off before the temple proper. A walk across the threshold with them on is held
+## at the line (once said); with them on the stand it goes in; a jump inside is not held.
+func test_the_threshold_holds_a_visitor_with_slippers_on() -> bool:
+	var v := _visit()
+	var events: Array[StringName] = []
+	v.event.connect(func(what: StringName, _n: int) -> void: events.append(what))
+	var c := _data.temple.circle_centre
+	var start := _data.temple.stand
+	var dir := (c - start).normalized()
+	var p := start
+	var closest := INF
+	for i in 200:
+		p = v.hold(p + dir * 0.5, true)
+		v.update(p, true)
+		closest = minf(closest, p.distance_to(c))
+	assert_true(closest >= _data.temple.threshold, "never past the line with slippers on (%.2f)" % closest)
+	assert_eq(events.count(&"held"), 1, "said once")
+	# Back to the stand, slippers off, the same walk goes in.
+	p = start
+	v.update(p, true)
+	v.hold(p, true)
+	assert_true(v.leave_shoes(p), "slippers on the stand")
+	for i in 400:
+		if p.distance_to(c) <= 5.0:
+			break
+		p = v.hold(p + dir * 0.5, true)
+		v.update(p, true)
+	assert_true(v.past_threshold(p), "barefoot, inside")
+	# A jump (teleport) inside with slippers on is not held.
+	var w := _visit()
+	w.hold(start, true)
+	w.update(start, true)
+	var inside := c + Vector2(_data.temple.circle_min + 2.0, 0.0)
+	assert_eq(w.hold(inside, true), inside, "a jump inside stays where it lands")
+	# In a vehicle the threshold does nothing (vehicles stay outside the grounds anyway).
+	var u := _visit()
+	var edge := c - dir * (_data.temple.threshold + 0.3)
+	u.hold(edge, false)
+	assert_eq(u.hold(edge + dir * 0.5, false), edge + dir * 0.5, "not on foot: not held")
 	return true
 
 

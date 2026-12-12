@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "suv.glb",
-   "triangles": 9958,
+   "triangles": 11270,
    "max_distance_m": 28
   },
   {
@@ -338,7 +338,6 @@
   "drift": 0.45
  },
  "notes": "Handling numbers are proposed starting values for Phase 2 tuning (estimated), not measured.",
- "seat_drop_m": 0.045,
  "pose": {
   "lean": -0.1,
   "hand": [

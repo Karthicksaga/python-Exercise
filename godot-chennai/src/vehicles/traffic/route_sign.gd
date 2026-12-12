@@ -119,8 +119,14 @@ func page() -> int:
 
 
 func _ready() -> void:
-	visibility_changed.connect(func() -> void: set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree()))
+	visibility_changed.connect(_on_visibility_changed)
 	set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree())
+
+
+func _on_visibility_changed() -> void:
+	set_process(_pages.size() > 1 and not reduced_motion and is_visible_in_tree())
+	if is_visible_in_tree():
+		_apply_page()  # shown again: the current page at once, not the one it was hidden on
 
 
 func _process(_dt: float) -> void:
@@ -147,7 +153,10 @@ func ref_text() -> String:
 	return _ref_labels[0].text if not _ref_labels.is_empty() else ""
 
 
+## The page that is up now (G-1915): a sign outside the visible tree stops paging, so its labels
+## can lag the board clock; bring them to the current page before reading them.
 func destination_text() -> String:
+	_apply_page()
 	return _dest_labels[0].text if not _dest_labels.is_empty() else ""
 
 

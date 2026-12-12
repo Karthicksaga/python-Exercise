@@ -20,7 +20,7 @@ const JSON_TEXT := """
      "rules": {"violence": false, "wanted": false, "crash_effects": false, "horn": false, "boarding": false, "take_over": false, "run": false, "swim": false}}
   ],
   "temple_visit": {"zone": "kapaleeshwarar", "stand": [430, 0], "stand_reach": 4.5, "lamp": [415, 10], "lamp_reach": 3.5,
-    "circle": {"centre": [400, 0], "r_min": 12, "r_max": 34, "turns": 0.9, "clockwise": true}, "barefoot_step_gain": 0.45},
+    "circle": {"centre": [400, 0], "r_min": 12, "r_max": 34, "turns": 0.9, "clockwise": true}, "barefoot_step_gain": 0.45, "threshold": 26},
   "swim": {"kinds": ["sea", "river"], "entry_reach": 4.5, "sea_limit": 30, "bank_margin": 0.45, "speed": 1.7, "stamina_seconds": 20, "recover_seconds": 10,
     "idle_drain": 0.3, "tired_drift_speed": 1.3, "sea_surface": 0.01, "river_surface": -0.75, "no_swim_zones": []}
 }
@@ -113,7 +113,7 @@ func test_the_temple_visit_through_the_action_button() -> bool:
 	assert_true(wiring.journal.has_visited("kapaleeshwarar-temple"), "the temple is in the journal on arrival on foot")
 	assert_true(_toasted("Kapaleeshwarar Temple"), "welcomed")
 	assert_eq(rig.body.run_scale, PlayerController.WALK_SPEED / PlayerController.RUN_SPEED, "walking pace only inside")
-	assert_eq(context.label(), "LEAVE SANDALS", "the ACTION button offers the stand")
+	assert_eq(context.label(), "REMOVE SLIPPERS", "the ACTION button offers the stand")
 	assert_true(context.trigger(), "pressed")
 	assert_true(wiring.visit.shoes_off and wiring.props.pair_shown(), "the sandals are on the stand")
 	assert_eq(Sound.step_gain, 0.45, "barefoot steps are softer")
@@ -141,6 +141,34 @@ func test_the_temple_visit_through_the_action_button() -> bool:
 	assert_eq(rig.body.run_scale, 1.0, "running again")
 	assert_eq(Sound.step_gain, 1.0, "shoes on")
 	assert_true(wiring.props.lit(), "the lamp stays lit")
+	return true
+
+
+## Slippers off before the temple proper (G-1916): walking in with them on stops at the threshold
+## (26 m from the middle here) with a word; once they are on the stand the way is open.
+func test_slippers_come_off_before_the_threshold() -> bool:
+	var context := rig.controls.action_context
+	_put(430.0, 0.0)
+	await wait_physics_frames(10)
+	assert_false(wiring.visit.shoes_off, "slippers on at the stand")
+	# Walk west towards the shrines in small steps, slippers still on.
+	for i in 80:
+		_put(WorldOrigin.to_world(rig.body.global_position).x - 0.25, 0.0)
+		await wait_physics_frames(1)
+	var at := WorldOrigin.to_world(rig.body.global_position)
+	assert_true(at.distance_to(Vector2(400.0, 0.0)) >= 26.0, "held at the threshold (%s)" % at)
+	assert_true(int(wiring.stats["held"]) > 0, "the hold happened")
+	assert_true(_toasted("Slippers off first"), "and says why")
+	assert_eq(context.label(), "REMOVE SLIPPERS", "the stand is in reach from the line")
+	assert_true(context.trigger(), "slippers off")
+	# Now the same walk goes in.
+	var held := int(wiring.stats["held"])
+	for i in 80:
+		_put(WorldOrigin.to_world(rig.body.global_position).x - 0.25, 0.0)
+		await wait_physics_frames(1)
+	at = WorldOrigin.to_world(rig.body.global_position)
+	assert_true(at.distance_to(Vector2(400.0, 0.0)) < 15.0, "inside the temple proper (%s)" % at)
+	assert_eq(int(wiring.stats["held"]), held, "not held barefoot")
 	return true
 
 

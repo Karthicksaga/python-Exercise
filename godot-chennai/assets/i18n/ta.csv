@@ -524,6 +524,14 @@ cheat.n.spawn_bus_lowfloor,உருவாக்கு: தாழ்தளப்
 cheat.n.spawn_bus_mofussil,உருவாக்கு: வெளியூர்ப் பேருந்து,needs native review
 cheat.n.spawn_coupe,உருவாக்கு: ஸ்போர்ட்ஸ் கூப்,needs native review
 cheat.n.spawn_cruiser_bike,உருவாக்கு: க்ரூசர் பைக்,needs native review
+cheat.n.spawn_bus_electric,உருவாக்கு: மின்சாரப் பேருந்து,needs native review
+cheat.n.spawn_bus_small,உருவாக்கு: சிறிய இணைப்புப் பேருந்து,needs native review
+cheat.n.spawn_bus_city_pink,உருவாக்கு: இளஞ்சிவப்பு இலவசப் பேருந்து,needs native review
+cheat.n.spawn_bus_deluxe,உருவாக்கு: டீலக்ஸ் பேருந்து,needs native review
+cheat.n.spawn_bus_electric_ac,உருவாக்கு: குளிர்சாதன மின்சாரப் பேருந்து,needs native review
+cheat.n.spawn_scooter,உருவாக்கு: ஸ்கூட்டர்,needs native review
+cheat.n.spawn_moped,உருவாக்கு: மொபெட்,needs native review
+cheat.n.spawn_commuter_bike,உருவாக்கு: கம்யூட்டர் பைக்,needs native review
 cheat.n.spawn_electric_suv,உருவாக்கு: மின்சார எஸ்யூவி,needs native review
 cheat.n.spawn_gang,உருவாக்கு: கும்பல் கார்,needs native review
 cheat.n.spawn_goods_carrier,உருவாக்கு: சரக்கு வண்டி,needs native review
@@ -662,6 +670,8 @@ cul.swim.tired,களைப்பாக இருக்கிறது. தண�
 cul.temple.complete,சன்னதிகளைச் சுற்றி வந்தீர்கள்,needs native review
 cul.temple.complete_detail,அமைதியான வருகை. அது உங்கள் பாரம்பரியக் குறிப்பேட்டில் எழுதப்பட்டது.,needs native review
 cul.temple.half,பாதி சுற்று முடிந்தது.,needs native review
+cul.temple.held,முதலில் செருப்பைக் கழற்றுங்கள்,needs native review
+cul.temple.held_detail,உள்ளே செல்லும் முன் வாசலில் உள்ள அடுக்கில் செருப்பை விடுங்கள்.,needs native review
 cul.temple.lamp,விளக்கு ஏற்றப்பட்டது,needs native review
 cul.temple.lamp_detail,சன்னதிகளை வலப்பக்கம் வைத்து ஒரு முறை சுற்றி வாருங்கள்.,needs native review
 cul.temple.shoes_off,உங்கள் செருப்புகள் அடுக்கில் உள்ளன.,needs native review

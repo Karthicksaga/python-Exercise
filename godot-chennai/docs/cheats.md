@@ -105,6 +105,14 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0196 | SPAWNAUTOCHENNAI | 7729628862436624 | Spawn: Chennai auto | spawn | yes |
 | 1-555-0197 | LOOK | 5665 | Change character (LOOK alone: the next one; LOOK and a number or a name picks one, see below) | player | yes |
 | 1-555-0198 | KAAPI | 52274 | Kaapi Rush: run twice as fast for a minute (the phone branch's code, G-1452) | player | yes |
+| 1-555-0199 | SPAWNBUSELECTRIC | 7729628735328742 | Spawn: Electric bus | spawn | yes |
+| 1-555-0200 | SPAWNBUSSMALL | 7729628776255 | Spawn: Small feeder bus | spawn | yes |
+| 1-555-0201 | SPAWNSCOOTER | 772967266837 | Spawn: Scooter | spawn | yes |
+| 1-555-0202 | SPAWNMOPED | 7729666733 | Spawn: Moped | spawn | yes |
+| 1-555-0203 | SPAWNCOMMUTERBIKE | 77296266688372453 | Spawn: Commuter motorbike | spawn | yes |
+| 1-555-0204 | SPAWNBUSCITYPINK | 7729628724897465 | Spawn: Pink free bus | spawn | yes |
+| 1-555-0205 | SPAWNBUSDELUXE | 77296287335893 | Spawn: Deluxe bus | spawn | yes |
+| 1-555-0206 | SPAWNBUSELECTRICAC | 772962873532874222 | Spawn: AC electric bus | spawn | yes |
 
 ### Picking a character with LOOK (G-1084)
 

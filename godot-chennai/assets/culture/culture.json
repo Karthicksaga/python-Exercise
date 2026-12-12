@@ -56,7 +56,8 @@
     "stand": [6523.3, 5726.2], "stand_reach": 4.5,
     "lamp": [6501.6, 5716.6], "lamp_reach": 3.5,
     "circle": {"centre": [6476.13, 5706.76], "r_min": 12.0, "r_max": 34.0, "turns": 0.9, "clockwise": true},
-    "barefoot_step_gain": 0.45
+    "barefoot_step_gain": 0.45,
+    "threshold": 40.0
   },
   "swim": {
     "kinds": ["sea", "river", "canal"],

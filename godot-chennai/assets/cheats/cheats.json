@@ -698,6 +698,102 @@
    }
   },
   {
+   "id": "spawn_bus_electric",
+   "code": "SPAWNBUSELECTRIC",
+   "number": "1-555-0199",
+   "name": "cheat.n.spawn_bus_electric",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_electric"
+   }
+  },
+  {
+   "id": "spawn_bus_small",
+   "code": "SPAWNBUSSMALL",
+   "number": "1-555-0200",
+   "name": "cheat.n.spawn_bus_small",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_small"
+   }
+  },
+  {
+   "id": "spawn_bus_city_pink",
+   "code": "SPAWNBUSCITYPINK",
+   "number": "1-555-0204",
+   "name": "cheat.n.spawn_bus_city_pink",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_city_pink"
+   }
+  },
+  {
+   "id": "spawn_bus_deluxe",
+   "code": "SPAWNBUSDELUXE",
+   "number": "1-555-0205",
+   "name": "cheat.n.spawn_bus_deluxe",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_deluxe"
+   }
+  },
+  {
+   "id": "spawn_bus_electric_ac",
+   "code": "SPAWNBUSELECTRICAC",
+   "number": "1-555-0206",
+   "name": "cheat.n.spawn_bus_electric_ac",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "bus_electric_ac"
+   }
+  },
+  {
+   "id": "spawn_scooter",
+   "code": "SPAWNSCOOTER",
+   "number": "1-555-0201",
+   "name": "cheat.n.spawn_scooter",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "scooter"
+   }
+  },
+  {
+   "id": "spawn_moped",
+   "code": "SPAWNMOPED",
+   "number": "1-555-0202",
+   "name": "cheat.n.spawn_moped",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "moped"
+   }
+  },
+  {
+   "id": "spawn_commuter_bike",
+   "code": "SPAWNCOMMUTERBIKE",
+   "number": "1-555-0203",
+   "name": "cheat.n.spawn_commuter_bike",
+   "desc": "cheat.d.spawn",
+   "category": "spawn",
+   "needs": "driving",
+   "args": {
+    "variant": "commuter_bike"
+   }
+  },
+  {
    "id": "night",
    "code": "NIGHT",
    "number": "1-555-0158",

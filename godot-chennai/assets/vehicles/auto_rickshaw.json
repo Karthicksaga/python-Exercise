@@ -14,7 +14,7 @@
  "lods": [
   {
    "file": "auto_rickshaw.glb",
-   "triangles": 5586,
+   "triangles": 6642,
    "max_distance_m": 28
   },
   {
@@ -181,9 +181,8 @@
    "what": "luggage shelf behind the bench"
   }
  ],
- "seat_drop_m": 0.045,
  "pose": {
-  "lean": 0.55,
+  "lean": 0.45,
   "hand": [
    0.335,
    0.25,

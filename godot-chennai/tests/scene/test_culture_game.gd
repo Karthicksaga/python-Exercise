@@ -112,7 +112,7 @@ func test_the_temple_in_the_real_city() -> bool:
 	# Walk to the stand and leave the sandals with the real ACTION button.
 	assert_true(await _walk_to(main, data.temple.stand), "walked to the sandal stand")
 	var context := main.rig.controls.action_context
-	assert_eq(context.label(), "LEAVE SANDALS", "the stand offers its action")
+	assert_eq(context.label(), "REMOVE SLIPPERS", "the stand offers its action")
 	context.trigger()
 	assert_true(culture.visit.shoes_off, "sandals left")
 	# Through the gate (the east gopuram's passage) to the lamp, by the real physics body.

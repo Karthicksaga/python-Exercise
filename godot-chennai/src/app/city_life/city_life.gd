@@ -496,7 +496,10 @@ func _snapshot_solid() -> Dictionary[Vector2i, Array]:
 		if not old.is_empty() and (old[0] as Array[Building]) == b.chunk.buildings:
 			out[cell] = old
 		else:
-			out[cell] = [b.chunk.buildings, StreetFurniture.building_boxes(b.chunk.buildings)]
+			# A copy: when the chunk is hidden a streamer worker clears its list, which could
+			# race a crowd step still reading this snapshot (an out-of-bounds read, G-1919).
+			var own: Array[Building] = b.chunk.buildings.duplicate()
+			out[cell] = [own, StreetFurniture.building_boxes(own)]
 	return out
 
 

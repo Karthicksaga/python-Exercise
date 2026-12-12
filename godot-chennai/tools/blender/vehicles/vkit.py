@@ -674,27 +674,71 @@ def decimate(obj, target_tris):
 # ----------------------------------------------------------------------------- wheels
 
 
-def tyre(radius, width, mat, sidewall=0.36, segments=24):
+def tyre(radius, width, mat, sidewall=0.36, segments=24, tread="road"):
+    """A tyre round the X axis. LOD0 (G-1916) is a real tyre section: the bead on the rim, a
+    sidewall (`tyre_wall`) that bulges below its middle with a rim-protector ridge, rounded
+    shoulders, and the crown (`mat`, the rubber) with its tread:
+    * "road": two grooves round the crown, and every other segment's shoulders pulled in, so the
+      outline shows tread blocks (cars, autos, vans);
+    * "bike": a round crown, as on two-wheelers, with staggered blocks (pairs of points pushed in,
+      inner and outer pairs on alternate segments);
+    * "slick": the rounded section with a smooth crown (the race car).
+    LOD1 and LOD2 keep the simple profile."""
     hw = width / 2
     rim_r = radius * (1 - sidewall)
     if LOD == 0:
-        prof = [
-            (rim_r, -hw * 0.86), (rim_r + (radius - rim_r) * 0.45, -hw), (radius - 0.02, -hw * 0.97),
-            (radius, -hw * 0.55), (radius, hw * 0.55), (radius - 0.02, hw * 0.97),
-            (rim_r + (radius - rim_r) * 0.45, hw), (rim_r, hw * 0.86),
-        ]
-        return lathe("tyre", prof, mat, segments)
+        s = radius - rim_r
+        n_seg = min(segments, 24)
+        g = min(0.012, s * 0.09)  # groove and block depth
+        if tread == "bike":
+            a = hw * 0.62
+            side = [(rim_r + 0.002, hw * 0.78), (rim_r + s * 0.2, hw * 0.95), (rim_r + s * 0.48, hw),
+                    (rim_r + s * 0.75, hw * 0.9), (radius - s * 0.1, a)]
+            crown = [(radius - s * 0.1, -a)]
+            for k in range(1, 6):  # a round crown, -a..a
+                u = -1 + 2 * k / 6
+                crown.append((radius - s * 0.1 * u * u, a * u))
+            crown.append((radius - s * 0.1, a))
+        else:
+            a = hw * 0.76
+            side = [(rim_r + 0.002, hw * 0.8), (rim_r + s * 0.15, hw * 0.93), (rim_r + s * 0.45, hw),
+                    (rim_r + s * 0.75, hw * 0.96), (radius - min(0.006, s * 0.06), a)]
+            e = radius - min(0.006, s * 0.06)
+            if tread == "road":
+                crown = [(e, -a), (radius, -a * 0.6), (radius - g, -a * 0.46), (radius, -a * 0.32),
+                         (radius, a * 0.32), (radius - g, a * 0.46), (radius, a * 0.6), (e, a)]
+            else:
+                crown = [(e, -a), (radius, -a * 0.5), (radius, a * 0.5), (e, a)]
+        outer = lathe("tyre_wall_o", side[::-1], role("tyre_wall"), n_seg)
+        inner = lathe("tyre_wall_i", [(r, -t) for r, t in side], role("tyre_wall"), n_seg)
+        crown_o = lathe("tread", crown, mat, n_seg)
+        n, m = len(crown), len(side)
+        f = 1 - g / radius
+        if tread == "road":
+            for i in range(1, n_seg, 2):
+                for obj, idx, cnt in ((crown_o, (0, n - 1), n), (outer, (0,), m), (inner, (m - 1,), m)):
+                    for j in idx:
+                        v = obj.data.vertices[i * cnt + j]
+                        v.co.y *= f
+                        v.co.z *= f
+        elif tread == "bike":
+            for i in range(n_seg):
+                for j in ((2, n - 3) if i % 2 else (1, n - 2)):
+                    v = crown_o.data.vertices[i * n + j]
+                    v.co.y *= f
+                    v.co.z *= f
+        return join([outer, inner, crown_o], "tyre")
     prof = [(rim_r, -hw * 0.9), (radius - 0.02, -hw), (radius, 0.0), (radius - 0.02, hw), (rim_r, hw * 0.9)]
     return lathe("tyre", prof, mat, max(10, segments // 2))
 
 
-def car_wheel(name, location, radius, width, spokes=5, rim_role="alloy", face_sign=None, caliper=None, sidewall=0.36):
+def car_wheel(name, location, radius, width, spokes=5, rim_role="alloy", face_sign=None, caliper=None, sidewall=0.36, tread="road"):
     """Tyre, rim with spokes (LOD0), brake disc; the rim face on the outside (+x on the right)."""
     hw = width / 2
     rim_r = radius * (1 - sidewall)
     sx = face_sign if face_sign is not None else (1 if location[0] >= 0 else -1)
     face = hw * 0.78
-    parts = [tyre(radius, width, role("rubber"), sidewall=sidewall, segments=seg(28, 16))]
+    parts = [tyre(radius, width, role("rubber"), sidewall=sidewall, segments=seg(28, 16), tread=tread)]
     if LOD > 0:
         parts.append(lathe("rim", [(rim_r + 0.01, face), (rim_r * 0.35, face - 0.012), (0.0001, face - 0.005)], role(rim_role), seg(16, 10)))
     else:
@@ -775,6 +819,9 @@ def to_atlas(obj):
     while len(me.uv_layers) > 1:  # one UV set only (joins can bring several)
         me.uv_layers.remove(me.uv_layers[-1])
     me.uv_layers.active_index = 0
+    # A join can leave the one UV set without the render flag; the glTF exporter then writes the
+    # atlas a second time with texCoord -1, and importers sample a single cell for the whole mesh.
+    me.uv_layers[0].active_render = True
     uv = me.uv_layers[0].data
     atlas = atlas_material()
     keep = {}
