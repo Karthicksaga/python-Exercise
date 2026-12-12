@@ -3440,6 +3440,8 @@ Owner: a home "in the middle of the road"; GO INSIDE at home shows options that 
   drawn); 3 listings had no pavement (spot inside the home, board on the road). Fixed in the chunk build (listed homes
   keep their footprint), in `HomeSite` (door on the drawn footprint) and in `listings.json` (3 replaced). Audit:
   `tests/tools/home_audit.gd` (rows per home; `-- --at=x,z` for clean replacements), test `test_home_site_audit.gd`.
+  Screenshots (12 Dec) showed the first besant-nagar-3 replacement's door behind a flowering bush: replaced again by
+  OSM 355989693 (clear front). The audit does not check plants in front of the door; screenshots still matter.
 - GO INSIDE at Home: SLEEP, CHANGE CLOTHES, the stories and LEAVE all worked through the HUD except that CHANGE CLOTHES
   changed nothing visible; now the outfit's colour goes on the model (also for outfits bought at the mall).
   `test_place_dialog.gd` taps every option of every place; layout at 915x412 in English, Tamil and both.
