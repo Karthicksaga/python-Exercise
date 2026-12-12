@@ -349,3 +349,26 @@ func test_swimming_in_a_real_pond_and_drowning_there() -> bool:
 	assert_false(main.rig.body.swimming, "on foot")
 	assert_near(culture.swim.stamina, 1.0, 0.05, "rested")
 	return true
+
+
+## A real mapped swimming pool (G-2456, G-2458): about 300 m2 at (5534, 2496), drawn flat by the
+## full chunk build; standing on it starts a swim at the pool's level, by the patches the wiring
+## takes from the detail tile the build already read.
+func test_a_real_swimming_pool_is_swum_by_walking_in() -> bool:
+	var main := await _play()
+	if main == null:
+		return true
+	var culture := main.culture
+	var centre := Vector2(5533.763, 2496.162)
+	assert_true(await _arrive(main, centre + Vector2(40.0, 0.0), 0.0), "the pool's streets load")
+	await wait_until(func() -> bool:
+		var b := main.world.streamer.build_of(main.source.cell_at(centre))
+		return b != null and b.level >= 2, 60 * 60)
+	var mid := culture.water.sample(centre)
+	assert_true(mid != null and mid.kind == &"swimming_pool", "the pool is swimming water once its chunk is built (%s)" % (mid.kind if mid != null else &"none"))
+	main.rig.place(WorldOrigin.to_scene(centre, 0.3), 0.0)
+	var swam := await wait_until(func() -> bool: return main.rig.body.swimming, 60 * 3)
+	assert_true(swam, "standing in the pool starts a swim")
+	assert_near(main.rig.body.global_position.y, culture.data.swim.pool_surface, 0.05, "at the pool's level")
+	return true
+

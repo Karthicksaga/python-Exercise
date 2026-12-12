@@ -3415,6 +3415,25 @@ nothing measured on the phone; no landing lights; departures do not fly a circui
 not orbited; aircraft are not collision-checked against the player's plane or scenery; a crashed AI aircraft stays frozen
 until `AiTraffic.MAX_LIFE`; arrivals stop where the route ends, not nose-in at the gate heading.
 
+## Pools, flood water and walking in (G-2456 to G-2459), 11 Dec 2026
+- Mapped swimming pools are swimmable at their drawn level (`CultureWiring._pools_of`, from the detail tile
+  the chunk build read; `WorldSource.cached_detail`). Standing on a pool starts a swim by itself.
+- Monsoon flood water: SWIM offered from 0.9 m, a swim starts by itself from 1.3 m, standing up below 0.9 m
+  (`FloodLayer.street_depth_at` -> `SwimWater.flood`).
+- Walking in starts a swim only where the feet are at the water (pools, floods, bank gaps); rivers, ponds and
+  the sea keep their barriers and the SWIM button.
+- Tests: `test_culture.gd` (pool, flood, refusals, a real pool), `test_culture_wiring.gd` (walking onto a
+  pool, a causeway refusal, flood), `test_culture_game.gd` (a real pool at (5534, 2496)).
+
+## Helicopter FIRE (G-1920), `worktree-agent-a423ed1bba7296364`, 11 Dec 2026
+Owner: "Helicopter fire button not work." Cause: the flight controls had no FIRE (the walking one hides in `flying` and
+`GunPlay` only fires on foot). Now `HeliGun` (rules), FIRE in `FlightControls` (button, R, pad RB), `FlightWiring._fire`
+(aim, tracer via `GunFx`, peace-zone hook) and `CombatWiring.air_shot` (damage through `Combat.blast`, police, scare).
+Tests: `tests/unit/test_heli_gun.gd`, `tests/scene/test_heli_gun.gd` (button touch, ammo, cooldown, key, on foot, peace, empty,
+rearm), `test_heli_gun_damage.gd`, FIRE cases in `test_flight_controls_layout.gd` (915x412 and 640x320, English, Tamil, both,
+both hands). Weak: no crosshair, no screenshots yet (headless), range 110 m so high flight cannot hit the ground; Tamil
+`flight.no_ammo` needs native review.
+
 ## Homes on the road and the GO INSIDE options (11 Dec 2026, G-2480, G-2481)
 Owner: a home "in the middle of the road"; GO INSIDE at home shows options that "not worked".
 - Found: all 11 listed homes were drawn as building-pack models of another shape (door and board on a wall that was not
