@@ -43,18 +43,22 @@ func _go_to(kind: String) -> bool:
 	return await wait_until(func() -> bool: return hud.inside_button.is_visible_in_tree(), 60 * 10)
 
 
-## A finger's tap on a control: press and release at its centre, in the window's coordinates.
+## A finger's tap on a control through the phone's input path (`Input.parse_input_event` with
+## `InputEventScreenTouch` in window pixels; the engine emulates the mouse as on Android, as
+## `test_pause_tap.gd` does): down and up at its centre.
 func _tap(c: Control) -> void:
-	var vp := c.get_viewport()
-	var at := c.get_global_transform_with_canvas() * (c.size * 0.5)
-	at = vp.get_final_transform() * at
+	var at := c.get_viewport().get_final_transform() * (c.get_global_transform_with_canvas() * (c.size * 0.5))
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	Input.parse_input_event(move)
+	Input.flush_buffered_events()
+	await wait_frames(1)
 	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
+		var e := InputEventScreenTouch.new()
 		e.position = at
-		e.global_position = at
 		e.pressed = down
-		vp.push_input(e)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
 		await wait_frames(2)
 
 
@@ -65,7 +69,12 @@ func _button(id: String) -> Button:
 func test_go_inside_at_home_and_every_option_works() -> bool:
 	assert_true(await _start(), "the game started and GO INSIDE shows at the Home")
 	var session := missions.session
+	var pressed := [0]
+	hud.inside_button.pressed.connect(func() -> void: pressed[0] = int(pressed[0]) + 1)
 	await _tap(hud.inside_button)
+	if not hud.dialog.visible:
+		var st := missions.status()
+		print("  GO INSIDE: pressed %d, at (%.1f, %.1f) %s, place %s, held %s, paused %s" % [int(pressed[0]), st.x, st.z, st.mode, missions.session.place_near(Vector2(st.x, st.z), st.mode), missions.held, tree.paused])
 	assert_true(hud.dialog.visible, "the tap opened the Home's dialog")
 	assert_true(tree.paused, "the world waits while the dialog is open")
 	var ids: PackedStringArray = []

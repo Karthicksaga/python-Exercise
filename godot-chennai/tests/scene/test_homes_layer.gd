@@ -38,17 +38,22 @@ func _start() -> bool:
 	return await main.world.wait_ready_around(site.stand, 60.0)
 
 
-## A finger's tap on a control: press and release at its centre, in the window's coordinates.
+## A finger's tap on a control through the phone's input path (`Input.parse_input_event` with
+## `InputEventScreenTouch` in window pixels; the engine emulates the mouse as on Android, as
+## `test_pause_tap.gd` does): down and up at its centre.
 func _tap(c: Control) -> void:
-	var vp := c.get_viewport()
-	var at := vp.get_final_transform() * (c.get_global_transform_with_canvas() * (c.size * 0.5))
+	var at := c.get_viewport().get_final_transform() * (c.get_global_transform_with_canvas() * (c.size * 0.5))
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	Input.parse_input_event(move)
+	Input.flush_buffered_events()
+	await wait_frames(1)
 	for down: bool in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
+		var e := InputEventScreenTouch.new()
 		e.position = at
-		e.global_position = at
 		e.pressed = down
-		vp.push_input(e)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
 		await wait_frames(2)
 
 
