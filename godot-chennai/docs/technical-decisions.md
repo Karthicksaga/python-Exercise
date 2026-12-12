@@ -7328,3 +7328,21 @@ The owner asked that the player take off their slippers before entering the temp
 - The English now says slippers (REMOVE SLIPPERS), the word the owner uses; the Tamil already
   said செருப்பு. The two new Tamil strings need native review.
 - Not run in Godot here: the CI runs the new unit and scene tests.
+
+## G-1918: Proper sounds at Thendral Falls (12 Dec 2026)
+
+The owner asked for proper sounds at the falls. Read as Thendral Falls on Kurinji Hill, the game's
+one waterfall. Sound sites are still blocked here, so both layers are synthesised (CC0).
+
+- `bed.falls` (at the pool) is rebuilt: 16 s instead of 10 s, so the loop is harder to hear. The
+  roar is three layers (plunge rumble, falling body, spray hiss) that each swell on their own, with
+  lumps of water landing in the pool (low thumps, about four a second), splash crashes, and bubble
+  rings that now come in clusters.
+- New `bed.falls_far` (20 s): what is left of the falls a few hundred metres away, a low rumble with
+  slow swells and deep thumps. `HillWiring` plays it from the top of the drop (`FallsFarSound`, heard
+  up to 450 m, no distance filter); the pool's roar stays at the pool. Both follow the month's flow.
+- `synth_extras.py` used to rewrite every row of its licence block and resort the manifest, which
+  credited sounds made by other scripts (`add_gta_sfx.py`, `add_sr_rail_sfx.py`) to itself. It now
+  writes only the rows of the sounds it made, in place, and keeps the manifest's order and escaping.
+- Audio is 4.6 MB of the 8.9 MB budget. A real recording can replace either loop
+  (`docs/sound-recordings.md`). Not heard in Godot here.
