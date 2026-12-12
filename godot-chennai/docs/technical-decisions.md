@@ -7355,3 +7355,31 @@ kept a reference to each shown chunk's `buildings` list, and when a chunk is hid
 worker clears that same list (`ChunkStreamer`, to free memory) while a crowd step can still be
 reading the snapshot. The snapshot now holds a copy of the list (one per chunk when it is first
 shown), so clearing the chunk no longer changes what the step reads.
+
+## G-1920: More detail in the city and tree textures (12 Dec 2026)
+
+The owner asked for the whole game's graphics and textures to look better. This first step
+changes only pictures, never a shader, a quality preset or a mesh, so the Low preset on phones
+keeps its cost and the High values pinned by `test_desktop_quality_frozen.gd` stay as they are.
+
+- `tools/textures/enrich_city_textures.py` runs after the bake (`tools/bake_city_textures.gd`) and
+  keeps every atlas layout, so all UVs stay right:
+  - `ground.png`, same size: tileable grain and blotches, aggregate stones and tar seal patches on
+    asphalt, grime in paving and slab joints, dry and lush patches in grass, pebbles in sand, earth,
+    laterite and mud. Each tile keeps its average colour (to 0.01 of a level), so the vertex
+    colours and the far look do not change; the edges still wrap.
+  - `facade.png` and `facade_glow.png`: twice the size (4096 x 512, Lanczos), so walls stay sharp up
+    close; a fine plaster grain on plain wall only (picked by brightness and low saturation). The
+    glow atlas is scaled the same way, so lit windows line up. `CityAtlas` works in fractions of
+    the atlas, so nothing else changes; `FACADE_TILE_PX` stays the bake's size.
+  - `roof_tiles.png`: 512 x 512, each clay tile shaded as curved between its own joints and grained.
+    The white band of every course is kept pure white, so `ROOF_PLAIN` still shows the vertex colour.
+  - The pictures carry a `city-enriched` PNG text chunk and the script refuses to run twice.
+- `tools/trees/bake_tree_atlas.py` gains a detail pass (leaf grain, soft blotches, darker shape
+  edges); the alpha cut-outs and each tile's average colour stay the same, and the atlas stays
+  1024 x 512 (`--flat` bakes it without the pass).
+- Cost: the facade atlas goes from about 0.3 to 1.3 MB of video memory and the roof from about
+  11 KB to 170 KB (ETC2 with mip maps); the ground and tree atlases keep their size. Far away the
+  game samples the same mip level as before.
+- Not seen in Godot here (no Godot install). Lighting and sky are unchanged: tuning them needs a
+  look at the game on the phone.

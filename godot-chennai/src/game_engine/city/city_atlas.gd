@@ -14,6 +14,8 @@ const TILE_DOOR := 2
 const TILE_SHOP := 3
 const LIT := 4
 const FACADE_TILES := 8
+## The bake's tile size; the shipped atlas is twice that after `tools/textures/enrich_city_textures.py`
+## (G-1920). UVs here are fractions of the atlas, so either size works.
 const FACADE_TILE_PX := 256
 ## Keep samples away from tile edges so neighbouring tiles don't bleed in at a distance.
 const INSET := 0.004
@@ -22,6 +24,7 @@ const PLASTER := Vector2((TILE_WINDOW + 0.04) / FACADE_TILES, 0.14)
 
 ## Roof tiles: courses of clay tiles, the top band of each row pure white so flat roofs and
 ## water tanks sampling ROOF_PLAIN show their vertex colour unchanged.
+## The bake's size; shipped at 512 px after the detail pass (G-1920), same layout.
 const ROOF_PX := 128
 const ROOF_PLAIN := Vector2(8.5 / 128.0, 35.5 / 128.0)
 
