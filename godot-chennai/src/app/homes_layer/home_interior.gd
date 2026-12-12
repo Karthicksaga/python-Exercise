@@ -19,6 +19,11 @@ extends Node3D
 signal floor_tapped(point: Vector2)
 signal arrived
 
+## The calendar's month names (written out so the i18n test sees every key used).
+const MONTH_KEYS: Array[String] = [
+	"home.month_1", "home.month_2", "home.month_3", "home.month_4", "home.month_5", "home.month_6",
+	"home.month_7", "home.month_8", "home.month_9", "home.month_10", "home.month_11", "home.month_12",
+]
 const FLOOR_A := "#b59b69"
 const FLOOR_B := "#ab9160"
 const FRAME := "#7a5436"
@@ -302,7 +307,7 @@ func _show_date() -> void:
 
 ## What a calendar's pad reads: the day, then the month in the display language.
 static func calendar_text(d: Vector2i) -> String:
-	return "%d\n%s" % [d.x, Tr.t("home.month_%d" % d.y)]
+	return "%d\n%s" % [d.x, Tr.t(MONTH_KEYS[clampi(d.y, 1, 12) - 1])]
 
 
 func _calendar_label(xf: Transform3D, def: PropDef) -> Label3D:
