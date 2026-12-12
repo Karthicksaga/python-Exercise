@@ -1,11 +1,15 @@
 extends TestCase
 ## GO INSIDE at the player's own Home through the real main scene and the real HUD (owner, 11 Dec
 ## 2026: "Go Inside home button ... two or three options showed ... those buttons not worked"): the
-## button appears at the door, a tap opens the place dialog, each option is tapped like a finger
-## would (an input event at the button's centre, not a call to the handler) and does what it says:
-## SLEEP moves the clock to the morning and heals, CHANGE CLOTHES puts the next outfit on the
-## player's own model, LEAVE closes the dialog and play goes on. Also the dialog's layout at 915x412
-## in English and in Tamil (every button at least 48 tall, nothing overlapping).
+## button appears at the door. Since G-2500 (owner, 12 Dec 2026: "make the starting home a walk-in
+## room") a tap walks the player through the Home's door into its room instead of opening a dialog;
+## the dialog's options are the room's buttons, each tapped like a finger would (an input event at
+## the button's centre, not a call to the handler) and doing what it says: SLEEP moves the clock to
+## the morning and heals, CHANGE CLOTHES puts the next outfit on the player's own model, a story
+## takes the player out to play it, LEAVE goes back out through the door and play goes on. The other
+## places keep their dialog. Also the dialog's layout at 915x412 in English and in Tamil (every
+## button at least 48 tall, nothing overlapping): the Home's rows stay checked, as the dialog is
+## still what GO INSIDE shows before the Home's building is found.
 
 const MAIN := preload("res://src/app/main.tscn")
 const LOAD_FRAMES := 60 * 120
@@ -40,7 +44,24 @@ func _go_to(kind: String) -> bool:
 		return false
 	main.rig.place(WorldOrigin.to_scene(home, 0.3), 0.0)
 	await wait_physics_frames(20)
+	if kind == "home" and not await wait_until(func() -> bool: return main.homes.ready_to_use and main.homes.sites.has("home"), 60 * 30):
+		# The Home's building is looked up on a worker once the player is near (G-2500).
+		return false
 	return await wait_until(func() -> bool: return hud.inside_button.is_visible_in_tree(), 60 * 10)
+
+
+## The Home's room after GO INSIDE (G-2500): waits until the player has walked in.
+func _inside_home() -> bool:
+	var layer := main.homes
+	await _tap(hud.inside_button)
+	if not await wait_until(func() -> bool: return layer.interior != null and not layer._busy and layer.interior.walker.arrived(), 60 * 30):
+		return false
+	await wait_frames(4)
+	return true
+
+
+func _home_button(label: String) -> Button:
+	return main.homes.hud.find_child("Action_%s" % label.replace(" ", "_"), true, false) as Button
 
 
 ## A finger's tap on a control through the phone's input path (`Input.parse_input_event` with
@@ -69,46 +90,53 @@ func _button(id: String) -> Button:
 func test_go_inside_at_home_and_every_option_works() -> bool:
 	assert_true(await _start(), "the game started and GO INSIDE shows at the Home")
 	var session := missions.session
+	var layer := main.homes
 	var pressed := [0]
 	hud.inside_button.pressed.connect(func() -> void: pressed[0] = int(pressed[0]) + 1)
-	await _tap(hud.inside_button)
-	if not hud.dialog.visible:
-		var st := missions.status()
-		print("  GO INSIDE: pressed %d, at (%.1f, %.1f) %s, place %s, held %s, paused %s" % [int(pressed[0]), st.x, st.z, st.mode, missions.session.place_near(Vector2(st.x, st.z), st.mode), missions.held, tree.paused])
-	assert_true(hud.dialog.visible, "the tap opened the Home's dialog")
-	assert_true(tree.paused, "the world waits while the dialog is open")
-	var ids: PackedStringArray = []
-	for id: String in hud.buttons:
-		ids.append(id)
-	assert_true(ids.has("sleep") and ids.has("clothes") and ids.has("close"), "SLEEP, CHANGE CLOTHES and LEAVE (%s)" % ", ".join(ids))
+	assert_true(await _inside_home(), "the tap walked the player into the Home's room")
+	assert_eq(int(pressed[0]), 1, "GO INSIDE was tapped once")
+	assert_false(hud.dialog.visible, "no dialog: the Home is a room now (G-2500)")
+	assert_eq(main.state, &"home", "the game is in the home state")
+	assert_eq(layer._site.id(), "home", "the starting home's room")
+	assert_false(tree.paused, "the room is not a paused dialog: the clock goes on")
+	var labels: PackedStringArray = []
+	for b in layer.hud.action_buttons():
+		labels.append(b.name)
+	assert_true(_home_button("SLEEP") != null and _home_button("CLOTHES") != null and _home_button("FURNISH") != null, "SLEEP, CLOTHES and FURNISH (%s)" % ", ".join(labels))
+	assert_true(layer.hud.find_child("Leave", true, false) != null, "and LEAVE")
 	# SLEEP: until 07:00, health back to full, saved.
 	GameLoop.clock.hour = 22.0
 	session.health = 40.0
-	await _tap(_button("sleep"))
-	assert_near(GameLoop.clock.hour, 7.0, 0.05, "slept until seven")
+	await _tap(_home_button("SLEEP"))
+	assert_true(await wait_until(func() -> bool: return not layer._busy, 60 * 15), "slept")
+	assert_near(GameLoop.clock.hour, 7.0, 0.1, "slept until seven")
 	assert_near(session.health, Life.MAX_HEALTH, 0.01, "health restored")
-	assert_true(hud.dialog.visible, "the dialog stays for the next choice")
-	assert_contains(hud.dialog_message.text, "7:00", "and says so")
+	assert_true(layer.in_home(), "still at home for the next choice")
+	# The room's buttons step aside while the night passes; they are back a frame later.
+	assert_true(await wait_until(func() -> bool: return _home_button("CLOTHES") != null, 30), "the buttons are back")
 	# CHANGE CLOTHES: the next outfit, on the player's own model, and saved for the next game.
 	var before := str(session.life.outfit()["id"])
 	var figure := main.rig.body.figure
-	await _tap(_button("clothes"))
+	await _tap(_home_button("CLOTHES"))
 	var after := str(session.life.outfit()["id"])
 	assert_true(after != before, "a different outfit (%s → %s)" % [before, after])
 	assert_near(PlayerCast.tint_of(figure.model), PlayerCast.TINTS[Life.outfit_tint(after)].x, 0.001, "the player's model wears its colour")
 	assert_true(Life.outfit_tint(after) != Life.outfit_tint(before), "a colour of its own")
-	assert_contains(hud.dialog_message.text.to_lower(), "change into", "the dialog says what is worn now")
 	var back := SaveStore.new().read()
 	assert_eq(str(Life.life_from_save(back.section(SaveStore.PROGRESS))["outfit"]), after, "the outfit is saved")
 	assert_eq(int(CharacterWiring.read_choice(SaveStore.DEFAULT_PATH)["tint"]), Life.outfit_tint(after), "and the model's colour with the character")
-	await _tap(_button("clothes"))
+	await _tap(_home_button("CLOTHES"))
 	assert_eq(str(session.life.outfit()["id"]), before, "and back again (two outfits to start with)")
 	assert_near(PlayerCast.tint_of(figure.model), PlayerCast.TINTS[Life.outfit_tint(before)].x, 0.001, "the colour follows")
-	# LEAVE: the dialog closes and play goes on.
-	await _tap(_button("close"))
-	assert_false(hud.dialog.visible, "LEAVE closed the dialog")
+	# LEAVE: out through the door, the street and play again.
+	await _tap(layer.hud.find_child("Leave", true, false) as Button)
+	assert_true(await wait_until(func() -> bool: return layer.phase == &"street" and not layer._busy, 60 * 30), "back outside")
+	assert_false(hud.dialog.visible, "no dialog")
 	assert_false(tree.paused, "play goes on")
+	assert_eq(main.state, &"play", "play")
 	assert_true(main.rig.reads_devices, "the controls work again")
+	assert_true(WorldOrigin.to_world(main.rig.body.global_position).distance_to(layer.sites["home"].stand) < 1.0, "at the Home's door")
+	assert_true(hud.inside_button.is_visible_in_tree() or await wait_until(func() -> bool: return hud.inside_button.is_visible_in_tree(), 60 * 5), "and GO INSIDE is offered again")
 	main.queue_free()
 	return true
 
@@ -163,7 +191,9 @@ func test_every_option_of_every_place_answers() -> bool:
 	assert_true(await _start(), "started")
 	var session := missions.session
 	session.runner.earn(20000)
-	for kind: String in ["home", "hospital", "gym", "mall", "cinema"]:
+	# The Home (G-2500): its room's buttons, each tapped once; a story takes the player out.
+	assert_true(await _home_options(), "the Home's options")
+	for kind: String in ["hospital", "gym", "mall", "cinema"]:
 		assert_true(await _go_to(kind), "%s: GO INSIDE shows at the entrance" % kind)
 		await _tap(hud.inside_button)
 		assert_true(hud.dialog.visible, "%s: the dialog opened" % kind)
@@ -208,4 +238,46 @@ func test_every_option_of_every_place_answers() -> bool:
 		assert_false(hud.dialog.visible, "%s: LEAVE closed the dialog" % kind)
 		assert_false(tree.paused, "%s: play goes on" % kind)
 	main.queue_free()
+	return true
+
+
+## Every option of the Home's room (G-2500) tapped once through its HUD: SLEEP, CLOTHES, the TV,
+## each story in the STORIES list (a story leaves the room and starts on the street), LEAVE.
+func _home_options() -> bool:
+	var session := missions.session
+	var layer := main.homes
+	assert_true(await _go_to("home"), "home: GO INSIDE shows at the entrance")
+	assert_true(await _inside_home(), "home: inside the room")
+	for label: String in ["SLEEP", "CLOTHES", "TV ON"]:
+		await wait_until(func() -> bool: return _home_button(label) != null, 30)
+		var b := _home_button(label)
+		assert_true(b != null, "home: %s is on the screen" % label)
+		if b == null:
+			continue
+		session.health = 50.0
+		var hour := GameLoop.clock.hour
+		var outfit := str(session.life.outfit()["id"])
+		await _tap(b)
+		await wait_until(func() -> bool: return not layer._busy, 60 * 15)
+		await wait_frames(3)
+		var answered := not is_equal_approx(GameLoop.clock.hour, hour) or str(session.life.outfit()["id"]) != outfit or layer.interior.tv_on
+		assert_true(answered, "home: %s answered" % label)
+		print("  home/%s: %.2f h → %.2f h, outfit %s → %s, tv %s" % [label, hour, GameLoop.clock.hour, outfit, session.life.outfit()["id"], layer.interior.tv_on])
+	var stories := layer.story_rows()
+	print("  home: %d stories offered (%s)" % [stories.size(), ", ".join(stories.map(func(r: Dictionary) -> String: return str(r["id"])))])
+	if not stories.is_empty():
+		await _tap(_home_button("STORIES"))
+		assert_true(layer.hud.choices_open(), "home: the stories list opened")
+		var first := str(stories[0]["id"])
+		var row: Button = layer.hud.choice_buttons().get(first)
+		assert_true(row != null and row.size.y >= UiTheme.MIN_TARGET - 0.5, "home: %s is a full-size row" % first)
+		await _tap(row)
+		assert_true(await wait_until(func() -> bool: return layer.phase == &"street" and not layer._busy, 60 * 30), "home: %s took the player out" % first)
+		if first.begins_with("story:"):
+			assert_true(session.stories.story() != null, "home: %s started" % first)
+	else:
+		await _tap(layer.hud.find_child("Leave", true, false) as Button)
+		assert_true(await wait_until(func() -> bool: return layer.phase == &"street" and not layer._busy, 60 * 30), "home: LEAVE went out")
+	assert_eq(main.state, &"play", "home: play goes on")
+	assert_false(tree.paused, "home: not paused")
 	return true

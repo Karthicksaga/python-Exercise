@@ -3445,6 +3445,23 @@ Owner: a home "in the middle of the road"; GO INSIDE at home shows options that 
 - GO INSIDE at Home: SLEEP, CHANGE CLOTHES, the stories and LEAVE all worked through the HUD except that CHANGE CLOTHES
   changed nothing visible; now the outfit's colour goes on the model (also for outfits bought at the mall).
   `test_place_dialog.gd` taps every option of every place; layout at 915x412 in English, Tamil and both.
-- Not done: the content's own Home (GO INSIDE near the start) is still a dialog, not a room you walk into like a bought
+- Not done (the room part done 12 Dec, G-2500): the content's own Home (GO INSIDE near the start) is still a dialog, not a room you walk into like a bought
   home; making it one needs a starter listing owned from the start (save format, HomeState). Outfit colours are hue turns
   of the model's own clothes, so names and colours do not always match. Nothing measured on the phone.
+
+## The starting home is a room; more for the home (12 Dec 2026, G-2500 to G-2503)
+Owner: make the starting home a walk-in room; "include more properties inside the home and decorate ... clock".
+- GO INSIDE at Home walks into the family home's room (door, fade, room, LEAVE at the door), owned from the start
+  (`listings.json starter`, `HomeState` save version 2 with an explicit `migrate_v1`; old saves load). Inside: SLEEP,
+  CLOTHES, STORIES (a story chosen takes the player out and starts), TV ON/OFF, FURNISH, LEAVE. Other places keep
+  their dialog. Door and standing spot pass `HomeSiteAudit` (`door_near` hint).
+- Ten new pieces (57 in all), remodelled clock, calendar, TV and counter; live wall and alarm clocks (game time, minute
+  hand ticks), tear-off calendar (game date), TV on/off. New homes come with a tube light, wall clock and calendar; the
+  starting home with 22 pieces. Gifts refund nothing; a tap on an empty spot in FURNISH moves the selected piece.
+- Fixed on the way (G-2503): the street was drawn round every home's room (chunks under plain Nodes); the camera after
+  leaving sat inside the building.
+- Tests: `tests/unit/test_home_furnishing.gd` (catalogue, layouts, clock angles, save v1/v2), scene tests in
+  `test_homes_layer.gd`, `test_home_interior.gd`, `test_place_dialog.gd`. Shots: `tests/tools/starter_home_shots.gd`.
+- Not done: Tamil names and months need native review; nothing measured on a phone; the TV shows changing colours, not
+  pictures; an older build reads a version 2 save's homes as too new (it keeps the file, ignores the homes).
+
