@@ -15,7 +15,7 @@ const LISTED: PackedStringArray = [
 	"engine.auto.start", "engine.auto.stop", "engine.bike.start", "engine.bike.stop", "engine.thumper.start", "engine.thumper.stop",
 	"engine.bus.start", "engine.bus.stop", "engine.goods.start", "engine.goods.stop", "engine.ambulance.start", "engine.ambulance.stop",
 	"horn.auto", "horn.bike", "horn.thumper", "horn.bus", "horn.goods", "door.bus", "bus.airbrake",
-	"bed.market", "bed.tea", "bed.falls", "bell.temple", "bird.crow.0", "bird.crow.1", "bird.crow.2",
+	"bed.market", "bed.tea", "bed.falls", "bed.falls_far", "bell.temple", "bird.crow.0", "bird.crow.1", "bird.crow.2",
 ]
 ## Loop wrap: the step across the loop point against an ordinary step (1 is a clean wrap).
 const MAX_LOOP_JUMP := 5.0

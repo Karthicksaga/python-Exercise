@@ -42,8 +42,10 @@ jobs:
     # Synced copies match chennai-open-world, the project imports, and the headless tests pass.
     # The suite outgrew one runner's 25 minutes (Nov 2026): it runs in 8 shards on 8 runners
     # (`--shard=k/8`, every 8th test file; 6 left shard 5 over its 20 min test timeout), the quick data checks in shard 1.
+    # Shard 8 reached its 25 min test limit once more buses and bikes joined traffic (G-1915): 30 min
+    # for the tests, 35 for the job.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -84,7 +86,7 @@ jobs:
       - name: Import and run the tests
         # The suite (600+ tests) outgrew run_tests.sh's 600 s default; the job limit is 30 min.
         env:
-          TEST_TIMEOUT: "1500"
+          TEST_TIMEOUT: "1800"
         run: ./run_tests.sh --shard=${{ matrix.shard }}/8
       - name: Upload the test log
         if: always()

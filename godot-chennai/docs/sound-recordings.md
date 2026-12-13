@@ -77,6 +77,7 @@ a folder and ask for them to be imported (the tools above do the trimming and lo
 | `bed.market` | A busy market lane (T. Nagar, Koyambedu) walking slowly, 30 s with no one speaking into the phone | 30 s |
 | `bed.tea` | Standing at a tea stall: boiler hiss, glasses, pouring | 30 s |
 | `bell.temple` | A temple bell struck once from 100 m | 10 s |
+| `bed.falls`, `bed.falls_far` | A waterfall (Kutralam, Hogenakkal or similar): 30 s standing at the pool, 30 s from about 200 m down the valley (both stand in as synthesised loops now) | 1 min |
 
 Hold the phone still, away from wind (a hand or cloth over the mic is not a windscreen: record in a
 sheltered spot) and stand where the real player would hear it.

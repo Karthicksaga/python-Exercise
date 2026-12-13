@@ -30,7 +30,9 @@ above the lip and the overflow running down the slope; boulders, a rope of float
 the water, a name board in the bay. The pool is the city's water; the falling water and streams scroll
 (`falls_water.gdshader`) with mist at the foot. The flow follows the season (full November to January,
 a thin flow otherwise, `FallsRules`); on foot by the bench, standing still, calm builds over 25 s, with
-a word on arriving and when rested. The water's sound is `bed.falls`, a synthesised waterfall loop (G-897).
+a word on arriving and when rested. The water's sound is two synthesised loops (G-897, G-1918): `bed.falls` at the pool (roar, spray,
+landing water, splashes and bubbles, 16 s) and `bed.falls_far` from the top of the drop (a low rumble
+heard up to 450 m down the valley, 20 s); both follow the month's flow.
 
 ## How it is built
 `tools/hill/hill_layout.py` (numpy/scipy) lays out the centre line (circles of the hairpins joined by

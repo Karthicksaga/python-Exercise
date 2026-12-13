@@ -48,10 +48,13 @@ const FAMILIES: Dictionary = {
 	"maroon": [340.0, 20.0, 0.5, 0.15, 0.55],
 	"red": [345.0, 25.0, 0.6, 0.35, 1.0],
 	"green": [80.0, 160.0, 0.5, 0.2, 1.0],
+	"blue": [190.0, 250.0, 0.4, 0.3, 1.0],  # the small feeder bus's sky-blue skirt (G-1912)
 	"white": [0.0, 360.0, 0.0, 0.8, 1.0],
 	"brown": [10.0, 40.0, 0.5, 0.1, 0.45],
 	"orange": [10.0, 38.0, 0.7, 0.5, 1.0],
 	"magenta": [290.0, 345.0, 0.6, 0.3, 1.0],
+	"pink": [315.0, 350.0, 0.4, 0.5, 1.0],  # the free city bus for women (G-1913)
+	"grey": [0.0, 360.0, 0.0, 0.3, 0.8],  # grey bus liveries: the small bus, state-transport upper body (G-1913)
 	"black": [0.0, 360.0, 0.0, 0.0, 0.25],
 }
 

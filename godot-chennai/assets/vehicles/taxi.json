@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "taxi.glb",
-      "triangles": 9717,
+      "triangles": 11056,
       "max_distance_m": 28
     },
     {
@@ -210,7 +210,6 @@
       "what": "boot floor"
     }
   ],
-  "seat_drop_m": 0.03,
   "pose": {
     "lean": -0.1,
     "hand": [
@@ -335,5 +334,6 @@
     "drift": 0.5
   },
   "notes": "Handling estimated from the Three.js hatchback (heavier, a little faster); starting values for Phase 2 tuning.",
-  "livery_family": "Chennai taxi: plain body colour, yellow and black roof board with no lettering, yellow commercial plates (blank)"
+  "livery_family": "Chennai taxi: plain body colour, yellow and black roof board with no lettering, yellow commercial plates (blank)",
+  "seat_drop_m": 0.03
 }

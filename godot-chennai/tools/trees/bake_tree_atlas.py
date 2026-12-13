@@ -386,6 +386,37 @@ def paint_bark(atlas):
     t.finish(atlas)
 
 
+def add_detail(atlas):
+    """Fine tone variation on the leaves, petals and bark (G-1920): grain and soft blotches that
+    break up the flat fills, darker near a shape's edge so each leaf reads as curved. Only the
+    colour changes; the alpha (the cut-out shapes) and each tile's average colour stay as they were."""
+    import numpy as np
+
+    rgba = np.asarray(atlas).astype(np.float64)
+    rgb_, alpha = rgba[..., :3], rgba[..., 3]
+    rng = np.random.default_rng(1920)
+    fine = rng.standard_normal(alpha.shape)
+    soft = np.asarray(Image.fromarray(np.uint8(np.clip(128 + 40 * rng.standard_normal(alpha.shape), 0, 255))).filter(ImageFilter.GaussianBlur(6))).astype(np.float64)
+    soft = (soft - soft.mean()) / max(soft.std(), 1e-6)
+    inside = np.asarray(Image.fromarray(np.uint8(alpha > 127) * 255).filter(ImageFilter.GaussianBlur(2.0))).astype(np.float64) / 255.0
+    shade = 1.0 + 0.045 * np.clip(fine, -2.5, 2.5) + 0.04 * np.clip(soft, -2.5, 2.5) - 0.14 * (1.0 - inside)
+    out = rgb_ * shade[..., None]
+    solid = alpha > 0
+    for name, (x, y, w, h) in LAYOUT.items():
+        box = (slice(y, y + h), slice(x, x + w))
+        m = solid[box]
+        if not m.any():
+            continue
+        for c in range(3):
+            old = rgb_[box][..., c][m].mean()
+            new = out[box][..., c][m].mean()
+            if new > 1e-6:
+                out[box][..., c][m] *= old / new
+    out = np.where(solid[..., None], out, rgb_)
+    rgba[..., :3] = np.clip(out, 0, 255)
+    return Image.fromarray(np.uint8(np.round(rgba)), "RGBA")
+
+
 def main():
     seed_check = "--check" in sys.argv
     atlas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -403,6 +434,8 @@ def main():
     paint_croton(atlas)
     paint_twigs(atlas)
     paint_bark(atlas)
+    if "--flat" not in sys.argv:
+        atlas = add_detail(atlas)
     os.makedirs(OUT_DIR, exist_ok=True)
     if seed_check:
         print("tiles:", len(LAYOUT))

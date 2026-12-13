@@ -133,6 +133,10 @@ func test_a_visitor_rests_at_the_falls() -> bool:
 	if sound != null and sound.library != null:
 		var player := wiring.view.find_child("FallsSound", false, false) as AudioStreamPlayer3D
 		assert_true(player != null and player.stream == sound.library.stream(HillWiring.FALLS_SOUND), "the waterfall's own sound plays at the pool")
+		# G-1918: and its far rumble, from the top of the drop.
+		var far := wiring.view.find_child("FallsFarSound", false, false) as AudioStreamPlayer3D
+		assert_true(far != null and far.stream == sound.library.stream(HillWiring.FALLS_FAR_SOUND), "the far rumble plays too")
+		assert_true(far != null and far.max_distance > player.max_distance, "and carries further than the pool's roar")
 	return _finish()
 
 

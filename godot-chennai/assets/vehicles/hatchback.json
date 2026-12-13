@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "hatchback.glb",
-      "triangles": 9244,
+      "triangles": 10614,
       "max_distance_m": 28
     },
     {

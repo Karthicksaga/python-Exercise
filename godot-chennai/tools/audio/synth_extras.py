@@ -208,32 +208,80 @@ def bed_tea():
     return out
 
 
+def _swell(seconds, lo, hi, seed):
+    """A slow random swell, periodic over `seconds`, about -1..1 (the flow's own unsteadiness)."""
+    return periodic_noise(seconds, lo, hi, 0.0, seed=seed)
+
+
+def _burst(rng, seconds, lo, hi, attack, decay):
+    """A short band-limited noise burst: a lump of water landing (low) or a splash (high)."""
+    n = max(16, int(seconds * RATE))
+    spec = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    spec[(f < lo) | (f > hi)] = 0.0
+    x = np.fft.irfft(spec, n)
+    k = np.arange(n) / RATE
+    env = np.minimum(1.0, k / attack) * np.exp(-k / decay)
+    x = x * env
+    return x / max(1e-9, np.abs(x).max())
+
+
 def bed_falls():
-    """A waterfall heard from its pool (G-897): the roar of falling water is broadband noise, heaviest
-    in the low mids (a 15 m drop into a pool: a body of 80-400 Hz plunge rumble), a hiss of spray above
-    2 kHz, the sound swelling slowly as the flow surges, and thousands of small splashes, each a short
-    bubble ring that rises in pitch (Minnaert resonance of drops and bubbles, 300 Hz-3 kHz)."""
-    L = 10.0
+    """Thendral Falls heard at its pool (G-897, richer in G-1918): a 15 m drop into a pool. The roar is
+    broadband noise in layers that each swell on their own (the flow is never steady): the plunge's
+    low rumble (35-500 Hz), the falling body (150 Hz-3.5 kHz) and the hiss of spray (2-10 kHz) that
+    gusts with the wind. On top: lumps of water landing in the pool (low thumps, about four a
+    second), splash crashes, and thousands of bubble rings rising in pitch (Minnaert resonance,
+    300 Hz-3 kHz) that come in clusters. 16 s, so the loop is harder to hear."""
+    L = 16.0
     n = int(L * RATE)
-    t = t_axis(L)
     rng = np.random.default_rng(47)
-    plunge = periodic_noise(L, 40, 700, 1.2, seed=11)
-    body = periodic_noise(L, 150, 4000, 0.6, seed=12)
-    spray = periodic_noise(L, 1800, 9000, 0.2, seed=13)
-    # Slow surges, periodic over the loop (whole cycles in L seconds).
-    surge = 1.0 + 0.12 * np.sin(2 * np.pi * 3 * t / L) + 0.07 * np.sin(2 * np.pi * 7 * t / L + 1.3)
-    flutter = 1.0 + 0.05 * np.sin(2 * np.pi * 29 * t / L + 0.4)
-    buf = (plunge * 0.9 + body * 0.55 * flutter + spray * 0.22) * surge
-    splash = np.zeros(n)
-    for _ in range(2600):
+    plunge = periodic_noise(L, 35, 500, 1.0, seed=11) * (1.0 + 0.22 * _swell(L, 0.06, 0.8, 21))
+    body = periodic_noise(L, 150, 3500, 0.5, seed=12) * (1.0 + 0.3 * _swell(L, 0.1, 3.0, 22))
+    spray = periodic_noise(L, 2000, 10000, 0.15, seed=13) * (1.0 + 0.45 * _swell(L, 0.15, 1.5, 23))
+    roar = plunge * 0.9 + body * 0.55 + spray * 0.24
+    roar = roar / max(1e-9, np.abs(roar).max())
+    thumps = np.zeros(n)
+    for _ in range(int(L * 4)):
+        d = rng.uniform(0.12, 0.35)
+        hit = _burst(rng, d * 3, 40, 180, 0.012, d * 0.5)
+        circular_add(thumps, int(rng.uniform(0, n)), hit * rng.uniform(0.3, 1.0))
+    crashes = np.zeros(n)
+    for _ in range(int(L * 1.6)):
+        d = rng.uniform(0.06, 0.25)
+        hit = _burst(rng, d * 3, 300, 6000, 0.004, d * 0.45)
+        circular_add(crashes, int(rng.uniform(0, n)), hit * rng.uniform(0.2, 1.0))
+    bubbles = np.zeros(n)
+    centres = rng.uniform(0, n, int(L * 6))
+    for _ in range(int(L * 300)):
         f0 = float(np.exp(rng.uniform(np.log(320), np.log(3000))))
         d = rng.uniform(0.006, 0.03)
         k = np.arange(int(d * 5 * RATE)) / RATE
         # A bubble's ring rises as it nears the surface.
-        ring = np.sin(2 * np.pi * f0 * (k + 0.5 * 2.5 * k * k / max(d, 1e-3)) ) * np.exp(-k / d)
-        circular_add(splash, int(rng.uniform(0, n)), ring * rng.uniform(0.2, 1.0))
-    splash = splash / max(1e-9, np.abs(splash).max())
-    return buf / max(1e-9, np.abs(buf).max()) + splash * 0.18
+        ring = np.sin(2 * np.pi * f0 * (k + 0.5 * 2.5 * k * k / max(d, 1e-3))) * np.exp(-k / d)
+        at = int(rng.choice(centres) + rng.normal(0, 0.25 * RATE)) % n
+        circular_add(bubbles, at, ring * rng.uniform(0.2, 1.0))
+    norm = lambda x: x / max(1e-9, np.abs(x).max())
+    return roar + norm(thumps) * 0.32 + norm(crashes) * 0.2 + norm(bubbles) * 0.16
+
+
+def bed_falls_far():
+    """Thendral Falls heard from up to a few hundred metres (G-1918): the air takes the highs away, so
+    it is a low, heavy rumble (30-450 Hz) with a little of the falling body (300 Hz-1.4 kHz), swelling
+    slowly, and now and then a deep thump from the pool. 20 s loop."""
+    L = 20.0
+    n = int(L * RATE)
+    rng = np.random.default_rng(53)
+    swell = 1.0 + 0.2 * _swell(L, 0.03, 0.3, 31)
+    rumble = periodic_noise(L, 30, 450, 1.3, seed=32) * swell
+    mid = periodic_noise(L, 300, 1400, 1.0, seed=33) * (1.0 + 0.3 * _swell(L, 0.08, 1.0, 34))
+    thumps = np.zeros(n)
+    for _ in range(int(L * 1.5)):
+        d = rng.uniform(0.2, 0.5)
+        hit = _burst(rng, d * 3, 30, 120, 0.03, d * 0.6)
+        circular_add(thumps, int(rng.uniform(0, n)), hit * rng.uniform(0.3, 1.0))
+    norm = lambda x: x / max(1e-9, np.abs(x).max())
+    return norm(rumble) + norm(mid) * 0.22 + norm(thumps) * 0.25
 
 
 def rail_horn_emu():
@@ -402,7 +450,8 @@ SOUNDS = {
     "rail.rumble": dict(fn=rail_rumble, loop=True, category="rail", what="Train rumble and motor drone, loop (synthetic)"),
     "bus.airbrake": dict(fn=bus_airbrake, loop=False, category="vehicle", what="Bus air-brake hiss (synthetic)"),
     "bed.market": dict(fn=bed_market, loop=True, category="ambience", what="Market crowd murmur loop, no words (synthetic)"),
-    "bed.falls": dict(fn=bed_falls, loop=True, category="ambience", what="Waterfall into a pool: roar, spray and splashes, loop (synthetic)"),
+    "bed.falls": dict(fn=bed_falls, loop=True, category="ambience", what="Waterfall into a pool: roar, spray, landing water, splashes and bubbles, loop (synthetic)"),
+    "bed.falls_far": dict(fn=bed_falls_far, loop=True, category="ambience", what="Waterfall heard from afar: low rumble and distant thumps, loop (synthetic)"),
     "bed.tea": dict(fn=bed_tea, loop=True, category="ambience", what="Tea stall: boiling, tumblers, pouring, loop (synthetic)"),
 }
 
@@ -431,21 +480,35 @@ def main():
                       "normalised": "-16 LUFS" + (", peak limited" if flag else "")}
         files[pid]["metrics"] = dsp.measure(os.path.join(ROOT, rel))
         print("%-16s %.2f s %s" % (pid, len(y) / RATE, files[pid]["metrics"]))
-    manifest["files"] = dict(sorted(files.items()))
+    # Keep the file's order and escaping: other tools write rows here too (G-1918).
+    manifest["files"] = files
     with open(MANIFEST, "w") as f:
-        f.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-    write_licences(manifest["files"])
+        f.write(json.dumps(manifest, indent=2, ensure_ascii=True) + "\n")
+    write_licences(manifest["files"], [pid for pid in SOUNDS if not args.only or pid == args.only])
 
 
-def write_licences(files):
-    lines = [BEGIN, "| Files | What | Source | Licence |", "|---|---|---|---|"]
-    for pid, row in sorted(files.items()):
-        if row["path"].startswith("res://" + OUT):
-            lines.append("| `%s` | %s (`%s`) | Original, synthesised by `tools/audio/synth_extras.py` (no recording found; **synthetic**) | **CC0-1.0**, original work for the project |" % (
-                row["path"].replace("res://", ""), row["what"], pid))
-    lines.append(END)
+def write_licences(files, made):
+    """Writes the rows of the sounds this run made into the synthetic block, in place; rows that other
+    tools wrote (their own script named) are kept as they are (G-1918)."""
     text = open(LICENSES).read()
-    block = "\n".join(lines)
+    head = [BEGIN, "| Files | What | Source | Licence |", "|---|---|---|---|"]
+    rows = []
+    if BEGIN in text:
+        old = text[text.index(BEGIN):text.index(END)].split("\n")
+        rows = [l for l in old if l.startswith("| `")]
+    for pid in made:
+        row = files.get(pid)
+        if row is None or not row["path"].startswith("res://" + OUT):
+            continue
+        rel = row["path"].replace("res://", "")
+        line = "| `%s` | %s (`%s`) | Original, synthesised by `tools/audio/synth_extras.py` (no recording found; **synthetic**) | **CC0-1.0**, original work for the project |" % (
+            rel, row["what"], pid)
+        at = [k for k, l in enumerate(rows) if l.startswith("| `%s` |" % rel)]
+        if at:
+            rows[at[0]] = line
+        else:
+            rows.append(line)
+    block = "\n".join(head + rows + [END])
     if BEGIN in text:
         text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]
     else:

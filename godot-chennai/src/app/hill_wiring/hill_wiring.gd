@@ -12,6 +12,8 @@ const HIDE := 3200.0
 const TRAFFIC := 12
 ## The waterfall's sound (G-897).
 const FALLS_SOUND := "bed.falls"
+## The falls heard from afar (G-1918): a low rumble that carries down the valley.
+const FALLS_FAR_SOUND := "bed.falls_far"
 ## The greeting at the foot: within this distance of the centre line, between these distances along.
 const GREET_OFF := 12.0
 const GREET_FROM := 120.0
@@ -35,6 +37,7 @@ var driving: Driving = null
 var month: int = 0
 var falls_rules: FallsRules = FallsRules.new()
 var _falls_sound: AudioStreamPlayer3D = null
+var _falls_far_sound: AudioStreamPlayer3D = null
 var _environment: CityEnvironment = null
 ## The city's animals on the hill (G-895).
 var animals: HillAnimals = null
@@ -113,6 +116,7 @@ func _hide() -> void:
 	if _environment != null and is_instance_valid(_environment):
 		_environment.view_reach = 1.0
 	_falls_sound = null
+	_falls_far_sound = null
 	animals = null
 	view.queue_free()
 	view = null
@@ -187,8 +191,8 @@ func falls_month() -> int:
 	return month if month >= 1 else int(Time.get_date_dict_from_system()["month"])
 
 
-## The water's roar at the pool: the rain bed (the nearest recording the game has), on the
-## Ambience bus, as loud as the flow.
+## The water's roar at the pool, on the Ambience bus, as loud as the flow: the falls' own sound
+## (the rain bed if it is missing), and a far rumble that carries down the valley (G-1918).
 func _add_falls_sound() -> void:
 	var sound := get_node_or_null("/root/Sound") as SoundSystem
 	if sound == null or sound.library == null:
@@ -207,6 +211,20 @@ func _add_falls_sound() -> void:
 	_falls_sound.position = Vector3(data.falls_lip.x, data.falls_water_y + 2.0, data.falls_lip.z + 2.0)
 	_falls_sound.autoplay = true
 	view.add_child(_falls_sound)
+	# G-1918: a second layer, the rumble heard from far down the road, from the top of the drop. It
+	# has no highs to lose, so the distance filter is off; both layers follow the month's flow.
+	if sound.library.has(FALLS_FAR_SOUND):
+		_falls_far_sound = AudioStreamPlayer3D.new()
+		_falls_far_sound.name = "FallsFarSound"
+		_falls_far_sound.stream = sound.library.stream(FALLS_FAR_SOUND)
+		_falls_far_sound.bus = &"Ambience"
+		_falls_far_sound.unit_size = 45.0
+		_falls_far_sound.max_distance = 450.0
+		_falls_far_sound.attenuation_filter_db = 0.0
+		_falls_far_sound.volume_db = linear_to_db(0.25 + 0.75 * view.flow) - 4.0
+		_falls_far_sound.position = Vector3(data.falls_lip.x, data.falls_lip.y, data.falls_lip.z)
+		_falls_far_sound.autoplay = true
+		view.add_child(_falls_far_sound)
 
 
 ## Resting on foot by the pool: a word on arriving, another when calm is full.
