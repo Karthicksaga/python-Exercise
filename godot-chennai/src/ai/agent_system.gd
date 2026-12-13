@@ -2123,7 +2123,7 @@ static func _bucket_points(points: PackedVector3Array) -> Dictionary[Vector2i, P
 
 ## A walker turns round on its stretch (the way back is an edge of its own in the walk graph),
 ## keeping to the same physical verge. False when the stretch has no way back. The same person on
-## the same spot: no new `generation`, so nothing takes them for one put down afresh (G-2003).
+## the same spot: no new `generation`, so nothing takes them for one put down afresh (G-2603).
 func _turn_back(a: Agent) -> bool:
 	var back := graph.edge_between(graph.edge_to[a.edge], graph.edge_from[a.edge])
 	if back < 0:

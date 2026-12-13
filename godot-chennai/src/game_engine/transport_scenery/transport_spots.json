@@ -1,5 +1,5 @@
 {
- "comment": "Standing transport scenery (G-686): world metres (+X east, -Z north), yaw about +Y in degrees (models face -Z). The first three are the stabled scenery train on yard track OSM way 633900037 north of Anna Nagar (no building on or beside it on one side, no road across it; tests check both and the timetable lines; lift = RailGeometry.RAIL_TOP). The aircraft stand on mapped apron paving at Chennai airport, clear of mapped buildings and roads (the exact spots are invented). A site rule sets one model at every place of a kind; 'at' is [x, z] in the place model's frame.",
+ "comment": "Standing transport scenery (G-686): world metres (+X east, -Z north), yaw about +Y in degrees (models face -Z). The first three are the stabled scenery train on yard track OSM way 633900037 north of Anna Nagar (no building on or beside it on one side, no road across it; tests check both and the timetable lines; lift = RailGeometry.RAIL_TOP). The two airliners stand nose-in on the stands of Terminal 1's gates 103A and 105A (data/airport/airports.json, stands built by AirportLayer) and the helicopter on the remote stand of Bay 93A; none is on a runway or taxiway (tests/scene/test_airport_layer.gd). A site rule sets one model at every place of a kind; 'at' is [x, z] in the place model's frame.",
  "fixed": [
   {
    "model": "loco_wap7",
@@ -24,21 +24,21 @@
   },
   {
    "model": "airliner_narrowbody",
-   "x": -5384,
-   "z": 11312,
-   "yaw_deg": 65
+   "x": -4673.9,
+   "z": 11151.5,
+   "yaw_deg": -159.1
   },
   {
    "model": "airliner_narrowbody",
-   "x": -5436,
-   "z": 11330,
-   "yaw_deg": 65
+   "x": -4752.8,
+   "z": 11185,
+   "yaw_deg": -160.8
   },
   {
    "model": "helicopter_utility",
-   "x": -5312,
-   "z": 11312,
-   "yaw_deg": -30
+   "x": -4368,
+   "z": 10097.9,
+   "yaw_deg": -27.4
   }
  ],
  "sites": [

@@ -372,10 +372,10 @@ func test_state_round_trips_through_the_save_store() -> bool:
 	s.set_wall(l.id, "#f3c9d0")
 	s.set_kolam(l.id, true)
 	var e := s.editor(l.id, data)
-	e.place("sofa", Vector2i(2, 2), 9999)
+	var sofa := e.place("sofa", Vector2i(2, 2), 9999).item
 	e.place("tube", Vector2i(3, 0), 9999)
 	e.place("fan", Vector2i(5, 3), 9999)
-	e.rotate(e.items[0])
+	e.rotate(sofa)
 	store.set_section(HomeState.SAVE_KEY, s.to_save())
 	assert_eq(store.write(), OK, "written")
 	var back := HomeState.from_save(SaveStore.new(SAVE).read().section(HomeState.SAVE_KEY), data)
@@ -383,18 +383,23 @@ func test_state_round_trips_through_the_save_store() -> bool:
 	assert_eq(back.current, l.id, "current")
 	var h := back.get_home(l.id)
 	assert_true(h != null, "the home is back")
-	assert_eq([h.extensions, h.wall, h.kolam, h.items.size()], [1, "#f3c9d0", true, 3], "extension, wall, kolam, pieces")
-	assert_eq([h.items[0].k, h.items[0].r], ["sofa", 1], "a piece keeps its turn")
-	assert_eq(h.items[1].wall, "b", "and its wall")
+	# Since G-2501 a bought home comes with the move-in pieces (a light, a clock, a calendar), first
+	# in the list and marked as gifts; the three placed here follow them.
+	var kit := data.homes.furnishing("move_in").size()
+	assert_eq([h.extensions, h.wall, h.kolam, h.items.size()], [1, "#f3c9d0", true, kit + 3], "extension, wall, kolam, pieces")
+	assert_eq([h.items[kit].k, h.items[kit].r], ["sofa", 1], "a piece keeps its turn")
+	assert_eq(h.items[kit + 1].wall, "b", "and its wall")
+	assert_true(h.items[0].gift and not h.items[kit].gift, "the move-in pieces are still gifts, the bought ones are not")
 	assert_eq(SaveStore.new(SAVE).read().section(SaveStore.WEATHER), "rain", "other save keys are untouched")
 	DirAccess.remove_absolute(SAVE)
 	return true
 
 
 func test_missing_or_damaged_sections_are_a_new_game() -> bool:
+	# Since G-2500 a new game owns the family home it starts in (and nothing else).
 	for bad: Variant in [null, 5, "x", [], {"owned": 3}, {"owned": {"a": 7}}, {"version": "z", "owned": {"b": {"type": "nope"}}}]:
 		var s := HomeState.from_save(bad, data)
-		assert_eq(s.owned.size(), 0, "no homes from %s" % var_to_str(bad))
+		assert_eq(s.owned.keys(), ["home"], "only the starting home from %s" % var_to_str(bad))
 		assert_eq(s.current, "", "no current")
 	return true
 

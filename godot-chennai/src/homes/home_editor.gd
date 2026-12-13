@@ -8,7 +8,9 @@ extends RefCounted
 ##
 ## Floor pieces take their footprint's cells (turning swaps width and depth); a ceiling piece one
 ## cell (hangs above it); a wall piece `w` slots of the wall nearest the tapped cell, centred on
-## it. A floor piece never covers the doorway cells.
+## it. A floor piece never covers the doorway cells, except one you walk over (a doormat, G-2501).
+## A piece the home came with (`PlacedProp.gift`) pays nothing back. `move` puts a placed piece
+## somewhere else for free (G-2501).
 
 var room: HomeRoom
 var props: PropCatalog
@@ -95,6 +97,8 @@ func fit_problem(it: PlacedProp, ignore: PlacedProp = null) -> StringName:
 			if it.x < 0 or it.z < 0 or it.x + size.x > room.width or it.z + size.y > room.depth:
 				return &"outside"
 			for dc in room.door_cells():
+				if def.walkable:
+					break
 				if dc.x >= it.x and dc.x < it.x + size.x and dc.y >= it.z and dc.y < it.z + size.y:
 					return &"doorway"
 	for key in keys_of(it):
@@ -142,7 +146,7 @@ func rotate(it: PlacedProp) -> HomeResult:
 	return HomeResult.done(0, it)
 
 
-## Takes a piece out and pays half its price back.
+## Takes a piece out and pays half its price back (nothing for a piece the home came with).
 func remove(it: PlacedProp) -> HomeResult:
 	var at := items.find(it)
 	if at < 0:
@@ -150,17 +154,67 @@ func remove(it: PlacedProp) -> HomeResult:
 	for key in keys_of(it):
 		_occ.erase(key)
 	items.remove_at(at)
-	return HomeResult.done(prices.refund(it.k), it)
+	return HomeResult.done(refund_of(it), it)
 
 
-## Removes everything; the refund is half of every price.
+## What removing a piece pays back: half its price, or nothing for a gift.
+func refund_of(it: PlacedProp) -> int:
+	return 0 if it.gift else prices.refund(it.k)
+
+
+## Removes everything; the refund is half of every bought piece's price.
 func clear() -> HomeResult:
-	var back := 0
-	for it in items:
-		back += prices.refund(it.k)
+	var back := refund_all()
 	items.clear()
 	_occ.clear()
 	return HomeResult.done(back)
+
+
+## Moves a placed piece to where the player tapped `cell`, free (G-2501): a floor piece keeps its
+## turn and is centred on the cell, a wall piece goes to the nearer wall as when placing, a
+## ceiling piece to that cell. Refused when it does not fit there.
+func move(it: PlacedProp, cell: Vector2i) -> HomeResult:
+	var def: PropDef = null if it == null else props.get_prop(it.k)
+	if def == null or items.find(it) < 0:
+		return HomeResult.refused(&"nothing", "Nothing is selected.", "எதுவும் தேர்ந்தெடுக்கப்படவில்லை.")
+	var to := make_item(it.k, cell)
+	if def.kind == PropDef.FLOOR:
+		var size := def.size_at(it.r)
+		var c := room.clamp_cell(cell)
+		to.r = it.r
+		to.x = clampi(c.x - floori(size.x / 2.0), 0, maxi(0, room.width - size.x))
+		to.z = clampi(c.y - floori(size.y / 2.0), 0, maxi(0, room.depth - size.y))
+	match fit_problem(to, it):
+		&"":
+			pass
+		&"doorway":
+			return HomeResult.refused(&"doorway", "Keep the doorway clear.", "வாசலை காலியாக வைக்கவும்.")
+		_:
+			return HomeResult.refused(&"taken", "That spot is taken or outside the room.", "அந்த இடம் நிரம்பியுள்ளது அல்லது அறைக்கு வெளியே உள்ளது.")
+	for key in keys_of(it):
+		_occ.erase(key)
+	it.x = to.x
+	it.z = to.z
+	it.wall = to.wall
+	for key in keys_of(it):
+		_occ[key] = it
+	return HomeResult.done(0, it)
+
+
+## Puts a list of free pieces (a furnishing, G-2501) in the home: each is checked by the same rules
+## as a bought one and skipped when it does not fit. Returns how many went in.
+func furnish(pieces: Array[PlacedProp]) -> int:
+	var n := 0
+	for src in pieces:
+		var it := PlacedProp.make(src.k, src.x, src.z, src.r, src.wall)
+		it.gift = true
+		if fit_problem(it) != &"":
+			continue
+		items.append(it)
+		for key in keys_of(it):
+			_occ[key] = it
+		n += 1
+	return n
 
 
 ## The piece a tap on a floor cell selects: the floor piece there, else the ceiling piece above
@@ -185,7 +239,7 @@ func item_at(cell: Vector2i) -> PlacedProp:
 func refund_all() -> int:
 	var back := 0
 	for it in items:
-		back += prices.refund(it.k)
+		back += refund_of(it)
 	return back
 
 

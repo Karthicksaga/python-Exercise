@@ -98,6 +98,8 @@ var defenders: CivilianDefenders
 ## Street hard cases, props at hand, tells and cash (G-1600…G-1603).
 var brawls: StreetBrawls
 var puffs: HitPuffs = null
+## The helicopter's round now being applied (`_air_splash` reads it; no closure per round).
+var _air_base := 0.0
 ## The hit-stop of landed blows (G-1302), a child of this node.
 var hit_stop: HitStop = null
 var swing := SwingClock.new()
@@ -117,6 +119,8 @@ var _minors: Dictionary = {}
 var _shots := PackedVector3Array()
 var _shown := ""
 var _down_now := false
+## Why the player is going down, for the knock-out's title: &"" a beating or a blast, &"drowned".
+var _death_cause: StringName = &""
 var _respawn_pending := Vector3.INF
 ## Seconds sat in the flames since the last burn step.
 var _burn_owed := 0.0
@@ -1288,7 +1292,30 @@ func _knocked_out() -> void:
 	swing.cancel()
 	chain.reset()
 	_down_now = true
-	_respawn_flow().knocked_out(_hospital())
+	var cause := _death_cause
+	_death_cause = &""
+	_respawn_flow().knocked_out(_hospital(), cause)
+
+
+## The player dies of something that is not a blow (G-2453; `CultureWiring.die`: &"drowned"): the
+## same path as any other death, through the player's health (`Combat.hurt`, so a god-mode cheat
+## still protects) to `_knocked_out`: the fall, the black, the hospital, the bill, the stage again,
+## the wanted level cleared. True when the player is going down; false when nothing happened (no
+## combat yet, a respawn already running, or the player cannot be hurt).
+func player_died(cause: StringName) -> bool:
+	if combat == null or rig == null or _respawn_flow().busy():
+		return false
+	_death_cause = cause
+	var events := combat.hurt(Combat.PLAYER_MAX_HEALTH * 10.0)
+	var dies := false
+	for ev in events:
+		if str(ev["type"]) == "playerDied":
+			dies = true
+	if not dies:
+		_death_cause = &""
+		return false
+	_handle(events, _player_at())
+	return true
 
 
 ## The nearest hospital to the player (`RespawnPlaces`): {x, z, name, source}.
@@ -1339,7 +1366,7 @@ func _ko_wake(place: String, toast: bool) -> void:
 	_autosave("knocked_out")
 	police.clear()
 	if toast:
-		layer.hud.toast(Tr.t("ko.title"), Tr.t("toast.ko_woke", [place, MissionSession.rupees(bill)]) if bill > 0 else Tr.t("toast.ko_woke_free", [place]), 4.5)
+		layer.hud.toast(Tr.t(_respawn_flow().title_key), Tr.t("toast.ko_woke", [place, MissionSession.rupees(bill)]) if bill > 0 else Tr.t("toast.ko_woke_free", [place]), 4.5)
 	knocked_out.emit(bill)
 
 
@@ -1642,26 +1669,30 @@ func blast(node: Node3D, at: Vector3) -> void:
 	_handle(events, w)
 
 
-## One round of the helicopter's gun (owner, 10 Dec 2026: "add shooting in the helicopter"): the
-## tracer and the puff, the report to the police (`gunfire`), the damage to people on foot within
-## HELI_SPLASH of where it lands and, if it met a vehicle, to that vehicle's body and crew.
-const HELI_SPLASH := 2.5
-const HELI_DAMAGE := 22.0
-
-
-func heli_fire(from: Vector3, to: Vector3, normal: Vector3, met: Object) -> void:
-	if combat == null or gunplay == null:
+## A round from the flyable helicopter's nose gun landed at scene point `to` (G-1920, `FlightWiring`).
+## Fighters and officers on foot within the round's splash are wounded through `Combat.blast` (the
+## existing damage rules, so knock-downs, deaths and the groups' reactions all apply); a police car
+## it met takes the damage as on foot; gunfire is reported to the police (wanted rules) and scatters
+## the street. Walkers and the crowd are never hurt by it (no children near anything that hurts).
+func air_shot(from: Vector3, to: Vector3, met: Object = null) -> void:
+	if combat == null:
 		return
-	if gunplay.fx != null:
-		gunplay.fx.tracer(from, to)
-	CombatFx.puff(gunplay.puffs, to, normal, 0.5)
+	var f := WorldOrigin.to_world(from)
 	var w := WorldOrigin.to_world(to)
-	police.gunfire(WorldOrigin.to_world(from), w)
-	_scare_street(w, 50.0)
-	if met is TrafficVehicleView:
-		police.shoot_car(met, HELI_DAMAGE)
-	var events := combat.blast(w.x, w.y, HELI_SPLASH, func(m: float) -> float: return HELI_DAMAGE * (1.0 - m / HELI_SPLASH))
+	_air_base = HeliGun.damage_at_range(from.distance_to(to))
+	var events: Array[Dictionary] = combat.blast(w.x, w.y, HeliGun.SPLASH, _air_splash)
 	_handle(events, w)
+	Sound.cue("shot")
+	_shots.append(Vector3(f.x, f.y, 0.0))
+	police.gunfire(f, w)
+	if met != null and not police.shoot_car(met, _air_base):
+		if extras.bikes.shoot(met, _air_base, police.wanted.stars):
+			police.report("officerAssaulted")
+	_scare_street(f, 26.0)
+
+
+func _air_splash(m: float) -> float:
+	return HeliGun.splash(_air_base, m)
 
 
 # --- The helicopter and the motorbikes (G-1500, G-1501) -----------------------------------------

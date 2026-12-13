@@ -75,6 +75,7 @@ is the source of data, assets and rules until this version reaches parity.
 | `ai` | Road graph, agents, traffic and pedestrians. Pure logic | `game_world` |
 | `missions` | Missions, jobs, fares. Pure logic | nothing |
 | `combat` | Health, weapons, fights, wanted level, gangs. Pure logic | nothing |
+| `aviation` | Air traffic control (`atc/`: `Tower`, `AiTraffic`, `PlayerAtcSession`, G-2201). Pure logic | `ai` (`AiRandom`), `i18n` |
 | `rail` | Railway data, train motion, timetable. Pure logic | `map_data` |
 | `audio` | Sound: profiles and synthesised stand-ins (`SoundProfiles`, `Synth`), the manifest (`SoundLibrary`), engines (`EngineBlend`, `EngineVoice`), `Ambience`, the `Sound` autoload | `game_engine` (`GameLoop` clock, `Weather`) |
 | `ui` | Loading screen, title menu, HUD, touch controls, theme (`UiTheme`) | `i18n` (gets data from `app`) |
@@ -82,7 +83,7 @@ is the source of data, assets and rules until this version reaches parity.
 | `i18n` | Every visible string: `Tr`, the CSV catalogs in `assets/i18n/`, `LanguageSettings` (English, Tamil, Both) | nothing |
 | `app` | Composition root `main.tscn`, the placeholder `test_world` | everything |
 
-`game_world`, `map_data`, `rail`, `ai`, `missions` and `combat` stay free of nodes (plain
+`game_world`, `map_data`, `rail`, `ai`, `missions`, `combat` and `aviation` stay free of nodes (plain
 `RefCounted` data and logic), so they run on worker threads and in fast unit tests.
 
 ## Commands

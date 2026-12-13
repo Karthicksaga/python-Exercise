@@ -3287,6 +3287,56 @@
         "loop_jump": 0.92
       }
     },
+    "radio.atc.crackle": {
+      "category": "cue",
+      "loop": false,
+      "what": "Aviation radio squelch: key-up click, static, squelch tail (synthetic)",
+      "source": "synth",
+      "licence": "CC0-1.0",
+      "author": "Chennai Open World project (synthesised by tools/audio/add_atc_sfx.py)",
+      "url": "",
+      "original": "",
+      "kind": "",
+      "path": "res://assets/audio/synthetic/radio_atc_crackle.ogg",
+      "edits": "Synthesised by tools/audio/add_atc_sfx.py (radio band 300-3000 Hz), mono 22.05 kHz, OGG Vorbis q3",
+      "normalised": "-20 LUFS, peak limited",
+      "rms": 0.0733,
+      "seconds": 0.62,
+      "metrics": {
+        "channels": 1,
+        "sha256": "373ae590770e5e25772449a3adfb3f4610ec8f04e34f0dd4bc7c8a18f52bb855",
+        "bytes": 6202,
+        "rms_db": -22.61,
+        "peak_db": -4.42,
+        "lufs": -21.5,
+        "loop_jump": 0.04
+      }
+    },
+    "radio.atc.voice": {
+      "category": "cue",
+      "loop": false,
+      "what": "Wordless voice over an aviation radio, a stand-in under ATC text lines (synthetic)",
+      "source": "synth",
+      "licence": "CC0-1.0",
+      "author": "Chennai Open World project (synthesised by tools/audio/add_atc_sfx.py)",
+      "url": "",
+      "original": "",
+      "kind": "",
+      "path": "res://assets/audio/synthetic/radio_atc_voice.ogg",
+      "edits": "Synthesised by tools/audio/add_atc_sfx.py (radio band 300-3000 Hz), mono 22.05 kHz, OGG Vorbis q3",
+      "normalised": "-18 LUFS",
+      "rms": 0.11328,
+      "seconds": 1.8,
+      "metrics": {
+        "channels": 1,
+        "sha256": "3ac89000f3421cc7aa695bf676a859d22717a9556cc70c0b22c936798d6bdf63",
+        "bytes": 13591,
+        "rms_db": -18.87,
+        "peak_db": -6.2,
+        "lufs": -17.9,
+        "loop_jump": 0.01
+      }
+    },
     "rail.announce": {
       "category": "rail",
       "loop": false,

@@ -17,6 +17,8 @@ const STAND_OUT := 1.3
 const REACH := 3.2
 ## A footprint edge shorter than this cannot hold a door.
 const MIN_EDGE := 2.6
+## A door slid along its wall (`HomeListing.door_near`) keeps its middle this far from the corners.
+const DOOR_END := 1.3
 
 var listing: HomeListing
 var outline: PackedVector2Array = PackedVector2Array()
@@ -41,8 +43,13 @@ func id() -> String:
 
 ## The site of a listing, or null when its building is not in the world data (or has no edge fit
 ## for a door, or stands on a deck). Worker-thread safe.
-static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts) -> HomeSite:
-	var b := _find_building(l, source)
+##
+## With the city's chunk kit the building is the footprint the city draws (G-2480:
+## `ChunkBuilder.drawn_buildings`, after the clearway's cuts and the overlaps): a door placed on the
+## raw OSM outline stood in the road where the drawn wall had been cut back. Without a kit (old
+## tools) the raw outline is used.
+static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts, kit: ChunkBuilder.Kit = null) -> HomeSite:
+	var b := _find_building(l, source) if kit == null else _find_drawn(l, kit)
 	if b == null or b.outline.size() < 3:
 		return null
 	var s := HomeSite.new()
@@ -72,9 +79,16 @@ static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts) -
 		var d := float(hit["distance"])
 		# The road must be on this edge's outside; an edge facing away is penalised hard.
 		var score := d + (0.0 if out.dot(at - mid) > 0.0 else 60.0) - minf(len, 12.0) * 0.05
+		var on_wall := mid
+		if l.door_near != Vector2.INF:
+			# The starting home (G-2500): the wall nearest its GO INSIDE spot, the door slid along
+			# it towards the spot, DOOR_END clear of the corners.
+			var t := clampf((l.door_near - a).dot(c - a) / (len * len), DOOR_END / len, 1.0 - DOOR_END / len)
+			on_wall = a.lerp(c, t)
+			score += on_wall.distance_to(l.door_near)
 		if score < best_score:
 			best_score = score
-			s.door = mid + out * 0.1
+			s.door = on_wall + out * 0.1
 			s.normal = out
 			s.edge_length = len
 	if best_score == INF:
@@ -83,12 +97,32 @@ static func resolve(l: HomeListing, source: WorldSource, layouts: CityLayouts) -
 	if layout.on_other_road(s.stand, -1, 0.3):
 		var hit2 := layout.nearest_road_point(s.door)
 		s.stand = FareSpots.kerb_spot(layout, hit2["point"], s.door)
+	# A wall right on the carriageway leaves no pavement: the kerb spot can then fall behind the
+	# wall, inside the home (G-2480). Such a building is not offered.
+	if Geometry2D.is_point_in_polygon(s.stand, s.outline):
+		return null
 	s.ground_y = RoadHeights.create(layouts).height_at(s.stand, 0.0)
 	if s.ground_y > 0.3:
 		return null
 	s.yaw_out = atan2(-s.normal.x, -s.normal.y)
 	s.yaw_in = atan2(s.normal.x, s.normal.y)
 	return s
+
+
+## The largest drawn piece of the listing's building (the clearway may cut one into pieces), or null
+## when the city does not draw it.
+static func _find_drawn(l: HomeListing, kit: ChunkBuilder.Kit) -> Building:
+	var best: Building = null
+	var best_area := 0.0
+	for cell in kit.source.chunks_near(l.at, 30.0):
+		for b in ChunkBuilder.drawn_buildings(kit, cell):
+			if b.id != l.osm or b.outline.size() < 3:
+				continue
+			var a := absf(Clearway.signed_area(b.outline))
+			if a > best_area:
+				best_area = a
+				best = b
+	return best
 
 
 static func _find_building(l: HomeListing, source: WorldSource) -> Building:

@@ -95,6 +95,38 @@ func test_knocked_out_slows_falls_fades_and_wakes_at_the_hospital() -> bool:
 	return true
 
 
+## A swimmer who drowns (G-2453) dies the way anyone does: `player_died(&"drowned")` runs the same
+## knock-out with DROWNED as its title, the hospital, the bill and the wanted level cleared; with
+## god mode on nothing happens and the caller is told so.
+func test_drowning_takes_the_same_death_path_titled_drowned() -> bool:
+	var f := _flow()
+	g.put(3000.0, 120.0)
+	await wait_physics_frames(2)
+	_cw().police.set_stars(1)
+	_cw().combat.invulnerable = true
+	assert_false(_cw().player_died(&"drowned"), "god mode: no death")
+	assert_eq(f.state, &"", "no flow")
+	_cw().combat.invulnerable = false
+	var bills: Array[int] = []
+	_cw().knocked_out.connect(func(b: int) -> void: bills.append(b))
+	assert_true(_cw().player_died(&"drowned"), "the player is going down")
+	assert_eq(f.state, &"ko_fall", "the same fall")
+	assert_eq(f.ko_screen.title.text, "Drowned", "titled DROWNED")
+	assert_eq(f.ko_screen.subtitle.text, Tr.raw("ko.title_drowned", "ta"), "and in Tamil")
+	assert_false(_cw().player_died(&"drowned"), "once: a respawn is already running")
+	assert_true(await wait_until(func() -> bool: return f.state == &"ko_panel", 60 * 20), "black, then the panel (%s)" % f.state)
+	assert_eq(_cw().police.wanted.stars, 0, "not wanted")
+	f.ko_screen.wake_button.pressed.emit()
+	assert_true(await wait_until(func() -> bool: return f.state == &"", 60 * 20), "awake (%s)" % f.state)
+	assert_true(bills.size() == 1 and bills[0] == 100, "the hospital bill (%s)" % [bills])
+	assert_true(_player().distance_to(_hospital()) < 3.0, "at the hospital (%s)" % _player())
+	assert_contains(g.layer.hud.toast_title.text, "Drowned", "the toast says why")
+	# The next beating is KNOCKED OUT again.
+	_cw()._handle(_cw().combat.hurt(500.0), _player())
+	assert_eq(f.ko_screen.title.text, "Knocked out", "the title goes back")
+	return true
+
+
 func test_busted_freezes_the_frame_then_walks_out_at_the_station() -> bool:
 	var f := _flow()
 	_cw().combat.arsenal.give("pistol", 12)

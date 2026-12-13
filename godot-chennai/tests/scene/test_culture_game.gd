@@ -252,6 +252,33 @@ func test_swimming_at_the_marina_and_in_a_real_river() -> bool:
 	assert_true(probe != null and probe.kind == pick.kind and probe.depth > 0.0, "the probe finds the river at its centre line")
 	var bank := probe.shore - probe.inward * 3.0
 	assert_true(await _arrive(main, bank, 0.0), "the riverside loads")
+	# Loaded, the map's water areas are swimming water too since G-2450: where this river runs
+	# through a drawn water area (an estuary, a backwater) its ribbon's bank is still water. Walk
+	# out across the water, chunk by chunk as they load, to the real shore.
+	var away := -probe.inward
+	var from := bank
+	var found := false
+	for hop in 12:
+		var next := from + away * 200.0
+		for k in 40:
+			var p := from + away * (5.0 * k)
+			var at := culture.water.sample(p)
+			if at == null:
+				# Not shown yet: go there and look again.
+				next = p
+				break
+			if at.depth < 0.0 and at.has_shore():
+				bank = at.shore - at.inward * 3.0
+				found = true
+				break
+		if found:
+			break
+		from = next
+		await _arrive(main, from, 0.0)
+	assert_true(found, "a shore of the river's water")
+	if bank.distance_to(probe.shore - probe.inward * 3.0) > 1.0:
+		print("    the river runs through a drawn water area: its shore is %.0f m from the ribbon's bank" % bank.distance_to(probe.shore - probe.inward * 3.0))
+		assert_true(await _arrive(main, bank, 0.0), "that shore loads")
 	var edge := culture.swim.entry(_world(main))
 	assert_true(edge != null, "the river is within reach from the bank")
 	if edge == null:
@@ -267,3 +294,81 @@ func test_swimming_at_the_marina_and_in_a_real_river() -> bool:
 	assert_true(feet.distance_to(bank) < 12.0, "on the bank, not carried away (%.1f m)" % feet.distance_to(bank))
 	assert_true(main.rig.body.global_position.y > -0.3, "standing on the ground, not under it (%.2f)" % main.rig.body.global_position.y)
 	return true
+
+
+## A real pond (G-2450, G-2453): a `natural=water` area about 70 x 74 m west of the centre is
+## swimming water once its chunk is shown; SWIM from its bank, the pond's water level; the look-up
+## stays cheap; out of energy the swimmer drowns after the grace time and the game's own death path
+## runs (the knock-out flow, titled DROWNED).
+func test_swimming_in_a_real_pond_and_drowning_there() -> bool:
+	var main := await _play()
+	if main == null:
+		return true
+	var culture := main.culture
+	var centre := Vector2(3445.0, 2775.0)
+	assert_true(await _arrive(main, centre + Vector2(60.0, 0.0), 0.0), "the pond's streets load")
+	var mid := culture.water.sample(centre)
+	assert_true(mid != null and mid.kind == &"water" and mid.depth > 20.0, "the shown chunk's pond is swimming water")
+	if mid == null:
+		return true
+	var bank := mid.shore - mid.inward * 2.5
+	assert_true(await _arrive(main, bank, 0.0), "the bank loads")
+	var started := Time.get_ticks_usec()
+	for i in 200:
+		culture.swim.entry(_world(main) + Vector2(float(i % 7) * 3.0, 0.0))
+	var per_call := float(Time.get_ticks_usec() - started) / 200.0
+	print("    swim entry look-up at a pond: %.0f us per call" % per_call)
+	assert_true(per_call < 1500.0, "the entry look-up is cheap (%.0f us)" % per_call)
+	assert_true(culture.swim.entry(_world(main)) != null, "the pond is within reach from its bank (%s)" % _world(main))
+	await wait_physics_frames(15)
+	assert_eq(main.rig.controls.action_context.label(), "SWIM", "SWIM is offered at the pond")
+	main.rig.controls.action_context.trigger()
+	assert_true(main.rig.body.swimming, "swimming in the pond")
+	assert_true(absf(main.rig.body.global_position.y - (-0.75)) < 0.1, "at the pond's water level (%.2f)" % main.rig.body.global_position.y)
+	# Swim in a little, then run out of energy.
+	main.rig.reads_devices = false
+	var into := mid.inward
+	main.rig.body.input = PlayerInput.make(Vector2(into.x, -into.y), 0.0)
+	await wait_game_seconds(4.0)
+	main.rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	culture.swim.stamina = 0.0001
+	var flow := main.combat._respawn_flow()
+	assert_true(await wait_until(func() -> bool: return culture.swim.struggling, 60 * 2), "exhausted")
+	var frames := 0
+	while flow.state == &"" and frames < 60 * 10:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_near(frames / 60.0, culture.data.swim.drown_seconds, 0.2, "drowned after the grace time (%.2f s)" % (frames / 60.0))
+	assert_eq(flow.state, &"ko_fall", "the death path runs")
+	assert_eq(flow.ko_screen.title.text, "Drowned", "titled DROWNED")
+	assert_false(main.rig.body.swimming, "out of the water")
+	assert_eq(culture.stats["drowned"], 1, "one drowning")
+	assert_true(await wait_until(func() -> bool: return flow.state == &"ko_panel", 60 * 20), "the panel")
+	flow.ko_screen.wake_button.pressed.emit()
+	assert_true(await wait_until(func() -> bool: return flow.state == &"", 60 * 120), "awake at the hospital (%s)" % flow.state)
+	assert_false(main.rig.body.swimming, "on foot")
+	assert_near(culture.swim.stamina, 1.0, 0.05, "rested")
+	return true
+
+
+## A real mapped swimming pool (G-2456, G-2458): about 300 m2 at (5534, 2496), drawn flat by the
+## full chunk build; standing on it starts a swim at the pool's level, by the patches the wiring
+## takes from the detail tile the build already read.
+func test_a_real_swimming_pool_is_swum_by_walking_in() -> bool:
+	var main := await _play()
+	if main == null:
+		return true
+	var culture := main.culture
+	var centre := Vector2(5533.763, 2496.162)
+	assert_true(await _arrive(main, centre + Vector2(40.0, 0.0), 0.0), "the pool's streets load")
+	await wait_until(func() -> bool:
+		var b := main.world.streamer.build_of(main.source.cell_at(centre))
+		return b != null and b.level >= 2, 60 * 60)
+	var mid := culture.water.sample(centre)
+	assert_true(mid != null and mid.kind == &"swimming_pool", "the pool is swimming water once its chunk is built (%s)" % (mid.kind if mid != null else &"none"))
+	main.rig.place(WorldOrigin.to_scene(centre, 0.3), 0.0)
+	var swam := await wait_until(func() -> bool: return main.rig.body.swimming, 60 * 3)
+	assert_true(swam, "standing in the pool starts a swim")
+	assert_near(main.rig.body.global_position.y, culture.data.swim.pool_surface, 0.05, "at the pool's level")
+	return true
+

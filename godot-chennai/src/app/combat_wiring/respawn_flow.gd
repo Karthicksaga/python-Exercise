@@ -41,6 +41,8 @@ const PLAIN_TIME := 0.6
 ## Built hospitals that are no content place have a name of their own on their boards
 ## (`sites.json`, G-1350): site id -> its text key.
 const SITE_NAMES: Dictionary[String, String] = {"hospital-start": "ko.hospital_government"}
+## The knock-out's title for a cause of death other than a beating (G-2453).
+const CAUSE_TITLES: Dictionary[StringName, String] = {&"drowned": "ko.title_drowned"}
 ## The longest the player is held still for the streets round a respawn point (game frames).
 const READY_FRAMES := 60 * 60
 ## A ray hit counts as the ground (not a roof) within this of the drawn ground, metres.
@@ -65,6 +67,8 @@ var place_text: String = ""
 ## The same place as words inside the wake-up toast's sentence ("Woke up at ...").
 var toast_place: String = ""
 var bill_text: String = ""
+## The knock-out's title key: "ko.title", or the cause's ("ko.title_drowned", G-2453).
+var title_key: String = "ko.title"
 ## The last respawn spot found on open ground (world metres; tests read it).
 var placed_at: Vector2 = Vector2.INF
 
@@ -151,12 +155,15 @@ func busy() -> bool:
 
 # --- Knocked out -------------------------------------------------------------------------------
 
-## Health reached 0. `hospital`: {x, z, name, source} from `RespawnPlaces.hospital_for`.
-func knocked_out(hospital: Dictionary) -> void:
+## Health reached 0. `hospital`: {x, z, name, source} from `RespawnPlaces.hospital_for`; `cause`
+## names the title (&"drowned": DROWNED), else KNOCKED OUT.
+func knocked_out(hospital: Dictionary, cause: StringName = &"") -> void:
 	if state == &"opening":
 		wake.finish()
 	if state != &"":
 		return
+	title_key = str(CAUSE_TITLES.get(cause, "ko.title"))
+	ko_screen.set_title(title_key)
 	state = &"ko_fall"
 	_t = 0.0
 	_keep_yaw = hospital.has("yaw")

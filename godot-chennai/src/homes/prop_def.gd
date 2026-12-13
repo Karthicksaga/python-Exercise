@@ -19,6 +19,27 @@ var kind: StringName = FLOOR
 var walkable: bool = false
 ## The model: boxes, cylinders, spheres, cones and tori `{t, a, c, p, r?, g?}` (see props.json).
 var parts: Array[Dictionary] = []
+## Live parts (G-2502), in the prop's own frame (front towards +z). A clock: its face's centre and
+## how far the minute hand reaches (`clock_reach` 0: no clock). A calendar pad showing the game's
+## date: its centre and size (`calendar_size` zero: none). A TV screen that can be switched on.
+var clock_centre: Vector3 = Vector3.ZERO
+var clock_reach: float = 0.0
+var calendar_centre: Vector3 = Vector3.ZERO
+var calendar_size: Vector2 = Vector2.ZERO
+var screen_centre: Vector3 = Vector3.ZERO
+var screen_size: Vector2 = Vector2.ZERO
+
+
+func has_clock() -> bool:
+	return clock_reach > 0.0
+
+
+func has_calendar() -> bool:
+	return calendar_size.x > 0.0 and calendar_size.y > 0.0
+
+
+func has_screen() -> bool:
+	return screen_size.x > 0.0 and screen_size.y > 0.0
 
 
 ## Cells wide and deep at a quarter-turn count (floor pieces turn; the others never do).

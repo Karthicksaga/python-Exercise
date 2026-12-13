@@ -228,6 +228,12 @@ func test_signs_stand_off_the_carriageways_and_keep_the_budget() -> bool:
 				assert_false(StreetFurniture.in_building(after.chunk.buildings, StreetFurniture.building_boxes(after.chunk.buildings), b.at, 0.0), "%s at %s stands outside every building" % [b.kind, b.at])
 			if b.mount == &"flex":
 				assert_false(layout.on_carriageway(b.at, 0.0), "flex banner at %s stands off the carriageway" % b.at)
+			# No hoarding's body overlaps a building outline (G-2402).
+			if b.kind == &"hoarding" and b.mount == &"posts":
+				var across := Vector2(b.normal.y, -b.normal.x)
+				var rect := PackedVector2Array([b.at - across * b.width / 2.0, b.at + across * b.width / 2.0, b.at + across * b.width / 2.0 - b.normal * 0.5, b.at - across * b.width / 2.0 - b.normal * 0.5])
+				for bld in after.chunk.buildings:
+					assert_true(Geometry2D.intersect_polygons(rect, bld.outline).is_empty(), "hoarding at %s does not overlap a building" % b.at)
 			# Hoardings and flex banners face their road.
 			if b.kind == &"hoarding" or b.kind == &"flex":
 				var hit := layout.nearest_road_point(b.at)

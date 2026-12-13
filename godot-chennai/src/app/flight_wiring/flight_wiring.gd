@@ -11,6 +11,12 @@ extends Node3D
 ## - **Flying**: `FlightControls` (the stick where steering is, UP/DOWN where GAS/BRAKE are, the
 ##   height and speed read-out), keys (W/S forward and back, A/D turn, Space up, Shift down, E out)
 ##   and a pad (left stick, RT up, LT down, B out). The camera chases from farther back.
+## - **Fire** (G-1920): FIRE (the button above UP, key R, pad RB) holds the nose gun (`HeliGun`: 300
+##   rounds, ten a second, rearmed on boarding). The round leaves the nose towards where the camera's
+##   centre meets the world (else straight ahead and a little down), draws a tracer and a flash
+##   (`GunFx`), and where it lands hurts fighters through `CombatWiring.air_shot` (`Combat.blast`).
+##   Nothing fires where a peace zone forbids violence (`may_fire`); every round is gunfire for the
+##   police and the wanted level.
 ## - **Out**: GET OUT shows once it stands on the ground; the pilot steps out by the right door.
 ## - **Crash** (owner, 13 Dec 2026: "a proper crash with fire, burn it"): hitting a building fast, a
 ##   hard fall or the rotor meeting a wall at speed: sparks and flame where it hit (`crash_hit`), the
@@ -39,6 +45,15 @@ const CRASH_HURT := 400.0
 const HARD_HURT := 12.0
 ## The rotor sound from the pilot's seat and outside, dB.
 const ROTOR_GAIN_DB := 2.0
+## The gun's muzzle in the helicopter's frame (under the nose), and how far the aim ray reaches
+## past the gun's own range so the aim point is still found.
+const MUZZLE := Vector3(0.0, 0.75, -2.9)
+## Seconds before the peace zone's refusal is asked again while FIRE stays held.
+const REFUSE_EVERY := 1.5
+## A round's mask: the world and vehicles (the aim also meets people).
+const SHOT_MASK := PhysicsLayers.WORLD | PhysicsLayers.VEHICLES
+const AIM_MASK := PhysicsLayers.WORLD | PhysicsLayers.VEHICLES | PhysicsLayers.PEOPLE
+const CAMERA_SHAKE := 0.02
 ## Pad size (the painted disc), metres.
 const PAD_RADIUS := 6.5
 
@@ -61,6 +76,22 @@ var crash_blast: Callable = Callable()
 var crash_hit: Callable = Callable()
 var crash_burn: Callable = Callable()
 var crash_clear: Callable = Callable()
+## The nose gun and its effects (the tracer pool and puffs are the combat wiring's).
+var gun := HeliGun.new()
+var fx: GunFx = null
+var puffs: HitPuffs = null
+## (from: Vector3, to: Vector3, met: Object) -> void: a round landed (scene points): the damage and
+## the police's ears (`CombatWiring.air_shot`).
+var on_shot: Callable = Callable()
+## (world point: Vector2) -> bool: false and a quiet word where a peace zone forbids violence.
+var may_fire: Callable = Callable()
+## Rounds fired this flight, and where the last one ended (scene).
+var shots_fired := 0
+var last_end := Vector3.INF
+var _refuse_for := 0.0
+var _dry_shown := false
+var _ray := PhysicsRayQueryParameters3D.new()
+var _excluded: Array[RID] = []
 ## Play (true) or a menu.
 var active := false
 ## False: no model, no pad search on its own (tests set `pad` themselves).
@@ -74,19 +105,6 @@ var _pad_mesh: Node3D = null
 var _rotor: AudioStreamPlayer3D = null
 var _back_in := -1.0
 var _aboard_for := 0.0
-## The helicopter's gun (owner, 10 Dec 2026): held FIRE (touch, R / pad RB) fires GUN_RATE rounds a
-## second from the nose, pitched GUN_DOWN down, to GUN_RANGE metres; `gun_hit(from, to, normal, met)`
-## is the combat wiring's (unset: tracer-less, no damage). It heats: GUN_BURST s of fire, then it
-## cools for GUN_COOL s.
-const GUN_RATE := 10.0
-const GUN_RANGE := 170.0
-const GUN_DOWN := 0.12
-const GUN_BURST := 4.0
-const GUN_COOL := 2.5
-var gun_hit: Callable = Callable()
-var _gun_in := 0.0
-var _gun_heat := 0.0
-var _gun_cooling := 0.0
 var _hard_shown := false
 var _ceiling_shown := false
 ## Main-thread cost of a flying step, µs (the last and the most).
@@ -115,7 +133,12 @@ static func add(main: Main) -> String:
 			if extras.hurt_player.is_valid():
 				extras.hurt_player.call(d)
 	if main.combat != null:
-		f.gun_hit = main.combat.heli_fire
+		var cw := main.combat
+		f.fx = cw.gunplay.fx
+		f.puffs = cw.puffs
+		f.on_shot = cw.air_shot
+	if main.culture != null:
+		f.may_fire = main.culture.allow_violence
 	f.use_effects(main.play_wiring.wiring)
 	# The police helicopter crashes the same way (`PoliceAirWiring`).
 	if main.combat != null and main.combat.extras != null and main.combat.extras.air != null:
@@ -396,42 +419,6 @@ func _pick_heli() -> void:
 				pad_heading = float(e[2])
 
 
-func _gun(dt: float, fire: bool) -> void:
-	_gun_in -= dt
-	if _gun_cooling > 0.0:
-		_gun_cooling -= dt
-		fire = false
-	if not fire or not heli.flight.can_lift() or heli.flight.grounded:
-		_gun_heat = maxf(0.0, _gun_heat - dt * 1.5)
-		return
-	_gun_heat += dt
-	if _gun_heat >= GUN_BURST:
-		_gun_cooling = GUN_COOL
-		_gun_heat = 0.0
-		return
-	if _gun_in > 0.0:
-		return
-	_gun_in = 1.0 / GUN_RATE
-	var basis := heli.global_transform.basis
-	var nose := -basis.z
-	nose.y = 0.0
-	nose = nose.normalized()
-	var dir := (nose * cos(GUN_DOWN) + Vector3.DOWN * sin(GUN_DOWN) + basis.x * randf_range(-0.01, 0.01)).normalized()
-	var from := heli.global_position + nose * 2.6 + Vector3.DOWN * 0.9
-	var to := from + dir * GUN_RANGE
-	var q := PhysicsRayQueryParameters3D.create(from, to, PhysicsLayers.WORLD | PhysicsLayers.VEHICLES)
-	q.exclude = [heli.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	var normal := -dir
-	var met: Object = null
-	if not hit.is_empty():
-		to = hit["position"] as Vector3
-		normal = hit["normal"] as Vector3
-		met = hit.get("collider") as Object
-	if gun_hit.is_valid():
-		gun_hit.call(from, to, normal, met)
-
-
 func _pad_scene() -> Vector3:
 	# The pad's scene point follows the floating origin from its world point.
 	if pad_world == Vector2.INF:
@@ -475,6 +462,8 @@ func board() -> bool:
 	if rig.body.figure != null:
 		rig.body.figure.set_seat(PlayerHeli.pilot_pose(), 1.0)
 	heli.flight.engine_on = true
+	gun.rearm()
+	_dry_shown = false
 	_aboard_for = 0.0
 	_hard_shown = false
 	controls.visible = true
@@ -602,9 +591,18 @@ func _physics_process(dt: float) -> void:
 	var fire := controls.visible and controls.fire_value()
 	if driving.reads_devices:
 		fire = fire or Input.is_action_pressed(&"player_fire")
-	_gun(dt, fire)
 	heli.stick = stick.limit_length(1.0)
 	heli.lift = clampf(lift, -1.0, 1.0)
+	gun.tick(dt)
+	_refuse_for = maxf(0.0, _refuse_for - dt)
+	var trigger := controls.visible and controls.fire_held()
+	if driving.reads_devices and Input.is_action_pressed(&"player_fire"):
+		trigger = true
+	if trigger:
+		_fire()
+	else:
+		_dry_shown = false
+	controls.set_ammo(gun.ammo)
 	controls.set_can_exit(_can_exit())
 	var agl := heli.agl if heli.agl != INF else 0.0
 	controls.set_readout(Tr.t("flight.readout", [roundi(maxf(0.0, agl)), roundi(heli.velocity.length() * 3.6)]))
@@ -644,6 +642,85 @@ func _open_haze(agl: float) -> void:
 ## How much further the haze reaches `agl` metres above the ground.
 static func haze_reach(agl: float) -> float:
 	return lerpf(1.0, HAZE_REACH, clampf(inverse_lerp(HAZE_FROM, HAZE_FULL, agl), 0.0, 1.0))
+
+
+## One round if the trigger is ready: aim, peace zone, the belt, then the tracer and the damage.
+func _fire() -> void:
+	if gun.ammo <= 0:
+		if not _dry_shown and toast.is_valid():
+			toast.call(Tr.t("flight.no_ammo"), "", 1.5)
+		_dry_shown = true
+		return
+	if not gun.ready() or _refuse_for > 0.0:
+		return
+	var from := heli.global_transform * MUZZLE
+	var dir := _aim_dir(from)
+	var end := from + dir * HeliGun.RANGE
+	var met: Object = null
+	var hit := false
+	var normal := -dir
+	var space := heli.get_world_3d().direct_space_state if heli.is_inside_tree() else null
+	if space != null:
+		_ray.from = from
+		_ray.to = end
+		_ray.collision_mask = SHOT_MASK
+		_ray.exclude = _excluded_rids()
+		var r := space.intersect_ray(_ray)
+		if not r.is_empty():
+			end = r["position"] as Vector3
+			normal = r["normal"] as Vector3
+			hit = true
+			met = r.get("collider") as Object
+	if may_fire.is_valid():
+		var here := WorldOrigin.to_world(from)
+		var there := WorldOrigin.to_world(end)
+		if not bool(may_fire.call(here)) or not bool(may_fire.call(there)):
+			_refuse_for = REFUSE_EVERY
+			return
+	if not gun.try_fire():
+		return
+	shots_fired += 1
+	last_end = end
+	if fx != null:
+		fx.tracer(from, end)
+		fx.flash(from, dir, 1.3)
+	if hit:
+		CombatFx.puff(puffs, end, normal, 0.5)
+	if rig != null and rig.camera != null:
+		rig.camera.add_trauma(CAMERA_SHAKE)
+	if on_shot.is_valid():
+		on_shot.call(from, end, met if met is TrafficVehicleView else null)
+
+
+## The round's direction: at where the camera's centre meets the world (the crosshair a chase view
+## has), within the gun's range; else straight ahead and a little down.
+func _aim_dir(from: Vector3) -> Vector3:
+	var yaw := heli.flight.yaw
+	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var fallback := (ahead * cos(HeliGun.DEPRESSION) + Vector3.DOWN * sin(HeliGun.DEPRESSION)).normalized()
+	var cam: Camera3D = rig.camera.camera if rig != null and rig.camera != null else null
+	if cam == null or not cam.is_inside_tree():
+		return fallback
+	var o := cam.global_position
+	var d := -cam.global_basis.z.normalized()
+	var space := heli.get_world_3d().direct_space_state
+	_ray.from = o
+	_ray.to = o + d * (HeliGun.RANGE + CAMERA_REACH * 3.0)
+	_ray.collision_mask = AIM_MASK
+	_ray.exclude = _excluded_rids()
+	var r := space.intersect_ray(_ray)
+	var aim := (r["position"] as Vector3) if not r.is_empty() else _ray.to
+	var to_aim := aim - from
+	# Behind the nose or on top of the gun: the fixed direction.
+	if to_aim.length() < 4.0 or to_aim.normalized().dot(ahead) < 0.35:
+		return fallback
+	return to_aim.normalized()
+
+
+func _excluded_rids() -> Array[RID]:
+	if _excluded.size() != 2:
+		_excluded = [heli.get_rid(), rig.body.get_rid()]
+	return _excluded
 
 
 func _process(_dt: float) -> void:

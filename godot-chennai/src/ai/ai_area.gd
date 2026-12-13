@@ -92,7 +92,10 @@ static func make(road_list: Array[Road], at: Vector2, pois: Array[Place], mapped
 	var poi_points := PackedVector2Array()
 	for p in pois:
 		poi_points.append(p.position)
-	area.drive = RoadGraph.build(road_list, vehicle_road, true, decks)
+	# No traffic on a runway (G-2104): a road mapped over one is not driven.
+	var airports := AirportRegistry.data()
+	var drivable := func(r: Road) -> bool: return vehicle_road(r) and not airports.line_on_runway(r.points)
+	area.drive = RoadGraph.build(road_list, drivable, true, decks)
 	area.walk = RoadGraph.build(road_list, walking_road, false, decks)
 	area.drive_weights = TrafficDensity.edge_busyness(area.drive, poi_points)
 	area.walk_weights = TrafficDensity.edge_busyness(area.walk, poi_points)

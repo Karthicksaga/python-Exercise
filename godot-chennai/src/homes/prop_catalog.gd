@@ -1,7 +1,7 @@
 class_name PropCatalog
 extends RefCounted
-## The furniture and decoration of the reviewed prototype: 47 generic Chennai-home props in seven
-## categories, each with its English and Tamil name (G-230). Data in `data/homes/props.json`.
+## The furniture and decoration of the reviewed prototype (47 generic Chennai-home props) and the
+## home pieces added for the starting home (G-2502: 57 in all) in seven categories, each with its English and Tamil name (G-230). Data in `data/homes/props.json`.
 ## No brands and no deity images: the pooja shelf is a shelf with a brass lamp, nothing more.
 
 const PATH := "res://data/homes/props.json"
@@ -41,6 +41,18 @@ static func load_file(path: String = PATH) -> PropCatalog:
 				def.kind = PropDef.CEILING
 			_:
 				def.kind = PropDef.FLOOR
+		var clock := HomeJson.dict_of(pd, "clock")
+		if not clock.is_empty():
+			def.clock_centre = _vec3(clock.get("c"))
+			def.clock_reach = clampf(HomeJson.float_of(clock, "r"), 0.0, 1.0)
+		var cal := HomeJson.dict_of(pd, "calendar")
+		if not cal.is_empty():
+			def.calendar_centre = _vec3(cal.get("c"))
+			def.calendar_size = Vector2(HomeJson.float_of(cal, "w"), HomeJson.float_of(cal, "h"))
+		var screen := HomeJson.dict_of(pd, "screen")
+		if not screen.is_empty():
+			def.screen_centre = _vec3(screen.get("c"))
+			def.screen_size = Vector2(HomeJson.float_of(screen, "w"), HomeJson.float_of(screen, "h"))
 		for part: Variant in HomeJson.array_of(pd, "parts"):
 			if part is Dictionary:
 				def.parts.append(part)
@@ -48,6 +60,13 @@ static func load_file(path: String = PATH) -> PropCatalog:
 			c.props.append(def)
 			c._by_id[def.id] = def
 	return c
+
+
+static func _vec3(v: Variant) -> Vector3:
+	if v is Array and (v as Array).size() >= 3:
+		var a: Array = v
+		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	return Vector3.ZERO
 
 
 func get_prop(id: String) -> PropDef:

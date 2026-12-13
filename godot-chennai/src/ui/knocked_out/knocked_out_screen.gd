@@ -213,6 +213,14 @@ func hide_all() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## The title for this knock-out: the English words over the Tamil (`ko.title`, or a cause's own,
+## `ko.title_drowned`, G-2453).
+func set_title(key: String) -> void:
+	title.text = Tr.raw(key, "en")
+	subtitle.text = Tr.raw(key, "ta")
+	_fit()
+
+
 ## The fall: the chilli vignette starts to close and the title drops in.
 func fall() -> void:
 	visible = true

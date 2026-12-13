@@ -9,12 +9,12 @@
  "max_extensions": 2,
  "homes": {"flat": 60000, "cottage": 90000, "terrace": 120000, "old": 180000},
  "props": {
-  "sofa": 4500, "oonjal": 6000, "ctable": 1800, "tvunit": 5500, "chair": 700, "mat": 250, "shelf": 2800, "shoe": 600,
-  "cot": 5000, "pero": 4200, "dress": 2600, "desk": 2200,
+  "sofa": 4500, "oonjal": 6000, "ctable": 1800, "tvunit": 5500, "chair": 700, "mat": 250, "shelf": 2800, "shoe": 600, "curtain": 600, "easychair": 2400, "radio": 1600,
+  "cot": 5000, "pero": 4200, "dress": 2600, "desk": 2200, "alarm": 900, "almirah": 6000, "mirror": 700, "petti": 1500,
   "fridge": 9000, "counter": 3500, "sink": 2500, "grinder": 4000, "mixie": 2200, "cooker": 1200, "idli": 900, "coffee": 500, "vessels": 2600, "filter": 3000, "kudam": 350, "cyl": 1500,
   "dtable": 5200, "plank": 300,
   "tube": 350, "fan": 1800, "pend": 500, "brass": 1500, "table_l": 600, "diya": 200, "string": 800,
-  "pooja": 3200, "tulsi": 1600, "kolu": 2400, "tanjore": 2000, "clock": 500, "calendar": 150, "frames": 400, "toran": 250, "plant": 300,
-  "washer": 7000, "drying": 500, "scooter": 9000, "bicycle": 3500, "tank": 3800
+  "pooja": 3200, "tulsi": 1600, "kolu": 2400, "tanjore": 2000, "clock": 500, "calendar": 150, "frames": 400, "toran": 250, "plant": 300, "poojaframes": 800,
+  "washer": 7000, "drying": 500, "scooter": 9000, "bicycle": 3500, "tank": 3800, "doormat": 200, "broom": 150
  }
 }

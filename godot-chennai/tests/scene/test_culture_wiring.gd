@@ -1,8 +1,9 @@
 extends TestCase
 ## Culture in the game, on a flat ground with the real player (G-480…G-489): arriving at a place
 ## writes the journal and saves it, the temple visit works through the ACTION button (sandals, lamp,
-## the walk round), swimming starts at the water's edge and ends on the shore, the swimmer is held
-## inside the rope line and stops swimming when tired. Waits in game time.
+## the walk round), swimming starts at the water's edge and ends on the shore, there is no rope line
+## at sea, a pond can be swum, and out of energy the swimmer struggles, can be saved near the shore,
+## and drowns down the death path (G-2450…G-2453). Waits in game time.
 
 const SAVE := "user://test-culture-wiring.json"
 const HALF := 1500.0
@@ -21,8 +22,11 @@ const JSON_TEXT := """
   ],
   "temple_visit": {"zone": "kapaleeshwarar", "stand": [430, 0], "stand_reach": 4.5, "lamp": [415, 10], "lamp_reach": 3.5,
     "circle": {"centre": [400, 0], "r_min": 12, "r_max": 34, "turns": 0.9, "clockwise": true}, "barefoot_step_gain": 0.45},
-  "swim": {"kinds": ["sea", "river"], "entry_reach": 4.5, "sea_limit": 30, "bank_margin": 0.45, "speed": 1.7, "stamina_seconds": 20, "recover_seconds": 10,
-    "idle_drain": 0.3, "tired_drift_speed": 1.3, "sea_surface": 0.01, "river_surface": -0.75, "no_swim_zones": []}
+  "swim": {"kinds": ["sea", "river", "water", "swimming_pool", "flood"], "entry_reach": 4.5, "sea_limit": 0, "edge_margin": 60, "bank_margin": 0.45, "speed": 1.7,
+    "stamina_seconds": 20, "recover_seconds": 10, "idle_drain": 0.3, "min_entry_stamina": 0.2, "exit_reach": 3.0, "low_energy": 0.25,
+    "drown_seconds": 5.0, "rescue_reach": 1.5, "struggle_speed": 0.3, "sea_surface": 0.01, "river_surface": -0.75, "area_surface": -0.75,
+    "min_area": 25, "min_width": 2.5, "pool_surface": 0.05, "flood_swim_depth": 0.9, "flood_auto_depth": 1.3,
+    "flood_scale": 10.0, "auto_depth": 0.5, "no_swim_zones": []}
 }
 """
 
@@ -30,6 +34,9 @@ var rig: PlayerRig
 var driving: Driving
 var wiring: CultureWiring
 var toasts: Array[String] = []
+## The death path's calls (`CultureWiring.die`), and what it answers.
+var deaths: Array[StringName] = []
+var die_answer: bool = true
 var _old_origin: Vector2
 
 
@@ -38,6 +45,8 @@ func before_each() -> void:
 	WorldOrigin.recentre(0.0, 0.0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	toasts.clear()
+	deaths.clear()
+	die_answer = true
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
 	ground.collision_layer = PhysicsLayers.WORLD
@@ -64,6 +73,25 @@ func before_each() -> void:
 	sea.coast = PackedVector2Array([Vector2(-200, 3000), Vector2(-200, -3000)])
 	sea.outline = PackedVector2Array([Vector2(-6000, -3000), Vector2(-200, -3000), Vector2(-200, 3000), Vector2(-6000, 3000)])
 	wiring.water.sea = sea
+	# A pond 40 m a side north of the start (0..40, 200..240), as one chunk square's patch.
+	var pond := WorldArea.new()
+	pond.kind = &"water"
+	pond.outline = PackedVector2Array([Vector2(0, 200), Vector2(40, 200), Vector2(40, 240), Vector2(0, 240)])
+	var patches := SwimWater.patches_of([pond] as Array[WorldArea], Rect2(-125.0, 125.0, 250.0, 250.0), data.swim)
+	# A pool 10 x 16 m at (150..160, 200..216), drawn flat at ground level (G-2456).
+	var pool := WorldArea.new()
+	pool.kind = &"swimming_pool"
+	pool.outline = PackedVector2Array([Vector2(150, 200), Vector2(160, 200), Vector2(160, 216), Vector2(150, 216)])
+	patches.append_array(SwimWater.patches_of([pool] as Array[WorldArea], Rect2(148.0, 198.0, 14.0, 20.0), data.swim))
+	# Monsoon flood water south of z = -300: 1.6 m deep beyond z = -320, 1.0 m between (G-2457).
+	wiring.water.flood = func(p: Vector2) -> float:
+		if p.y > -300.0:
+			return 0.0
+		return 1.6 if p.y < -320.0 else 1.0
+	wiring.water.areas = func(_p: Vector2, _r: float) -> Array: return patches
+	wiring.die = func(cause: StringName) -> bool:
+		deaths.append(cause)
+		return die_answer
 	root.add_child(wiring)
 	await wait_physics_frames(2)
 
@@ -160,7 +188,7 @@ func test_a_peace_zone_is_calm_and_keeps_its_rules() -> bool:
 	return true
 
 
-func test_swimming_starts_at_the_edge_is_roped_and_ends_on_the_shore() -> bool:
+func test_swimming_starts_at_the_edge_has_no_rope_line_and_gets_out_only_near_the_shore() -> bool:
 	var context := rig.controls.action_context
 	_put(-190.0, 0.0)
 	await wait_physics_frames(20)
@@ -171,27 +199,109 @@ func test_swimming_starts_at_the_edge_is_roped_and_ends_on_the_shore() -> bool:
 	assert_true(context.trigger(), "pressed")
 	assert_true(rig.body.swimming and wiring.swim.swimming, "swimming")
 	assert_eq(rig.body.collision_layer, 0, "no collision while swimming")
-	assert_eq(context.label(), "GET OUT", "GET OUT while swimming")
+	assert_eq(context.label(), "GET OUT", "GET OUT near the shore")
 	assert_true(rig.body.global_position.y < 0.5, "on the surface")
-	# Swim out to sea (west) as far as it lets us.
+	await wait_physics_frames(2)
+	assert_true(wiring.swim_hud.visible, "the energy plate shows (from the next step)")
+	# Swim out to sea (west): past where the old rope line was, nothing holds the swimmer back.
 	# Facing west (yaw +90 degrees), stick forward.
 	rig.body.input = PlayerInput.make(Vector2(0.0, 1.0), PI / 2.0)
-	await wait_game_seconds(18.0)
+	await wait_game_seconds(8.0)
 	var out := WorldOrigin.to_world(rig.body.global_position)
 	assert_true(wiring.swim.swimming, "still swimming")
-	assert_true(out.x >= -200.0 - 30.5 and out.x < -200.0 - 20.0, "stopped at the rope line, 30 m out (%.1f)" % out.x)
-	assert_true(_toasted("rope line"), "told to stay inside it")
-	# Tired out: carried back to the beach, standing, nothing lost.
-	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
-	var ashore := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 120)
-	assert_true(ashore, "carried back to the shore")
-	assert_true(_toasted("You are tired"), "and told why")
+	assert_true(out.x < -200.0 - 8.0, "out to sea (%.1f)" % out.x)
+	assert_eq(context.label(), "", "no GET OUT out at sea: swim back")
+	assert_false(_toasted("rope line"), "no rope line")
+	# Back to the beach: out by itself, standing.
+	rig.body.input = PlayerInput.make(Vector2(0.0, 1.0), -PI / 2.0)
+	var ashore := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 20)
+	assert_true(ashore, "swam back and got out")
 	var feet := WorldOrigin.to_world(rig.body.global_position)
 	assert_true(feet.x > -200.0, "on the land side (%.1f)" % feet.x)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
 	await wait_physics_frames(5)
 	assert_true(rig.body.collision_layer != 0, "solid again")
 	assert_true(rig.body.global_position.y > -0.1, "standing on the ground")
-	assert_eq(wiring.stats["tired"], 1, "tired once")
+	assert_eq(deaths.size(), 0, "nobody died")
+	return true
+
+
+func test_a_pond_can_be_swum_and_out_of_energy_the_swimmer_drowns() -> bool:
+	var context := rig.controls.action_context
+	_put(43.0, 220.0)
+	await wait_physics_frames(20)
+	assert_eq(context.label(), "SWIM", "SWIM at the pond's edge")
+	context.trigger()
+	assert_true(rig.body.swimming, "swimming in the pond")
+	assert_near(rig.body.global_position.y, -0.75, 0.01, "at the pond's water level")
+	# Swim to the middle, then tread water there until the energy runs out.
+	rig.body.input = PlayerInput.make(Vector2(0.0, 1.0), PI / 2.0)
+	await wait_game_seconds(8.0)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	wiring.swim.stamina = 0.3
+	assert_true(await wait_until(func() -> bool: return wiring.swim.low(), 60 * 30), "energy low")
+	await wait_physics_frames(2)
+	assert_true(_toasted("Energy low"), "warned (%s)" % [toasts])
+	assert_eq(wiring.swim_hud.mood, &"low", "the plate turns red")
+	assert_true(await wait_until(func() -> bool: return wiring.swim.struggling, 60 * 60), "exhausted")
+	var frames := 0
+	await wait_physics_frames(2)
+	assert_true(_toasted("You are exhausted"), "told so")
+	assert_eq(wiring.swim_hud.mood, &"struggling", "the plate flashes EXHAUSTED")
+	assert_eq(deaths.size(), 0, "not dead yet: the grace time")
+	frames = 2
+	while rig.body.swimming and frames < 60 * 10:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_near(frames / 60.0, 5.0, 0.1, "drowned after the grace time (%.2f s)" % (frames / 60.0))
+	assert_eq(deaths, [&"drowned"] as Array[StringName], "the death path fired, cause drowned")
+	assert_eq(wiring.stats["drowned"], 1, "one drowning")
+	assert_false(rig.body.swimming, "no longer swimming")
+	assert_false(wiring.swim_hud.visible, "the plate is gone")
+	return true
+
+
+func test_a_struggling_swimmer_near_the_shore_gets_out_and_lives() -> bool:
+	var context := rig.controls.action_context
+	_put(43.0, 220.0)
+	await wait_physics_frames(20)
+	context.trigger()
+	assert_true(rig.body.swimming, "in the pond")
+	wiring.swim.stamina = 0.0001
+	await wait_physics_frames(3)
+	assert_true(wiring.swim.struggling, "exhausted 1 m from the shore")
+	assert_eq(context.label(), "GET OUT", "GET OUT still offered within 1.5 m")
+	# Struggling east, onto the bank.
+	rig.body.input = PlayerInput.make(Vector2(0.0, 1.0), -PI / 2.0)
+	var out := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 4)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	assert_true(out, "out of the water inside the grace time")
+	assert_eq(deaths.size(), 0, "saved")
+	assert_eq(wiring.stats["saved"], 1, "counted as saved")
+	assert_true(WorldOrigin.to_world(rig.body.global_position).x > 40.0, "on the bank")
+	# Resting on land brings the energy back.
+	await wait_game_seconds(11.0)
+	assert_near(wiring.swim.stamina, 1.0, 0.01, "rested")
+	return true
+
+
+func test_a_drowning_the_death_path_refuses_is_pulled_out() -> bool:
+	die_answer = false
+	_put(43.0, 220.0)
+	await wait_physics_frames(20)
+	rig.controls.action_context.trigger()
+	rig.body.input = PlayerInput.make(Vector2(0.0, 1.0), PI / 2.0)
+	await wait_game_seconds(6.0)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	wiring.swim.stamina = 0.0001
+	var gone := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 8)
+	assert_true(gone, "drowned")
+	assert_eq(deaths, [&"drowned"] as Array[StringName], "the death path was asked")
+	assert_true(_toasted("Pulled out"), "pulled out instead")
+	await wait_physics_frames(5)
+	var feet := WorldOrigin.to_world(rig.body.global_position)
+	assert_false(feet.x > 0.0 and feet.x < 40.0 and feet.y > 200.0 and feet.y < 240.0, "on land, not in the pond (%s)" % feet)
+	assert_true(rig.body.global_position.y > -0.1, "standing on the ground")
 	return true
 
 
@@ -215,3 +325,43 @@ func test_get_out_by_the_button_and_by_swimming_to_the_shore() -> bool:
 	var out := await wait_until(func() -> bool: return not rig.body.swimming, 60 * 20)
 	assert_true(out, "swimming back at the beach gets out by itself")
 	return true
+
+
+func test_walking_onto_a_pool_starts_a_swim_at_its_level() -> bool:
+	_put(155.0, 195.0)
+	await wait_physics_frames(10)
+	assert_false(rig.body.swimming, "beside the pool")
+	# Walk onto it: the pool is to the south (+Z); camera yaw 0, so the stick pulled back.
+	rig.body.input = PlayerInput.make(Vector2(0.0, -1.0), 0.0)
+	var in_pool := await wait_until(func() -> bool: return rig.body.swimming, 60 * 6)
+	rig.body.input = PlayerInput.make(Vector2.ZERO, 0.0)
+	assert_true(in_pool, "walked in and swimming")
+	assert_eq(wiring.stats.get("walked_in", 0), 1, "started by walking in")
+	assert_near(rig.body.global_position.y, 0.05, 0.02, "at the pool's level")
+	assert_eq(wiring.swim.here.kind if wiring.swim.here != null else &"", &"swimming_pool", "in the pool")
+	return true
+
+
+func test_standing_on_a_causeway_over_deeper_water_does_not_start_a_swim() -> bool:
+	# The pond's surface is 0.75 m below the ground: feet at ground level inside it are on a deck
+	# or causeway over it, not in it.
+	_put(20.0, 220.0)
+	await wait_physics_frames(30)
+	assert_false(rig.body.swimming, "no swim from above the water")
+	assert_eq(wiring.stats.get("walked_in", 0), 0, "nothing started")
+	return true
+
+
+func test_deep_flood_water_starts_a_swim_and_shallower_offers_swim() -> bool:
+	var context := rig.controls.action_context
+	_put(0.0, -310.0)
+	await wait_physics_frames(20)
+	assert_false(rig.body.swimming, "1.0 m of flood: wading")
+	assert_eq(context.label(), "SWIM", "SWIM offered in water 1.0 m deep")
+	_put(0.0, -340.0)
+	var swam := await wait_until(func() -> bool: return rig.body.swimming, 60 * 2)
+	assert_true(swam, "1.6 m of flood: swimming by itself")
+	assert_near(rig.body.global_position.y, 1.6, 0.05, "on the flood's surface")
+	assert_eq(context.label(), "", "too deep to stand: no GET OUT")
+	return true
+
