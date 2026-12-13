@@ -14,12 +14,12 @@
   "lods": [
     {
       "file": "coupe.glb",
-      "triangles": 10330,
+      "triangles": 10309,
       "max_distance_m": 28
     },
     {
       "file": "coupe_lod1.glb",
-      "triangles": 2090,
+      "triangles": 2089,
       "min_distance_m": 28,
       "max_distance_m": 300
     }

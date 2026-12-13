@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "saloon.glb",
-      "triangles": 11206,
+      "triangles": 11420,
       "max_distance_m": 28
     },
     {

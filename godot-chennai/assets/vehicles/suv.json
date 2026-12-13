@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "suv.glb",
-      "triangles": 11270,
+      "triangles": 11366,
       "max_distance_m": 28
     },
     {

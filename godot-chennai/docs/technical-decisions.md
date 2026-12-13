@@ -8072,3 +8072,13 @@ keeps its cost and the High values pinned by `test_desktop_quality_frozen.gd` st
   game samples the same mip level as before.
 - Not seen in Godot here (no Godot install). Lighting and sky are unchanged: tuning them needs a
   look at the game on the phone.
+
+## G-2605: The merged vehicle models get the 13 Dec model steps again (13 Dec 2026)
+- The merge took 17 vehicle GLBs from the vehicles branch (new tyres and bus designs), which dropped the 13 Dec model
+  work on them. Re-applied on the new shapes: `clear_doorways.py` (hatchback, sedan, taxi, saloon, suv, coupe,
+  ambulance), `clear_stairwell.py` (city, intercity, mofussil and school buses), and the far models of ambulance, city,
+  low-floor and mofussil bus (near surface), coupe and suv (collapsed again, `far_rebuild.py`). Run on the pre-merge
+  originals the two scripts give the 9c15c9a4 files byte for byte. `cut_doors.py` covers none of these models.
+- `lod_from_near.py`: a lettering decal is matched only by a far decal, so its cut-out texture cannot hole a far panel.
+- The city, pink and deluxe bus design keeps its own door, entry, conductor seat and wheel places (the rear door is
+  behind the rear axle; wheels at z -2.55 and 2.85 instead of -2.75 and 2.75): the new design, not the old behaviour.

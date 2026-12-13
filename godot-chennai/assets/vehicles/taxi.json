@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "taxi.glb",
-      "triangles": 11056,
+      "triangles": 11125,
       "max_distance_m": 28
     },
     {

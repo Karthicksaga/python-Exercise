@@ -50,6 +50,8 @@ FACING_COST = 0.05
 ## Materials painted as one flat picture per side (`straighten`), and how nearly the same way a near
 ## triangle faces to be that side.
 LIVERY = "livery"
+## Materials of decal quads lying on the body, with an alpha-clipped texture of their own (bus lettering).
+DECAL = "lettering"
 LIVERY_FACING = 0.7
 ## A far wheel whose box is further than this from the near wheel's is stretched to it, metres.
 WHEEL_OFF = 0.02
@@ -192,14 +194,19 @@ def transfer(near_path, far_path, out_path):
     nrm = np.cross(tri_w[:, 1] - tri_w[:, 0], tri_w[:, 2] - tri_w[:, 0])
     nl = np.linalg.norm(nrm, axis=1)
     keep = nl > 1e-12
-    tri_w, tri_uv, tri_mat, nrm = tri_w[keep], tri_uv[keep], tri_mat[keep], nrm[keep] / nl[keep, None]
-    cen = tri_w.mean(1)
+    all_w, all_uv, all_mat, all_nrm = tri_w[keep], tri_uv[keep], tri_mat[keep], nrm[keep] / nl[keep, None]
+    decal = np.array([(mats0[m].get("name", "") if m >= 0 else "").startswith(DECAL) for m in all_mat])
     mats1 = g1.j.get("materials", [])
     name0 = {i: m.get("name") for i, m in enumerate(mats0)}
     far = fit_wheels(g0, g1, triangles(g1, node_matrices(g1.j)))
     total = changed = 0
     parts = {}  # node -> material -> rows
     for node, _, mat1, loc, nor, _, wpos in far:
+        # A decal is matched only by a far decal: its cut-out texture would hole a body panel.
+        on_decal = mat1 >= 0 and mats1[mat1].get("name", "").startswith(DECAL)
+        sel = decal == on_decal if (decal == on_decal).any() else ~decal
+        tri_w, tri_uv, tri_mat, nrm = all_w[sel], all_uv[sel], all_mat[sel], all_nrm[sel]
+        cen = tri_w.mean(1)
         fc = wpos.mean(1)
         fn = np.cross(wpos[:, 1] - wpos[:, 0], wpos[:, 2] - wpos[:, 0])
         fl = np.linalg.norm(fn, axis=1)

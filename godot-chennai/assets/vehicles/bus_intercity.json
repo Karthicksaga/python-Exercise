@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "bus_intercity.glb",
-      "triangles": 13030,
+      "triangles": 13080,
       "max_distance_m": 40
     },
     {

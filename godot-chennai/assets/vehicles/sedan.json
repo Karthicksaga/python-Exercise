@@ -14,7 +14,7 @@
   "lods": [
     {
       "file": "sedan.glb",
-      "triangles": 10796,
+      "triangles": 10865,
       "max_distance_m": 28
     },
     {
