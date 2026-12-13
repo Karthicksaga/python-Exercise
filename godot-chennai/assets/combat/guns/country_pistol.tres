@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "country_pistol"
+display_name = "Country-made pistol"
+slot = 2
+hold = &"sidearm"
+hands = 1
+holster = &"hip"
+damage = 44.0
+range_m = 18.0
+interval = 0.6
+pellets = 1
+spread = 0.05
+aim_assist = 0.45
+falloff_from = 0.4
+falloff_to = 0.6
+max_ammo = 20
+clip = 4
+magazine = 1
+reload_time = 1.9
+price = 600
+recoil_view = 0.07
+trauma = 0.25
+flash = 1.5
+hand_kick = 0.07
+muzzle_climb = 0.28
+sound = "shot"
+sound_pitch = 0.72
+sound_gain = 1.15
+model = ""
+muzzle = Vector3(0.0, 0.046, 0.205)
+foregrip = Vector3(0.0, 0.0, 0.0)
+npc_damage = 10.0
+npc_range = 16.0
+npc_interval = 2.6
+npc_accuracy = 0.35
+police_range = 9.0
+drop_ammo = 2
+police_issue = false
+metadata/note = "A crude single-shot pistol made in a back-street workshop: one round, then open it and load again. Cheap, short reach, loose aim."

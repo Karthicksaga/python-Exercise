@@ -81,7 +81,7 @@ func _start_gaits(id: String) -> void:
 	if _gaits.has(id) or _gaits_loading.has(id) or not _rigs.has(id) or not is_inside_tree():
 		return
 	_gaits_loading[id] = true
-	var res := await LocomotionClips.retarget_on_supports(_rigs[id], _skeleton_paths.get(id, ""), _soles[id], get_tree(), GAITS)
+	var res := await LocomotionClips.retarget_on_supports(_rigs[id], _skeleton_paths.get(id, ""), _soles[id], get_tree(), GAITS, LocomotionClips.walk_of(manifest.entry(id)), ArmRoom.of(manifest.model_path(id)))
 	_gaits_loading.erase(id)
 	if res == null or not is_instance_valid(self):
 		return
@@ -187,6 +187,9 @@ func _build(id: String, scene: PackedScene) -> PersonView:
 	v.walk_clip_speed = float(clip_speeds.get("walk", PersonView.WALK_CLIP_SPEED))
 	v.fight_rig = _rigs.get(id)
 	v.fight_soles = _soles.get(id)
+	# (also for a view made outside the pool's keys: a carjacked driver, the tools)
+	v.long_skirt = GaitStyle.wears_long_skirt(entry)
+	v.walk_shortest = PersonView.WOMAN_WALK_SHORTEST if LocomotionClips.walk_of(entry) == &"woman" else HumanFigure.STRIDE_SHORTEST
 	var g: Retarget.Result = _gaits.get(id)
 	if g != null:
 		v.use_gaits(g)
@@ -234,6 +237,7 @@ func take(key: int, id: String) -> PersonView:
 		v.reset_body()
 		# The walk of whoever the key is (G-962): street walkers and station crowds alike, the
 		# same walk every time the same person is drawn.
+		v.long_skirt = GaitStyle.wears_long_skirt(manifest.entry(id))
 		v.gait_style = GaitStyle.pick(manifest.entry(id), key)
 		v.injury = 0.0
 	v.visible = true

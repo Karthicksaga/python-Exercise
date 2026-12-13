@@ -7,7 +7,7 @@ extends Node
 ##                               Sound.engine_off()  on getting out; Sound.horn("auto");
 ##                               Sound.door("bus"); Sound.crash(strength); Sound.set_skid(slide);
 ##                               Sound.set_siren(on); Sound.set_police_siren(level);
-##                               Sound.set_reverse_beeper(on) (buses and lorries in reverse)
+##                               Sound.set_reverse_beeper(on) (buses and goods carriers in reverse)
 ## Player on foot:               Sound.walk(dt, speed, grounded, wet) every frame; Sound.land(drop)
 ## World/traffic:                Sound.set_traffic([{id, position, speed, kind}], dt, hour)
 ## The place (ambience):         Sound.set_place(coast_m, traffic01, enclosed); Sound.active = true
@@ -381,7 +381,7 @@ func set_siren(on: bool) -> void:
 	_loop(_siren, 0.7 if on else 0.0, 1.0)
 
 
-## The reversing beeper of the player's bus or lorry (owner, 28 Nov 2026): on while it backs up.
+## The reversing beeper of the player's bus or goods carrier (owner, 28 Nov 2026): on while it backs up.
 func set_reverse_beeper(on: bool) -> void:
 	if on and not _beeper.playing:
 		_counts["reverse_beep"] = int(_counts.get("reverse_beep", 0)) + 1
@@ -417,6 +417,13 @@ func cue(name: String) -> void:
 	var gain := 0.55 if name == "hover" else (0.78 if name == "reveal" else 1.0)
 	var pitch := (0.98 + rng.randf() * 0.05) if name == "hover" else 1.0
 	_one_shot(_ui_pool if is_ui else _world_pool, "cue.%s" % name, gain, pitch)
+
+
+## A gun's shot (13 Dec 2026, `GunStats.sound`): the cue at the gun's pitch and gain with a small
+## random spread, counted as the cue, so a revolver booms lower than the SMG's rattle.
+func gun_shot(name: String, pitch: float, gain: float) -> void:
+	_counts["cue.%s" % name] = int(_counts.get("cue.%s" % name, 0)) + 1
+	_one_shot(_world_pool, "cue.%s" % name, clampf(gain, 0.0, 1.5), clampf(pitch * (0.97 + rng.randf() * 0.06), 0.4, 2.0))
 
 
 ## A blow meeting a body (G-1303, `MeleeSounds`): the recorded punch or kick (`kind` "punch",

@@ -11,13 +11,27 @@ extends Node3D
 ##   helicopter in 3D on the Vehicles bus; silent with the sound off or the tree paused.
 ## - Rounds: `GunFx` tracers and flashes, `HitPuffs` where a miss strikes; a hit hurts the player
 ##   through `hurt_player` (the combat wiring turns it into the usual hurt, knock-out and HUD flash).
+## - **Obstacles and the crash** (owner, 13 Dec 2026): every `LOOK_EVERY` s one ray looks
+##   `LOOK_AHEAD` s along its flight (`sight`, the world layer); something solid there makes it climb
+##   (`PoliceAir.avoid`). Each step one ray from where it was to where it is (plus the rotor's reach)
+##   checks it did not meet anything; if it did at more than `CRASH_FROM` m/s it crashes as the
+##   player's does: sparks and flame at the hit (`crash_hit`), the main rotor thrown off, the body
+##   bouncing off and falling, spinning and tipping over (`HeliCrashFall`), the explosion where it
+##   comes down (`crash_blast`: people near hurt and running, as for a car's), fire for
+##   `BURN_SECONDS` (`crash_burn`) and a soot-dark wreck for `WRECK_STAY` s. The callables are the
+##   driving wiring's (set by `FlightWiring.add`); unset, the crash is only drawn.
 ## Children are never targets: the rules aim at the player only and a miss hurts nobody.
 ## `clear()` (via `PoliceWiring.stood_down`) takes it away at once: title, pause to title,
 ## knock-out, arrest, NEW GAME.
 
+## The crash fall (by path: usable before the class cache knows `HeliCrashFall`).
+const CrashFall := preload("res://src/vehicles/aircraft/heli_crash_fall.gd")
+
 signal warned
 signal arrived
 signal left
+## It crashed (scene point of the hit).
+signal crashed(at: Vector3)
 
 ## The real light on High at night (metres, degrees).
 const LIGHT_RANGE := 140.0
@@ -37,6 +51,16 @@ const SPOT_RADIUS := 7.0
 ## The cone is invisible nearer the camera than this and full beyond the second, metres.
 const CONE_FADE_NEAR := 8.0
 const CONE_FADE_FULL := 40.0
+## The look-ahead (seconds of flight, how often), the rotor's reach beyond its centre and the speed
+## from which meeting something is a crash (m/s; slower it is stopped).
+const LOOK_AHEAD := 2.0
+const LOOK_EVERY := 0.25
+const BODY_REACH := 5.5
+const CRASH_FROM := 4.0
+## How long the wreck burns and lies there (seconds), and its fire's place in the model's frame.
+const BURN_SECONDS := 24.0
+const WRECK_STAY := 45.0
+const ENGINE_BAY := Vector3(0.0, 1.9, 0.9)
 ## The rotor loop's loudness and reach.
 const ROTOR_GAIN_DB := 2.0
 const ROTOR_UNIT := 22.0
@@ -63,6 +87,19 @@ var _spot_mat: ShaderMaterial = null
 var _lamp: SpotLight3D = null
 var _rotor: AudioStreamPlayer3D = null
 var _warn_shown := false
+## The crash's effects (see the top): (node, at), (at, normal), (node, local, seconds), (node).
+var crash_blast: Callable = Callable()
+var crash_hit: Callable = Callable()
+var crash_burn: Callable = Callable()
+var crash_clear: Callable = Callable()
+var fall: CrashFall = CrashFall.new()
+## The wreck: world point (x, height, z), heading; seconds it still lies there (< 0: falling).
+var wreck_world := Vector3.ZERO
+var _wreck_heading := 0.0
+var _wreck_left := -1.0
+var _look_in := 0.0
+## The player's feet height (scene) at the last step: the ground where none is known.
+var _feet_y := 0.0
 ## Events of the last step (tests).
 var last_events: Array[Dictionary] = []
 
@@ -156,6 +193,7 @@ static func warmup_light() -> Array[Node3D]:
 ## Gone at once (title, respawn, arrest, NEW GAME).
 func clear() -> void:
 	air.clear()
+	_clear_wreck()
 	_warn_shown = false
 	visible = false
 	if _rotor != null and _rotor.playing:
@@ -173,7 +211,11 @@ func sees_player() -> bool:
 ## last saw them.
 func step(dt: float, stars: int, player: Vector3, speed: float, in_vehicle: bool, hint: Vector2) -> void:
 	var was := air.active()
+	var from := air.position
+	_feet_y = player.y
 	last_events = air.step(dt, stars, player, speed, in_vehicle, hint, sight)
+	if was and air.active():
+		_obstacles(dt, from)
 	for ev in last_events:
 		match str(ev["type"]):
 			"warn":
@@ -184,8 +226,116 @@ func step(dt: float, stars: int, player: Vector3, speed: float, in_vehicle: bool
 				left.emit()
 			"shot":
 				_shot(ev)
-	if was and not air.active():
+	if was and not air.active() and not air.downed():
 		clear()
+
+
+## The look-ahead (climb over what is ahead) and the hit (crash) along this step's flight.
+func _obstacles(dt: float, from: Vector3) -> void:
+	if not sight.is_valid():
+		return
+	var moved := air.position - from
+	var dir := moved.normalized() if moved.length() > 0.001 else Vector3.ZERO
+	if dir != Vector3.ZERO and not bool(sight.call(from, air.position + dir * BODY_REACH)):
+		if moved.length() / maxf(dt, 0.0001) >= CRASH_FROM:
+			crash(moved / maxf(dt, 0.0001), dir)
+			return
+		# A slow touch: held where it was.
+		air.position = from
+		air.velocity = Vector3.ZERO
+	_look_in -= dt
+	if _look_in > 0.0:
+		return
+	_look_in = LOOK_EVERY
+	var v := air.velocity
+	if v.length() > 1.0 and not bool(sight.call(air.position, air.position + v * LOOK_AHEAD + v.normalized() * BODY_REACH)):
+		air.avoid = maxf(air.avoid, LOOK_AHEAD * 1.5)
+
+
+## It met something at `velocity` (world m/s) flying along `dir`: down, the rotor off, falling.
+func crash(velocity: Vector3, dir: Vector3) -> void:
+	if not air.active():
+		return
+	var p := air.position
+	wreck_world = p
+	_wreck_heading = air.heading
+	air.crash()
+	var at := WorldOrigin.to_scene(Vector2(p.x, p.z), p.y)
+	var normal := -Vector3(dir.x, 0.0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.05 else Vector3.UP
+	var right := Vector3(cos(_wreck_heading), 0.0, -sin(_wreck_heading))
+	var side := signf(right.dot(normal))
+	fall.start(velocity, normal, false, side if side != 0.0 else 1.0)
+	_wreck_left = -1.0
+	if model != null:
+		model.power = 0.0
+		model.break_rotor(right * (side if side != 0.0 else 1.0) + normal * 0.6, _ground_scene(p))
+	if crash_hit.is_valid():
+		crash_hit.call(at + dir * 2.4, normal)
+	crashed.emit(at)
+
+
+## Scene height of the ground under world point `p` (the player's feet height where unknown).
+func _ground_scene(p: Vector3) -> float:
+	if ground_y.is_valid():
+		return float(ground_y.call(p.x, p.z))
+	return _feet_y
+
+
+## The wreck's fall, then its fire, then gone (the fixed step).
+func _physics_process(dt: float) -> void:
+	if not fall.active():
+		return
+	if not fall.down():
+		var v := fall.step(dt, false)
+		wreck_world += v * dt
+		var floor_y := _ground_scene(wreck_world)
+		if wreck_world.y <= floor_y:
+			wreck_world.y = floor_y
+			fall.step(0.0, true)
+	else:
+		fall.step(dt, true)
+	if fall.just_down():
+		_on_down()
+	if _wreck_left > 0.0:
+		_wreck_left -= dt
+		if _wreck_left <= 0.0:
+			_clear_wreck()
+
+
+func _on_down() -> void:
+	_wreck_left = WRECK_STAY
+	var at := WorldOrigin.to_scene(Vector2(wreck_world.x, wreck_world.z), wreck_world.y)
+	global_transform = Transform3D(Basis(Vector3.UP, _wreck_heading), at)
+	if crash_blast.is_valid():
+		crash_blast.call(self, at)
+	if model != null:
+		model.scorch()
+	if crash_burn.is_valid():
+		var rest := fall.rest_rotation()
+		var t := Transform3D(Basis.from_euler(rest), Vector3(0.0, PlayerHeli.WRECK_LIFT * sin(absf(rest.z)), 0.0))
+		crash_burn.call(self, t * ENGINE_BAY, BURN_SECONDS)
+
+
+## The wreck is gone (it burned out and lay its time, or the police stood down).
+func _clear_wreck() -> void:
+	if not fall.active():
+		return
+	if crash_clear.is_valid():
+		crash_clear.call(self)
+	fall.reset()
+	_wreck_left = -1.0
+	if model != null:
+		model.restore()
+		model.power = 1.0
+		model.rotation = Vector3.ZERO
+		model.position = Vector3.ZERO
+	if not air.active():
+		visible = false
+
+
+## A wreck lies (or falls) where it crashed (tests).
+func wrecked() -> bool:
+	return fall.active()
 
 
 func _shot(ev: Dictionary) -> void:
@@ -217,8 +367,11 @@ static func night_amount(hour: float) -> float:
 	return 0.0
 
 
-func _process(dt: float) -> void:
+func _process(_dt: float) -> void:
 	if not load_models:
+		return
+	if fall.active():
+		_draw_wreck()
 		return
 	var on := air.active()
 	visible = on
@@ -228,10 +381,27 @@ func _process(dt: float) -> void:
 		return
 	var at := WorldOrigin.to_scene(Vector2(air.position.x, air.position.z), air.position.y)
 	global_transform = Transform3D(Basis(Vector3.UP, air.heading) * Basis(Vector3.FORWARD, air.bank) * Basis(Vector3.RIGHT, _nose(air)), at)
-	if model != null:
-		model.spin(dt)
+	# The model turns its rotors itself, once a drawn frame (`HeliModel._process`).
 	_draw_light(at)
 	_sound()
+
+
+## The wreck falling or lying: upright body frame (the fire follows it), the tumble on the model; no
+## light, no rotor sound.
+func _draw_wreck() -> void:
+	visible = true
+	var at := WorldOrigin.to_scene(Vector2(wreck_world.x, wreck_world.z), wreck_world.y)
+	global_transform = Transform3D(Basis(Vector3.UP, _wreck_heading), at)
+	if model != null:
+		model.rotation = Vector3(-fall.pitch, fall.yaw, -fall.roll)
+		model.position.y = PlayerHeli.WRECK_LIFT * sin(absf(fall.roll))
+	if _cone != null:
+		_cone.visible = false
+		_spot.visible = false
+	if _lamp != null:
+		_lamp.visible = false
+	if _rotor != null and _rotor.playing:
+		_rotor.stop()
 
 
 ## The nose down with speed (a helicopter tilts into its flight), radians.

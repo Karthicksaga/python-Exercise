@@ -65,6 +65,31 @@ const STOP_KEY := 1 << 61
 const HOLD := 35.0
 const HOLD_JUMP := 0.25
 const MAKE_WAY := 0.5
+## How someone of the crowd moves off their spot (the owner's report of 11 Dec 2026: people near the
+## player slid round them). The place off the spot is kept from step to step (`Manner`) and changed at
+## a walk; before, it was worked out afresh each step as "out of the player's 0.95 m circle", so a
+## person the player passed was swept round that circle from in front to behind in a few frames.
+## Someone standing lets a person come up to them: only a body nearer than TOUCH (centre to centre,
+## the bodies' radii) is stepped back from.
+const BODY := 0.28
+const STEP_PACE := 1.2
+const BACK_PACE := 0.8
+## Seconds someone who stepped aside stays there once nobody is near, before walking back.
+const STAY := 5.0
+const CLEAR_OF := 2.2
+const TURN := 4.0
+## A stroller stops for whoever is this far ahead and this near their line, and turns round and
+## strolls the other way after STROLL_WAIT seconds of it.
+const STOP_AHEAD := 1.1
+const STOP_SIDE := 0.5
+const STROLL_WAIT := 2.5
+## Squares the people a stroller may meet are looked up by, metres.
+const MEET := 2.0
+## Someone struck: carried at most this far, turns to face the attacker for this long, backing off.
+const STRUCK_MAX := 1.2
+const STRUCK_FOR := 6.0
+const STRUCK_BACK := 0.9
+const STRUCK_STUMBLE := 0.55
 const PAVEMENT_FROM := 1.0
 const PAVEMENT_SPREAD := 1.3
 const JUNCTION_CLEAR := 6.0
@@ -101,6 +126,26 @@ class Spot:
 	var layer: int = 0
 
 
+## How one person drawn has moved from their spot (kept while they are near; see STEP_PACE).
+class Manner:
+	extends RefCounted
+	## Metres off the spot (or the line of the stroll) now, and where they are stepping to.
+	## The last way they were pressed to step.
+	var last := Vector2.ZERO
+	var off := Vector2.ZERO
+	var goal := Vector2.ZERO
+	var stay := 0.0
+	## Strollers: metres of the walk held back, and seconds stopped for someone.
+	var lag := 0.0
+	var wait := 0.0
+	var yaw := 0.0
+	## A blow's push still to go; who it came from, and how long they mind it.
+	var push := Vector2.ZERO
+	var from := Vector2.ZERO
+	var alarm := 0.0
+	var stamp := 0
+
+
 ## Someone to draw this frame.
 class Person:
 	extends RefCounted
@@ -117,6 +162,8 @@ class Person:
 	var child: bool = false
 	var play: bool = false
 	var distance: float = 0.0
+	## Struck a moment ago (`strike`): they mind whoever it was.
+	var alarmed: bool = false
 
 
 var places: PlaceMap
@@ -134,6 +181,11 @@ var _stop_spots: Dictionary[int, Array] = {}
 var _held: Dictionary[int, bool] = {}
 var _held_hour: float = -100.0
 var _held_density: float = -1.0
+var _manners: Dictionary[int, Manner] = {}
+var _stamp: int = 0
+var _last_time: float = -1.0
+## Everyone handed out at the last call and the walkers given then, by MEET-metre square.
+var _meet: Dictionary[Vector2i, PackedVector2Array] = {}
 
 
 func _init(place_map: PlaceMap) -> void:
@@ -153,6 +205,48 @@ func take_cells() -> Dictionary[Vector2i, Array]:
 
 func give_cells(cells: Dictionary[Vector2i, Array]) -> void:
 	_cells = cells
+
+
+## Carries on from the field of the area before: the spots, who is out near the focus and where each
+## has stepped to, so nobody changes place as the area is made again round the player.
+func carry_on(old: CrowdField) -> void:
+	_cells = old.take_cells()
+	_held = old._held
+	_held_hour = old._held_hour
+	_held_density = old._held_density
+	_manners = old._manners
+	_stamp = old._stamp
+	_last_time = old._last_time
+
+
+## Person `key` is struck from world point `from` and carried by `by` metres (G-1968): they stumble,
+## turn to face whoever struck them and back off. Between steps.
+func strike(key: int, by: Vector2, from: Vector2) -> void:
+	var m: Manner = _manners.get(key)
+	if m == null:
+		return
+	m.push = by.limit_length(STRUCK_MAX)
+	m.from = from
+	m.alarm = STRUCK_FOR
+
+
+## Person `key` steps aside by `by` metres at a walk (the player pushes to get past). Between steps.
+func step_aside(key: int, by: Vector2) -> void:
+	var m: Manner = _manners.get(key)
+	if m == null or m.alarm > 0.0:
+		return
+	m.goal = m.off + by
+	m.stay = STAY
+
+
+## Person `key` was moved by `by` metres (out of a vehicle): they stay there.
+func shift(key: int, by: Vector2) -> void:
+	var m: Manner = _manners.get(key)
+	if m == null:
+		return
+	m.off += by
+	m.goal = m.off
+	m.stay = STAY
 
 
 func spots(c: Vector2i) -> Array:
@@ -421,9 +515,16 @@ func _sand_spots(c: Vector2i) -> Array:
 
 
 ## The people to draw round `focus` at this hour, nearest first, at most `cap`. `time`: game
-## seconds (strollers follow it); `avoid`: Vector3(x, z, radius) of things moving through the
-## crowd, who are given room.
-func people_near(focus: Vector2, hour: float, time: float, avoid: PackedVector3Array = PackedVector3Array()) -> Array[Person]:
+## seconds (strollers follow it); `avoid`: Vector3(x, z, radius) of things people keep MAKE_WAY clear
+## of (vehicles, poles); `bodies`: Vector3(x, z, radius) of people on their feet who are not of the
+## crowd (the player, fighters); `walking`: where the walkers are.
+func people_near(focus: Vector2, hour: float, time: float, avoid: PackedVector3Array = PackedVector3Array(), bodies: PackedVector3Array = PackedVector3Array(), walking: PackedVector2Array = PackedVector2Array()) -> Array[Person]:
+	var dt := clampf(time - _last_time, 0.0, 0.1) if _last_time >= 0.0 else 0.0
+	_last_time = time
+	_stamp += 1
+	for w in walking:
+		if w.distance_squared_to(focus) < near * near:
+			_add_meet(w)
 	var fresh := new_cells
 	var out: Array[Person] = []
 	var share: Dictionary[StringName, float] = {}
@@ -459,7 +560,7 @@ func people_near(focus: Vector2, hour: float, time: float, avoid: PackedVector3A
 					hold_now[s.key] = taken
 				if not taken:
 					continue
-				var person := _person_at(s, time, avoid)
+				var person := _person_at(s, time, dt, avoid, bodies)
 				person.distance = person.pos.distance_to(focus)
 				out.append(person)
 	if not stops.is_empty():
@@ -480,10 +581,18 @@ func people_near(focus: Vector2, hour: float, time: float, avoid: PackedVector3A
 					hold_now[s.key] = taken
 				if not taken:
 					continue
-				var person := _person_at(s, time, avoid)
+				var person := _person_at(s, time, dt, avoid, bodies)
 				person.distance = person.pos.distance_to(focus)
 				out.append(person)
 	_held = hold_now
+	_meet.clear()
+	for person in out:
+		if person.distance < near:
+			_add_meet(person.pos)
+	if _stamp % 60 == 0:
+		for key: int in _manners.keys():
+			if _manners[key].stamp < _stamp - 60:
+				_manners.erase(key)
 	if out.size() > cap:
 		out.sort_custom(func(a: Person, b: Person) -> bool: return a.distance < b.distance)
 		out.resize(cap)
@@ -491,7 +600,29 @@ func people_near(focus: Vector2, hour: float, time: float, avoid: PackedVector3A
 	return out
 
 
-func _person_at(s: Spot, time: float, avoid: PackedVector3Array) -> Person:
+func _add_meet(p: Vector2) -> void:
+	var key := Vector2i(floori(p.x / MEET), floori(p.y / MEET))
+	if not _meet.has(key):
+		_meet[key] = PackedVector2Array()
+	_meet[key].append(p)
+
+
+## Metres walked by a stroller: their own clock, `lag` metres behind it.
+static func _strolled(s: Spot, time: float, lag: float) -> float:
+	return time * s.speed + (s.phase if s.phase >= 0.0 else s.look * 0.37) - lag
+
+
+## Puts `p` on a stroll after `distance` metres of it: out, turn, back past the spot, turn.
+static func _stroll(p: Person, s: Spot, distance: float) -> void:
+	var u := fposmod(distance, s.stroll * 4.0)
+	var along := u if u < s.stroll else (s.stroll * 2.0 - u if u < s.stroll * 3.0 else u - s.stroll * 4.0)
+	var outwards := u < s.stroll or u >= s.stroll * 3.0
+	p.pos = s.pos + Vector2(-sin(s.yaw), -cos(s.yaw)) * along
+	p.yaw = s.yaw if outwards else s.yaw + PI
+	p.walked = distance
+
+
+func _person_at(s: Spot, time: float, dt: float, avoid: PackedVector3Array, bodies: PackedVector3Array) -> Person:
 	var p := Person.new()
 	p.key = s.key
 	p.pos = s.pos
@@ -502,23 +633,132 @@ func _person_at(s: Spot, time: float, avoid: PackedVector3Array) -> Person:
 	p.child = s.child
 	p.play = s.play
 	p.speed = s.speed
-	if s.pose == WALK and s.stroll > 0.0:
-		# Up and back along the walk: out, turn, back past the spot, turn.
-		var lap := s.stroll * 4.0
-		var distance := time * s.speed + (s.phase if s.phase >= 0.0 else s.look * 0.37)
-		var u := fposmod(distance, lap)
-		var along := u if u < s.stroll else (s.stroll * 2.0 - u if u < s.stroll * 3.0 else u - s.stroll * 4.0)
-		var outwards := u < s.stroll or u >= s.stroll * 3.0
-		p.pos = s.pos + Vector2(-sin(s.yaw), -cos(s.yaw)) * along
-		p.yaw = s.yaw if outwards else s.yaw + PI
-		p.walked = distance
-	for o in avoid:
-		var r := p.pos - Vector2(o.x, o.y)
-		var d := r.length()
-		var room := o.z + MAKE_WAY
-		if d < room:
-			p.pos = Vector2(o.x, o.y) + (r * (room / d) if d > 0.001 else Vector2(room, 0.0))
+	var strolls := s.pose == WALK and s.stroll > 0.0
+	var m: Manner = _manners.get(s.key)
+	if m == null:
+		m = Manner.new()
+		_manners[s.key] = m
+		m.stamp = _stamp
+		if strolls:
+			_stroll(p, s, _strolled(s, time, 0.0))
+		m.yaw = p.yaw
+		# Not there before: they are clear of whatever stands at their spot from the start.
+		m.off = _room_from(p.pos, avoid, MAKE_WAY) + _room_from(p.pos, bodies, BODY)
+		m.goal = m.off
+		m.stay = STAY if m.off != Vector2.ZERO else 0.0
+		p.pos += m.off
+		return p
+	if m.stamp < _stamp - 1:
+		# Away for a while: out of sight, so straight back on their spot.
+		m.off = Vector2.ZERO
+		m.goal = Vector2.ZERO
+		m.alarm = 0.0
+		m.push = Vector2.ZERO
+	m.stamp = _stamp
+	m.alarm = maxf(0.0, m.alarm - dt)
+	p.alarmed = m.alarm > 0.0
+	if strolls:
+		_stroll(p, s, _strolled(s, time, m.lag))
+		var way := Vector2(-sin(p.yaw), -cos(p.yaw))
+		var blocked := m.alarm <= 0.0 and _someone_ahead(p.pos + m.off, way, bodies)
+		m.wait = m.wait + dt if blocked else 0.0
+		if m.alarm > 0.0 or blocked or absf(angle_difference(m.yaw, p.yaw)) > 0.6:
+			# Held up, or still turning at the end of the walk: the walk waits for them.
+			m.lag += s.speed * dt
+			if m.wait > STROLL_WAIT:
+				m.wait = 0.0
+				var u := fposmod(_strolled(s, time, m.lag), s.stroll * 4.0)
+				m.lag += u - (s.stroll * 2.0 - u)
+			_stroll(p, s, _strolled(s, time, m.lag))
+			p.speed = 0.0
+	var at := p.pos + m.off
+	var moving := Vector2.ZERO
+	if m.push != Vector2.ZERO:
+		# The blow carries them, dying away.
+		moving = m.push * minf(1.0, dt * 5.0)
+		m.push -= moving
+		if m.push.length() < 0.04:
+			m.push = Vector2.ZERO
+			# ... and then a step or two back from whoever struck them.
+			var away := at - m.from
+			m.goal = m.off + (away.normalized() if away.length() > 0.05 else Vector2.RIGHT) * STRUCK_BACK
+			m.stay = STAY + m.alarm
+	else:
+		var want := _room_from(at, avoid, MAKE_WAY) + _room_from(at, bodies, BODY)
+		if want != Vector2.ZERO and want.dot(m.last) < 0.0 and m.stay > STAY - 1.0:
+			# Between two things, no room to be clear of both: they stand, rather than tremble.
+			want = Vector2.ZERO
+			m.goal = m.off
+			m.stay = STAY
+		elif want != Vector2.ZERO:
+			m.last = want
+			m.goal = m.off + want
+			m.stay = STAY
+		elif m.stay > 0.0:
+			if not _near_any(at, bodies, CLEAR_OF) and not _near_any(p.pos, bodies, CLEAR_OF):
+				m.stay -= dt
+		elif m.off != Vector2.ZERO and _room_from(p.pos, avoid, MAKE_WAY) == Vector2.ZERO:
+			m.goal = Vector2.ZERO
+		moving = (m.goal - m.off).limit_length((STEP_PACE if want != Vector2.ZERO else BACK_PACE) * dt)
+	if moving != Vector2.ZERO and _is_solid(at + moving):
+		moving = Vector2.ZERO
+		m.push = Vector2.ZERO
+		m.goal = m.off
+	m.off += moving
+	p.pos += m.off
+	var turn_to := p.yaw
+	if m.alarm > 0.0:
+		# The stumble first, the way they were going; then round to face the attacker.
+		turn_to = m.yaw
+		if m.alarm < STRUCK_FOR - STRUCK_STUMBLE:
+			var to := m.from - p.pos
+			turn_to = atan2(-to.x, -to.y)
+	elif (m.goal - m.off).length() > 0.3 and moving != Vector2.ZERO:
+		turn_to = atan2(-moving.x, -moving.y)
+	m.yaw = rotate_toward(m.yaw, turn_to, TURN * dt) if dt > 0.0 else m.yaw
+	p.yaw = m.yaw
 	return p
+
+
+## The step that takes someone at `p` out of every circle of `things` widened by `room`.
+static func _room_from(p: Vector2, things: PackedVector3Array, room: float) -> Vector2:
+	var at := p
+	for o in things:
+		var c := Vector2(o.x, o.y)
+		var reach := o.z + room
+		var d := at.distance_to(c)
+		if d < reach:
+			at = c + ((at - c) * (reach / d) if d > 0.001 else Vector2(reach, 0.0))
+	return at - p
+
+
+static func _near_any(p: Vector2, things: PackedVector3Array, within: float) -> bool:
+	for o in things:
+		if p.distance_squared_to(Vector2(o.x, o.y)) < within * within:
+			return true
+	return false
+
+
+## Somebody (the player, a fighter, a walker, one of the crowd) stands in the way of a stroller at
+## `p` walking `way`.
+func _someone_ahead(p: Vector2, way: Vector2, bodies: PackedVector3Array) -> bool:
+	for b in bodies:
+		if _in_way(Vector2(b.x, b.y) - p, way):
+			return true
+	var c := Vector2i(floori(p.x / MEET), floori(p.y / MEET))
+	for x in range(c.x - 1, c.x + 2):
+		for y in range(c.y - 1, c.y + 2):
+			var key := Vector2i(x, y)
+			if _meet.has(key):
+				for q in _meet[key]:
+					if _in_way(q - p, way):
+						return true
+	return false
+
+
+static func _in_way(r: Vector2, way: Vector2) -> bool:
+	var ahead := r.dot(way)
+	return ahead > 0.25 and ahead < STOP_AHEAD and absf(r.x * way.y - r.y * way.x) < STOP_SIDE
 
 
 func _forget(focus: Vector2) -> void:

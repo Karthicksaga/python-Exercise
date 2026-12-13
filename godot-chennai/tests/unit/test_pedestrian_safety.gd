@@ -158,6 +158,23 @@ func test_walkers_are_put_down_out_of_the_cameras_sight() -> bool:
 	return true
 
 
+## A walker who turns round where they stand is the same person in the same place: no new
+## generation, which says "put somewhere new" (views snap, and the check below counts it).
+func test_a_walker_turning_back_is_not_put_down_again() -> bool:
+	var street: Array[Road] = [_road(1, &"residential", [Vector2(0, 400), Vector2(0, -400)], 7.0)]
+	var feet := AgentSystem.new(RoadGraph.build(street, AiArea.walking_road, false), BOUNDS, AgentPresets.pedestrians(1), 4)
+	var w := feet.agents[0]
+	feet.put_on(w, 0, 300.0)
+	var at := w.pos
+	var made := w.generation
+	var edge := w.edge
+	assert_true(feet._turn_back(w), "the street has a way back")
+	assert_true(w.edge != edge, "they face the other way")
+	assert_eq(w.pos, at, "where they stood")
+	assert_eq(w.generation, made, "and are not counted as put down")
+	return true
+
+
 ## A bus pulling in to its stop keeps its kerb side on the carriageway (it stood 1.3 m over the
 ## footpath, on the people at the shelter).
 func test_a_bus_pulled_in_stays_on_the_carriageway() -> bool:
@@ -175,8 +192,8 @@ func test_a_bus_pulled_in_stays_on_the_carriageway() -> bool:
 	return true
 
 
-## The night's extra taxi and lorries sit at the end of the pool (G-1144).
-func test_the_pool_ends_with_the_nights_taxi_and_lorries() -> bool:
+## The night's extra taxi and goods carriers sit at the end of the pool (G-1144).
+func test_the_pool_ends_with_the_nights_taxi_and_goods_carriers() -> bool:
 	var street: Array[Road] = [_road(1, &"secondary", [Vector2(0, 400), Vector2(0, -400)], 7.0)]
 	var g := RoadGraph.build(street, AiArea.vehicle_road)
 	var plain := AgentSystem.new(g, BOUNDS, AgentPresets.traffic(34, AgentPresets.chennai_mix()), 3)
@@ -194,7 +211,7 @@ func test_the_pool_ends_with_the_nights_taxi_and_lorries() -> bool:
 			if r == &"taxi" or r == &"goods":
 				n += 1
 		return n
-	assert_true(int(night.call(s)) >= int(night.call(plain)) + 3, "three more taxis and lorries (%d, was %d)" % [night.call(s), night.call(plain)])
+	assert_true(int(night.call(s)) >= int(night.call(plain)) + 3, "three more taxis and goods carriers (%d, was %d)" % [night.call(s), night.call(plain)])
 	return true
 
 

@@ -89,6 +89,9 @@ var extras: PoliceExtras
 var hud: CombatHud
 ## The player's guns: aim, lock-on, the shot from the muzzle and its effects (G-1031).
 var gunplay: GunPlay
+## The weapon wheel and quick switches (13 Dec 2026).
+var switcher: WeaponSwitch = null
+var _carried: Dictionary = {}
 ## Weapons the dead dropped (G-1014) and civilians fighting back (G-1015).
 var dropped: DroppedWeapons
 var defenders: CivilianDefenders
@@ -206,7 +209,7 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 		arms.save()
 		Sound.cue("select")
 		var spec := Weapons.spec(weapon)
-		layer.hud.toast(Tr.t("toast.picked_up", [StreetBrawls.label(weapon) if FightProps.is_prop(weapon) else str(spec["name"])]), Tr.t("toast.picked_rounds", [added, combat.arsenal.ammo_of(weapon)]) if Weapons.is_gun(weapon) else Tr.t("toast.picked_melee"), 2.5))
+		layer.hud.toast(Tr.t("toast.picked_up", [ArmsWiring.label(weapon)]), Tr.t("toast.picked_rounds", [added, combat.arsenal.ammo_of(weapon)]) if Weapons.is_gun(weapon) else Tr.t("toast.picked_melee"), 2.5))
 	var err := await fighters.prepare()
 	if err != "":
 		return err
@@ -237,6 +240,9 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	if extras_err != "":
 		return extras_err
 	hud.attach(layer.hud)
+	switcher = WeaponSwitch.make(arms, rig.controls, hud.wheel, _draw_to)
+	switcher.blocked = func() -> bool: return layer.hud.dialog_open() or (layer.phone != null and layer.phone.is_open())
+	holder.add_child(switcher)
 	layer.combat_status = _fill_status
 	layer.board_refusal = func() -> String: return police.job_refusal(layer.session.jobs.job() != null)
 	_watch_runner()
@@ -538,7 +544,10 @@ func _physics_process(dt: float) -> void:
 	if not on_foot and arms.drawn != "":
 		# Into a vehicle: the weapon is put away (drawn again on foot with the button).
 		arms.holster()
-	if (rig.controls.consume_weapon() or (reads and Input.is_action_just_pressed(&"player_weapon"))) and on_foot and not arms.drawable().is_empty():
+	if switcher != null:
+		switcher.step(on_foot, reads)
+	var key_tap := switcher.consume_tap() if switcher != null else (reads and Input.is_action_just_pressed(&"player_weapon"))
+	if (rig.controls.consume_weapon() or key_tap) and on_foot and not arms.drawable().is_empty():
 		_draw_next()
 	var hit := rig.controls.consume_hit() or (reads and Input.is_action_just_pressed(&"player_hit"))
 	var kick := on_foot and reads and Input.is_action_just_pressed(&"player_kick")
@@ -592,7 +601,11 @@ func _physics_process(dt: float) -> void:
 	# once the gun is up and the body faces the aim (`GunPlay`; it draws the tracer, flash and puffs).
 	var shot := gunplay.step(dt, at, on_foot and not block, fire and not block, state, events, _shot_civilians, _lock)
 	if bool(shot["fired"]):
-		Sound.cue("shot")
+		var shot_stats := Weapons.stats(str(shot["weapon"]))
+		if shot_stats != null:
+			Sound.gun_shot(shot_stats.sound, shot_stats.sound_pitch, shot_stats.sound_gain)
+		else:
+			Sound.cue("shot")
 		_shots.append(Vector3(at.x, at.y, 0.0))
 		police.gunfire(at, Vector2(float(shot["to_x"]), float(shot["to_z"])))
 		# Rounds that met a police car hit its body and maybe someone inside (G-1161).
@@ -910,6 +923,14 @@ func _face_target(at: Vector2) -> void:
 	if _lock < 0:
 		_soft_lock_civilian(at)
 		return
+	var locked := _enemy(_lock)
+	if locked != null and Vector2(locked.x, locked.z).distance_to(at) > reach + 1.0:
+		# The fighter is out of reach and somebody else stands right in front of the fists: the blow
+		# goes to them (a constable ten metres off swung the player round into thin air).
+		_soft_lock_civilian(at, reach)
+		if not _soft_civilian.is_empty():
+			_lock = -1
+			return
 	for c: Dictionary in candidates:
 		if int(c["id"]) == _lock:
 			var d := Vector2(float(c["x"]), float(c["z"])) - at
@@ -981,11 +1002,11 @@ func _last_event_flag(events: Array[Dictionary], from_idx: int, ev_type: String,
 ## With no fight enemy to lock on (G-1300): the nearest adult in a small cone in front, a little
 ## beyond reach and with nothing solid between, becomes the swing's aim and the player turns to them
 ## (at most `MeleeReach.SOFT_CONE`). `_civilians` holds adults only (`FightSafety.adults_only`).
-func _soft_lock_civilian(at: Vector2) -> void:
+func _soft_lock_civilian(at: Vector2, within: float = INF) -> void:
 	var reach := float(combat.arsenal.melee()["range"])
 	var i := MeleeReach.soft_target(at.x, at.y, rig.body.yaw, _civilians, reach, func(k: int) -> bool:
 		return _reach_clear(at, Vector2(float(_civilians[k]["x"]), float(_civilians[k]["z"]))))
-	if i < 0:
+	if i < 0 or Vector2(float(_civilians[i]["x"]), float(_civilians[i]["z"])).distance_to(at) > within:
 		return
 	_soft_civilian = _civilians[i]
 	rig.body.yaw = MeleeReach.facing(at.x, at.y, float(_soft_civilian["x"]), float(_soft_civilian["z"]))
@@ -1435,7 +1456,7 @@ func _process(dt: float) -> void:
 		if last:
 			pill = Tr.t("ctl.holster")
 		elif drawn_gun:
-			pill = "%s %d" % [str(Weapons.spec(gun)["name"]).to_upper().left(7), a.ammo_of(gun)]
+			pill = "%s %d" % [ArmsWiring.short_label(gun).to_upper().left(7), a.loaded(gun)]
 		else:
 			pill = StreetBrawls.label(arms.drawn).to_upper().left(7)
 	if _jack == null or not _jack.in_fight():
@@ -1444,6 +1465,15 @@ func _process(dt: float) -> void:
 	if show != _shown:
 		_shown = show
 		CombatFx.hold(rig.body.figure, StringName(show))
+	# The guns carried on the body (13 Dec 2026): a sidearm on the hip, a long gun on the back.
+	var carried := arms.carried() if _on_foot() else {"hip": "", "back": ""}
+	if carried != _carried and rig.body.figure != null and rig.body.figure.poser != null:
+		_carried = carried
+		CombatFx.holsters(rig.body.figure, StringName(str(carried["hip"])), StringName(str(carried["back"])))
+	# The weapon in hand and its rounds on the HUD.
+	var held_gun := Weapons.is_gun(arms.drawn)
+	hud.badge.show_weapon(arms.drawn if _on_foot() else "", ArmsWiring.short_label(arms.drawn), held_gun, a.loaded(arms.drawn) if held_gun else 0,
+		a.reserve(arms.drawn) if held_gun else 0, a.reload_progress() if held_gun and a.reloading() == arms.drawn else 1.0)
 	fighters.frozen = hit_stop != null and hit_stop.active()
 	# The crosshair where the shot will go, while aiming (G-1031).
 	var aim := gunplay.crosshair(hud.crosshair.get_viewport_rect().size.y) if hud.crosshair.is_inside_tree() else {}
@@ -1496,7 +1526,7 @@ func snapshot() -> Dictionary:
 	for g in combat.arsenal.guns():
 		ammo[g] = combat.arsenal.ammo_of(g)
 	var owned: Array[String] = []
-	for id in Weapons.IDS:
+	for id in Weapons.ids():
 		if combat.arsenal.has(id):
 			owned.append(id)
 	return {"health": combat.health, "ammo": combat.ammo, "enemies": enemies, "crews": crews, "weapon": str(combat.arsenal.gun()["id"]),
@@ -1506,15 +1536,27 @@ func snapshot() -> Dictionary:
 
 # --- Draw and holster, the carjack duel (7 Dec 2026) ----------------------------------------------
 
+## The wheel, a number key or the mouse wheel took out `id` ("" hands free), with the same sound and
+## note as DRAW (13 Dec 2026).
+func _draw_to(id: String) -> void:
+	if arms.drawn == id:
+		return
+	arms.draw_to(id)
+	_announce(arms.drawn)
+
+
 ## DRAW / HOLSTER pressed (G-1340): the next weapon out, or hands free after the last; the sound and a
 ## short note of what is in hand.
 func _draw_next() -> void:
-	var now := arms.draw_next()
+	_announce(arms.draw_next())
+
+
+func _announce(now: String) -> void:
 	Sound.cue("select")
 	if now == "":
 		layer.hud.toast(Tr.t("toast.holstered"), Tr.t("toast.holstered_detail"), 1.2)
 	elif Weapons.is_gun(now):
-		layer.hud.toast(str(Weapons.spec(now)["name"]), Tr.t("toast.drawn_rounds", [combat.arsenal.ammo_of(now)]), 1.2)
+		layer.hud.toast(ArmsWiring.label(now), Tr.t("toast.drawn_rounds", [combat.arsenal.ammo_of(now)]), 1.2)
 	else:
 		layer.hud.toast(StreetBrawls.label(now), Tr.t("toast.drawn_melee"), 1.2)
 

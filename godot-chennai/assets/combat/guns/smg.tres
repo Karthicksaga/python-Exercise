@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "smg"
+display_name = "SMG"
+slot = 4
+hold = &"compact"
+hands = 2
+holster = &"back"
+damage = 14.0
+range_m = 30.0
+interval = 0.09
+pellets = 1
+spread = 0.07
+aim_assist = 0.45
+falloff_from = 0.5
+falloff_to = 0.6
+max_ammo = 360
+clip = 90
+magazine = 30
+reload_time = 1.8
+price = 5000
+recoil_view = 0.014
+trauma = 0.05
+flash = 0.8
+hand_kick = 0.022
+muzzle_climb = 0.07
+sound = "shot"
+sound_pitch = 1.18
+sound_gain = 0.85
+model = ""
+muzzle = Vector3(0.0, 0.065, 0.296)
+foregrip = Vector3(0.0, 0.0, 0.17)
+npc_damage = 4.0
+npc_range = 20.0
+npc_interval = 0.55
+npc_accuracy = 0.3
+police_range = 13.0
+drop_ammo = 30
+police_issue = true
+metadata/note = "Compact submachine gun: about eleven rounds a second of 14, each straying up to 4 degrees."

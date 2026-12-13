@@ -123,7 +123,7 @@ c.missions.kasimedu-dawn.objectives.3.label,Lose the coastal patrol
 c.missions.kasimedu-dawn.objectives.4.label,Leave the car by the Marina and walk away
 c.missions.kasimedu-dawn.title,Kasimedu Dawn
 c.missions.kasimedu-dawn.where,Kasimedu
-c.missions.koyambedu-4am.brief,"Four in the morning and the flower lorries from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them."
+c.missions.koyambedu-4am.brief,"Four in the morning and the flower vans from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them."
 c.missions.koyambedu-4am.goals.clean.label,No crashes
 c.missions.koyambedu-4am.goals.early.label,Reach the stall with a minute to spare
 c.missions.koyambedu-4am.goals.quiet.label,No police attention
@@ -546,8 +546,6 @@ cheat.n.spawn_widebody_coupe,Spawn: Widebody coupe
 cheat.n.spawn_auto_chennai,Spawn: Chennai auto
 cheat.n.spawn_suv,Spawn: Luxury SUV
 cheat.n.spawn_taxi,Spawn: Taxi
-cheat.n.spawn_truck_a,Spawn: Flatbed truck
-cheat.n.spawn_truck_b,Spawn: Cargo truck
 cheat.n.storm,Weather: storm
 cheat.n.suicide,Knock yourself out
 cheat.n.superpunch,Super punch
@@ -1055,6 +1053,7 @@ loading.safe_start,Safe start: the last start did not finish (it stopped at: {0}
 loading.slow,Still working on: {0} ({1} s). A slow phone can need a minute.
 loading.slow_default,loading
 loading.slow_last,"Still working on: {0} ({1} s), last: {2}. A slow phone can need a minute."
+loading.starting,Starting the game
 loading.step.0,Reading the map of Chennai
 loading.step.1,Reading the streets
 loading.step.2,Building the streets around you
@@ -1345,6 +1344,7 @@ toast.load_shaking,The load is shaking: smooth and slow
 toast.noticing,He is noticing you
 toast.stop_first,Stop the vehicle first
 toast.too_far_take,Too far to take over
+toast.door_blocked,No room to open the door
 toast.carjack_resisted,Shoved back — the driver got away
 veh.label.ambulance,Ambulance
 veh.label.auto,Auto-rickshaw
@@ -2273,7 +2273,31 @@ police_heli.arrived_title,Police helicopter
 police_heli.arrived_detail,Keep out of its searchlight.
 police_heli.warn_title,Marksman aiming!
 police_heli.warn_detail,Get under cover: roofs and walls stop the shots.
+police_heli.down_title,Police helicopter down
+police_heli.down_detail,It crashed and is burning. Keep clear of the fire.
 shop.act.use,USE {0}
 shop.toast.used,Used: {0}
 act.climb,CLIMB
 act.climb_down,CLIMB DOWN
+weapon.fists,Fists
+weapon.bat,Cricket bat
+weapon.pistol,Pistol
+weapon.revolver,Revolver
+weapon.country_pistol,Country-made pistol
+weapon.shotgun,Pump shotgun
+weapon.coach_gun,Double-barrel shotgun
+weapon.smg,SMG
+weapon.carbine,Carbine
+weapon.service_rifle,Service rifle
+weapon.hunting_rifle,Bolt-action rifle
+weapon_short.pistol,Pistol
+weapon_short.revolver,Revolver
+weapon_short.country_pistol,Country
+weapon_short.shotgun,Shotgun
+weapon_short.coach_gun,Double
+weapon_short.smg,SMG
+weapon_short.carbine,Carbine
+weapon_short.service_rifle,Rifle
+weapon_short.hunting_rifle,Hunter
+hud.reload,RELOAD
+wheel.hands_free,Hands free

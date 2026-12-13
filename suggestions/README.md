@@ -14,6 +14,9 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-13 | [Godot: gun models shortlist for owner approval](2026-12-13-godot-gun-model-shortlist.md) | Proposed; from search results only, nothing downloaded |
+| 2026-12-13 | [Godot: collision faults still unfixed (deck trim over streets, 55 raised road ends, 9 low clearances, platforms without room)](2026-12-13-godot-collision-leftovers.md) | Proposed; deck trim decided (ramp lanes kept whole), street conflicts left |
+| 2026-12-12 | [Godot: large OSM outlines (campus or factory grounds) lying over other OSM buildings](2026-12-12-godot-osm-big-outlines-over-buildings.md) | Proposed; not built |
 | 2026-12-11 | [Godot: what the gameplay video review leaves open (bare sand, plain buildings, touch controls on a PC) and which of its claims were wrong](2026-12-11-godot-video-review-open-items.md) | Proposed; 10 defects from it are built (G-1953 to G-1962) |
 | 2026-12-10 | [Godot: what the mission bot found and did not fix (passenger in the parked car, Paati's car, bus riders, combat state after a retry)](2026-12-10-godot-mission-bot-open-items.md) | Proposed; 3 bugs it found are built (G-1950, G-1951) |
 | 2026-12-07 | [Godot: getting in and out of vehicles (doors, carjack, bus, bike), the head through the roof, hands on the bars](2026-12-07-godot-enter-exit-vehicles.md) | In progress: option A built on the recorded clips (G-1371), the carjack pull (G-1460, 8 Dec); seating fixes built |
@@ -72,3 +75,4 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 | 2026-12-08 | [Godot: what a flyable aeroplane would need (runway, flight model, far city)](2026-12-08-godot-aeroplane-runway.md) | Proposed; not built (owner: write it down, do not build) |
 | 2026-12-08 | [Godot: road guidelines, zebra crossings, barricades, direction boards, trees in the road](2026-12-08-godot-road-guidelines-signs-trees.md) | Built 8 Dec (G-1900…G-1906); partly open |
 | 2026-12-11 | [Godot: what is left of collisions, cars and buildings](2026-12-11-godot-collisions-cars-buildings-leftovers.md) | Proposed; not built |
+| 2026-12-13 | [Godot: what is left after the 13 Dec wrap-up](2026-12-13-godot-wrap-up-leftovers.md) | Proposed; not built |

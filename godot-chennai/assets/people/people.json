@@ -43,12 +43,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3483,
           "from": 30.0
         }
       ],
@@ -114,12 +114,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9698,
+          "triangles": 9714,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3389,
+          "triangles": 3410,
           "from": 30.0
         }
       ],
@@ -179,12 +179,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9279,
+          "triangles": 9375,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3389,
+          "triangles": 3485,
           "from": 30.0
         }
       ],
@@ -244,12 +244,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9698,
+          "triangles": 9670,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3397,
           "from": 30.0
         }
       ],
@@ -313,12 +313,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9793,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3391,
+          "triangles": 3487,
           "from": 30.0
         }
       ],
@@ -378,12 +378,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9648,
+          "triangles": 9656,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3340,
+          "triangles": 3214,
           "from": 30.0
         }
       ],
@@ -445,12 +445,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9698,
+          "triangles": 9794,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3483,
           "from": 30.0
         }
       ],
@@ -517,7 +517,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9698,
+          "triangles": 9666,
           "until": 30.0
         },
         {
@@ -581,12 +581,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8503,
+          "triangles": 8475,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3394,
           "from": 30.0
         }
       ],
@@ -646,12 +646,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3465,
           "from": 30.0
         }
       ],
@@ -707,7 +707,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7800,
+          "triangles": 7824,
           "until": 30.0
         },
         {
@@ -766,12 +766,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8250,
+          "triangles": 8188,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3321,
           "from": 30.0
         }
       ],
@@ -825,7 +825,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9104,
+          "triangles": 9128,
           "until": 30.0
         },
         {
@@ -890,7 +890,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9719,
           "until": 30.0
         },
         {
@@ -956,12 +956,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7875,
+          "triangles": 7769,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3304,
           "from": 30.0
         }
       ],
@@ -1018,12 +1018,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8249,
+          "triangles": 8186,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3385,
+          "triangles": 3329,
           "from": 30.0
         }
       ],
@@ -1083,12 +1083,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7727,
+          "triangles": 7723,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3384,
+          "triangles": 3382,
           "from": 30.0
         }
       ],
@@ -1141,12 +1141,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9906,
+          "triangles": 10000,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3483,
           "from": 30.0
         }
       ],
@@ -1200,12 +1200,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -1259,12 +1259,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9793,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -1318,12 +1318,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7394,
+          "triangles": 7490,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -1376,12 +1376,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8128,
+          "triangles": 8192,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3456,
           "from": 30.0
         }
       ],
@@ -1435,12 +1435,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9979,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3389,
+          "triangles": 3485,
           "from": 30.0
         }
       ],
@@ -1495,12 +1495,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9793,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -1554,12 +1554,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9698,
+          "triangles": 9794,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -1612,12 +1612,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -1672,12 +1672,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9271,
+          "triangles": 9367,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3389,
+          "triangles": 3485,
           "from": 30.0
         }
       ],
@@ -1737,12 +1737,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9271,
+          "triangles": 9367,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -1802,12 +1802,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9266,
+          "triangles": 9362,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -1861,12 +1861,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8514,
+          "triangles": 8482,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3379,
           "from": 30.0
         }
       ],
@@ -1922,12 +1922,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9699,
+          "triangles": 9675,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3395,
           "from": 30.0
         }
       ],
@@ -1986,12 +1986,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9920,
+          "triangles": 9900,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3379,
           "from": 30.0
         }
       ],
@@ -2047,12 +2047,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9697,
+          "triangles": 9941,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -2109,12 +2109,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8254,
+          "triangles": 8192,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3329,
           "from": 30.0
         }
       ],
@@ -2166,12 +2166,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8252,
+          "triangles": 8189,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3326,
           "from": 30.0
         }
       ],
@@ -2224,7 +2224,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8193,
+          "triangles": 8217,
           "until": 30.0
         },
         {
@@ -2283,7 +2283,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7736,
+          "triangles": 7760,
           "until": 30.0
         },
         {
@@ -2407,12 +2407,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8254,
+          "triangles": 8191,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3326,
           "from": 30.0
         }
       ],
@@ -2467,7 +2467,7 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8016,
+          "triangles": 8040,
           "until": 30.0
         },
         {
@@ -2532,12 +2532,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8571,
+          "triangles": 8509,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3383,
+          "triangles": 3323,
           "from": 30.0
         }
       ],
@@ -2591,12 +2591,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3385,
+          "triangles": 3469,
           "from": 30.0
         }
       ],
@@ -2651,12 +2651,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8244,
+          "triangles": 8181,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3384,
+          "triangles": 3318,
           "from": 30.0
         }
       ],
@@ -2710,12 +2710,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8250,
+          "triangles": 8188,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3330,
           "from": 30.0
         }
       ],
@@ -2769,12 +2769,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7869,
+          "triangles": 7771,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3318,
           "from": 30.0
         }
       ],
@@ -2827,12 +2827,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 7878,
+          "triangles": 7772,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3387,
+          "triangles": 3309,
           "from": 30.0
         }
       ],
@@ -2885,12 +2885,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8253,
+          "triangles": 8191,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3384,
+          "triangles": 3324,
           "from": 30.0
         }
       ],
@@ -2945,12 +2945,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 8247,
+          "triangles": 8184,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3389,
+          "triangles": 3323,
           "from": 30.0
         }
       ],
@@ -3003,12 +3003,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9329,
+          "triangles": 9425,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -3062,12 +3062,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9280,
+          "triangles": 9376,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3388,
+          "triangles": 3484,
           "from": 30.0
         }
       ],
@@ -3121,12 +3121,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3384,
+          "triangles": 3480,
           "from": 30.0
         }
       ],
@@ -3181,12 +3181,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9971,
+          "triangles": 10000,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -3243,12 +3243,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -3304,12 +3304,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9689,
+          "triangles": 9585,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3383,
+          "triangles": 3303,
           "from": 30.0
         }
       ],
@@ -3364,12 +3364,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9792,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3390,
+          "triangles": 3486,
           "from": 30.0
         }
       ],
@@ -3424,12 +3424,12 @@
       "lods": [
         {
           "mesh": "Body",
-          "triangles": 9696,
+          "triangles": 9822,
           "until": 30.0
         },
         {
           "mesh": "Body_LOD1",
-          "triangles": 3386,
+          "triangles": 3445,
           "from": 30.0
         }
       ],

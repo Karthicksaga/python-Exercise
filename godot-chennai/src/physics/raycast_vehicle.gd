@@ -70,6 +70,8 @@ const SLIP_LOUD := 0.32
 const HOLD_LINE_RATE := 12.0
 ## Steering wheels turn at this rate, rad/s.
 const STEER_RATE := 2.6
+## The lock narrows with speed: by `1 + speed * this`.
+const LOCK_NARROWS := 0.09
 ## Rapier's chassis damping (linear 0.08, angular 1.2 per second).
 const LINEAR_DAMP := 0.08
 const ANGULAR_DAMP := 1.2
@@ -329,9 +331,9 @@ func _drive(state: PhysicsDirectBodyState3D) -> void:
 
 	var countering := _update_grip(xf, v, w, speed, dt)
 	w = state.angular_velocity if spec.drift > 0.0 else _held_w
-	var lock := spec.max_steer / (1.0 + absf(speed) * 0.09) + (_release * COUNTER_LOCK if countering else 0.0)
+	var lock := spec.max_steer / (1.0 + absf(speed) * LOCK_NARROWS) + (_release * COUNTER_LOCK if countering else 0.0)
 	var wanted := -steer * lock
-	var step := STEER_RATE * dt
+	var step := spec.steer_rate * dt
 	_steer_angle += clampf(wanted - _steer_angle, -step, step)
 
 	var n := spec.wheels.size()

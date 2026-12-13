@@ -77,6 +77,12 @@ func pose_grip(_left: Vector3, _right: Vector3, _weight: float) -> void:
 	pass
 
 
+## The rider's palms now (scene points, left then right): which hand is nearer which hold. Empty
+## by default (no figure).
+func palms() -> PackedVector3Array:
+	return PackedVector3Array()
+
+
 ## The walk cycle's pace while held by a vehicle's anchor (`place`/`hold` move the body, not its
 ## own steps): 0 standing, else a scripted walk speed (m/s), as the railway's door walk already
 ## does for trains (G-331). `Boarding`'s approach, aisle and exit walks set this so the figure

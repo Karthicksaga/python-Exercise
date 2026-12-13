@@ -165,6 +165,9 @@ var _pull_from := 0.0
 var _pull_side := 1
 var _pull_reach := 1.0
 var _pull_astride := false
+## The authored pair's layout (`PullOut.layout`): the carjacker's clip, his stand and facing, the
+## driver's hips path. Empty: the old one-body clip (`car_pulled`).
+var _pair: Dictionary = {}
 ## The seated hips and the ground under the door, both in the driver's (fixed) figure frame.
 var _pull_seat_hips := Vector3.ZERO
 var _pull_ground := 0.0
@@ -424,8 +427,7 @@ func _swap(id: int) -> void:
 		_driver.advance(0.016, 0.0, true)
 		_driver.visible = true
 		# The pulled-out clip retargets on a worker while the player walks up (G-1460).
-		if not _is_bus:
-			_driver.load_moves()
+		_driver.load_moves()
 	stats["swapped"] = int(stats["swapped"]) + 1
 
 
@@ -529,6 +531,11 @@ func _undo() -> void:
 	var at := WorldOrigin.to_world(vehicle.global_position)
 	traffic.move_agent(a, at, vehicle.yaw())
 	traffic.let_go(a)
+	# The dents and smoke it was stopped with go back with it: without this a battered car turned
+	# clean the moment the player walked away from it.
+	var view := life.views[agent_id]
+	if vehicle.damage > 0.0:
+		view.adopt_body(vehicle.body, a.generation)
 	life.taken.erase(agent_id)
 	vehicle.queue_free()
 	vehicle = null
@@ -660,15 +667,17 @@ func _begin_out() -> void:
 ## --- The pull on the clip (G-1460) ------------------------------------------------------------
 
 ## The player's hands reach the driver: he is dragged out on his clip (`PullOut`), or, while it is
-## still retargeting, the grab waits up to PULL_WAIT; a bus driver keeps the old beat.
+## still retargeting, the grab waits up to PULL_WAIT.
 func _begin_pull() -> void:
-	if _driver == null or _is_bus or vehicle == null or driving.boarding == null:
+	if _driver == null or vehicle == null or driving.boarding == null:
 		return
 	pull_log.clear()
 	pull_log.append(&"grab")
 	_react_vehicle = vehicle
 	_pull_side = _side_of_player(vehicle)
-	_pull_clip = PullOut.clip_name(_pull_side)
+	var pair := PullOut.pair_name(_pull_side, _is_bus, vehicle.type.leans)
+	_pair = PullOut.layout(pair)
+	_pull_clip = pair if not _pair.is_empty() else PullOut.clip_name(_pull_side)
 	_driver.load_moves()
 	if _driver.has_move(_pull_clip):
 		_start_pull_clip()
@@ -707,7 +716,8 @@ func _side_of_player(v: Vehicle) -> int:
 func _start_pull_clip() -> void:
 	var v := vehicle
 	_pull_astride = v.type.leans
-	_pull_from = PullOut.start_for(_pull_astride)
+	# The authored bike pair is astride from the start; the old car clip waited for the lift.
+	_pull_from = PullOut.START if not _pair.is_empty() else PullOut.start_for(_pull_astride)
 	_pull_t = _pull_from
 	_pull_landed = false
 	_driver.cancel_strike()
@@ -718,11 +728,21 @@ func _start_pull_clip() -> void:
 	var ground_world := v.global_position.y + v.model.position.y
 	_pull_ground = (_driver.global_transform.affine_inverse() * Vector3(_driver.global_position.x, ground_world, _driver.global_position.z)).y
 	# Something solid where he would land (a wall, a parked car): a shorter throw.
-	var land := PullOut.landing(_pull_seat_hips, _pull_ground, _pull_hip_height, _pull_side)
+	_pull_door = _bus_door(v)
+	_pull_fit = _side_fit(v)
+	_pull_ahead = stand_ahead(v.variant.id) if not _pair.is_empty() else 0.0
+	if _is_bus and not _pair.is_empty():
+		# The authored bus pair sits him at its own step height by the door (1.1 m, the game's cab
+		# 1.6 m): he comes down to it as he is hauled to the door, handed back to the clip as he is lifted.
+		_pull_door.y = _pull_ground + PullOut.path_at(_pair["hips"] as Array, _pull_from).z * _pull_hip_height - _pull_seat_hips.y
+	_doorway = Doorway.of(v, _driver, r, _pull_side)
+	var land := _pull_door + _clip_hips(PullOut.END, 1.0)
 	var from := _driver.global_transform * (_pull_seat_hips + Vector3(0.0, 0.25, 0.0))
 	var to := _driver.global_transform * Vector3(land.x, _pull_seat_hips.y + 0.25, land.z)
 	var needed := Vector2(to.x - from.x, to.z - from.z).length()
 	_pull_reach = PullOut.room_scale(_clear_along(from, to, v), needed)
+	_pull_aim = _landing_shift(v, from)
+	driving.pull_pose = _pose_carjacker
 	var toward := driving.rider.position() - v.global_position
 	var dir := v.global_basis.x * float(_pull_side)
 	last_pull_side = Vector2(dir.x, dir.z).normalized().dot(Vector2(toward.x, toward.z).normalized())
@@ -734,6 +754,110 @@ func _start_pull_clip() -> void:
 	driving.boarding.set_duration(&"pull", PullOut.seconds(_pull_from, PullOut.THROW_AT + PullOut.GRIP_OUT))
 	_voice("shout")
 	_pose_pull(0.0)
+
+
+## Where a thrown driver lands, in the vehicle's frame: beside the door he came out of, LAND_OUT
+## metres out from the body's side (clear of the wheels and of anything driving off) and LAND_BACK
+## behind the middle of the door (the player stands in front of the opening). The recording threw
+## him 1.6 m back along the car, against the rear wheel (owner's review of 12 Dec).
+const LAND_OUT := 1.25
+const LAND_BACK := 0.6
+## The throw bends towards that spot from this clip second: the throw (the hands are on him until then).
+const AIM_FROM := PullOut.THROW_AT
+var _pull_aim := Vector3.ZERO
+
+
+## The driver's hips on his clip's path at clip time `t` (his seated frame), the travel scaled by `reach`.
+func _clip_hips(t: float, reach: float) -> Vector3:
+	if not _pair.is_empty():
+		var out := Vector3(float(_pull_side) * _pull_fit * smoothstep(PullOut.LIFT.x, PullOut.LIFT.y, t), 0.0, 0.0)
+		return PullOut.hips_on(_pair["hips"] as Array, t, _pull_seat_hips, _pull_ground, _pull_hip_height, reach, _pull_from) + out
+	return PullOut.hips_at(t, _pull_seat_hips, _pull_ground, _pull_hip_height, _pull_side, reach, _pull_from)
+
+
+## The carjacker on his half of the pair while the boarding's pull lasts (`Driving.pull_pose`): his
+## root where it was authored beside the door (a bus's at the foot of its steps), facing as authored,
+## his clip at the driver's clip time. False when there is no pair or he cannot play it (the timed
+## pose then).
+func _pose_carjacker() -> bool:
+	if _pair.is_empty() or _driver == null or vehicle == null or not (_reaction_phase in [&"pull"]):
+		return false
+	var clip := StringName(String(_pair["carjacker"]))
+	if not driving.rider.has_board_clip(clip):
+		return false
+	var stand: Array = _pair["stand"]
+	var h := float(_pair["hip_height"])
+	var base := _pull_seat_hips + _pull_door
+	var root := Vector3(base.x + float(stand[0]) * h + float(_pull_side) * _pull_fit, _pull_ground + float(stand[1]) * h, base.z + float(stand[2]) * h - _pull_ahead)
+	driving.rider.pose_pull(false)
+	driving.rider.set_walk_pace(0.0)
+	driving.rider.place(_driver.global_transform * root, vehicle.yaw() + deg_to_rad(float(_pair["yaw"])))
+	driving.rider.pose_board_clip(clip, _pull_t, 0.0)
+	return true
+
+
+## Per-vehicle stand fit (owner review of 12 Dec): the pair was authored with the car's side CLIP_SIDE
+## metres out from the seated hips; a vehicle listed in FIT_PATH has the carjacker and the driver's way
+## out moved out by its own gap less that (a wider car), where that was measured to clip less. Tests
+## and the matrix tool force it on or off with `fit_override` (1 all, 0 none, -1 the file).
+const FIT_PATH := "res://src/vehicles/data/pull_fit.json"
+const CLIP_SIDE := 0.42
+static var fit_override := -1
+static var _fit_on: Dictionary = {}
+var _pull_fit := 0.0
+
+
+static func fits(id: StringName) -> bool:
+	if fit_override >= 0:
+		return fit_override == 1
+	if _fit_on.is_empty():
+		var f := FileAccess.open(FIT_PATH, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_fit_on = (parsed as Dictionary).get("fit", {"": false}) if parsed is Dictionary else {"": false}
+	return bool(_fit_on.get(String(id), false))
+
+
+## How far the carjacker stands towards this vehicle's front from where the pair was authored
+## (metres, + forwards; 0 when unlisted). 13 Dec 2026: the pair's stand suits no one door: on a
+## four-door his rear arm went through the B-pillar and the closed rear door, on a long coupe door his
+## front shoulder through the open leaf. Per vehicle from `stand_ahead` in FIT_PATH, chosen by measured
+## clipping (tools/blender/pull_game_replay.py, then the theft matrix). His grip keeps his hands on the
+## driver wherever he stands.
+static var _ahead: Dictionary = {}
+var _pull_ahead := 0.0
+
+
+static func stand_ahead(id: StringName) -> float:
+	if _ahead.is_empty():
+		var f := FileAccess.open(FIT_PATH, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_ahead = (parsed as Dictionary).get("stand_ahead", {"": 0.0}) if parsed is Dictionary else {"": 0.0}
+		if _ahead.is_empty():
+			_ahead = {"": 0.0}
+	return float(_ahead.get(String(id), 0.0))
+
+
+## The outward shift for this vehicle (metres; 0 for buses, two-wheelers and unlisted vehicles).
+func _side_fit(v: Vehicle) -> float:
+	if _pair.is_empty() or _is_bus or v.type.leans or not fits(v.variant.id):
+		return 0.0
+	var seat := v.global_transform.affine_inverse() * (_driver.global_transform * _pull_seat_hips)
+	return maxf(0.0, v.type.spec.half_extents.x - absf(seat.x) - CLIP_SIDE)
+
+
+## The shift (seated frame, x and z only) that moves the clip's landing to the spot beside the door;
+## short of a wall or another vehicle in the way.
+func _landing_shift(v: Vehicle, from: Vector3) -> Vector3:
+	var natural := _pull_door + _clip_hips(PullOut.END, _pull_reach)
+	var h := v.type.spec.half_extents
+	var spot := Vector3(float(_pull_side) * (h.x + LAND_OUT), 0.0, v.type.entry.point.y + LAND_BACK)
+	var world := v.global_transform * spot
+	world.y = from.y
+	var clear := _clear_along(from, world, v)
+	if clear >= 0.0:
+		world = from + (world - from).normalized() * maxf(0.3, clear - 0.35)
+	var want := _driver.global_transform.affine_inverse() * world
+	return Vector3(want.x - natural.x, 0.0, want.z - natural.z)
 
 
 ## Distance from `from` to the first solid (world or a vehicle other than `skip`) on the way to
@@ -748,12 +872,43 @@ func _clear_along(from: Vector3, to: Vector3, skip: Vehicle) -> float:
 
 
 func _pose_pull(dt: float) -> void:
-	var hips := PullOut.hips_at(_pull_t, _pull_seat_hips, _pull_ground, _pull_hip_height, _pull_side, _pull_reach, _pull_from)
+	var hips := _clip_hips(_pull_t, _pull_reach)
 	# Out of the seat and thrown, nothing of him may go into the road (the clip's floor is flat, the
 	# street's is not, and the throw is scaled to the room).
 	var down := _pull_t >= PullOut.LIFT.y
+	var door := Vector3(_pull_door.x, _pull_door.y * (1.0 - PullOut.lift(_pull_t)), _pull_door.z)
+	hips += door * smoothstep(PullOut.START, BUS_AT_DOOR, _pull_t)
+	hips += _pull_aim * smoothstep(AIM_FROM, PullOut.LANDED_AT, _pull_t)
+	if _doorway != null:
+		hips = _doorway.keep(hips, _pull_t)
 	_driver.pose_move_at(_pull_clip, _pull_t, hips, _pull_ground, down, dt, PullOut.BLEND_IN if _pull_astride else 0.12)
+	# The authored pair carries its own limbs (made in Blender, not posed here); the old clip is tucked.
+	if _pair.is_empty() and _doorway != null and _pull_t < PullOut.LANDED_AT and _driver.poser != null:
+		_doorway.tuck(_driver.poser, hips, _pull_t)
 	_grip_driver()
+
+
+## A bus driver sits across the cab from the only door (2 m and more from the player's hands): while
+## he struggles he is hauled along the floor to the top of the steps, and from there thrown out as any
+## driver is. Zero for everything else. In his seated frame.
+const Doorway := preload("res://src/app/city_life/pull_doorway.gd")
+var _doorway: Doorway = null
+const BUS_AT_DOOR := 1.95
+const BUS_SILL := 0.45
+var _pull_door := Vector3.ZERO
+
+
+func _bus_door(v: Vehicle) -> Vector3:
+	if not _is_bus:
+		return Vector3.ZERO
+	var e := v.type.entry
+	var side := float(_pull_side)
+	var seat := v.global_transform.affine_inverse() * (_driver.global_transform * _pull_seat_hips)
+	return Vector3(side * (v.type.spec.half_extents.x - BUS_SILL) - seat.x, 0.0, e.point.y - seat.z)
+
+
+## How far the player's hands are on the pulled driver, 0..1 (tests and the pose checks).
+var grip_weight := 0.0
 
 
 ## The player's hands on the driver (the brief of 8 Dec: "grabs the driver by the hand/arm"): the
@@ -761,15 +916,27 @@ func _pose_pull(dt: float) -> void:
 func _grip_driver() -> void:
 	if driving.rider == null:
 		return
-	var w := PullOut.grip(_pull_t)
+	# Across a bus's cab the hands close on him only as he comes within reach, at the door.
+	var w := PullOut.grip(_pull_t) if not _is_bus else smoothstep(1.7, BUS_AT_DOOR, _pull_t) * (1.0 - smoothstep(PullOut.THROW_AT, PullOut.THROW_AT + PullOut.GRIP_OUT, _pull_t))
+	grip_weight = w if _driver != null else 0.0
 	if _driver == null or _driver.poser == null or w <= 0.0:
 		driving.rider.pose_grip(Vector3(NAN, 0, 0), Vector3(NAN, 0, 0), 0.0)
 		return
 	var r := _driver.poser
 	var near := 1 if _pull_side >= 0 else 0
-	var wrist := _driver.to_global(r.at(PoseRig.HAND[near]))
 	var upper := _driver.to_global(r.at(PoseRig.ARM[near]).lerp(r.at(PoseRig.FOREARM[near]), 0.6))
-	driving.rider.pose_grip(upper, wrist, w)
+	if _pair.is_empty():
+		var wrist := _driver.to_global(r.at(PoseRig.HAND[near]))
+		driving.rider.pose_grip(upper, wrist, w)
+		return
+	# The authored pair holds his collar and his near upper arm: each to the palm the clip put nearer.
+	var collar := _driver.to_global(r.at(PoseRig.NECK).lerp(r.at(PoseRig.SHOULDER[near]), 0.5))
+	var upper_held := _driver.to_global(r.at(PoseRig.ARM[near]).lerp(r.at(PoseRig.FOREARM[near]), 0.4))
+	var palms := driving.rider.palms()
+	if palms.size() == 2 and palms[0].distance_to(collar) + palms[1].distance_to(upper_held) > palms[0].distance_to(upper_held) + palms[1].distance_to(collar):
+		driving.rider.pose_grip(upper_held, collar, w)
+	else:
+		driving.rider.pose_grip(collar, upper_held, w)
 
 
 func _step_pull(dt: float) -> void:

@@ -435,7 +435,7 @@ static func skid(seed: int = 23) -> PackedFloat32Array:
 
 
 ## Sirens: the ambulance's slow two-tone wail and the police car's faster one. One sweep per loop.
-## A bus's or lorry's reversing beeper (owner, 28 Nov 2026): a hard 1.2 kHz tone, half a second
+## A bus's or goods carrier's reversing beeper (owner, 28 Nov 2026): a hard 1.2 kHz tone, half a second
 ## on and half off, as one loop. The edges are 5 ms ramps (no clicks at the loop point either).
 static func reverse_beep() -> PackedFloat32Array:
 	var period := 1.0

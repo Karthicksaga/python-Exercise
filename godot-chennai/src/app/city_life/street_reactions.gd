@@ -155,6 +155,10 @@ var _riders: Array[Array] = []
 var _strikes: Array[Array] = []
 ## The player's blow being applied now (`_apply_strikes`): its move scales the reel (G-1301); "" none.
 var _blow_move := ""
+## Where the player stood for it, and the same while the person struck is lent to the fight (INF
+## otherwise): whoever takes them (`CivilianDefenders`) makes them reel from it first.
+var _blow_at := Vector2.INF
+var blow_from := Vector2.INF
 var _honk_in := -1.0
 var _honk_kind: StringName = &""
 var _honk_at := Vector3.ZERO
@@ -265,6 +269,7 @@ func _apply_strikes() -> void:
 		var from: Vector2 = s[1]
 		var damage: float = s[3]
 		_blow_move = str(s[5])
+		_blow_at = from
 		if id >= 0:
 			if id >= walkers.agents.size():
 				continue
@@ -310,7 +315,10 @@ func _fights_back(band: StringName, kind: StringName, id: int, who: String, at: 
 		return false
 	if not NpcRules.fights_back(id, who, life.cast.entry(who), player_has_gun):
 		return false
-	return _lend(kind, id, who, at, y, heading)
+	blow_from = _blow_at
+	var lent := _lend(kind, id, who, at, y, heading)
+	blow_from = Vector2.INF
+	return lent
 
 
 ## Lend person `id` to the fight; the agent is held and hidden here while they fight. `via`: who
@@ -514,6 +522,8 @@ func _vehicle_band(id: int, who: String, speed: float) -> StringName:
 
 const SHOVE_FLINCH := 0.35
 const SHOVE_STAGGER := 0.7
+## A blow in the back carries them further: nothing to brace against.
+const SHOVE_BEHIND := 1.5
 
 
 func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: Vector2, v: Vehicle) -> void:
@@ -526,14 +536,18 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 		walkers.scare(centre, a.pos.distance_to(centre) + 0.3, NpcReactions.flee_seconds(band) if v == null else 2.0)
 		var away := a.pos - centre
 		var facing := Vector2(-sin(a.heading), -cos(a.heading))
-		life.stagger_way[a.id] = -1.0 if away.dot(facing) > 0.0 else 1.0
+		life.figures.stumble(CityLife.WALKER_KEY - a.id, away.normalized(), 0.7 if flinch else 1.0)
 		if v == null:
-			# The blow carries them a step (G-1968), forwards when it came from behind.
-			walkers.shove(a, away.normalized() * (SHOVE_FLINCH if flinch else SHOVE_STAGGER))
+			# The blow carries them a step (G-1968), forwards when it came from behind; then they turn
+			# round to whoever it was, and make off.
+			var carried := SHOVE_FLINCH if flinch else SHOVE_STAGGER
+			if away.dot(facing) > 0.45 * away.length():
+				carried *= SHOVE_BEHIND
+			walkers.struck(a, centre, away.normalized() * carried, NpcReactions.flee_seconds(band))
 		life.stagger[a.id] = StreetHits.STAGGER_TIME * (0.5 if flinch else 1.0)
 		if v == null and not is_minor(who):
 			# City life's key for walker agent `id`'s view.
-			_reel(-100000 - a.id, centre, _reel_strength(flinch))
+			_reel(CityLife.WALKER_KEY - a.id, centre, _reel_strength(flinch))
 		_emit_impact_fx(a.pos, a.y, v != null, band, who, a.id)
 		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"walker", a.pos, v != null, a.id)
 		return
@@ -564,7 +578,13 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	if not NpcReactions.knocked_down(band) or who == "" or is_minor(who):
 		if v == null and who != "" and not is_minor(who):
 			_reel(p.key, centre, _reel_strength(band == NpcReactions.FLINCH))
-			life.population.shove_crowd(p.key, (p.pos - centre).normalized() * (SHOVE_FLINCH if band == NpcReactions.FLINCH else SHOVE_STAGGER))
+			var away := (p.pos - centre).normalized()
+			var flinch := band == NpcReactions.FLINCH
+			var carried := SHOVE_FLINCH if flinch else SHOVE_STAGGER
+			if away.dot(Vector2(-sin(p.yaw), -cos(p.yaw))) > 0.45:
+				carried *= SHOVE_BEHIND
+			life.figures.stumble(p.key, away, 0.7 if flinch else 1.0)
+			life.population.shove_crowd(p.key, away * carried, centre)
 		_emit_impact_fx(p.pos, 0.0, v != null, band if who != "" and not is_minor(who) else NpcReactions.FLINCH, who, -1 - p.key)
 		_incident(band if band == NpcReactions.FLINCH else &"stagger", &"crowd", p.pos, v != null, -1 - p.key)
 		return

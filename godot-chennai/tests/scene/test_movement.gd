@@ -247,11 +247,75 @@ func test_a_saree_jogs_where_others_sprint() -> bool:
 	root.add_child(woman)
 	check(await woman.load_model(m.model_path(SAREE), PlayerController.HEIGHT) == "", "saree figure loads")
 	woman.gentle_run = true
-	var r := _measure(woman, PlayerController.RUN_SPEED, 1.5, 3.0, func(s: float) -> void: woman.advance(DT, s, true))
-	print("    saree at %.1f m/s: %.0f steps/min, sprint weight %.2f" % [PlayerController.RUN_SPEED, r["spm"], woman.weights["sprint"]])
+	# At her own top speed (13 Dec 2026: a long skirt runs short quick steps, `PlayerController.SKIRT_RUN_SPEED`;
+	# before, she was measured at the shirt-and-trousers RUN_SPEED for a jog's cadence of at most 184).
+	var r := _measure(woman, PlayerController.SKIRT_RUN_SPEED, 1.5, 3.0, func(s: float) -> void: woman.advance(DT, s, true))
+	print("    saree at %.1f m/s: %.0f steps/min, sprint weight %.2f" % [PlayerController.SKIRT_RUN_SPEED, r["spm"], woman.weights["sprint"]])
 	check(woman.weights["sprint"] == 0.0 and woman.weights["run"] > 0.95, "jogging, not sprinting")
-	check(r["spm"] >= JOG_CADENCE.x and r["spm"] <= HumanFigure.GENTLE_TOP_CADENCE + 6.0, "a jog's cadence (%.0f)" % r["spm"])
+	check(r["spm"] >= JOG_CADENCE.x and r["spm"] <= HumanFigure.SKIRT_RUN_CADENCE + 6.0, "a quick jog's cadence (%.0f)" % r["spm"])
 	woman.queue_free()
+	return true
+
+
+## The owner's saree and veshti run (13 Dec 2026): in a long skirt the player runs short quick steps, the
+## ankles parted at most SKIRT_ANKLES fore and aft (the aim: 0.6 m, so the cloth holds), the planted foot
+## keeping pace with the ground, at a lower top speed than in trousers; a street person in one runs the
+## same short steps. Measured 13 Dec 2026 at each person's own height: the saree 0.60-0.61 m, the lungi
+## 0.67 m (a taller man; shorter steps hardly part them less: the run clip's knee lift and back-kick do,
+## which only a skirt run of its own can change). The limits stop any step back.
+const SKIRT_ANKLES: Dictionary[String, float] = {SAREE: 0.62, "elderly-man-lungi": 0.69}
+
+
+func test_a_long_skirt_runs_short_quick_steps() -> bool:
+	var m := PeopleManifest.open("res://assets/people/people.json")
+	for id: String in SKIRT_ANKLES:
+		check(GaitStyle.wears_long_skirt(m.entry(id)), "%s wears a long skirt" % id)
+		var f := HumanFigure.new()
+		root.add_child(f)
+		# At the height the player is drawn at (`PlayerController.load_figure`).
+		if not check(await f.load_model(m.model_path(id), PlayerCast.player_height(m.height(id))) == "", "%s loads" % id):
+			continue
+		f.gentle_run = true
+		var speed := PlayerController.SKIRT_RUN_SPEED
+		var r := _measure(f, speed, 1.5, 3.0, func(s: float) -> void: f.advance(DT, s, true))
+		var apart := 0.0
+		for k in 90:
+			f.advance(DT, speed, true)
+			apart = maxf(apart, absf(f.poser.at(PoseRig.FOOT[0]).z - f.poser.at(PoseRig.FOOT[1]).z))
+		# (a run's planted foot on its toes, as `CharacterChecks` measures it)
+		var slide := CharacterChecks.new(f)._slide(speed, 180)
+		print("    %s at %.2f m/s: %.0f steps/min, ankles %.2f m apart, planted foot off by %.0f%%, run weight %.2f" % [id, speed, r["spm"], apart, slide * 100.0, f.weights["run"]])
+		check(apart <= SKIRT_ANKLES[id], "%s: the ankles part %.2f m (at most %.2f)" % [id, apart, SKIRT_ANKLES[id]])
+		check(r["spm"] >= 185.0 and r["spm"] <= HumanFigure.SKIRT_RUN_CADENCE + 6.0, "%s: short quick steps (%.0f a minute)" % [id, r["spm"]])
+		check(f.weights["run"] > 0.95, "%s: running, not half walking (%.2f)" % [id, f.weights["run"]])
+		check(slide <= SLIDE_SHARE, "%s: the planted foot keeps pace (off by %.0f%%)" % [id, slide * 100.0])
+		f.queue_free()
+	check(PlayerController.SKIRT_RUN_SPEED < PlayerController.RUN_SPEED - 1.0, "a lower top speed in a long skirt")
+	var body := PlayerController.new()
+	root.add_child(body)
+	check(await body.load_figure("res://assets/people/people.json", SAREE) == "", "the player can be the homemaker")
+	check(body.long_skirt and is_equal_approx(body.top_speed(), PlayerController.SKIRT_RUN_SPEED), "she runs at %.2f m/s at most (%.2f)" % [PlayerController.SKIRT_RUN_SPEED, body.top_speed()])
+	check(await body.load_figure() == "", "and back to the hero")
+	check(not body.long_skirt and is_equal_approx(body.top_speed(), PlayerController.RUN_SPEED), "who runs at %.1f m/s" % PlayerController.RUN_SPEED)
+	body.queue_free()
+	# A street person in a saree fleeing (`PersonView`): the same short steps.
+	var pool := PeoplePool.new()
+	root.add_child(pool)
+	await pool.prepare(PackedStringArray([SAREE]))
+	await pool.gaits_ready(PackedStringArray([SAREE]))
+	var v := pool.make_view(SAREE)
+	root.add_child(v)
+	check(v.long_skirt, "the street homemaker knows her saree")
+	v.play(&"run", 3.2)
+	var widest := 0.0
+	for k in 90:
+		v.advance(DT, 1.0, true)
+		if k >= 30:
+			widest = maxf(widest, absf(v.poser.at(PoseRig.FOOT[0]).z - v.poser.at(PoseRig.FOOT[1]).z))
+	print("    street homemaker fleeing at 3.2 m/s: ankles %.2f m apart" % widest)
+	check(widest <= SKIRT_ANKLES[SAREE], "fleeing, her ankles part %.2f m (at most %.2f)" % [widest, SKIRT_ANKLES[SAREE]])
+	v.queue_free()
+	pool.queue_free()
 	return true
 
 

@@ -211,6 +211,17 @@ func enter(v: Vehicle, pull: bool = false) -> bool:
 		if Boarding.nearer_entry(from, entry, other, half) == other:
 			entry = other
 			leaf = mirror
+	if pull and _door_side_blocked(v, entry, PULL_ROOM):
+		# A wall or another vehicle stands where the driver would come out: by the other side of a
+		# vehicle with no doors, else not at all (never through it).
+		var across := Boarding.with_room(Boarding.mirrored(v.type.entry), h.x)
+		if entry.side != v.type.entry.side:
+			across = Boarding.with_room(v.type.entry, h.x)
+		if v.type.entry.door != "none" or _door_side_blocked(v, across, PULL_ROOM):
+			toast.emit(Tr.t("toast.door_blocked"))
+			return false
+		entry = across
+		leaf = 0
 	if pull:
 		var to_entry := from - entry.point
 		var gap := to_entry.length()
@@ -272,6 +283,10 @@ func keep_clear_spots() -> PackedVector3Array:
 		var at := WorldOrigin.to_world(rider.position())
 		out.append(Vector3(at.x, at.y, DOOR_CLEAR))
 	return out
+
+
+## Clear ground needed beside a vehicle to pull its driver out, metres.
+const PULL_ROOM := 0.8
 
 
 ## Start getting out. Refused (false, with a toast) while moving faster than `EXIT_SPEED`, unless the
@@ -627,14 +642,51 @@ func _boarding_step(dt: float) -> void:
 		elif _mode != &"foot":
 			_stand_beside(v)
 		return
-	v.set_passenger_door(_leaf, b.door())
+	# A carjacked door is flung wide, clear of the two of them.
+	var wide := b.pulls() and _entry_of(v).door == "hinged" and flings(b.phase())
+	_flung = move_toward(_flung, 1.0 if wide else 0.0, dt * 3.0)
+	v.set_passenger_door(_leaf, b.door() * (1.0 + FLUNG * _flung))
 	if b.direction == "out" and b.is_free():
 		return
 	_pose_boarding(v, b, dt)
 
 
+## How much further than usual a door flung open in a carjack swings.
+const FLUNG := 0.22
+## Whether the door is flung wide already as it is yanked and while the driver is pulled out (true),
+## or only once he is out and the player climbs in.
+static var fling_in_pull := true
+
+
+## Whether a carjacked hinged door is flung past its open angle in this boarding phase: always while
+## the player climbs in, and during the open and the pull too unless `fling_in_pull` is off (the door
+## then holds its normal open angle until the driver is clear).
+static func flings(phase: StringName) -> bool:
+	if phase == &"climb":
+		return true
+	return fling_in_pull and (phase == &"open" or phase == &"pull")
+
+
+var _flung := 0.0
+
+
+## A carjack's pull posed by the carjacking itself (the authored two-body pair, G-1460 review of
+## 12 Dec): called each frame of the boarding's pull; false lets the timed pull pose stand.
+var pull_pose: Callable = Callable()
+var _pull_posed := false
+
+
 ## Where the rider is during a sequence: on the walk, at the door, along the aisle, sitting down.
 func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
+	if b.direction == "in" and b.phase() == &"pull" and pull_pose.is_valid() and bool(pull_pose.call()):
+		_pull_posed = true
+		return
+	if _pull_posed:
+		# The pair's clip is over: the figure's own poses (or the climb's clip) again.
+		_pull_posed = false
+		if not b.on_clip():
+			rider.pose_board_clip(&"", 0.0, 0.0)
+		_walk_yaw = rider.facing()
 	if b.on_clip():
 		_pose_board_clip(v, b)
 		return
@@ -654,7 +706,9 @@ func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
 	# Getting in, the rider faces the vehicle's side at the door (no about-turn as it opens) and
 	# turns forwards while sitting down; getting out, they stand up turned away from it and step
 	# out. A bus's aisle is walked facing forwards.
-	var side_yaw := float(e.side) * PI / 2.0 if e.aisle.is_empty() else 0.0
+	# A bus's carjacker faces the doorway square on while he hauls the driver down the steps.
+	var square := e.aisle.is_empty() or (b.direction == "in" and b.pulls() and phase in [&"approach", &"open", &"pull"])
+	var side_yaw := float(e.side) * PI / 2.0 if square else 0.0
 	var at_door := heading + side_yaw if b.direction == "in" else heading - side_yaw
 	if b.direction == "in" and phase == &"approach":
 		var p := Boarding.along_path(_path, b.walk())
@@ -673,11 +727,38 @@ func _pose_boarding(v: Vehicle, b: Boarding, dt: float) -> void:
 	rider.set_seated(v.type if sit > 0.0 else null, sit)
 	# Turned to face forwards once on the seat.
 	var facing := at_door if sit <= 0.0 else heading
+	if b.direction == "in" and phase == &"climb" and not e.aisle.is_empty():
+		# Up the steps and along the aisle facing the way he walks (walked sideways, his legs spread
+		# through the door's leaves).
+		var way := _standing_point(v, minf(1.0, b.aisle() + 0.05)) - _standing_point(v, maxf(0.0, b.aisle() - 0.05))
+		if Vector2(way.x, way.z).length() > 0.02:
+			facing = atan2(-way.x, -way.z)
 	var yaw := lerp_angle(facing, heading, sit)
 	if b.direction == "in":
 		_walk_yaw = _turn_toward(_walk_yaw, yaw, WALK_TURN_RATE * dt)
 		yaw = _walk_yaw
-	rider.place(standing.lerp(hips, Boarding.ease_in_out(sit)), yaw)
+	var at := _through_door(v, standing.lerp(hips, Boarding.ease_in_out(sit)))
+	if v.type.leans and b.direction == "in":
+		# Up over the saddle, then down on it.
+		at.y += SADDLE_LIFT * sin(PI * sit)
+	if b.direction == "in" and phase == &"open" and e.door == "hinged":
+		at += v.global_basis.z * _step_back(v, e, b.phase_progress())
+	rider.place(at, yaw)
+
+
+const SADDLE_LIFT := 0.2
+const LEAF_ROOM := 0.3
+
+
+## The rider steps back out of the sweep of the leaf he pulls open, and forward again behind it.
+func _step_back(v: Vehicle, e: VehicleType.Entry, f: float) -> float:
+	var box := v.model.door_box(_leaf)
+	if box.size == Vector3.ZERO:
+		return 0.0
+	var dx := absf(e.point.x) - box.get_center().x * float(e.side)
+	var sweep := box.size.z + LEAF_ROOM
+	var clear := box.position.z + sqrt(maxf(0.0, sweep * sweep - dx * dx))
+	return maxf(0.0, clear - e.point.y) * smoothstep(0.0, 0.3, f) * (1.0 - smoothstep(0.7, 1.0, f))
 
 
 ## The car clip is over (or cut short): the figure's own clips again.
@@ -740,7 +821,31 @@ func _pose_board_clip(v: Vehicle, b: Boarding) -> void:
 	var at := standing.lerp(hips, b.seat_share())
 	at.y = lerpf(standing.y, hips.y, Boarding.ease_in_out(sit))
 	_walk_yaw = heading
-	rider.place(at, heading)
+	rider.place(_through_door(v, at), heading)
+
+
+## `at` (the rider on the way between the ground and the seat) moved along the vehicle so the body
+## passes the middle of the doorway: the seats are level with the pillar behind the door, and a straight
+## line from the ground took the shoulders through it.
+const DOOR_PILLAR := 0.42
+const DOOR_FRONT := 0.3
+
+
+func _through_door(v: Vehicle, at: Vector3) -> Vector3:
+	var e := _entry_of(v)
+	if e.door != "hinged" or not e.aisle.is_empty():
+		return at
+	var box := v.model.door_box(_leaf)
+	if box.size == Vector3.ZERO:
+		return at
+	var local := v.global_transform.affine_inverse() * at
+	var side := float(e.side)
+	var out := local.x * side - maxf(box.end.x * side, box.position.x * side)
+	var near := smoothstep(-0.4, -0.1, out) * (1.0 - smoothstep(0.2, 0.5, out))
+	var mid := (box.position.z + box.end.z) * 0.5
+	var z := clampf(local.z, minf(box.position.z + DOOR_FRONT, mid), maxf(box.end.z - DOOR_PILLAR, mid))
+	local.z = lerpf(local.z, z, near)
+	return v.global_transform * local
 
 
 ## `from` turned towards `to` by at most `step` radians, the short way round.
@@ -771,7 +876,12 @@ func _standing_point(v: Vehicle, f: float) -> Vector3:
 	for i in range(1, points.size()):
 		var leg := points[i].distance_to(points[i - 1])
 		if left <= leg:
-			return points[i - 1].lerp(points[i], left / leg if leg > 0.0 else 1.0)
+			var share := left / leg if leg > 0.0 else 1.0
+			var on_way := points[i - 1].lerp(points[i], share)
+			if i == 1 and e.door == "folding":
+				# Up onto each step ahead of the body, not through it.
+				on_way.y = lerpf(points[0].y, points[1].y, minf(1.0, share * 1.3))
+			return on_way
 		left -= leg
 	return points[points.size() - 1]
 
@@ -803,7 +913,7 @@ func _seat(v: Vehicle) -> void:
 func _hold_seat(v: Vehicle) -> void:
 	var t := v.rider_transform()
 	rider.hold(Transform3D(t.basis.orthonormalized(), t.origin))
-	rider.steer(v.steering())
+	rider.steer(v.shown_steering())
 	# Reversing in R: the driver turns to look back (owner, 28 Nov 2026), eased over about a
 	# quarter of a second; a car's driver on the right turns left, back through the cabin, a
 	# two-wheeler's rider over the right shoulder.
@@ -837,10 +947,10 @@ func _exit_point(v: Vehicle) -> Vector3:
 	return p
 
 
-func _door_side_blocked(v: Vehicle, e: VehicleType.Entry) -> bool:
+func _door_side_blocked(v: Vehicle, e: VehicleType.Entry, room: float = 1.4) -> bool:
 	var from := v.global_transform * Vector3(0, 0, e.point.y)
 	from.y = v.global_position.y + v.model.position.y + 0.9
-	var to := from + v.global_basis.x * float(e.side) * (v.type.spec.half_extents.x + 1.4)
+	var to := from + v.global_basis.x * float(e.side) * (v.type.spec.half_extents.x + room)
 	return _ray(from, to, v) >= 0.0
 
 

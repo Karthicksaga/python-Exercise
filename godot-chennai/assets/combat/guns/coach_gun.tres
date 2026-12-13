@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "coach_gun"
+display_name = "Double-barrel shotgun"
+slot = 3
+hold = &"long"
+hands = 2
+holster = &"back"
+damage = 18.0
+range_m = 12.0
+interval = 1.15
+pellets = 10
+spread = 0.18
+aim_assist = 0.42
+falloff_from = 0.3333333333333333
+falloff_to = 0.35
+max_ammo = 32
+clip = 12
+magazine = 2
+reload_time = 2.0
+price = 4000
+recoil_view = 0.1
+trauma = 0.36
+flash = 1.85
+hand_kick = 0.085
+muzzle_climb = 0.26
+sound = "shot"
+sound_pitch = 0.66
+sound_gain = 1.3
+model = ""
+muzzle = Vector3(0.0, 0.055, 0.56)
+foregrip = Vector3(0.0, -0.005, 0.22)
+npc_damage = 16.0
+npc_range = 10.0
+npc_interval = 2.4
+npc_accuracy = 0.55
+police_range = 5.5
+drop_ammo = 4
+police_issue = false
+metadata/note = "Side-by-side double barrel: ten pellets of 18 inside 12 m, two shots, then break it open."

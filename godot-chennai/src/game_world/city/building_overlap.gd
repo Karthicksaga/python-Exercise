@@ -7,7 +7,8 @@ extends RefCounted
 ## `pairs` finds them; `drop_overlaps` resolves them on the footprints a chunk draws, after fusion
 ## (other datasets' footprints added where OSM has none, G-221, can still cross OSM's at the edges)
 ## and before the clearway (G-700):
-## - an OSM footprint beats any other dataset's: the other is dropped;
+## - an OSM footprint beats any other dataset's: the other is dropped (clipped where it shares only a
+##   sliver, under `SLIVER`: 4,100 walls stood in each other by slivers in one 10 km square, G-1978);
 ## - a footprint mostly inside another (`DUPLICATE` of its area) is a duplicate: the smaller goes;
 ## - otherwise the smaller is clipped by the larger (the largest piece kept when it is still at
 ##   least `MIN_KEEP` m², else dropped). A footprint with courtyards is not clipped, only dropped
@@ -16,8 +17,10 @@ extends RefCounted
 ## overlap.
 
 ## Shared area (m²) and share of the smaller footprint from which two footprints overlap.
-const MIN_AREA := 1.0
-const MIN_SHARE := 0.05
+const MIN_AREA := 0.5
+const MIN_SHARE := 0.005
+## Another dataset's footprint sharing less than this with an OSM one is clipped, not dropped.
+const SLIVER := 0.05
 ## A footprint this much inside another is a duplicate of it.
 const DUPLICATE := 0.6
 ## A clipped footprint smaller than this (m²) is dropped.
@@ -130,9 +133,11 @@ static func drop_overlaps(buildings: Array[Building]) -> Array[Building]:
 		var lose := j
 		if osm_a != osm_b:
 			lose = j if osm_a else i
-			dropped[lose] = true
-			continue
-		lose = j if area_a >= area_b else i
+			if s >= SLIVER * minf(area_a, area_b):
+				dropped[lose] = true
+				continue
+		else:
+			lose = j if area_a >= area_b else i
 		var keep := i if lose == j else j
 		var loser := buildings[lose]
 		if s >= DUPLICATE * minf(area_a, area_b) or not loser.holes.is_empty():

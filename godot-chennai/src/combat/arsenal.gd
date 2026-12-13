@@ -1,12 +1,23 @@
 ## The player's weapons (port of `Arsenal` in `combat/src/Weapons.ts`): owned weapons, rounds per
 ## gun, the gun in hand and the time to the next shot or swing. Saved as {owned, ammo, gun}
 ## (`cow-weapons-v1`).
+##
+## Magazines (13 Dec 2026, GTA-style guns): `ammo_of` is every round carried, as before; `loaded`
+## is how many of them are in the gun (at most its `magazine`). A gun that was empty is loaded at
+## once when rounds come (a picked-up gun comes loaded); the last round fired starts the reload
+## (the gun's `reload` seconds), as does `reload()`. Nothing fires while reloading; switching guns
+## stops a reload (the rounds stay in the reserve).
 class_name Arsenal
 extends RefCounted
 
 var _owned: Array[String] = ["fists", "pistol"]
 var _rounds: Dictionary = {}
 var _current := "pistol"
+## Rounds in each gun's magazine (id -> int), never more than `ammo_of`.
+var _mag: Dictionary = {}
+## The gun being reloaded ("" none) and the seconds left.
+var _reloading := ""
+var _reload_left := 0.0
 var _gun_cooldown := 0.0
 var _melee_cooldown := 0.0
 ## Whether an owned bat is in hand for HIT (owner, 7 Dec 2026: hands free until a weapon is drawn).
@@ -45,7 +56,54 @@ func ammo_of(id: String) -> int:
 
 
 func set_ammo(id: String, rounds: float) -> void:
-	_rounds[id] = maxi(0, mini(int(Weapons.spec(id)["max_ammo"]), floori(rounds)))
+	var before := ammo_of(id)
+	var now := maxi(0, mini(int(Weapons.spec(id)["max_ammo"]), floori(rounds)))
+	_rounds[id] = now
+	if not Weapons.is_gun(id):
+		return
+	var in_gun := int(_mag.get(id, 0))
+	if before == 0 and _reloading != id:
+		in_gun = mini(magazine_of(id), now)
+	_mag[id] = mini(in_gun, now)
+
+
+## Rounds in gun `id`'s magazine now.
+func loaded(id: String) -> int:
+	return mini(int(_mag.get(id, 0)), ammo_of(id))
+
+
+## Rounds carried for gun `id` outside its magazine.
+func reserve(id: String) -> int:
+	return ammo_of(id) - loaded(id)
+
+
+## The magazine's size of gun `id` (1 for anything without one).
+func magazine_of(id: String) -> int:
+	return maxi(1, int(Weapons.spec(id).get("magazine", 1))) if Weapons.is_gun(id) else 1
+
+
+## The gun being reloaded now ("" none).
+func reloading() -> String:
+	return _reloading
+
+
+## 0 at the start of the reload .. 1 done; 1 when not reloading.
+func reload_progress() -> float:
+	if _reloading == "":
+		return 1.0
+	var t := float(Weapons.spec(_reloading).get("reload", 1.0))
+	return clampf(1.0 - _reload_left / maxf(0.01, t), 0.0, 1.0)
+
+
+## Reload the gun in hand (R on the pad's side, the reload key): false when it is full, empty of
+## spare rounds or already reloading.
+func reload() -> bool:
+	var id := _current
+	if _reloading != "" or not Weapons.is_gun(id) or loaded(id) >= magazine_of(id) or reserve(id) <= 0:
+		return false
+	_reloading = id
+	_reload_left = float(Weapons.spec(id).get("reload", 1.0))
+	return true
 
 
 ## Add a weapon (or rounds for one owned). Returns the rounds actually added. `rounds` < 0: a clip.
@@ -66,7 +124,7 @@ func give(id: String, rounds: int = -1) -> int:
 ## Guns owned, in button order.
 func guns() -> Array[String]:
 	var out: Array[String] = []
-	for id in Weapons.GUNS:
+	for id in Weapons.guns():
 		if _owned.has(id):
 			out.append(id)
 	return out
@@ -81,7 +139,7 @@ func melee_ready_in() -> float:
 func cycle() -> String:
 	var list := guns()
 	var at := list.find(_current)
-	_current = list[(at + 1) % list.size()] if list.size() > 0 else "pistol"
+	_set_current(list[(at + 1) % list.size()] if list.size() > 0 else "pistol")
 	_gun_cooldown = maxf(_gun_cooldown, 0.25)
 	return _current
 
@@ -89,22 +147,46 @@ func cycle() -> String:
 func select(id: String) -> bool:
 	if not _owned.has(id) or not Weapons.is_gun(id):
 		return false
-	_current = id
+	_set_current(id)
 	return true
+
+
+## Another gun in hand: a reload under way stops (its rounds stay in the reserve).
+func _set_current(id: String) -> void:
+	if id != _current and _reloading != "":
+		_reloading = ""
+		_reload_left = 0.0
+	_current = id
 
 
 func tick(dt: float) -> void:
 	_gun_cooldown = maxf(0.0, _gun_cooldown - dt)
 	_melee_cooldown = maxf(0.0, _melee_cooldown - dt)
+	if _reloading != "":
+		_reload_left -= dt
+		if _reload_left <= 0.0:
+			_mag[_reloading] = mini(magazine_of(_reloading), ammo_of(_reloading))
+			_reloading = ""
+			_reload_left = 0.0
 
 
-## Fire the gun in hand if ready and loaded (one round). Returns its spec, or {} for no shot.
+## Fire the gun in hand if ready and loaded (one round). Returns its spec, or {} for no shot. An
+## empty magazine with rounds in reserve starts the reload instead.
 func try_fire() -> Dictionary:
 	var g := gun()
-	if _gun_cooldown > 0.0 or ammo_of(g["id"]) <= 0:
+	var id := str(g["id"])
+	if _gun_cooldown > 0.0 or ammo_of(id) <= 0 or _reloading != "":
+		return {}
+	if loaded(id) <= 0:
+		reload()
 		return {}
 	_gun_cooldown = g["interval"]
-	_rounds[g["id"]] = ammo_of(g["id"]) - 1
+	# Read before the round leaves `ammo_of`: `loaded` is capped by it, so reading after took two.
+	var in_gun := loaded(id)
+	_rounds[id] = ammo_of(id) - 1
+	_mag[id] = in_gun - 1
+	if int(_mag[id]) <= 0 and ammo_of(id) > 0:
+		reload()
 	return g
 
 
@@ -149,7 +231,7 @@ func wear_prop() -> bool:
 
 func save() -> Dictionary:
 	var ammo := {}
-	for id in Weapons.GUNS:
+	for id in Weapons.guns():
 		if ammo_of(id) > 0:
 			ammo[id] = ammo_of(id)
 	return {"owned": _owned.duplicate(), "ammo": ammo, "gun": _current}
@@ -180,6 +262,9 @@ func load_save(data: Variant) -> void:
 func reset() -> void:
 	_owned = ["fists", "pistol"]
 	_rounds.clear()
+	_mag.clear()
+	_reloading = ""
+	_reload_left = 0.0
 	_current = "pistol"
 	_gun_cooldown = 0.0
 	_melee_cooldown = 0.0

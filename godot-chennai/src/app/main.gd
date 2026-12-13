@@ -112,6 +112,9 @@ var loading_done: bool = false
 ## warm-up finish during play, each following the state it is made in. Tests set it before `_ready`.
 var early_play: bool = phone_start()
 var essentials_done: bool = false
+## One fixed start (world metres) instead of a random one: `-- --start-at=X,Z`, so start-up timings
+## compare run to run; tests set it before `_ready`. (INF, INF): none.
+var start_at: Vector2 = start_at_arg()
 ## Seconds from the process start to the first title or play (0 until then), for the Settings row.
 var boot_seconds: float = 0.0
 ## The heartbeat of the step running now (`_beat`); a new step or the end of loading stops it.
@@ -161,6 +164,16 @@ func _ready() -> void:
 ## measure it there; desktops otherwise start as on 6 Dec (owner's rule of 7 Dec).
 static func phone_start() -> bool:
 	return OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--phone-start")
+
+
+## The start given with `-- --start-at=X,Z` (world metres), or (INF, INF) when there is none.
+static func start_at_arg() -> Vector2:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--start-at="):
+			var parts := a.trim_prefix("--start-at=").split(",")
+			if parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+				return Vector2(parts[0].to_float(), parts[1].to_float())
+	return Vector2(INF, INF)
 
 
 static func _default_source() -> WorldSource:
@@ -354,9 +367,11 @@ func _beat(i: int) -> void:
 func _add_city() -> String:
 	if world != null:
 		return ""
-	# Phones ask for the traffic and cast models now, so they load while the city is set up and its
-	# first streets build (G-1482); CityLife takes them when it gets there.
-	if phone_start():
+	# The traffic and cast models are asked for now, so they load while the city is set up and its
+	# first streets build (G-1482); CityLife takes them when it gets there. Desktops too since 13 Dec 2026:
+	# the same models, only earlier (they loaded one after another after the streets, 4 s of step 3).
+	# Headless runs (tests) keep the old order.
+	if phone_start() or DisplayServer.get_name() != "headless":
 		_prefetch_models()
 	var scene: PackedScene = null
 	if DisplayServer.get_name() == "headless":
@@ -377,7 +392,12 @@ func _add_city() -> String:
 	world.progress = _mark
 	# A new game begins at one of the starts (owner, 10 Dec 2026); --original-start keeps the old one.
 	# (Headless runs, the tests, keep the original start: their spots are placed round it.)
-	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--original-start"):
+	var forced := start_at
+	if forced.x != INF:
+		# `-- --start-at=X,Z` (world metres): one fixed start, so start-up timings compare run to run.
+		world.start_near = forced
+		_mark("start place %d, %d (--start-at)" % [roundi(forced.x), roundi(forced.y)])
+	elif DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--original-start"):
 		world.start_near = StartPlaces.choose(source, CityWorld.SPAWN_NEAR)
 		_mark("start place %d, %d" % [roundi(world.start_near.x), roundi(world.start_near.y)])
 	# Phones show every chunk's quick level first (ground, roads, building boxes), the full build after (G-1481).
@@ -418,6 +438,7 @@ func _add_player() -> String:
 	var error := await CharacterWiring.load_player(rig)
 	if error != "":
 		return error
+	_mark("player: figure loaded")
 	var start: Vector2 = world.spawn["point"]
 	HeliPadSites.spawn_hint = start
 	rig.place(WorldOrigin.to_scene(start, 0.05), world.spawn["heading"])
@@ -427,8 +448,10 @@ func _add_player() -> String:
 	WorldOrigin.shifted.connect(func(_offset: Vector3) -> void: rig.camera.snap())
 	# The missions, jobs, fares and their HUD (G-130): they follow `state_changed` and NEW GAME.
 	add_child(MissionsLayer.for_main(self))
+	_mark("player: missions layer")
 	homes = HomesLayer.for_main(self)
 	add_child(homes)
+	_mark("player: homes")
 	# Climb the tall landmarks to see the city (owner request, 10 Dec 2026).
 	add_child(ViewpointLayer.for_main(self))
 	# The full map's Homes for sale and Jams chips (G-611).

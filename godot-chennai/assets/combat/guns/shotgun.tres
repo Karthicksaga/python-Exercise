@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "shotgun"
+display_name = "Pump shotgun"
+slot = 3
+hold = &"long"
+hands = 2
+holster = &"back"
+damage = 20.0
+range_m = 14.0
+interval = 0.95
+pellets = 6
+spread = 0.13
+aim_assist = 0.4
+falloff_from = 0.35714285714285715
+falloff_to = 0.4
+max_ammo = 40
+clip = 10
+magazine = 6
+reload_time = 2.6
+price = 3500
+recoil_view = 0.08
+trauma = 0.3
+flash = 1.6
+hand_kick = 0.07
+muzzle_climb = 0.22
+sound = "shot"
+sound_pitch = 0.7
+sound_gain = 1.25
+model = ""
+muzzle = Vector3(0.0, 0.055, 0.612)
+foregrip = Vector3(0.0, -0.01, 0.36)
+npc_damage = 15.0
+npc_range = 11.0
+npc_interval = 2.2
+npc_accuracy = 0.6
+police_range = 6.0
+drop_ammo = 6
+police_issue = false
+metadata/note = "Pump-action shotgun: six pellets of 20, full damage to 5 m, 40 % at 14 m; six shells in the tube."

@@ -67,6 +67,13 @@ var _jump_finger: int = -1
 var _run_finger: int = -1
 var _hit_finger: int = -1
 var _weapon_finger: int = -1
+## The weapon pill held (13 Dec 2026, GTA-style wheel): when it went down (real msec, -1 up) and
+## where the finger is now; a quick tap steps to the next weapon on release, a hold opens the wheel
+## (`WeaponSwitch` sets `weapon_wheel_on`) and letting go picks the sector under the finger.
+var _weapon_down_msec: int = -1
+var weapon_point: Vector2 = Vector2.ZERO
+var weapon_wheel_on: bool = false
+var _weapon_wheel_release: bool = false
 var _fire_finger: int = -1
 ## FIRE is held down now.
 var fire_held: bool = false
@@ -314,6 +321,38 @@ func press_weapon() -> void:
 	_weapon = true
 
 
+## Seconds the weapon pill has been held (real time), -1 when it is up.
+func weapon_held_for() -> float:
+	return -1.0 if _weapon_down_msec < 0 else float(Time.get_ticks_msec() - _weapon_down_msec) / 1000.0
+
+
+## True once when the finger that held the wheel open lets go.
+func consume_wheel_release() -> bool:
+	var out := _weapon_wheel_release
+	_weapon_wheel_release = false
+	return out
+
+
+## A test holding the weapon pill down at `at` (screen) as if it went down `seconds` ago, or letting
+## go (`seconds` < 0).
+func hold_weapon(seconds: float, at: Vector2 = Vector2.ZERO) -> void:
+	if seconds < 0.0:
+		if _weapon_down_msec >= 0:
+			if weapon_wheel_on:
+				_weapon_wheel_release = true
+			else:
+				_weapon = true
+		_weapon_down_msec = -1
+		return
+	_weapon_down_msec = Time.get_ticks_msec() - int(seconds * 1000.0)
+	weapon_point = at
+
+
+## The weapon pill's centre on screen.
+func weapon_button_centre() -> Vector2:
+	return _weapon_button.get_global_rect().get_center()
+
+
 func action_button() -> TouchButton:
 	return _action_button
 
@@ -365,6 +404,7 @@ func release_all() -> void:
 	_run_finger = -1
 	_hit_finger = -1
 	_weapon_finger = -1
+	_weapon_down_msec = -1
 	_fire_finger = -1
 	_fire_tap = false
 	fire_held = false
@@ -426,6 +466,8 @@ func _input(event: InputEvent) -> void:
 		elif drag.index == _look_finger:
 			_look += drag.position - _look_last
 			_look_last = drag.position
+		elif drag.index == _weapon_finger:
+			weapon_point = drag.position
 		elif drag.index == _fire_finger and not _duel:
 			# The other thumb is on the stick: the one on FIRE aims (not in the duel, where it blocks).
 			_look += drag.position - _fire_last
@@ -499,7 +541,12 @@ func _press(index: int, at: Vector2) -> bool:
 		return true
 	if _weapon_button.visible and _weapon_button.hit(at):
 		_weapon_finger = index
-		_weapon = true
+		if _duel:
+			# The duel's KICK lands on the press.
+			_weapon = true
+		else:
+			_weapon_down_msec = Time.get_ticks_msec()
+			weapon_point = at
 		_weapon_button.lit = true
 		return true
 	if _over_upper_ui(at):
@@ -544,6 +591,12 @@ func _release(index: int) -> bool:
 	if index == _weapon_finger:
 		_weapon_finger = -1
 		_weapon_button.lit = false
+		if _weapon_down_msec >= 0 and not _duel:
+			if weapon_wheel_on:
+				_weapon_wheel_release = true
+			else:
+				_weapon = true
+		_weapon_down_msec = -1
 		handled = true
 	if index == _jump_finger:
 		_jump_finger = -1

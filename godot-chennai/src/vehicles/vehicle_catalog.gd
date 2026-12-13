@@ -57,7 +57,7 @@ static func _load() -> void:
 				m.apply_geometry(own_type)
 			v.type = own_type
 		if d.has("durability"):
-			# A variant tougher or weaker than its kind (a truck, an electric SUV; G-990).
+			# A variant tougher or weaker than its kind (an electric SUV, a goods carrier; G-990).
 			if not d.has("model"):
 				var copy := VehicleType.from_dict(kind, kinds[String(kind)])
 				var km := manifest(copy.model)
@@ -65,6 +65,9 @@ static func _load() -> void:
 					km.apply_geometry(copy)
 				v.type = copy
 			v.type.durability = VehicleType.Durability.from_dict(d["durability"] as Dictionary, v.type.durability)
+		if d.has("handling"):
+			# A variant that drives unlike its kind (a goods carrier among the cars). It has a model of its own.
+			v.type.spec.override(d["handling"] as Dictionary)
 		v.label = String(d.get("label", v.type.label))
 		v.paint = Color(String(d["paint"]))
 		v.siren = bool(d.get("siren", v.type.siren))
@@ -96,7 +99,12 @@ static func variant_ids() -> Array[StringName]:
 
 static func variant(id: StringName) -> VariantInfo:
 	_load()
-	return _variants[id]
+	return _variants[REMOVED.get(id, id)]
+
+
+## Vehicles taken out of the game, and what stands in for each wherever old data still names it (the
+## owner, 11 Dec 2026: the two lorries are gone).
+const REMOVED: Dictionary[StringName, StringName] = {&"truck_a": &"goods_carrier", &"truck_b": &"goods_carrier"}
 
 
 ## A copy of a variant with another paint (one vehicle's colour; the catalog's stays).

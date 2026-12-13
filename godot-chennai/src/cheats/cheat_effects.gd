@@ -6,7 +6,14 @@ extends RefCounted
 ## who is not the player, and no cheat adds children to the street.
 
 ## Pistol rounds, bat and all guns (`Arsenal`, `Weapons`).
-const ALL_WEAPONS: Array[String] = ["bat", "pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"]
+## What the weapons cheat gives: the bat and every gun of the catalog (13 Dec 2026: guns are data).
+static var ALL_WEAPONS: Array[String] = _all_weapons()
+
+
+static func _all_weapons() -> Array[String]:
+	var out: Array[String] = ["bat"]
+	out.append_array(Weapons.guns())
+	return out
 ## How much stronger FASTCAR and NITRO make the engine and the top speed.
 const FAST_FORCE := 2.5
 const FAST_SPEED := 1.6
@@ -48,7 +55,7 @@ static func give_all_weapons(arsenal: Arsenal) -> void:
 
 ## Full rounds for every gun owned.
 static func refill_ammo(arsenal: Arsenal) -> void:
-	for id in Weapons.GUNS:
+	for id in Weapons.guns():
 		if arsenal.has(id):
 			arsenal.set_ammo(id, float(Weapons.spec(id)["max_ammo"]))
 

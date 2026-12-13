@@ -1,0 +1,32 @@
+{
+  "about": "Carjack stand fit per vehicle variant (Carjacking.FIT_PATH): true moves the carjacker and the driver's way out outward by the car's seat-to-side gap less 0.42 m (the authored pair's). Chosen per vehicle by measured clipping, frames the driver and the player go through the vehicle in the theft matrix (tests/tools/vehicle_matrix.gd --pull-fit=on/off, 13 Dec): kept only where the total fell. false: measured worse with the fit. Buses, two-wheelers and the goods carrier get no fit (no gap to fill). stand_ahead (13 Dec, G-1983): metres the carjacker stands towards the vehicle's front from the authored stand (Carjacking.stand_ahead), chosen per vehicle by the replayed count (tools/blender/pull_game_replay.py) and kept only where it fell by 5 frames or more.",
+  "fit": {
+    "auto": true,
+    "auto_chennai": true,
+    "coupe": true,
+    "electric_suv": true,
+    "hatch_a": true,
+    "hatch_b": true,
+    "hatchback": true,
+    "police": true,
+    "saloon": true,
+    "sedan": true,
+    "sedan_b": true,
+    "share_auto": true,
+    "sport_coupe": true,
+    "sport_coupe_b": true,
+    "super_gt": true,
+    "suv": true,
+    "taxi": true,
+    "compact_coupe": false,
+    "widebody_coupe": false
+  },
+  "stand_ahead": {
+    "coupe": 0.1,
+    "hatchback": 0.1,
+    "sedan": 0.05,
+    "taxi": 0.1,
+    "compact_coupe": -0.1,
+    "widebody_coupe": -0.1
+  }
+}

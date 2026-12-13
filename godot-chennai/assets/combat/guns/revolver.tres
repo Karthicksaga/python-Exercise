@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "revolver"
+display_name = "Revolver"
+slot = 2
+hold = &"sidearm"
+hands = 1
+holster = &"hip"
+damage = 58.0
+range_m = 42.0
+interval = 0.62
+pellets = 1
+spread = 0.01
+aim_assist = 0.52
+falloff_from = 0.65
+falloff_to = 0.75
+max_ammo = 72
+clip = 18
+magazine = 6
+reload_time = 2.2
+price = 2400
+recoil_view = 0.06
+trauma = 0.22
+flash = 1.35
+hand_kick = 0.06
+muzzle_climb = 0.24
+sound = "shot"
+sound_pitch = 0.82
+sound_gain = 1.1
+model = ""
+muzzle = Vector3(0.0, 0.052, 0.24)
+foregrip = Vector3(0.0, 0.0, 0.0)
+npc_damage = 12.0
+npc_range = 22.0
+npc_interval = 1.9
+npc_accuracy = 0.45
+police_range = 11.0
+drop_ammo = 6
+police_issue = false
+metadata/note = "Heavy six-shot revolver: slower trigger, puts fighters down in two hits; a cylinder to reload."

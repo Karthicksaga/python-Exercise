@@ -53,6 +53,8 @@ const PAD_TOLERANCE := 0.5
 ## A platform's deck is kept clear this far round its edges too (a wall flush with a platform's far edge
 ## read as a building on the platform from the cab, 30 Nov 2026), metres.
 const PAD_MARGIN := 5.0
+## The other placed things' grounds are kept clear this far round, metres.
+const PLACED_MARGIN := 0.5
 ## A wall this close to a road's very end stands at the end, not beside the road, metres.
 const END_SLACK := 0.05
 ## Roads this far round a chunk's square are gathered for its buildings, metres.
@@ -64,6 +66,9 @@ const VIADUCT := 2
 const SIDING := 3
 ## Spots of the standing transport scenery (the stabled train's cars among them, G-686).
 const SITE_PADS_PATH := "res://data/places/terminus_pads.json"
+## Every other placed thing's ground (`tools/places/bake_site_pads.gd`, G-1977): the street's places, petrol
+## bunks, standing transport and the stations' street stairs and offices.
+const PLACED_PADS_PATH := "res://data/places/site_pads.json"
 const STANDS_PATH := "res://src/game_engine/transport_scenery/transport_spots.json"
 ## Length cleared under one standing rail car, metres (an LHB coach is 24 m over buffers).
 const STAND_LENGTH := 26.0
@@ -113,6 +118,8 @@ var _rail: Dictionary[Vector2i, Array] = {}
 var _pads: Dictionary[Vector2i, Array] = {}
 ## Chunk cell -> platform decks up on a viaduct (the station view draws them there).
 var _high_pads: Dictionary[Vector2i, Array] = {}
+## Chunk cell -> the other placed things' grounds (G-1977).
+var _placed: Dictionary[Vector2i, Array] = {}
 ## Chunk cell -> elevated platform records `{"poly": PackedVector2Array, "lift": float}` for height-aware clipping.
 var _high_pad_entries: Dictionary[Vector2i, Array] = {}
 var rail_strips: int = 0
@@ -137,6 +144,8 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 	c.chunk_size = size
 	for pad in read_site_pads(SITE_PADS_PATH):
 		c._add_pad(pad, false)
+	for pad in read_site_pads(PLACED_PADS_PATH):
+		c._add_pad(pad, false, 0.0, PLACED_MARGIN, c._placed)
 	if network == null:
 		return c
 	for t in network.tracks:
@@ -172,9 +181,13 @@ static func create(network: RailNetwork, origin: Vector2, size: float) -> Clearw
 
 
 ## Registers a ground (or viaduct) pad in every chunk cell its box touches.
-func _add_pad(deck: PackedVector2Array, high: bool, lift: float = 0.0) -> void:
+func _add_pad(deck: PackedVector2Array, high: bool, lift: float = 0.0, margin: float = PAD_MARGIN, list: Dictionary[Vector2i, Array] = _pads) -> void:
 	var pad := deck
-	var grown := Geometry2D.offset_polygon(deck, PAD_MARGIN, Geometry2D.JOIN_MITER)
+	# Either winding grows the same: rings are turned one way round first.
+	if Geometry2D.is_polygon_clockwise(pad):
+		pad = pad.duplicate()
+		pad.reverse()
+	var grown := Geometry2D.offset_polygon(pad, margin, Geometry2D.JOIN_MITER)
 	if grown.size() == 1 and grown[0].size() >= 3:
 		pad = grown[0]
 	var box := Rect2(pad[0], Vector2.ZERO)
@@ -186,7 +199,7 @@ func _add_pad(deck: PackedVector2Array, high: bool, lift: float = 0.0) -> void:
 	for cx in range(c0.x, c1.x + 1):
 		for cz in range(c0.y, c1.y + 1):
 			var cell := Vector2i(cx, cz)
-			var into := _high_pads if high else _pads
+			var into := _high_pads if high else list
 			if not into.has(cell):
 				into[cell] = []
 			into[cell].append(pad)
@@ -203,6 +216,25 @@ static func read_site_pads(path: String) -> Array[PackedVector2Array]:
 	if not FileAccess.file_exists(path):
 		return out
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if doc is Dictionary and (doc as Dictionary).get("dm") is Array:
+		# Packed in decimetres (`pack_pads`): a rectangle as [x, z, side dx, dz, width to its left],
+		# else the first corner and each next corner's step from the one before.
+		for e: Variant in (doc as Dictionary)["dm"] as Array:
+			var v := e as Array
+			var pad := PackedVector2Array()
+			var a := Vector2(float(v[0]), float(v[1])) / 10.0
+			if v.size() == 5:
+				var side := Vector2(float(v[2]), float(v[3])) / 10.0
+				var left := Vector2(-side.y, side.x).normalized() * float(v[4]) / 10.0
+				pad = PackedVector2Array([a, a + side, a + side + left, a + left])
+			else:
+				pad.append(a)
+				for i in range(2, v.size() - 1, 2):
+					a += Vector2(float(v[i]), float(v[i + 1])) / 10.0
+					pad.append(a)
+			if pad.size() >= 3:
+				out.append(pad)
+		return out
 	if not doc is Array:
 		return out
 	for e: Variant in doc as Array:
@@ -213,6 +245,36 @@ static func read_site_pads(path: String) -> Array[PackedVector2Array]:
 		if pad.size() >= 3:
 			out.append(pad)
 	return out
+
+
+## `pads` written the packed way `read_site_pads` reads (`dm`, decimetres): the shipped file keeps to
+## the data budget (`test_export_data`).
+static func pack_pads(pads: Array[PackedVector2Array]) -> String:
+	var rows := PackedStringArray()
+	for pad in pads:
+		var dm := PackedInt32Array()
+		for p in pad:
+			dm.append(roundi(p.x * 10.0))
+			dm.append(roundi(p.y * 10.0))
+		var row := PackedStringArray([str(dm[0]), str(dm[1])])
+		var rect := false
+		if pad.size() == 4:
+			var a := Vector2(dm[0], dm[1])
+			var side := Vector2(dm[2], dm[3]) - a
+			if side.length() > 0.0:
+				var n := Vector2(-side.y, side.x).normalized()
+				var w := roundi((Vector2(dm[6], dm[7]) - a).dot(n))
+				var c := a + side + n * w
+				var d := a + n * w
+				rect = c.distance_to(Vector2(dm[4], dm[5])) <= 1.5 and d.distance_to(Vector2(dm[6], dm[7])) <= 1.5
+				if rect:
+					row.append_array(PackedStringArray([str(int(side.x)), str(int(side.y)), str(w)]))
+		if not rect:
+			for i in range(2, dm.size(), 2):
+				row.append(str(dm[i] - dm[i - 2]))
+				row.append(str(dm[i + 1] - dm[i - 1]))
+		rows.append("[%s]" % ",".join(row))
+	return "{\"note\":\"Pads in decimetres: a rectangle [x, z, first side dx, dz, width to its left]; else the first corner then each next corner's step from the one before\",\"dm\":[" + ",".join(rows) + "]}\n"
 
 
 ## Where rail cars stand on a siding (the stabled scenery train, G-686): [centre, yaw degrees] pairs
@@ -316,17 +378,22 @@ func rail_in(rect: Rect2) -> Array[Strip]:
 	return out
 
 
-## Platform decks on the ground that touch `rect`.
+## The grounds that stay clear and touch `rect`: platform decks on the ground and the placed things.
 func pads_in(rect: Rect2) -> Array[PackedVector2Array]:
+	return _pads_of([_pads, _placed], rect)
+
+
+func _pads_of(lists: Array[Dictionary], rect: Rect2) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	var c0 := cell_at(rect.position)
 	var c1 := cell_at(rect.end)
 	for cx in range(c0.x, c1.x + 1):
 		for cz in range(c0.y, c1.y + 1):
-			for item: Variant in _pads.get(Vector2i(cx, cz), []) as Array:
-				var pad := item as PackedVector2Array
-				if not out.has(pad):
-					out.append(pad)
+			for list: Dictionary in lists:
+				for item: Variant in list.get(Vector2i(cx, cz), []) as Array:
+					var pad := item as PackedVector2Array
+					if not out.has(pad):
+						out.append(pad)
 	return out
 
 
@@ -347,7 +414,7 @@ func high_pads_in(rect: Rect2) -> Array[Dictionary]:
 ## Every platform deck the station view draws that touches `rect`, on the ground or on a viaduct
 ## (G-703: a mapped platform that shares its ground is not drawn a second time).
 func drawn_platforms_in(rect: Rect2) -> Array[PackedVector2Array]:
-	var out := pads_in(rect)
+	var out := _pads_of([_pads], rect)
 	var c0 := cell_at(rect.position)
 	var c1 := cell_at(rect.end)
 	for cx in range(c0.x, c1.x + 1):
@@ -383,7 +450,9 @@ static func road_strips(layout: CityLayout, rect: Rect2) -> Array[Strip]:
 			s.clear = half + FOOTWAY_SETBACK
 		else:
 			s.kind = ROAD
-			s.hard = maxf(0.9, half - ROAD_TOLERANCE)
+			# The tolerance never reaches into a car driving its kerb lane (12 Dec 2026: on a 3.5 m
+			# street the lanes are 0.875 m out, so a footprint 0.1 m in stood in every car's way).
+			s.hard = maxf(0.9, maxf(half - ROAD_TOLERANCE, minf(half, outer_lane(road) + CAR_HALF)))
 			s.clear = half + ROAD_SETBACK
 		s.box = Rect2(s.a.min(s.b), (s.a.max(s.b) - s.a.min(s.b))).grow(s.clear)
 		if not s.box.intersects(rect):
@@ -399,6 +468,23 @@ static func road_strips(layout: CityLayout, rect: Rect2) -> Array[Strip]:
 		s.name = road.name if road.name != "" else String(road.kind)
 		out.append(s)
 	return out
+
+
+## Half a car's width and a little room: what the kerb lane's middle line must have clear beside it.
+const CAR_HALF := 0.85
+
+
+## How far out the kerb lane's middle line runs (`AgentPresets.lane`: traffic keeps to the middle of
+## its lane, on a narrow two-way street a quarter of the way across), metres from the centre line.
+static func outer_lane(road: Road) -> float:
+	var n := CityLayout.lane_count(road)
+	var half := road.width / 2.0
+	if road.oneway:
+		return half - minf(3.5, road.width / n) / 2.0
+	var each := maxi(1, n / 2)
+	if each == 1:
+		return minf(road.width / 4.0, 2.6)
+	return half - minf(3.5, half / each) / 2.0
 
 
 ## Whether another way of the layout (not a footway unless `road` is one) has a point at `p`.
@@ -633,6 +719,23 @@ static func _with_yards(cutter: PackedVector2Array, yards: Array[PackedVector2Ar
 	return out
 
 
+## A band 4 m wide from the middle of `pad`, inside `outline`, out through its nearest wall.
+static func _way_in(pad: PackedVector2Array, outline: PackedVector2Array) -> PackedVector2Array:
+	var c := box_of(pad).get_center()
+	var out := c + Vector2(1.0, 0.0)
+	var best := INF
+	for i in outline.size():
+		var q := Geometry2D.get_closest_point_to_segment(c, outline[i], outline[(i + 1) % outline.size()])
+		var d := q.distance_to(c)
+		if d < best and d > 0.1:
+			best = d
+			out = q
+	var u := (out - c).normalized()
+	var n := Vector2(-u.y, u.x) * 2.0
+	var e := out + u * 1.0
+	return PackedVector2Array([c - n, e - n, e + n, c + n])
+
+
 ## The buildings of a chunk with the carriageways and the railway cut out of them. `strips` are the
 ## road strips of the chunk's layout (`road_strips`); the railway's are added here.
 func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null) -> Array[Building]:
@@ -698,6 +801,11 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 				polys = _cut(polys, _with_yards(_disc(s.a, s.clear), yards), yards)
 		for pad in pads:
 			polys = _cut(polys, _with_yards(pad, yards), yards)
+		# A stair foot or an office wholly inside a hall: the hall is opened to it from outside (G-1977;
+		# the cut alone leaves a yard nobody can walk into).
+		for pad in _pads_of([_placed], box) if b.min_height < HEADROOM else ([] as Array[PackedVector2Array]):
+			if overlap_area(b.outline, pad) > absf(signed_area(pad)) - 0.5:
+				polys = _cut(polys, _with_yards(_way_in(pad, b.outline), yards), yards)
 		var made := 0
 		var left := 0.0
 		for o in polys:

@@ -175,6 +175,14 @@ func carry(on: bool, kind: StringName = &"box") -> void:
 	_carry.set_carry(on, kind, self)
 
 
+## Where a gripping elbow bends towards, from the shoulder in the figure's frame: out to the arm's side,
+## down, back (metres). 13 Dec 2026 (G-1982): was (0.7, 0.6, 0.2); at a car's door, out to the side put
+## the carjacker's rear upper arm through the B-pillar and the closed rear door. Less out, more back
+## from the door measured fewer frames through the bodywork over the 26 vehicles
+## (tools/blender/pull_game_replay.py, then the theft matrix).
+const GRIP_POLE := Vector3(0.3, 0.6, 0.5)
+
+
 ## Holds on (`grip_palms`, `grip_weight`) or lets go: call once per update after the clip and the
 ## carry pose. Each held palm moves from where the clip put it towards its target by the weight,
 ## the elbow out and down; a target out of reach leaves the arm stretched towards it.
@@ -194,7 +202,7 @@ func apply_grip() -> void:
 		var fingers := aim - shoulder
 		if fingers.length() < 0.05:
 			continue
-		HandReach.place_palm(poser, side, aim, shoulder + Vector3(out * 0.7, -0.6, 0.2), fingers.normalized())
+		HandReach.place_palm(poser, side, aim, shoulder + Vector3(out * GRIP_POLE.x, -GRIP_POLE.y, GRIP_POLE.z), fingers.normalized())
 
 
 ## Lets go of whatever `apply_grip` held.
@@ -237,9 +245,14 @@ func gun_kick() -> void:
 
 
 ## Fresh rounds into the gun in hand: the reload, drawn by a clip where the figure has one
-## (G-1381; cosmetic, the rules have no magazine).
-func play_reload() -> void:
-	pass
+## (G-1381), else the solved hold's hands (`AimPose.start_reload`, 13 Dec 2026: the rules have
+## magazines now and `seconds` is the gun's reload time).
+func play_reload(seconds: float = 1.2) -> void:
+	if poser == null:
+		return
+	if _aim == null:
+		_aim = AimPose.new()
+	_aim.start_reload(seconds)
 
 
 ## A clip over the shot (the body's recoil; the solved aim keeps the hands on the target).

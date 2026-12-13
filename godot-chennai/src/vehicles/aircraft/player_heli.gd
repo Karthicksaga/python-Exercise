@@ -4,12 +4,19 @@ extends CharacterBody3D
 ## (fuselage, tail boom, fin, skids; the rotor disc is checked apart, `rotor_strike`) moved by
 ## `HeliFlight` with `move_and_slide`, the `HeliModel` tilted on it for the eye, and the hits it
 ## meets judged (`HeliFlight.impact`): a hard landing or a wall is felt (`bumped`), a crash ends the
-## flight (`crashed`). Its pilot's seat is `seat` (the player rides it through
+## flight (`crashed`): the main rotor is thrown off (`HeliModel.break_rotor`), the body bounces off
+## what it hit and falls, spinning and tipping over (`HeliCrashFall`), and once it lies on the ground
+## `wreck_down` asks for the explosion and the fire (the wiring's). Its pilot's seat is `seat` (the player rides it through
 ## `PlayerController.enter_vehicle`). Inputs are set by `FlightWiring`: `stick`, `lift`,
 ## `flight.engine_on`. Scene positions; it joins `WorldOrigin.GROUP` like the parked vehicles.
 
+## The crash fall (by path: usable before the class cache knows `HeliCrashFall`).
+const CrashFall := preload("res://src/vehicles/aircraft/heli_crash_fall.gd")
+
 signal bumped(strength: float)
 signal crashed(at: Vector3, speed: float)
+## The crashed helicopter has come down and lies still (scene point): it blows up and burns there.
+signal wreck_down(at: Vector3)
 signal landed
 signal lifted_off
 
@@ -37,6 +44,9 @@ const GRIP_CYCLIC := Vector3(0.38, 1.1, -1.38)
 const HIP_HEIGHT := 0.92
 ## Where the pilot steps out: beside the right front door, on the ground (model frame).
 const EXIT_POINT := Vector3(2.0, 0.0, -1.1)
+## A wreck lying on its side is lifted this much (times the roll's sine) so the cabin's side, not
+## its middle, is on the ground.
+const WRECK_LIFT := 0.6
 
 var flight := HeliFlight.new()
 var model: HeliModel = null
@@ -56,6 +66,8 @@ var _rotor_shape := CylinderShape3D.new()
 var _was_grounded := true
 ## The last impact judged (tests): {kind, into}.
 var last_impact: Dictionary = {}
+## The crash's fall (bounce, tumble, down).
+var fall: CrashFall = CrashFall.new()
 
 
 static func create(near_lod: int, paint: Color) -> PlayerHeli:
@@ -117,12 +129,15 @@ func park(at: Vector3, heading: float) -> void:
 	stick = Vector2.ZERO
 	lift = 0.0
 	wrecked = false
+	fall.reset()
 	visible = true
 	collision_layer = PhysicsLayers.VEHICLES
 	_was_grounded = true
 	if model != null:
+		model.restore()
 		model.power = 0.0
 		model.rotation = Vector3.ZERO
+		model.position = Vector3.ZERO
 	reset_physics_interpolation()
 
 
@@ -132,6 +147,7 @@ func speed() -> float:
 
 func _physics_process(dt: float) -> void:
 	if wrecked:
+		_wreck_step(dt)
 		return
 	_measure_agl()
 	var want := flight.step(dt, stick, lift, agl)
@@ -142,7 +158,7 @@ func _physics_process(dt: float) -> void:
 		# Over ground with no collider yet (a chunk still loading): the drawn ground holds it.
 		global_position.y = _floor_y()
 		velocity.y = 0.0
-		_judge(maxf(0.0, -before.y), true)
+		_judge(maxf(0.0, -before.y), true, Vector3.UP, before)
 		flight.grounded = true
 	else:
 		flight.grounded = is_on_floor()
@@ -152,9 +168,9 @@ func _physics_process(dt: float) -> void:
 	flight.velocity = velocity
 	rotation = Vector3(0.0, flight.yaw, 0.0)
 	if model != null:
+		# The model turns its rotors itself, once a drawn frame (`HeliModel._process`).
 		model.rotation = Vector3(-flight.pitch, 0.0, -flight.roll)
 		model.power = flight.power
-		model.spin(dt)
 	if flight.grounded and not _was_grounded:
 		landed.emit()
 	elif not flight.grounded and _was_grounded:
@@ -165,7 +181,8 @@ func _physics_process(dt: float) -> void:
 		_rotor_clock = ROTOR_EVERY
 		if rotor_strike():
 			if before.length() > ROTOR_CRASH_FROM:
-				_crash(before.length())
+				var flat := Vector3(before.x, 0.0, before.z)
+				_crash(before.length(), -flat.normalized() if flat.length() > 0.1 else Vector3.ZERO, false, before)
 			else:
 				# A gentle touch: pushed back the way it came.
 				global_position -= Vector3(before.x, 0.0, before.z).normalized() * 0.3
@@ -202,18 +219,18 @@ func _judge_collisions(before: Vector3) -> void:
 		if into <= 0.0:
 			continue
 		var on_floor := n.dot(Vector3.UP) > cos(floor_max_angle)
-		_judge(into, on_floor)
+		_judge(into, on_floor, n, before)
 		if wrecked:
 			return
 
 
-func _judge(into: float, on_floor: bool) -> void:
+func _judge(into: float, on_floor: bool, normal: Vector3, before: Vector3) -> void:
 	var kind := HeliFlight.impact(into, on_floor)
 	if kind == &"none":
 		return
 	last_impact = {"kind": kind, "into": into}
 	if kind == &"crash":
-		_crash(into)
+		_crash(into, normal, on_floor, before)
 	else:
 		bumped.emit(clampf(into / HeliFlight.CRASH_SPEED, 0.2, 1.0))
 
@@ -231,13 +248,60 @@ func rotor_strike() -> bool:
 	return not space.intersect_shape(q, 1).is_empty()
 
 
-func _crash(speed_into: float) -> void:
+func _crash(speed_into: float, normal: Vector3, on_ground: bool, before: Vector3) -> void:
 	if wrecked:
 		return
 	wrecked = true
-	velocity = Vector3.ZERO
-	flight.velocity = Vector3.ZERO
 	flight.engine_on = false
 	flight.power = 0.0
+	# It rolls over away from the wall's side it met (or to the right).
+	var side := signf(global_basis.x.dot(normal)) if normal.length_squared() > 0.01 else 1.0
+	if side == 0.0:
+		side = 1.0
+	fall.start(before, normal, on_ground, side)
+	velocity = fall.velocity
+	flight.velocity = velocity
+	if model != null:
+		var away := global_basis.x * side
+		if normal.length_squared() > 0.01:
+			away = (away + Vector3(normal.x, 0.0, normal.z) * 0.6)
+		model.break_rotor(away, _floor_y() if ground_y.is_valid() else global_position.y - (agl if agl != INF else 0.0))
 	last_impact = {"kind": &"crash", "into": speed_into}
 	crashed.emit(global_position, speed_into)
+	if fall.down():
+		wreck_down.emit(global_position)
+
+
+## Where the model's point `local` (its own frame) will be once the wreck has settled, in this body's
+## frame (the fire on the engine bay, placed as it comes down).
+func wreck_point(local: Vector3) -> Vector3:
+	var rest := fall.rest_rotation()
+	var t := Transform3D(Basis.from_euler(rest), Vector3(0.0, WRECK_LIFT * sin(absf(rest.z)), 0.0))
+	return t * local
+
+
+## True once the crashed helicopter lies still (its physics may stop).
+func settled() -> bool:
+	return wrecked and fall.settled()
+
+
+## The wreck's fall: bounced off what it hit, falling and tumbling (drawn), down on the ground.
+func _wreck_step(dt: float) -> void:
+	if not fall.active() or fall.settled():
+		return
+	velocity = fall.step(dt, is_on_floor())
+	move_and_slide()
+	var fy := _floor_y()
+	if fy != -INF and global_position.y < fy - 0.02:
+		global_position.y = fy
+		velocity = Vector3.ZERO
+		if not fall.down():
+			fall.step(0.0, true)
+	flight.velocity = velocity
+	flight.grounded = fall.down()
+	if model != null:
+		model.rotation = Vector3(-fall.pitch, fall.yaw, -fall.roll)
+		# Rolled about its ground point, the cabin's side would sink: it lies on it instead.
+		model.position.y = WRECK_LIFT * sin(absf(fall.roll))
+	if fall.just_down():
+		wreck_down.emit(global_position)

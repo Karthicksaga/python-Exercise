@@ -23,6 +23,10 @@ extends RefCounted
 ## - **Leaves** `LEAVE_AFTER` s after the level drops below five, climbing away, gone beyond
 ##   `GONE_BEYOND`; back at five while leaving, it turns round. `clear()` (title, pause to the title,
 ##   a knock-out, an arrest, NEW GAME) takes it away at once.
+## - **Obstacles** (owner, 13 Dec 2026: a helicopter that hits a building crashes and burns): the
+##   wiring looks ahead along its flight and sets `avoid` when something solid is there: it climbs
+##   `AVOID_CLIMB` over it. If it meets something anyway, the wiring calls `crash()`: it is &"down"
+##   (no light, no sight, no fire) and no other comes for `DOWN_FOR` s.
 ## Every number is a game-design estimate.
 
 const FROM_STARS := 5
@@ -60,8 +64,16 @@ const DAMAGE := 8.0
 const CHEST := 1.3
 const MUZZLE := Vector3(0.0, -0.4, -1.6)
 
-## &"none", &"arriving", &"orbit", &"leaving".
+## A downed helicopter is not replaced for this long (seconds).
+const DOWN_FOR := 90.0
+## How much higher it flies while something solid is ahead (metres).
+const AVOID_CLIMB := 24.0
+
+## &"none", &"arriving", &"orbit", &"leaving", &"down" (crashed).
 var state: StringName = &"none"
+## Seconds left climbing over something ahead (the wiring's look-ahead sets it).
+var avoid := 0.0
+var _down_left := 0.0
 ## &"watch", &"warn", &"burst", &"cool" (the marksman).
 var phase: StringName = &"watch"
 var position := Vector3.ZERO
@@ -96,7 +108,27 @@ func _init(seed_value: int = 5150) -> void:
 
 
 func active() -> bool:
-	return state != &"none"
+	return state != &"none" and state != &"down"
+
+
+## It crashed (its wreck is the wiring's); no other comes for `DOWN_FOR` s.
+func downed() -> bool:
+	return state == &"down"
+
+
+## It met a building or the ground: down, nothing more of its rules until `DOWN_FOR` has passed.
+func crash() -> void:
+	if not active():
+		return
+	state = &"down"
+	phase = &"watch"
+	sees = false
+	seen_for = 0.0
+	since_seen = 99.0
+	avoid = 0.0
+	_phase_t = 0.0
+	_left_in_burst = 0
+	_down_left = DOWN_FOR
 
 
 ## Gone at once, nothing left (title, respawn, arrest, NEW GAME).
@@ -109,6 +141,8 @@ func clear() -> void:
 	focus = Vector2.INF
 	velocity = Vector3.ZERO
 	bank = 0.0
+	avoid = 0.0
+	_down_left = 0.0
 	_phase_t = 0.0
 	_left_in_burst = 0
 	_below_for = 0.0
@@ -140,6 +174,11 @@ static func hit_chance(speed: float, in_vehicle: bool) -> float:
 func step(dt: float, stars: int, player: Vector3, speed: float, in_vehicle: bool, hint: Vector2, sight: Callable) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var at := Vector2(player.x, player.z)
+	if state == &"down":
+		_down_left -= dt
+		if _down_left > 0.0:
+			return events
+		state = &"none"
 	if stars >= FROM_STARS:
 		_below_for = 0.0
 		if state == &"none":
@@ -202,6 +241,9 @@ func _fly(dt: float, player: Vector3) -> void:
 	else:
 		_orbit_a = fposmod(_orbit_a + ORBIT_RATE * dt, TAU)
 		target = Vector3(focus.x + cos(_orbit_a) * ORBIT_RADIUS, player.y + ALTITUDE, focus.y + sin(_orbit_a) * ORBIT_RADIUS)
+	if avoid > 0.0:
+		avoid -= dt
+		target.y = maxf(target.y, position.y) + AVOID_CLIMB
 	var to := target - position
 	var want := to * 0.6
 	if want.length() > CRUISE:

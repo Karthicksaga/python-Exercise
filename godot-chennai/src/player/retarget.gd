@@ -14,8 +14,8 @@ extends RefCounted
 ## took the T-pose clips' turn on top of its own and bent about 70° in towards the body.
 ##
 ## The hips are then raised or lowered per frame so the lowest sole vertex stays at its rest
-## height (the clips carry no hip movement; a bent stance knee would lift the figure, a pointed
-## toe would sink it). The vertices that come near the lowest in any frame are returned as the
+## height (a bent stance knee would lift the figure, a pointed
+## toe would sink it), and shifted sideways and fore and aft as recorded. The vertices that come near the lowest in any frame are returned as the
 ## candidates the figure checks at run time, during blends (`HumanFigure`).
 ##
 ## Works on plain data (`RigData`, `SoleSet`, `Animation`), so it can run on a worker thread.
@@ -148,6 +148,10 @@ static func run(source: RigData, clips: Dictionary[String, Animation], target: R
 	var hips_rest := target.rest_local[hips].origin if hips >= 0 else Vector3.ZERO
 	var plant := hips >= 0 and soles != null and soles.vertex_count() > 0
 	var rest_low := soles.lowest(target_rest) if plant else 0.0
+	# The recorded hips' shift sideways and fore and aft (the body over its planted foot), in model
+	# space, for this body's size.
+	var source_hips := source.find("Hips")
+	var shift_scale := target_rest[hips].origin.y / maxf(0.01, source_rest[source_hips].origin.y) if hips >= 0 and source_hips >= 0 else 0.0
 	var source_root := source.to_model.basis.get_rotation_quaternion()
 	var target_root := target.to_model.basis.get_rotation_quaternion()
 	var candidate := {}
@@ -157,7 +161,10 @@ static func run(source: RigData, clips: Dictionary[String, Animation], target: R
 		var track_of := PackedInt32Array()
 		track_of.resize(source.count())
 		track_of.fill(-1)
+		var shift_track := -1
 		for t in clip.get_track_count():
+			if clip.track_get_type(t) == Animation.TYPE_POSITION_3D and source_hips >= 0 and _track_bone(source, clip.track_get_path(t)) == source_hips:
+				shift_track = t
 			if clip.track_get_type(t) != Animation.TYPE_ROTATION_3D:
 				continue
 			var b := _track_bone(source, clip.track_get_path(t))
@@ -218,9 +225,12 @@ static func run(source: RigData, clips: Dictionary[String, Animation], target: R
 					candidate[v] = true
 				var dy := rest_low - low
 				result.largest_lift = maxf(result.largest_lift, absf(dy))
+				var shift := Vector3.ZERO
+				if shift_track >= 0:
+					shift = source.to_model.basis * (clip.position_track_interpolate(shift_track, at) - source.rest_local[source_hips].origin) * shift_scale
 				var hp := target.parents[hips]
 				var parent_basis := target.to_model.basis if hp < 0 else poses[hp].basis
-				out.position_track_insert_key(hips_track, time, hips_rest + parent_basis.inverse() * Vector3(0.0, dy, 0.0))
+				out.position_track_insert_key(hips_track, time, hips_rest + parent_basis.inverse() * Vector3(shift.x, dy, shift.z))
 		result.clips[clip_name] = out
 	if plant:
 		for v in soles.support_points(target_rest):

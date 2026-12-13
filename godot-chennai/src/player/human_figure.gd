@@ -39,8 +39,10 @@ const RUN_CLIP_SPEED := 4.2
 ## `cadence`), so their feet slide at speed rather than scurry (G-105).
 const RUN_BLEND_FROM := 2.0
 const RUN_BLEND_TO := 2.8
-const SPRINT_BLEND_FROM := 4.8
-const SPRINT_BLEND_TO := 5.6
+## The sprint is fully on just under the player's run (`PlayerController.RUN_SPEED`, 5 m/s since 13 Dec
+## 2026; it was 4.8-5.6 for 6.2).
+const SPRINT_BLEND_FROM := 4.2
+const SPRINT_BLEND_TO := 4.8
 const WALK_RATE_MIN := 0.75
 const WALK_RATE_MAX := 1.45
 ## Steps a minute of the jog from JOG_CADENCE_SPEEDS.x to .y m/s, and of the sprint.
@@ -122,6 +124,8 @@ var plants_feet: bool = true
 var weights: Dictionary[String, float] = {"idle": 1.0, "walk": 0.0, "run": 0.0, "sprint": 0.0}
 ## Jog at every running speed instead of sprinting (saree outfits, G-627).
 var gentle_run: bool = false
+## Dressed in a saree, a veshti or a lungi (set by `load_model`): walks with shorter steps.
+var _short_steps: bool = false
 ## Retarget and play the action clips (blows, hits, the jump, carry; the player). Set false
 ## before `load_model` for figures that never act (fare passengers, G-634): no retarget, no
 ## action layers.
@@ -287,7 +291,8 @@ func load_model(path: String, height: float = 0.0) -> String:
 	var soles := SoleSet.from_meshes(meshes, sk, new_rig)
 	var all_feet := SoleSet.from_meshes(meshes, sk, new_rig, true)
 	var skeleton_path := String(instance.get_path_to(sk))
-	var result := await LocomotionClips.retarget(new_rig, skeleton_path, soles, get_tree())
+	_short_steps = LocomotionClips.in_long_skirt(path)
+	var result := await LocomotionClips.retarget(new_rig, skeleton_path, soles, get_tree(), PackedStringArray(), LocomotionClips.walk_of_model(path), ArmRoom.of(path))
 	if not is_inside_tree():
 		instance.free()
 		return "The figure left the scene while loading."
@@ -295,7 +300,7 @@ func load_model(path: String, height: float = 0.0) -> String:
 	# sole vertex; G-626).
 	var acted: Retarget.Result = null
 	if wants_actions:
-		acted = await ActionClips.retarget(new_rig, skeleton_path, soles.subset(result.candidates), get_tree())
+		acted = await ActionClips.retarget(new_rig, skeleton_path, soles.subset(result.candidates), get_tree(), PackedStringArray(), ArmRoom.of(path))
 		if not is_inside_tree():
 			instance.free()
 			return "The figure left the scene while loading."
@@ -319,9 +324,9 @@ func load_model(path: String, height: float = 0.0) -> String:
 ## Getting in and out of cars on the motion-capture clips (G-1370): retargeted on a worker after
 ## the figure is up (the first boarding before they are ready is posed as before), then added to
 ## the action clips. Fire and forget.
-func _load_vehicle_moves(new_rig: RigData, skeleton_path: String, soles: SoleSet) -> void:
+func _load_vehicle_moves(new_rig: RigData, skeleton_path: String, soles: SoleSet, names: PackedStringArray = MoveClips.VEHICLE) -> void:
 	var for_model := model
-	var res := await MoveClips.retarget(new_rig, skeleton_path, soles, get_tree(), MoveClips.VEHICLE)
+	var res := await MoveClips.retarget(new_rig, skeleton_path, soles, get_tree(), names)
 	if res == null or model != for_model or tree == null or actions == null:
 		return
 	actions = MoveClips.merged(actions, res)
@@ -336,6 +341,14 @@ func _load_vehicle_moves(new_rig: RigData, skeleton_path: String, soles: SoleSet
 			more.append(baked.candidates[v])
 	_candidates = _soles.subset(more)
 	vehicle_moves_ready.emit()
+
+
+## More clips of `mixamo_moves.glb` on this figure (e.g. `MoveClips.PULLED`, a driver pulled out in a
+## carjack, for the two-body check); returns when they are in (at once without the file or a model).
+func load_moves(names: PackedStringArray) -> void:
+	if model == null or skeleton == null or rig == null or actions == null or not MoveClips.available():
+		return
+	await _load_vehicle_moves(rig, String(model.get_path_to(skeleton)), _candidates if _candidates != null else _soles, names)
 
 
 ## MPFB exports a black vertex-colour channel: never use it as albedo (§7 lesson).
@@ -566,10 +579,13 @@ static func cadence(which: String, speed: float) -> float:
 const MATCH_RATE_MIN := 0.65
 const STRIDE_SHORTEST := 0.85
 ## Faster than a gait's own speed: the stride lengthens up to this much before the rate rises.
-const STRIDE_LONGEST := 1.25
+const STRIDE_LONGEST := 1.1
+## The run's and sprint's stride against the recorded one, at most (`run_cadence` sets it below that;
+## past this the feet slip rather than the legs split).
+const RUN_STRIDE_LONGEST := 1.45
 ## Steps a minute each matched gait never exceeds (people walk briskly at about 140, jog at
-## 150-180, sprint at 170-200; the recorded sprint steps at about 225 a minute at its own pace).
-const MATCH_TOP_CADENCE: Dictionary[String, float] = {"walk": 140.0, "run": 180.0, "sprint": 200.0}
+## 150-180, sprint at 170-200).
+const MATCH_TOP_CADENCE: Dictionary[String, float] = {"walk": 140.0, "run": 200.0, "sprint": 200.0}
 ## The stride's length on the last step against the recorded one (tests and the swing).
 var stride_scale: float = 1.0
 
@@ -591,6 +607,9 @@ func gait_speed(n: String) -> float:
 func _matched_strides(speed: float) -> float:
 	var top_run := "run" if gentle_run or not baked.speeds.has("sprint") else "sprint"
 	var run_top := GENTLE_TOP_CADENCE if gentle_run else MATCH_TOP_CADENCE["run"]
+	if _short_steps:
+		# A long skirt's short steps come quicker (`SKIRT_RUN_CADENCE`), up to SKIRT_RUN_TOP_SPEED.
+		run_top = SKIRT_RUN_CADENCE
 	var w := _match("walk", speed, MATCH_TOP_CADENCE["walk"])
 	var r := _match("run", speed, run_top)
 	var s := _match(top_run, speed, run_top if top_run == "run" else MATCH_TOP_CADENCE["sprint"])
@@ -599,15 +618,67 @@ func _matched_strides(speed: float) -> float:
 	return lerpf(w.x, lerpf(r.x, s.x, share_s), _run_share)
 
 
+## Steps a minute a person walks at, at `speed` m/s (about 109 at 1.4): the recorded Standard Walk
+## alone takes 0.9 m steps.
+static func natural_cadence(speed: float) -> float:
+	return 78.0 + 22.0 * speed
+
+
+## Running in a saree, a veshti or a lungi (`LocomotionClips.in_long_skirt`): steps this long at most,
+## metres, so the ankles part at most about 0.6 m fore and aft (the hem, about 1.3 m round, holds that),
+## at up to SKIRT_RUN_CADENCE steps a minute: short quick steps, the feet keeping up to
+## SKIRT_RUN_TOP_SPEED m/s (13 Dec 2026: at 1.1-1.3 m the cloth spread flat between the feet or let the
+## shins out; 0.85 m steps still parted the ankles 0.66 m on the homemaker and 0.73 m on the lungi, whose
+## ankles part 0.76-0.83 of the step).
+const SKIRT_RUN_STEP := 0.7
+const SKIRT_RUN_CADENCE := 205.0
+const SKIRT_RUN_TOP_SPEED := SKIRT_RUN_STEP * SKIRT_RUN_CADENCE / 60.0
+## The walk gives way to that run between these speeds (m/s; RUN_BLEND_FROM/TO for everyone else), so it
+## is a run, not half a walk, at its top speed.
+const SKIRT_RUN_BLEND := Vector2(1.6, 2.2)
+## The least stride against the recorded run that a long skirt's run takes.
+const SKIRT_RUN_STRIDE_LEAST := 0.45
+
+
+## The fastest this figure's feet keep pace with the ground running, m/s: SKIRT_RUN_TOP_SPEED in a long
+## skirt (`PlayerController.SKIRT_RUN_SPEED`), else no limit.
+func top_run_speed() -> float:
+	return SKIRT_RUN_TOP_SPEED if _short_steps else INF
+
+
+## The run's stride against the recorded one (`own_step` metres) in a long skirt.
+static func skirt_run_stride(own_step: float) -> float:
+	return clampf(SKIRT_RUN_STEP / maxf(0.1, own_step), SKIRT_RUN_STRIDE_LEAST, 1.0)
+
+
+## Steps a minute a person runs at, at `speed` m/s: about 160 at 3.2 (1.2 m steps), 170 at 4 (1.4 m),
+## 196 at 6.2 (1.9 m). The recorded run (Mixamo "Running") steps at 171 a minute at its own 4.1 m/s.
+## Until 13 Dec 2026 a run faster than its clip lengthened the stride first, up to RUN_STRIDE_LONGEST,
+## at the clip's own cadence: 2.2 m steps at 172 a minute at the player's 6.2 m/s (owner: "the running
+## step is too long").
+static func run_cadence(speed: float) -> float:
+	return 122.0 + 12.0 * speed
+
+
 ## Vector2(strides a second, stride length against the recorded one) of gait `n` at `speed`, its
 ## cadence at most `top_spm` steps a minute (past that the feet slip a little rather than scurry).
 func _match(n: String, speed: float, top_spm: float) -> Vector2:
 	var own := maxf(0.05, gait_speed(n))
 	var length := maxf(0.05, clip_length(n))
 	var ratio := speed / own
-	var k := clampf(ratio, 1.0, STRIDE_LONGEST)
-	if ratio < MATCH_RATE_MIN:
+	# A run: at the cadence people run this fast (`run_cadence`), the stride making up the rest.
+	var k := clampf(ratio * 120.0 / length / run_cadence(speed), STRIDE_SHORTEST, RUN_STRIDE_LONGEST)
+	if n == "walk":
+		k = clampf(ratio * 120.0 / length / natural_cadence(speed), STRIDE_SHORTEST, STRIDE_LONGEST)
+	elif ratio < MATCH_RATE_MIN:
 		k = maxf(STRIDE_SHORTEST, ratio / MATCH_RATE_MIN)
+	if _short_steps and n == "walk":
+		# In a saree or a veshti: no longer steps than recorded, the legs inside the cloth.
+		k = minf(k, 1.0)
+	elif _short_steps:
+		# Running in one: short quick steps, the ankles at most about 0.6 m apart (`SKIRT_RUN_STEP`).
+		k = minf(k, skirt_run_stride(own * length * 0.5))
+		top_spm = minf(top_spm, SKIRT_RUN_CADENCE)
 	var rate := minf(ratio / k, top_spm * length / 120.0)
 	return Vector2(rate / length, k)
 
@@ -634,7 +705,7 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 			else:
 				_start_t = 0.0
 		gait = next
-	var want_run := smoothstep(RUN_BLEND_FROM, RUN_BLEND_TO, speed)
+	var want_run := smoothstep(SKIRT_RUN_BLEND.x, SKIRT_RUN_BLEND.y, speed) if _short_steps else smoothstep(RUN_BLEND_FROM, RUN_BLEND_TO, speed)
 	var want_sprint := 0.0 if gentle_run else smoothstep(SPRINT_BLEND_FROM, SPRINT_BLEND_TO, speed)
 	_run_share = want_run if dt <= 0.0 else move_toward(_run_share, want_run, RUN_SHARE_RATE * dt)
 	_sprint_share = want_sprint if dt <= 0.0 else move_toward(_sprint_share, want_sprint, RUN_SHARE_RATE * dt)
@@ -701,12 +772,14 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 	var run_w := weights["run"] + weights["sprint"]
 	# The sprint clip leans into the stride by itself: the swing's run lean is the jog's alone.
 	var limp := limp_amount()
+	if swing_enabled and poser != null and not seated and matched_gaits() and absf(stride_scale - 1.0) > 0.001:
+		# Off the gait's own speed: a longer (or shorter) stride before a quicker (or slower) cadence,
+		# the planted foot still keeping pace with the ground (G-1370). A blow leaves the legs to the
+		# gait (`ActionClips.OVER_LEGS`): their whole stride with it.
+		var legs := 1.0 if ActionClips.OVER_LEGS.has(String(action)) else free
+		GaitSwing.lengthen_stride(poser, 1.0 + (stride_scale - 1.0) * (1.0 - weights["idle"]) * legs)
 	if swing_enabled and poser != null and not seated and free > 0.01:
 		var on_clip := matched_gaits()
-		if on_clip and absf(stride_scale - 1.0) > 0.001:
-			# Off the gait's own speed: a longer (or shorter) stride before a quicker (or slower)
-			# cadence, the planted foot still keeping pace with the ground (G-1370).
-			GaitSwing.lengthen_stride(poser, 1.0 + (stride_scale - 1.0) * (1.0 - weights["idle"]) * free)
 		if limp > 0.0:
 			# A hurt right leg (G-963): shorter step, trunk over it, stiffer arms.
 			if on_clip:
@@ -1124,9 +1197,12 @@ func _play_shot_clip() -> void:
 		play_action(&"pistol_shoot", 0.0, 1.0, SHOT_CLIP_TIME)
 
 
-func play_reload() -> void:
+func play_reload(seconds: float = 1.2) -> void:
+	# The pistol reloads on its clip; every other gun with the solved hold's hands (13 Dec 2026).
 	if held_id == &"pistol" and held_node != null and has_action(&"reload") and not is_striking() and not is_kicking():
 		play_action(&"reload", 0.0, RELOAD_RATE)
+	else:
+		super(seconds)
 
 
 func _hands_on_clip() -> bool:
@@ -1170,6 +1246,9 @@ func wrist_bend(side: String, at: Array[Transform3D] = []) -> float:
 
 ## `share`: how much of the settling applies (less under an action clip, which places its own arms).
 func _settle_arms(share: float = 1.0) -> void:
+	if matched_gaits():
+		# The motion-capture gaits hold the arms where this body needs them (`ArmRoom`).
+		return
 	var want := 0.0
 	for n in GAITS:
 		want += float(ARM_SETTLE[n]) * weights[n]

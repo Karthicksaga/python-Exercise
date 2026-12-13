@@ -7297,3 +7297,94 @@ An outside review of the owner's gameplay video was checked frame by frame again
 
 Tests: `test_people_apart`, `test_route_sign_place`, `test_flight_wiring`, `test_pad_finder`. `test_police_fleet`
 changed on purpose: the owner's rule of 10 Dec (one death seen is not a star) was never carried into it.
+
+## Work of 12-13 Dec 2026, before the usage-limit stop: G-1972…G-1979
+- **G-1972: no lorries.** Removed from traffic and the world (owner); `test_no_lorries` guards it.
+- **G-1973: people keep their place when the player comes near.**
+- **G-1974: the run is the owner's running clip**, baked as run and sprint; the cadence is `122 + 12·v` steps a minute
+  (`HumanFigure.run_cadence`), so the step no longer stretches with speed.
+- **G-1975: `RUN_SPEED` is 5.0 m/s** (was 6.2), a step of about 1.6 m.
+- **G-1976: every vehicle can be taken through its door.** The driver is pulled out with both hands and lands flat beside
+  it. `assets/vehicles` data carries a per-vehicle stand fit (`pull_fit.json`, now under `src/vehicles/data/`), off where
+  it measured worse.
+- **G-1977: a door flung open in a theft stays flung**; closing it to a normal angle measured worse for clipping.
+- **G-1978: every person's clothes are re-weighted** (`clothWeights` mark); the player is `assets/people/hero.glb`.
+- **G-1979: launch to play** fell from about 60 s to about 37 s: the parking start retries three times, cast and traffic
+  models load early on desktop, the railway loads in parallel, and the splash shows the icon.
+
+## Theft pull clipping (13 Dec): G-1980…G-1984
+- **G-1980: the pulled driver's feet and hands.** Feet 0.38 m ahead and 0.24 m under the seated hips, knee pole up 1.2
+  (bus 0.35 and 0.18); each foot lifts 0.15 m more over the sill; pillar hand 0.42 m ahead and 0.66 m up; from 1.85 s to
+  2.95 s the far hand joins the near one on the carjacker's forearm. Driver frames through bodywork: 706 to 330.
+- **G-1981: a rider grabbed on a bike leans 8 degrees** (was 18) and the carjacker crouches half as much.
+- **G-1982: the gripping elbow bends towards (0.3 out, 0.6 down, 0.5 back)** (`CombatFigure.GRIP_POLE`).
+- **G-1983: a per-vehicle `stand_ahead`** (at most 0.15 m) moves the carjacker along the door.
+- **G-1984: the replay tool works out the driver before refitting the carjacker's grip.**
+
+## Arms and running (13 Dec): G-1990…G-1998
+- **G-1990: hands inside the body are fixed per person by turning the hand outward** (`hand idle`/`hand walk` in
+  `arm_room.json`, at most 25 degrees); an elbow bend (at most 20) is only a fallback.
+- **G-1991: the sprint is measured at `PlayerController.RUN_SPEED`**, a long skirt's run at its own top speed.
+- **G-1992: long-skirt run:** step 0.7 of the recorded one, 205 steps a minute, top 2.39 m/s, blended in from 1.6 to 2.2.
+- **G-1993: in a long skirt the player's top speed is 2.39 m/s** (`SKIRT_RUN_SPEED`).
+- **G-1994: `PeoplePool` sets `long_skirt` on every view it builds.**
+- **G-1995: the street walk's shortest step counts the style's shorter steps** (men 0.85, women 0.96); slower than that
+  the cadence drops.
+- **G-1996: a street person in a long skirt changes to the run 4 steps a minute under the brisk-walk top.**
+- **G-1997: `test_city_life` measures the pulled driver against the floor found by a ray.**
+- **G-1998: long-skirt ankle guards are 0.62 m (saree) and 0.69 m (lungi)**, as measured; the aim stays 0.6 m.
+
+## Far vehicle models and cameras (13 Dec): G-2000…G-2004
+- **G-2000: far vehicle models draw from the near model's materials and textures**, kept, re-surfaced or re-collapsed by
+  measured colour difference (`tools/models/far_models.json`); triangle budgets unchanged. The police car's far wheels
+  have 180 triangles each.
+- **G-2001: where collapse stops above budget, the faces seen least are removed**; a far wheel more than 2 cm off the near
+  wheel's box is stretched to match.
+- **G-2002: bus livery takes texture coordinates from the nearest near livery face**, so stripes stay straight.
+- **G-2003: a walker turning on the spot keeps its `generation`**; only a real move bumps it.
+- **G-2004: the bus "in seat" review camera looks across the cab.**
+
+## Collisions (13 Dec): G-2010…G-2019
+- **G-2010: a river's invisible bank wall ends 0.3 m under any raised road above it.**
+- **G-2011: a plant or street prop whose trunk stands well into a wall (over 20% of its box) is left out.**
+- **G-2012: a covered road's walls stop under a deck that runs over it.**
+- **G-2013: the building clearway keeps the kerb lane clear** (`Clearway.outer_lane` plus half a car).
+- **G-2014: two raised roads joined at a node lean across their overlap** (cross slope up to 0.25) instead of stepping.
+- **G-2015: a low deck over a street is trimmed, drawn surface, paint and colliders alike** (how far: superseded by
+  G-2019).
+- **G-2016: against a lower road that is itself raised, the trim takes only the upper deck's verge** (the general rule is
+  G-2019).
+- **G-2017: `site_pads.json` (decimetres) and `edge_drops.json` (id steps) ship packed.**
+- **G-2018: the Python reference reader applies the police-station clearing**, so its counts match the game's.
+- **G-2019: a raised road's own lanes are never cut.** `DeckMeshes.trim_at` trims a deck less than `CLEARANCE` (2.4 m)
+  above a lower road towards its kerb line by at most the deck's verge. Cutting to the kerb line made 49 holes on tile
+  2_6 that cars dropped through. Verge only: 172 raised / 339 street faults on 2_6, against 811 (49 holes) / 153.
+
+## Helicopter (13 Dec): G-2030…G-2033
+- **G-2030: rotors turn at most 0.27 of a blade gap per drawn frame**, so they do not strobe; a blur disc fades in from
+  45% to 95% power.
+- **G-2031: a crash is** a wall met at 6 m/s or more, the ground at 9 m/s or more, or the rotor disc touching at over
+  4 m/s. All are game-design estimates.
+- **G-2032: a crashed player helicopter** throws its rotor, falls, explodes, burns 24 s and returns to its pad after 45 s.
+- **G-2033: a police helicopter** climbs over obstacles; if it still hits one it burns, and no other comes for 90 s.
+
+## Start-up (13 Dec): G-2040…G-2042
+- **G-2040: the game starts in a light first scene** (`src/app/boot/boot_scene.tscn`) showing the loading screen while
+  Main compiles on a worker thread. The first scene never names `Main` in its types.
+- **G-2041: the first scene loads through `ThreadedLoads`** (one in flight, within the G-1153 cap).
+- **G-2042: boot lines before Main are kept** (`BootLog.early`).
+
+## Guns (13 Dec): G-2050…G-2056
+- **G-2050: guns are data**, one `GunStats` resource per gun listed by `catalog.tres`.
+- **G-2051: magazines and timed reloads**; switching guns cancels a reload.
+- **G-2052: a tap steps to the next gun, a hold opens the wheel** and slows the game to 0.3.
+- **G-2053: holds are posed in code from each gun's fore-end point**; only the pistol uses the pistol clips.
+- **G-2054: one-handed guns are carried on the right hip, long guns across the back.**
+- **G-2055: police carry service rifles only at five stars**; country pistols are pickups only.
+- **G-2056: gun models stay code-built until the owner approves real ones.**
+
+## Long skirts (13 Dec): G-2070…G-2071
+- **G-2070: a long skirt's hem takes `TUBE = -0.15`** (`tools/characters/cloth_weights.py`). At 0.2 the legs came 4-6 cm
+  out walking and 7-23 cm running; at 0, 2-3 cm walking.
+- **G-2071: a change to cloth weighting is applied by rebuilding from the copy taken before weighting**, and accepted
+  only after `test_cloth_fit` and `test_character_matrix`.

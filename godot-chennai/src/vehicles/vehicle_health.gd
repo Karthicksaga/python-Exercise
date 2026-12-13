@@ -11,7 +11,7 @@ extends RefCounted
 ## 35 km/h) costs `(MAX - FLAMES_BELOW) / durability.hits`, a hit of s km/h costs that times (energy, not speed)
 ## `(s / REFERENCE_KMH) ^ EXPONENT`. Below `FELT_FROM` the body takes nothing (parking bumps).
 ## So a hatchback (`hits` 7) is dented by its first real hit, smokes from the fifth and its bonnet
-## is in flames on the seventh; a motorbike burns after five, a truck or a bus after ten.
+## is in flames on the seventh; a motorbike burns after five, a bus after ten.
 ##
 ## **Stages** by health: clean, dented (below `DENTED_BELOW`), smoking (below `SMOKING_BELOW`),
 ## burning (at or below `FLAMES_BELOW`: flames from the bonnet; health then drains to 0 over

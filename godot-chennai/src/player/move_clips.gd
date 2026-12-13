@@ -9,10 +9,13 @@ extends RefCounted
 
 const PATH := LocomotionClips.MOVES_PATH
 const JUMP: PackedStringArray = ["jump_start", "jump_air", "jump_land"]
-const VEHICLE: PackedStringArray = ["car_enter_r", "car_exit_r", "car_pulled_r", "car_enter_l", "car_exit_l", "car_pulled_l"]
+const VEHICLE: PackedStringArray = ["car_enter_r", "car_exit_r", "car_pulled_r", "car_enter_l", "car_exit_l", "car_pulled_l",
+	"player_pull_r", "player_pull_l", "player_pull_bus_r", "player_pull_bus_l", "player_pull_bike_r", "player_pull_bike_l"]
 const LOOPS: PackedStringArray = ["jump_air"]
-## What a street person may need: being pulled out of the driver's seat in a carjack.
-const PULLED: PackedStringArray = ["car_pulled_r", "car_pulled_l"]
+## What a street person may need: being pulled out of the driver's seat in a carjack (12 Dec 2026: the
+## theft pull authored with the carjacker's `player_pull_*` in Blender, `tools/blender/author_carjack.py`).
+const PULLED: PackedStringArray = ["car_pulled_r", "car_pulled_l", "driver_pulled_r", "driver_pulled_l", "driver_pulled_bus_r",
+	"driver_pulled_bus_l", "bike_pulled_r", "bike_pulled_l", "driver_fall_back"]
 
 static var _source: RigData = null
 static var _clips: Dictionary[String, Animation] = {}
@@ -32,7 +35,7 @@ static func source() -> RigData:
 				var players := root.find_children("*", "AnimationPlayer", true, false)
 				if not players.is_empty():
 					var player := players[0] as AnimationPlayer
-					for n in JUMP + VEHICLE:
+					for n in JUMP + VEHICLE + PULLED:
 						if player.has_animation(n):
 							_clips[n] = player.get_animation(n)
 					_source = RigData.from_joints(root.get_node("Armature") as Node3D, root)
@@ -96,7 +99,8 @@ static func merged(base: Retarget.Result, over: Retarget.Result) -> Retarget.Res
 static func _wanted(only: PackedStringArray) -> Dictionary[String, Animation]:
 	var wanted: Dictionary[String, Animation] = {}
 	for n: String in _clips:
-		if only.is_empty() or only.has(n):
+		# (everything but a street person's own falls, unless asked for)
+		if (only.is_empty() and (not PULLED.has(n) or VEHICLE.has(n))) or only.has(n):
 			wanted[n] = _clips[n]
 	return wanted
 

@@ -163,15 +163,14 @@ func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedV
 		_use_drive_weights(next, _weights_hour if _weights_hour > -50.0 else hour)
 		walkers.set_spawn_weights(next.walk_weights)
 		traffic.use_signals(next.signals)
-	var cells: Dictionary[Vector2i, Array] = {}
-	if crowd != null:
-		cells = crowd.take_cells()
+	var before := crowd
 	crowd = CrowdField.new(next.places)
 	crowd.ground_ready = ground_ready
 	crowd.solid = solid
 	crowd.density = crowd_density
 	crowd.stops = stops
-	crowd.give_cells(cells)
+	if before != null:
+		crowd.carry_on(before)
 
 
 ## The area's traffic weights, reshaped for the hour (`TrafficHours.edge_weights`).
@@ -230,60 +229,60 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 	var for_walkers := obstacles.duplicate()
 	for_walkers.append_array(vehicles)
 	for_walkers.append_array(walker_obstacles)
+	# People standing about are walked round like anything else in the way, seen from afar (they were
+	# only pushed off at the last moment, which slid the walker along them).
+	for person in people:
+		if person.pose != CrowdField.WALK and person.distance < WALK_ROUND_REACH:
+			for_walkers.append(Vector3(person.pos.x, person.pos.y, 0.3))
 	walkers.update(dt, for_walkers, focus)
 	# Nobody stays inside a vehicle (G-1140): what the paths missed is parted after the step.
 	parted = walkers.part_from(traffic)
 	parted_boxes = walkers.part_from_boxes(solid_boxes)
 	var t2 := Time.get_ticks_usec()
-	var avoid := obstacles.duplicate()
-	avoid.append_array(vehicles)
+	# Of `obstacles`, those of a person's size are people on their feet (the player, fighters).
+	var bodies := PackedVector3Array()
+	var avoid := vehicles.duplicate()
+	for o in obstacles:
+		if o.z <= 0.5:
+			bodies.append(Vector3(o.x, o.y, BODY_RADIUS))
+		else:
+			avoid.append(o)
 	avoid.append_array(walker_obstacles)
 	crowd.density = crowd_density
-	people = crowd.people_near(focus, hour, time, avoid) if crowds_on else ([] as Array[CrowdField.Person])
-	_part_people(dt, obstacles)
+	people = crowd.people_near(focus, hour, time, avoid, bodies, walkers.positions()) if crowds_on else ([] as Array[CrowdField.Person])
+	_part_people(dt, bodies)
 	crowd_moved = 0
 	if not solid_boxes.is_empty():
 		for person in people:
 			var out := AgentSystem.out_of_boxes(person.pos, solid_boxes, CROWD_BOX_CLEAR)
 			if out != person.pos:
+				crowd.shift(person.key, out - person.pos)
 				person.pos = out
 				crowd_moved += 1
 	cost_usec = Vector3i(t1 - t0, t2 - t1, Time.get_ticks_usec() - t2)
 
 
-## How far each struck person of the crowd has been knocked from their spot (G-1968), metres; written
-## between steps (`shove_crowd`).
-var crowd_shoves: Dictionary[int, Vector2] = {}
-const CROWD_SHOVE_MAX := 1.0
+## A person on their feet as a body others keep clear of, metres.
+const BODY_RADIUS := 0.32
+## Walkers go round people standing this near the focus.
+const WALK_ROUND_REACH := 45.0
 
 
-func shove_crowd(key: int, by: Vector2) -> void:
-	if crowd_shoves.size() > 64:
-		crowd_shoves.clear()
-	var was: Vector2 = crowd_shoves.get(key, Vector2.ZERO)
-	crowd_shoves[key] = (was + by).limit_length(CROWD_SHOVE_MAX)
+## Person `key` of the crowd is struck from world point `from` and carried `by` metres (G-1968),
+## between steps.
+func shove_crowd(key: int, by: Vector2, from: Vector2) -> void:
+	if crowd != null:
+		crowd.strike(key, by, from)
 
 
-## Nobody walks through anybody (G-1969). The player and the fighters (`obstacles` of a person's
-## size) push the crowd and the walkers aside; the walkers slide past the crowd and each other.
-func _part_people(dt: float, obstacles: PackedVector3Array) -> void:
-	var bodies := PackedVector3Array()
-	for o in obstacles:
-		if o.z <= 0.5:
-			bodies.append(Vector3(o.x, o.y, 0.32))
+## Nobody walks through anybody (G-1969): walkers still too near a person (the player, fighters, the
+## crowd) or each other after their step are eased apart. The crowd sees to itself (`CrowdField`).
+func _part_people(dt: float, bodies: PackedVector3Array) -> void:
+	var all := bodies.duplicate()
 	for person in people:
-		if not crowd_shoves.is_empty() and crowd_shoves.has(person.key):
-			var to := person.pos + crowd_shoves[person.key]
-			if not crowd.solid.is_valid() or crowd.solid.call(to) != true:
-				person.pos = to
-		for b in bodies:
-			var d := person.pos - Vector2(b.x, b.y)
-			var gap := d.length()
-			if gap < b.z + 0.3 and gap > 0.01:
-				person.pos += d / gap * (b.z + 0.3 - gap)
-	for person in people:
-		bodies.append(Vector3(person.pos.x, person.pos.y, 0.3))
-	walkers.part_people(dt, bodies)
+		if person.distance < WALK_ROUND_REACH:
+			all.append(Vector3(person.pos.x, person.pos.y, 0.28))
+	walkers.part_people(dt, all)
 
 
 ## Vehicles as circles people keep clear of: one per car, three along a bus.

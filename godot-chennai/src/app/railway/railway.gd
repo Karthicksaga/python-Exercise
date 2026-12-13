@@ -130,28 +130,43 @@ func _init() -> void:
 func prepare(city: CityWorld, player: PlayerRig) -> String:
 	world = city
 	rig = player
+	# The car models and the stations' photo atlas need nothing else: they load on their own workers
+	# while the network is read and indexed (they were one after another, about half of this step).
+	var models_task := BackgroundTask.start(func() -> TrainModels: return TrainModels.load_all())
+	# The stations' photo atlas (G-560), imported and loaded off the main thread.
+	var atlas_task := BackgroundTask.start(func() -> Texture2D: return StationKit.load_atlas())
 	network = await BackgroundTask.start(func() -> RailNetwork: return RailNetwork.load_file()).finish(get_tree())
 	if network.error != "":
+		await models_task.finish(get_tree())
+		await atlas_task.finish(get_tree())
 		return network.error
 	var source := city.source
 	var origin := source.get_grid_origin()
 	var size := source.get_chunk_size()
 	var net := network
-	index = await BackgroundTask.start(func() -> RailIndex: return RailIndex.build(net, origin, size)).finish(get_tree())
+	BootLog.mark("trains: network read")
+	# The index, the platforms and the map's rail all read the network only: side by side.
+	var index_task := BackgroundTask.start(func() -> RailIndex: return RailIndex.build(net, origin, size))
+	var platforms_task := BackgroundTask.start(func() -> Array[StationLayout.Platform]: return StationLayout.platforms(net))
+	var map_task := BackgroundTask.start(func() -> MapRail: return MapRailFeed.build(net))
+	index = await index_task.finish(get_tree())
 	index.deck_probe = RoadHeights.create(city.layouts).surfaces_at  # the overhead line stops short under flyovers
 	city.set_rail_index(index)  # trees keep clear of the tracks (G-383)
-	platforms = await BackgroundTask.start(func() -> Array[StationLayout.Platform]: return StationLayout.platforms(net)).finish(get_tree())
-	models = await BackgroundTask.start(func() -> TrainModels: return TrainModels.load_all()).finish(get_tree())
-	map_rail = await BackgroundTask.start(func() -> MapRail: return MapRailFeed.build(net)).finish(get_tree())
+	BootLog.mark("trains: track index")
+	platforms = await platforms_task.finish(get_tree())
+	BootLog.mark("trains: platforms")
+	models = await models_task.finish(get_tree())
+	BootLog.mark("trains: car models")
+	map_rail = await map_task.finish(get_tree())
 	if models.error != "":
 		push_warning(models.error)
 	materials = RailMaterials.create()
-	# The stations' photo atlas (G-560), imported and loaded off the main thread.
-	var atlas: Texture2D = await BackgroundTask.start(func() -> Texture2D: return StationKit.load_atlas()).finish(get_tree())
+	var atlas: Texture2D = await atlas_task.finish(get_tree())
 	materials.set_station_atlas(atlas)
 	for p in platforms:
 		platform_counts[p.station.id] = StationLayout.platform_count(platforms, p.station.id)
 	font = RailFonts.with_tamil()
+	BootLog.mark("trains: map and station atlas")
 	tracks_view = RailTracksView.new()
 	tracks_view.name = "Tracks"
 	add_child(tracks_view)
@@ -162,6 +177,7 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	for line in network.lines:
 		stations_view.half_train[line.id] = models.train_length(line.train_type) / 2.0
 	stations_view.setup(platforms, materials, font)
+	BootLog.mark("trains: tracks and stations built")
 	trains_view = TrainsView.new()
 	trains_view.name = "Trains"
 	add_child(trains_view)
@@ -200,6 +216,7 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	for p in platforms:
 		_platform_points.append(p.line.path.at(p.stop.s).point())
 	apply_quality(quality)
+	BootLog.mark("trains: views ready")
 	prepared = true
 	return ""
 

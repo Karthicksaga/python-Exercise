@@ -21,6 +21,8 @@ const SURFACE := -0.75
 const BUND := 0.55
 const BUND_WIDTH := 0.35
 const BARRIER := 2.2
+## The barrier ends this far under a deck's surface, metres (the deck may slope over a 2 m piece).
+const UNDER_DECK := 0.3
 const SHORE := 1.4
 const RIVER_KINDS: Array[StringName] = [&"river", &"canal", &"stream"]
 const BANK := Color(0.47, 0.42, 0.34)
@@ -179,9 +181,30 @@ func _bank(decks: DeckMeshes, a: Vector2, b: Vector2, into: Vector2, layout: Cit
 		decks._face(decks._v3(p0, SURFACE), decks._v3(p1, SURFACE), decks._v3(p1, BUND), decks._v3(p0, BUND), BUND_COLOR, false)
 		decks._face(decks._v3(q1, 0.0), decks._v3(q0, 0.0), decks._v3(q0, BUND), decks._v3(q1, BUND), BUND_COLOR, false)
 		decks._face(decks._v3(p0, BUND), decks._v3(p1, BUND), decks._v3(q1, BUND), decks._v3(q0, BUND), BUND_TOP, false)
-		# The barrier: both faces of the bund, carried up invisibly to BARRIER.
-		decks._solid([decks._v3(p0, SURFACE), decks._v3(p1, SURFACE), decks._v3(p1, BARRIER), decks._v3(p0, SURFACE), decks._v3(p1, BARRIER), decks._v3(p0, BARRIER)])
-		decks._solid([decks._v3(q0, 0.0), decks._v3(q1, 0.0), decks._v3(q1, BARRIER), decks._v3(q0, 0.0), decks._v3(q1, BARRIER), decks._v3(q0, BARRIER)])
+		# The barrier: both faces of the bund, carried up invisibly to BARRIER, or to just under a low
+		# bridge (it stood up through the 1.2 m deck of Porur Bridge and stopped every car).
+		var top := minf(BARRIER, _deck_over((p0 + p1) / 2.0, layout) - UNDER_DECK)
+		decks._solid([decks._v3(p0, SURFACE), decks._v3(p1, SURFACE), decks._v3(p1, top), decks._v3(p0, SURFACE), decks._v3(p1, top), decks._v3(p0, top)])
+		decks._solid([decks._v3(q0, 0.0), decks._v3(q1, 0.0), decks._v3(q1, top), decks._v3(q0, 0.0), decks._v3(q1, top), decks._v3(q0, top)])
+
+
+## The lowest raised road over this bank, metres above the ground (INF when none).
+func _deck_over(p: Vector2, layout: CityLayout) -> float:
+	if layout == null:
+		return INF
+	var low: Array[float] = [INF]
+	layout.segments_near(p, 24.0, func(ri: int, i: int) -> bool:
+		var road := layout.roads[ri]
+		if road.tunnel or not road.is_raised():
+			return false
+		var a := road.points[i]
+		var run := a.distance_to(road.points[i + 1])
+		var q := Geometry2D.get_closest_point_to_segment(p, a, road.points[i + 1])
+		var h := road.height_at(i, a.distance_to(q) / maxf(run, 0.01))
+		if h >= 0.6 and q.distance_to(p) < road.width / 2.0 + 1.5:
+			low[0] = minf(low[0], h)
+		return false)
+	return low[0]
 
 
 ## True when a road or path crosses here at ground level (the bund opens for it).

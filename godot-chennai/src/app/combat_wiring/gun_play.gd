@@ -47,10 +47,21 @@ const SNAP_TIME := 0.25
 const ACQUIRE_SCALE := 2.0
 ## A civilian is aimed at only within this of the crosshair, radians (about 7 degrees).
 const CIVILIAN_CONE := 0.12
-## Per weapon: the view's kick up (radians), its shake (trauma) and the flash's size.
-const RECOIL := {"pistol": 0.035, "revolver": 0.06, "shotgun": 0.08, "coach_gun": 0.1, "smg": 0.014, "carbine": 0.022}
-const TRAUMA := {"pistol": 0.1, "revolver": 0.22, "shotgun": 0.3, "coach_gun": 0.36, "smg": 0.05, "carbine": 0.09}
-const FLASH := {"pistol": 1.0, "revolver": 1.35, "shotgun": 1.6, "coach_gun": 1.85, "smg": 0.8, "carbine": 1.15}
+## Per weapon: the view's kick up (radians), its shake (trauma) and the flash's size, from each gun's
+## `GunStats` (13 Dec 2026).
+static var RECOIL: Dictionary = _feel(0)
+static var TRAUMA: Dictionary = _feel(1)
+static var FLASH: Dictionary = _feel(2)
+
+
+static func _feel(which: int) -> Dictionary:
+	var out := {}
+	for id in Weapons.guns():
+		var g := Weapons.stats(id)
+		out[id] = g.recoil_view if which == 0 else (g.trauma if which == 1 else g.flash)
+	return out
+
+
 ## Heights above the player's feet: the chest (the rules' rays) and the shoulders (the aim's start).
 const CHEST := 1.2
 const SHOULDER := 1.42
@@ -91,6 +102,8 @@ var _aim_for := 0.0
 var _since_fire := 99.0
 ## FIRE last step, and the seconds left for a press that has not fired yet.
 var _fire_was := false
+## The gun being reloaded at the last step (the hands' reload starts when a reload does).
+var _reload_was := ""
 var _press_left := 0.0
 
 
@@ -110,6 +123,11 @@ func step(dt: float, at: Vector2, on_foot: bool, fire: bool, state: Combat.Playe
 	var gid := str(gun["id"])
 	holding = on_foot and drawn and Weapons.is_gun(gid) and combat.arsenal.ammo_of(gid) > 0
 	_since_fire += dt
+	var reloading := combat.arsenal.reloading()
+	if reloading != _reload_was:
+		_reload_was = reloading
+		if reloading != "" and holding and rig.body.figure != null:
+			rig.body.figure.play_reload(float(Weapons.spec(reloading).get("reload", 1.2)))
 	if not holding:
 		_drop_aim()
 		_press_left = 0.0

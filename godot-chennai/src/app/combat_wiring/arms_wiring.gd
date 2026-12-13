@@ -34,6 +34,9 @@ var regrouping: Dictionary[String, float] = {}
 var _views: Dictionary[String, Node3D] = {}
 ## What the player has drawn: "" hands free (the default), a gun id or "bat" (owner, 7 Dec 2026).
 var drawn := ""
+## The last one-handed and long gun drawn: the ones carried on the hip and the back.
+var _last_hip := ""
+var _last_back := ""
 var _spin := 0.0
 var _ring_mesh: TorusMesh = null
 
@@ -144,8 +147,24 @@ func reset() -> void:
 ## The weapon button: the next gun.
 func switch_weapon() -> void:
 	var gun := combat.arsenal.cycle()
-	notice.emit(str(Weapons.spec(gun)["name"]), "%d rounds" % combat.arsenal.ammo_of(gun), 1.2)
+	notice.emit(label(gun), Tr.t("toast.drawn_rounds", [combat.arsenal.ammo_of(gun)]), 1.2)
 	save()
+
+
+## A weapon's name for the player (`weapon.<id>`, a street prop's own, the bat's).
+static func label(id: String) -> String:
+	if id == "" or id == "fists":
+		return Tr.t("weapon.fists")
+	if FightProps.is_prop(id):
+		return StreetBrawls.label(id)
+	return Tr.t("weapon.%s" % id)
+
+
+## The short name on buttons and the HUD (`weapon_short.<id>`).
+static func short_label(id: String) -> String:
+	if id == "" or id == "fists" or not Weapons.is_gun(id):
+		return label(id)
+	return Tr.t("weapon_short.%s" % id)
 
 
 ## Crews onto their corners near the player and far ones away; pickups walked over taken. Returns
@@ -205,7 +224,7 @@ func step(dt: float, at: Vector2, on_foot: bool, objective: Dictionary) -> Array
 				combat.arsenal.select(weapon)
 			if drawn == weapon and added > 0:
 				reloaded.emit(weapon)
-		notice.emit("Picked up: %s" % w["name"], "+%d rounds · %d carried" % [added, combat.arsenal.ammo_of(weapon)] if w["kind"] == "gun" else "HIT swings it", 2.5)
+		notice.emit(Tr.t("toast.picked_up", [label(weapon)]), Tr.t("toast.picked_rounds", [added, combat.arsenal.ammo_of(weapon)]) if w["kind"] == "gun" else Tr.t("toast.drawn_melee"), 2.5)
 		save()
 		if str(spot.get("crime", "")) != "":
 			crime_committed.emit(str(spot["crime"]))
@@ -262,7 +281,7 @@ func reward(m: MissionData.Mission) -> String:
 			continue
 		var ammo := int(w.get("ammo", 0))
 		combat.arsenal.give(id, ammo)
-		lines.append("%s%s" % [Weapons.spec(id)["name"], " +%d" % ammo if ammo > 0 else ""])
+		lines.append("%s%s" % [label(id), " +%d" % ammo if ammo > 0 else ""])
 	save()
 	return " · ".join(lines)
 
@@ -326,6 +345,7 @@ func draw_next() -> String:
 			drawn = ""
 	if drawn != "" and Weapons.is_gun(drawn):
 		combat.arsenal.select(drawn)
+		_remember(drawn)
 		combat.arsenal.bat_drawn = false
 	else:
 		combat.arsenal.bat_drawn = drawn == "bat"
@@ -334,11 +354,67 @@ func draw_next() -> String:
 	return drawn
 
 
+func _remember(gun: String) -> void:
+	if str(Weapons.stats(gun).holster) == "hip":
+		_last_hip = gun
+	else:
+		_last_back = gun
+
+
 ## The street prop in hand is let go (it is not carried away like a gun).
 func _let_go_prop() -> void:
 	var p := combat.arsenal.drop_prop()
 	if p != "":
 		prop_dropped.emit(p)
+
+
+## The previous weapon (the mouse wheel up): the DRAW order backwards, hands free before the first.
+func draw_prev() -> String:
+	var list: Array[String] = [""]
+	list.append_array(drawable())
+	return draw_to(WeaponWheel.step(list, drawn, -1))
+
+
+## The weapon wheel's entries now (`WeaponWheel.entries`): hands free, then what can be drawn.
+func wheel_entries() -> Array[String]:
+	return WeaponWheel.entries(drawable())
+
+
+## Number key `slot` (0 hands free): the first weapon of the slot, the next one there when one is
+## out already (`WeaponWheel.pick_slot`). Returns what is in hand now.
+func draw_slot(slot: int) -> String:
+	return draw_to(WeaponWheel.pick_slot(wheel_entries(), drawn, slot))
+
+
+## What number key `slot` would take out (nothing changes).
+func draw_slot_peek(slot: int) -> String:
+	return WeaponWheel.pick_slot(wheel_entries(), drawn, slot)
+
+
+## Takes out `id` ("" hands free); what is in hand now.
+func draw_to(id: String) -> String:
+	if id == "":
+		holster()
+	else:
+		take_out(id)
+	return drawn
+
+
+## The guns carried on the body now (`CombatFx.holsters`): {hip, back}, each the last one of its
+## kind drawn, else the first loaded one; never the one in the hand's place twice.
+func carried() -> Dictionary:
+	var hip := ""
+	var back := ""
+	var a := combat.arsenal
+	for g in a.guns():
+		if a.ammo_of(g) <= 0:
+			continue
+		var place := str(Weapons.stats(g).holster)
+		if place == "hip" and (hip == "" or g == _last_hip):
+			hip = g
+		elif place == "back" and (back == "" or g == _last_back):
+			back = g
+	return {"hip": hip, "back": back}
 
 
 ## Takes out weapon `id` directly (the cheat phone, tests): false when it cannot be drawn (not owned,
@@ -351,6 +427,7 @@ func take_out(id: String) -> bool:
 	drawn = id
 	if Weapons.is_gun(id):
 		combat.arsenal.select(id)
+		_remember(id)
 	combat.arsenal.bat_drawn = id == "bat"
 	combat.arsenal.prop_drawn = FightProps.is_prop(id)
 	return true

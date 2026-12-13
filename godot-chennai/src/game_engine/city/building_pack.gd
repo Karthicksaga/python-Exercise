@@ -82,6 +82,7 @@ static func load_pack(load_meshes: bool = true) -> BuildingPack:
 
 ## Build-time packed meshes (G-1480), written by `tools/boot_pack/boot_pack_build.gd`.
 const BAKED_PATH := DIR + "/baked_meshes.bin"
+const PackWallsScript := preload("res://src/game_engine/city/pack_walls.gd")
 const BootPackScript := preload("res://src/game_world/boot_pack.gd")
 
 
@@ -273,6 +274,19 @@ static func obb_footprint(xf: Transform3D, mesh_aabb: AABB) -> PackedVector2Arra
 		xf * Vector3(lo.x, 0.0, hi.z),
 	]:
 		out.append(Vector2(pt.x, pt.z))
+	return out
+
+
+## Where an asset's walls stand once placed by `xf` (x, z): its drawn wall outline (`PackWalls`), or the
+## model's whole box when the asset is not listed there.
+static func wall_outline(asset: String, mesh_aabb: AABB, xf: Transform3D) -> PackedVector2Array:
+	var local := PackWallsScript.outline(asset)
+	if local.size() < 3:
+		return obb_footprint(xf, mesh_aabb)
+	var out := PackedVector2Array()
+	for q in local:
+		var at := xf * Vector3(q.x, 0.0, q.y)
+		out.append(Vector2(at.x, at.z))
 	return out
 
 

@@ -37,8 +37,6 @@ MODELS = {
     "auto_chennai": ("auto_rickshaw", "Chennai auto"),
     "super_gt": ("coupe", "Super GT"),
     "electric_suv": ("suv", "Electric SUV"),
-    "truck_a": ("goods_carrier", "Flatbed truck"),
-    "truck_b": ("goods_carrier", "Cargo truck"),
     "mini_hatch": ("hatchback", "Mini hatchback"),
     "sport_coupe": ("coupe", "Sport coupe"),
     "sport_bike": ("legacy/motorbike", "Sport bike"),
@@ -47,8 +45,7 @@ MODELS = {
 }
 
 
-# the third LOD of the truck has 96-triangle wheels that float 5 cm above the ground: only two LODs are shipped
-MAX_LODS = {"truck_a": 2, "truck_b": 1, "sport_bike": 1, "cruiser_bike": 2}
+MAX_LODS = {"sport_bike": 1, "cruiser_bike": 2}
 # a wheel that sinks 3 mm too far below the ground (model_checks tolerance is 3 cm): its node is lifted by this much (m)
 LIFT_WHEEL = {"hatch_b": ("wheel_fl", 0.004)}
 
@@ -258,7 +255,7 @@ def main() -> None:
                 lift_wheel(GAME / l["file"], *LIFT_WHEEL[mid])
         m = convert(mid)
         (GAME / f"{mid}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-        # the lorries' cabs are measured, not estimated (and truck_b is turned to face -Z): cab_fix.py
+        # cabs measured, not estimated: cab_fix.py
         import cab_fix
         if mid in cab_fix.CABS:
             cab_fix.fix(mid)

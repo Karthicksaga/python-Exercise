@@ -153,8 +153,8 @@ func test_the_road_ahead_is_seen_through_every_closed_body() -> bool:
 	return true
 
 
-## 6 Dec 2026 bug list item 1: the stolen flatbed's (truck_a) estimated seat put the driver on the flat
-## bed 2.1 m behind the cab (hips 0.1 m under the bed's top), and truck_b was built facing backwards
+## 6 Dec 2026 bug list item 1: a stolen flatbed's (since removed) estimated seat put the driver on the flat
+## bed 2.1 m behind the cab (hips 0.1 m under the bed's top), and a second lorry was built facing backwards
 ## (its seat in the cargo box, 0.36 m under the load floor). For every closed vehicle, with the glass
 ## cut as the driver's view draws it (a scan's interior blobs gone): the line from the driver's hips up
 ## to the eyes (where the torso and head are) meets nothing of the body; there is a roof over the eyes
@@ -199,7 +199,7 @@ func test_the_driver_sits_in_the_cab_under_its_roof() -> bool:
 
 
 func test_the_cockpit_prop_only_where_no_wheel_is_drawn() -> bool:
-	for id: StringName in [&"hatch_a", &"sedan_b", &"super_gt", &"police", &"truck_a", &"hatchback", &"bus", &"auto", &"motorbike"]:
+	for id: StringName in [&"hatch_a", &"sedan_b", &"super_gt", &"police", &"hatchback", &"bus", &"auto", &"motorbike"]:
 		var variant := VehicleCatalog.variant(id)
 		var m := VehicleModel.build(variant.type, variant)
 		DriverView.clear_cache()

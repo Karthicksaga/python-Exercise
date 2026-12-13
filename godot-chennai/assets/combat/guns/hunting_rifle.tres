@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "hunting_rifle"
+display_name = "Bolt-action rifle"
+slot = 6
+hold = &"long"
+hands = 2
+holster = &"back"
+damage = 90.0
+range_m = 110.0
+interval = 1.25
+pellets = 1
+spread = 0.0
+aim_assist = 0.35
+falloff_from = 0.8
+falloff_to = 0.85
+max_ammo = 40
+clip = 5
+magazine = 5
+reload_time = 2.8
+price = 6000
+recoil_view = 0.09
+trauma = 0.32
+flash = 1.7
+hand_kick = 0.06
+muzzle_climb = 0.2
+sound = "shot"
+sound_pitch = 0.78
+sound_gain = 1.2
+model = ""
+muzzle = Vector3(0.0, 0.06, 0.88)
+foregrip = Vector3(0.0, 0.005, 0.34)
+npc_damage = 18.0
+npc_range = 40.0
+npc_interval = 3.2
+npc_accuracy = 0.55
+police_range = 22.0
+drop_ammo = 5
+police_issue = false
+metadata/note = "Old bolt-action hunting rifle with a scope: one heavy shot to 110 m, then work the bolt; five rounds."

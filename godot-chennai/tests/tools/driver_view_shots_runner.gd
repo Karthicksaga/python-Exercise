@@ -2,13 +2,13 @@ extends Node
 ## The work of `driver_view_shots.gd`, loaded once the autoloads exist (a SceneTree script is compiled
 ## before them, so it cannot name `WorldOrigin`). Not a test.
 
-const VARIANTS: Array[StringName] = [&"hatchback", &"hatch_a", &"sedan_b", &"police", &"electric_suv", &"saloon", &"suv", &"coupe", &"super_gt", &"race_car", &"taxi", &"ambulance", &"goods_carrier", &"truck_a", &"auto", &"share_auto", &"motorbike", &"sport_bike", &"cruiser_bike", &"bus", &"bus_lowfloor", &"bus_mofussil"]
+const VARIANTS: Array[StringName] = [&"hatchback", &"hatch_a", &"sedan_b", &"police", &"electric_suv", &"saloon", &"suv", &"coupe", &"super_gt", &"race_car", &"taxi", &"ambulance", &"goods_carrier", &"auto", &"share_auto", &"motorbike", &"sport_bike", &"cruiser_bike", &"bus", &"bus_lowfloor", &"bus_mofussil"]
 ## Close-ups of the hands on the wheel or bars, turned (`--only=hands` or `hands_<id>`).
-const HANDS: Array[StringName] = [&"hatch_a", &"bus", &"truck_a", &"auto", &"motorbike"]
+const HANDS: Array[StringName] = [&"hatch_a", &"bus", &"auto", &"motorbike"]
 const LOOK_LEFT: Array[StringName] = [&"hatch_a", &"sedan_b", &"bus", &"motorbike", &"auto"]
 ## The seated driver seen from outside (`--only=seated` or `seated_<id>`): the lorries whose seats were
 ## estimated (6 Dec 2026 bug list item 1).
-const SEATED: Array[StringName] = [&"truck_a", &"truck_b", &"goods_carrier"]
+const SEATED: Array[StringName] = [&"goods_carrier"]
 
 var out := "user://driver_shots"
 var only := PackedStringArray()
@@ -41,6 +41,9 @@ func run() -> void:
 	for id: StringName in SEATED:
 		if only.has("seated") or only.has("seated_" + String(id)):
 			await _seated(id)
+	for arg in only:
+		if arg.begins_with("wheel_"):
+			await _wheel(StringName(arg.trim_prefix("wheel_")))
 	if only.is_empty() or only.has("bike"):
 		await _bike()
 	if only.is_empty() or only.has("cab"):
@@ -118,6 +121,53 @@ func _driver(id: StringName) -> void:
 	yard.driving.gas = false
 	if fc.view == FollowCamera.VIEW_DRIVER:
 		yard.wiring.toggle_driver_view()
+	await _leave(v)
+	v.queue_free()
+	await _frames(5)
+
+
+## `--only=wheel_<id>`: the driver's view with the wheel hard left, straight and hard right, the bonnet
+## view hard left, and the vehicle from outside ahead hard left and hard right (the front wheels), all
+## one after another on full lock, standing still.
+func _wheel(id: StringName) -> void:
+	var v := yard.spawn(id, Vector3(0, 0, 20), 0.0, &"ride")
+	await _frames(30)
+	await _board(v)
+	var fc := yard.camera()
+	fc.camera.make_current()
+	if fc.view != FollowCamera.VIEW_DRIVER:
+		yard.wiring.toggle_driver_view()
+	await _frames(240)
+	for turn: Array in [["left", -1.0], ["ahead", 0.0], ["right", 1.0]]:
+		yard.driving.steer = float(turn[1])
+		await _frames(50)
+		await _shot("wheel_%s_driver_%s" % [id, turn[0]])
+		var fig := yard.rig.body.figure
+		var seat := (yard.rider as PlayerRiderLink).seat_for(v.type)
+		print("[wheel] %s %s: steering %.2f, hand miss %.3f m, seat lean %.2f, eye pulled back %.2f, head %s" % [id, turn[0], v.steering(), seat.last_miss, seat.lean, DriverView.of(v.type).pulled_back, fig.to_global(fig.poser.at(PoseRig.HEAD)) - fc.camera.global_position if fig.poser != null else Vector3.ZERO])
+		if float(turn[1]) != 0.0:
+			# The same seen from ahead, the vehicle hidden: what the body in the seat does.
+			v.model.visible = false
+			cam.fov = 40
+			cam.look_at_from_position(v.global_transform * (v.type.driver + Vector3(-0.9, 0.9, -2.0)), v.global_transform * (v.type.driver + Vector3(0, 0.3, 0)))
+			cam.make_current()
+			await _shot("wheel_%s_body_%s" % [id, turn[0]])
+			v.model.visible = true
+			fc.camera.make_current()
+	yard.driving.steer = -1.0
+	fc.set_view(FollowCamera.VIEW_BONNET)
+	await _frames(50)
+	await _shot("wheel_%s_bonnet" % id)
+	fc.set_view(FollowCamera.VIEW_CHASE)
+	await _frames(40)
+	await _shot("wheel_%s_chase" % id)
+	var c := v.global_position
+	var e := v.type.spec.extent()
+	cam.fov = 40
+	cam.look_at_from_position(c + v.global_basis * Vector3(3.2, 1.2, e.position.z - 3.4), c + v.global_basis * Vector3(0, 0, e.position.z + 1.0))
+	cam.make_current()
+	await _shot("wheel_%s_outside" % id)
+	fc.camera.make_current()
 	await _leave(v)
 	v.queue_free()
 	await _frames(5)

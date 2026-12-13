@@ -17,6 +17,7 @@ extends RefCounted
 ## Render layer of every merged chunk mesh (bit 2, value 2). Street lights leave it out of
 ## their cull mask (G-259): a merged chunk mesh spans 250 m, so on the Mobile renderer each lamp
 ## near it was evaluated for every pixel of the chunk's ground and walls.
+const EdgeDropsScript := preload("res://src/game_world/city/edge_drops.gd")
 const RENDER_LAYER := 2
 const PIECE_BUILDINGS := 48
 const AC_UNITS := 0.3
@@ -220,6 +221,22 @@ static func _trace(cell: Vector2i, phase: String, started: int) -> void:
 		print("[chunk] %d,%d %-16s %6d ms  static %d MB  peak %d MB  thread %d" % [cell.x, cell.y, phase, (Time.get_ticks_usec() - started) / 1000, OS.get_static_memory_usage() >> 20, OS.get_static_memory_peak_usage() >> 20, OS.get_thread_caller_id()])
 
 
+## The buildings a chunk draws and collides with: one rule for the full build, the quick level and
+## the audits. Merged from every source, then cleared of what stands there already.
+static func plan_buildings(kit: Kit, cell: Vector2i, chunk: ChunkData, layout: CityLayout, square: Rect2, detail: DetailTile) -> void:
+	# Buildings other datasets add where OSM has none (G-221).
+	kit.source.apply_fusion(chunk)
+	if not kit.landmarks.is_empty():
+		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
+	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
+	# No two footprints drawn inside each other (owner's bug list 6 Dec 2026: overlapping homes).
+	chunk.buildings = EdgeDropsScript.apply(BuildingOverlap.drop_overlaps(chunk.buildings))
+	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
+	if kit.clearway != null:
+		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
+	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
+
+
 static func build(kit: Kit, cell: Vector2i) -> Build:
 	var started := Time.get_ticks_usec()
 	var out := Build.new()
@@ -231,11 +248,6 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	if not chunk.ok():
 		out.error = chunk.error
 		return out
-	# Buildings other datasets add where OSM has none (G-221): the same building path below.
-	kit.source.apply_fusion(chunk)
-	_trace(cell, "fusion", started)
-	if not kit.landmarks.is_empty():
-		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
 	var layout := kit.layouts.layout_for(cell)
 	_trace(cell, "layout", started)
 	var spans := layout.spans_in(cell)
@@ -243,13 +255,8 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
 	var detail := kit.source.detail_for(cell)
 	_trace(cell, "detail", started)
-	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
-	# No two footprints drawn inside each other (owner's bug list 6 Dec 2026: overlapping homes).
-	chunk.buildings = BuildingOverlap.drop_overlaps(chunk.buildings)
-	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
-	if kit.clearway != null:
-		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
-	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
+	plan_buildings(kit, cell, chunk, layout, square, detail)
+	_trace(cell, "footprints", started)
 	var hospitals := HospitalSites.in_square(kit.hospitals, square.grow(80.0))
 	if not hospitals.is_empty():
 		chunk.trees = chunk.trees.filter(func(t: WorldTree) -> bool: return not HospitalSites.covered(hospitals, t.position))
@@ -393,16 +400,9 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 				pack_rects.append(fit["rect"] as Rect2)
 				var world_footprint: PackedVector2Array = fit["fp"]
 				pack_polys.append(world_footprint)
-				# The packed model has a small eave/trim envelope outside its wall faces. Keep the
-				# wall collider just inside that envelope so it does not stop the player in front of
-				# the visible facade. If the inset collapses an unusual footprint, keep the fit.
-				var collision_footprint := world_footprint
-				var inset := Geometry2D.offset_polygon(world_footprint, -0.35)
-				if inset.size() == 1 and inset[0].size() >= 3:
-					collision_footprint = inset[0]
-				var local_footprint := PackedVector2Array()
-				for point in collision_footprint:
-					local_footprint.append(point - out.centre)
+				# Solid where its walls are drawn: each model's own wall outline (G-1974). One inset of
+				# 0.35 m for all let the player 0.35 m into the 60 models whose walls reach the box.
+				var local_footprint := BuildingPack.wall_outline(kit.building_pack.asset_ids[aidx], mesh_aabb, xform)
 				pack_footprints[bi] = local_footprint
 				out.detail["pack100_replaced"] = out.detail.get("pack100_replaced", 0) + 1
 				pack_replaced[bi] = true
@@ -547,7 +547,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	plan.rural = out.roads.rural if out.roads != null else chunk.buildings.size() < RoadDetail.RURAL_BUILDINGS
 	var spots := TreePlan.for_chunk(plan, trees)
 	if kit.clearway != null:
-		spots = kit.clearway.clear_plants(spots)
+		spots = trunks_clear(kit.clearway.clear_plants(spots), chunk.buildings, boxes, out.props)
 	if not hospitals.is_empty():
 		spots = spots.filter(func(sp: TreeSpot) -> bool: return not HospitalSites.covered(hospitals, sp.position))
 	out.spots = spots
@@ -584,19 +584,11 @@ static func build_l0(kit: Kit, cell: Vector2i) -> Build:
 	if not chunk.ok():
 		out.error = chunk.error
 		return out
-	kit.source.apply_fusion(chunk)
-	if not kit.landmarks.is_empty():
-		chunk.buildings = without_landmark_buildings(chunk.buildings, kit.landmarks)
 	var layout := kit.layouts.layout_for(cell)
 	var spans := layout.spans_in(cell)
 	var size := layout.chunk_size
 	var square := Rect2(kit.source.get_grid_origin() + Vector2(cell) * size, Vector2(size, size))
-	var detail := kit.source.detail_for(cell)
-	apply_detail(chunk, cell, detail, kit.palettes, kit.signs if kit.signs != null else SignCategories.shared())
-	chunk.buildings = BuildingOverlap.drop_overlaps(chunk.buildings)
-	if kit.clearway != null:
-		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
-	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
+	plan_buildings(kit, cell, chunk, layout, square, kit.source.detail_for(cell))
 	_trace(cell, "l0 footprints", started)
 	var view := Node3D.new()
 	view.name = "Chunk_%d_%d" % [cell.x, cell.y]
@@ -885,6 +877,28 @@ static func standing_trees(all: Array[WorldTree], water: Array[PackedVector2Arra
 		if not blocked[0]:
 			out.append(t)
 	return out
+
+
+## The plants whose trunk does not stand well into a building's wall or a street prop (the plan only
+## asks whether the trunk's middle is inside: a thick one half out of its wall passed).
+static func trunks_clear(spots: Array[TreeSpot], buildings: Array[Building], boxes: Array[Rect2], props: Array[StreetProps.Prop]) -> Array[TreeSpot]:
+	return spots.filter(func(t: TreeSpot) -> bool:
+		if not TreeSpecies.solid(t.species):
+			return true
+		var r := maxf(0.22, TreeSpecies.number(t.species, "trunk") * t.scale * 0.9)
+		var p := t.position
+		var trunk := PackedVector2Array([p + Vector2(-r, -r), p + Vector2(r, -r), p + Vector2(r, r), p + Vector2(-r, r)])
+		var box := Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)
+		var most := box.get_area() * 0.2
+		for k in buildings.size():
+			if boxes[k].intersects(box) and buildings[k].min_height < 4.0 and Clearway.overlap_area(trunk, buildings[k].outline) > most:
+				return false
+		for prop in props:
+			if prop.position.distance_squared_to(p) < 9.0:
+				var c := StreetProps.corners(prop)
+				if Clearway.overlap_area(trunk, PackedVector2Array([c[0], c[1], c[3], c[2]])) > most * 0.5:
+					return false
+		return true)
 
 
 ## The chunk's plants as one `TreeBatch` (G-384): per species three MultiMeshes, sorted to a LOD by

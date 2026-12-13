@@ -35,6 +35,10 @@ var drift: float = 0.0
 ## Tyre grip multiplier on both the friction limit and the sideways stiffness (1 for the Three.js
 ## vehicles; more for premium and race cars).
 var grip: float = 1.0
+## How fast the front wheels turn, rad/s (a bus's slower than a car's).
+var steer_rate: float = 2.6
+## How much the drawn body leans and dips (`Vehicle.SWAY_ROLL`): 1 a car, more a goods carrier or a bus.
+var sway: float = 1.0
 
 
 static func from_dict(d: Dictionary) -> VehicleSpec:
@@ -47,6 +51,8 @@ static func from_dict(d: Dictionary) -> VehicleSpec:
 	s.brake_force = float(d["brake_force"])
 	s.drift = float(d.get("drift", 0.0))
 	s.grip = float(d.get("grip", 1.0))
+	s.steer_rate = float(d.get("steer_rate", s.steer_rate))
+	s.sway = float(d.get("sway", s.sway))
 	for w: Dictionary in d["wheels"]:
 		var wheel := WheelSpec.new()
 		wheel.at = _vec3(w["at"])
@@ -55,6 +61,20 @@ static func from_dict(d: Dictionary) -> VehicleSpec:
 		wheel.driven = bool(w["driven"])
 		s.wheels.append(wheel)
 	return s
+
+
+## Changes the handling numbers `d` names (a variant of a kind that drives unlike it: a goods carrier in the
+## "car" kind); the size and the wheels stay the model's.
+func override(d: Dictionary) -> void:
+	mass = float(d.get("mass", mass))
+	engine_force = float(d.get("engine_force", engine_force))
+	max_speed = float(d.get("max_speed", max_speed))
+	max_steer = float(d.get("max_steer", max_steer))
+	brake_force = float(d.get("brake_force", brake_force))
+	drift = float(d.get("drift", drift))
+	grip = float(d.get("grip", grip))
+	steer_rate = float(d.get("steer_rate", steer_rate))
+	sway = float(d.get("sway", sway))
 
 
 ## The chassis collision boxes, [{centre, half}] in the chassis frame: the model's boxes, or one

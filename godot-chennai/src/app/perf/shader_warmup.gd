@@ -83,6 +83,8 @@ func _fill(life: CityLife, world: CityWorld = null) -> void:
 		things.append(lamps.warmup_beams())
 	# The police helicopter's searchlight (G-1500): two shaders first seen at five stars.
 	things.append_array(PoliceAirWiring.warmup_light())
+	# The helicopters' rotor blur (first seen at the first take-off or police helicopter).
+	things.append(HeliModel.warmup_disc())
 	# Gunfire (G-1031): tracers and muzzle flashes, one multimesh shader; the first shot must not hitch.
 	var shots := MultiMesh.new()
 	shots.transform_format = MultiMesh.TRANSFORM_3D

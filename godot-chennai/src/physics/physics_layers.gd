@@ -9,10 +9,12 @@ extends RefCounted
 ## | player (the walking body, a thrown rider) | 2 | world, people, vehicles |
 ## | people (pedestrians) | 4 | world, vehicles |
 ## | vehicles (chassis boxes) | 8 | world, vehicles, player, people |
+## | bystanders (the street's people beside the player, `street_figures.gd`) | 16 | nothing; only the player on foot meets them |
 
 const WORLD := 1
 const PLAYER := 2
 const PEOPLE := 4
 const VEHICLES := 8
+const BYSTANDERS := 16
 ## What a wheel's ray can stand on: the ground and other vehicles' roofs.
 const WHEEL_RAY := WORLD | VEHICLES

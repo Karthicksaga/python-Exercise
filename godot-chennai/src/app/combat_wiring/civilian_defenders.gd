@@ -26,6 +26,8 @@ extends RefCounted
 
 const GROUP := "civ:"
 const TROUBLE := "row:"
+## The push of the blow that turns a person into a fighter, m/s (a tenth of it in metres).
+const LENT_KNOCK := 5.0
 
 var combat: Combat
 var fighters: Fighters = null
@@ -71,6 +73,16 @@ func lend(who: StringName, id: int, person: String, at: Vector2, y: float, headi
 	enemy.heading = heading
 	# Squaring up takes a moment: no blow in the first second.
 	enemy.cooldown = 1.0
+	if street != null and street.blow_from != Vector2.INF and at.distance_to(street.blow_from) > 0.01:
+		# The blow that made them fight: they reel from it, then turn round.
+		var way := (at - street.blow_from).normalized()
+		enemy.hit_dx = way.x
+		enemy.hit_dz = way.y
+		enemy.knock_x = way.x * LENT_KNOCK
+		enemy.knock_z = way.y * LENT_KNOCK
+		enemy.stun = Combat.BEHIND_STUN
+		enemy.since_hit = 0.0
+		enemy.cooldown = 1.4
 	if StreetToughs.profile_of(person) == "vendor":
 		combat.apply_profile(enemy, "vendor", carries, id, true)
 	_take(enemy, who, id, person, y, group, false)

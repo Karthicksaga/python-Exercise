@@ -329,7 +329,7 @@ static func _measure_ride_pose_locked(t: VehicleType, body: Node3D) -> void:
 	if wheel != null:
 		t.pose.hub = _in(body, wheel) - hip
 	# A `steering` marker with no wheel drawn (the owner's cars, G-1100) was placed by eye and sits
-	# up to 0.8 m from the grips (truck_a): the palms then circled a point in the dashboard. The
+	# up to 0.8 m from the grips (a lorry): the palms then circled a point in the dashboard. The
 	# wheel is where the grips are, so the hub is their midpoint (the driver's view draws a wheel
 	# there, `CockpitProp`).
 	t.pose.wheel_drawn = wheel is MeshInstance3D
@@ -573,20 +573,36 @@ func _relative_to_self(node: Node3D) -> Transform3D:
 	return xf
 
 
+## The body's lean and dip on its springs (radians: pitch + nose up, roll + left side down), drawn only;
+## the wheels stay on the road.
+func set_sway(pitch: float, roll: float) -> void:
+	_sway = Vector2(pitch, roll)
+
+
+var _sway := Vector2.ZERO
+
+
 ## Draws wheel `i` with its hub at `hub_y` (chassis frame), steered and spun.
 func set_wheel(i: int, hub_y: float, steer: float, spin: float) -> void:
 	if i >= _wheels.size() or _wheels[i] == null:
 		return
 	var w := _wheels[i]
-	w.position = Vector3(_wheel_xz[i].x, hub_y - position.y, _wheel_xz[i].y)
+	var at := Vector3(_wheel_xz[i].x, hub_y - position.y, _wheel_xz[i].y)
 	var s := _wheel_scale[i]
-	w.basis = Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -spin).scaled(Vector3(s, s, s))
+	var b := Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -spin).scaled(Vector3(s, s, s))
+	if _sway != Vector2.ZERO:
+		# The body leans on its springs, the wheels do not.
+		var level := Basis.from_euler(Vector3(_sway.x, 0.0, _sway.y)).inverse()
+		at = level * at
+		b = level * b
+	w.position = at
+	w.basis = b
 
 
 ## Lean or topple: roll about the forward axis, pivoting on the ground.
 func set_roll(angle: float) -> void:
 	var st := float(_damage_stage)
-	rotation = Vector3(-DENT_SAG * st, 0, angle + DENT_LEAN * st)
+	rotation = Vector3(-DENT_SAG * st + _sway.x, 0, angle + DENT_LEAN * st + _sway.y)
 
 
 ## Show damage stage 0 (clean), 1 (dented), 2 (battered: smoking or burning) or 3 (a burned-out
@@ -602,20 +618,72 @@ func set_damage(stage: int) -> void:
 		_box_material.albedo_color = colour
 
 
+## `merged` (a traffic view's single mesh) now draws what `gone` drew: its painted surfaces take the
+## damage looks from here on. Until then a traffic car's dents never showed (the meshes `set_damage`
+## painted were gone), and the same car turned darker the moment it was taken.
+func adopt_merged(merged: MeshInstance3D, gone: Array[Node]) -> void:
+	var bases: Dictionary[Material, StandardMaterial3D] = {}
+	var meshes: Array[MeshInstance3D] = []
+	var surfaces := PackedInt32Array()
+	var kept: Array[StandardMaterial3D] = []
+	for i in _paint_meshes.size():
+		if not is_instance_valid(_paint_meshes[i]):
+			continue
+		if _paint_meshes[i] in gone:
+			bases[_painted(_paint_bases[i], _paint_colour)] = _paint_bases[i]
+		else:
+			meshes.append(_paint_meshes[i])
+			surfaces.append(_paint_surfaces[i])
+			kept.append(_paint_bases[i])
+	for s in merged.mesh.get_surface_count():
+		var base: StandardMaterial3D = bases.get(merged.mesh.surface_get_material(s))
+		if base != null:
+			meshes.append(merged)
+			surfaces.append(s)
+			kept.append(base)
+	_paint_meshes = meshes
+	_paint_surfaces = surfaces
+	_paint_bases = kept
+
+
 func damage_stage() -> int:
 	return _damage_stage
 
 
 func set_door(leaf: int, amount: float) -> void:
-	var a := clampf(amount, 0.0, 1.0)
-	_leaf_amount[leaf] = a
+	# Past 1: flung wide (a carjack).
+	var a := clampf(amount, 0.0, 1.25)
+	_leaf_amount[leaf] = minf(a, 1.0)
 	for i in _doors.size():
 		if _door_leaf[i] == leaf:
-			_doors[i].basis = Basis(Vector3.UP, _door_open[i] * Boarding.ease_in_out(a)) * _door_rest[i]
+			_doors[i].basis = Basis(Vector3.UP, _door_open[i] * Boarding.ease_in_out(minf(a, 1.0)) * maxf(a, 1.0)) * _door_rest[i]
 
 
 func door_amount(leaf: int) -> float:
 	return float(_leaf_amount.get(leaf, 0.0))
+
+
+## The box round door `leaf` as it stands shut, in the model's frame (zero-sized without one).
+func door_box(leaf: int) -> AABB:
+	var out := AABB()
+	var first := true
+	for i in _doors.size():
+		if _door_leaf[i] != leaf:
+			continue
+		var door := _doors[i]
+		var above := door.get_parent() as Node3D
+		var xf := (relative(above) if above != null and above != self else Transform3D.IDENTITY) * Transform3D(_door_rest[i], door.position)
+		var inside := relative(door).affine_inverse()
+		var parts: Array[Node] = [door]
+		parts.append_array(door.find_children("*", "MeshInstance3D", true, false))
+		for n in parts:
+			var mi := n as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			var box := xf * inside * relative(mi) * mi.mesh.get_aabb()
+			out = box if first else out.merge(box)
+			first = false
+	return out
 
 
 func has_doors() -> bool:

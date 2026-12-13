@@ -21,6 +21,9 @@ var stars: WantedStars
 var flash: HurtFlash
 ## The gun's crosshair while aiming (G-1031).
 var crosshair: Crosshair
+## The weapon in hand and its rounds, and the weapon wheel (13 Dec 2026).
+var badge: WeaponBadge
+var wheel: WeaponWheelView
 
 
 static func make() -> CombatHud:
@@ -38,6 +41,9 @@ static func make() -> CombatHud:
 	h.flash = HurtFlash.new()
 	h.flash.name = "HurtFlash"
 	h.crosshair = Crosshair.new()
+	h.badge = WeaponBadge.new()
+	h.row.add_child(h.badge)
+	h.wheel = WeaponWheelView.new()
 	return h
 
 
@@ -49,6 +55,7 @@ func attach(hud: MissionHud) -> void:
 	hud.move_child(flash, 0)
 	hud.add_child(crosshair)
 	hud.move_child(crosshair, 1)
+	hud.add_child(wheel)
 
 
 ## 0..1 of full health.

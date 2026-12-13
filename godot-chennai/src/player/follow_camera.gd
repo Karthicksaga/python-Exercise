@@ -199,6 +199,10 @@ var reverse_gear: int = -1
 ## The driven body's extent in its own frame (the union of its chassis boxes), for the eye views;
 ## an empty box: unknown (the eyes are placed from the seat alone).
 var body_box: AABB = AABB()
+## The bonnet view's eyes in the chassis frame and its near plane, measured on the vehicle by the
+## composition root (`BonnetView`); NAN: the old place ahead of the driver.
+var bonnet_eye: Vector3 = Vector3(NAN, 0.0, 0.0)
+var bonnet_near: float = BASE_NEAR
 ## Held LOOK BACK while driving (G-725): set each step by the composition root.
 var look_back: bool = false
 var _looked_back: bool = false
@@ -506,6 +510,7 @@ func update(dt: float) -> void:
 		_shake(dt)
 		return
 	_driver_off()
+	camera.near = bonnet_near if view == VIEW_BONNET and not chase_now.is_empty() and not rear and not is_nan(bonnet_eye.x) else BASE_NEAR
 	if not chase_now.is_empty() and view != VIEW_CHASE and view != VIEW_DRIVER:
 		if view == VIEW_HELMET:
 			_hide_figure(rider_figure)
@@ -615,6 +620,8 @@ func _view_update(dt: float, chase_now: Dictionary, snapping: bool) -> void:
 			local.z = body_box.end.z + REAR_EYE_OUT
 		else:
 			local.z = maxf(local.z, body_box.position.z + BONNET_INSET)
+			if not is_nan(bonnet_eye.x):
+				local = bonnet_eye
 	var eye := _clear_eye(target.global_transform * local, target.global_transform * head)
 	distance = 0.0
 	blocked = &"clear"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GunCatalog" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="2_stats"]
+[ext_resource type="Resource" path="res://assets/combat/guns/pistol.tres" id="g_pistol"]
+[ext_resource type="Resource" path="res://assets/combat/guns/revolver.tres" id="g_revolver"]
+[ext_resource type="Resource" path="res://assets/combat/guns/country_pistol.tres" id="g_country_pistol"]
+[ext_resource type="Resource" path="res://assets/combat/guns/shotgun.tres" id="g_shotgun"]
+[ext_resource type="Resource" path="res://assets/combat/guns/coach_gun.tres" id="g_coach_gun"]
+[ext_resource type="Resource" path="res://assets/combat/guns/smg.tres" id="g_smg"]
+[ext_resource type="Resource" path="res://assets/combat/guns/carbine.tres" id="g_carbine"]
+[ext_resource type="Resource" path="res://assets/combat/guns/service_rifle.tres" id="g_service_rifle"]
+[ext_resource type="Resource" path="res://assets/combat/guns/hunting_rifle.tres" id="g_hunting_rifle"]
+
+[resource]
+script = ExtResource("1_cat")
+guns = Array[ExtResource("2_stats")]([ExtResource("g_pistol"), ExtResource("g_revolver"), ExtResource("g_country_pistol"), ExtResource("g_shotgun"), ExtResource("g_coach_gun"), ExtResource("g_smg"), ExtResource("g_carbine"), ExtResource("g_service_rifle"), ExtResource("g_hunting_rifle")])

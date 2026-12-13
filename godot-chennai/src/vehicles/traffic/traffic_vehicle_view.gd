@@ -100,6 +100,13 @@ func step_body(dt: float) -> void:
 	_show_body()
 
 
+## The body of the drivable vehicle that stood in for this one (the player walked away from it).
+func adopt_body(h: VehicleHealth, generation: int) -> void:
+	body = h
+	body_generation = generation
+	_show_body()
+
+
 ## Clean again (a respawned agent, a police car back in the spare pool).
 func repair() -> void:
 	body = null
@@ -228,6 +235,7 @@ func _merge_far_lods(look: String) -> void:
 		merged.visibility_range_begin = first.visibility_range_begin
 		merged.visibility_range_end = first.visibility_range_end
 		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (shadows_enabled and lod.name == &"Lod0") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.adopt_merged(merged, parts)
 		for n in lod.get_children():
 			lod.remove_child(n)
 			n.queue_free()
@@ -257,6 +265,7 @@ func _merge_around_doors(look: String, lod: Node3D) -> void:
 	merged.visibility_range_begin = first.visibility_range_begin
 	merged.visibility_range_end = first.visibility_range_end
 	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.adopt_merged(merged, fixed)
 	for n in fixed:
 		(n as MeshInstance3D).mesh = null
 	lod.add_child(merged)

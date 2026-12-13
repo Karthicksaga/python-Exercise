@@ -63,7 +63,7 @@ class Settings:
 	var retire_beyond: float = 70.0
 	var kinds: Array[Kind] = []
 	## Looks (kind names) of the last ids of the pool, in order, instead of the spread by share
-	## (the night's extra taxis and lorries, G-1144). Empty: every id by share, as before.
+	## (the night's extra taxis and goods carriers, G-1144). Empty: every id by share, as before.
 	var tail: Array[StringName] = []
 
 	## Road index -> share of its cruising speed traffic keeps on its surface (cache).
@@ -128,9 +128,9 @@ static func traffic_kinds() -> Array[Kind]:
 
 
 ## Extra agents at the end of the traffic pool (G-1144): a taxi and two goods vehicles. The hour's
-## mix (`TrafficHours.MIX`) sends lorries and taxis out at night and keeps them in at the peaks, and
+## mix (`TrafficHours.MIX`) sends goods carriers and taxis out at night and keeps them in at the peaks, and
 ## a pool spread by share held only 2 of each; these three are out when the night's mix wants them.
-const NIGHT_TAIL: Array[StringName] = [&"taxi", &"truck_a", &"goods_carrier"]
+const NIGHT_TAIL: Array[StringName] = [&"taxi", &"goods_carrier", &"goods_carrier"]
 
 
 ## Chennai's traffic by look (G-124): the Tamil Nadu road vehicles and, rarely, the premium cars
@@ -155,9 +155,7 @@ static func chennai_mix() -> Array[Kind]:
 		car.as_look(&"sedan_b", 0.04),
 		car.as_look(&"sedan", 0.05),
 		car.as_look(&"taxi", 0.04),
-		car.as_look(&"goods_carrier", 0.02),
-		car.as_look(&"truck_a", 0.02),
-		car.as_look(&"truck_b", 0.01),
+		car.as_look(&"goods_carrier", 0.05),
 		car.as_look(&"electric_suv", 0.02),
 		car.as_look(&"suv", 0.015),
 		car.as_look(&"saloon", 0.01),

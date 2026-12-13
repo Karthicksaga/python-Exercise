@@ -55,7 +55,7 @@ lods = c.lod_chain(out / "goods_mini", [12000, 3000, 600], tmp)   # writes name.
 c.write_manifest(out / "goods_mini.json", "goods_mini", "L1", "goods_carrier", size, lods, collision)
 ```
 Run it: `blender -b --factory-startup --python <your_build>.py -- D:/tmp-build/real/<id>`.
-Only one Blender at a time (7.8 GB RAM). M1 (an Indian truck, 416 MB unpacked) and SEA1 (104 MB) are heavy: build them alone.
+Only one Blender at a time (7.8 GB RAM). SEA1 (104 MB) is heavy: build it alone.
 
 - **Frames.** `kind="vehicle"` puts the front at Blender +Y, which is Godot -Z (docs/vehicles.md). `kind="prop"` puts it at
   Blender -Y, which is glTF +Z (the cast and the animals). `axis_towards` guesses the front from a part, but always

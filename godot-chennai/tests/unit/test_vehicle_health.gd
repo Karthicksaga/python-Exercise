@@ -35,12 +35,12 @@ func test_hits_to_flames_per_kind_follow_the_data() -> bool:
 
 
 func test_variants_override_their_kind() -> bool:
-	assert_eq(_hits_to(VehicleCatalog.variant(&"truck_a").type.durability, VehicleHealth.Stage.BURNING), 10, "a flatbed truck takes ten")
+	assert_eq(_hits_to(VehicleCatalog.variant(&"goods_carrier").type.durability, VehicleHealth.Stage.BURNING), 8, "a goods carrier takes eight")
 	assert_eq(_hits_to(VehicleCatalog.variant(&"police").type.durability, VehicleHealth.Stage.BURNING), 8, "a police car takes eight")
 	assert_eq(_hits_to(VehicleCatalog.variant(&"sport_bike").type.durability, VehicleHealth.Stage.BURNING), 5, "a sport bike five, the fewest")
 	assert_eq(VehicleCatalog.variant(&"sport_bike").type.durability.burn_seconds, 6.0, "and it burns out quickest")
 	assert_eq(_hits_to(VehicleCatalog.variant(&"hatchback").type.durability, VehicleHealth.Stage.BURNING), 7, "the plain hatchback keeps its kind's seven")
-	assert_eq(VehicleCatalog.variant(&"truck_a").type.durability.burn_seconds, 14.0, "the truck burns longer")
+	assert_eq(VehicleCatalog.variant(&"electric_suv").type.durability.burn_seconds, 12.0, "an electric SUV burns longer")
 	return true
 
 

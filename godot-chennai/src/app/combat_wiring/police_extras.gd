@@ -54,6 +54,9 @@ func prepare(holder: Node, world: CityWorld, load_models: bool, fx: GunFx, puffs
 	air.arrived.connect(func() -> void:
 		if toast.is_valid():
 			toast.call(Tr.t("police_heli.arrived_title"), Tr.t("police_heli.arrived_detail"), 3.0))
+	air.crashed.connect(func(_at: Vector3) -> void:
+		if toast.is_valid():
+			toast.call(Tr.t("police_heli.down_title"), Tr.t("police_heli.down_detail"), 3.5))
 	if world != null:
 		air.ground_y = func(x: float, z: float) -> float: return world.drawn_ground_y(WorldOrigin.to_scene_xz(x, z, 0.0))
 		bikes.ground_y = air.ground_y
@@ -95,10 +98,15 @@ func step(dt: float, p: Dictionary, feet: Vector3, space: PhysicsDirectSpaceStat
 func _sight(a: Vector3, b: Vector3) -> bool:
 	if _space == null:
 		return true
-	var from := WorldOrigin.to_scene(Vector2(a.x, a.z), a.y)
-	var to := WorldOrigin.to_scene(Vector2(b.x, b.z), b.y)
-	var q := PhysicsRayQueryParameters3D.create(from, to, PhysicsLayers.WORLD)
-	return _space.intersect_ray(q).is_empty()
+	# One query reused (the helicopter asks every step, its look-ahead and its crash check too).
+	if _sight_q == null:
+		_sight_q = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.UP, PhysicsLayers.WORLD)
+	_sight_q.from = WorldOrigin.to_scene(Vector2(a.x, a.z), a.y)
+	_sight_q.to = WorldOrigin.to_scene(Vector2(b.x, b.z), b.y)
+	return _space.intersect_ray(_sight_q).is_empty()
+
+
+var _sight_q: PhysicsRayQueryParameters3D = null
 
 
 ## Where a round from `a` towards `b` (scene points) stops: the first thing it meets, or `b`.

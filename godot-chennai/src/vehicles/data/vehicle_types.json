@@ -97,7 +97,7 @@
      {"at": [-1.08, -0.72, 2.8], "radius": 0.5, "steers": false, "driven": true},
      {"at": [1.08, -0.72, 2.8], "radius": 0.5, "steers": false, "driven": true}
     ],
-    "engine_force": 34000, "max_speed": 17, "max_steer": 0.62, "brake_force": 900, "drift": 0.95
+    "engine_force": 34000, "max_speed": 17, "max_steer": 0.62, "brake_force": 900, "sway": 1.4, "steer_rate": 1.8, "drift": 0.95
    }
   },
   "saloon": {
@@ -198,7 +198,7 @@
   "race_car": {"kind": "race", "paint": "#2a9d8f"},
   "sedan": {"kind": "car", "label": "Sedan", "model": "sedan", "paint": "#e7e7e4"},
   "share_auto": {"kind": "auto", "label": "Share auto", "model": "share_auto", "paint": "#e5bf19"},
-  "goods_carrier": {"kind": "car", "label": "Goods carrier", "model": "goods_carrier", "paint": "#e7e7e4", "durability": {"hits": 8}},
+  "goods_carrier": {"kind": "car", "label": "Goods carrier", "model": "goods_carrier", "paint": "#e7e7e4", "handling": {"mass": 1500, "engine_force": 4400, "max_speed": 19, "brake_force": 130, "drift": 0.2, "steer_rate": 2.0, "sway": 1.4}, "durability": {"hits": 8}},
   "bus_lowfloor": {"kind": "bus", "label": "Low-floor bus", "model": "bus_lowfloor", "paint": "#3f7fbf"},
   "bus_mofussil": {"kind": "bus", "label": "Mofussil bus", "model": "bus_mofussil", "paint": "#3f7fbf"},
   "hatch_a": {"kind": "car", "label": "Compact sedan A", "model": "hatch_a", "paint": "#e7e7e4"},
@@ -210,8 +210,6 @@
   "widebody_coupe": {"kind": "car", "label": "Widebody coupe", "model": "widebody_coupe", "paint": "#e7e7e4", "durability": {"hits": 6, "burn_seconds": 9}},
   "auto_chennai": {"kind": "auto", "label": "Chennai auto", "model": "auto_chennai", "paint": "#f2c230"},
   "super_gt": {"kind": "car", "label": "Super GT", "model": "super_gt", "paint": "#e7e7e4", "durability": {"hits": 6, "burn_seconds": 9}},
-  "truck_a": {"kind": "car", "label": "Flatbed truck", "model": "truck_a", "paint": "#e7e7e4", "durability": {"hits": 10, "burn_seconds": 14}},
-  "truck_b": {"kind": "car", "label": "Cargo truck", "model": "truck_b", "paint": "#e7e7e4", "durability": {"hits": 10, "burn_seconds": 14}},
   "sport_coupe": {"kind": "car", "label": "Sport coupe", "model": "sport_coupe", "paint": "#e7e7e4", "durability": {"hits": 6, "burn_seconds": 9}},
   "sport_bike": {"kind": "bike", "label": "Sport bike", "model": "sport_bike", "paint": "#e7e7e4", "durability": {"hits": 5, "burn_seconds": 6}},
   "cruiser_bike": {"kind": "bike", "label": "Cruiser bike", "model": "cruiser_bike", "paint": "#e7e7e4", "durability": {"hits": 6}}

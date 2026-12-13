@@ -29,7 +29,12 @@ const HEIGHT := 1.75
 const RADIUS := 0.32
 ## A person's ordinary walk (G-540): about 115 steps a minute on the walk clip.
 const WALK_SPEED := 1.4
-const RUN_SPEED := 6.2
+## A hard run: about 1.6 m steps at about 185 a minute (`HumanFigure.run_cadence`). 6.2 until 13 Dec 2026,
+## when the owner found the step too long ("the running step is too long"): 1.9 m at 196 a minute.
+const RUN_SPEED := 5.0
+## In a saree, a veshti or a lungi (`runs_gently`) the run is short quick steps, the ankles at most about
+## 0.6 m apart, so it tops out lower (`HumanFigure.SKIRT_RUN_TOP_SPEED`; 13 Dec 2026).
+const SKIRT_RUN_SPEED := HumanFigure.SKIRT_RUN_TOP_SPEED
 ## Pushing the stick past this share of its travel runs.
 const RUN_THRESHOLD := 0.82
 ## How quickly speed follows the stick, per second (higher is snappier).
@@ -187,21 +192,25 @@ func load_figure(manifest_path: String = "", person: String = "") -> String:
 	var error := await figure.load_model(path, height)
 	if error == "":
 		figure.gentle_run = gentle
+		long_skirt = gentle
 	return error
 
 
-## Sarees jog instead of sprinting (G-627): true for a person whose clothing has a saree.
+## Sarees, veshtis and lungis jog instead of sprinting (G-627: the sprint threw the legs out of the cloth).
 static func runs_gently(m: PeopleManifest, person: String) -> bool:
-	var clothing: Array = m.entry(person).get("clothing", [])
-	return clothing.has("saree")
+	return GaitStyle.wears_long_skirt(m.entry(person))
 
 
 func is_on_foot() -> bool:
 	return vehicle == null
 
 
+## Dressed in a long skirt (`load_figure`): runs at SKIRT_RUN_SPEED at most.
+var long_skirt: bool = false
+
+
 func top_speed() -> float:
-	return RUN_SPEED * run_scale * power_scale
+	return (SKIRT_RUN_SPEED if long_skirt else RUN_SPEED) * run_scale * power_scale
 
 
 ## Unit vector the player faces.

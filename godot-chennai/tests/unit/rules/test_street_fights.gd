@@ -483,7 +483,7 @@ func test_no_student_or_minor_drives() -> bool:
 ## weapon list, the street props, what bystanders grab and every model a hand can hold.
 func test_nothing_anyone_holds_is_sharp() -> bool:
 	var held: Array[String] = []
-	held.append_array(Weapons.IDS)
+	held.append_array(Weapons.ids())
 	held.append_array(FightProps.IDS)
 	for w: Variant in NpcRules.FIGHT_WEAPON.values():
 		held.append(str(w))

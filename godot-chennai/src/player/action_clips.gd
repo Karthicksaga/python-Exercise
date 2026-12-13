@@ -17,6 +17,9 @@ const MIXAMO_PATH := "res://assets/animations/mixamo_combat.glb"
 ## file's `hook` is not read (G-632: unused, see STRIKES), so nobody retargets it.
 const NAMES: PackedStringArray = ["jab", "cross", "hit_head", "hit_chest", "jump_start", "jump_air", "jump_land", "phone", "pick_up", "carry", "get_up"]
 const MIXAMO_NAMES: PackedStringArray = ["mix_cross", "mix_hook", "uppercut", "mma_kick", "roundhouse_kick", "guard", "block", "dodge_left", "dodge_right", "dodge_back", "pistol_idle", "pistol_draw", "pistol_lower", "pistol_shoot", "reload", "hit_stagger", "hit_big", "death_back", "death_forward"]
+## The jab's arm goes up this much, degrees: over the upright standing hips (11 Dec 2026) it went out at the
+## chest, 15 cm under the shoulder.
+const JAB_UP := 6.0
 const LOOPS: PackedStringArray = ["jump_air", "phone", "carry", "guard", "pistol_idle"]
 ## The blows that have a clip, and the hand that lands each (0 left, 1 right). The hook is not
 ## here (G-628): library 2's `Melee_Hook`, mirrored to the left hand, read as a crouching lunge
@@ -255,8 +258,14 @@ static func skeleton_key(rig: RigData, soles: SoleSet) -> String:
 ## Retargeted clips for `rig` (tracks under `skeleton_path`), from the cache or baked on a
 ## worker thread while the caller awaits frames of `tree`. One-shots do not loop. `only`: just
 ## these clips (e.g. FIGHT), else all of NAMES.
-static func retarget(rig: RigData, skeleton_path: String, soles: SoleSet, tree: SceneTree, only: PackedStringArray = PackedStringArray()) -> Retarget.Result:
+static func retarget(rig: RigData, skeleton_path: String, soles: SoleSet, tree: SceneTree, only: PackedStringArray = PackedStringArray(), arm_room: Dictionary = {}) -> Retarget.Result:
 	var key := skeleton_key(rig, soles) + skeleton_path + ",".join(only)
+	var rooms := {}
+	for n: StringName in MIXAMO_KICKS.values() + [&"pick_up"]:
+		if arm_room.has(String(n)):
+			rooms[String(n)] = arm_room[String(n)]
+	if not rooms.is_empty():
+		key += str(rooms)
 	if _cache.has(key):
 		return _cache[key]
 	var src := source()
@@ -272,6 +281,12 @@ static func retarget(rig: RigData, skeleton_path: String, soles: SoleSet, tree: 
 				if not res.candidates.has(c):
 					res.candidates.append(c)
 			res.largest_lift = maxf(res.largest_lift, mres.largest_lift)
+		if res.clips.has("jab"):
+			ArmRoom.raise_arm(res.clips["jab"], rig, "LeftArm", JAB_UP)
+		for n: String in rooms:
+			# Hands beside a wide skirt or a raised thigh, not in it.
+			if res.clips.has(n):
+				ArmRoom.widen(res.clips[n], rig, ArmRoom.pair(rooms[n]))
 		return res
 	return await _run(key, work, tree)
 

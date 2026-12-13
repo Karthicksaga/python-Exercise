@@ -12,7 +12,9 @@ the new cast's, are left alone).
 
 Only the files listed in SETS are managed. Files that Godot writes next to them (*.import) and
 files other agents add (assets/people/ and assets/vehicles/ outside legacy/, and the manifests
-in assets/vehicles/legacy/) are never touched.
+in assets/vehicles/legacy/) are never touched. The game's hero is not loaded from the synced
+assets/people/legacy/player.glb but from assets/people/hero.glb, written from it by
+tools/characters/cloth_weights.py (clothing weights mended, 13 Dec 2026); the synced copy stays as it is.
 """
 from __future__ import annotations
 

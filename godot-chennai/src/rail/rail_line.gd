@@ -1,5 +1,6 @@
 class_name RailLine
 extends RefCounted
+const StationSitesScript := preload("res://src/rail/station_sites.gd")
 ## One direction of a passenger service (port of `RailLine` in `packages/rail/src/network.ts`): its
 ## path, stops and run profile, and a timetable that says which of its trains are on the line at
 ## a railway-clock time and where. Trains are entries in the timetable; the game builds bodies and
@@ -90,6 +91,13 @@ static func from_data(data: Dictionary) -> RailLine:
 		stop.twin = bool(d.get("twin", false))
 		line.stops.append(stop)
 	line.stops.sort_custom(func(a: Stop, b: Stop) -> bool: return a.s < b.s)
+	for i in line.stops.size():
+		# A deck mapped over the neighbouring track is drawn narrower (G-1976).
+		var clear_width := StationSitesScript.value("%s:%d" % [line.id, i], "width", 0.0)
+		if StationSitesScript.value("%s:%d" % [line.id, i], "flip", 0.0) > 0.0:
+			line.stops[i].side = -line.stops[i].side
+		if clear_width > 0.0:
+			line.stops[i].width = minf(line.stops[i].width, clear_width)
 	line.from = _end(data.get("from", {}))
 	line.to = _end(data.get("to", {}))
 	line.headway = float(data.get("headwayMinutes", 8.0)) * 60.0

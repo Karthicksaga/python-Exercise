@@ -123,7 +123,7 @@ c.missions.kasimedu-dawn.objectives.3.label,கடலோரக் காவல�
 c.missions.kasimedu-dawn.objectives.4.label,காரை மெரினா அருகே விட்டுவிட்டு நடந்து செல்லுங்கள்,needs native review
 c.missions.kasimedu-dawn.title,காசிமேடு விடியல்,needs native review
 c.missions.kasimedu-dawn.where,காசிமேடு,needs native review
-c.missions.koyambedu-4am.brief,"அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ லாரிகள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள்.",needs native review
+c.missions.koyambedu-4am.brief,"அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ வேன்கள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள்.",needs native review
 c.missions.koyambedu-4am.goals.clean.label,மோதல் கூடாது,needs native review
 c.missions.koyambedu-4am.goals.early.label,ஒரு நிமிடம் மீதமிருக்கக் கடையை அடையுங்கள்,needs native review
 c.missions.koyambedu-4am.goals.quiet.label,போலீஸ் கவனம் கூடாது,needs native review
@@ -546,8 +546,6 @@ cheat.n.spawn_widebody_coupe,உருவாக்கு: அகல உடல்
 cheat.n.spawn_auto_chennai,உருவாக்கு: சென்னை ஆட்டோ,needs native review
 cheat.n.spawn_suv,உருவாக்கு: ஆடம்பர எஸ்யூவி,needs native review
 cheat.n.spawn_taxi,உருவாக்கு: டாக்ஸி,needs native review
-cheat.n.spawn_truck_a,உருவாக்கு: தட்டு லாரி,needs native review
-cheat.n.spawn_truck_b,உருவாக்கு: சரக்கு லாரி,needs native review
 cheat.n.storm,வானிலை: புயல்,needs native review
 cheat.n.suicide,தன்னை வீழ்த்து,needs native review
 cheat.n.superpunch,சூப்பர் குத்து,needs native review
@@ -1055,6 +1053,7 @@ loading.safe_start,பாதுகாப்பான தொடக்கம்: �
 loading.slow,இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம்.,needs native review
 loading.slow_default,ஏற்றுகிறது,needs native review
 loading.slow_last,"இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி), கடைசியாக: {2}. மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம்.",needs native review
+loading.starting,விளையாட்டு தொடங்குகிறது,needs native review
 loading.step.0,சென்னை வரைபடத்தைப் படிக்கிறது,needs native review
 loading.step.1,தெருக்களைப் படிக்கிறது,needs native review
 loading.step.2,உங்களைச் சுற்றியுள்ள தெருக்களை உருவாக்குகிறது,needs native review
@@ -1345,6 +1344,7 @@ toast.load_shaking,"சுமை ஆடுகிறது: மெதுவாக
 toast.noticing,அவர் உங்களைக் கவனிக்கிறார்,needs native review
 toast.stop_first,முதலில் வண்டியை நிறுத்துங்கள்,needs native review
 toast.too_far_take,பிடிக்க முடியாத அளவு தொலைவு,needs native review
+toast.door_blocked,கதவைத் திறக்க இடமில்லை,needs native review
 toast.carjack_resisted,பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார்,needs native review
 veh.label.ambulance,ஆம்புலன்ஸ்,needs native review
 veh.label.auto,ஆட்டோ,needs native review
@@ -2273,7 +2273,31 @@ police_heli.arrived_title,காவல்துறை ஹெலிகாப்�
 police_heli.arrived_detail,அதன் தேடொளியில் சிக்காதீர்கள்.,needs native review
 police_heli.warn_title,குறிபார்த்துச் சுடப்போகிறார்!,needs native review
 police_heli.warn_detail,மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும்.,needs native review
+police_heli.down_title,காவல்துறை ஹெலிகாப்டர் விழுந்தது,needs native review
+police_heli.down_detail,அது மோதி எரிகிறது. தீயிலிருந்து விலகி இருங்கள்.,needs native review
 shop.act.use,பயன்படுத்து {0},needs native review
 shop.toast.used,பயன்படுத்தப்பட்டது: {0},needs native review
 act.climb,ஏறு,needs native review
 act.climb_down,இறங்கு,needs native review
+weapon.fists,கைகள்,needs native review
+weapon.bat,கிரிக்கெட் மட்டை,needs native review
+weapon.pistol,கைத்துப்பாக்கி,needs native review
+weapon.revolver,ரிவால்வர்,needs native review
+weapon.country_pistol,நாட்டுத் துப்பாக்கி,needs native review
+weapon.shotgun,பம்ப் ஷாட்கன்,needs native review
+weapon.coach_gun,இரட்டைக் குழல் துப்பாக்கி,needs native review
+weapon.smg,சிறு இயந்திரத் துப்பாக்கி,needs native review
+weapon.carbine,கார்பைன்,needs native review
+weapon.service_rifle,சேவை ரைஃபிள்,needs native review
+weapon.hunting_rifle,வேட்டை ரைஃபிள்,needs native review
+weapon_short.pistol,துப்பாக்கி,needs native review
+weapon_short.revolver,ரிவால்வர்,needs native review
+weapon_short.country_pistol,நாட்டு,needs native review
+weapon_short.shotgun,ஷாட்கன்,needs native review
+weapon_short.coach_gun,இரட்டை,needs native review
+weapon_short.smg,SMG,needs native review
+weapon_short.carbine,கார்பைன்,needs native review
+weapon_short.service_rifle,ரைஃபிள்,needs native review
+weapon_short.hunting_rifle,வேட்டை,needs native review
+hud.reload,நிரப்பு,needs native review
+wheel.hands_free,வெறுங்கை,needs native review

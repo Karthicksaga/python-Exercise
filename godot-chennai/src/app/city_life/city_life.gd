@@ -26,6 +26,7 @@ signal between_steps(dt: float)
 ## wanted level listen here.
 signal incident(what: StringName, at: Vector2)
 
+const StreetFigures := preload("res://src/app/city_life/street_figures.gd")
 const TRAFFIC_POOL := 34
 ## Walkers at the busiest place and hour on High (G-1061: was 34; the presets cap it lower).
 const WALKER_POOL := 44
@@ -106,10 +107,8 @@ var taken: Dictionary[int, bool] = {}
 ## Walkers (agent id) and crowd people (spot key) knocked down: drawn by `StreetReactions`, not here.
 var downed: Dictionary[int, bool] = {}
 var downed_crowd: Dictionary[int, bool] = {}
-## Walkers staggering back (agent id → seconds left): drawn leaning back.
+## Walkers staggering (agent id → seconds left); drawn by `figures.stumble`.
 var stagger: Dictionary[int, float] = {}
-## Which way each leans: 1 back on the heels, -1 forwards (struck from behind, G-1968).
-var stagger_way: Dictionary[int, float] = {}
 ## Crowd people within `StreetHits.BYSTANDER_REACH` of this world point turn to look at it.
 var _watch_at := Vector2.ZERO
 var _watch_left := 0.0
@@ -170,12 +169,22 @@ var _frame: int = 0
 var _step_frame: int = 0
 ## Game seconds since the last finished step (views move on by this much) and the step's dt.
 var _since: float = 0.0
+## Game seconds since the step that is drawn was collected: everyone moves on from it by this much.
+## (`_since` was used, which starts again at the next step's start: each second frame the figures
+## went back a frame and the next went three on.)
+var _age: float = 0.0
+## How the people are drawn moving (`street_figures.gd`), and the pool key of a walker's figure.
+var figures := StreetFigures.new()
+const WALKER_KEY := -100000
 var _step_dt: float = 0.0
 var _vehicle_state: Array = [PackedVector4Array(), PackedFloat32Array()]
-var _walker_state: Array = [PackedVector4Array(), PackedFloat32Array()]
+var _walker_state: Array = [PackedVector4Array(), PackedFloat32Array(), PackedFloat32Array()]
 var _people: Array[CrowdField.Person] = []
 ## Walkers and crowd people further than this are not drawn this step (FIGURE_CAP).
 var _people_reach: float = PEOPLE_REACH
+## With more people than `figure_cap`: the pool keys of those drawn (`_all_drawn`: everyone).
+var _drawn_keys: Dictionary[int, bool] = {}
+var _all_drawn: bool = true
 var _heights: RoadHeights = null
 ## Per figure key: (x, z, drawn ground height) of the last `GroundSurface` answer (G-530).
 var _ground_cache: Dictionary[int, Vector3] = {}
@@ -262,7 +271,7 @@ func prepare(start: Vector2) -> String:
 	if error != "":
 		return error
 	_progress("people: %d cast models" % cast.used_ids().size())
-	# The pool and, after it, the night's extra taxi and lorries (G-1144: out when the hour's mix
+	# The pool and, after it, the night's extra taxi and goods carriers (G-1144: out when the hour's mix
 	# wants them; the presets' caps still limit the peak).
 	population = AiPopulation.new(_source.get_bounds(), traffic_pool + AgentPresets.NIGHT_TAIL.size(), walker_pool, AgentPresets.chennai_mix(), 17)
 	population.traffic_settings.tail = AgentPresets.NIGHT_TAIL.duplicate()
@@ -313,7 +322,9 @@ func prepare(start: Vector2) -> String:
 		# A frame between views keeps the loading screen alive (each is a model instance).
 		if a.id % 6 == 5:
 			await get_tree().process_frame
+	_progress("people: %d traffic views made" % views.size())
 	pool.warm(cast.walkers, 2)
+	_progress("people: walkers warmed")
 	heads = SignalHeads.new()
 	# A signal pole never stands in a carriageway (a crossing road, a junction) or on the railway (G-701).
 	heads.blocked = _pole_blocked
@@ -555,6 +566,16 @@ func _ground_y(key: int, pos: Vector2, near_y: float) -> float:
 	return y
 
 
+## Between steps: the people the player has been pushing at step aside (`figures.asides`).
+func _let_past() -> void:
+	for key: int in figures.asides:
+		if key >= 0 and population.crowd != null:
+			population.crowd.step_aside(key, figures.asides[key])
+		elif key <= WALKER_KEY and WALKER_KEY - key < population.walkers.agents.size():
+			population.walkers.shove(population.walkers.agents[WALKER_KEY - key], figures.asides[key])
+	figures.asides.clear()
+
+
 func _physics_process(delta: float) -> void:
 	if not _prepared:
 		return
@@ -563,6 +584,7 @@ func _physics_process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_frame += 1
 	_since += delta
+	_age += delta
 	var stepping := not _busy or _frame % STEP_EVERY == 0
 	var focus := focus_world()
 	if stepping and _busy:
@@ -581,9 +603,12 @@ func _physics_process(delta: float) -> void:
 		if _area_task != null and _area_task.is_done():
 			_next_area = _area_task.result()
 			_area_task = null
+		_let_past()
 		between_steps.emit(_since)
 		_snapshot()
+		_age = 0.0
 	_sync(delta, focus)
+	figures.hold_bodies(self, focus_node as PlayerController, delta)
 	if stepping:
 		if _cells_changed:
 			_ready_cells = _ready_next.duplicate()
@@ -651,6 +676,7 @@ func _snapshot() -> void:
 	_walker_state = _state_of(population.walkers)
 	_people = population.people
 	_people_reach = PEOPLE_REACH
+	_all_drawn = true
 	var ws: PackedVector4Array = _walker_state[0]
 	if figure_cap <= 0:
 		_people_reach = -1.0
@@ -658,28 +684,54 @@ func _snapshot() -> void:
 	if ws.size() + _people.size() <= figure_cap:
 		return
 	var cam := WorldOrigin.to_world(_camera_point())
-	var d := PackedFloat32Array()
-	for st in ws:
-		if st.w >= 0.0:
-			d.append(Vector2(st.x, st.y).distance_to(cam))
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var look := Vector2.ZERO
+	if camera != null:
+		look = Vector2(-camera.global_basis.z.x, -camera.global_basis.z.z).normalized()
+	var keys := PackedInt64Array()
+	var ranks := PackedFloat32Array()
+	for i in ws.size():
+		if ws[i].w >= 0.0:
+			keys.append(WALKER_KEY - i)
+			ranks.append(_rank(WALKER_KEY - i, Vector2(ws[i].x, ws[i].y) - cam, look))
 	for p in _people:
-		d.append(p.pos.distance_to(cam))
-	if d.size() > figure_cap:
-		d.sort()
-		_people_reach = minf(PEOPLE_REACH, d[figure_cap - 1] + 0.01)
+		keys.append(p.key)
+		ranks.append(_rank(p.key, p.pos - cam, look))
+	if ranks.size() > figure_cap:
+		var order := ranks.duplicate()
+		order.sort()
+		_all_drawn = false
+		_drawn_keys.clear()
+		for i in keys.size():
+			if ranks[i] <= order[figure_cap - 1]:
+				_drawn_keys[keys[i]] = true
 
 
-## Per agent: (x, z, heading, speed), with w = -1 for an agent put away; y in a second array.
+## Who is drawn first when there are more people than `figure_cap` (low first): the nearest, those
+## drawn already before the rest, and those behind the camera last. By distance alone, two people as
+## far as each other took turns at the last figure: one went and one came, in plain sight.
+func _rank(key: int, off: Vector2, look: Vector2) -> float:
+	var r := off.length()
+	if off.dot(look) < -1.0 and r > 4.0:
+		return r * 2.0
+	return r * 0.65 if figures.shown(key) != null else r
+
+
+## Per agent: (x, z, heading, speed), with w = -1 for an agent put away; y in a second array, the way
+## they are turned (NAN: their heading) in a third.
 static func _state_of(s: AgentSystem) -> Array:
 	var xz := PackedVector4Array()
 	var ys := PackedFloat32Array()
 	xz.resize(s.agents.size())
 	ys.resize(s.agents.size())
+	var faces := PackedFloat32Array()
+	faces.resize(s.agents.size())
 	for a in s.agents:
 		# A vehicle reversing out from behind an obstacle has a negative speed; -1 means put away.
 		xz[a.id] = Vector4(a.pos.x, a.pos.y, a.heading, maxf(a.speed, 0.0) if a.active else -1.0)
 		ys[a.id] = a.y
-	return [xz, ys]
+		faces[a.id] = a.face
+	return [xz, ys, faces]
 
 
 func reset_stats() -> void:
@@ -890,9 +942,10 @@ func _sync(dt: float, focus: Vector2) -> void:
 	var cam_world := WorldOrigin.to_world(cam)
 	var reach_sq := _people_reach * _people_reach
 	var camera := get_viewport().get_camera_3d()
-	var ahead := _since
+	var ahead := _age
 	if animate_now:
 		pool.begin_frame()
+		figures.begin_frame()
 	var traffic := population.traffic
 	var want_sounds := Sound.active and animate_now
 	var sounds: Array[Dictionary] = []
@@ -926,8 +979,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 			if want_sounds:
 				sounds.append({"id": i, "position": at, "speed": st.w, "kind": sound_kind(k)})
 	var tv := Time.get_ticks_usec()
-	var leaning := not stagger.is_empty()
-	if leaning:
+	if not stagger.is_empty():
 		for id: int in stagger.keys():
 			stagger[id] -= dt
 			if stagger[id] <= 0.0:
@@ -940,35 +992,25 @@ func _sync(dt: float, focus: Vector2) -> void:
 		return
 	var ws: PackedVector4Array = _walker_state[0]
 	var wy: PackedFloat32Array = _walker_state[1]
+	var wf: PackedFloat32Array = _walker_state[2]
 	for i in ws.size():
 		var st := ws[i]
-		if st.w < 0.0 or downed.has(i):
+		if st.w < 0.0 or downed.has(i) or not (_all_drawn or _drawn_keys.has(WALKER_KEY - i)):
 			continue
 		var pos := Vector2(st.x, st.y) + Vector2(-sin(st.z), -cos(st.z)) * st.w * ahead
 		# Cull in world XZ before sampling terrain; vertical distance can only make a figure
 		# farther from the camera, so the exact 3D test below still decides visibility.
 		if _people_reach < 0.0 or pos.distance_squared_to(cam_world) > reach_sq:
 			continue
-		var at := WorldOrigin.to_scene(pos, _ground_y(-100000 - i, pos, wy[i]))
+		var s := figures.move(WALKER_KEY - i, pos, wf[i] if not is_nan(wf[i]) else st.z, st.w, anim_dt)
+		var at := WorldOrigin.to_scene(s.pos, _ground_y(WALKER_KEY - i, s.pos, wy[i]))
 		var d := at.distance_to(cam)
 		if d > _people_reach:
 			continue
-		var fig := pool.take(-100000 - i, cast.walker(i))
+		var fig := pool.take(WALKER_KEY - i, cast.walker(i))
 		if fig == null:
 			continue
-		var variation := population.walkers.agents[i].variation
-		fig.global_transform = Transform3D(Basis(Vector3.UP, st.z), at)
-		# Into the run before the walk clip has to scurry (PersonView.run_from: at most 1.5x).
-		if st.w > fig.run_from():
-			fig.play(&"run", st.w, variation * 3.0)
-		elif st.w > 0.15:
-			fig.play(&"walk", st.w, variation * 3.0)
-		else:
-			fig.play(&"idle", 0.0, variation * 3.0)
-		if leaning and stagger.has(i):
-			# Rocked back on the heels, easing upright again (G-362).
-			var u := clampf(stagger[i] / StreetHits.STAGGER_TIME, 0.0, 1.0)
-			fig.rotate_object_local(Vector3.RIGHT, 0.32 * sin(u * PI) * float(stagger_way.get(i, 1.0)))
+		figures.draw(fig, s, at, &"idle", population.walkers.agents[i].variation * 3.0)
 		if animate_now:
 			fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
 		else:
@@ -976,7 +1018,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 	var tw := Time.get_ticks_usec()
 	children_kept_out = 0
 	for p in _people:
-		if downed_crowd.has(p.key):
+		if downed_crowd.has(p.key) or not (_all_drawn or _drawn_keys.has(p.key)):
 			continue
 		if (p.child or p.play) and not fight_points.is_empty() and not FightSafety.child_allowed(p.pos, fight_points):
 			children_kept_out += 1
@@ -992,25 +1034,19 @@ func _sync(dt: float, focus: Vector2) -> void:
 		if who == "":
 			continue
 		var yaw := p.yaw
-		if watching and pos.distance_squared_to(_watch_at) < StreetHits.BYSTANDER_REACH * StreetHits.BYSTANDER_REACH:
+		if watching and not p.alarmed and pos.distance_squared_to(_watch_at) > 0.5 and pos.distance_squared_to(_watch_at) < StreetHits.BYSTANDER_REACH * StreetHits.BYSTANDER_REACH:
 			var to := _watch_at - pos
 			yaw = atan2(-to.x, -to.y)
-		var at := WorldOrigin.to_scene(pos, _ground_y(p.key, pos, 0.0))
+		var s := figures.move(p.key, pos, yaw, p.speed if p.pose == CrowdField.WALK else 0.0, anim_dt)
+		var at := WorldOrigin.to_scene(s.pos, _ground_y(p.key, s.pos, 0.0))
 		var d := at.distance_to(cam)
 		if d > _people_reach:
 			continue
 		var fig := pool.take(p.key, who)
 		if fig == null:
 			continue
-		fig.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
-		match p.pose:
-			CrowdField.WALK:
-				fig.play(&"walk", p.speed, float(p.look) * 0.01)
-			CrowdField.TALK:
-				fig.play(&"talk", 0.0, float(p.look) * 0.01)
-			_:
-				# Sitting on the sand has no clip (the cast's `sit` is on a seat): they stand.
-				fig.play(&"idle", 0.0, float(p.look) * 0.01)
+		# Sitting on the sand has no clip (the cast's `sit` is on a seat): they stand.
+		figures.draw(fig, s, at, &"talk" if p.pose == CrowdField.TALK and not p.alarmed else &"idle", float(p.look) * 0.01)
 		if animate_now:
 			fig.advance(anim_dt, d, camera == null or camera.is_position_in_frustum(at + Vector3(0, 1.0, 0)))
 		else:
@@ -1040,6 +1076,7 @@ func _sync(dt: float, focus: Vector2) -> void:
 				fig.defer_advance(dt)
 	var tc := Time.get_ticks_usec()
 	pool.end_frame()
+	figures.end_frame()
 	if animate_now:
 		heads.refresh(focus)
 		if Sound.active:

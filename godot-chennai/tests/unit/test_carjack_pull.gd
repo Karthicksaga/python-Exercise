@@ -130,3 +130,58 @@ func test_a_runner_may_plead_first_and_each_reaction_lies_a_moment() -> bool:
 		assert_true(t > 0.1 and t < 1.0, "%s lies %.2f s" % [r, t])
 	assert_true(Carjack.lie_time(Carjack.REACTION_FIGHT) < Carjack.lie_time(Carjack.REACTION_RUN), "a fighter is up first")
 	return true
+
+
+func test_the_door_is_flung_only_in_the_phases_chosen() -> bool:
+	# Both settings run here: a typed-array ternary once failed at run time on every frame of a
+	# boarding and left the player unposed (13 Dec matrix, f9 reading 0 frames everywhere).
+	var was := Driving.fling_in_pull
+	Driving.fling_in_pull = true
+	for phase: StringName in [&"open", &"pull", &"climb"]:
+		assert_true(Driving.flings(phase), "fling in the pull: flung while %s" % phase)
+	assert_false(Driving.flings(&"approach"), "not while walking up")
+	Driving.fling_in_pull = false
+	assert_false(Driving.flings(&"open"), "no fling in the pull: normal angle as it opens")
+	assert_false(Driving.flings(&"pull"), "no fling in the pull: normal angle while he is pulled out")
+	assert_true(Driving.flings(&"climb"), "flung once he is out and the player climbs in")
+	Driving.fling_in_pull = was
+	return true
+
+
+func test_the_stand_fit_data_names_real_vehicles() -> bool:
+	# The per-vehicle stand fit is data (src/vehicles/data/pull_fit.json); a misspelt id would quietly
+	# turn a measured fit off.
+	var f := FileAccess.open(Carjacking.FIT_PATH, FileAccess.READ)
+	assert_true(f != null, "the fit file is there")
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	assert_true(parsed is Dictionary and (parsed as Dictionary).get("fit") is Dictionary, "a fit table")
+	var ids: Array = Array(VehicleCatalog.variant_ids())
+	var fit: Dictionary = (parsed as Dictionary)["fit"]
+	assert_true(fit.size() > 0, "some vehicles chosen")
+	for id: String in fit:
+		assert_true(ids.has(StringName(id)) or ids.has(id), "%s is a vehicle variant" % id)
+	var was := Carjacking.fit_override
+	Carjacking.fit_override = -1
+	assert_true(Carjacking.fits(&"hatchback"), "the hatchback was measured to clip less with the fit")
+	assert_false(Carjacking.fits(&"compact_coupe"), "the compact coupe clipped more with it")
+	assert_false(Carjacking.fits(&"bus"), "a bus is not listed")
+	Carjacking.fit_override = was
+	return true
+
+
+func test_the_stand_ahead_data_is_small_and_names_real_vehicles() -> bool:
+	# 13 Dec 2026: the carjacker's stand along each vehicle (`stand_ahead`): measured, a few hand widths at
+	# most (more would take him off the door), and only for real vehicles.
+	var f := FileAccess.open(Carjacking.FIT_PATH, FileAccess.READ)
+	var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+	assert_true(parsed is Dictionary and (parsed as Dictionary).get("stand_ahead") is Dictionary, "a stand_ahead table")
+	if not parsed is Dictionary:
+		return true
+	var ahead: Dictionary = (parsed as Dictionary).get("stand_ahead", {})
+	var ids: Array = Array(VehicleCatalog.variant_ids())
+	for id: String in ahead:
+		assert_true(ids.has(StringName(id)) or ids.has(id), "%s is a vehicle variant" % id)
+		assert_true(absf(float(ahead[id])) <= 0.15, "%s moves %.2f m, at most 0.15" % [id, float(ahead[id])])
+	assert_near(Carjacking.stand_ahead(&"hatchback"), 0.1, 1e-6, "the hatchback's carjacker a hand forward of the B-pillar")
+	assert_near(Carjacking.stand_ahead(&"bus"), 0.0, 1e-6, "an unlisted vehicle keeps the authored stand")
+	return true

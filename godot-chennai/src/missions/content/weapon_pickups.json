@@ -22,7 +22,11 @@
   {"id": "smg-harbour", "weapon": "smg", "ammo": 90, "x": 7760.0, "z": -810.0},
   {"id": "pillow-triplicane", "weapon": "pillow", "ammo": 0, "x": 7246.0, "z": 2712.0},
   {"id": "chapati-pin-royapettah", "weapon": "chapati_pin", "ammo": 0, "x": 5690.0, "z": 3490.0},
-  {"id": "pistol-mylapore", "weapon": "pistol", "ammo": 24, "x": 7490.0, "z": 5015.0}
+  {"id": "pistol-mylapore", "weapon": "pistol", "ammo": 24, "x": 7490.0, "z": 5015.0},
+  {"id": "country-pistol-kasimedu", "weapon": "country_pistol", "ammo": 4, "x": 7772.0, "z": -822.0},
+  {"id": "country-pistol-triplicane", "weapon": "country_pistol", "ammo": 4, "x": 6652.0, "z": 2560.0},
+  {"id": "hunting-rifle-kathipara", "weapon": "hunting_rifle", "ammo": 5, "x": -648.0, "z": 8044.0},
+  {"id": "hunting-rifle-anna-nagar", "weapon": "hunting_rifle", "ammo": 5, "x": -476.0, "z": -54.0}
  ],
  "police_rack": {
   "id_prefix": "police-rack-",

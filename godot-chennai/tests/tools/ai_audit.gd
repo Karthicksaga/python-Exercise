@@ -127,7 +127,7 @@ func _run() -> void:
 		return
 	var stations := AiArea.read_stations()
 	var area := AiArea.build(source, spawn, stations)
-	# The game's traffic pool has the night's extra taxi and lorries after it (G-1144); `--tail=0`
+	# The game's traffic pool has the night's extra taxi and goods carriers after it (G-1144); `--tail=0`
 	# leaves them out, as before 5 Dec.
 	var tail := _arg("tail", "1") != "0"
 	var population := AiPopulation.new(source.get_bounds(), int(pools[0]) + (AgentPresets.NIGHT_TAIL.size() if tail else 0), int(pools[1]), AgentPresets.chennai_mix(), int(_arg("seed", "17")))

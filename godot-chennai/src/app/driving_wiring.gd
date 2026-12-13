@@ -156,6 +156,52 @@ static func type_of(n: Node) -> VehicleType:
 
 ## Every damaged vehicle one step on (G-990): the fire burns down, events turn into smoke, flames,
 ## the explosion and the fade. Only vehicles past clean are in the group (a handful at most).
+## The player getting in, after his figure's own step of the frame: nothing of him goes through the
+## bodywork (`BoardTuck`).
+class RiderTuck extends Node:
+	const Tuck := preload("res://src/app/board_tuck.gd")
+	var wiring: DrivingWiring = null
+	## The side he gets in from, as he starts to sit.
+	var _side := 1
+
+	func _ready() -> void:
+		process_physics_priority = 50
+
+	func _physics_process(_dt: float) -> void:
+		var d := wiring.driving
+		if d == null or d.boarding == null or d.boarding_vehicle == null or d.boarding.direction != "in":
+			return
+		var link := d.rider as PlayerRiderLink
+		if link == null or link.player == null or link.player.figure == null or link.player.figure.poser == null:
+			return
+		var b := d.boarding
+		var phase := b.phase()
+		if not (phase in [&"climb", &"sit", &"close", &"settle"]):
+			return
+		# The feet start over the sill as he ducks in; the arms are held in all the way (a carjack: he
+		# drives off, so the hand comes free for the wheel as the door shuts).
+		var u := b.seated()
+		if b.entry.aisle.is_empty() and phase == &"climb":
+			u = 0.2 * smoothstep(0.6, 1.0, b.phase_progress())
+		elif phase == &"sit":
+			u = 0.2 + 0.8 * u if b.entry.aisle.is_empty() and not b.entry.door == "none" else u
+		var arms := 0.0
+		if b.pulls() and b.entry.door == "hinged":
+			match phase:
+				&"climb":
+					arms = smoothstep(0.0, 0.12, b.phase_progress())
+				&"close":
+					arms = 1.0 - smoothstep(0.6, 1.0, b.phase_progress())
+				_:
+					arms = 1.0
+		else:
+			arms = sin(PI * u)
+		var back := link.player.figure.global_basis.inverse() * d.boarding_vehicle.global_basis.z
+		if b.seated() < 0.05:
+			_side = 1 if (d.boarding_vehicle.global_transform.affine_inverse() * link.player.global_position).x >= 0.0 else -1
+		Tuck.apply(link.player.figure.poser, u, _side, d.boarding_vehicle.type.leans, arms, back.normalized())
+
+
 func step_bodies(dt: float) -> void:
 	for n in get_tree().get_nodes_in_group(VehicleHealth.GROUP):
 		var node := n as Node3D
@@ -178,9 +224,13 @@ func step_bodies(dt: float) -> void:
 			_fade_wreck(node, body.fade())
 	if effects != null:
 		# Smoke and fire on a vehicle that was repaired or handed back clean (a respawned traffic
-		# car, a police car back in the pool) stop: at most a few attached at once.
+		# car, a police car back in the pool) stop: at most a few attached at once. A burning
+		# helicopter wreck has no vehicle body: its owner puts its fire out (`FlightWiring`,
+		# `PoliceAirWiring`).
 		for node in effects.attached():
 			var b := body_of(node)
+			if b == null and node.is_inside_tree() and (node is PlayerHeli or node is PoliceAirWiring):
+				continue
 			if b == null or b.stage() == VehicleHealth.Stage.CLEAN or not node.is_inside_tree():
 				effects.stop_smoke(node)
 				effects.extinguish(node)
@@ -380,6 +430,9 @@ static func wire(d: Driving, c: DrivingControls, player_rig: PlayerRig) -> Drivi
 	w.camera = player_rig.camera if player_rig != null else null
 	# Before `Driving` (-10) in each step, so the touch state is fresh; the camera runs last (100).
 	w.process_physics_priority = -20
+	var tuck := RiderTuck.new()
+	tuck.wiring = w
+	w.add_child(tuck)
 	if c != null:
 		c.exit_pressed.connect(w.get_out)
 		c.horn_pressed.connect(d.press_horn)
@@ -454,6 +507,32 @@ func _physics_process(dt: float) -> void:
 		camera.reverse_gear = 1 if driving.gearbox.gear == "R" else 0
 		camera.chase(driven.linear_velocity, driven.yaw(), driven.forward_speed(), driven.type.spec.max_speed, dt)
 	_step_cockpit()
+	_step_eyes(dt)
+
+
+## The driver's eyes stay ahead of his own neck. At full lock the arms reach round the wheel and the
+## seated body leans 0.11 m forward after them: the neck passed the eyes, and the shoulders and shirt
+## filled both sides of the view. The eyes go forward with it, smoothly, and come back.
+const EYES_AHEAD := 0.07
+const EYES_MOST := 0.16
+const EYES_RATE := 8.0
+var _eyes_forward := 0.0
+
+
+func _step_eyes(dt: float) -> void:
+	if camera == null or not camera.in_driver_view() or driving.vehicle == null or not DriverView.closed(driving.vehicle.type):
+		_eyes_forward = 0.0
+		return
+	var v := driving.vehicle
+	var link := driving.rider as PlayerRiderLink
+	var fig := link.player.figure if link != null else null
+	if fig == null or fig.poser == null:
+		return
+	var base := DriverView.of(v.type).eye - v.model.position
+	var neck := v.model.global_transform.affine_inverse() * (fig.global_transform * fig.poser.at(PoseRig.HEAD))
+	var need := clampf(base.z - (neck.z - EYES_AHEAD), 0.0, EYES_MOST)
+	_eyes_forward += (need - _eyes_forward) * (1.0 - exp(-EYES_RATE * dt))
+	camera.driver_eye = base - Vector3(0.0, 0.0, _eyes_forward)
 
 
 ## A carjack is watched from the door's side (G-1461: the camera kept the on-foot heading while it
@@ -481,6 +560,7 @@ func _control_settings() -> ControlSettings:
 
 ## The view remembered for this vehicle's kind (G-605); on foot the camera is the orbit again.
 func _set_vehicle_view(v: Vehicle) -> void:
+	camera.bonnet_eye = Vector3(NAN, 0.0, 0.0)
 	if v == null:
 		camera.two_wheeler = false
 		camera.reverse_gear = -1
@@ -510,6 +590,20 @@ func _apply_driver_view(v: Vehicle) -> void:
 	camera.driver_tilt = dv.tilt
 	camera.driver_roll_share = dv.roll_share
 	camera.driver_near = dv.near
+	var bonnet := BonnetView.of(v.type, v.model)
+	if bonnet.found:
+		camera.bonnet_eye = bonnet.eye
+		if bonnet.dash:
+			camera.bonnet_eye = Vector3(dv.eye.x * BonnetView.ACROSS, dv.eye.y, dv.eye.z)
+		camera.bonnet_near = bonnet.near
+
+
+## Whether the view drawn of `v` is from inside its cabin: the driver's own, or a bus's bonnet
+## view (a dash camera).
+func _inside_view(v: Vehicle) -> bool:
+	if camera.view == FollowCamera.VIEW_DRIVER:
+		return true
+	return camera.view == FollowCamera.VIEW_BONNET and BonnetView.of(v.type, v.model).dash
 
 
 ## The generic cockpit (G-1101) on the driven vehicle while the driver's view is drawn, off
@@ -518,7 +612,7 @@ func _apply_driver_view(v: Vehicle) -> void:
 func _step_cockpit() -> void:
 	var v := driving.vehicle
 	var want: Vehicle = null
-	if camera != null and v != null and driving.mode() == &"driving" and camera.view == FollowCamera.VIEW_DRIVER:
+	if camera != null and v != null and driving.mode() == &"driving" and _inside_view(v):
 		want = v
 	var link := driving.rider as PlayerRiderLink
 	if _cockpit_on != null and is_instance_valid(_cockpit_on) and _cockpit_on != want:
@@ -546,7 +640,7 @@ func _step_cockpit() -> void:
 		return
 	var prop := CockpitProp.build(want.type, dv, want.model.position, dv.cockpit)
 	want.model.attach_cockpit(prop)
-	prop.set_steer(want.steering() * want.type.pose.steer_ratio)
+	prop.set_steer(want.shown_steering() * want.type.pose.steer_ratio)
 
 
 var _cockpit_on: Vehicle = null

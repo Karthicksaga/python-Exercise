@@ -64,8 +64,10 @@ const MUTED := Color("#b8bcc2")
 const AMBER := Color("#ffb400")
 const BLACK := Color("#07090c")
 
+# The same answer as `TitleMenu.platform_reduces_motion()`, asked directly: naming TitleMenu here made
+# the first scene compile 228 scripts (5.5 s) before its first frame (13 Dec 2026).
 ## The platform's reduced-motion flag (read when the screen is made); tests may set it first.
-var reduced_motion: bool = TitleMenu.platform_reduces_motion()
+var reduced_motion: bool = UiPrefs.shared().reduces_motion()
 
 var _rows: Array[Dictionary] = []  # {seg: ColorRect, name: String, state: StringName}
 var _step_label: Label
@@ -452,7 +454,7 @@ func _load_reel() -> void:
 	_reel_queue.clear()
 	for i in SHOTS.size():
 		var path: String = SHOTS[i]["path"]
-		if ResourceLoader.exists(path):
+		if ResourceLoader.exists(path) and not _pending.has(i) and not _in_reel(i):
 			_reel_queue.append(i)
 	_pump_reel()
 	_collect()
@@ -497,6 +499,20 @@ func _collect() -> bool:
 	if came:
 		_film.queue_redraw()
 	return came
+
+
+func _in_reel(shot: int) -> bool:
+	for r in _reel:
+		if int(r["shot"]) == shot:
+			return true
+	return false
+
+
+## Moved to another parent (the first scene hands this screen to Main): the stills that `_exit_tree`
+## gave back are queued again; the ones already in the reel stay.
+func _enter_tree() -> void:
+	if _film != null:
+		_load_reel()
 
 
 func _exit_tree() -> void:
@@ -736,6 +752,13 @@ func _paint(i: int, state: StringName) -> void:
 		_:
 			seg.color = Color(1, 1, 1, 0.16)
 	r["state"] = state
+
+
+## Before the first step (the first scene, while the game's scripts compile on a worker thread): no
+## segment is lit or current, the status line says the game is starting.
+func show_starting() -> void:
+	Tr.bind(_step_label, "loading.dots", [&"loading.starting"])
+	_slow.visible = false
 
 
 ## Step `i` started: its segment is current, its name shows in the status line and the tip

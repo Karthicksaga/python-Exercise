@@ -15,6 +15,7 @@ extends RefCounted
 ##   the project's Tamil font when the spec has `signs` (TD-18: nothing else).
 
 const LOD_NAMES: Array[String] = ["LOD0", "LOD1", "LOD2"]
+const ExtraSolidsScript := preload("res://src/places/extra_solids.gd")
 const FADE := 0.0
 const SIGN_FONT := "res://assets/fonts/noto-sans-tamil-signs.woff2"
 
@@ -116,6 +117,17 @@ static func build(spec: LandmarkSpec, material: Material) -> Built:
 			out.boxes += 1
 		elif LOD_NAMES.has(String(mi.name)):
 			lods[String(mi.name)] = mi
+	# The drawn walls and trunks the model's own boxes leave out (G-1975).
+	var extra := ExtraSolidsScript.for_landmark(spec.id)
+	for i in extra.size():
+		var extra_box := BoxShape3D.new()
+		extra_box.size = extra[i].size
+		var extra_cs := CollisionShape3D.new()
+		extra_cs.name = "COL_extra_%d" % i
+		extra_cs.shape = extra_box
+		extra_cs.position = extra[i].get_center()
+		body.add_child(extra_cs)
+		out.boxes += 1
 	var step_faces := TankSteps.faces(spec)
 	if not step_faces.is_empty():
 		var step_shape := ConcavePolygonShape3D.new()

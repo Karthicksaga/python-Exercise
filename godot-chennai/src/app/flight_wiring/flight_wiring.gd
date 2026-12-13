@@ -12,9 +12,14 @@ extends Node3D
 ##   height and speed read-out), keys (W/S forward and back, A/D turn, Space up, Shift down, E out)
 ##   and a pad (left stick, RT up, LT down, B out). The camera chases from farther back.
 ## - **Out**: GET OUT shows once it stands on the ground; the pilot steps out by the right door.
-## - **Crash**: hitting a building fast, a hard fall or the rotor meeting a wall at speed: the pilot
-##   is hurt badly (`hurt_player`, usually a knock-out) and thrown clear, and the helicopter is back
-##   on its pad `BACK_AFTER` seconds of game time later.
+## - **Crash** (owner, 13 Dec 2026: "a proper crash with fire, burn it"): hitting a building fast, a
+##   hard fall or the rotor meeting a wall at speed: sparks and flame where it hit (`crash_hit`), the
+##   main rotor thrown off, the body bouncing off and falling, spinning and tipping over
+##   (`HeliCrashFall`); on the ground (`PlayerHeli.wreck_down`) the pilot, still aboard until then,
+##   is hurt badly (`hurt_player`: a knock-out, the usual respawn) and thrown clear, it explodes
+##   (`crash_blast`: the fireball, the blast hurting and scattering people near), burns
+##   `BURN_SECONDS` (`crash_burn`: the fire budget's flames and black smoke) and lies there a soot-
+##   dark wreck; it is back on its pad `BACK_AFTER` seconds of game time after it came down.
 ## Title, pause to the title and NEW GAME put it back on the pad with the pilot out.
 ## Phone budget: the near model is LOD 1 on Low and Medium (LOD 0 on High only), the height is
 ## capped (`HeliFlight.CEILINGS`) so the street ring loaded round the player still fills the view.
@@ -23,7 +28,11 @@ const MODE := &"flying"
 const OFFER_REACH := 5.5
 const CAMERA_REACH := 15.0
 const CAMERA_PITCH := 0.36
-const BACK_AFTER := 20.0
+const BACK_AFTER := 45.0
+## How long the wreck burns, and the engine bay the fire comes from (the model's frame: above the
+## cabin, behind the mast).
+const BURN_SECONDS := 24.0
+const ENGINE_BAY := Vector3(0.0, 1.9, 0.9)
 ## The crash's hurt: more than the player's health (a knock-out), and a lighter one for a hard
 ## landing.
 const CRASH_HURT := 400.0
@@ -43,6 +52,15 @@ var finder := PadFinder.new()
 var hurt_player: Callable = Callable()
 ## (title: String, detail: String, seconds: float) -> void: the HUD's toast.
 var toast: Callable = Callable()
+## The crash's effects (the driving wiring's, set by `add`; unset in tests without them):
+## (node: Node3D, at: Vector3) -> void: the explosion where the wreck came down;
+## (at: Vector3, normal: Vector3) -> void: sparks and a burst of flame where it hit;
+## (node: Node3D, local: Vector3, seconds: float) -> void: the fire on the wreck (node's frame);
+## (node: Node3D) -> void: its fire and smoke out (back on the pad).
+var crash_blast: Callable = Callable()
+var crash_hit: Callable = Callable()
+var crash_burn: Callable = Callable()
+var crash_clear: Callable = Callable()
 ## Play (true) or a menu.
 var active := false
 ## False: no model, no pad search on its own (tests set `pad` themselves).
@@ -98,14 +116,14 @@ static func add(main: Main) -> String:
 				extras.hurt_player.call(d)
 	if main.combat != null:
 		f.gun_hit = main.combat.heli_fire
-	var dw := main.play_wiring.wiring
-	f.crash_blast = func(node: Node3D, at: Vector3) -> void:
-		if dw.explosions != null:
-			dw.explosions.explode(at + Vector3(0.0, 0.2, 0.0), node.global_position.y, Color(0.9, 0.9, 0.92), 1.4)
-		dw.fire_started.emit(at, 1.0)
-		dw.blast_vehicles(node, at)
-		dw.exploded.emit(node, at)
-		dw._blast_near(at)
+	f.use_effects(main.play_wiring.wiring)
+	# The police helicopter crashes the same way (`PoliceAirWiring`).
+	if main.combat != null and main.combat.extras != null and main.combat.extras.air != null:
+		var air := main.combat.extras.air
+		air.crash_blast = f.crash_blast
+		air.crash_hit = f.crash_hit
+		air.crash_burn = f.crash_burn
+		air.crash_clear = f.crash_clear
 	var layer := main.find_child("MissionsLayer", false, false) as MissionsLayer
 	if layer != null:
 		f.toast = func(t: String, d: String, s: float) -> void:
@@ -143,6 +161,7 @@ func prepare(ui: Node) -> String:
 		heli.ground_y = world.drawn_ground_y
 	add_child(heli)
 	heli.crashed.connect(_on_crash)
+	heli.wreck_down.connect(_on_wreck_down)
 	heli.bumped.connect(_on_bump)
 	controls = FlightControls.new()
 	controls.exit_pressed.connect(get_out)
@@ -164,6 +183,32 @@ func prepare(ui: Node) -> String:
 ## A body with the manifest's boxes and no model (tests without the GLBs).
 static func _bare_heli() -> PlayerHeli:
 	return PlayerHeli.create(-1, HeliModel.WHITE_RED)
+
+
+## The crash's effects from the driving wiring's pools (`CrashEffects`, `ExplosionFx`; the fire
+## budget is theirs): the explosion with its blast on vehicles and people, the burst at the hit, the
+## fire on the wreck, and putting it out.
+func use_effects(dw: DrivingWiring) -> void:
+	crash_blast = func(node: Node3D, at: Vector3) -> void:
+		if dw.explosions != null:
+			dw.explosions.reduced_motion = dw.reduced_motion
+			dw.explosions.explode(at + Vector3(0.0, 0.2, 0.0), node.global_position.y, Color(0.9, 0.9, 0.92), 1.4)
+		dw.fire_started.emit(at, 1.0)
+		dw.blast_vehicles(node, at)
+		dw.exploded.emit(node, at)
+		dw._blast_near(at)
+	crash_hit = func(at: Vector3, normal: Vector3) -> void:
+		if dw.effects != null:
+			dw.effects.fire_burst(at, normal, 0.9)
+			dw.effects.burst(at, normal, 1.0, 30, 12)
+		dw.fire_started.emit(at, 0.6)
+	crash_burn = func(node: Node3D, local: Vector3, seconds: float) -> void:
+		if dw.effects != null:
+			dw.effects.ignite(node, local, seconds)
+	crash_clear = func(node: Node3D) -> void:
+		if dw.effects != null:
+			dw.effects.extinguish(node)
+			dw.effects.stop_smoke(node)
 
 
 ## The scene point of a `PadFinder.step` result [world x, ground y, world z, heading].
@@ -196,6 +241,8 @@ func put_back() -> void:
 	_back_in = -1.0
 	if heli == null or pad == Vector3.INF:
 		return
+	if heli.wrecked and crash_clear.is_valid():
+		crash_clear.call(heli)
 	heli.process_mode = Node.PROCESS_MODE_PAUSABLE
 	heli.park(_pad_scene(), pad_heading)
 	heli.visible = true
@@ -215,8 +262,6 @@ var _site_busy := -1
 var _site_in := 0.0
 var _sites_tried: Dictionary[int, bool] = {}
 var _near_lod := 1
-## Tests/hosts: called with (node, scene point) when the helicopter blows up on a crash.
-var crash_blast: Callable = Callable()
 
 
 func _visit_sites(dt: float) -> void:
@@ -254,7 +299,7 @@ var _moving: Array = []
 
 
 func _move_bad_pad(me: Vector2) -> bool:
-	if not load_models:
+	if not load_models or world == null:
 		return false
 	for e: Array in _extra:
 		var at: Vector2 = e[0]
@@ -321,6 +366,7 @@ func _new_heli() -> PlayerHeli:
 		h.ground_y = world.drawn_ground_y
 	add_child(h)
 	h.crashed.connect(_on_crash)
+	h.wreck_down.connect(_on_wreck_down)
 	h.bumped.connect(_on_bump)
 	h.process_mode = Node.PROCESS_MODE_DISABLED
 	return h
@@ -478,23 +524,34 @@ func _eject(crash: bool) -> void:
 	rig.camera.snap()
 
 
-func _on_crash(_at: Vector3, speed: float) -> void:
-	var was := flying()
-	if was:
-		_eject(true)
-		if hurt_player.is_valid():
-			hurt_player.call(CRASH_HURT)
+## The hit: sparks and flame where it struck, the camera jolted; the pilot rides the fall down.
+func _on_crash(at: Vector3, speed: float) -> void:
 	if toast.is_valid():
 		toast.call(Tr.t("flight.crashed_title"), Tr.t("flight.crashed_detail"), 3.5)
 	if rig != null and rig.camera != null:
 		rig.camera.add_trauma(clampf(speed / 20.0, 0.4, 1.0))
-	# It blows up and burns (owner, 10 Dec 2026): the fireball, debris, smoke and scorch, the blast
-	# hurting what is near, then it is gone; it is back on its pad after BACK_AFTER.
+	if crash_hit.is_valid() and heli != null:
+		var fwd := heli.flight.forward()
+		crash_hit.call(at + fwd * 2.4 + Vector3(0.0, 1.6, 0.0), -fwd)
+
+
+## Down on the ground: the pilot hurt and thrown clear, the explosion, the fire, the black wreck
+## (owner, 10 and 13 Dec 2026: "it should blast and burn"); back on its pad after BACK_AFTER.
+func _on_wreck_down(at: Vector3) -> void:
+	if heli == null:
+		return
+	if flying():
+		_eject(true)
+		if hurt_player.is_valid():
+			hurt_player.call(CRASH_HURT)
+	if rig != null and rig.camera != null:
+		rig.camera.add_trauma(0.8)
 	if crash_blast.is_valid():
-		crash_blast.call(heli, heli.global_position)
-	heli.visible = false
-	heli.collision_layer = 0
-	heli.process_mode = Node.PROCESS_MODE_DISABLED
+		crash_blast.call(heli, at)
+	if heli.model != null:
+		heli.model.scorch()
+	if crash_burn.is_valid():
+		crash_burn.call(heli, heli.wreck_point(ENGINE_BAY), BURN_SECONDS)
 	_back_in = BACK_AFTER
 
 
@@ -525,7 +582,7 @@ func _physics_process(dt: float) -> void:
 	_open_haze(heli.agl if flying() and heli.agl != INF else 0.0)
 	if not flying():
 		# Parked and still: no physics of its own until boarded (one ray and a slide a step saved).
-		if heli != null and heli.process_mode != Node.PROCESS_MODE_DISABLED and heli.flight.grounded and heli.flight.power <= 0.0:
+		if heli != null and heli.process_mode != Node.PROCESS_MODE_DISABLED and heli.flight.grounded and heli.flight.power <= 0.0 and (not heli.wrecked or heli.settled()):
 			heli.process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	var t0 := Time.get_ticks_usec()

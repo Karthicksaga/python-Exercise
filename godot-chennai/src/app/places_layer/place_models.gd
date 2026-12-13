@@ -8,6 +8,7 @@ extends RefCounted
 ## costs a mesh instance and a few box shapes.
 
 ## Beyond this the model is not drawn (the streamed chunk's own distance is about 250 m).
+const ExtraSolidsScript := preload("res://src/places/extra_solids.gd")
 const DRAW_END := 320.0
 
 class Loaded:
@@ -82,7 +83,9 @@ static func _collect(kind: PlaceCatalog.Kind, scene: PackedScene, atlas: Texture
 			out.mesh = mi.mesh
 			out.mesh_transform = t
 	root.free()
-	for b in kind.solids:
+	var extra := kind.solids.duplicate()
+	extra.append_array(ExtraSolidsScript.for_place(kind.model))
+	for b: AABB in extra:
 		var box := BoxShape3D.new()
 		box.size = b.size
 		out.boxes.append([box, Transform3D(Basis.IDENTITY, b.get_center())])

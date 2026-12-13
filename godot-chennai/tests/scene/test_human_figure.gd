@@ -148,20 +148,22 @@ func test_wrists_bend_like_the_clips() -> bool:
 		return false
 	# The source clips' own wrist bends (the clip rig of locomotion.glb): the retargeted hands bend about as much.
 	var source := LocomotionClips.source()
-	var clips := LocomotionClips.clips()
+	# The recordings this person plays (the men's own walk; flat out at 6.2 m/s the sprint's).
+	var clips := LocomotionClips.gaits(LocomotionClips.walk_of_model(PeopleManifest.DEFAULT_PLAYER))
 	var arm := {}
 	for side: String in ["Left", "Right"]:
 		arm[side] = [source.find(side + "ForeArm"), source.find(side + "Hand"), source.find(side + "HandMiddle1")]
 	for n: String in ["idle", "walk", "run"]:
 		var clip := clips[n]
 		var source_max := 0.0
-		for k in 30:
-			var p := Retarget.sample_source(source, clip, clip.length * k / 30.0)
-			for side: String in ["Left", "Right"]:
-				var b: Array = arm[side]
-				var fore := p[int(b[1])].origin - p[int(b[0])].origin
-				var hand := p[int(b[2])].origin - p[int(b[1])].origin
-				source_max = maxf(source_max, rad_to_deg(fore.angle_to(hand)))
+		for c: Animation in ([clip, clips["sprint"]] if n == "run" else [clip]):
+			for k in 30:
+				var p := Retarget.sample_source(source, c, c.length * k / 30.0)
+				for side: String in ["Left", "Right"]:
+					var b: Array = arm[side]
+					var fore := p[int(b[1])].origin - p[int(b[0])].origin
+					var hand := p[int(b[2])].origin - p[int(b[1])].origin
+					source_max = maxf(source_max, rad_to_deg(fore.angle_to(hand)))
 		var r := _run({"idle": 0.0, "walk": 1.6, "run": 6.2}[n] as float, clip.length * 2.0 + 0.3)
 		print("    %s: clip wrists <= %.1f°, player's <= %.1f°" % [n, source_max, r["wrist"]])
 		assert_true(float(r["wrist"]) < source_max + WRIST_OVER_CLIP, "%s: wrists bend %.1f°, the clip only %.1f°" % [n, r["wrist"], source_max])
@@ -175,7 +177,15 @@ func test_hands_and_fingers_point_as_in_the_clips() -> bool:
 	# same moments: arms, hands (along the fingers and across the knuckles) and finger joints
 	# point the same way. This is what keeps A-pose wrists from bending in (§7).
 	var source := LocomotionClips.source()
-	var rig := figure.rig
+	# Without the room made for this body's hips (`ArmRoom` turns the whole arm out, on purpose).
+	ArmRoom.off = true
+	var plain := HumanFigure.new()
+	root.add_child(plain)
+	var error := await plain.load_model(PeopleManifest.DEFAULT_PLAYER, PlayerController.HEIGHT)
+	ArmRoom.off = false
+	assert_eq(error, "", "the plain figure loads")
+	var recorded := LocomotionClips.gaits(LocomotionClips.walk_of_model(PeopleManifest.DEFAULT_PLAYER))
+	var rig := plain.rig
 	var pairs: Array[PackedStringArray] = []
 	for side: String in ["Left", "Right"]:
 		pairs.append(PackedStringArray([side + "Arm", side + "ForeArm"]))
@@ -188,8 +198,8 @@ func test_hands_and_fingers_point_as_in_the_clips() -> bool:
 		pairs.append(PackedStringArray([side + "Leg", side + "Foot"]))
 	var worst := 0.0
 	for n: String in ["idle", "walk", "run"]:
-		var clip: Animation = LocomotionClips.clips()[n]
-		var baked: Animation = figure.baked.clips[n]
+		var clip: Animation = recorded[n]
+		var baked: Animation = plain.baked.clips[n]
 		for k in 12:
 			var t := clip.length * k / 12.0
 			var src := Retarget.sample_source(source, clip, t)

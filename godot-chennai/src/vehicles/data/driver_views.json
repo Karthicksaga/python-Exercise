@@ -13,9 +13,7 @@
   },
   "models": {
     "goods_carrier": {"cockpit": "auto"},
-    "share_auto": {"seat_lean": -0.05},
-    "truck_a": {"eye_above": 0.7, "max_tilt": 0.42, "cockpit": "van"},
-    "truck_b": {"eye_above": 0.7, "max_tilt": 0.42, "belt": 0.75, "cockpit": "van"}
+    "share_auto": {"seat_lean": -0.05}
   },
   "train": {"eye_above": 0.7, "eye_forward": 0.1, "fov": 70, "yaw": 1.2, "up": 0.4, "down": 0.5, "tilt": 0.04, "near": 0.05}
 }

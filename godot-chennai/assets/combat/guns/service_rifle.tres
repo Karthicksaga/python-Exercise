@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "service_rifle"
+display_name = "Service rifle"
+slot = 5
+hold = &"long"
+hands = 2
+holster = &"back"
+damage = 30.0
+range_m = 75.0
+interval = 0.12
+pellets = 1
+spread = 0.03
+aim_assist = 0.5
+falloff_from = 0.6
+falloff_to = 0.7
+max_ammo = 240
+clip = 30
+magazine = 30
+reload_time = 2.3
+price = 8000
+recoil_view = 0.026
+trauma = 0.11
+flash = 1.25
+hand_kick = 0.04
+muzzle_climb = 0.11
+sound = "shot"
+sound_pitch = 0.95
+sound_gain = 1.05
+model = ""
+muzzle = Vector3(0.0, 0.055, 0.74)
+foregrip = Vector3(0.0, 0.02, 0.36)
+npc_damage = 7.0
+npc_range = 30.0
+npc_interval = 0.75
+npc_accuracy = 0.42
+police_range = 17.0
+drop_ammo = 30
+police_issue = true
+metadata/note = "Assault-style service rifle of the armed police: hard-hitting automatic fire to 75 m; five-star response only, never sold."

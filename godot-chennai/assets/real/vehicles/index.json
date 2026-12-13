@@ -202,27 +202,6 @@
    "bytes": 259000
   },
   {
-   "id": "M1",
-   "name": "lorry",
-   "kind": "lorry",
-   "status": "pass",
-   "reason": "far LODs hand-made after owner decision V1 (28 Nov); LOD0 keeps 18 materials (not traffic-ready)",
-   "traffic_ready": false,
-   "note": "pass, not traffic-ready: 18 materials in a LOD (cap 4); needs an atlas bake first",
-   "manifest": "lorry.json",
-   "triangles": [
-    14943,
-    2514,
-    338
-   ],
-   "materials": [
-    18,
-    4,
-    3
-   ],
-   "bytes": 2327384
-  },
-  {
    "id": "N1",
    "name": "bus_city_real",
    "kind": "bus",

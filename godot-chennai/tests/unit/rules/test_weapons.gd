@@ -2,7 +2,7 @@
 ## WeaponPickups cases).
 extends "res://tests/unit/rules/combat_helpers.gd"
 
-var W := Weapons.TABLE
+var W := Weapons.table()
 
 
 func _shotgun_combat(random: Variant) -> Combat:
@@ -24,7 +24,7 @@ func test_each_weapon_has_a_distinct_role() -> bool:
 	gt(W["smg"]["spread"], 0)
 	eq(W["pistol"]["spread"], 0)
 	gt(W["smg"]["max_ammo"], W["pistol"]["max_ammo"])
-	eq(Weapons.GUNS, ["pistol", "revolver", "shotgun", "coach_gun", "smg", "carbine"])
+	eq(Weapons.guns(), ["pistol", "revolver", "country_pistol", "shotgun", "coach_gun", "smg", "carbine", "service_rifle", "hunting_rifle"])
 	return true
 
 

@@ -25,14 +25,9 @@ const HEAD_INSIDE := 0.12
 ## Known seating defects that data cannot fix, with the worst value measured on 7 Dec 2026 so they
 ## cannot get worse unnoticed (head clearance and palm-to-mesh, metres; INF: not measured). Fix the
 ## model, then delete the row: the test then holds it to the normal limits.
-## - truck_a, truck_b: the lorry models are about 0.75 of real size (docs/handoff.md, 6 Dec bug list
-##   item 1): truck_b's cab leaves 0.55 m between the seat and its roof, so any adult's head is
-##   through it; lowering the hips puts them through the seat instead. Needs the GLBs rescaled.
 ## - race_car: the formula GLB's `grip_steer_*` nodes are 0.36 m behind its drawn wheel and its
 ##   pedals out of reach; the hands and feet are hidden inside the cockpit tub. Needs the nodes moved.
 const KNOWN: Dictionary[StringName, Vector2] = {
-	&"truck_a": Vector2(-0.20, 0.12),
-	&"truck_b": Vector2(INF, 0.06),
 	&"race_car": Vector2(INF, 0.12),
 }
 ## The tallest selectable character (drawn 1.826 m).

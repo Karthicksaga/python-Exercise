@@ -12,14 +12,9 @@ extends RefCounted
 signal combat_event(event: Dictionary)
 
 ## How enemies use each gun (estimates; the pistol keeps the values from before).
-const ENEMY_GUNS := {
-	"pistol": {"damage": 7.0, "range": 22.0, "interval": 1.5, "accuracy": 0.45},
-	"revolver": {"damage": 12.0, "range": 22.0, "interval": 1.9, "accuracy": 0.45},
-	"shotgun": {"damage": 15.0, "range": 11.0, "interval": 2.2, "accuracy": 0.6},
-	"coach_gun": {"damage": 16.0, "range": 10.0, "interval": 2.4, "accuracy": 0.55},
-	"smg": {"damage": 4.0, "range": 20.0, "interval": 0.55, "accuracy": 0.3},
-	"carbine": {"damage": 6.0, "range": 26.0, "interval": 0.85, "accuracy": 0.4},
-}
+## Every gun of the catalog in a fighter's or officer's hand (`GunStats` npc_*: damage, range,
+## interval, accuracy; 13 Dec 2026, was a table here).
+static var ENEMY_GUNS: Dictionary = Weapons.enemy_guns()
 ## An enemy's punch or bat swing.
 const ENEMY_MELEE := {"fists": 6.0, "bat": 10.0}
 const BODY_HALF_WIDTH := 0.35
@@ -412,7 +407,8 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 	e.guard_streak = 0
 	# Just over a stun, a light blow is traded, not a stagger (G-952): no stun, the blow under way
 	# goes on.
-	var trades := e.poise > 0.0 and not counter and not finisher and not bool(reaction["heavy"])
+	var behind := move != "" and not Weapons.is_gun(weapon) and _from_behind(e, fx, fz)
+	var trades := e.poise > 0.0 and not behind and not counter and not finisher and not bool(reaction["heavy"])
 	if not trades:
 		e.stun = maxf(e.stun, float(reaction["stun"]) * e.stun_mult)
 		e.windup = -1.0
@@ -423,8 +419,12 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 	if away > 0.01:
 		var nx := (e.x - fx) / away
 		var nz := (e.z - fz) / away
-		e.hit_dx = nx
-		e.hit_dz = nz
+		if behind:
+			# In the back: nothing to brace against, they are carried further.
+			nx *= BEHIND_KNOCK
+			nz *= BEHIND_KNOCK
+		e.hit_dx = (e.x - fx) / away
+		e.hit_dz = (e.z - fz) / away
 		# Knock-back travels over about a fifth of a second; each blow of the chain pushes its own
 		# distance (G-1301, `MeleeFeel.knock_scale`: a jab rocks, a cross pushes a step).
 		var knock := float(reaction["knock"]) * 5.0 * MeleeFeel.knock_scale(move) * (1.25 if combat_level() >= 5 and weapon != "blast" else 1.0)
@@ -457,6 +457,14 @@ func _hit_enemy(e: Enemy, amount: float, events: Array[Dictionary], fx: float, f
 	var band := NpcReactions.enemy_band(e.heavy_hit, counter, e.health - amount <= 0.0, floors)
 	events.append({"type": "enemyHit", "enemy": e, "damage": amount, "heavy": e.heavy_hit, "counter": counter, "move": move, "weapon": weapon, "finisher": finisher, "band": band, "trades": trades})
 	_damage_enemy(e, amount, events)
+
+
+## A blow from (fx, fz) lands in `e`'s back.
+static func _from_behind(e: Enemy, fx: float, fz: float) -> bool:
+	var away := RulesMath.hypot(e.x - fx, e.z - fz)
+	if away < 0.01:
+		return false
+	return ((e.x - fx) * -sin(e.heading) + (e.z - fz) * -cos(e.heading)) / away > 0.45
 
 
 func _damage_enemy(e: Enemy, amount: float, events: Array[Dictionary]) -> void:
@@ -1037,11 +1045,12 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 				continue
 		if health <= 0.0 or distance < 0.01:
 			continue
+		if e.stun > 0.0:
+			# Reeling: they turn round to the player once they have their feet again.
+			continue
 		e.heading = atan2(-dx, -dz)
 		var ux := dx / distance
 		var uz := dz / distance
-		if e.stun > 0.0:
-			continue
 		# Squaring up (G-1601): walks up, stands in the player's face shouting, no blow yet. The first
 		# blow either way, or the time running out, starts the fight. The time runs while he is in the
 		# player's face (a quarter as fast further off); he walks up faster than the player walks, so
@@ -1239,6 +1248,12 @@ func update(dt: float, p: PlayerState) -> Array[Dictionary]:
 		e.heading = atan2(-move_x, -move_z)
 	_part_bodies(dt, p)
 	return _emit(events)
+
+
+## A blow in the back carries this many times as far; somebody struck into joining the fight
+## (`CivilianDefenders`) reels this long first, seconds.
+const BEHIND_KNOCK := 2.5
+const BEHIND_STUN := 0.8
 
 
 ## Up to HAND_MAX armed officers within HAND_REACH of a player fighting with bare hands put their

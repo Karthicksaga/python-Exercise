@@ -70,12 +70,22 @@ var _pending: float = 0.0
 var _body_mesh: MeshInstance3D = null
 var _shadow := true
 var swing_enabled: bool = true
+## Dressed in a saree, a veshti or a lungi: shorter steps. Set before `gait_style`.
+var long_skirt: bool = false
+## The shortest walking step against the walk clip's own, the style's shorter steps included
+## (`_rate_for`): shorter, the planted foot no longer keeps up and the rate drops instead.
+## `PeoplePool` sets WOMAN_WALK_SHORTEST for the women's walk (`LocomotionClips.walk_of`).
+var walk_shortest: float = HumanFigure.STRIDE_SHORTEST
+## Measured 13 Dec 2026 (homemaker and elderly-woman on the women's walk, 0.7-0.85 m/s): at 0.85 of
+## the recorded step the planted foot kept 16-25 % of the pace (75-84 % slide), at 0.96 it kept it
+## (1-2 %); a long skirt's 0.8 on top sent it backwards. The men's walk kept it at 0.8 (2-3 %).
+const WOMAN_WALK_SHORTEST := 0.96
 ## How this person walks (G-962: relaxed, brisk, slow, elderly, hurried; `PeoplePool.take` sets it
 ## from the cast entry) and how hurt they are (0..1, G-963: a stoop, and a limp from 0.35).
 var gait_style: StringName = GaitStyle.RELAXED:
 	set(value):
 		gait_style = value
-		_style = GaitStyle.profile(value)
+		_style = GaitStyle.in_long_skirt(value) if long_skirt else GaitStyle.profile(value)
 var injury: float = 0.0
 var _style: GaitStyle.Profile = GaitStyle.profile(GaitStyle.RELAXED)
 ## The seat pose shown over the `sit` clip (null: the clip as it is).
@@ -100,10 +110,11 @@ var gaits: Retarget.Result = null
 const GAITS_LIBRARY := &"mx"
 ## The run's speed at speed_scale 1, m/s (RUN_CLIP_SPEED, or the motion-capture run's measured one).
 var run_clip_speed: float = RUN_CLIP_SPEED
-## The walk's top rate before the run (`run_from`): the motion-capture walk steps at about 116 a
-## minute at its own pace, so 1.2 times it is a brisk 140 (the CC0 walk's 1.5 would be a scurry).
+## The walk's top rate before the run (`run_from`): the motion-capture walks step at about 100 to 116 a
+## minute at their own pace, and a quicker walker lengthens the stride first (`_rate_for`), so 1.45
+## times it is a brisk 140 at most.
 var walk_top_rate: float = WALK_TOP_RATE
-const MOCAP_WALK_TOP_RATE := 1.2
+const MOCAP_WALK_TOP_RATE := 1.45
 ## Under this share of the gait's own pace a street person takes shorter steps (down to
 ## SHORTEST_STEP of the recorded stride) rather than a slow-motion one (measured 7 Dec 2026: at
 ## 0.8 m/s the planted foot within 12 % of the body on six cast members).
@@ -225,7 +236,30 @@ func _rate_for(speed: float, n: StringName) -> float:
 	if speed <= 0.05:
 		return 0.0
 	var ratio := speed / maxf(0.05, walk_clip_speed if n == &"walk" else run_clip_speed)
-	if gaits != null and swing_enabled and _swing_here and ratio < SHORT_STEPS_BELOW:
+	if gaits != null and swing_enabled and _swing_here and n == &"walk":
+		# At the cadence people walk this fast (as the player, `HumanFigure._match`); a long skirt's
+		# shorter steps come on top (`GaitStyle.in_long_skirt`).
+		var own_cadence := 120.0 / maxf(0.1, (gaits.clips["walk"] as Animation).length)
+		# No shorter than HumanFigure.STRIDE_SHORTEST: `GaitSwing.lengthen_stride` turns only the thighs,
+		# and much shorter the planted foot no longer kept up (13 Dec 2026: at 0.78 of the recorded stride a
+		# 1.1 m/s walker's planted foot went back at 0.43 m/s, 61 % slide); slower than that the cadence drops.
+		# The least counts the style's own shorter steps too (`GaitStyle`: a long skirt's 0.8; both turn
+		# the thighs alone), and the women's walk takes less (`walk_shortest`).
+		var styled_stride := maxf(0.1, _style.stride)
+		var longest := (1.0 if long_skirt else HumanFigure.STRIDE_LONGEST) * styled_stride
+		var total := maxf(minf(ratio * own_cadence / HumanFigure.natural_cadence(speed) * styled_stride, longest), walk_shortest)
+		_stride_k = total / styled_stride
+	elif gaits != null and swing_enabled and _swing_here and n == &"run" and gaits.clips.has("run"):
+		# At the cadence people run this fast (`HumanFigure.run_cadence`): fleeing at 3.2 m/s took the
+		# recorded 1.4 m steps at 135 a minute, a slow-motion run.
+		var run_cadence := 120.0 / maxf(0.1, (gaits.clips["run"] as Animation).length)
+		_stride_k = clampf(ratio * run_cadence / HumanFigure.run_cadence(speed), SHORTEST_STEP, HumanFigure.STRIDE_LONGEST)
+		if long_skirt:
+			# Short quick steps in a saree or a veshti (`HumanFigure.SKIRT_RUN_STEP`); faster than
+			# SKIRT_RUN_TOP_SPEED the feet slip rather than scurry.
+			_stride_k = minf(_stride_k, HumanFigure.skirt_run_stride(run_clip_speed * (gaits.clips["run"] as Animation).length * 0.5))
+			return clampf(minf(ratio / _stride_k, HumanFigure.SKIRT_RUN_CADENCE / run_cadence), 0.35, 1.8)
+	elif gaits != null and swing_enabled and _swing_here and ratio < SHORT_STEPS_BELOW:
 		_stride_k = maxf(SHORTEST_STEP, ratio / SHORT_STEPS_BELOW)
 	var styled := _style.stride if n == &"walk" else 1.0
 	return clampf(ratio / (_stride_k * styled), 0.35, 1.8)
@@ -234,7 +268,7 @@ func _rate_for(speed: float, n: StringName) -> float:
 ## The animation that draws gait `n` on this person: the motion-capture gait once loaded (G-1370,
 ## `use_gaits`), else the person's own clip.
 func gait_anim(n: StringName) -> StringName:
-	if gaits != null and gaits.clips.has(String(n)):
+	if gaits != null and (gaits.clips.has(String(n)) or (n == &"talk" and player.has_animation(&"%s/talk" % GAITS_LIBRARY))):
 		return StringName("%s/%s" % [GAITS_LIBRARY, n])
 	return n
 
@@ -250,6 +284,12 @@ func use_gaits(res: Retarget.Result) -> void:
 		library = AnimationLibrary.new()
 		for n: String in res.clips:
 			library.add_animation(n, res.clips[n])
+		# Their own talk, the arms held out of their body as the gaits' are.
+		var room := ArmRoom.degrees(ArmRoom.of(_model.scene_file_path), "talk") if _model != null else Vector2.ZERO
+		if room != Vector2.ZERO and fight_rig != null and player.has_animation(&"talk"):
+			var talk := player.get_animation(&"talk").duplicate() as Animation
+			ArmRoom.widen(talk, fight_rig, room)
+			library.add_animation(&"talk", talk)
 		_gait_libraries[person_id] = library
 		_gait_results[person_id] = res
 	if player.has_animation_library(GAITS_LIBRARY):
@@ -344,7 +384,7 @@ func _after_clip(dt: float) -> void:
 		else:
 			poser.restore(_seat_rots, _seat_hips)
 		return
-	var styled := gait_style != GaitStyle.RELAXED or injury > 0.05
+	var styled := gait_style != GaitStyle.RELAXED or long_skirt or injury > 0.05
 	if swing_enabled and _swing_here and action == &"" and player.speed_scale > 0.0 and (clip == &"walk" or clip == &"run"):
 		var w := 1.0 if clip == &"walk" else 0.0
 		var r := 1.0 if clip == &"run" else 0.0
@@ -656,10 +696,21 @@ func cancel_move() -> void:
 			player.play(gait_anim(clip), 0.0)
 
 
+## Steps a minute a long skirt's quickest walk stays under the brisk top (counted from the feet it read 140.4).
+const RUN_FROM_MARGIN := 4.0
+
+
 ## The speed above which this person runs rather than walks, m/s: a short person's walk clip covers
 ## less ground, so they break into a run sooner.
 func run_from() -> float:
-	return minf(WALK_TOP_SPEED, walk_clip_speed * walk_top_rate)
+	var top := minf(WALK_TOP_SPEED, walk_clip_speed * walk_top_rate)
+	if long_skirt and gaits != null and gaits.clips.has("walk"):
+		# In a long skirt the steps are shorter (`GaitStyle.in_long_skirt`): the run takes over where the walk
+		# reaches a brisk cadence (`HumanFigure.MATCH_TOP_CADENCE`), sooner (the hurrying walk was 149 steps a
+		# minute, 13 Dec 2026).
+		var own_cadence := 120.0 / maxf(0.1, (gaits.clips["walk"] as Animation).length)
+		top = minf(top, walk_clip_speed * maxf(_style.stride, walk_shortest) * (HumanFigure.MATCH_TOP_CADENCE["walk"] - RUN_FROM_MARGIN) / own_cadence)
+	return top
 
 
 ## Walking or running: blows and hits are posed over the gait (the clips stand still, G-632).

@@ -5,12 +5,12 @@ extends RefCounted
 ## lanes, hour by hour of the game clock (`GameClock`). Estimates of how the city's roads are used,
 ## not counts:
 ##
-## - 02:00-05:00 thin and fast: a few taxis, autos and goods lorries (heavy goods vehicles keep out
-##   of the city by day, so most lorries run at night).
+## - 02:00-05:00 thin and fast: a few taxis, autos and goods carriers (goods vehicles keep out
+##   of the city by day, so most run at night).
 ## - 08:00-11:00 the morning peak: office traffic, buses, autos; two-wheelers dominate.
 ## - midday medium; 17:00-21:00 the evening peak, the heaviest, crawling on the main roads
 ##   (Anna Salai, GST Road, OMR and the other arterials named in ARTERIALS).
-## - late night thin again: taxis, autos, goods lorries; the buses thin out with the schedule.
+## - late night thin again: taxis, autos, goods carriers; the buses thin out with the schedule.
 ##
 ## No festivals yet. Pure logic (the AI thread reads it): every curve is a list of
 ## Vector2(hour, value) points, linear between them and wrapping at midnight (`TrafficDensity.sample`).
@@ -24,7 +24,7 @@ const VOLUME: Array[Vector2] = [
 
 ## What the traffic out is made of, by role, at key hours (shares of the traffic out; linear
 ## between the rows, wrapping at midnight). Roles: two-wheelers, autos, private cars, taxis, goods
-## lorries and carriers, buses.
+## carriers, buses.
 const ROLES: Array[StringName] = [&"bike", &"auto", &"car", &"taxi", &"goods", &"bus"]
 const MIX: Array[Dictionary] = [
 	{"hour": 0.0, "bike": 0.2, "auto": 0.24, "car": 0.15, "taxi": 0.16, "goods": 0.22, "bus": 0.03},
@@ -38,7 +38,7 @@ const MIX: Array[Dictionary] = [
 ]
 ## Looks whose role is not their group's (`AgentPresets.Kind.name` -> role). Every other look takes
 ## its group (`Kind.group`: bike, auto, car, bus).
-const ROLE_OF_LOOK := {&"taxi": &"taxi", &"goods_carrier": &"goods", &"truck_a": &"goods", &"truck_b": &"goods"}
+const ROLE_OF_LOOK := {&"taxi": &"taxi", &"goods_carrier": &"goods"}
 
 ## Cruising speed against the day's usual, all roads: faster on the empty night roads.
 const SPEED: Array[Vector2] = [

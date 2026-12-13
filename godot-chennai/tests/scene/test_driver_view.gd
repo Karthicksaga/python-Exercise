@@ -9,7 +9,7 @@ extends YardTest
 ## Palms may be this far from their grips (the owner's acceptance, 4 Dec 2026), metres.
 const GRIP_TOLERANCE := 0.03
 ## One variant of every kind and body the player can drive.
-const EVERY_KIND: Array[StringName] = [&"hatchback", &"taxi", &"sedan", &"hatch_a", &"sedan_b", &"police", &"electric_suv", &"saloon", &"suv", &"coupe", &"sport_coupe", &"super_gt", &"race_car", &"ambulance", &"goods_carrier", &"truck_a", &"auto", &"share_auto", &"auto_chennai", &"motorbike", &"sport_bike", &"cruiser_bike", &"bus", &"bus_lowfloor", &"bus_mofussil"]
+const EVERY_KIND: Array[StringName] = [&"hatchback", &"taxi", &"sedan", &"hatch_a", &"sedan_b", &"police", &"electric_suv", &"saloon", &"suv", &"coupe", &"sport_coupe", &"super_gt", &"race_car", &"ambulance", &"goods_carrier", &"auto", &"share_auto", &"auto_chennai", &"motorbike", &"sport_bike", &"cruiser_bike", &"bus", &"bus_lowfloor", &"bus_mofussil"]
 
 var figure: HumanFigure = null
 
@@ -260,9 +260,9 @@ func test_both_hands_hold_the_wheel_or_bars_turned_in_both_views() -> bool:
 	await yard.load_player()
 	VehicleModel.split_headless = true
 	var report: Array[String] = []
-	for id: StringName in [&"hatch_a", &"sedan_b", &"police", &"taxi", &"suv", &"ambulance", &"goods_carrier", &"truck_a", &"bus", &"bus_lowfloor", &"auto", &"share_auto", &"auto_chennai", &"motorbike", &"sport_bike", &"cruiser_bike"]:
+	for id: StringName in [&"hatch_a", &"sedan_b", &"police", &"taxi", &"suv", &"ambulance", &"goods_carrier", &"bus", &"bus_lowfloor", &"auto", &"share_auto", &"auto_chennai", &"motorbike", &"sport_bike", &"cruiser_bike"]:
 		# Every variant spawns at the same spot: the player, left beside the last one's door, must not
-		# stand where the next one appears. With truck_a's door at its cab (6 Dec 2026) the player got
+		# stand where the next one appears. With a lorry's door at its cab (6 Dec 2026) the player got
 		# out at (1.3, -2.35), inside the city bus spawned next, which the overlap pushed back at
 		# 15 m/s while it was boarded (its steering then cut by speed: the hands 9 cm off the rim).
 		yard.rider.place(Vector3(0, 0, 12), 0.0)

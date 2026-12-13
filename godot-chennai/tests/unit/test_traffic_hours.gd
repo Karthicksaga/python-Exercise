@@ -45,8 +45,8 @@ func test_the_mix_changes_with_the_hour() -> bool:
 	var night := TrafficHours.role_shares(3.0)
 	var morning := TrafficHours.role_shares(9.0)
 	var evening := TrafficHours.role_shares(18.5)
-	assert_true(night[&"goods"] > morning[&"goods"] * 5.0, "goods lorries run at night (%.2f vs %.2f)" % [night[&"goods"], morning[&"goods"]])
-	assert_true(night[&"taxi"] + night[&"auto"] + night[&"goods"] >= 0.6, "night is taxis, autos and lorries")
+	assert_true(night[&"goods"] > morning[&"goods"] * 5.0, "goods carriers run at night (%.2f vs %.2f)" % [night[&"goods"], morning[&"goods"]])
+	assert_true(night[&"taxi"] + night[&"auto"] + night[&"goods"] >= 0.6, "night is taxis, autos and goods carriers")
 	for r: StringName in TrafficHours.ROLES:
 		if r != &"bike":
 			assert_true(morning[&"bike"] > morning[r] and evening[&"bike"] > evening[r], "two-wheelers dominate the peaks (vs %s)" % r)
@@ -58,8 +58,8 @@ func test_the_mix_changes_with_the_hour() -> bool:
 		sum += v
 	assert_near(sum, 1.0, 0.001, "per-look weights add up")
 	for i in mix.size():
-		if mix[i].name == &"truck_a":
-			assert_true(w[i] > TrafficHours.kind_weights(mix, 9.0)[i] * 5.0, "a lorry look is wanted far more at night")
+		if mix[i].name == &"goods_carrier":
+			assert_true(w[i] > TrafficHours.kind_weights(mix, 9.0)[i] * 5.0, "a goods look is wanted far more at night")
 		if mix[i].name == &"taxi":
 			assert_eq(TrafficHours.role_of(mix[i]), &"taxi", "the taxi look is a taxi")
 		if mix[i].name == &"share_auto":
@@ -97,14 +97,14 @@ func test_who_is_out_follows_the_hours_mix() -> bool:
 	s.update(DT, PackedVector3Array(), Vector2.ZERO)
 	var night := _roles_out(s)
 	assert_eq(s.active_count(), 8, "eight out at night")
-	assert_eq(night.get(&"goods", 0), mini(pool.get(&"goods", 0), 3), "the pool's lorries are out at night (%s)" % night)
+	assert_eq(night.get(&"goods", 0), mini(pool.get(&"goods", 0), 3), "the pool's goods carriers are out at night (%s)" % night)
 	assert_true(night.get(&"bus", 0) <= 1, "at most one bus at night (%s)" % night)
 	s.set_kind_weights(TrafficHours.kind_weights(s.kinds, 18.5))
 	s.set_active_count(24, true)
 	s.update(DT, PackedVector3Array(), Vector2.ZERO)
 	var evening := _roles_out(s)
 	assert_true(evening.get(&"bike", 0) >= 9, "two-wheelers fill the evening peak (%s)" % evening)
-	assert_true(evening.get(&"goods", 0) <= 1, "no lorries in the evening rush (%s)" % evening)
+	assert_true(evening.get(&"goods", 0) <= 1, "few goods carriers in the evening rush (%s)" % evening)
 	# Without weights the first ids are out, as before.
 	var plain := AgentSystem.new(g, BOUNDS, AgentPresets.traffic(10, AgentPresets.chennai_mix()), 9)
 	plain.set_active_count(4, true)

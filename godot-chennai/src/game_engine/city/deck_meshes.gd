@@ -33,6 +33,16 @@ const MIN_PARAPET := 0.45
 const MIN_PIER := 2.8
 ## A raised carriageway's edge on another carriageway within this height moves onto it (G-741).
 const SNAP := 0.6
+## Two raised carriageways joined end to end that fork or merge (a flyover's ramp leaving the road
+## it shares a node with) overlap for some way, and their estimated heights part faster than SNAP:
+## at Kathipara the flyover ramp stood 0.8 m above the trunk road inside its lanes (12 Dec 2026,
+## a car stopped at the step). Where they overlap within this cross slope (height apart over the
+## overlap's width there) the surface leans across the overlap from one road's height at the other's
+## edge to the other's height at this one's edge.
+const MERGE_SLOPE := 0.25
+## A deck less than this above a lower road (metres) leaves no room for a car under it: where it
+## overhangs that road's carriageway its verge is trimmed back towards the road's kerb line (`trim_at`).
+const CLEARANCE := 2.4
 ## Strips across a deck top where it meets another carriageway, at most this wide (m).
 const STRIP := 2.5
 ## How far round a point other carriageways are looked for: more than the widest road's half.
@@ -76,6 +86,8 @@ var piers := 0
 var pier_spots: PackedVector4Array = PackedVector4Array()
 var pier_sizes: PackedVector3Array = PackedVector3Array()
 var parapet_gaps := 0
+## Deck edge stretches trimmed back off a lower road's carriageway (`trim_at`).
+var decks_trimmed := 0
 var covers := 0
 
 
@@ -184,7 +196,7 @@ func solid_faces(tris: PackedVector3Array) -> void:
 ## Collider faces of the road surface itself (flush with the ground where the ramp starts), from
 ## the heights across it at both ends (`cross_of`, G-741): one quad, or strips where the road meets
 ## another carriageway.
-func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFloat32Array, c1: PackedFloat32Array, half: float, solid: bool = true) -> void:
+func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFloat32Array, c1: PackedFloat32Array, half: float, solid: bool = true, t0: Vector2 = Vector2.ZERO, t1: Vector2 = Vector2.ZERO) -> void:
 	if not solid:
 		return
 	var k := maxi(c0.size(), c1.size()) - 1
@@ -193,10 +205,10 @@ func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFlo
 	for j in k:
 		var s0 := 1.0 - 2.0 * j / k
 		var s1 := 1.0 - 2.0 * (j + 1) / k
-		var a := _v3(p0 + l0 * half * s0, c0[j])
-		var b := _v3(p1 + l1 * half * s0, c1[j])
-		var c := _v3(p1 + l1 * half * s1, c1[j + 1])
-		var d := _v3(p0 + l0 * half * s1, c0[j + 1])
+		var a := _v3(p0 + l0 * across(s0, half, t0.x, t0.y), c0[j])
+		var b := _v3(p1 + l1 * across(s0, half, t1.x, t1.y), c1[j])
+		var c := _v3(p1 + l1 * across(s1, half, t1.x, t1.y), c1[j + 1])
+		var d := _v3(p0 + l0 * across(s1, half, t0.x, t0.y), c0[j + 1])
 		_solid([a, b, c, a, c, d])
 
 
@@ -204,7 +216,7 @@ func _deck_top(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, c0: PackedFlo
 ## per chunk build and shared by the drawn surface (`GroundMeshes`) and the colliders here
 ## (`cache` is the chunk's, keyed by span). Each entry: [heights from the left edge (+normal) to
 ## the right edge: 2 values when nothing is met, else one per STRIP; left edge meets another
-## carriageway; right edge does].
+## carriageway; right edge does; left trim; right trim (`trim_at`)].
 static func cross_of(cache: Dictionary, lay: CityLayout, span: CityLayout.RoadSpan, prof: Profile, ns: PackedVector2Array, half: float) -> Array:
 	if cache.has(span):
 		return cache[span]
@@ -214,9 +226,12 @@ static func cross_of(cache: Dictionary, lay: CityLayout, span: CityLayout.RoadSp
 		var h := prof.heights[i]
 		var near := maxf(h, maxf(prof.heights[maxi(i - 1, 0)], prof.heights[mini(i + 1, n - 1)]))
 		if near < 0.02:
-			out.append([PackedFloat32Array([h, h]), false, false])
+			out.append([PackedFloat32Array([h, h]), false, false, 0.0, 0.0])
 			continue
-		out.append(cross_at(lay, span.road, prof.points[i], ns[i], half, h))
+		var entry := cross_at(lay, span.road, prof.points[i], ns[i], half, h)
+		entry.append(trim_at(lay, span.road, prof.points[i], ns[i], half, h))
+		entry.append(trim_at(lay, span.road, prof.points[i], -ns[i], half, h))
+		out.append(entry)
 	_ease_meets(out, prof)
 	cache[span] = out
 	return out
@@ -297,11 +312,14 @@ static func widen(c: PackedFloat32Array, k: int) -> PackedFloat32Array:
 ## between their centres, each side at the height of the road it is nearer to, so no edge
 ## stands up inside another's lanes and each road's own lanes keep their height. x = the height,
 ## y = 1 when q is on another carriageway within SNAP of h at all (no wall stands there), else 0.
-## A road's carriageway ends at its end points (no disc past them).
+## A road's carriageway ends at its end points (no disc past them). Further apart than SNAP, a raised
+## carriageway joined to this one (`joined`) is met within MERGE_SLOPE: q takes the height leaning
+## across the overlap (h at the other's edge, the other's at this one's), the same for both roads.
 static func edge_height(lay: CityLayout, road: Road, q: Vector2, h: float, own: float = INF) -> Vector2:
 	if lay == null or not meet_others:
 		return Vector2(h, 0.0)
-	var best := [h, 0.0, own]
+	# [height, met, nearest centre, merge height, merge centre distance]
+	var best := [h, 0.0, own, h, INF]
 	lay.segments_near(q, SEARCH, func(ri: int, i: int) -> bool:
 		var other := lay.roads[ri]
 		if other.id == road.id or other.kind == &"footway" or other.tunnel:
@@ -323,6 +341,15 @@ static func edge_height(lay: CityLayout, road: Road, q: Vector2, h: float, own: 
 		if d > reach:
 			return false
 		var oh := other.height_at(i, t)
+		# Two raised roads joined at a node lean across their overlap (a sudden split half-way between
+		# them stood up to SNAP high there, and a fork parting faster than SNAP had a full step).
+		if road.is_raised() and other.is_raised() and not is_inf(own) and d < float(best[4]) and joined(road, other):
+			var lean := _lean(road, other, a + ab * t, h, oh, own, d)
+			if not is_nan(lean):
+				best[1] = 1.0
+				best[3] = lean
+				best[4] = d
+				return false
 		if absf(oh - h) >= SNAP:
 			return false
 		best[1] = 1.0
@@ -330,7 +357,42 @@ static func edge_height(lay: CityLayout, road: Road, q: Vector2, h: float, own: 
 			best[0] = oh
 			best[2] = d
 		return false)
+	if not is_inf(float(best[4])) and (float(best[2]) >= own or float(best[4]) <= float(best[2])):
+		return Vector2(float(best[3]), 1.0)
 	return Vector2(float(best[0]), float(best[1]))
+
+
+## The height across the overlap at a point q of `road` (height h, q `own` from its centre line) and a road
+## joined to it (height oh at its point c, q d from its centre line): road's height at the other's
+## edge, the other's at road's edge, the same whichever of the two asks. NAN when they do not
+## overlap here or would lean more steeply than MERGE_SLOPE.
+static func _lean(road: Road, other: Road, c: Vector2, h: float, oh: float, own: float, d: float) -> float:
+	var in_other := maxf(0.0, other.width / 2.0 - d)
+	var in_own := maxf(0.0, road.width / 2.0 - own)
+	var across := in_other + in_own
+	if across < 1e-3:
+		return NAN
+	# The overlap's width on the line between the two centre lines here (alike for every point across,
+	# so the lean does not start part-way over).
+	var apart := INF
+	for k in road.points.size() - 1:
+		apart = minf(apart, Geometry2D.get_closest_point_to_segment(c, road.points[k], road.points[k + 1]).distance_to(c))
+	var overlap := road.width / 2.0 + other.width / 2.0 - apart
+	if overlap <= 0.0 or absf(oh - h) > MERGE_SLOPE * overlap:
+		return NAN
+	return lerpf(h, oh, in_other / across)
+
+
+## Whether two roads share a node at an end of either (a fork, a merge, a road going on as another).
+static func joined(a: Road, b: Road) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var x: Road = pair[0]
+		var y: Road = pair[1]
+		for e: Vector2 in [x.points[0], x.points[x.points.size() - 1]]:
+			for p in y.points:
+				if p.distance_squared_to(e) < 0.25:
+					return true
+	return false
 
 
 static func tint(color: Color, id: int, salt: int) -> Color:
@@ -360,6 +422,77 @@ func _on_other_deck(p: Vector2, road: Road, h: float) -> bool:
 			hit[0] = true
 		return hit[0])
 	return hit[0]
+
+
+## How far a raised carriageway's edge (height h, centre p, `dir` the unit vector from the centre
+## line out to that edge, `half` its half width) is trimmed in: where its outer face (the parapet's
+## back, PARAPET_WIDTH out) stands over a lower road's carriageway and the deck is less than
+## CLEARANCE above it, where a car would meet its edge (OSM draws a slip road partly over
+## the street it rises from; 12 Dec 2026, a car stopped dead at (-6073.6, 12498.3)), the edge comes
+## in to that road's kerb line. Where the two meet within SNAP the deck already follows the street
+## (`edge_height`) and nothing is trimmed. 0 when nothing is under it.
+## Only the verge goes (the deck outside where this road's outermost car runs: its outer lane
+## line plus Clearway.CAR_HALF), never this road's own lanes (G-2019): cutting a ramp back to the
+## street's kerb line took its near lane with it and a car on the ramp dropped through (13 Dec 2026
+## sweep of tile 2_6: 49 holes, deck height faults 94 to 418), and a lower road that is itself raised
+## (a ramp beside a flyover) took 6.75 m of the Anna Flyover's 7.5 m half. Where the two roads' lanes
+## themselves overlap the map has them too close; that is left (suggestions/2026-12-13-godot-collision-leftovers.md).
+static func trim_at(lay: CityLayout, road: Road, p: Vector2, dir: Vector2, half: float, h: float) -> float:
+	if lay == null or not meet_others or h < SNAP or road.kind == &"footway":
+		return 0.0
+	var verge := maxf(0.0, half - Clearway.outer_lane(road) - Clearway.CAR_HALF)
+	if verge <= 0.0:
+		return 0.0
+	return _trim_over(lay, road, p, dir, half, verge, h)
+
+
+## How far in from the edge (at most `most`) the deck's outer face stays over a lower road's carriageway.
+static func _trim_over(lay: CityLayout, road: Road, p: Vector2, dir: Vector2, half: float, most: float, h: float) -> float:
+	var o := p + dir * (half + PARAPET_WIDTH)
+	if not _over_low_lane(lay, road, o, h):
+		return 0.0
+	var k := 0.25
+	while k < most and _over_low_lane(lay, road, o - dir * k, h):
+		k += 0.25
+	return minf(k, most)
+
+
+static func _over_low_lane(lay: CityLayout, road: Road, q: Vector2, h: float) -> bool:
+	var hit := [false]
+	lay.segments_near(q, SEARCH, func(ri: int, i: int) -> bool:
+		var other := lay.roads[ri]
+		if other.id == road.id or other.kind == &"footway" or other.tunnel:
+			return false
+		var a := other.points[i]
+		var b := other.points[i + 1]
+		var ab := b - a
+		var len2 := ab.length_squared()
+		var t := 0.0 if len2 < 1e-9 else clampf((q - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_squared_to(q) > other.width * other.width / 4.0:
+			return false
+		# The street a ramp rises from or lands on (joined at a node) is where its traffic comes from:
+		# the ramp's walls already keep off it where they meet (`_guards`).
+		if joined(road, other):
+			return false
+		var below := h - other.height_at(i, t)
+		# Higher up a car drives under it (a flyover's approach over the road beside it is left alone:
+		# 13 Dec 2026, trimming the Anna and Airport flyovers at 3 to 4.6 m narrowed their own lanes).
+		hit[0] = below >= SNAP and below < CLEARANCE
+		return hit[0])
+	return hit[0]
+
+
+## Where across a trimmed deck the strip edge s (1 on the left edge, -1 on the right) lies, metres
+## left of the centre line: the edges come in by the left and right trims.
+static func across(s: float, half: float, left_trim: float, right_trim: float) -> float:
+	return (1.0 + s) / 2.0 * (half - left_trim) - (1.0 - s) / 2.0 * (half - right_trim)
+
+
+## The left and right trims of a `cross_of` entry (0 for an entry without them).
+static func trims(entry: Array) -> Vector2:
+	if entry.size() < 5:
+		return Vector2.ZERO
+	return Vector2(float(entry[3]), float(entry[4]))
 
 
 ## True when a point is on a road's carriageway that is clearly below height h (no pier there).
@@ -582,19 +715,26 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 		if foot_solid and foot and clearway != null and minf(y0, y1) < Clearway.HEADROOM and clearway.segment_on_ground_rail(p0, p1, half + PARAPET_WIDTH + FOOT_RAIL):
 			foot_solid = false
 		var span_bridge := bridge or (clearway != null and minf(y0, y1) >= 4.0 and clearway.segment_on_ground_rail(p0, p1, half + 3.5))
-		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half, foot_solid)
+		var tr0 := trims(x0)
+		var tr1 := trims(x1)
+		_deck_top(p0, p1, l0, l1, x0[0], x1[0], half, foot_solid, tr0, tr1)
 		var seg_id := int(prof.along[i] / 7.0)
 		for side: float in [1.0, -1.0]:
 			var si := 0 if side > 0.0 else 1
 			var guard: bool = (guards[si] as Array[bool])[i]
 			# A wall on the inside of a bend stands back from the carriageway edge (see `_bend_room`).
 			var room: PackedFloat32Array = rooms[si]
-			var r0 := room[i] if guard else 0.0
-			var r1 := room[i + 1] if guard else 0.0
-			var e0 := p0 + l0 * side * (half + r0)
-			var e1 := p1 + l1 * side * (half + r1)
-			var o0 := p0 + l0 * side * (half + r0 + PARAPET_WIDTH)
-			var o1 := p1 + l1 * side * (half + r1 + PARAPET_WIDTH)
+			# Trimmed back off a lower road's lanes (`trim_at`): no bend room there.
+			var cut0 := tr0.x if side > 0.0 else tr0.y
+			var cut1 := tr1.x if side > 0.0 else tr1.y
+			if cut0 > 0.0 or cut1 > 0.0:
+				decks_trimmed += 1
+			var r0 := room[i] if guard and cut0 <= 0.0 and cut1 <= 0.0 else 0.0
+			var r1 := room[i + 1] if guard and cut0 <= 0.0 and cut1 <= 0.0 else 0.0
+			var e0 := p0 + l0 * side * (half + r0 - cut0)
+			var e1 := p1 + l1 * side * (half + r1 - cut1)
+			var o0 := p0 + l0 * side * (half + r0 - cut0 + PARAPET_WIDTH)
+			var o1 := p1 + l1 * side * (half + r1 - cut1 + PARAPET_WIDTH)
 			if r0 > 0.0 or r1 > 0.0:
 				# The shoulder between the carriageway edge and the wall, flush with the deck top's
 				# edge (its collider; a step up to the drawn road height caught a bus's wheels).
@@ -634,10 +774,10 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			_face(_v3(e1, y1), _v3(e0, y0), _v3(e0, top0), _v3(e1, top1), tint(CONCRETE, road.id, seg_id + 1), true)
 			_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), PARAPET_TOP, true)
 		if span_bridge and minf(y0, y1) > depth + 0.15:
-			var u0 := p0 + l0 * (half + PARAPET_WIDTH)
-			var u1 := p1 + l1 * (half + PARAPET_WIDTH)
-			var v0 := p0 - l0 * (half + PARAPET_WIDTH)
-			var v1 := p1 - l1 * (half + PARAPET_WIDTH)
+			var u0 := p0 + l0 * (half - tr0.x + PARAPET_WIDTH)
+			var u1 := p1 + l1 * (half - tr1.x + PARAPET_WIDTH)
+			var v0 := p0 - l0 * (half - tr0.y + PARAPET_WIDTH)
+			var v1 := p1 - l1 * (half - tr1.y + PARAPET_WIDTH)
 			_face(_v3(u1, y1 - depth), _v3(u0, y0 - depth), _v3(v0, y0 - depth), _v3(v1, y1 - depth), UNDERSIDE, false)
 	if bridge:
 		_piers(span, prof, foot, depth)
@@ -726,19 +866,54 @@ func _cover(span: CityLayout.RoadSpan) -> void:
 				continue
 			var nl0 := l0.lerp(l1, t0).normalized()
 			var nl1 := l0.lerp(l1, t1).normalized()
+			# Where a deck runs over the covered road (an airport's departures level over its arrivals
+			# road), the deck is the roof: the walls stop under its slab instead of standing up
+			# through the road on it (11 Dec 2026: a 5.6 m wall along Departures Level Road).
+			var roofed := false
 			for side: float in [1.0, -1.0]:
 				var a0 := p0 + nl0 * side * half
 				var a1 := p1 + nl1 * side * half
 				var b0 := p0 + nl0 * side * (half + COVER_WALL)
 				var b1 := p1 + nl1 * side * (half + COVER_WALL)
-				_face(_v3(a1, 0.0), _v3(a0, 0.0), _v3(a0, COVER_HEIGHT), _v3(a1, COVER_HEIGHT), tint(WALL, road.id, i), true)
-				_face(_v3(b0, 0.0), _v3(b1, 0.0), _v3(b1, COVER_HEIGHT + COVER_ROOF), _v3(b0, COVER_HEIGHT + COVER_ROOF), tint(FASCIA, road.id, i), true)
+				var over := minf(deck_over((a0 + a1) / 2.0, road), deck_over((b0 + b1) / 2.0, road))
+				var wall := COVER_HEIGHT
+				var fascia := COVER_HEIGHT + COVER_ROOF
+				if over < fascia + PARAPET:
+					wall = maxf(0.0, minf(wall, over - DEPTH))
+					fascia = wall
+					roofed = true
+				if wall <= 0.0:
+					continue
+				_face(_v3(a1, 0.0), _v3(a0, 0.0), _v3(a0, wall), _v3(a1, wall), tint(WALL, road.id, i), true)
+				_face(_v3(b0, 0.0), _v3(b1, 0.0), _v3(b1, fascia), _v3(b0, fascia), tint(FASCIA, road.id, i), true)
+			if roofed:
+				continue
 			var w0 := p0 + nl0 * (half + COVER_WALL)
 			var w1 := p1 + nl1 * (half + COVER_WALL)
 			var v0 := p0 - nl0 * (half + COVER_WALL)
 			var v1 := p1 - nl1 * (half + COVER_WALL)
 			_face(_v3(w0, COVER_HEIGHT + COVER_ROOF), _v3(w1, COVER_HEIGHT + COVER_ROOF), _v3(v1, COVER_HEIGHT + COVER_ROOF), _v3(v0, COVER_HEIGHT + COVER_ROOF), CONCRETE, false)
 			_face(_v3(w1, COVER_HEIGHT), _v3(w0, COVER_HEIGHT), _v3(v0, COVER_HEIGHT), _v3(v1, COVER_HEIGHT), UNDERSIDE, false)
+
+
+## The lowest deck over `p` (a raised road's carriageway and parapets, not `road` itself), metres
+## above the ground; INF when none is.
+func deck_over(p: Vector2, road: Road) -> float:
+	if layout == null:
+		return INF
+	var low: Array[float] = [INF]
+	layout.segments_near(p, 24.0, func(ri: int, i: int) -> bool:
+		var other := layout.roads[ri]
+		if other.id == road.id or other.tunnel or not other.is_raised():
+			return false
+		var a := other.points[i]
+		var b := other.points[i + 1]
+		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var h := other.height_at(i, a.distance_to(q) / maxf(a.distance_to(b), 0.01))
+		if h >= 0.6 and q.distance_to(p) < other.width / 2.0 + PARAPET_WIDTH:
+			low[0] = minf(low[0], h)
+		return false)
+	return low[0]
 
 
 func _crossed_at_ground(p: Vector2, road: Road) -> bool:

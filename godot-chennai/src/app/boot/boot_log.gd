@@ -21,6 +21,8 @@ static var _lines := PackedStringArray()
 static var _path: String = PATH
 ## The last stage named by `mark` (the watchdog repeats it when the main loop stalls).
 static var last_stage: String = ""
+## Lines marked before `begin` (the first scene, while the game's scripts compile): `begin` writes them first.
+static var _early := PackedStringArray()
 
 
 ## Starts the log of this start: the previous one moves to `prev_path`. Tests pass their own paths.
@@ -37,6 +39,13 @@ static func begin(path: String = PATH, prev_path: String = PREV_PATH) -> void:
 			DirAccess.remove_absolute(prev_path)
 		DirAccess.rename_absolute(path, prev_path)
 	_file = FileAccess.open(path, FileAccess.WRITE)
+	for line in _early:
+		_lines.append(line)
+		if _file != null:
+			_file.store_line(line)
+	_early.clear()
+	if _file != null:
+		_file.flush()
 	_lock.unlock()
 
 
@@ -56,6 +65,16 @@ static func mark(what: String, stage: bool = true) -> String:
 	_lock.unlock()
 	print("[boot] " + line)
 	return line
+
+
+## A line before the log of this start is open (`begin` comes from Main, which the first scene is still
+## loading): printed now, kept and written first by the next `begin`.
+static func early(what: String) -> void:
+	var line := "+%.3f s | %s | %s" % [Time.get_ticks_msec() / 1000.0, memory_text(), what]
+	_lock.lock()
+	_early.append(line)
+	_lock.unlock()
+	print("[boot] " + line)
 
 
 ## Free memory of the device, the engine's own allocations and, on the main thread, video memory.

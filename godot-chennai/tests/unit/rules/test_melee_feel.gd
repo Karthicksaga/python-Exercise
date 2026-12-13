@@ -85,9 +85,11 @@ func test_the_step_in_lands_the_blow_at_contact() -> bool:
 
 ## The knock-back distance of blow `move` on an enemy 1.2 m in front, 0.3 s later (the knock is
 ## 95 % done; every blow's stun, at least 0.35 s, keeps them from stepping back in meanwhile).
-func _pushed(move: String, kick: bool = false) -> float:
+## The enemy faces the player unless `heading` says otherwise: a blow in the back carries further.
+func _pushed(move: String, kick: bool = false, heading: float = PI) -> float:
 	var combat := Combat.new(open(), always(0.99))
 	combat.spawn_group("a", [spot(0, -1.2, false, 5000)])
+	combat.enemies[0].heading = heading
 	var events: Array[Dictionary] = []
 	if kick:
 		combat.kick(player(), move, events)
@@ -113,6 +115,8 @@ func test_the_chain_climbs_in_damage_knock_back_and_reaction() -> bool:
 	gt(low, jab * 1.5, "a low kick shoves more than a jab (%.2f m)" % low)
 	gt(front, hook, "a front kick the furthest (%.2f m)" % front)
 	le(front, 1.2, "a step or two back, never a flight")
+	var back := _pushed("cross", false, 0.0)
+	gt(back, cross * 1.5, "a cross in the back carries further (%.2f m vs %.2f)" % [back, cross])
 	eq(ActionClips.reaction_band(MeleeFeel.reaction_strength("jab", false, false)), &"flinch", "a jab flinches")
 	eq(ActionClips.reaction_band(MeleeFeel.reaction_strength("cross", false, false)), &"stagger", "a cross staggers")
 	eq(ActionClips.reaction_band(MeleeFeel.reaction_strength("hook", true, false)), &"stagger", "a hook staggers")

@@ -1,19 +1,10 @@
-"""Measured driver's cabs for the owner's lorries (6 Dec 2026 bug list item 1).
+"""Measured driver's cabs for the owner's models (6 Dec 2026 bug list item 1).
 
     python -I tools/blender/real/cab_fix.py [ids...]     # plain Python, no Blender; default: every id in CABS
 
-`promote_real.py` estimated each raw model's `seat_driver` from the donor's seat scaled to the body: on
-truck_a (a cab-over flatbed) that put the driver on the flat bed 2.1 m behind the cab, and truck_b (a photo
-scan) was oriented with its cab at the +z end, so the game drove it backwards. The cab of each was then
-measured by ray probes through the shipped LOD0 mesh (vertical rays for the cushion, floor and liner, rays
-along z for the windscreen and the seat back, a plane fit through the steering wheel's triangles):
-
-- truck_a: cab z -3.26..-1.80; cushion top y 1.03-1.07 at z -2.50..-2.25 (driver's side x 0.25..0.56),
-  seat back z -2.15, liner 1.78, roof 1.98 (deflector to 2.39), footwell floor 0.62-0.74 at z -2.8..-2.6;
-  the steering wheel's centre (0.387, 1.178, -2.71), radius 0.15, its column (0, 0.84, 0.54).
-- truck_b (after the turn): cab z -2.75..-1.50, roof 2.30, seat blobs 1.52-1.61 at z -2.2..-1.8, the cab's
-  back wall z -1.53..-1.46, windscreen z -2.65..-2.45; the scan has no readable steering wheel, so its hub
-  is the goods carrier's offset from the hips (0.23 up, 0.38 ahead) on a truck's flatter column.
+`promote_real.py` estimates each raw model's `seat_driver` from the donor's seat scaled to the body; the cabs
+here were measured instead, by ray probes through the shipped LOD0 mesh. (The two lorries this was written
+for left the game on 11 Dec 2026.)
 
 Writes the GLB nodes (`seat_driver`, `steering`, `grip_steer_l/_r`, the lamps and `marker_front` of a turned
 model) and the manifest fields (seat hip, steering hub and axis, pose foot, entry point, and for a turned
@@ -31,39 +22,6 @@ GAME = ROOT / "assets" / "vehicles"
 
 # id -> the cab as measured (game frame: +Y up, front -Z, +X right, metres)
 CABS: dict = {
-    "truck_a": {
-        # The model's own wheel (centre y 1.178) is only 0.14 m over the cushion (a real lorry's is
-        # 0.3-0.4 m): with the palms on it the driver hunched over it and the driver's view looked at his
-        # own shoulders. The hips sit 4 cm into the cushion and the hub (and the driver's-view wheel the
-        # cockpit prop draws there) is the goods carrier's 0.23 m over and 0.40 m ahead of the hips,
-        # 0.13 m over the model's wheel and on its column.
-        "hip": [0.39, 1.08, -2.30],
-        "hub": [0.387, 1.31, -2.70],
-        "axis": [0.0, 0.841, 0.541],
-        "grip_radius": 0.15,
-        "foot": [0.12, -0.38, -0.45],
-        "entry_z": -2.35,
-    },
-    "truck_b": {
-        "turn": True,
-        "hip": [0.5, 1.58, -1.92],
-        "hub": [0.5, 1.81, -2.30],
-        "axis": [0.0, 0.766, 0.643],
-        "grip_radius": 0.19,
-        "foot": [0.12, -0.45, -0.5],
-        "entry_z": -2.0,
-        # the scan's windows are photographed reflections (light grey): painted as dark glass like the
-        # other owner models' baked windows, so they read as glass and the driver's view can open them
-        # (`CabinCut` cuts dark glass). Boxes in the turned game frame, the face's outward normal.
-        "glass": [
-            {"min": [-0.95, 1.58, -2.80], "max": [0.95, 2.24, -2.30], "normal": [0.0, 0.35, -1.0]},
-            {"min": [0.80, 1.58, -2.50], "max": [1.15, 2.14, -1.62], "normal": [1.0, 0.0, 0.0]},
-            {"min": [-1.15, 1.58, -2.50], "max": [-0.80, 2.14, -1.62], "normal": [-1.0, 0.0, 0.0]},
-            # what the scanner saw through the windows (seats, wheel and dashboard fused into blobs between
-            # the windscreen and the cab's back wall): inside dark glass, cut away in the driver's view
-            {"min": [-0.95, 1.40, -2.45], "max": [0.95, 2.22, -1.56]},
-        ],
-    },
     # The three low coupes: the estimated hips (z -0.13) were under the sloping windscreen, where the roof
     # is 0.92-1.0 m high, so the driver's head and the view's eyes were above the roof line (found by
     # tests/unit/test_driver_view.gd, 6 Dec 2026). Vertical rays at x 0.40: the windscreen rises from the

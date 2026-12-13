@@ -78,6 +78,21 @@ const PASSABLE_MIN := 0.55
 const BLOCKED_WAIT := 2.0
 const BLOCKED_DODGE_MAX := 2.8
 const TURN_BACK := 9.0
+## A walker getting round something it stopped at steers for a point this far on (a sharp turn
+## off its line, on its own feet; it was carried sideways on the spot before).
+const ROUND_LOOK := 1.2
+## Two people this far apart sideways pass without touching (their bodies' widths and a little): a
+## walker does not stop for, or step away from, someone beside them. (At 0.8 m, the circles the paths
+## keep, a walker stopped dead when the player came up alongside.)
+const BESIDE := 0.55
+## A walker already stepped out this far to one side keeps to that side of whatever it passes unless
+## the other is this much shorter: the player crossing its line swung it from side to side.
+const KEEP_SIDE := 0.25
+const ROUND_HOLD := 1.5
+const CHANGE_SIDE := 0.8
+## Struck on their feet: they stumble this long, then face the attacker this long, then make off.
+const STUMBLE_FOR := 0.55
+const FACE_FOR := 1.1
 ## Speed a vehicle keeps while edging out of its lane round an obstacle (it cannot move sideways
 ## standing still), m/s; a pass is considered from this far behind the obstacle, while there is
 ## still room to steer out, and the steering aims this far ahead while edging out.
@@ -220,8 +235,12 @@ class Agent:
 	## Vehicles: a burned-out wreck standing on the road (held, G-1380). Traffic does not queue behind
 	## it as behind traffic: the owner feeds it in as an obstacle and it is passed like a parked car.
 	var wreck: bool = false
-	## Walkers: metres a blow still carries them (G-1968).
+	## Walkers: metres a blow still carries them (G-1968), and the way they are turned to face whoever
+	## struck them (radians; NAN: the way they go).
 	var shove: Vector2 = Vector2.ZERO
+	var face: float = NAN
+	## Walkers getting round something: seconds they still keep the line they stepped out to.
+	var round_left: float = 0.0
 
 
 class Fear:
@@ -230,6 +249,8 @@ class Fear:
 	var facing: bool = false
 	var left: float = 0.0
 	var back: float = 0.0
+	## Struck (`struck`): seconds left stumbling and then facing whoever struck them.
+	var stare: float = 0.0
 
 
 var settings: AgentPresets.Settings
@@ -340,7 +361,7 @@ func _init(g: RoadGraph, world_bounds: Rect2, s: AgentPresets.Settings, seed_val
 		return
 	_index(g)
 	# The last ids may be given looks of their own (`Settings.tail`: the night's extra taxis and
-	# lorries, G-1144); the others are spread by share as always.
+	# goods carriers, G-1144); the others are spread by share as always.
 	var tail_from := s.count - s.tail.size()
 	for id in s.count:
 		var a := Agent.new()
@@ -871,6 +892,8 @@ func put_on(a: Agent, e: int, along: float) -> void:
 	a.unjam_backs = 0
 	a.squeeze_left = 0.0
 	a.shove = Vector2.ZERO
+	a.face = NAN
+	a.round_left = 0.0
 	a.edge = e
 	a.next = e
 	a.side = 0.0
@@ -1051,6 +1074,7 @@ func hold(a: Agent) -> void:
 	_release_all(a)
 	a.speed = 0.0
 	a.stuck = 0.0
+	a.face = NAN
 	_fears.erase(a.id)
 
 
@@ -1129,6 +1153,9 @@ func scare(at: Vector2, radius: float, seconds: float) -> void:
 		var r := at - a.pos
 		if r.length() > radius:
 			continue
+		if _fears.has(a.id) and _fears[a.id].stare > 0.0:
+			# Just struck: they have the attacker to look at first.
+			continue
 		var fear := Fear.new()
 		fear.at = at
 		fear.facing = r.dot(Vector2(-sin(a.heading), -cos(a.heading))) > 0.0
@@ -1143,12 +1170,24 @@ func shove(a: Agent, by: Vector2) -> void:
 	a.shove = by
 
 
+## Walker `a` is struck from world point `from` by a blow that carries them `by` metres: they stumble,
+## turn to face whoever it was, then make off away from them for `seconds`.
+func struck(a: Agent, from: Vector2, by: Vector2, seconds: float) -> void:
+	shove(a, by)
+	var fear := Fear.new()
+	fear.at = from
+	fear.stare = STUMBLE_FOR + FACE_FOR
+	fear.left = fear.stare + seconds
+	_fears[a.id] = fear
+
+
 ## Walkers on their feet are eased apart from each other, and from the people standing about
-## (`crowd`, Vector3 x, z, radius) who do not give way (G-1969). Each slides past on one side rather
-## than stopping nose to nose; never into a wall.
-const BODY_APART := 0.62
-const BODY_HALF := 0.3
-const PART_SPEED := 1.6
+## (`crowd`, Vector3 x, z, radius) who do not give way (G-1969); never into a wall. Only bodies really
+## inside each other, and slowly: the paths take them round each other. (It pushed walkers off and
+## past the player at 1.6 m/s, which slid them round him: the owner's report of 11 Dec 2026.)
+const BODY_APART := 0.56
+const BODY_HALF := 0.25
+const PART_SPEED := 0.9
 
 
 func part_people(dt: float, crowd: PackedVector3Array) -> int:
@@ -1194,11 +1233,7 @@ func part_people(dt: float, crowd: PackedVector3Array) -> int:
 
 
 func _ease_off(a: Agent, n: Vector2, push: float) -> void:
-	var side := Vector2(-n.y, n.x)
-	var f := Vector2(-sin(a.heading), -cos(a.heading))
-	if side.dot(f) < 0.0:
-		side = -side
-	var to := a.pos + n * push + side * push * (0.8 if n.dot(f) < -0.3 else 0.0)
+	var to := a.pos + n * push
 	if not _solid_at(to):
 		a.pos = to
 
@@ -1215,7 +1250,7 @@ func _carrot(a: Agent, front: Vector2) -> Vector2:
 	# Edging out round an obstacle, aim closer: a sharper turn at a crawl.
 	var look := settings.look_ahead
 	if a.edging:
-		look = minf(look, PASS_LOOK)
+		look = minf(look, PASS_LOOK if settings.vehicles else ROUND_LOOK)
 	var along := (front - from).dot(graph.edge_dir[e]) + look
 	var following := a.next
 	# Look round the corner only when the route carries on roughly forwards (a target on a
@@ -1475,6 +1510,9 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			var lateral := r.x * f.y - r.y * f.x
 			if walker and ahead > -o.z and ahead <= o.z + k.half_length + 0.15 and absf(lateral) < k.half_width + o.z + PASSING_ROOM + 0.5:
 				abreast = true
+			if walker and o.z < PASSABLE_MIN and absf(lateral) >= BESIDE and ahead < absf(lateral):
+				# Somebody (or a post) beside them, not in front: they walk on as they were.
+				continue
 			if ahead <= 0.0 or ahead > reach + o.z:
 				continue
 			if walker and ahead > o.z + k.half_length + 0.15:
@@ -1483,7 +1521,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 					step_to = aside if not stepping or absf(aside) > absf(step_to) else step_to
 					stepping = true
 				continue
-			if absf(lateral) >= k.half_width + o.z or ahead - o.z - k.half_length >= clear:
+			if absf(lateral) >= (minf(k.half_width + o.z, BESIDE) if walker and o.z < PASSABLE_MIN else k.half_width + o.z) or ahead - o.z - k.half_length >= clear:
 				continue
 			if ahead > base_reach + o.z and not exit_path.is_empty() and not _near_path(Vector2(o.x, o.y), exit_path, k.half_width + o.z + 0.3):
 				continue
@@ -1593,17 +1631,20 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			if a.blocked_for >= TURN_BACK and _turn_back(a):
 				continue
 			if a.blocked_for >= BLOCKED_WAIT and by_obstacle and absf(a.dodge) < BLOCKED_DODGE_MAX:
-				var s := -1.0 if pass_lateral >= 0.0 else 1.0
-				var need := pass_room - absf(pass_lateral) + 0.1
-				var step := clampf(need, 0.0, DODGE_RATE * dt)
-				a.pos += Vector2(f.y, -f.x) * s * step
-				a.dodge += s * step
+				# Their line moves over and they turn and walk round on it.
+				var ed := graph.edge_dir[e]
+				var here := (a.pos - from).dot(Vector2(ed.y, -ed.x)) - (lane_offset(a, e) - a.dodge)
+				var goal := clampf(_round(a, here, pass_room + 0.15, pass_lateral), -BLOCKED_DODGE_MAX, BLOCKED_DODGE_MAX)
+				a.dodge += clampf(goal - a.dodge, -DODGE_RATE * dt, DODGE_RATE * dt)
 				side_stepping = true
+				a.round_left = ROUND_HOLD
+			a.round_left = maxf(0.0, a.round_left - dt)
+			a.edging = a.round_left > 0.0 or (a.edging and (stepping or abreast or by_obstacle))
 			if not side_stepping:
 				# Back to the line once past what was stepped round, not into its side; while
 				# getting round something, step as far out as it takes.
 				var most := BLOCKED_DODGE_MAX if (abreast or a.blocked_for > 0.0) else DODGE_MAX
-				var goal := clampf(step_to, -most, most) if stepping else (a.dodge if abreast else 0.0)
+				var goal := clampf(step_to, -most, most) if stepping else (a.dodge if abreast or a.round_left > 0.0 else 0.0)
 				a.dodge += clampf(goal - a.dodge, -DODGE_RATE * dt, DODGE_RATE * dt)
 		else:
 			_pass_step(a, k, dt, by_obstacle, pass_lateral, pass_room, pass_ahead, oncoming, pass_blocked)
@@ -1668,7 +1709,19 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				_slowed[a.id] = sl
 		var fear: Fear = _fears.get(a.id)
 		if fear != null:
-			if fear.facing:
+			if fear.stare > 0.0:
+				fear.stare -= dt
+				target = 0.0
+				a.speed = 0.0
+				if fear.stare < FACE_FOR:
+					var to := fear.at - a.pos
+					a.face = atan2(-to.x, -to.y)
+				if fear.stare <= 0.0:
+					a.face = NAN
+					if (fear.at - a.pos).dot(graph.edge_dir[a.edge]) > 0.0:
+						_turn_back(a)
+						continue
+			elif fear.facing:
 				target = 0.0
 				if fear.back > 0.0:
 					var away := a.pos - fear.at
@@ -1749,7 +1802,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 		var diff := wrapf(wanted - a.heading, -PI, PI)
 		# (Full lock at a crawl while edging out: a driver turns the wheel before moving off.)
 		var turn := 0.0 if a.backing > 0.0 else settings.turn_rate * dt * (1.0 if a.edging else minf(1.0, a.speed / 1.5 + 0.15))
-		if person_block and clear <= k.gap:
+		if not walker and person_block and clear <= k.gap:
 			# Stopped for someone: the nose does not swing round into them either (G-1140).
 			turn = 0.0
 		a.heading += clampf(diff, -turn, turn)
@@ -1757,7 +1810,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			a.speed = minf(a.speed, maxf(1.2, target * 0.45))
 		a.pos += Vector2(-sin(a.heading), -cos(a.heading)) * a.speed * dt
 		if walker and a.shove != Vector2.ZERO:
-			var carried := a.shove * minf(1.0, dt * 8.0)
+			var carried := a.shove * minf(1.0, dt * 5.0)
 			if a.shove.length() < 0.02:
 				a.shove = Vector2.ZERO
 			elif _solid_at(a.pos + carried):
@@ -1772,6 +1825,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				# step aside): back out, and walk this bit of the stretch along the road's edge
 				# (G-1141); still against it after BUMP_TURN s, go back the way they came.
 				a.pos = before
+				a.speed = 0.0
 				a.bumped += dt
 				_shut_verge_at(a)
 				if a.bumped > BUMP_TURN and _turn_back(a):
@@ -2044,8 +2098,17 @@ func _pass_step(a: Agent, k: AgentPresets.Kind, dt: float, by_obstacle: bool, la
 func _aside(a: Agent, room: float, lateral: float, ahead: float, most: float = DODGE_MAX) -> float:
 	if absf(lateral) >= room or ahead <= 0.0:
 		return INF
+	return clampf(_round(a, a.dodge, room, lateral), -most, most)
+
+
+## The line (metres left of the usual one) that passes something `lateral` metres to the left of a
+## walker whose own line is now `from`, with `room` between: on the nearer side, or the side they are
+## already stepped out to.
+func _round(a: Agent, from: float, room: float, lateral: float) -> float:
 	var side := -1.0 if lateral >= 0.0 else 1.0
-	return clampf(a.dodge + side * (room - absf(lateral)), -most, most)
+	if absf(a.dodge) > KEEP_SIDE and signf(a.dodge) != side and room - side * lateral < room + side * lateral + CHANGE_SIDE:
+		side = -side
+	return from + side * maxf(0.0, room + side * lateral)
 
 
 static func _bucket_points(points: PackedVector3Array) -> Dictionary[Vector2i, PackedInt32Array]:
@@ -2059,7 +2122,8 @@ static func _bucket_points(points: PackedVector3Array) -> Dictionary[Vector2i, P
 
 
 ## A walker turns round on its stretch (the way back is an edge of its own in the walk graph),
-## keeping to the same physical verge. False when the stretch has no way back.
+## keeping to the same physical verge. False when the stretch has no way back. The same person on
+## the same spot: no new `generation`, so nothing takes them for one put down afresh (G-2003).
 func _turn_back(a: Agent) -> bool:
 	var back := graph.edge_between(graph.edge_to[a.edge], graph.edge_from[a.edge])
 	if back < 0:
@@ -2071,7 +2135,6 @@ func _turn_back(a: Agent) -> bool:
 	a.dodge = 0.0
 	a.blocked_for = 0.0
 	a.speed = 0.0
-	a.generation += 1
 	return true
 
 

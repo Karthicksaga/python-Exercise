@@ -152,6 +152,13 @@ func pose_grip(left: Vector3, right: Vector3, weight: float) -> void:
 	player.figure.grip_weight = weight
 
 
+func palms() -> PackedVector3Array:
+	var f := player.figure
+	if f == null or f.poser == null:
+		return PackedVector3Array()
+	return PackedVector3Array([f.global_transform * f.poser.palm(0), f.global_transform * f.poser.palm(1)])
+
+
 func set_walk_pace(speed: float) -> void:
 	player.vehicle_gait = speed
 

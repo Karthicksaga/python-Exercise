@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2278 Tamil strings, 2278 still need native review, 0 reviewed.**
+**2302 Tamil strings, 2302 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -143,7 +143,7 @@ English only.
 | `c.missions.kasimedu-dawn.objectives.4.label` | Leave the car by the Marina and walk away | காரை மெரினா அருகே விட்டுவிட்டு நடந்து செல்லுங்கள் | needs native review |
 | `c.missions.kasimedu-dawn.title` | Kasimedu Dawn | காசிமேடு விடியல் | needs native review |
 | `c.missions.kasimedu-dawn.where` | Kasimedu | காசிமேடு | needs native review |
-| `c.missions.koyambedu-4am.brief` | Four in the morning and the flower lorries from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them. | அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ லாரிகள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள். | needs native review |
+| `c.missions.koyambedu-4am.brief` | Four in the morning and the flower vans from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them. | அதிகாலை நான்கு மணி; தெற்கிலிருந்து வந்த பூ வேன்கள் வந்து போய்விட்டன. கண்மணியின் மல்லிகைப் பெட்டிகள் அண்ணா நகரில் காத்திருக்கின்றன; சந்தையின் சிறந்த நேரம் அவற்றுக்காகக் காத்திருக்காது. வழியில், அவளுடைய கடையைக் குறிவைக்கும் ஒரு கும்பல் சந்தில் ஆட்களை நிறுத்தியுள்ளது: அவர்களுக்காக நிற்காதீர்கள். | needs native review |
 | `c.missions.koyambedu-4am.goals.clean.label` | No crashes | மோதல் கூடாது | needs native review |
 | `c.missions.koyambedu-4am.goals.early.label` | Reach the stall with a minute to spare | ஒரு நிமிடம் மீதமிருக்கக் கடையை அடையுங்கள் | needs native review |
 | `c.missions.koyambedu-4am.goals.quiet.label` | No police attention | போலீஸ் கவனம் கூடாது | needs native review |
@@ -566,8 +566,6 @@ English only.
 | `cheat.n.spawn_auto_chennai` | Spawn: Chennai auto | உருவாக்கு: சென்னை ஆட்டோ | needs native review |
 | `cheat.n.spawn_suv` | Spawn: Luxury SUV | உருவாக்கு: ஆடம்பர எஸ்யூவி | needs native review |
 | `cheat.n.spawn_taxi` | Spawn: Taxi | உருவாக்கு: டாக்ஸி | needs native review |
-| `cheat.n.spawn_truck_a` | Spawn: Flatbed truck | உருவாக்கு: தட்டு லாரி | needs native review |
-| `cheat.n.spawn_truck_b` | Spawn: Cargo truck | உருவாக்கு: சரக்கு லாரி | needs native review |
 | `cheat.n.storm` | Weather: storm | வானிலை: புயல் | needs native review |
 | `cheat.n.suicide` | Knock yourself out | தன்னை வீழ்த்து | needs native review |
 | `cheat.n.superpunch` | Super punch | சூப்பர் குத்து | needs native review |
@@ -1075,6 +1073,7 @@ English only.
 | `loading.slow` | Still working on: {0} ({1} s). A slow phone can need a minute. | இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி). மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம். | needs native review |
 | `loading.slow_default` | loading | ஏற்றுகிறது | needs native review |
 | `loading.slow_last` | Still working on: {0} ({1} s), last: {2}. A slow phone can need a minute. | இன்னும் நடந்துகொண்டிருக்கிறது: {0} ({1} வினாடி), கடைசியாக: {2}. மெதுவான போனுக்கு ஒரு நிமிடம் ஆகலாம். | needs native review |
+| `loading.starting` | Starting the game | விளையாட்டு தொடங்குகிறது | needs native review |
 | `loading.step.0` | Reading the map of Chennai | சென்னை வரைபடத்தைப் படிக்கிறது | needs native review |
 | `loading.step.1` | Reading the streets | தெருக்களைப் படிக்கிறது | needs native review |
 | `loading.step.2` | Building the streets around you | உங்களைச் சுற்றியுள்ள தெருக்களை உருவாக்குகிறது | needs native review |
@@ -1365,6 +1364,7 @@ English only.
 | `toast.noticing` | He is noticing you | அவர் உங்களைக் கவனிக்கிறார் | needs native review |
 | `toast.stop_first` | Stop the vehicle first | முதலில் வண்டியை நிறுத்துங்கள் | needs native review |
 | `toast.too_far_take` | Too far to take over | பிடிக்க முடியாத அளவு தொலைவு | needs native review |
+| `toast.door_blocked` | No room to open the door | கதவைத் திறக்க இடமில்லை | needs native review |
 | `toast.carjack_resisted` | Shoved back — the driver got away | பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார் | needs native review |
 | `veh.label.ambulance` | Ambulance | ஆம்புலன்ஸ் | needs native review |
 | `veh.label.auto` | Auto-rickshaw | ஆட்டோ | needs native review |
@@ -2293,7 +2293,31 @@ English only.
 | `police_heli.arrived_detail` | Keep out of its searchlight. | அதன் தேடொளியில் சிக்காதீர்கள். | needs native review |
 | `police_heli.warn_title` | Marksman aiming! | குறிபார்த்துச் சுடப்போகிறார்! | needs native review |
 | `police_heli.warn_detail` | Get under cover: roofs and walls stop the shots. | மறைவிடம் தேடுங்கள்: கூரைகளும் சுவர்களும் குண்டுகளைத் தடுக்கும். | needs native review |
+| `police_heli.down_title` | Police helicopter down | காவல்துறை ஹெலிகாப்டர் விழுந்தது | needs native review |
+| `police_heli.down_detail` | It crashed and is burning. Keep clear of the fire. | அது மோதி எரிகிறது. தீயிலிருந்து விலகி இருங்கள். | needs native review |
 | `shop.act.use` | USE {0} | பயன்படுத்து {0} | needs native review |
 | `shop.toast.used` | Used: {0} | பயன்படுத்தப்பட்டது: {0} | needs native review |
 | `act.climb` | CLIMB | ஏறு | needs native review |
 | `act.climb_down` | CLIMB DOWN | இறங்கு | needs native review |
+| `weapon.fists` | Fists | கைகள் | needs native review |
+| `weapon.bat` | Cricket bat | கிரிக்கெட் மட்டை | needs native review |
+| `weapon.pistol` | Pistol | கைத்துப்பாக்கி | needs native review |
+| `weapon.revolver` | Revolver | ரிவால்வர் | needs native review |
+| `weapon.country_pistol` | Country-made pistol | நாட்டுத் துப்பாக்கி | needs native review |
+| `weapon.shotgun` | Pump shotgun | பம்ப் ஷாட்கன் | needs native review |
+| `weapon.coach_gun` | Double-barrel shotgun | இரட்டைக் குழல் துப்பாக்கி | needs native review |
+| `weapon.smg` | SMG | சிறு இயந்திரத் துப்பாக்கி | needs native review |
+| `weapon.carbine` | Carbine | கார்பைன் | needs native review |
+| `weapon.service_rifle` | Service rifle | சேவை ரைஃபிள் | needs native review |
+| `weapon.hunting_rifle` | Bolt-action rifle | வேட்டை ரைஃபிள் | needs native review |
+| `weapon_short.pistol` | Pistol | துப்பாக்கி | needs native review |
+| `weapon_short.revolver` | Revolver | ரிவால்வர் | needs native review |
+| `weapon_short.country_pistol` | Country | நாட்டு | needs native review |
+| `weapon_short.shotgun` | Shotgun | ஷாட்கன் | needs native review |
+| `weapon_short.coach_gun` | Double | இரட்டை | needs native review |
+| `weapon_short.smg` | SMG | SMG | needs native review |
+| `weapon_short.carbine` | Carbine | கார்பைன் | needs native review |
+| `weapon_short.service_rifle` | Rifle | ரைஃபிள் | needs native review |
+| `weapon_short.hunting_rifle` | Hunter | வேட்டை | needs native review |
+| `hud.reload` | RELOAD | நிரப்பு | needs native review |
+| `wheel.hands_free` | Hands free | வெறுங்கை | needs native review |

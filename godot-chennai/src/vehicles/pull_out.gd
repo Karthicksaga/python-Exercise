@@ -66,6 +66,60 @@ static func clip_name(side: int) -> StringName:
 	return &"car_pulled_r" if side >= 0 else &"car_pulled_l"
 
 
+## The pair authored in Blender on the cast rig with both bodies together (owner review of 12 Dec,
+## `tools/blender/author_carjack.py`): the driver's clip for a car, a bus's door at the top of its steps,
+## or a two-wheeler, on the vehicle's `side`; same beats as `car_pulled`. Its layout (the carjacker's
+## clip, where he stands, which way he faces, the driver's hips path) is in LAYOUT.
+static func pair_name(side: int, bus: bool, astride: bool) -> StringName:
+	var base := "bike_pulled" if astride else ("driver_pulled_bus" if bus else "driver_pulled")
+	return StringName("%s_%s" % [base, "r" if side >= 0 else "l"])
+
+
+const LAYOUT_PATH := "res://assets/animations/pull_paths.json"
+static var _layout: Dictionary = {}
+
+
+## The authored layout of a pair (`pair_name`): "carjacker" (his clip), "stand" (his root in the
+## driver's seated frame, in the rig's hip heights from the seated hips over the ground), "yaw" (degrees
+## from facing the vehicle's front, + to his left), "hips" (rows [t, x, z, height], x signed for the
+## side). Empty when the pair is unknown. "hip_height" (metres) is the rig's.
+static func layout(pair: StringName) -> Dictionary:
+	if _layout.is_empty():
+		var f := FileAccess.open(LAYOUT_PATH, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_layout = parsed if parsed is Dictionary else {"pulls": {}}
+	var pulls: Dictionary = _layout.get("pulls", {})
+	if not pulls.has(String(pair)):
+		return {}
+	var out: Dictionary = (pulls[String(pair)] as Dictionary).duplicate()
+	out["hip_height"] = float(_layout.get("hip_height", 0.984))
+	return out
+
+
+## A pair's hips path sampled at clip time `t`: (x, z, height) in hip heights, x already signed.
+static func path_at(rows: Array, t: float) -> Vector3:
+	var first: Array = rows[0]
+	if t <= float(first[0]):
+		return Vector3(float(first[1]), float(first[2]), float(first[3]))
+	for i in range(1, rows.size()):
+		var b: Array = rows[i]
+		if t <= float(b[0]):
+			var a: Array = rows[i - 1]
+			var u := (t - float(a[0])) / maxf(1e-4, float(b[0]) - float(a[0]))
+			return Vector3(lerpf(float(a[1]), float(b[1]), u), lerpf(float(a[2]), float(b[2]), u), lerpf(float(a[3]), float(b[3]), u))
+	var last: Array = rows[rows.size() - 1]
+	return Vector3(float(last[1]), float(last[2]), float(last[3]))
+
+
+## `hips_at` on a pair's own path (`rows`): already out of the door before going back, so no wait.
+static func hips_on(rows: Array, t: float, seat_hips: Vector3, ground_y: float, hip_height: float, reach: float = 1.0, from: float = START) -> Vector3:
+	var p := path_at(rows, t)
+	var p0 := path_at(rows, from)
+	var own := ground_y + p.z * hip_height
+	var seated := seat_hips.y + (p.z - p0.z) * hip_height
+	return Vector3(seat_hips.x + (p.x - p0.x) * hip_height * reach, lerpf(seated, own, lift(t)), seat_hips.z + (p.y - p0.y) * hip_height * reach)
+
+
 ## Where the clip starts for a rider astride (`true`: a two-wheeler) or seated (a car, an auto).
 static func start_for(astride: bool) -> float:
 	return ASTRIDE_FROM if astride else START

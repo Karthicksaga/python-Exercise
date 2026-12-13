@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "pistol"
+display_name = "Pistol"
+slot = 2
+hold = &"sidearm"
+hands = 1
+holster = &"hip"
+damage = 34.0
+range_m = 45.0
+interval = 0.32
+pellets = 1
+spread = 0.0
+aim_assist = 0.5
+falloff_from = 1.0
+falloff_to = 1.0
+max_ammo = 150
+clip = 24
+magazine = 12
+reload_time = 1.3
+price = 1500
+recoil_view = 0.035
+trauma = 0.1
+flash = 1.0
+hand_kick = 0.045
+muzzle_climb = 0.16
+sound = "shot"
+sound_pitch = 1.0
+sound_gain = 1.0
+model = ""
+muzzle = Vector3(0.0, 0.045, 0.158)
+foregrip = Vector3(0.0, 0.0, 0.0)
+npc_damage = 7.0
+npc_range = 22.0
+npc_interval = 1.5
+npc_accuracy = 0.45
+police_range = 10.0
+drop_ammo = 12
+police_issue = false
+metadata/note = "A modern 9 mm service pistol: the police sidearm and the street's most common gun."

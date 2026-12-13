@@ -73,6 +73,15 @@ ELBOW_TO_REST = {}
 # Per clip, optional: degrees the pelvis tips back (the upper body with it), the thighs turned the
 # other way so the legs and feet stay where they were.
 HIPS_BACK_DEG = {}
+# Per clip, optional: the trunk's mean lean over the clip, degrees (the hips-to-neck line, + forwards); the
+# head stays as level as it was.
+TRUNK_LEAN = {}
+# Clips whose fingers lie side by side (MakeHuman's rest splays them like a fan).
+FINGERS_TOGETHER = set()
+# Clips whose thighs and shins point as the recording's, not as far apart as MakeHuman's rest stands.
+LEGS_AS_SOURCE = set()
+# Clips that keep the recorded hips' sideways and fore-and-aft shift (about their steady travel).
+HIPS_SWAY = set()
 P = "mixamorig:"
 
 # glTF (x, y, z) -> Blender (x, -z, y)
@@ -340,7 +349,7 @@ class TargetRig:
         return self.tail[name] - self.head[name]
 
 
-def build_alignment(src, tgt):
+def build_alignment(src, tgt, legs_as_source=False):
     """R_align per target bone: turns the target's rest frame onto the source's rest frame."""
     _, spos = src.world()
     srot_rest, _ = src.world()
@@ -354,6 +363,9 @@ def build_alignment(src, tgt):
             # straight down): the source's world-space motion is applied to the target's own
             # rest, so its stance and proportions are kept.
             align[nm] = Matrix.Identity(3)
+            if legs_as_source and nm.endswith("Leg"):
+                child = DIRECTION_CHILD[nm]
+                align[nm] = rotation_between(tgt.direction(nm), spos[child] - spos[nm])
             continue
         child = DIRECTION_CHILD.get(nm)
         if child is None or child not in spos:
@@ -571,7 +583,7 @@ def retarget_pose(src, tgt, align, clip, t):
             nm = side + "Hand"
             rest = (tgt.rest_rot[tgt.parent[nm]].transposed() @ tgt.rest_rot[nm]).to_quaternion()
             local[nm] = local[nm].to_quaternion().slerp(rest, WRIST_TO_REST[clip]).to_matrix()
-    relax_fingers(tgt, local, FINGER_CURL.get(clip, FINGER_CURL["idle"]))
+    relax_fingers(tgt, local, FINGER_CURL.get(clip, FINGER_CURL["idle"]), clip in FINGERS_TOGETHER)
     legs_in = LEGS_IN_DEG.get(clip, 0.0)
     if legs_in:
         for side, sign in (("Left", 1), ("Right", -1)):
@@ -627,7 +639,7 @@ def palm_frames(tgt):
     return out
 
 
-def relax_fingers(tgt, local, curl):
+def relax_fingers(tgt, local, curl, together=False):
     """Fingers back to their straight rest, then a gentle curl towards the palm per joint.
     Thumbs stay at rest (resting along the index finger)."""
     palms = palm_frames(tgt)
@@ -641,6 +653,17 @@ def relax_fingers(tgt, local, curl):
         n_local, across_local = palms[side]
         normal = (world[side + "Hand"] @ n_local).normalized()
         axis = (world[side + "Hand"] @ across_local).normalized()
+        if together:
+            # Each finger turned in the palm's plane most of the way to the middle finger's line.
+            middle = world[side + "HandMiddle1"] @ Vector((0, 1, 0))
+            middle = (middle - normal * middle.dot(normal)).normalized()
+            for finger in ("Index", "Ring", "Pinky"):
+                nm = f"{side}Hand{finger}1"
+                d = world[nm] @ Vector((0, 1, 0))
+                d = (d - normal * d.dot(normal)).normalized()
+                turn = math.degrees(math.atan2(d.cross(middle).dot(normal), d.dot(middle)))
+                turn_subtree(tgt, local, world, nm, normal, turn * 0.8)
+            world = world_from_locals(tgt, local)
         for finger in FINGERS:
             for k, deg in zip((1, 2, 3), curl):
                 nm = f"{side}Hand{finger}{k}"
@@ -705,6 +728,21 @@ def arm_forward(tgt, local, side):
     mats = pose_matrices(tgt, local, Vector((0, 0, 0)))
     v = mats[side + "Hand"].translation - mats[side + "Arm"].translation
     return math.degrees(math.atan2(-v.y, -v.z))
+
+
+def trunk_to_mean(tgt, frames, mean_deg):
+    """Turns the spine in every frame by a constant so the hips-to-neck line leans `mean_deg` on
+    average over the clip; the neck turns back by as much."""
+    leans = []
+    for local in frames:
+        mats = pose_matrices(tgt, local, Vector((0, 0, 0)))
+        leans.append(pitch_forward(mats["Neck"].translation - mats["Hips"].translation))
+    by = mean_deg - sum(leans) / len(leans)
+    for local in frames:
+        for bone, deg in (("Spine", by), ("Neck", -by)):
+            world = world_from_locals(tgt, local)
+            turn_subtree(tgt, local, world, bone, Vector((1, 0, 0)), deg)
+    print("TRUNK turned %.1f deg" % by)
 
 
 def arms_to_mean(tgt, frames, mean_deg, swing_scale=1.0):
@@ -788,22 +826,59 @@ def make_action_clips(sources, tgt, body):
     clips = {}
     for clip, src in sources.items():
         if id(src) not in aligns:
-            aligns[id(src)] = build_alignment(src, tgt)
+            aligns[id(src)] = build_alignment(src, tgt, clip in LEGS_AS_SOURCE)
         loops = (SPRINT.get(clip) or ACTIONS[clip])[2]
         dur = src.duration(clip)
         fps = CLIP_FPS.get(clip, FPS)
         n = frames_for(dur, fps)
         locals_ = [retarget_pose(src, tgt, aligns[id(src)], clip, 0.0 if (loops and k == n) else min(dur * k / n, dur))
                    for k in range(n + 1)]
+        if TRUNK_LEAN.get(clip) is not None:
+            trunk_to_mean(tgt, locals_, TRUNK_LEAN[clip])
         if ARM_FORWARD_MEAN.get(clip) is not None:
             print("ARMS clip %s" % clip)
             arms_to_mean(tgt, locals_, ARM_FORWARD_MEAN[clip], ARM_SWING_SCALE.get(clip, 1.0))
+        sway = hips_sway(src, tgt, clip, n, dur) if clip in HIPS_SWAY else None
         frames = []
         for k, local in enumerate(locals_):
-            mats, off = solve_frame(tgt, sampler, local)
+            mats, off = solve_frame(tgt, sampler, local, sway[k] if sway else Vector((0, 0, 0)))
             frames.append((k / fps, mats, off))
         clips[clip] = frames
     return clips
+
+
+def hips_sway(src, tgt, clip, n, dur):
+    """The recorded hips' shift sideways and fore and aft about their steady travel, scaled to the rig, for
+    the n + 1 frames of a loop (Blender axes, no height)."""
+    anim = src.clips[clip]
+    hips = src.index["Hips"]
+    sampler = next(anim["samplers"][ch["sampler"]] for ch in anim["channels"]
+                   if ch["target"]["node"] == hips and ch["target"]["path"] == "translation")
+    times, values = src.accessor(sampler["input"]), src.accessor(sampler["output"])
+    t0 = getattr(src, "_t_min", 0.0) + getattr(src, "_t_from", 0.0)
+    _, rest = src.world()
+    scale = tgt.head["Hips"].z / max(1e-6, rest["Hips"].z)
+    # The parents' rest transform (the FBX's armature may be scaled and turned).
+    parent = Matrix.Identity(4)
+    i = src.parent[hips]
+    while i >= 0:
+        parent = Matrix.LocRotScale(src.rest_t[i], src.rest_r[i], src.rest_s[i]) @ parent
+        i = src.parent[i]
+    pts = []
+    for k in range(n + 1):
+        t = t0 + dur * k / n
+        v = Vector([float(np.interp(t, times, values[:, a])) for a in range(3)])
+        pts.append(C @ (parent @ v) * scale)
+    out = []
+    for k in range(n + 1):
+        steady = pts[0].lerp(pts[-1], k / n)
+        out.append(pts[k] - steady)
+    mean = sum(out[:-1], Vector((0, 0, 0))) / n
+    out = [Vector(((p - mean).x, (p - mean).y, 0.0)) for p in out]
+    print("SWAY %-11s side %.1f cm, fore and aft %.1f cm, travel %.2f m/s" % (
+        clip, 100 * (max(p.x for p in out) - min(p.x for p in out)), 100 * (max(p.y for p in out) - min(p.y for p in out)),
+        (pts[-1] - pts[0]).length / dur))
+    return out
 
 
 def elbow_axis(world, tgt, side):

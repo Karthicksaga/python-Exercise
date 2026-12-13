@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="GunStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/guns/gun_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "carbine"
+display_name = "Carbine"
+slot = 5
+hold = &"long"
+hands = 2
+holster = &"back"
+damage = 24.0
+range_m = 62.0
+interval = 0.16
+pellets = 1
+spread = 0.025
+aim_assist = 0.5
+falloff_from = 0.6
+falloff_to = 0.7
+max_ammo = 240
+clip = 30
+magazine = 30
+reload_time = 2.1
+price = 4200
+recoil_view = 0.022
+trauma = 0.09
+flash = 1.15
+hand_kick = 0.035
+muzzle_climb = 0.1
+sound = "shot"
+sound_pitch = 1.05
+sound_gain = 0.95
+model = ""
+muzzle = Vector3(0.0, 0.055, 0.64)
+foregrip = Vector3(0.0, 0.005, 0.31)
+npc_damage = 6.0
+npc_range = 26.0
+npc_interval = 0.85
+npc_accuracy = 0.4
+police_range = 15.0
+drop_ammo = 20
+police_issue = true
+metadata/note = "Short police carbine: tight shots out to 62 m."

@@ -216,7 +216,7 @@ func test_weapons_on_the_real_arsenal() -> bool:
 	var a := Arsenal.new()
 	assert_false(a.has("shotgun"), "no shotgun at first")
 	CheatEffects.give_all_weapons(a)
-	for id in Weapons.GUNS:
+	for id in Weapons.guns():
 		assert_true(a.has(id) and a.ammo_of(id) == int(Weapons.spec(id)["max_ammo"]), "%s with full ammo" % id)
 	assert_true(a.has("bat"), "the bat")
 	a.set_ammo("smg", 0.0)

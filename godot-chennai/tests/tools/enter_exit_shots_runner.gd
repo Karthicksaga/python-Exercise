@@ -2,7 +2,7 @@ extends Node
 ## The work of `enter_exit_shots.gd` (scratch evidence for the 7 Dec 2026 enter/exit proposal).
 ## Not a test: prints numbers and writes contact sheets.
 
-const SEQ: Array[StringName] = [&"hatchback", &"sedan", &"hatch_a", &"truck_a", &"auto", &"motorbike", &"sport_bike"]
+const SEQ: Array[StringName] = [&"hatchback", &"sedan", &"hatch_a", &"auto", &"motorbike", &"sport_bike"]
 const BIKES: Array[StringName] = [&"motorbike", &"sport_bike", &"cruiser_bike", &"auto", &"auto_chennai"]
 ## The default hero (1.75 m), the tallest and the shortest selectable adults (drawn 1.826 and 1.60 m).
 const PEOPLE: Array[String] = ["", "it-professional-m", "arts-student"]
@@ -151,7 +151,7 @@ func _sequence(id: StringName, pull: bool) -> void:
 	yard.rig.body.yaw = yaw
 	await _frames(20)
 	var fc := yard.camera()
-	var look_y := 1.4 if id == &"truck_a" else 0.9
+	var look_y := 0.9
 	var reach := h.x + 3.6
 	cam.fov = 45
 	cam.look_at_from_position(v.global_transform * Vector3(side * reach, 1.9, door_pt.y - 3.4), v.global_transform * Vector3(side * h.x * 0.4, look_y, door_pt.y))

@@ -638,30 +638,6 @@
    }
   },
   {
-   "id": "spawn_truck_a",
-   "code": "SPAWNTRUCK1",
-   "number": "1-555-0153",
-   "name": "cheat.n.spawn_truck_a",
-   "desc": "cheat.d.spawn",
-   "category": "spawn",
-   "needs": "driving",
-   "args": {
-    "variant": "truck_a"
-   }
-  },
-  {
-   "id": "spawn_truck_b",
-   "code": "SPAWNTRUCK2",
-   "number": "1-555-0154",
-   "name": "cheat.n.spawn_truck_b",
-   "desc": "cheat.d.spawn",
-   "category": "spawn",
-   "needs": "driving",
-   "args": {
-    "variant": "truck_b"
-   }
-  },
-  {
    "id": "spawn_sport_coupe",
    "code": "SPAWNSPORTCOUPE",
    "number": "1-555-0155",

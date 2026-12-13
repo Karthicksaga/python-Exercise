@@ -517,13 +517,24 @@ func test_the_player_walks_down_the_mrts_stair_and_never_off_the_viaduct() -> bo
 		for w: float in [lo, hi]:
 			if not p.track_edge(w):
 				targets.append(kit.at(10.0, w + signf(w - p.middle()) * 4.0, top))
-		for target in targets:
+		for k in targets.size():
+			var target := targets[k]
+			# The first one keeps to its lane: Light House's deck curves, and a straight line to its end
+			# steps off the track edge onto the rails (still up on the viaduct), short of the end railing.
+			var legs: Array[Vector3] = []
+			if k == 0:
+				for d in range(15, roundi(half), 5):
+					legs.append(kit.at(float(d), lane, top))
+			legs.append(target)
 			body.respawn(kit.at(10.0, lane, top + 0.05), 0.0)
 			var lowest := body.global_position.y
 			for i in 60 * 70:
-				var to := Vector2(target.x - body.global_position.x, target.z - body.global_position.z)
+				var to := Vector2(legs[0].x - body.global_position.x, legs[0].z - body.global_position.z)
 				if to.length() < REACH:
-					break
+					if legs.size() == 1:
+						break
+					legs.pop_front()
+					continue
 				var d := to.normalized()
 				body.step(PlayerInput.make(Vector2(d.x, -d.y) * WALK, 0.0), DT)
 				lowest = minf(lowest, body.global_position.y)

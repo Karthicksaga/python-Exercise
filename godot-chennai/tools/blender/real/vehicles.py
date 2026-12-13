@@ -5,7 +5,7 @@
 
 <out_dir> is normally godot-chennai/assets/real/vehicles. Sources come untouched from
 D:/chennai-asset-src/<id>/ (never modified). One model per CONF entry below; with no ids every
-model is built (M1 is heavy: about 400 MB of 4k textures, build it alone with both Blender slots).
+model is built.
 After all models: `python -I tools/blender/real/vehicles.py index <out_dir>` writes index.json.
 
 What this adds to common.py (the per-model options are in CONFS):
@@ -104,25 +104,6 @@ CONFS: dict[str, dict] = {
            "paint": {"Material_1_baseColor.jpeg": [(0.44, 0.33, 0.57, 0.60, "border"), (0.10, 0.66, 0.32, 0.82, "smear"),
                                                    (0.68, 0.64, 0.95, 0.82, "smear")],
                      "Material_6_baseColor.jpeg": [(0.28, 0.15, 0.86, 0.85, "smear")]}},
-    "M1": {"name": "lorry", "kind": "lorry", "status": "pass", "far": "hand",
-           "reason": "far LODs hand-made after owner decision V1 (28 Nov); LOD0 keeps 18 materials (not traffic-ready)", "replaces": "lorry (new)", "length_m": 9.8,
-           "front": "-y", "layout": "car", "paint_material": None, "fwd": False, "wheels_expected": 10, "front_axles": 2,
-           "lod_targets": [15000, 3500, 520],  # collapse stalls about 15 % over the LOD2 aim
-           "cab": {"x": 0.55, "seat_back": 1.25, "seat_z": 1.85, "steer_back": 0.80, "steer_z": 2.15},
-           "drop_data_maps": True, "base_px": 512, "scale_x": 0.83, "tex_overrides": {r"aiStandardSurface(7|8|9)SG_baseColor": 1024},
-           # fleet number, the maker's name on the cab sides and grille, the row of small stickers
-           # + the maker's name in tricolour letters on the tail board (10SG), its small mark on a black plate (17SG),
-           # ghost outlines of the fleet lettering on the cab boards and the badge boxes on the top board (6SG)
-           "paint": {"aiStandardSurface10SG_baseColor.png": [(0.20, 0.25, 0.35, 0.31, "border"), (0.18, 0.59, 0.63, 0.91, "border")],
-                     "aiStandardSurface17SG_baseColor.png": [(0.50, 0.255, 0.52, 0.297, "color", (0.04, 0.04, 0.04))],
-                     "aiStandardSurface6SG_baseColor.png": [(0.03, 0.02, 0.97, 0.08, "color", (0.72, 0.38, 0.0)),
-                                                            (0.03, 0.16, 0.17, 0.245, "color", (0.255, 0.26, 0.205)),
-                                                            (0.35, 0.164, 0.575, 0.236, "color", (0.255, 0.26, 0.205)),
-                                                            (0.718, 0.16, 0.86, 0.245, "color", (0.255, 0.26, 0.205))],
-                     "aiStandardSurface8SG_baseColor.png": [(0.75, 0.08, 0.81, 0.20, "border"), (0.65, 0.42, 0.70, 0.61, "border")],
-                     "aiStandardSurface9SG_baseColor.png": [(0.0, 0.42, 0.08, 0.54, "border"), (0.0, 0.94, 0.08, 1.0, "border")],
-                     "aiStandardSurface7SG_baseColor.png": [(0.03, 0.57, 0.11, 0.77, "smear"), (0.62, 0.57, 0.72, 0.77, "smear")],
-                     "aiStandardSurface13SG_baseColor.png": [(0.05, 0.10, 0.78, 0.16, "border"), (0.05, 0.52, 0.78, 0.58, "border")]}},
     "N1": {"name": "bus_city_real", "kind": "bus", "status": "pass", "far": "hand",
            "reason": "far LODs hand-made after owner decision V1 (28 Nov)", "replaces": "bus_city", "length_m": 8.804,
            "front": "-y", "layout": "car", "paint_material": None, "fwd": False,
@@ -1055,7 +1036,7 @@ def build(pid, out_dir):
         c.rotate(ax, deg)
     c.orient(conf["front"], kind="vehicle")
     c.scale_to(conf["length_m"], "length")
-    if conf.get("scale_x"):  # a model built too wide for its length (M1)
+    if conf.get("scale_x"):  # a model built too wide for its length
         root = c.make_root()
         root.matrix_world = Matrix.Diagonal((conf["scale_x"], 1.0, 1.0, 1.0)) @ root.matrix_world
         bpy.context.view_layer.update()
@@ -1381,7 +1362,7 @@ def main():
     if args and args[0] == "mpvfix":
         mpv_fix(args[1]); return
     out_dir = Path(args[0])
-    ids = args[1:] or [k for k in CONFS if k != "M1"]
+    ids = args[1:] or list(CONFS)
     import vehicles_rework  # owner-approved rework of 28 Nov: D1 clean source, hand-made far LODs, atlases
     for pid in ids:
         try:

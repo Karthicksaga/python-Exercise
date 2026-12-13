@@ -43,13 +43,19 @@ OUT = os.path.join(ROOT, "assets", "animations", "mixamo_moves.glb")
 # foot and hips heights, 7 Dec 2026: the jump crouches 0.27-0.60 s, leaves the ground at 0.80 s,
 # is highest at 1.10-1.17 s, touches down at 1.47 s, is lowest at 1.70 s and stands at 2.13 s).
 CLIPS = {
-    # The raw idle shifts its weight from foot to foot (the hips sway about 18 cm sideways over
-    # 10 s); the retarget keeps the hips over the same spot, so its feet would slide instead. Its
-    # first 1.3 s barely sway (1.5 cm): played forwards and back as a calm 2.6 s breathing loop.
-    "idle": ("idle.glb", "idle", True, 0.0, 1.3, True),
-    "walk": ("walk.glb", "walk", True, None, None, False),
-    "run": ("run.glb", "run", True, None, None, False),
-    "sprint": ("sprint.glb", "sprint", True, None, None, False),
+    # 11 Dec 2026: the walks below replace the first one ("Walking With A Swagger": elbows winged out and
+    # bent 25-58 degrees, which read as a gorilla's). Standing Idle (arms hanging, 6 s), Standard Walk
+    # (the men), Male Standard Walk (calmer and shorter: old people), Female Walk.
+    "idle": ("idle_standing.glb", "idle_standing", True, None, None, False),
+    "walk": ("walk_standard.glb", "walk_standard", True, None, None, False),
+    "walk_calm": ("walk_male.glb", "walk_male", True, None, None, False),
+    "walk_woman": ("walk_female.glb", "walk_female", True, None, None, False),
+    # 13 Dec 2026, owner: "the running step is too long, please use this Mixamo running motion": Running
+    # (Mixamo 117750901, "Running Forward Quickly", on our auto_driver_mixamo, 30 fps, not in place; the
+    # steady travel is taken out by `hips_sway`). The sprint is the same recording, so the player's top
+    # speed no longer stretches the old sprint's short steps (RUN_STRIDE_LONGEST) into long ones.
+    "run": ("run_owner.glb", "run_owner", True, None, None, False),
+    "sprint": ("run_owner.glb", "run_owner", True, None, None, False),
     "jump_start": ("jump.glb", "jump", False, 0.50, 0.90, False),
     "jump_air": ("jump.glb", "jump", True, 0.90, 1.38, True),
     "jump_land": ("jump.glb", "jump", False, 1.40, 2.20, False),
@@ -150,7 +156,9 @@ def _hips_path(path, file_clip, tgt):
     return out
 
 
-def main():
+def prepare(only=None):
+    """The clip rig and its body read in, the cast settings made, and the raw clips retargeted (`only`:
+    just these of CLIPS): (rig, body, extra meshes, tgt, clips)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=BASE_CHAR)
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -168,20 +176,30 @@ def main():
     # the arms across the chest: kept at least 6 degrees out, so the hands pass in front of the hips
     # rather than through them (test_human_figure's 3.5 degrees, measured on the player).
     cast_animation.ARM_IN_SCALE = 0.0
-    cast_animation.ARM_OUT_MIN.update({"idle": 11.5, "walk": 11.0, "run": 8.0, "sprint": 8.0})
-    # Keep natural torso flow and breathing sway while staying upright enough for third-person walking.
-    cast_animation.SPINE_UPRIGHT.update({"idle": 0.5, "walk": 0.38, "run": 0.2, "sprint": 0.1})
-    # The idle stands naturally (the CC0 idle's crouched "ready" stance needed 75 % taken back).
-    cast_animation.LEGS_TO_REST.update({"idle": 0.0, "run": 0.1, "sprint": 0.05})
-    cast_animation.KNEE_TO_REST.update({"walk": 0.12})
-    cast_animation.LEGS_IN_DEG["idle"] = 2.0
-    # Soften extreme wrist flex while keeping natural finger/hand relaxation.
-    cast_animation.WRIST_TO_REST.update({"idle": 0.45, "sprint": 0.4})
-    # Hang hands naturally beside the pockets (slightly forward of hip centre, not tucked behind).
-    cast_animation.ARM_FORWARD_MEAN.update({"idle": 7.5, "walk": 6.0, "run": 10.0, "sprint": 2.0})
-    cast_animation.ARM_SWING_SCALE.update({"idle": 0.25, "walk": 0.85, "sprint": 0.75})
-    cast_animation.HIPS_BACK_DEG.update({"idle": 2.5, "walk": 1.2})
-    cast_animation.ELBOW_TO_REST.update({"idle": 0.30, "walk": 0.20})
+    # The arm room of each person (assets/people/arm_room.json) clears wide bodies; this is the least.
+    cast_animation.ARM_OUT_MIN.update({"idle": 8.0, "walk": 8.0, "walk_calm": 8.0, "walk_woman": 8.0, "run": 8.0, "sprint": 8.0})
+    cast_animation.SPINE_UPRIGHT.update({"idle": 0.5, "walk": 0.38, "walk_calm": 0.38, "walk_woman": 0.38, "run": 0.2, "sprint": 0.1})
+    cast_animation.LEGS_TO_REST.update({"idle": 0.75, "run": 0.1, "sprint": 0.05})
+    cast_animation.KNEE_TO_REST.update({"walk": 0.15, "walk_calm": 0.15, "walk_woman": 0.15})
+    # Upright: the recordings lean back 3-8 degrees.
+    cast_animation.TRUNK_LEAN.update({"idle": 0.0, "walk": 1.5, "walk_calm": 1.0, "walk_woman": 1.0})
+    cast_animation.LEGS_IN_DEG["idle"] = 0.0
+    for n in ("idle", "walk", "walk_calm", "walk_woman"):
+        # The MPFB hand hangs in line with the forearm, the palm to the thigh.
+        cast_animation.WRIST_TO_REST[n] = 0.7
+        cast_animation.FINGER_CURL[n] = (20, 28, 16)
+        cast_animation.FINGERS_TOGETHER.add(n)
+    for n in ("run", "sprint"):
+        cast_animation.WRIST_TO_REST[n] = 0.5
+        cast_animation.FINGER_CURL[n] = (45, 55, 30)
+        cast_animation.FINGERS_TOGETHER.add(n)
+    cast_animation.ARM_FORWARD_MEAN.update({"walk": 6.0, "walk_calm": 5.0, "walk_woman": 7.0, "run": 10.0, "sprint": 2.0, "idle": 4.0})
+    cast_animation.ARM_SWING_SCALE.update({"walk": 0.95, "sprint": 0.75})
+    # The gaits' legs point as the recording's (MakeHuman's rest stands with the legs apart, which put
+    # the feet 10 cm wider than the recorded walk's) and the body shifts over the planted foot as recorded.
+    gaits = {"idle", "walk", "walk_calm", "walk_woman", "run", "sprint"}
+    cast_animation.LEGS_AS_SOURCE.update(gaits)
+    cast_animation.HIPS_SWAY.update(gaits)
     cast_animation.CLIP_FPS.update({"run": 60, "sprint": 60, "jump_start": 60, "jump_air": 60, "jump_land": 60})
     for n in ("jump_start", "jump_air", "jump_land"):
         cast_animation.FINGER_CURL[n] = (18, 26, 16)
@@ -191,6 +209,8 @@ def main():
 
     sources = {}
     for ours, (fname, file_clip, loops, t0, t1, pingpong) in CLIPS.items():
+        if only and ours not in only:
+            continue
         path = os.path.join(RAW_DIR, fname)
         if not os.path.exists(path):
             raise SystemExit("MISSING %s (convert the raw FBX first, see the docstring)" % path)
@@ -203,14 +223,24 @@ def main():
         print("CLIP %-10s %.3f s" % (ours, sources[ours].duration(ours)))
 
     clips = cast_animation.make_action_clips(sources, tgt, body)
-    cast_animation.bake_to_rig(rig, tgt, clips, tuple(CLIPS.keys()))
+    return rig, body, extra_meshes, tgt, clips
+
+
+def main():
+    rig, body, extra_meshes, tgt, clips = prepare()
+    # The theft pull, both bodies authored together on this rig (author_carjack.py).
+    import author_carjack
+    authored = author_carjack.author(clips, tgt, body)
+    clips.update(authored)
+    author_carjack.write_paths(os.path.join(os.path.dirname(OUT), "pull_paths.json"), tgt)
+    cast_animation.bake_to_rig(rig, tgt, clips, tuple(CLIPS.keys()) + tuple(authored.keys()))
 
     for ours in VEHICLE:
         fname, file_clip = CLIPS[ours][0], CLIPS[ours][1]
         path = os.path.join(RAW_DIR, fname)
         rows = _hips_path(path, file_clip, tgt)
         print("HIPS %s %s" % (ours, " ".join("%.1f:%.3f,%.3f,%.3f" % r for r in rows)))
-    for g in ("walk", "run", "sprint"):
+    for g in ("walk", "walk_calm", "walk_woman", "run", "sprint"):
         print("GROUND %s %.3f m/s (clip rig)" % (g, cast_animation.ground_speed(clips, g)))
 
     for obj in [body] + extra_meshes:

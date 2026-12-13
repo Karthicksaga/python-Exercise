@@ -248,7 +248,10 @@ func test_a_driver_who_runs_is_thrown_down_gets_up_and_runs() -> bool:
 			# The throw and lying where he landed (this decision's poses); the get-up is `Knockdown`'s
 			# own, shared by every fall, with its own tests (it sits him 1.6-2 cm over the road).
 			if jack._driver.poser != null and not jack.pull_log.has(&"rising"):
-				var hy := (jack._driver.global_transform * jack._driver.poser.at(PoseRig.HIPS)).y
+				# Against the road under him (the taxi's base, read before boarding, stood 16.5 cm over the
+				# road where he landed on 13 Dec 2026: his hips were 14.6 cm over it but read as 1.9 cm under).
+				var hips := jack._driver.global_transform * jack._driver.poser.at(PoseRig.HIPS)
+				var hy := hips.y - _floor_under(hips, ground_y) + ground_y
 				if hy < float(lowest[0]):
 					lowest[0] = hy
 					low_at[0] = "%s %s" % [jack.pull_log[jack.pull_log.size() - 1] if not jack.pull_log.is_empty() else &"", jack._driver.knockdown_state()]
@@ -267,6 +270,13 @@ func test_a_driver_who_runs_is_thrown_down_gets_up_and_runs() -> bool:
 
 
 ## The driver's door node of `v`'s model (leaf 0), or null.
+## The height of the ground (the world's collision) under `at`, `fallback` where there is none.
+func _floor_under(at: Vector3, fallback: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 2.0, PhysicsLayers.WORLD)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else fallback
+
+
 func _driver_door(v: Vehicle) -> Node3D:
 	var m := VehicleCatalog.manifest_for(v.type)
 	if m == null or v.model == null:
@@ -281,7 +291,7 @@ func _driver_door(v: Vehicle) -> Node3D:
 ## open before the hands reach the driver, stay open while he is dragged out and the player climbs
 ## in, and shut by the time the player drives; measured on the drawn door node's angle, not on
 ## `Boarding.door()` (which the unit tests already covered while no door moved on the phone). A car
-## whose model has no door leaf is taken as a look with one (G-1461), so every car but a lorry counts.
+## whose model has no door leaf is taken as a look with one (G-1461), so every car counts.
 func test_a_carjack_swings_the_drivers_door_open_then_shut() -> bool:
 	if not await _start():
 		return false
@@ -293,11 +303,11 @@ func test_a_carjack_swings_the_drivers_door_open_then_shut() -> bool:
 	var car: AgentSystem.Agent = null
 	for attempt in 6:
 		car = _car_ahead()
-		if car != null and not String(traffic.kinds[car.kind].name).begins_with("truck"):
+		if car != null:
 			break
 		car = null
 		await wait_physics_frames(60)
-	if not check(car != null, "a car (not a lorry) is driving near the player"):
+	if not check(car != null, "a car is driving near the player"):
 		return false
 	var f := Vector2(-sin(car.heading), -cos(car.heading))
 	body.global_position = WorldOrigin.to_scene(car.pos + f * 14.0, 0.1)
@@ -673,6 +683,9 @@ func test_steal_a_standing_bus_passengers_run_and_drive_it_away() -> bool:
 	assert_eq(taken_signal.size(), 2, "bus_taken told the transit layer once")
 	var ran := int(jack.stats["passengers"])
 	assert_true(ran >= 2 and ran <= Carjack.BUS_PASSENGERS_MAX, "passengers got off and ran (%d)" % ran)
+	# The driver is dragged out through the door and thrown down (11 Dec 2026, as from a car): he gets
+	# up and runs a few seconds after the player sits, the passengers at once.
+	await wait_until(func() -> bool: return jack.fleeing_count() >= 1 + ran, 60 * 8)
 	assert_true(jack.fleeing_count() >= 1 + ran, "the driver and the passengers are running off (%d)" % jack.fleeing_count())
 	# G-720 changed this on purpose: it was "wanted at once"; now no police saw it, so the passengers who
 	# ran are witnesses and the star waits for their report (PoliceWiring, test_police_wiring.gd).

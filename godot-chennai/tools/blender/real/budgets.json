@@ -6,7 +6,6 @@
   "goods_carrier":  {"lod0": 12000, "lod1": 3000, "lod2": 600,  "texture_px": 512,  "lod_distances_m": [28, 250, 600], "why": "docs/vehicles.md car budget; LOD2 added for the many parked mini-trucks seen down long roads."},
   "two_wheeler":    {"lod0": 6000,  "lod1": 1500, "lod2": 300,  "texture_px": 512,  "lod_distances_m": [20, 120, 300], "why": "New. Half a car: about 1.5 m long, often 10-30 in one junction view, and a rider (a whole person budget) sits on it."},
   "bicycle":        {"lod0": 3000,  "lod1": 800,  "lod2": 150,  "texture_px": 256,  "lod_distances_m": [15, 80, 200], "why": "New. Thin parts (spokes) vanish past 15 m anyway; spokes belong in an alpha texture, not geometry."},
-  "lorry":          {"lod0": 15000, "lod1": 3500, "lod2": 600,  "texture_px": 1024, "lod_distances_m": [40, 250, 800], "why": "New, as the bus (same size class, docs/vehicles.md); 1024 px for the painted body art."},
   "bus":            {"lod0": 15000, "lod1": 3500, "lod2": 600,  "texture_px": 1024, "lod_distances_m": [40, 250, 800], "why": "docs/vehicles.md (G-92). Buses switch at 40, 250 m there."},
   "helicopter":     {"lod0": 10000, "lod1": 2500, "lod2": 400,  "texture_px": 512,  "lod_distances_m": [40, 250, 2000], "why": "docs/vehicles.md (brief)."},
   "airliner":       {"lod0": 15000, "lod1": 3500, "lod2": 600,  "texture_px": 1024, "lod_distances_m": [90, 600, 4000], "why": "docs/vehicles.md (brief: strong LODs); 1024 px livery."},
@@ -32,7 +31,7 @@
  },
  "picks_to_kinds": {
   "A1": "auto_rickshaw", "B1": "auto_rickshaw", "D1": "two_wheeler", "E1": "two_wheeler", "F1": "two_wheeler",
-  "H1": "bicycle", "I1": "car", "J1": "car", "K2": "car", "L1": "goods_carrier", "M1": "lorry", "N1": "bus",
+  "H1": "bicycle", "I1": "car", "J1": "car", "K2": "car", "L1": "goods_carrier", "N1": "bus",
   "P1": "car", "Q1": "car", "LOC1": "locomotive", "PAS1": "train_coach", "RLP1": "rail_track", "BUS1": "bus",
   "PLN1": "airliner", "HEL1": "helicopter", "BOT1": "boat", "COC1": "tree", "BAN1": "tree", "FRT1": "tree",
   "FLW1": "plant", "FLW5": "plant", "PLT1": "plant", "PLT3": "plant", "TIF1": "food", "SNK1": "food",

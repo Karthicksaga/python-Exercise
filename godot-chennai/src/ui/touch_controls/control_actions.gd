@@ -16,6 +16,7 @@ extends RefCounted
 ## | pad_pause | | Start |
 ## | player_hit / player_fire / player_weapon | F / R / Q | B / RB / Y (G-414) |
 ## | player_crouch (toggle, G-964) | Z | |
+## | weapon_wheel (held) / weapon_reload / weapon_slot_0..6 (13 Dec 2026) | Tab / L / 0-6 | hold Y |
 ## | player_lock_switch (the next enemy, G-951) | T | D-pad left |
 ## | open_map / open_phone (desktop, G-610) | M / J | |
 ## | phone_home (the phone's home screen, G-1453) | P | |
@@ -52,6 +53,18 @@ const KEYS := {
 	# left trigger does the same. Without it a shot is a quick, loose one.
 	&"player_focus": [KEY_G],
 	&"player_weapon": [KEY_Q],
+	# The weapon wheel (held) and quick switches (13 Dec 2026, GTA-style): 0 hands free, 1 the bat or
+	# a prop, 2 one-handed guns, 3 shotguns, 4 the SMG, 5 rifles, 6 the bolt-action rifle; L reloads.
+	# The mouse wheel steps through them on foot (`WeaponSwitch`).
+	&"weapon_wheel": [KEY_TAB],
+	&"weapon_reload": [KEY_L],
+	&"weapon_slot_0": [KEY_0],
+	&"weapon_slot_1": [KEY_1],
+	&"weapon_slot_2": [KEY_2],
+	&"weapon_slot_3": [KEY_3],
+	&"weapon_slot_4": [KEY_4],
+	&"weapon_slot_5": [KEY_5],
+	&"weapon_slot_6": [KEY_6],
 	&"open_map": [KEY_M],
 	&"open_phone": [KEY_J],
 	# G-1453: P brings up the phone on its home screen.

@@ -14,7 +14,7 @@ enum Event { NONE, STALLED, FLOODED, RESTARTED }
 ## at the knee, a car's at the bumper, a bus's at the wheel tops).
 const ENGINE_DEPTH: Dictionary[StringName, float] = {
 	&"bike": 0.3, &"auto": 0.35, &"car": 0.45, &"saloon": 0.45, &"coupe": 0.4, &"race": 0.3,
-	&"race_car": 0.3, &"suv": 0.6, &"ambulance": 0.6, &"bus": 0.9, &"lorry": 0.9, &"truck": 0.9,
+	&"race_car": 0.3, &"suv": 0.6, &"ambulance": 0.6, &"bus": 0.9,
 }
 const DEFAULT_ENGINE_DEPTH := 0.45
 ## Below this the road is just wet.

@@ -113,7 +113,12 @@ func test_village_and_city_build_with_no_new_draw_calls() -> bool:
 			cell, before.chunk.buildings.size(), after.chunk.buildings.size(), before.total_triangles(true), after.total_triangles(true),
 			before.total_triangles(false), after.total_triangles(false), before.surfaces, after.surfaces, before.usec / 1000.0, after.usec / 1000.0])
 		if cell == VILLAGE:
-			assert_eq(added, 350, "the village's added buildings are drawn")
+			# 350 are added; 5 stand in a building of the next chunk and are left out by the overlap
+			# rule (G-1978, `EdgeDrops`; the smaller of two non-OSM footprints goes): overture 455779
+			# (29.0 m2 in google 2542870), overture 712647 (4.7 m2 in google 2167465), google 521058
+			# (1.8 m2 in google 1235532), google 587577 (2.3 m2 in overture 1243616), google 2522621
+			# (3.2 m2 in overture 1131703).
+			assert_eq(added, 345, "the village's added buildings are drawn")
 			assert_true(after.triangles.get("walls", 0) > before.triangles.get("walls", 0), "more walls")
 		CityTestKit.free_build(before)
 		CityTestKit.free_build(after)

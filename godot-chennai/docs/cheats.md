@@ -59,8 +59,6 @@ Source of truth: `assets/cheats/cheats.json`. Keep this table in step with it (a
 | 1-555-0150 | SPAWNELECTRICSUV | 7729635328742788 | Spawn: Electric SUV | spawn | yes |
 | 1-555-0151 | SPAWNSPORTCOUPE2 | 7729677678268732 | Spawn: Sport coupe B | spawn | yes |
 | 1-555-0152 | SPAWNSUPERGT | 772967873748 | Spawn: Super GT | spawn | yes |
-| 1-555-0153 | SPAWNTRUCK1 | 77296878251 | Spawn: Flatbed truck | spawn | yes |
-| 1-555-0154 | SPAWNTRUCK2 | 77296878252 | Spawn: Cargo truck | spawn | yes |
 | 1-555-0155 | SPAWNSPORTCOUPE | 772967767826873 | Spawn: Sport coupe | spawn | yes |
 | 1-555-0156 | SPAWNSPORTBIKE | 77296776782453 | Spawn: Sport bike | spawn | yes |
 | 1-555-0157 | SPAWNCRUISERBIKE | 7729627847372453 | Spawn: Cruiser bike | spawn | yes |

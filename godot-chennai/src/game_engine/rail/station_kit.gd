@@ -51,6 +51,9 @@ const BLUE := Color(0.07, 0.22, 0.55)
 const BOARD_DARK := Color(0.05, 0.05, 0.06)
 ## A tread's or ramp's collider runs on this far (along) under the floor at its foot (G-881).
 const FOOT_SINK := 0.3
+## A post at least this thick (half its side, metres) is a column nobody walks through. Thinner ones (the
+## shelter's, down the middle of an island, which is the crowd's own lane) are not solid.
+const SOLID_POST := 0.16
 ## Under a flight lower than this above its floor the space is closed by a concrete base (G-881).
 const HEADROOM := 2.2
 
@@ -206,9 +209,9 @@ func pbox(u0: float, u1: float, w0: float, w1: float, y0: float, y1: float, top_
 		solid(d0, a0, a1, d1)
 
 
-## A post (square, `r` half side) from y0 to y1.
+## A post (square, `r` half side) from y0 to y1; a column (SOLID_POST or thicker) is solid.
 func post(u: float, w: float, y0: float, y1: float, r: float, rect: Rect2, tint: Color = Color.WHITE) -> void:
-	pbox(u - r, u + r, w - r, w + r, y0, y1, rect, rect, tint)
+	pbox(u - r, u + r, w - r, w + r, y0, y1, rect, rect, tint, r >= SOLID_POST)
 
 
 # --- the platform ---------------------------------------------------------------------------------
@@ -252,7 +255,8 @@ func build_platform(half_trains: Array[float]) -> void:
 		_guest_stair()
 	else:
 		_fob()
-		_office()
+		if p.has_office:
+			_office()
 
 
 ## The deck in 2 m slices along the curve: across it, from each track edge, the red-oxide strip
@@ -325,6 +329,9 @@ func _ramp(u0: float, u1: float, lo: float, hi: float) -> void:
 		var e := at(u1, w, base + 0.02)
 		var out := across(u0) * (1.0 if w == hi else -1.0)
 		face(g, e, e, t, uv("conc_dark", 0.0, 0.0, 0.5, 1.0), out)
+		# Solid as drawn: the ramp's collider was its sheet only, so a walker went in at its side and
+		# on under the deck, inside the platform (owner, 11 Dec 2026).
+		faces.append_array([g, e, t])
 
 
 ## The gable sheet shelter on a row of steel columns down the middle (from SHED_FROM to SHED_TO).
@@ -413,7 +420,8 @@ func _name_boards(half: float) -> void:
 		if not _in_stair(u - 0.1, u + 0.1, p.middle() - 1.5, p.middle() + 1.5):
 			_name_board(u, top + 2.6, false)
 	for u: float in [-half + 4.0, half - 4.0]:
-		_name_board(u, top + 2.1, true)
+		# Its foot clears a walker's head (it hung at 1.5 m over the deck, through their face).
+		_name_board(u, top + 2.5, true)
 
 
 ## The live departure board under the shelter: a dark housing with its words on both faces (across).
@@ -470,7 +478,8 @@ func _drivers(half_trains: Array[float]) -> void:
 
 
 ## A cream picket fence with orange tips along a back edge (`inward` +1/-1 into the deck). `hard`:
-## solid and the deck's whole length (on a viaduct); `gap` (u0, u1): left open there (a landing).
+## the deck's whole length (on a viaduct); `gap` (u0, u1): left open there (a landing). Always solid:
+## on a ground platform it is drawn as a fence and was walked through (owner, 11 Dec 2026).
 func _fence(w: float, inward: float, half: float, hard: bool = false, gap: Vector2 = Vector2.ZERO) -> void:
 	var fw := w + inward * 0.08
 	var end := half if hard else half - 1.0
@@ -490,8 +499,7 @@ func _fence(w: float, inward: float, half: float, hard: bool = false, gap: Vecto
 		var c := at(u1, fw, top + 1.2)
 		var d := at(u, fw, top + 1.2)
 		tile(a, b, c, d, uv("picket", 0.0, 0.0, piece, 1.0), 1, across(u) * -inward, Color.WHITE, true, true)
-		if hard:
-			solid(a, b, c, d)
+		solid(a, b, c, d)
 		u = u1
 
 
@@ -523,6 +531,11 @@ func _mrts_stair() -> void:
 	var s := StationLayout.mrts_stair(p)
 	var dark := uv("conc_dark", 0.0, 0.0, 0.5, 1.0)
 	pbox(s.landing_from, s.landing_to, s.landing_w0, s.landing_w1, top - 0.25, top, uv("steps"), dark, Color.WHITE, true)
+	if p.mrts_reach > 0.0:
+		# The far end of a landing that reaches over the street stands on two columns.
+		var outer := s.w() + 0.8 * signf(s.w() - p.middle())
+		for u: float in [s.landing_from + 0.4, s.landing_to - 0.4]:
+			post(u, outer, 0.0, top - 0.25, 0.25, uv("conc_dark"))
 	for i in s.steps:
 		var y := top - s.rise * (i + 1)
 		var ua := s.top_u + s.dir * StationLayout.MRTS_STEP_GOING * i
@@ -599,7 +612,11 @@ func _fob() -> void:
 	pbox(u0, u1, w0, w1, y - 0.4, y - 0.02, steel, steel, Color.WHITE, false, true)
 	# Mesh sides 1.2 m high (solid walls for the player), with openings where the stairs join.
 	var stair := p.stair_across()
-	var gaps: Array[Vector2] = [stair, Vector2(w0, w0 + StationLayout.STAIR_WIDTH), Vector2(w1 - StationLayout.STAIR_WIDTH, w1)]
+	var gaps: Array[Vector2] = [stair]
+	if p.stair_from:
+		gaps.append(Vector2(w0, w0 + StationLayout.STAIR_WIDTH))
+	if p.stair_to:
+		gaps.append(Vector2(w1 - StationLayout.STAIR_WIDTH, w1))
 	var back_gaps: Array[Vector2] = []
 	# Where the station's other platforms' stairs join the deck (G-880).
 	for o in p.fob_openings:
@@ -639,8 +656,10 @@ func _fob() -> void:
 	var along_stair := p.stair_along()
 	_flight(along_stair.x, along_stair.y, stair.x, stair.y, y, top)
 	var run := StationLayout.FOB_HEIGHT / StationLayout.STAIR_SLOPE
-	_flight(u1, u1 + run, w0, w0 + StationLayout.STAIR_WIDTH, y, base)
-	_flight(u1, u1 + run, w1 - StationLayout.STAIR_WIDTH, w1, y, base)
+	if p.stair_from:
+		_flight(u1, u1 + run, w0, w0 + StationLayout.STAIR_WIDTH, y, base)
+	if p.stair_to:
+		_flight(u1, u1 + run, w1 - StationLayout.STAIR_WIDTH, w1, y, base)
 
 
 ## A platform that shares its station's FOB (G-880): its stair from the deck's edge where the FOB

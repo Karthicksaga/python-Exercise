@@ -30,6 +30,8 @@ const READY_RADIUS := 30.0
 const EVERY := 6
 ## A spot found taken (a wall, a vehicle, the player) is tried again after this many frames.
 const RETRY_FRAMES := 120
+## Loading waits for a spot round the start found taken at most this many times (about 2 s apart).
+const START_TRIES := 3
 
 var world: CityWorld
 ## Asked whether the player is using a vehicle (driving or getting in or out); never freed then.
@@ -54,6 +56,8 @@ var _frame: int = 0
 var _box := BoxShape3D.new()
 ## Spot id → the frame before which it is not tried again.
 var _retry: Dictionary[StringName, int] = {}
+## Spot id → how often it was found taken (`START_TRIES` of them and the start stops waiting for it).
+var _taken: Dictionary[StringName, int] = {}
 
 
 static func make(city: CityWorld, session: Driving, list: Array[ParkingSpots.Spot]) -> ParkedVehicles:
@@ -102,7 +106,23 @@ func prepare(point: Vector2) -> String:
 		if _settled_round(point):
 			return ""
 		await get_tree().process_frame
+	print("[parking] not settled round the start: %s" % ", ".join(_unsettled(point)))
 	return Tr.t("err.vehicles_park")
+
+
+## What `_settled_round` still waits for, one "id state metres" per spot (the log of a failed start).
+func _unsettled(point: Vector2) -> PackedStringArray:
+	var out := PackedStringArray()
+	if _building != null:
+		out.append("building %s" % (_building_spot.id if _building_spot != null else &"?"))
+	for id: StringName in _resolving.keys():
+		out.append("%s resolving" % id)
+	for s in spots:
+		if s.state == &"new" and s.near.distance_to(point) <= resolve_reach:
+			out.append("%s new %.0f m" % [s.id, s.near.distance_to(point)])
+		elif s.state == &"ready" and s.point.distance_to(point) <= spawn_reach and not vehicles.has(s.id) and world.world_ready_around(s.point, READY_RADIUS):
+			out.append("%s ready %.0f m taken %d times" % [s.id, s.point.distance_to(point), int(_taken.get(s.id, 0))])
+	return out
 
 
 func _settled_round(point: Vector2) -> bool:
@@ -111,7 +131,12 @@ func _settled_round(point: Vector2) -> bool:
 	for s in spots:
 		if s.state == &"new" and s.near.distance_to(point) <= resolve_reach:
 			return false
-		if s.state == &"ready" and s.point.distance_to(point) <= spawn_reach and not vehicles.has(s.id) and world.world_ready_around(s.point, READY_RADIUS):
+		# A spot found taken START_TRIES times (a wall, or the player standing on it) does not hold the
+		# start: it is tried again in play. A start on a station's spot, where the player stands,
+		# waited the whole minute and then failed loading (13 Dec 2026). A car passing by clears
+		# within the tries, so the start's own cars are still parked before play.
+		if s.state == &"ready" and s.point.distance_to(point) <= spawn_reach and not vehicles.has(s.id) \
+				and int(_taken.get(s.id, 0)) < START_TRIES and world.world_ready_around(s.point, READY_RADIUS):
 			return false
 	return true
 
@@ -141,6 +166,7 @@ func _update(focus: Vector2) -> void:
 		if d <= best_d and world.world_ready_around(s.point, READY_RADIUS):
 			if _ground_at(s) == null:
 				_retry[s.id] = _frame + RETRY_FRAMES
+				_taken[s.id] = int(_taken.get(s.id, 0)) + 1
 				continue
 			best = s
 			best_d = d
@@ -179,6 +205,9 @@ func _collect() -> void:
 		stats["spawned"] = int(stats["spawned"]) + 1
 	else:
 		v.free()
+		# Taken or off the ring by the time it was built: tried again later, like a blocked spot.
+		_retry[s.id] = _frame + RETRY_FRAMES
+		_taken[s.id] = int(_taken.get(s.id, 0)) + 1
 
 
 ## The ground point (scene) where the spot's vehicle would stand, or null when a wall, a

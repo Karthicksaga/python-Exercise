@@ -1,15 +1,15 @@
 """Owner-approved rework of the batch 1 vehicles (owner decisions of 28 Nov 2026, V1 V3 V4 V6).
 
     export TMP=D:/tmp-build TEMP=D:/tmp-build TMPDIR=D:/tmp-build
-    blender -b --factory-startup --python tools/blender/real/vehicles_rework.py -- far <out_dir> [N1 M1 E1 H1]
+    blender -b --factory-startup --python tools/blender/real/vehicles_rework.py -- far <out_dir> [N1 E1 H1]
     blender -b --factory-startup --python tools/blender/real/vehicles_rework.py -- atlas <out_dir> [I1 L1]
     blender -b --factory-startup --python tools/blender/real/vehicles_rework.py -- d1clean
 
-`vehicles.py` calls these itself (far LODs and atlases after it builds N1 M1 E1 H1 I1 L1, the D1 clean
+`vehicles.py` calls these itself (far LODs and atlases after it builds N1 E1 H1 I1 L1, the D1 clean
 source before it builds D1), so `vehicles.py <out_dir> <id>` still rebuilds any model in one go. The
 modes above redo only the rework step on the GLBs already in <out_dir>.
 
-- far (V1): hand-made LOD1/LOD2 for the bus, lorry, sports bike and bicycle. Each far LOD is a few boxes
+- far (V1): hand-made LOD1/LOD2 for the bus, sports bike and bicycle. Each far LOD is a few boxes
   (and, on the bicycle, thin tubes) fitted to the LOD0 by hand (FAR below, Blender metres, front +Y).
   Every box face is a grid of cells; each cell takes the colour seen there on the LOD0 (rays cast at the
   LOD0 from just outside the face), cells that see nothing (or a wheel) are left open, and neighbouring
@@ -58,16 +58,6 @@ FAR: dict[str, dict] = {
            "parts": [
                {"box": (-1.21, 1.21, -4.56, 4.20, 0.40, 2.97), "faces": "xXyYZ"},
                {"box": (1.22, 1.52, 3.80, 4.15, 1.88, 2.52), "faces": "xXyYZ", "mirror": True, "lods": (1,), "cell": 0.06},
-           ]},
-    "M1": {"name": "lorry", "style": "disc", "layout": "car", "materials": 4,
-           "lod": {1: {"cell": 0.11, "k": 12, "ystretch": 1.5, "filter": 3}, 2: {"cell": 0.30, "k": 6, "ystretch": 2.5, "filter": 3, "min_share": 0.05}},
-           "parts": [
-               {"box": (-1.25, 1.25, 2.47, 4.40, 0.85, 3.58), "faces": "xXYZ"},                 # cab
-               {"box": (-1.20, 1.20, 2.62, 4.20, 3.58, 4.02), "faces": "xXyYZ", "depth": 0.2},  # painted top board
-               {"box": (-1.39, 1.39, -5.05, 2.45, 1.15, 3.55), "faces": "xXyY", "depth": 0.5},
-               {"box": (-1.39, 1.39, -5.05, 2.45, 1.15, 3.55), "faces": "Z", "depth": 0.25},  # cargo body (open top; materials are double-sided)
-               {"box": (-1.30, 1.30, -5.00, 2.40, 1.10, 1.30), "faces": "Z", "depth": 0.4, "front": 2.0},    # cargo floor
-               {"box": (-0.60, 0.60, -5.20, 2.47, 0.30, 1.15), "faces": "xXyY", "depth": 0.5},  # chassis, tanks, spare wheel
            ]},
     "E1": {"name": "motorbike_sport", "style": "disc", "layout": "bike", "materials": 4,
            "lod": {1: {"cell": 0.03, "k": 4, "filter": 3, "min_share": 0.06, "snap": 0.04},

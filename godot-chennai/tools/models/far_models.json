@@ -1,0 +1,190 @@
+{
+ "about": "How each far model was made from its near model (tools/models/lod_from_near.py, bug 7 'cars changing colour', 13 Dec). kept: the old far model; surface: the old far shape with the near model's materials and texture coordinates; rebuilt: collapsed again from the near model (tools/blender/real/far_rebuild.py, with target and wheel_tris where given) and given the near surface. side_mean and rays_off: the near-to-far colour difference measured from the GLB files (largest difference of mean colour seen from a side or an end; share of rays seeing colours more than 0.2 apart). The game's own measure, tests/unit/test_vehicle_far_colour.gd, adds the code-built parts and every paint and reads higher for the police car, so its entry records that measure instead (game_mean, game_rays_off).",
+ "far": {
+  "ambulance_lod1.glb": {
+   "how": "surface",
+   "side_mean": 0.063,
+   "rays_off": 0.06
+  },
+  "auto_chennai_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.02,
+   "rays_off": 0.01
+  },
+  "auto_rickshaw_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.009,
+   "rays_off": 0.01
+  },
+  "bus_city_lod1.glb": {
+   "how": "surface",
+   "side_mean": 0.025,
+   "rays_off": 0.08
+  },
+  "bus_city_lod2.glb": {
+   "how": "kept",
+   "side_mean": 0.17,
+   "rays_off": 0.3
+  },
+  "bus_intercity_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.017,
+   "rays_off": 0.06
+  },
+  "bus_intercity_lod2.glb": {
+   "how": "kept",
+   "side_mean": 0.091,
+   "rays_off": 0.3
+  },
+  "bus_lowfloor_lod1.glb": {
+   "how": "surface",
+   "side_mean": 0.02,
+   "rays_off": 0.03
+  },
+  "bus_lowfloor_lod2.glb": {
+   "how": "kept",
+   "side_mean": 0.147,
+   "rays_off": 0.16
+  },
+  "bus_mofussil_lod1.glb": {
+   "how": "surface",
+   "side_mean": 0.025,
+   "rays_off": 0.05
+  },
+  "bus_mofussil_lod2.glb": {
+   "how": "kept",
+   "side_mean": 0.19,
+   "rays_off": 0.33
+  },
+  "bus_school_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.035,
+   "rays_off": 0.04
+  },
+  "bus_school_lod2.glb": {
+   "how": "kept",
+   "side_mean": 0.087,
+   "rays_off": 0.21
+  },
+  "compact_coupe_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.014,
+   "rays_off": 0.02
+  },
+  "coupe_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.045,
+   "rays_off": 0.04
+  },
+  "cruiser_bike_lod1.glb": {
+   "how": "surface",
+   "side_mean": 0.041,
+   "rays_off": 0.17
+  },
+  "electric_suv_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.007,
+   "rays_off": 0.06
+  },
+  "formula_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.009,
+   "rays_off": 0.05
+  },
+  "goods_carrier_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.064,
+   "rays_off": 0.04
+  },
+  "hatch_a_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.009,
+   "rays_off": 0.11
+  },
+  "hatch_b_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.035,
+   "rays_off": 0.04
+  },
+  "hatchback_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.03,
+   "rays_off": 0.12
+  },
+  "police_suv_lod1.glb": {
+   "how": "rebuilt",
+   "target": 2980,
+   "wheel_tris": 180,
+   "game_mean": 0.09,
+   "game_rays_off": 0.175
+  },
+  "saloon_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.044,
+   "rays_off": 0.05
+  },
+  "sedan_b_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.023,
+   "rays_off": 0.1
+  },
+  "sedan_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.079,
+   "rays_off": 0.13
+  },
+  "share_auto_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.035,
+   "rays_off": 0.03
+  },
+  "sport_bike_lod1.glb": {
+   "how": "rebuilt",
+   "target": 2960,
+   "wheel_tris": 450,
+   "side_mean": 0.026,
+   "rays_off": 0.18
+  },
+  "sport_coupe_b_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.004,
+   "rays_off": 0.06
+  },
+  "sport_coupe_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.054,
+   "rays_off": 0.17
+  },
+  "super_gt_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.015,
+   "rays_off": 0.06
+  },
+  "suv_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.009,
+   "rays_off": 0.02
+  },
+  "taxi_lod1.glb": {
+   "how": "kept",
+   "side_mean": 0.058,
+   "rays_off": 0.12
+  },
+  "widebody_coupe_lod1.glb": {
+   "how": "rebuilt",
+   "wheel_tris": 120,
+   "side_mean": 0.027,
+   "rays_off": 0.08
+  }
+ }
+}

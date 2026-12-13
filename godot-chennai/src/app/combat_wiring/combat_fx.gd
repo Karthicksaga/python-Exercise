@@ -81,10 +81,20 @@ static func puff(puffs: HitPuffs, at: Vector3, normal: Vector3, strength: float)
 
 
 ## The weapon in a figure's hand (&"" takes it away).
+## The guns carried on the body (13 Dec 2026): a one-handed gun on the right hip, a long gun slung
+## on the back (&"" none); each shows while it is not the one in the hand.
+static func holsters(figure: CombatFigure, hip: StringName, back: StringName) -> void:
+	if figure == null or figure.poser == null:
+		return
+	WeaponModels.set_holstered(figure, &"hip", hip)
+	WeaponModels.set_holstered(figure, &"back", back)
+
+
 static func hold(figure: CombatFigure, weapon: StringName) -> void:
 	if figure == null or figure.poser == null:
 		return
 	if weapon == &"":
-		WeaponModels.detach(figure)
+		# A gun goes back to its holster along the draw's path (13 Dec 2026); anything else at once.
+		WeaponModels.stow(figure)
 	elif WeaponModels.held(figure) != weapon:
 		WeaponModels.attach(figure, weapon)

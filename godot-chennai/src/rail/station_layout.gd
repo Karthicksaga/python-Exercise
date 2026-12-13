@@ -9,6 +9,7 @@ extends RefCounted
 ## office stands; platforms are numbered from the first line's side; the board lists the next
 ## trains from the timetable. Pure data: the station view and the crowd read the same layout.
 
+const StationSitesScript := preload("res://src/rail/station_sites.gd")
 ## FOB deck height above the ground, metres (clears the overhead wires; estimated).
 const FOB_HEIGHT := 7.2
 ## FOB stairs on the platform: run along the platform, metres.
@@ -96,6 +97,14 @@ class Platform:
 	var fob_openings: Array[Vector3] = []
 	## Up on a viaduct: which place the MRTS stair takes (`mrts_stair_option`, G-881).
 	var mrts_option: int = 0
+	## How much further across its landing reaches before the flight goes down, metres: over the
+	## carriageway under the viaduct to the side of the street (`StationSites`, G-1976).
+	var mrts_reach: float = 0.0
+	## Whether the FOB's ground stair at `fob_from` / `fob_to` and the booking office are built: not
+	## where there is no place clear of the tracks and roads (`StationSites`).
+	var stair_from: bool = true
+	var stair_to: bool = true
+	var has_office: bool = true
 	## Where people leave the platform (along it): its two end ramps and the FOB stair foot.
 	var exits: PackedFloat64Array = PackedFloat64Array()
 	## Busier stations get bigger crowds (Egmore, the islands); 0.5 to 1.
@@ -218,15 +227,16 @@ const MRTS_END_LANDING := 2.0
 
 ## The MRTS stair of an elevated platform (G-560), where `_place_mrts_stairs` chose it.
 static func mrts_stair(p: Platform) -> MrtsStair:
-	return mrts_stair_option(p, p.mrts_option)
+	return mrts_stair_option(p, p.mrts_option, p.mrts_reach)
 
 
 ## The MRTS stair's candidate places (G-881), in order of preference: 0 beside the back edge (the
 ## one no train stands at) at MRTS_STAIR_AT going down towards -u, as before; 1 the same at
 ## -MRTS_STAIR_AT going towards +u; 2 off the deck's -u end; 3 off its +u end. An end stair keeps to
 ## the back half of a side platform (clear of the viaduct under the track) or to an island's middle.
-## Options 0 and 1 need a back edge; on an island (trains at both edges) they give option 2.
-static func mrts_stair_option(p: Platform, option: int) -> MrtsStair:
+## Options 0 and 1 need a back edge; on an island (trains at both edges) they give option 2. `reach`:
+## options 0 and 1 stand this much further from the deck, their landing reaching over to them.
+static func mrts_stair_option(p: Platform, option: int, reach: float = 0.0) -> MrtsStair:
 	var lo := minf(p.near, p.far)
 	var hi := maxf(p.near, p.far)
 	var half := RailRules.PLATFORM_LENGTH / 2.0
@@ -245,13 +255,14 @@ static func mrts_stair_option(p: Platform, option: int) -> MrtsStair:
 	s.dir = -1.0 if option == 0 or option == 2 else 1.0
 	if option < 2:
 		var side := signf(back - p.middle())
-		s.w0 = minf(back + side * 0.4, back + side * (0.4 + MRTS_STAIR_WIDTH))
-		s.w1 = maxf(back + side * 0.4, back + side * (0.4 + MRTS_STAIR_WIDTH))
+		var off := 0.4 + reach
+		s.w0 = minf(back + side * off, back + side * (off + MRTS_STAIR_WIDTH))
+		s.w1 = maxf(back + side * off, back + side * (off + MRTS_STAIR_WIDTH))
 		var at := MRTS_STAIR_AT * (1.0 if option == 0 else -1.0)
 		s.landing_from = minf(at - s.dir * 1.0, at + s.dir * 2.0)
 		s.landing_to = maxf(at - s.dir * 1.0, at + s.dir * 2.0)
-		s.landing_w0 = minf(back - side * 0.3, back + side * (0.4 + MRTS_STAIR_WIDTH))
-		s.landing_w1 = maxf(back - side * 0.3, back + side * (0.4 + MRTS_STAIR_WIDTH))
+		s.landing_w0 = minf(back - side * 0.3, back + side * (off + MRTS_STAIR_WIDTH))
+		s.landing_w1 = maxf(back - side * 0.3, back + side * (off + MRTS_STAIR_WIDTH))
 	else:
 		if is_inf(back):
 			s.w0 = p.middle() - MRTS_STAIR_WIDTH / 2.0
@@ -577,6 +588,8 @@ static func platforms(network: RailNetwork) -> Array[Platform]:
 	_share_footbridges(out)
 	_place_mrts_stairs(out, network)
 	for p in out:
+		_take_sites(p)
+	for p in out:
 		if p.elevated():
 			# Up on the viaduct people come and go by the MRTS stair (G-880), not by ramps or a FOB.
 			var s := mrts_stair(p)
@@ -584,6 +597,26 @@ static func platforms(network: RailNetwork) -> Array[Platform]:
 			p.exits = PackedFloat64Array([clampf(s.landing_u(), -half + 1.0, half - 1.0)])
 	_number_station_wide(out)
 	return out
+
+
+## Moves a platform's street stairs and office to where they stand clear (`StationSites`, G-1976).
+static func _take_sites(p: Platform) -> void:
+	if p.elevated():
+		p.mrts_option = int(StationSitesScript.value(p.key, "option", p.mrts_option))
+		p.mrts_reach = StationSitesScript.value(p.key, "reach", 0.0)
+		return
+	var from := StationSitesScript.value(p.key, "from", 0.0)
+	var to := StationSitesScript.value(p.key, "to", 0.0)
+	p.stair_from = from >= 0.0
+	p.stair_to = to >= 0.0
+	p.fob_from -= maxf(0.0, from)
+	p.fob_to += maxf(0.0, to)
+	var office := StationSitesScript.value(p.key, "office", 0.0)
+	p.has_office = office >= 0.0
+	if p.office_facing < 0:
+		p.office_w += maxf(0.0, to) + maxf(0.0, office)
+	else:
+		p.office_w -= maxf(0.0, from) + maxf(0.0, office)
 
 
 ## One footbridge per station (G-880). Every drawn platform used to build its own FOB at FOB_AT in

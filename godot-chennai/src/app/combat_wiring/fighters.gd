@@ -60,9 +60,13 @@ var _since := 0.0
 var _step_dt := 1.0 / 60.0
 ## The pace and heading each fighter is drawn with, eased (G-1967).
 var _pace: Dictionary[int, float] = {}
+## ... and which way it really goes (m/s, eased the same).
+var _going: Dictionary[int, Vector2] = {}
 var _yaw: Dictionary[int, float] = {}
 const PACE_RATE := 9.0
 const YAW_RATE := 11.0
+const TURN_TO_WALK := 1.45
+const BACKING := 2.2
 var _minors: Dictionary = {}
 ## Enemies knocked off their feet by a finisher, and whether their get-up has started (G-950).
 var _floored: Dictionary[int, bool] = {}
@@ -201,6 +205,21 @@ func _give_back(v: PersonView) -> void:
 	_free[v.person_id].append(v)
 
 
+## The way `e` is drawn facing (radians): the way the rules turn them, but one who works round the
+## player turns most of the way they walk. The walk clip only goes forwards: drawn facing the player
+## it ran on the spot while the body slid sideways (the owner, 11 Dec 2026: constables do so).
+func drawn_heading(e: Combat.Enemy) -> float:
+	var v := _going.get(e.id, Vector2.ZERO) as Vector2
+	if v.length() < 0.35 or float(_pace.get(e.id, 0.0)) < 0.3 or e.windup >= 0.0 or e.stun > 0.0 or e.floored > 0.0:
+		return e.heading
+	var view: PersonView = _views.get(e.id)
+	if view != null and CombatFx.striking(view):
+		return e.heading
+	var off := angle_difference(e.heading, atan2(-v.x, -v.y))
+	# Backing off, they keep facing the player.
+	return e.heading if absf(off) > BACKING else e.heading + clampf(off, -TURN_TO_WALK, TURN_TO_WALK)
+
+
 ## After each fixed step of the rules: note where everyone is (drawn in between by `_process`).
 func after_step(dt: float) -> void:
 	_step_dt = maxf(0.001, dt)
@@ -213,8 +232,13 @@ func after_step(dt: float) -> void:
 		_prev[e.id] = was
 		# The legs move as fast as the body really goes, never on the spot (blocked, pushed or parted).
 		var moved := Vector2(e.x - was.x, e.z - was.z).length() / _step_dt
-		var going := minf(moved, e.speed)
+		# ... but one rocked by a blow from in front slides on planted feet; from behind they stumble on.
+		var going := moved
+		if e.stun > 0.0 and (e.x - was.x) * -sin(e.heading) + (e.z - was.z) * -cos(e.heading) <= 0.0:
+			going = minf(moved, e.speed)
 		_pace[e.id] = lerpf(_pace.get(e.id, 0.0), going, 1.0 - exp(-_step_dt * PACE_RATE))
+		var gone := Vector2(e.x - was.x, e.z - was.z) / _step_dt
+		_going[e.id] = (_going.get(e.id, Vector2.ZERO) as Vector2).lerp(gone, 1.0 - exp(-_step_dt * PACE_RATE))
 		_now[e.id] = Vector3(e.x, e.heading, e.z)
 	for id: int in _now.keys():
 		if not alive.has(id):
@@ -222,6 +246,7 @@ func after_step(dt: float) -> void:
 			var died := _down.has(id)
 			_now.erase(id)
 			_pace.erase(id)
+			_going.erase(id)
 			_yaw.erase(id)
 			_prev.erase(id)
 			_down.erase(id)
@@ -336,6 +361,9 @@ func _process(dt: float) -> void:
 				CombatFx.hold(v, StringName(e.weapon))
 			if e.tint >= 0 and not Wanted.is_police_group(e.group):
 				_band(e.id, v, e.tint)
+			if e.stun > 0.0 and e.since_hit < 0.3:
+				# Struck just before they joined the fight (`CivilianDefenders`).
+				CombatFx.flinch(v, WorldOrigin.to_scene_xz(e.x - e.hit_dx, e.z - e.hit_dz, 1.2), 1.4)
 			v.scale = Vector3.ONE * (1.12 if e.max_health > 150.0 else 1.0)
 		v.visible = true
 		var a: Vector3 = _prev.get(e.id, Vector3(e.x, 0, e.z))
@@ -343,7 +371,7 @@ func _process(dt: float) -> void:
 		var x := lerpf(a.x, b.x, t)
 		var z := lerpf(a.z, b.z, t)
 		var y: float = _floor_of[e.id] if _floor_of.has(e.id) else (float(ground_y.call(x, z)) if ground_y.is_valid() else 0.0)
-		var yaw: float = lerp_angle(float(_yaw.get(e.id, e.heading)), e.heading, 1.0 - exp(-dt * YAW_RATE)) if e.health > 0.0 else float(_yaw.get(e.id, e.heading))
+		var yaw: float = lerp_angle(float(_yaw.get(e.id, e.heading)), drawn_heading(e), 1.0 - exp(-dt * YAW_RATE)) if e.health > 0.0 else float(_yaw.get(e.id, e.heading))
 		_yaw[e.id] = yaw
 		v.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(v.scale), WorldOrigin.to_scene_xz(x, z, y))
 		if e.health <= 0.0:

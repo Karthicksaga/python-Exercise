@@ -83,6 +83,20 @@ func test_within_the_tolerance_nothing_is_cut() -> bool:
 	return true
 
 
+## On a narrow street the tolerance stops where a car in its lane would meet the wall (12 Dec 2026:
+## on 3.5 m streets traffic drives 0.875 m out of the middle, and walls 0.1 to 0.5 m in were left).
+func test_a_narrow_street_keeps_its_lanes_clear() -> bool:
+	var layout := _layout([_road(1, &"residential", 3.5, PackedVector2Array([Vector2(0, 100), Vector2(200, 100)]))])
+	assert_near(Clearway.outer_lane(layout.roads[0]), 0.875, 0.001, "the lanes run a quarter of the way across")
+	# The wall stands 0.3 m inside the kerb line (the carriageway's edge is at z = 101.75).
+	var after := _clear(_rails([]), layout, [_box(60, 101.45, 80, 115)])
+	assert_eq(after.size(), 1, "the house is kept")
+	var front := Clearway.box_of(after[0].outline).position.y
+	assert_true(front >= 100.0 + 0.875 + Clearway.CAR_HALF, "a car in its lane clears the wall (front at %.2f)" % front)
+	assert_true(front <= 101.75 + Clearway.ROAD_SETBACK + 0.01, "cut back only to the kerb line's setback (front at %.2f)" % front)
+	return true
+
+
 func test_a_building_mostly_on_the_road_leaves_no_sliver() -> bool:
 	var layout := _layout([_road(1, &"primary", 20.0, PackedVector2Array([Vector2(0, 100), Vector2(200, 100)]))])
 	# 9 m deep, all but its last 0.6 m on the carriageway (whose edge is at z = 110).

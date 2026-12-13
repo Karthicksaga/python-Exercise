@@ -87,7 +87,7 @@ static func sound_kind(name: String) -> String:
 			return "thumper"
 		"autorickshaw", "auto_rickshaw", "share_auto", "auto_chennai":
 			return "auto"
-		"goods_carrier", "truck":
+		"goods_carrier":
 			return "goods"
 	# Every bus variant (bus_city, bus_lowfloor, bus_intercity, bus_mofussil, bus_school) sounds like the bus.
 	if name.begins_with("bus_"):

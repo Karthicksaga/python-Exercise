@@ -156,18 +156,21 @@ func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float,
 		var yb := y + (heights[i + 1] if raised else 0.0)
 		var o := Vector2(-(b.y - a.y), b.x - a.x) / length * half
 		if not cross.is_empty():
-			# Where it meets another carriageway, strips across that follow it (G-741).
+			# Where it meets another carriageway, strips across that follow it (G-741); trimmed back
+			# off a lower road's lanes like the deck's collider (`DeckMeshes.trim_at`).
 			var c0: PackedFloat32Array = (cross[i] as Array)[0]
 			var c1: PackedFloat32Array = (cross[i + 1] as Array)[0]
+			var t0 := DeckMeshes.trims(cross[i] as Array)
+			var t1 := DeckMeshes.trims(cross[i + 1] as Array)
 			var k := maxi(c0.size(), c1.size()) - 1
-			if k > 1:
+			if k > 1 or t0 != Vector2.ZERO or t1 != Vector2.ZERO:
 				c0 = DeckMeshes.widen(c0, k)
 				c1 = DeckMeshes.widen(c1, k)
 				var l := -o / half
 				for j in k:
 					var s0 := 1.0 - 2.0 * j / k
 					var s1 := 1.0 - 2.0 * (j + 1) / k
-					mesh.quad(_v(a + l * half * s1, y + c0[j + 1], uv_scale), _v(b + l * half * s1, y + c1[j + 1], uv_scale), _v(b + l * half * s0, y + c1[j], uv_scale), _v(a + l * half * s0, y + c0[j], uv_scale))
+					mesh.quad(_v(a + l * DeckMeshes.across(s1, half, t0.x, t0.y), y + c0[j + 1], uv_scale), _v(b + l * DeckMeshes.across(s1, half, t1.x, t1.y), y + c1[j + 1], uv_scale), _v(b + l * DeckMeshes.across(s0, half, t1.x, t1.y), y + c1[j], uv_scale), _v(a + l * DeckMeshes.across(s0, half, t0.x, t0.y), y + c0[j], uv_scale))
 				continue
 		var pieces := _lamp_pieces(a + origin, b + origin, length, half)
 		for j in pieces:
@@ -184,6 +187,9 @@ func ribbon(points: PackedVector2Array, width: float, y: float, uv_scale: float,
 		var d1 := (points[k + 1] - points[k]).normalized()
 		var p := points[k] - origin
 		var yk := (y - DISC_DROP) + (heights[k] if raised else 0.0)
+		# No joint over a trimmed edge (it would reach out over the lower road again).
+		if cross.size() == points.size() and DeckMeshes.trims(cross[k] as Array) != Vector2.ZERO:
+			continue
 		if joint_rules:
 			# G-1901: exactly the wedge the square cuts leave on the outside of the bend. The old disc
 			# skipped bends under 3.6 degrees (a 2.4 m² hole on a 17 m road) and, inscribed, missed
@@ -351,7 +357,12 @@ func _paint(road: Road, centre: Vector2, dir: Vector2, along: float, h0: float, 
 	var hb := lerpf(h0, h1, t1)
 	if _deck_prof != null:
 		var half := road.width / 2.0
-		_deck_stripe(a, b, dir, _deck_h(a, half), _deck_h(b, half), half, layer, 0)
+		var da := _deck_h(a, half)
+		var db := _deck_h(b, half)
+		# Off a deck trimmed back from a lower road's lanes (`DeckMeshes.trim_at`): no paint there.
+		if is_nan(da) or is_nan(db):
+			return
+		_deck_stripe(a, b, dir, da, db, half, layer, 0)
 		return
 	_stripe((a + b) / 2.0, dir, (t1 - t0) * along, ha, hb, PAINT_WIDTH, layer)
 
@@ -363,6 +374,8 @@ func _deck_stripe(a: Vector2, b: Vector2, dir: Vector2, ha: float, hb: float, ha
 	if length > DECK_PIECE and depth < 4:
 		var m := (a + b) / 2.0
 		var hm := _deck_h(m, half)
+		if is_nan(hm):
+			return
 		if absf(hm - (ha + hb) / 2.0) > DECK_BEND:
 			_deck_stripe(a, m, dir, ha, hm, half, layer, depth + 1)
 			_deck_stripe(m, b, dir, hm, hb, half, layer, depth + 1)
@@ -549,7 +562,7 @@ static func deck_segment(prof: DeckMeshes.Profile, p: Vector2, from: int = 0, to
 
 ## Height of a raised carriageway's drawn surface at world point p (G-911): along the nearest
 ## segment of its profile, and across it by the strips `ribbon` draws where it meets another
-## carriageway (G-741), else the profile's own heights.
+## carriageway (G-741), else the profile's own heights; NAN off a trimmed edge.
 static func deck_height(prof: DeckMeshes.Profile, cross: Array, p: Vector2, half: float) -> float:
 	return deck_height_on(prof, cross, p, half, deck_segment(prof, p))
 
@@ -565,16 +578,26 @@ static func deck_height_on(prof: DeckMeshes.Profile, cross: Array, p: Vector2, h
 		return flat
 	var c0: PackedFloat32Array = (cross[bi] as Array)[0]
 	var c1: PackedFloat32Array = (cross[bi + 1] as Array)[0]
+	var pa := prof.points[bi]
+	var pb := prof.points[bi + 1]
+	# `ribbon`'s strips run from s = 1 (on the right of travel) to s = -1 (on the left).
+	var l := Vector2(pb.y - pa.y, -(pb.x - pa.x)) / pa.distance_to(pb)
+	var x := (p - pa.lerp(pb, bt)).dot(l)
+	# A deck trimmed back off a lower road's lanes (`DeckMeshes.trim_at`) is drawn only within its
+	# trimmed edges: NAN past them (no deck there).
+	var trim := DeckMeshes.trims(cross[bi] as Array).lerp(DeckMeshes.trims(cross[bi + 1] as Array), bt)
+	var s := clampf(x / half, -1.0, 1.0)
+	if trim != Vector2.ZERO:
+		var left := half - trim.x
+		var right := half - trim.y
+		if x > left + 0.05 or x < -right - 0.05:
+			return NAN
+		s = clampf((2.0 * x - (left - right)) / maxf(left + right, 0.01), -1.0, 1.0)
 	var k := maxi(c0.size(), c1.size()) - 1
 	if k <= 1:
 		return flat
 	c0 = DeckMeshes.widen(c0, k)
 	c1 = DeckMeshes.widen(c1, k)
-	var pa := prof.points[bi]
-	var pb := prof.points[bi + 1]
-	# `ribbon`'s strips run from s = 1 (on the right of travel) to s = -1 (on the left).
-	var l := Vector2(pb.y - pa.y, -(pb.x - pa.x)) / pa.distance_to(pb)
-	var s := clampf((p - pa.lerp(pb, bt)).dot(l) / half, -1.0, 1.0)
 	var jf := (1.0 - s) * k / 2.0
 	var j := clampi(floori(jf), 0, k - 1)
 	var f := jf - j

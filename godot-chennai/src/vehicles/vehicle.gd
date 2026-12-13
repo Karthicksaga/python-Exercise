@@ -151,6 +151,55 @@ func lean() -> float:
 	return _lean
 
 
+## The steering as drawn (the wheel, the hands on it, the front wheels), radians (+ left). At a
+## standstill it is `steering()`. At speed the real lock narrows to a few degrees, and the wheel in the
+## driver's hands then hardly moved; the drawn one gives back `SHOWN_SHARE` of that narrowing, never past
+## the standing lock. Two-wheelers bank instead.
+const SHOWN_SHARE := 0.6
+
+
+func shown_steering() -> float:
+	var a := steering()
+	if type == null or type.leans:
+		return a
+	return clampf(a * lerpf(1.0, 1.0 + absf(forward_speed()) * RaycastVehicle.LOCK_NARROWS, SHOWN_SHARE), -spec.max_steer, spec.max_steer)
+
+
+## The body's lean out of a bend and its dip under the brakes (drawn only: the chassis is kept level by
+## the physics, so a loaded bus cornered like a tea tray). Radians per m/s² of sideways and forward
+## acceleration, scaled by `VehicleSpec.sway`, at most `SWAY_MOST`, eased at `SWAY_RATE`.
+const SWAY_ROLL := 0.008
+const SWAY_PITCH := 0.005
+const SWAY_MOST := 0.06
+const SWAY_RATE := 5.0
+var _sway := Vector2.ZERO
+var _sway_speed := 0.0
+var _sway_push := 0.0
+
+
+## The body's drawn pitch (x, + nose up) and roll (y, + left side down) now, radians (tests).
+func sway() -> Vector2:
+	return _sway
+
+
+func _step_sway(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var speed := forward_speed()
+	var push := clampf((speed - _sway_speed) / delta, -9.0, 9.0)
+	_sway_speed = speed
+	# The change of speed jumps from frame to frame between physics steps: smoothed first.
+	_sway_push += (push - _sway_push) * minf(1.0, delta * 8.0)
+	var want := Vector2.ZERO
+	if not type.leans and type.kind != &"race" and _toppled == 0:
+		var most := SWAY_MOST * minf(1.0, spec.sway)
+		want.x = clampf(_sway_push * SWAY_PITCH * spec.sway, -most, most)
+		want.y = clampf(-speed * angular_velocity.y * SWAY_ROLL * spec.sway, -most, most)
+	_sway += (want - _sway) * minf(1.0, delta * SWAY_RATE)
+	if _sway.length_squared() < 1e-8 and want.length_squared() < 1e-8:
+		_sway = Vector2.ZERO
+
+
 ## Someone is driving: `set_controls` each step.
 func take_controls() -> void:
 	_driven = true
@@ -466,7 +515,7 @@ func _after_wheels(state: PhysicsDirectBodyState3D) -> void:
 func _process(delta: float) -> void:
 	if spec == null:
 		return
-	if not _driven and not _siren_on and _wobble <= 0.001 and _toppled == 0 and sleeping and absf(_lean) < 0.001 and _foot < 0.001 and _wheels_settled:
+	if not _driven and not _siren_on and _wobble <= 0.001 and _toppled == 0 and sleeping and absf(_lean) < 0.001 and _foot < 0.001 and _sway == Vector2.ZERO and _wheels_settled:
 		return
 	if _siren_on:
 		# Red and blue take turns, about three flashes a second.
@@ -494,11 +543,13 @@ func _process(delta: float) -> void:
 	_topple_amount = move_toward(_topple_amount, 1.0 if _toppled != 0 else 0.0, delta * 3.0)
 	if _topple_amount > 0.0:
 		roll = lerpf(roll, -float(_toppled) * 1.45, Boarding.ease_in_out(_topple_amount))
+	_step_sway(delta)
+	model.set_sway(_sway.x, _sway.y)
 	model.set_roll(roll)
-	model.set_steering(steering() * type.pose.steer_ratio)
+	model.set_steering(shown_steering() * type.pose.steer_ratio)
 	var r0 := spec.wheels[0].radius if not spec.wheels.is_empty() else 0.3
 	_roll += forward_speed() / r0 * delta
 	for i in spec.wheels.size():
-		model.set_wheel(i, spec.wheels[i].at.y - suspension_length(i), steering() if spec.wheels[i].steers else 0.0, _roll)
-	if not _driven and sleeping and _wobble <= 0.001 and _toppled == 0 and absf(_lean) < 0.001 and _foot < 0.001:
+		model.set_wheel(i, spec.wheels[i].at.y - suspension_length(i), shown_steering() if spec.wheels[i].steers else 0.0, _roll)
+	if not _driven and sleeping and _wobble <= 0.001 and _toppled == 0 and absf(_lean) < 0.001 and _foot < 0.001 and _sway == Vector2.ZERO:
 		_wheels_settled = true

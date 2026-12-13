@@ -35,15 +35,25 @@ const WAVE_FAR := 55.0
 ## A stopped car lets its crew out this near the player (metres).
 const DEPLOY_RANGE: Array[float] = [0.0, 16.0, 16.0, 28.0, 32.0, 36.0]
 ## Each officer's gun by slot (the slot cycles): from ARMED_FROM stars.
+## At five stars the armed police bring their service rifles (13 Dec 2026: guns stay rare on the
+## street and police-heavy).
 const WEAPONS := {
 	3: ["pistol"],
-	4: ["pistol", "revolver", "shotgun"],
-	5: ["pistol", "smg", "shotgun", "carbine", "revolver", "coach_gun"],
+	4: ["pistol", "revolver", "shotgun", "pistol", "carbine"],
+	5: ["pistol", "service_rifle", "shotgun", "carbine", "smg", "service_rifle", "revolver", "coach_gun"],
 }
 ## An officer's health (the street's enemies have 100).
 const OFFICER_HEALTH := 100.0
 ## Rounds an officer's gun drops with (picked up by the player, G-1014).
-const DROP_AMMO := {"pistol": 12, "revolver": 6, "shotgun": 6, "coach_gun": 4, "smg": 30, "carbine": 20}
+## From each gun's data (`GunStats.drop_ammo`).
+static var DROP_AMMO: Dictionary = _drops()
+
+
+static func _drops() -> Dictionary:
+	var out := {}
+	for id in Weapons.guns():
+		out[id] = Weapons.stats(id).drop_ammo
+	return out
 
 
 static func _at(table: Array, stars: int) -> Variant:

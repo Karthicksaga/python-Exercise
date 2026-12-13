@@ -28,7 +28,7 @@ ASSERTS = c.REPO / "Asserts"
 SOURCE_INDEX = {
     "police_suv": 10, "hatch_a": 3, "hatch_b": 4, "mini_hatch": 13, "sedan_b": 14,
     "sport_coupe": 1, "sport_coupe_b": 9, "super_gt": 2, "electric_suv": 11,
-    "truck_a": 5, "truck_b": 15, "green_bike": 6, "sport_bike": 12, "cruiser_bike": 7,
+    "green_bike": 6, "sport_bike": 12, "cruiser_bike": 7,
     "loco_wag": 16, "loco_wap": 17, "station_shop": 8, "compact_coupe": 18, "widebody_coupe": 19, "auto_chennai": 20,
 }
 
@@ -36,7 +36,7 @@ SOURCE_INDEX = {
 # file-name fragment per id (the index above is the "owner-supplied file N" number, kept stable as files are added)
 SOURCE_FILE = {"police_suv": "police_car_suv", "hatch_a": "dzire", "hatch_b": "celerio", "mini_hatch": "s-presso",
     "sedan_b": "sx4", "sport_coupe": "2020_mercedes", "sport_coupe_b": "red_bull", "super_gt": "black_series",
-    "electric_suv": "elroq", "truck_a": "ashok_leyland", "truck_b": "tata_truck", "green_bike": "bike_green",
+    "electric_suv": "elroq", "green_bike": "bike_green",
     "sport_bike": "sports_bike", "cruiser_bike": "harley", "loco_wag": "wag_9", "loco_wap": "wap_7",
     "station_shop": "station_stand", "compact_coupe": "2026_bmw_m2_cs", "widebody_coupe": "g87_m2_zacoe",
     "auto_chennai": "chennai_auto"}
@@ -418,20 +418,6 @@ CONFS = {
                      "length_m": 2.65, "front": "-y", "layout": "trike", "steering_box": None, "paint_material": None,
                      "rotate": [("Z", 36.2)],  # the source stands about 54 degrees off the axes
                      "delete": r"^Object_(11|13|19|21)$"},
-    # trucks (lorry kind, 512 px textures so they pass the vehicle checks; the second one is an AI-generated mesh)
-    "truck_a": {"name": "truck_a", "kind": "lorry", "replaces": "lorry", "physics_from": "ambulance", "length_m": 7.2,
-                "front": "-y", "layout": "car", "atlas": True, "paint_material": None, "base_px": 512, "wheels_expected": 4,
-                # the maker's wordmark and emblems (grille, header, mud flap), the steering wheel hub and number plates
-                "paint": {"Image_0": [(0.745, 0.236, 0.870, 0.254, "border"), (0.795, 0.207, 0.822, 0.231, "border"),
-                                      (0.950, 0.215, 0.990, 0.255, "border"), (0.89, 0.0, 0.935, 0.02, "color", (0.9, 0.75, 0.1)),
-                                      (0.90, 0.024, 0.922, 0.045, "border"), (0.88, 0.043, 0.95, 0.054, "border"),
-                                      (0.318, 0.455, 0.405, 0.485, "color", (0.9, 0.75, 0.1)),
-                                      (0.775, 0.283, 0.845, 0.312, "color", (0.9, 0.75, 0.1)),
-                                      (0.440, 0.50, 0.475, 0.58, "border"), (0.535, 0.548, 0.585, 0.58, "border")]},
-                "post_hooks": [prep_lod0(wheel_tris=500, budget=11800)]},
-    "truck_b": {"name": "truck_b", "kind": "lorry", "replaces": "lorry", "physics_from": "ambulance", "length_m": 5.2,
-                "front": "+y", "layout": "car", "atlas": True, "paint_material": None, "base_px": 512, "wheels_expected": 4, "prepared": True,
-                "post_hooks": [prep_lod0(wheel_tris=500, budget=11800)]},
 }
 
 

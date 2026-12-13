@@ -7,8 +7,9 @@ extends RefCounted
 ## `assets/models/`) resolves to `x.glb` beside it.
 
 const LEGACY := "res://assets/people/legacy/people.json"
-## The player's model when no person is chosen: the Three.js game's player.
-const DEFAULT_PLAYER := "res://assets/people/legacy/player.glb"
+## The player's model when no person is chosen: the Three.js game's player, its clothes weighted to
+## the body by `tools/characters/cloth_weights.py` (13 Dec 2026; `legacy/player.glb` stays as synced).
+const DEFAULT_PLAYER := "res://assets/people/hero.glb"
 
 var path: String = ""
 var entries: Array[Dictionary] = []

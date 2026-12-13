@@ -139,7 +139,7 @@ crew("kmb_bikers", lane, 3, tint=0x3a3a3a)
 koyambedu = {
     "id": "koyambedu-4am", "stage": 27, "kind": "extra", "where": "Koyambedu",
     "title": "4 AM at Koyambedu", "reward": 1400, "reputation": 5,
-    "brief": "Four in the morning and the flower lorries from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them.",
+    "brief": "Four in the morning and the flower vans from the south have already come and gone. Kanmani's crates of jasmine are waiting in Anna Nagar and the market's best hour will not wait for them. On the way in, a syndicate that wants her stall has put men on the lane: do not stop for them.",
     "goals": [
         {"id": "early", "label": "Reach the stall with a minute to spare", "kind": "time_left", "value": 60},
         {"id": "clean", "label": "No crashes", "kind": "no_damage"},

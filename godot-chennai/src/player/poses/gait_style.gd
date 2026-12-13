@@ -62,6 +62,25 @@ static func profile(name: StringName) -> Profile:
 	return _profiles.get(name, _profiles[RELAXED])
 
 
+## Style `name` in a saree, a veshti or a lungi: steps short enough for the cloth, so the legs stay in it.
+const LONG_SKIRT_STRIDE := 0.8
+const LONG_SKIRTS: Array[String] = ["saree", "veshti", "lungi"]
+
+
+static func in_long_skirt(name: StringName) -> Profile:
+	var key := StringName("%s in a long skirt" % name)
+	if not _profiles.has(key):
+		var p := profile(name)
+		_profiles[key] = Profile.new(p.name, p.arm_gain, p.torso_gain, p.nod_gain, p.elbow, p.lean, p.stoop, p.head_down, p.stride * LONG_SKIRT_STRIDE)
+	return _profiles[key]
+
+
+## True for a cast `entry` dressed in one.
+static func wears_long_skirt(entry: Dictionary) -> bool:
+	var clothing: Array = entry.get("clothing", [])
+	return LONG_SKIRTS.any(func(c: String) -> bool: return clothing.has(c))
+
+
 ## The style for a cast `entry` (people.json: age, roles) seen as `key` (the view's pool key):
 ## elderly people walk as the elderly; children and teens briskly; delivery and drivers' trades
 ## hurried more often; office and college people briskly more often; the rest mostly relaxed, some
