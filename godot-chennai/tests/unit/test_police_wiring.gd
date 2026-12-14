@@ -223,3 +223,25 @@ func test_unarmed_police_actually_fight_and_dont_bust_mid_fight() -> bool:
 	assert_eq(busts, 0, "officer fights instead of busting mid-fight")
 	p.queue_free()
 	return true
+
+
+func test_two_pursuing_police_cars_do_not_collapse_into_each_other() -> bool:
+	var p := _police()
+	p.set_stars(3)
+	var me := _driving(0.0, 0.0, 0.0)
+	me["on_foot"] = true
+	for i in 60 * 12:
+		p.step(STEP, me)
+		if p.cars().size() >= 2:
+			break
+	assert_true(p.cars().size() >= 2, "two police cars dispatched at three stars")
+	for i in 60 * 10:
+		p.step(STEP, me)
+		var list := p.cars()
+		if list.size() >= 2:
+			var a := Vector2(float(list[0]["x"]), float(list[0]["z"]))
+			var b := Vector2(float(list[1]["x"]), float(list[1]["z"]))
+			var gap := a.distance_to(b)
+			assert_true(gap > 1.8, "the two police cars keep clear of each other (%.2f m)" % gap)
+	p.queue_free()
+	return true
