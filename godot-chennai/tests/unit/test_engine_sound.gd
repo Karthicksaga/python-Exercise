@@ -26,6 +26,26 @@ func _steady(kind: String, rpm: float, throttle: float, seconds: float = 1.0) ->
 	return _render(kind, func(_t: float) -> float: return rpm, func(_t: float) -> float: return throttle, seconds)
 
 
+## How many firings a kind's loops repeat over (manifest `firings_per_repeat`, 1 when absent: the
+## stand-ins fire alike every time). A recording whose cylinders differ repeats once an engine
+## cycle, so the count must divide the firings in a cycle; every loop of a kind agrees.
+func _firings_per_repeat(kind: String) -> int:
+	var p := SoundProfiles.engine(kind)
+	var per_cycle: int = p["cylinders"]
+	var counts := {}
+	for point in lib.engine_points(kind):
+		counts[int(lib.entry(str(point["id"])).get("firings_per_repeat", 1))] = true
+	assert_eq(counts.size(), 1, "%s: every loop repeats over the same number of firings (%s)" % [kind, counts.keys()])
+	var k: int = counts.keys()[0]
+	assert_true(k >= 1 and per_cycle % k == 0, "%s: a repeat of %d firings fits a cycle of %d" % [kind, k, per_cycle])
+	return k
+
+
+## The firing note of a render (see `AudioMeasure.fundamental`).
+func _note(kind: String, samples: PackedFloat32Array, lo: float, hi: float) -> float:
+	return AudioMeasure.fundamental(samples, lo, hi, RATE, _firings_per_repeat(kind))
+
+
 func test_every_kind_has_loops_from_idle_to_the_change_point() -> bool:
 	for kind in SoundProfiles.KINDS:
 		var points := lib.engine_points(kind)
@@ -59,12 +79,12 @@ func test_each_engine_idles_on_its_own_note_and_revs_up_when_driven() -> bool:
 		var p := SoundProfiles.engine(kind)
 		var designed := SoundProfiles.firing_hz(p, p["idle_rpm"])
 		var still := _steady(kind, p["idle_rpm"], 0.0)
-		var measured := AudioMeasure.fundamental(still, 5.0, 120.0)
+		var measured := _note(kind, still, 5.0, 120.0)
 		idle[kind] = measured
 		assert_true(AudioMeasure.near(measured, designed, 0.08), "%s idles at %.1f Hz, designed %.1f" % [kind, measured, designed])
 		assert_true(AudioMeasure.rms(still) > 0.005, "%s is heard at idle" % kind)
 		var driven := _steady(kind, SoundProfiles.engine_rpm(p, 8.0, 1.0), 1.0)
-		var revved := AudioMeasure.fundamental(driven, measured * 1.3, 400.0)
+		var revved := _note(kind, driven, measured * 1.3, 400.0)
 		assert_true(revved > measured * 2.0, "%s revs up at 8 m/s (%.1f Hz)" % [kind, revved])
 	for i in SoundProfiles.KINDS.size():
 		for j in range(i + 1, SoundProfiles.KINDS.size()):
@@ -86,7 +106,7 @@ func test_pitch_tracks_rpm_between_the_sample_points() -> bool:
 		for share: float in [0.15, 0.45, 0.8]:
 			var rpm := SoundProfiles.point_rpm(p, share)
 			var designed := SoundProfiles.firing_hz(p, rpm)
-			var measured := AudioMeasure.fundamental(_steady(kind, rpm, 0.5, 0.8), designed * 0.6, designed * 1.6)
+			var measured := _note(kind, _steady(kind, rpm, 0.5, 0.8), designed * 0.6, designed * 1.6)
 			assert_true(AudioMeasure.near(measured, designed, 0.06), "%s at %d rpm: %.1f Hz, designed %.1f" % [kind, rpm, measured, designed])
 	return true
 
