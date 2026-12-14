@@ -236,7 +236,27 @@ func next_arrival(index: int, clock: float) -> float:
 	return maxf(0.0, at - clock)
 
 
+## The departure number of the train `next_arrival` waits for at stop `index` (the next one to
+## arrive, or the one standing there now).
+func next_departure(index: int, clock: float) -> int:
+	return ceili((clock - offset - profile.arrivals[index] - _dwell_at(index)) / headway)
+
+
+## Railway-clock time at which train `departure` reaches stop `index`.
+func arrival_time(departure: int, index: int) -> float:
+	return offset + departure * headway + profile.arrivals[index]
+
+
+## Seconds on board from leaving stop `from` until arriving at stop `to` (`to` after `from`).
+func run_time(from: int, to: int) -> float:
+	return profile.arrivals[to] - profile.arrivals[from] - _dwell_at(from)
+
+
 ## How long trains stand at stop `index` (the dwell, or the terminus dwell).
+func dwell_at(index: int) -> float:
+	return _dwell_at(index)
+
+
 func _dwell_at(index: int) -> float:
 	for p in profile.phases:
 		if p.stop == index:

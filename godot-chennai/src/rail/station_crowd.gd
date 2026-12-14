@@ -4,6 +4,8 @@ extends RefCounted
 ## their line's train, walk to the nearest open door when it stops and get on; others get off and
 ## walk to the exits. Counts follow the time of day. All numbers are estimates for the look of
 ## the game, not passenger counts. Adults only (AGENTS.md: children never by the platform edge).
+## Godot addition (G-564): while waiting, some sit on the shelter's benches, some stand in pairs
+## talking, the rest face the track; walkers go round the benches by the middle lane.
 ##
 ## The crowd works in the platform's own frame: `u` metres along the owning line from the stop's
 ## centre, `w` metres to its left. The view turns that into world positions.
@@ -33,6 +35,17 @@ const WAITING := 1
 const BOARDING := 2
 const ALIGHTING := 3
 
+## How someone waits (G-564): standing facing the track, seated on a bench, or talking to the
+## person beside them (two people facing each other a metre apart).
+const STAND := 0
+const SIT := 1
+const TALK := 2
+## Of the people who come to wait, about this share sit when a seat is free, and this share come in
+## pairs that talk (estimates for the look of a Chennai platform, not counts).
+const SIT_SHARE := 0.35
+const TALK_SHARE := 0.25
+const TALK_GAP := 1.0
+
 
 class Passenger:
 	extends RefCounted
@@ -54,6 +67,14 @@ class Passenger:
 	var train: String = ""
 	## Seconds before an alighting passenger steps out.
 	var delay: float = 0.0
+	## STAND, SIT or TALK while waiting (walking people stand).
+	var pose: int = STAND
+	## The seat taken or walked to (index into `Spec.seats`), else -1.
+	var seat: int = -1
+	## The id of the person they talk with, else -1.
+	var partner: int = -1
+	## Turns on the way (platform frame), walked before (tu, tw): round the benches, along the lane.
+	var via: PackedVector2Array = PackedVector2Array()
 
 
 ## A platform edge a service's trains stand at.
@@ -88,6 +109,12 @@ class Spec:
 	var depth: float = 3.0
 	## Stretches along the platform where nobody waits (under stairs, at a stall), as (u0, u1).
 	var blocked: PackedVector2Array = PackedVector2Array()
+	## Bench seats: (u, w) of the sitter's hip joints and the facing across (+1/-1) in z.
+	var seats: PackedVector3Array = PackedVector3Array()
+	## Each seat's bench front edge across (people step up to it, then sit back).
+	var seat_fronts: PackedFloat32Array = PackedFloat32Array()
+	## Stretches along the platform where a bench stands (u0, u1): nobody walks across there.
+	var benches: PackedVector2Array = PackedVector2Array()
 
 
 ## What happened at one stop of one train: people on and off.
@@ -210,20 +237,58 @@ func _add(state: int, u: float, w: float, service: int, to: Vector2) -> Passenge
 func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 	var want := mini(MAX_WAITING, maxi(0, roundi(target)))
 	if not _filled:
-		# The first time the platform is seen, people are already waiting.
+		# The first time the platform is seen, people are already waiting: some seated, some in
+		# pairs talking, the rest standing facing the track.
 		_filled = true
-		for i in want:
+		var i := 0
+		while i < want:
 			var service := i % spec.edges.size()
-			var at := _spot(service)
-			var p := _add(WAITING, at.x, at.y, service, at)
-			p.heading = atan2(-spec.edges[service].inward, 0.0)
+			var r := _random("pose")
+			var seat := _free_seat() if r < SIT_SHARE else -1
+			if seat >= 0:
+				var s := spec.seats[seat]
+				var p := _add(WAITING, s.x, s.y, _service_facing(int(s.z), service), Vector2(s.x, s.y))
+				_sit(p, seat)
+			elif r < SIT_SHARE + TALK_SHARE and i + 1 < want:
+				var at := _spot(service)
+				var a := _add(WAITING, at.x, at.y, service, at)
+				var b := _add(WAITING, at.x + TALK_GAP, at.y, service, Vector2(at.x + TALK_GAP, at.y))
+				_pair(a, b)
+				a.heading = 0.0
+				b.heading = PI
+				i += 1
+			else:
+				var at := _spot(service)
+				var p := _add(WAITING, at.x, at.y, service, at)
+				p.heading = atan2(-spec.edges[service].inward, 0.0)
+			i += 1
 	_since_arrival += dt
 	var arriving := count(ARRIVING)
 	if waiting() + arriving < want and people.size() < MAX_ON_PLATFORM and _since_arrival > ARRIVE_EVERY:
 		_since_arrival = 0.0
 		var service := floori(_random("svc") * spec.edges.size())
-		var exit := spec.exits[floori(_random("exit") * spec.exits.size())]
-		_add(ARRIVING, exit, spec.middle, service, _spot(service))
+		# Newcomers come up the way nearest the place they make for (a ramp or the FOB stair).
+		var r := _random("pose")
+		var seat := _free_seat() if r < SIT_SHARE else -1
+		if seat >= 0:
+			var s := spec.seats[seat]
+			var exit := _nearest_exit(s.x)
+			var p := _add(ARRIVING, exit, spec.middle, _service_facing(int(s.z), service), Vector2(s.x, s.y))
+			p.seat = seat
+			p.via = _route_to_seat(exit, seat)
+		elif r < SIT_SHARE + TALK_SHARE and waiting() + arriving + 1 < want and people.size() + 1 < MAX_ON_PLATFORM:
+			var at := _spot(service)
+			var exit := _nearest_exit(at.x)
+			var a := _add(ARRIVING, exit, spec.middle, service, at)
+			var b := _add(ARRIVING, exit, spec.middle, service, Vector2(at.x + TALK_GAP, at.y))
+			a.via = _route_across(at.x, at.y)
+			b.via = _route_across(at.x + TALK_GAP, at.y)
+			_pair(a, b)
+		else:
+			var at := _spot(service)
+			var exit := _nearest_exit(at.x)
+			var p := _add(ARRIVING, exit, spec.middle, service, at)
+			p.via = _route_across(at.x, at.y)
 
 	# Trains at the platform: decide each stop's flow once, when the doors first open.
 	var here: Dictionary[String, bool] = {}
@@ -247,6 +312,11 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 		for k in mini(flow.board, waiting_for.size()):
 			var p := waiting_for[k]
 			var door := _nearest_door(train.doors, p)
+			# A seated person stands up and steps out in front of the bench first.
+			p.via = PackedVector2Array()
+			if p.pose == SIT and p.seat >= 0:
+				p.via.append(Vector2(p.u, spec.seat_fronts[p.seat] + spec.seats[p.seat].z * 0.5))
+			_stand(p)
 			p.state = BOARDING
 			p.train = train.id
 			p.tu = door.x
@@ -260,11 +330,14 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			var p := _add(ALIGHTING, door.x, door.y + edge.inward * 0.2, train.service, Vector2(exit, spec.middle))
 			p.train = train.id
 			p.delay = floorf(float(i) / train.doors.size()) * ALIGHT_GAP
+			var cross := _crossing(door.x)
+			p.via = PackedVector2Array([Vector2(cross, door.y + edge.inward * 1.2), Vector2(cross, spec.middle)])
 	# A train that left takes no one else: anyone still walking to it waits for the next.
 	for p in people:
 		if p.state == BOARDING and p.train != "" and not here.has(p.train):
 			p.state = WAITING
 			p.train = ""
+			p.via = PackedVector2Array()
 			var at := _spot(p.service)
 			p.tu = at.x
 			p.tw = at.y
@@ -279,12 +352,12 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			p.delay -= dt
 			continue
 		if p.state == WAITING:
-			var face := atan2(-spec.edges[p.service].inward, 0.0)
-			p.heading += wrapf(face - p.heading, -PI, PI) * minf(1.0, dt * 2.0)
+			_face(p, dt)
 			continue
 		var pace := HURRY if p.state == BOARDING else STROLL
-		var du := p.tu - p.u
-		var dw := p.tw - p.w
+		var to := Vector2(p.tu, p.tw) if p.via.is_empty() else p.via[0]
+		var du := to.x - p.u
+		var dw := to.y - p.w
 		var d := sqrt(du * du + dw * dw)
 		var step_length := minf(d, pace * dt)
 		if d > 1e-6:
@@ -294,13 +367,24 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			p.heading = atan2(dw, du)
 		if d - step_length > 0.15:
 			continue
+		if not p.via.is_empty():
+			p.via.remove_at(0)
+			continue
 		if p.state == ARRIVING:
 			p.state = WAITING
+			if p.seat >= 0:
+				p.u = p.tu
+				p.w = p.tw
+				_sit(p, p.seat)
+			elif p.partner >= 0:
+				p.pose = TALK
 		elif p.state == BOARDING:
 			if flows.has(p.train):
 				flows[p.train].boarded += 1
+			_release(p)
 			people.remove_at(i)
 		elif p.state == ALIGHTING:
+			_release(p)
 			people.remove_at(i)
 	# Count people off once they are clear of the doorway.
 	for p in people:
@@ -310,6 +394,106 @@ func step(dt: float, target: float, trains: Array[CrowdTrain]) -> void:
 			if flows.has(p.train):
 				flows[p.train].alighted += 1
 			p.train = ""
+
+
+## A seat nobody sits on or walks to (picked by the hash), or -1.
+func _free_seat() -> int:
+	if spec.seats.is_empty():
+		return -1
+	var taken: Dictionary[int, bool] = {}
+	for p in people:
+		if p.seat >= 0:
+			taken[p.seat] = true
+	if taken.size() >= spec.seats.size():
+		return -1
+	var start := floori(_random("seat") * spec.seats.size())
+	for k in spec.seats.size():
+		var s := (start + k) % spec.seats.size()
+		if not taken.has(s):
+			return s
+	return -1
+
+
+## The service whose edge a sitter facing `facing` across looks at (an edge's inward points back).
+func _service_facing(facing: int, fallback: int) -> int:
+	for k in spec.edges.size():
+		if spec.edges[k].inward == -facing:
+			return k
+	return fallback
+
+
+func _sit(p: Passenger, seat: int) -> void:
+	p.seat = seat
+	p.pose = SIT
+	p.heading = atan2(spec.seats[seat].z, 0.0)
+
+
+func _pair(a: Passenger, b: Passenger) -> void:
+	a.partner = b.id
+	b.partner = a.id
+	if a.state == WAITING:
+		a.pose = TALK
+		b.pose = TALK
+
+
+## Up from the seat or out of a conversation (the partner goes back to standing on their own).
+func _stand(p: Passenger) -> void:
+	p.pose = STAND
+	p.seat = -1
+	p.partner = -1
+
+
+func _release(p: Passenger) -> void:
+	p.seat = -1
+	p.partner = -1
+
+
+func _by_id(id: int) -> Passenger:
+	for q in people:
+		if q.id == id:
+			return q
+	return null
+
+
+## A waiting person's facing: a sitter as the bench faces, a talker at their partner (alone again,
+## they stand and face the track), everyone else turns to the track.
+func _face(p: Passenger, dt: float) -> void:
+	var face := atan2(-spec.edges[p.service].inward, 0.0)
+	if p.pose == SIT and p.seat >= 0:
+		p.heading = atan2(spec.seats[p.seat].z, 0.0)
+		return
+	if p.pose == TALK:
+		var q := _by_id(p.partner) if p.partner >= 0 else null
+		if q == null or (q.state != WAITING and q.state != ARRIVING) or q.partner != p.id:
+			p.pose = STAND
+			p.partner = -1
+		else:
+			face = atan2(q.w - p.w, q.u - p.u)
+	p.heading += wrapf(face - p.heading, -PI, PI) * minf(1.0, dt * 2.0)
+
+
+## Where someone crosses between the lane and an edge near `u`: never through a bench.
+func _crossing(u: float) -> float:
+	for b in spec.benches:
+		if u > b.x and u < b.y:
+			return b.x - 0.3 if u - b.x < b.y - u else b.y + 0.3
+	return u
+
+
+## From the lane to a spot by the edge: along the lane to a clear crossing, across, then along.
+func _route_across(u: float, w: float) -> PackedVector2Array:
+	var cross := _crossing(u)
+	return PackedVector2Array([Vector2(cross, spec.middle), Vector2(cross, w)])
+
+
+## From the lane round the end of the bench to the front of seat `seat`; the last step sits back.
+func _route_to_seat(from_u: float, seat: int) -> PackedVector2Array:
+	var s := spec.seats[seat]
+	var front := spec.seat_fronts[seat] + s.z * 0.5
+	var cross := _crossing(s.x)
+	if cross == s.x:
+		cross = s.x - 1.5 if from_u < s.x else s.x + 1.5
+	return PackedVector2Array([Vector2(cross, spec.middle), Vector2(cross, front), Vector2(s.x, front)])
 
 
 ## (u, w, distance) of the door nearest a passenger.

@@ -1,4 +1,4 @@
-class_name PropMesh
+class_name TemplePropMesh
 extends RefCounted
 ## A small prop made of boxes and cylinders in one mesh with vertex colours (one draw call): the
 ## temple's sandal stand and lamp (G-483). Original shapes, no textures. Collects the engine's

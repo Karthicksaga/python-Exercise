@@ -43,6 +43,8 @@ var fleet := PoliceFleet.new()
 var graph_source: Callable = Callable()
 ## line_clear(from: Vector2, to: Vector2) -> bool: nothing solid at chest height between.
 var line_clear: Callable = Callable()
+## (at: Vector2) -> bool: a bystander close enough to see a theft at `at` (set by `CombatWiring`).
+var bystanders_see: Callable = Callable()
 ## Police stations (world metres): busted players are let go outside the nearest.
 var stations := PackedVector2Array()
 var car_cap: int = Wanted.CARS[Wanted.MAX_STARS]
@@ -96,7 +98,7 @@ func prepare() -> void:
 
 
 func _new_view() -> TrafficVehicleView:
-	var v := TrafficVehicleView.make(&"police", 0.0, true)
+	var v := TrafficVehicleView.make(&"police", 0.0, false, true)
 	v.set_shown(false)
 	add_child(v)
 	return v
@@ -109,10 +111,11 @@ func job_refusal(on_a_job: bool) -> String:
 	return "No new jobs while the police are after you. Lose them first."
 
 
-## Count a crime; the police know where it happened.
-func report(crime: String) -> Dictionary:
+## Count a crime; the police know where it happened. `seen`: someone saw this one (police in sight
+## or a bystander), besides the police already watching a wanted player.
+func report(crime: String, seen: bool = false) -> Dictionary:
 	last_crime = crime
-	var ev := wanted.report(crime, Wanted.witnessed(crime, seen_now))
+	var ev := wanted.report(crime, Wanted.witnessed(crime, seen_now or seen))
 	if not ev.is_empty() and fleet.counted() == 0:
 		_spawn_in = 0.0
 	if not _player.is_empty() and wanted.stars > 0:
@@ -227,7 +230,8 @@ func step(dt: float, p: Dictionary) -> void:
 	# Getting into someone else's vehicle (traffic taken over is the carjacking's own crime).
 	if vehicle != "" and vehicle != _last_vehicle:
 		if Wanted.is_vehicle_theft({"id": vehicle, "kind": str(p.get("vehicle_kind", ""))}, OWN_VEHICLES, p.get("allowed_kinds", []), _taken):
-			report("vehicleTheft")
+			var saw := _look(at) or (bystanders_see.is_valid() and bool(bystanders_see.call(at)))
+			report("vehicleTheft", saw)
 		_taken[vehicle] = true
 	_last_vehicle = vehicle
 	# Officers the player hurt since the last step.

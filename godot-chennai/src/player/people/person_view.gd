@@ -18,7 +18,8 @@ signal got_up
 
 ## The switch to the low-detail body, metres (brief §7: figures at 30 m).
 const LOD_DISTANCE := 30.0
-## Speed of the walk clip's feet at speed_scale 1, m/s (a natural stroll, the cast's walk).
+## Speed of the walk clip's feet at speed_scale 1, m/s, for a person whose manifest entry gives
+## none; each of the cast has their own (`clipSpeedsMps`, G-105, G-540).
 const WALK_CLIP_SPEED := 1.3
 ## Faster than the clip's own 2.0 m/s stride for a quicker cadence (G-264).
 const RUN_CLIP_SPEED := 3.0
@@ -40,6 +41,8 @@ var player: AnimationPlayer = null
 var clip: StringName = &""
 ## Seat height of the person (the `sit` clip sits on a seat this high), metres.
 var seat_height: float = 0.45
+## The speed at which this person's planted feet do not slide in `walk` at speed_scale 1, m/s.
+var walk_clip_speed: float = WALK_CLIP_SPEED
 var _far: bool = false
 var _skip: int = 0
 var _pending: float = 0.0
@@ -90,7 +93,7 @@ func play(next: StringName, speed: float = 0.0, phase: float = 0.0) -> void:
 	if player == null:
 		return
 	if next == &"walk" or next == &"run":
-		var base := WALK_CLIP_SPEED if next == &"walk" else RUN_CLIP_SPEED
+		var base := walk_clip_speed if next == &"walk" else RUN_CLIP_SPEED
 		player.speed_scale = clampf(speed / base, 0.35, 1.8) if speed > 0.05 else 0.0
 	else:
 		player.speed_scale = 1.0

@@ -1,0 +1,442 @@
+{
+ "version": 1,
+ "animals": {
+  "street_dog": {
+   "file": "street_dog.glb",
+   "use": "walking and standing street dog",
+   "height": 0.68,
+   "length": 0.841,
+   "width": 0.204,
+   "triangles": 5100,
+   "bytes": 1288848,
+   "clips": {
+    "eat": 1.6,
+    "idle": 8.833,
+    "lie": 9.625,
+    "run": 0.4,
+    "trot": 0.533,
+    "walk": 0.8
+   },
+   "clip_speeds": {
+    "walk": 0.642,
+    "trot": 1.473,
+    "run": 2.871
+   },
+   "source": {
+    "name": "VR Dingo Standing",
+    "artist": "BeThere",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/vr-dingo-standing-35bd9d73e9384980ae7c748cb3909aff"
+   }
+  },
+  "street_dog_mat": {
+   "file": "street_dog_mat.glb",
+   "use": "dog asleep on a mat (photo-scan)",
+   "height": 0.199,
+   "length": 1.15,
+   "width": 0.705,
+   "triangles": 8996,
+   "bytes": 1379280,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Dog sleeping on a mat photoscan",
+    "artist": "sm_sahil",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/dog-sleeping-on-a-mat-photoscan-c2e5e7c13e3f453aac2519a652995e2d"
+   }
+  },
+  "pet_dog": {
+   "file": "pet_dog.glb",
+   "use": "pet dog at homes",
+   "height": 0.78,
+   "length": 1.527,
+   "width": 0.377,
+   "triangles": 15998,
+   "bytes": 1575328,
+   "clips": {
+    "idle": 13.042
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Labrador Dog",
+    "artist": "kenchoo",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a"
+   }
+  },
+  "cat_ginger": {
+   "file": "cat_ginger.glb",
+   "use": "ginger cat",
+   "height": 0.32,
+   "length": 0.462,
+   "width": 0.118,
+   "triangles": 3954,
+   "bytes": 364088,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "THE CAT'S BODY",
+    "artist": "ippolitagalloeft",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/the-cats-body-04ae93d572904be8b7d53a6ccb71c433"
+   }
+  },
+  "cat_black": {
+   "file": "cat_black.glb",
+   "use": "black cat grooming",
+   "height": 0.34,
+   "length": 0.46,
+   "width": 0.318,
+   "triangles": 7372,
+   "bytes": 1199508,
+   "clips": {
+    "groom": 6.0
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "An Animated Cat",
+    "artist": "Evil_Katz",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/an-animated-cat-aec25699660043a29595f9572149d1e8"
+   }
+  },
+  "zebu_bull": {
+   "file": "zebu_bull.glb",
+   "use": "zebu bull",
+   "height": 1.7,
+   "length": 1.878,
+   "width": 0.685,
+   "triangles": 23376,
+   "bytes": 2239252,
+   "clips": {
+    "idle": 3.367,
+    "turn": 3.967,
+    "walk": 4.567
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Zebu Bull",
+    "artist": "Mily",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/zebu-bull-8de29dda35fb4b4296a60908c9ff97c4"
+   }
+  },
+  "cow_white": {
+   "file": "cow_white.glb",
+   "use": "white cow on the road",
+   "height": 1.5,
+   "length": 2.097,
+   "width": 0.726,
+   "triangles": 19794,
+   "bytes": 1153336,
+   "clips": {
+    "walk": 3.6
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Brahman Cow",
+    "artist": "kunyong_Chen",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/brahman-cow-d77b862414c048728e02d66671808d13"
+   }
+  },
+  "buffalo": {
+   "file": "buffalo.glb",
+   "use": "water buffalo",
+   "height": 1.45,
+   "length": 2.443,
+   "width": 0.696,
+   "triangles": 30200,
+   "bytes": 2591612,
+   "clips": {
+    "graze": 11.667
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Water Buffalo",
+    "artist": "kenchoo",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/water-buffalo-52704a4f28eb437694affaed27dec3cb"
+   }
+  },
+  "goat_brown": {
+   "file": "goat_brown.glb",
+   "use": "brown goat",
+   "height": 0.85,
+   "length": 1.238,
+   "width": 0.272,
+   "triangles": 5278,
+   "bytes": 597000,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Goat",
+    "artist": "hendrikReyneke",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/goat-2624ac2ce2364930ba2d5f70eb7aa1ea"
+   }
+  },
+  "goat_white": {
+   "file": "goat_white.glb",
+   "use": "white goat",
+   "height": 0.95,
+   "length": 0.712,
+   "width": 0.5,
+   "triangles": 12000,
+   "bytes": 682004,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Goat",
+    "artist": "Tolibjon",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/goat-15692d6248564a19bf2514ce2344ce70"
+   }
+  },
+  "beach_pony": {
+   "file": "beach_pony.glb",
+   "use": "Marina pony with saddle (28 clips)",
+   "height": 1.9,
+   "length": 2.382,
+   "width": 0.739,
+   "triangles": 30750,
+   "bytes": 3464064,
+   "clips": {
+    "eat": 7.667,
+    "idle": 5.958,
+    "idle_look": 1.875,
+    "run": 0.958,
+    "sleep": 3.292,
+    "walk": 1.0
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Horse",
+    "artist": "Henry S",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/horse-a6f860e43e364619bccb174a1ac7d0c9"
+   }
+  },
+  "crow": {
+   "file": "crow.glb",
+   "use": "crow hopping and pecking",
+   "height": 0.237,
+   "length": 0.42,
+   "width": 0.113,
+   "triangles": 2208,
+   "bytes": 2018184,
+   "clips": {
+    "takeoff": 10.52
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Crow",
+    "artist": "Alexei Ostapenko",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"
+   }
+  },
+  "crow_perched": {
+   "file": "crow_perched.glb",
+   "use": "perched crow",
+   "height": 0.255,
+   "length": 0.42,
+   "width": 0.142,
+   "triangles": 5690,
+   "bytes": 384864,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Crow",
+    "artist": "zixisun02",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/crow-45a169ef98804f06a9b7a4af1a04d6f9"
+   }
+  },
+  "myna": {
+   "file": "myna.glb",
+   "use": "common myna",
+   "height": 0.237,
+   "length": 0.25,
+   "width": 0.243,
+   "triangles": 6000,
+   "bytes": 603952,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Common Myna 3d Model Free",
+    "artist": "iRahulRajput",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/common-myna-3d-model-free-102ccde8b113480fab81de79e432dcd5"
+   }
+  },
+  "hen": {
+   "file": "hen.glb",
+   "use": "hen and rooster (20 clips)",
+   "height": 0.45,
+   "length": 0.444,
+   "width": 0.231,
+   "triangles": 7305,
+   "bytes": 1494572,
+   "clips": {
+    "flap": 0.625,
+    "idle": 6.333,
+    "peck": 8.625,
+    "run": 1.167,
+    "scared": 1.167,
+    "walk": 1.25
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "ANIMAL & FOOD | Chicken Model (CS2)",
+    "artist": "gettan",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/animal-food-chicken-model-cs2-7c72450ac7e0472eb9b647b6efee2984"
+   }
+  },
+  "hen_brown": {
+   "file": "hen_brown.glb",
+   "use": "brown hen",
+   "height": 0.42,
+   "length": 0.271,
+   "width": 0.18,
+   "triangles": 9000,
+   "bytes": 989688,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Realistic Brown Chicken Hen - Game Ready Asset",
+    "artist": "3Dima",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/realistic-brown-chicken-hen-game-ready-asset-43f9097171404f3cadce8b5fea33ce95"
+   }
+  },
+  "fish_mackerel": {
+   "file": "fish_mackerel.glb",
+   "use": "mackerel (ayala) on the stall tray",
+   "height": 0.075,
+   "length": 0.25,
+   "width": 0.05,
+   "triangles": 462,
+   "bytes": 1261788,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Atlantic Mackerel",
+    "artist": "NewViStudios",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/atlantic-mackerel-e4a92741c16448e38a0be59845ab369b"
+   }
+  },
+  "fish_snapper": {
+   "file": "fish_snapper.glb",
+   "use": "snapper (sankara) on the tray (photo-scan)",
+   "height": 0.18,
+   "length": 0.45,
+   "width": 0.224,
+   "triangles": 2968,
+   "bytes": 560196,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "CC0 アオダイ 🐟 Japanese Snapper, P. caerulea",
+    "artist": "ffish.asia / floraZia.com",
+    "licence": "CC0 Public Domain",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://sketchfab.com/3d-models/cc0-japanese-snapper-p-caerulea-b762ecdee0e7448983c3e5165d750913"
+   }
+  },
+  "fish_tuna": {
+   "file": "fish_tuna.glb",
+   "use": "large fish on the slab (photo-scan)",
+   "height": 0.272,
+   "length": 0.9,
+   "width": 0.334,
+   "triangles": 3608,
+   "bytes": 1430396,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "CC0 キハダ 🐟 Yellowfin Tuna, Thunnus albacares",
+    "artist": "ffish.asia / floraZia.com",
+    "licence": "CC0 Public Domain",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://sketchfab.com/3d-models/cc0-yellowfin-tuna-thunnus-albacares-d4eeea976932414d91fc786ce6cec547"
+   }
+  },
+  "prawn": {
+   "file": "prawn.glb",
+   "use": "prawn (photo-scan)",
+   "height": 0.096,
+   "length": 0.2,
+   "width": 0.038,
+   "triangles": 21569,
+   "bytes": 2298208,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "CC0 ホッコクアカエビ 🦐 Alaskan Pink Shrimp, P. eous",
+    "artist": "ffish.asia / floraZia.com",
+    "licence": "CC0 Public Domain",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://sketchfab.com/3d-models/cc0-alaskan-pink-shrimp-p-eous-7bf09478c7f94b419f1b90261c538e65"
+   }
+  },
+  "crab": {
+   "file": "crab.glb",
+   "use": "crab",
+   "height": 0.236,
+   "length": 0.3,
+   "width": 0.189,
+   "triangles": 4000,
+   "bytes": 481452,
+   "clips": {},
+   "clip_speeds": {},
+   "source": {
+    "name": "Realistic Crab 3D Model",
+    "artist": "Pigcraft",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/realistic-crab-3d-model-8b971eb9ac534b298b90deb17d0ed0fe"
+   }
+  },
+  "fish_swim": {
+   "file": "fish_swim.glb",
+   "use": "fish swimming in the sea",
+   "height": 0.528,
+   "length": 1.0,
+   "width": 0.255,
+   "triangles": 7944,
+   "bytes": 1037012,
+   "clips": {
+    "swim": 2.167
+   },
+   "clip_speeds": {},
+   "source": {
+    "name": "Tuna Fish",
+    "artist": "GoldenZtuff",
+    "licence": "CC Attribution",
+    "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+    "url": "https://sketchfab.com/3d-models/tuna-fish-642c6515d893474a8fc8f129491efcac"
+   }
+  }
+ }
+}

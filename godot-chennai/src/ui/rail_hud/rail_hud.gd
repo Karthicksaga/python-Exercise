@@ -36,6 +36,7 @@ var info: PanelContainer
 var info_title: Label
 var info_ta: Label
 var info_line: Label
+var info_more: Label
 var toast: Label
 var lever: NotchLever
 var dial: SpeedDial
@@ -95,9 +96,15 @@ func _ready() -> void:
 	info_title = RailHudStyle.label("", 15)
 	info_ta = RailHudStyle.label("", 18, RailHudStyle.AMBER)
 	info_line = RailHudStyle.label("", 13, RailHudStyle.TEXT_DIM)
+	# The facts under it (G-563): platforms and the next train's platform and minutes at a station;
+	# minutes to the next stop and the arrival at the terminus while riding.
+	info_more = RailHudStyle.label("", 13, RailHudStyle.AMBER)
+	info_more.name = "Details"
+	info_more.visible = false
 	box.add_child(info_title)
 	box.add_child(info_ta)
 	box.add_child(info_line)
+	box.add_child(info_more)
 	info.add_child(box)
 	# Bottom centre, between the stick (or the lever) and the action buttons: the top-left is the
 	# mission HUD's, the top-right the pause button's.
@@ -166,15 +173,24 @@ func _ready() -> void:
 	doors = RailHudStyle.label(Tr.t("rail.hud.doors_closed"), 14)
 	doors.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(doors)
+	# The passenger and cab actions share a row, so the column stays low enough to leave the speed dial
+	# its room above it and the map credit its plate below it (G-455).
+	var actions := HBoxContainer.new()
+	actions.name = "ActionRow"
+	_action_row = actions
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 10)
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(actions)
 	leave = RailHudStyle.button_key("rail.hud.leave_cab")
 	leave.pressed.connect(func() -> void: leave_cab_pressed.emit())
-	right.add_child(leave)
+	actions.add_child(leave)
 	step_off = RailHudStyle.button_key("rail.hud.step_off", true)
 	step_off.pressed.connect(func() -> void: step_off_pressed.emit())
-	right.add_child(step_off)
+	actions.add_child(step_off)
 	seat = RailHudStyle.button_key("rail.hud.sit")
 	seat.pressed.connect(func() -> void: seat_pressed.emit())
-	right.add_child(seat)
+	actions.add_child(seat)
 	view = RailHudStyle.button_key("rail.hud.view")
 	view.pressed.connect(func() -> void: view_pressed.emit())
 	actions.add_child(view)
@@ -184,6 +200,10 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_child(row)
+	# The vigilance handle sits with HORN and EMG: the right thumb holds it (same height, so the column stays as it was).
+	handle = RailHudStyle.hold_button("HOLD")
+	handle.name = "Handle"
+	row.add_child(handle)
 	horn = RailHudStyle.button_key("rail.hud.horn")
 	horn.button_down.connect(func() -> void: horn_changed.emit(true))
 	horn.button_up.connect(func() -> void: horn_changed.emit(false))
@@ -247,6 +267,7 @@ func set_tamil_font(f: Font) -> void:
 	tamil_font = f
 	if f != null:
 		info_ta.add_theme_font_override("font", f)
+		info_more.add_theme_font_override("font", f)
 
 
 ## &"off", &"station", &"ride" or &"cab".
@@ -292,6 +313,13 @@ func set_info(title: String, tamil: String, line: String) -> void:
 	info_ta.text = tamil
 	info_ta.visible = tamil != ""
 	info_line.text = line
+
+
+## The detail line under the info (hidden when empty).
+func set_details(text: String) -> void:
+	if info_more.text != text:
+		info_more.text = text
+	info_more.visible = text != ""
 
 
 func show_toast(text: String, seconds: float = 2.5) -> void:

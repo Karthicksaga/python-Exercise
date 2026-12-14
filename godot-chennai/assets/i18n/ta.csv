@@ -1,4 +1,5 @@
 key,text,status
+about.buildings,OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}.,needs native review
 about.fonts,"எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1).",needs native review
 about.intro,உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம்.,needs native review
 about.map,"வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான்.",needs native review
@@ -30,7 +31,12 @@ ctl.action,செயல்,needs native review
 ctl.brake,பிரேக்,needs native review
 ctl.exit,இறங்கு,needs native review
 ctl.exit_tip,இறங்கு,needs native review
+ctl.get_out,இறங்கு,needs native review
 ctl.gas,வேகம்,needs native review
+ctl.gear_d,D,needs native review
+ctl.gear_r,R,needs native review
+ctl.handbrake,HB,needs native review
+ctl.handbrake_tip,கை பிரேக்,needs native review
 ctl.hold_reverse,பின்னால் செல்ல பிடியுங்கள்,needs native review
 ctl.horn,ஹாரன்,needs native review
 ctl.jump,குதி,needs native review
@@ -237,6 +243,44 @@ hud.replay,(மீண்டும் விளையாடியது),needs na
 hud.stages,நிலைகள் {0}/{1},needs native review
 hud.take,ஏற்றுக்கொள்,needs native review
 hud.world_text,{0} சாலைகள் · {1} பகுதிகள்,needs native review
+item.bajji,பஜ்ஜி,needs native review
+item.balloon_game,பலூன் சுடுதல்,needs native review
+item.banana,வாழைப்பழம்,needs native review
+item.biscuit,பிஸ்கட்,needs native review
+item.brinjal,கத்தரிக்காய்,needs native review
+item.bun,பன்,needs native review
+item.cabbage,முட்டைக்கோஸ்,needs native review
+item.coconut,தேங்காய்,needs native review
+item.coffee,காபி,needs native review
+item.corn,சுட்ட சோளம்,needs native review
+item.crab,நண்டு,needs native review
+item.dosa,தோசை,needs native review
+item.filter_coffee,ஃபில்டர் காபி,needs native review
+item.fish_fry,மீன் வறுவல்,needs native review
+item.greens,கீரை,needs native review
+item.idli,இட்லி,needs native review
+item.jasmine,மல்லிகை,needs native review
+item.juice,ஜூஸ்,needs native review
+item.kite,பட்டம்,needs native review
+item.lemon,எலுமிச்சை,needs native review
+item.marigold,செண்டுமல்லி,needs native review
+item.meals,சாப்பாடு,needs native review
+item.murukku,முறுக்கு,needs native review
+item.onion,வெங்காயம்,needs native review
+item.peanut,வேர்க்கடலை,needs native review
+item.pomfret,வவ்வால் மீன்,needs native review
+item.pongal,பொங்கல்,needs native review
+item.potato,உருளைக்கிழங்கு,needs native review
+item.prawn,இறால்,needs native review
+item.raw_mango,மாங்காய்,needs native review
+item.rose,ரோஜா,needs native review
+item.sardine,மத்தி,needs native review
+item.seer_fish,வஞ்சிரம்,needs native review
+item.sundal,சுண்டல்,needs native review
+item.tea,டீ,needs native review
+item.tender_coconut,இளநீர்,needs native review
+item.tomato,தக்காளி,needs native review
+item.vadai,வடை,needs native review
 job.avoid_kept,{0}-ஐத் தவிர்த்தீர்கள்: +{1}%,needs native review
 job.avoid_stuck,{0}-இல் {1} வினாடி சிக்கினீர்கள்: -{2}%,needs native review
 job.needs_rep,நற்பெயர் {0} தேவை,needs native review
@@ -454,17 +498,30 @@ quality.explain.medium,"80% தெளிவுத்திறன், குட�
 quality.high,உயர்வு,needs native review
 quality.low,குறைவு,needs native review
 quality.medium,நடுத்தரம்,needs native review
+rail.announce,நடைமேடை {0}: {1} செல்லும் ரயில் வந்துகொண்டிருக்கிறது.,needs native review
 rail.aspect.green,பச்சை,needs native review
 rail.aspect.red,சிவப்பு,needs native review
 rail.aspect.yellow,மஞ்சள்,needs native review
 rail.at,{0}-இல்,needs native review
+rail.board.arrives,{0} · {1} நிமி,needs native review
+rail.board.arrives_at,{0} {1} · {2} நிமி,needs native review
+rail.board.booking_office,பயணச்சீட்டு அலுவலகம்,needs native review
+rail.board.col_arrives,சேரும் நேரம்,needs native review
+rail.board.col_due,வருகை,needs native review
+rail.board.col_pf,நடை,needs native review
+rail.board.col_to,செல்லுமிடம்,needs native review
+rail.board.header,{0}   {1}   {2},needs native review
+rail.board.pf,நடைமேடை {0},needs native review
+rail.board.platforms.one,1 நடைமேடை,needs native review
+rail.board.platforms.other,{n} நடைமேடைகள்,needs native review
 rail.board_toast,{0} செல்லும் ரயில் · டிக்கெட் ₹{1} · அடுத்தது: {2},needs native review
 rail.cab_title,{0} · {1} நோக்கி,needs native review
 rail.cant_board,ஏற முடியாது: {0},needs native review
 rail.continues,இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது.,needs native review
-rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள்.,needs native review
+rail.driving_to,நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள்.,needs native review
 rail.end_of_line,கடைசி நிறுத்தம்,needs native review
 rail.every,{0} · ஒவ்வொரு {1} நிமிடத்துக்கும்,needs native review
+rail.hud.arrives,{0} {1} ({2} நிமி),needs native review
 rail.hud.close,மூடு,needs native review
 rail.hud.doors_closed,கதவுகள் மூடியுள்ளன,needs native review
 rail.hud.doors_open,கதவுகள் திறந்துள்ளன,needs native review
@@ -472,16 +529,25 @@ rail.hud.drive,ஓட்டு,needs native review
 rail.hud.emg,அவசரம்,needs native review
 rail.hud.horn,ஹாரன்,needs native review
 rail.hud.leave_cab,கேபினை விடு,needs native review
+rail.hud.platforms.one,1 நடைமேடை,needs native review
+rail.hud.platforms.other,{n} நடைமேடைகள்,needs native review
+rail.hud.ride_leaves,{0} வினாடியில் புறப்படும் · {1},needs native review
+rail.hud.ride_leaves_end,{0} வினாடியில் புறப்படும்,needs native review
+rail.hud.ride_next,{0}: {1} · {2},needs native review
+rail.hud.ride_next_end,{0}: {1} · {2}-க்கு சேரும்,needs native review
 rail.hud.score,மதிப்பெண் {0},needs native review
 rail.hud.signal,சிக்னல் {0} · வரம்பு {1},needs native review
 rail.hud.sit,உட்கார்,needs native review
 rail.hud.stand,எழு,needs native review
+rail.hud.station_facts,{0} · நடைமேடை {1}: {2} · {3},needs native review
+rail.hud.station_facts_end,{0} · நடைமேடை {1}: {2},needs native review
 rail.hud.step_off,இறங்கு,needs native review
 rail.hud.timetable,நேரப்பட்டியல்,needs native review
 rail.hud.view,பார்வை,needs native review
 rail.leave_cab_hint,"கேபினிலிருந்து இறங்க, நடைமேடையில் நிறுத்திக் கதவுகளைத் திறங்கள்.",needs native review
 rail.lines_note,"பாதைகள் (இடைவெளிகள் மதிப்பீடு, உண்மையான நேரப்பட்டியல் அல்ல):",needs native review
 rail.next,அடுத்தது: {0},needs native review
+rail.next_station,அடுத்த நிலையம்: {0} ({1}),needs native review
 rail.next_train,"அடுத்த ரயில்: {0}, {1}",needs native review
 rail.no_trains,ரயில் இல்லை,needs native review
 rail.reason.beyond,இந்த ரயிலின் அடுத்த நிறுத்தம் வரைபடத்துக்கு அப்பால் ({0} பக்கம்).,needs native review
@@ -852,3 +918,40 @@ c.missions.the-bandh.objectives.4.label,"பின்வாசல் 3, கட�
 c.missions.the-bandh.objectives.4.hazards.0.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.1.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
 c.missions.the-bandh.objectives.4.hazards.2.label,பந்த்: சாலை மூடப்பட்டுள்ளது,needs native review
+place.act.buy,வாங்கு ₹{0},needs native review
+place.act.drink,குடி ₹{0},needs native review
+place.act.eat,சாப்பிடு ₹{0},needs native review
+place.act.play,விளையாடு ₹{0},needs native review
+place.act.ride,சவாரி ₹{0},needs native review
+place.kind.beach_stalls,கடற்கரைக் கடைகள்,needs native review
+place.kind.bus_stand,பேருந்து நிலையம்,needs native review
+place.kind.coffee_mess,மெஸ்,needs native review
+place.kind.marina_boats,மீன்பிடி படகுகள்,needs native review
+place.kind.marina_carousel,குதிரை ராட்டினம்,needs native review
+place.kind.marina_corn,"சோளம், சுண்டல்",needs native review
+place.kind.marina_fish_stalls,மீன் கடைகள்,needs native review
+place.kind.marina_games,பலூன் சுடுதல்,needs native review
+place.kind.marina_wheel,ராட்டினம்,needs native review
+place.kind.market_shed,காய்கறி மார்க்கெட்,needs native review
+place.kind.park,பூங்கா,needs native review
+place.kind.shore_shrine,கடற்கரைக் கோயில்,needs native review
+place.kind.tea_kadai,டீ கடை,needs native review
+place.price,₹{0} / {1},needs native review
+place.toast.ate,சாப்பிட்டது: {0},needs native review
+place.toast.basket,கூடையில்: {0} {1} · {2},needs native review
+place.toast.bought,வாங்கியது: {0},needs native review
+place.toast.drank,குடித்தது: {0},needs native review
+place.toast.full,கூடை நிறைந்துவிட்டது,needs native review
+place.toast.health,+{0} உடல்நலம்,needs native review
+place.toast.played,"ஆறு சுடல், நான்கு பலூன்கள்: {0}",needs native review
+place.toast.poor,பணம் போதாது: ₹{0},needs native review
+place.toast.ride,சவாரி மகிழுங்கள்: {0},needs native review
+place.toast.ride_full,இடம் இல்லை: அடுத்த சுற்றுக்குக் காத்திருங்கள்,needs native review
+unit.bunch,கட்டு,needs native review
+unit.cup,கப்,needs native review
+unit.glass,கிளாஸ்,needs native review
+unit.kg,கிலோ,needs native review
+unit.piece,ஒன்று,needs native review
+unit.plate,பிளேட்,needs native review
+unit.round,சுற்று,needs native review
+unit.string,முழம்,needs native review

@@ -43,6 +43,8 @@ var life: CityLife
 var driving: Driving
 ## The game's wanted level, when it has one (no instance exists yet): incidents are reported.
 var wanted: Wanted = null
+## Peace zones (G-481): no crime is reported inside one; null: none.
+var peace: PeaceZones = null
 ## The game's crime report (the police: G-418), used instead of `wanted` when set:
 ## report_crime(crime: String). Through it a crime counts as witnessed only when a unit sees.
 var report_crime: Callable = Callable()
@@ -337,7 +339,7 @@ func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = t
 	life.report_incident(&"rider_down" if who == &"rider" else (&"person_down" if band == &"fall" else &"stagger"), at)
 	if band == &"fall":
 		_honk_from_near(at)
-		if v_crime:
+		if v_crime and (peace == null or peace.allows("wanted", at)):
 			if report_crime.is_valid():
 				report_crime.call("pedestrianInjured")
 			elif wanted != null:

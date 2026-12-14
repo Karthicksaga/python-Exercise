@@ -71,11 +71,16 @@ class Settings:
 
 	## Metres to the left of the centre line (India drives on the left).
 	## Vehicles: the middle of their lane of the lanes going their way (a one-way street uses
-	## the whole carriageway); pedestrians: on the verge, on either side.
-	func lane(g: RoadGraph, e: int, variation: float) -> float:
+	## the whole carriageway); pedestrians: on the verge, on the side `side` (1 left, -1 right;
+	## 0: by `variation`), or inside the parapet on a flyover, bridge or ramp, which has no verge
+	## to walk on beside it (G-531).
+	func lane(g: RoadGraph, e: int, variation: float, walk_side: float = 0.0) -> float:
 		var width := g.edge_width[e]
 		if not vehicles:
-			return (width / 2.0 + 1.4) * (1.0 if variation < 0.5 else -1.0)
+			var s := walk_side if walk_side != 0.0 else (1.0 if variation < 0.5 else -1.0)
+			if g.road(e).is_raised():
+				return maxf(0.6, width / 2.0 - 0.9) * s
+			return (width / 2.0 + 1.4) * s
 		var n := maxi(1, g.edge_lanes[e])
 		var oneway := g.edge_oneway[e] == 1
 		var side := width if oneway else width / 2.0

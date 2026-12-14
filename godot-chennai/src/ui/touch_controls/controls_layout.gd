@@ -15,7 +15,7 @@ const MIN_TARGET := 48.0
 ## On foot.
 ## Hit-area sizes: the glass circle drawn inside is about 80 % of these (G-290), so a button is
 ## smaller to the eye than before and still at least 48 dp to the thumb.
-const ACTION_SIZE := 88.0
+const ACTION_SIZE := 100.0
 const JUMP_SIZE := 70.0
 const RUN_SIZE := 70.0
 ## The fight's buttons (G-414): HIT on the thumb's arc left of ACTION, FIRE above it (only with a
@@ -31,19 +31,29 @@ const MOVE_SHARE := 0.45
 const STICK_RADIUS := 56.0
 const STICK_REST := 28.0
 
-## Driving.
-const GAS_SIZE := Vector2(92, 92)
-const BRAKE_SIZE := Vector2(76, 76)
-const HORN_SIZE := 52.0
+## Driving (G-575, the prototype's dashboard cluster, in UI units at the 915x412 base): GAS is a
+## tall pedal where the thumb rests, BRAKE a wider one beside it, the gear pill D/R above BRAKE,
+## HORN straight above GAS, a small HANDBRAKE left of BRAKE.
+const GAS_SIZE := Vector2(80, 140)
+const BRAKE_SIZE := Vector2(96, 96)
+const HORN_SIZE := 56.0
+const HANDBRAKE_SIZE := 54.0
+## The gear pill is as wide as BRAKE; its height is the 48 dp minimum.
+const GEAR_HEIGHT := 48.0
 ## GET OUT, a labelled pill in the top-right row beside PAUSE (G-494; it was a 48 round X).
 const EXIT_SIZE := Vector2(104, 48)
 const DRIVE_RIGHT := 16.0
 ## Room under the pedals for BRAKE's "hold to reverse" line, clear of the map credit.
-const DRIVE_BOTTOM := 40.0
+const DRIVE_BOTTOM := 36.0
 const DRIVE_GAP := 12.0
+## The thumb's space round the pedals (the prototype's 0.9em gutter).
+const PEDAL_GAP := 11.5
 const READOUT_SIZE := Vector2(180, 40)
 ## Share of the width, from the steering side, where a touch steers.
 const STEER_SHARE := 0.5
+## The steering ring at rest (the prototype's 13em ring, 166 across).
+const STEER_REST_SIZE := 166.0
+const STEER_REST_LEFT := 20.0
 
 
 static func _px(v: float, k: float) -> float:
@@ -95,25 +105,33 @@ static func foot(area: Vector2, s: ControlSettings) -> Dictionary:
 	return _handed(rects, area, s)
 
 
-## Driving, scheme A (wheel). Keys: &"gas", &"brake", &"horn", &"exit", &"readout",
-## &"steer_zone" (a touch there steers), &"steer_rest" (where the idle hint shows).
+## Driving, scheme A (wheel). Keys: &"gas", &"brake", &"horn", &"gear" (the D/R pill),
+## &"handbrake", &"exit", &"readout", &"steer_zone" (a touch there steers), &"steer_rest" (the
+## ring's place when idle).
 static func driving(area: Vector2, s: ControlSettings) -> Dictionary:
 	var k := s.button_scale()
 	var gas_size := Vector2(_px(GAS_SIZE.x, k), _px(GAS_SIZE.y, k))
 	var brake_size := Vector2(_px(BRAKE_SIZE.x, k), _px(BRAKE_SIZE.y, k))
 	var horn := _px(HORN_SIZE, k)
+	var hand := _px(HANDBRAKE_SIZE, k)
+	var gear_h := _px(GEAR_HEIGHT, k)
 	var gas := Rect2(area.x - DRIVE_RIGHT - gas_size.x, area.y - DRIVE_BOTTOM - gas_size.y, gas_size.x, gas_size.y)
-	var brake := Rect2(gas.position.x - DRIVE_GAP - brake_size.x, area.y - DRIVE_BOTTOM - brake_size.y, brake_size.x, brake_size.y)
-	var horn_rect := Rect2(brake.position.x, brake.position.y - DRIVE_GAP - horn, horn, horn)
+	var brake := Rect2(gas.position.x - PEDAL_GAP - brake_size.x, area.y - DRIVE_BOTTOM - brake_size.y, brake_size.x, brake_size.y)
+	var gear := Rect2(brake.position.x, brake.position.y - PEDAL_GAP - gear_h, brake_size.x, gear_h)
+	# HORN straight above GAS, centred on it.
+	var horn_rect := Rect2(gas.get_center().x - horn * 0.5, gas.position.y - PEDAL_GAP - horn, horn, horn)
+	var hand_rect := Rect2(brake.position.x - PEDAL_GAP - hand, area.y - DRIVE_BOTTOM - hand, hand, hand)
 	var exit_rect := Rect2(area.x - EXIT_SIZE.x, 0.0, EXIT_SIZE.x, maxf(EXIT_SIZE.y, MIN_TARGET))
 	var rects := {
 		&"gas": gas,
 		&"brake": brake,
 		&"horn": horn_rect,
+		&"gear": gear,
+		&"handbrake": hand_rect,
 		&"exit": exit_rect,
 		&"readout": Rect2((area.x - READOUT_SIZE.x) * 0.5, area.y - READOUT_SIZE.y, READOUT_SIZE.x, READOUT_SIZE.y),
 		&"steer_zone": Rect2(0.0, 0.0, area.x * STEER_SHARE, area.y),
-		&"steer_rest": Rect2(24.0, area.y - 24.0 - 120.0, 200.0, 120.0),
+		&"steer_rest": Rect2(STEER_REST_LEFT, area.y - STEER_REST_SIZE - 10.0, STEER_REST_SIZE, STEER_REST_SIZE),
 	}
 	# The readout is centred already; mirroring keeps it so. GET OUT stays in the top-right row
 	# with PAUSE and JOBS, which never mirror: mirrored, it sat on the mission column (G-494).
@@ -126,6 +144,6 @@ static func driving(area: Vector2, s: ControlSettings) -> Dictionary:
 static func buttons_of(rects: Dictionary) -> Dictionary:
 	var out := {}
 	for key: Variant in rects:
-		if key in [&"action", &"jump", &"run", &"hit", &"fire", &"weapon", &"gas", &"brake", &"horn", &"exit"]:
+		if key in [&"action", &"jump", &"run", &"hit", &"fire", &"weapon", &"gas", &"brake", &"horn", &"gear", &"handbrake", &"exit"]:
 			out[key] = rects[key]
 	return out

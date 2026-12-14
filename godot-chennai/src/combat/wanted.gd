@@ -27,7 +27,9 @@ const CRIMES := {
 	"pedestrianAssaulted": {"points": 0.3, "points_wanted": 0.5, "min_stars": 0, "witnessed_stars": 1, "every": 2.0},
 	# A death: a star at once, a second soon after makes two (2.5 + 2.5 = 5).
 	"pedestrianKilled": {"points": 2.5, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": 2, "every": 0.0},
-	"vehicleTheft": {"points": 1.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 0.0},
+	# Taking a parked vehicle (owner, 27 Nov): a star only when someone sees it (police in sight, a
+	# bystander close by); unseen it adds a little heat, so a spree still catches up.
+	"vehicleTheft": {"points": 0.4, "points_wanted": 1.0, "min_stars": 0, "witnessed_stars": 1, "every": 0.0},
 	"policeCarRammed": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 3.0},
 	"policeCarShot": {"points": 2.0, "points_wanted": -1.0, "min_stars": 1, "witnessed_stars": -1, "every": 2.0},
 	"officerAssaulted": {"points": 4.0, "points_wanted": -1.0, "min_stars": 2, "witnessed_stars": -1, "every": 1.0},

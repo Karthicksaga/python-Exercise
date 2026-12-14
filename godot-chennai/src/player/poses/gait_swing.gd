@@ -11,14 +11,14 @@ extends RefCounted
 ## value types only: no allocation per frame, cheap enough for every walker on a phone.
 
 ## Upper-arm swing per radian of leg split (half the angle between the thighs), walk and run.
-const ARM_GAIN_WALK := 0.8
+const ARM_GAIN_WALK := 0.65
 const ARM_GAIN_RUN := 0.0
 ## Shoulders turned against the hips per radian of leg split.
 const TORSO_GAIN_WALK := 0.3
 const TORSO_GAIN_RUN := 0.0
 ## Elbows: bent this much at rest in the stride, radians, plus more as the arm swings forward.
 const ELBOW_WALK := 0.3
-const ELBOW_WALK_FORWARD := 0.45
+const ELBOW_WALK_FORWARD := 0.2
 const ELBOW_RUN := 1.5
 ## Forward lean of the spine, radians.
 const LEAN_WALK := 0.03

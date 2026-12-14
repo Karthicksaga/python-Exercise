@@ -1,0 +1,668 @@
+<title>Marina Controls Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Tamil:wght@500&display=swap">
+<style>
+/* Layout: the phone (landscape) is the stage at the top; references and notes run below in one column. */
+:root{
+  --bg:#f3ece0; --fg:#241f19; --muted:#6b6256; --panel:#ffffff; --line:#d9cfbf;
+  --amber:#ffb703; --coral:#ff5a4a; --mint:#59d2b0; --ink:#0b0f16;
+  --plate:rgba(12,15,22,.72); --plate-hi:rgba(255,255,255,.18); --plate-line:rgba(255,255,255,.22);
+  --display:"Oswald","Arial Narrow",sans-serif; --body:"Noto Sans",system-ui,sans-serif; --tamil:"Noto Sans Tamil","Noto Sans",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15130f;--fg:#f0e9dc;--muted:#a69b8a;--panel:#201c17;--line:#3a332a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15130f;--fg:#f0e9dc;--muted:#a69b8a;--panel:#201c17;--line:#3a332a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);margin:0;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);letter-spacing:.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,38px);text-transform:uppercase}
+h2{font-size:22px;margin-top:36px}
+p{line-height:1.55;max-width:70ch}
+.lead{color:var(--muted)}
+.wrap{max-width:1100px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.bar .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--fg);font:600 13px var(--body);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--amber);color:#1a1200}
+.seg button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- the phone ---------- */
+.phone{position:relative;width:100%;max-width:915px;aspect-ratio:915/412;margin:0 auto;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.35);font-size:clamp(9px,1.4vw,13px)}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;pointer-events:none;color:#fff;font-family:var(--body)}
+.hud *{pointer-events:auto}
+.chip{position:absolute;background:var(--plate);border:1px solid var(--plate-line);border-radius:1.1em;padding:.55em 1.1em;font-weight:600;font-size:1.1em}
+.chip.money{left:2%;top:4%}
+.chip.street{left:50%;top:4%;transform:translateX(-50%);text-align:center;font-weight:400;line-height:1.3;font-size:1em;border-color:rgba(255,183,3,.6)}
+.chip.street b{display:block;font-family:var(--tamil);font-weight:500;font-size:1.15em}
+.speedo{position:absolute;left:50%;bottom:29%;transform:translateX(-50%);font-family:var(--display);font-size:2.4em;font-weight:700;letter-spacing:.04em;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.speedo small{font-size:.4em;letter-spacing:.14em;opacity:.8;margin-left:.3em}
+.meter{position:absolute;left:2%;top:19%;width:22%;display:flex;flex-direction:column;gap:.45em}
+.meter .row{display:flex;align-items:center;gap:.6em;font-size:1em}
+.meter .row span.ic{width:1.6em;text-align:center;font-size:1.1em}
+.meter .track{flex:1;height:.6em;border-radius:1em;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);overflow:hidden}
+.meter .fill{height:100%;border-radius:1em;background:var(--amber);transition:width .3s}
+.meter .fill.water{background:#5bc8e8}
+.meter .fill.low{background:var(--coral)}
+.credit{position:absolute;left:2%;bottom:1.5%;font-size:.8em;background:var(--plate);padding:.25em .7em;border-radius:1em;opacity:.85}
+.phone[data-scene="foot"] .credit,.phone[data-scene="beach"] .credit{left:auto;right:2%;bottom:1.5%}
+.toast{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);background:var(--plate);border:1px solid var(--plate-line);padding:.6em 1.2em;border-radius:1em;font-size:1.05em;opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+
+/* ---------- buttons: one committed look, "dashboard plates" ---------- */
+.btn{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;color:#fff;font:700 .95em/1 var(--body);letter-spacing:.1em;text-transform:uppercase;border:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(180deg,var(--plate-hi),transparent 38%),var(--plate);
+  box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 1.5px var(--plate-line),inset 0 -.25em 0 rgba(0,0,0,.35);
+  transition:transform .07s ease,box-shadow .1s,background .1s,opacity .3s}
+.btn svg{width:2.4em;height:2.4em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.btn small{font-size:.75em;opacity:.92}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.btn.dim{opacity:.32}
+.btn.round{border-radius:50%}
+.btn.pressed,.btn:active{transform:translateY(.15em) scale(.96);box-shadow:0 .15em .4em rgba(0,0,0,.5),inset 0 0 0 2px var(--amber),0 0 0 .45em rgba(255,183,3,.22)}
+/* accent rims */
+.btn.go{box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 2px var(--amber),inset 0 -.25em 0 rgba(0,0,0,.35)}
+.btn.stop{box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 2px var(--coral),inset 0 -.25em 0 rgba(0,0,0,.35)}
+.btn.stop.pressed,.btn.stop:active{box-shadow:0 .15em .4em rgba(0,0,0,.5),inset 0 0 0 2px var(--coral),0 0 0 .45em rgba(255,90,74,.25);background:rgba(255,90,74,.35)}
+.btn.go.pressed,.btn.go:active{background:rgba(255,183,3,.35)}
+/* on foot */
+.btn.action{right:4%;bottom:10%;width:7.6em;height:7.6em}
+.btn.hit{right:17%;bottom:7%;width:5.6em;height:5.6em}
+.btn.jump{right:12.5%;bottom:36%;width:4.8em;height:4.8em}
+.btn.pause{right:12%;top:4%;width:4.2em;height:4.2em}
+.btn.jobs{right:18.5%;top:4%;width:6em;height:4.2em;border-radius:1.2em}
+.stick{position:absolute;left:4%;bottom:7%;width:11.5em;height:11.5em;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(10,14,22,.22)}
+.stick::after{content:"";position:absolute;left:50%;top:50%;width:38%;height:38%;border-radius:50%;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+/* driving cluster: pedals shaped and placed like a dashboard, thumb resting on the horn */
+.pedal{border-radius:1.2em 1.2em .9em .9em}
+.pedal .tread{width:60%;height:.35em;border-radius:1em;background:rgba(255,255,255,.35);box-shadow:0 .7em 0 rgba(255,255,255,.22),0 1.4em 0 rgba(255,255,255,.12)}
+/* The cluster is one grid measured in em from the right edge (3%) and the bottom (6%):
+   GAS column 0–6.2em, a 0.9em gutter, BRAKE column 7.1–14.5em, a gutter, HB at 15.4–19.8em.
+   Rows: pedals on the floor; the gear pill 0.9em above the brake; the horn 0.9em above the gas. */
+.btn.gas{right:3%;bottom:6%;width:6.2em;height:11em}
+.btn.brake{right:calc(3% + 7.1em);bottom:6%;width:7.4em;height:8em}
+.btn.hand{right:calc(3% + 15.4em);bottom:6%;width:4.4em;height:4.4em;font-size:.95em}
+.gear{position:absolute;right:calc(3% + 7.1em);bottom:calc(6% + 8.9em);width:7.4em;height:3.6em;display:flex;border-radius:1.8em;overflow:hidden;background:var(--plate);box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 1.5px var(--plate-line);cursor:pointer;border:0;padding:0}
+.gear span{flex:1;display:flex;align-items:center;justify-content:center;font:700 1.9em/1 var(--display);color:rgba(255,255,255,.35);transition:background .15s,color .15s}
+.gear span.on{background:var(--amber);color:#1a1200}
+.gear span.on.r{background:var(--coral);color:#fff}
+.gear:focus-visible{outline:2px solid var(--amber)}
+.btn.horn{right:calc(3% + .8em);bottom:calc(6% + 11.9em);width:4.6em;height:4.6em}
+.btn.exit{right:3%;top:4%;width:4.2em;height:4.2em}
+.btn.cam{right:calc(3% + 5.2em);top:4%;width:4.2em;height:4.2em}
+.hint{position:absolute;right:calc(3% + 7.1em);bottom:calc(6% + 13.4em);font-size:.85em;opacity:.85;background:var(--plate);padding:.35em .8em;border-radius:1em;width:12.6em;text-align:center;line-height:1.3}
+/* steering styles */
+.ring{position:absolute;left:4%;bottom:7%;width:13em;height:13em;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(10,14,22,.22);touch-action:none}
+.ring::before{content:"";position:absolute;inset:14%;border-radius:50%;border:1.5px dashed rgba(255,255,255,.25)}
+.ring .knob{position:absolute;left:50%;top:50%;width:3.6em;height:3.6em;margin:-1.8em 0 0 -1.8em;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 50%),var(--plate);box-shadow:0 .3em .7em rgba(0,0,0,.5),inset 0 0 0 2px var(--amber)}
+.wheel{position:absolute;left:3%;bottom:4%;width:15em;height:15em;border-radius:50%;border:1.6em solid rgba(20,22,28,.85);box-shadow:0 .4em 1em rgba(0,0,0,.5),inset 0 0 0 .25em rgba(255,255,255,.22);touch-action:none;transition:transform .05s}
+.wheel::before{content:"";position:absolute;left:50%;top:50%;width:70%;height:1.3em;background:rgba(20,22,28,.85);transform:translate(-50%,-50%)}
+.wheel::after{content:"";position:absolute;left:50%;top:50%;width:1.3em;height:50%;background:rgba(20,22,28,.85);transform:translate(-50%,-10%)}
+.wheel .hub{position:absolute;left:50%;top:50%;width:3em;height:3em;margin:-1.5em 0 0 -1.5em;border-radius:50%;background:var(--amber)}
+.arrows{position:absolute;left:3%;bottom:8%;display:flex;gap:.9em}
+.arrows .btn{position:static;width:6.6em;height:7em;border-radius:1.2em}
+.arrows .btn svg{width:3em;height:3em}
+/* beach */
+.btn.drink{right:17%;bottom:7%;width:5.6em;height:5.6em}
+.btn.swim{right:4%;bottom:10%;width:7.6em;height:7.6em}
+
+/* ---------- pause menu and settings, same plates ---------- */
+.overlay{position:absolute;inset:0;background:rgba(6,8,12,.62);display:flex;flex-direction:column;padding:3% 3% 2%;gap:.8em}
+.overlay[hidden]{display:none}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:1em}
+.ov-head h3{font-family:var(--display);font-size:2.2em;font-weight:700;letter-spacing:.06em;color:var(--amber);text-transform:uppercase;margin:0}
+.ov-head .tabs{display:flex;gap:.5em}
+.ov-head .tabs button{border:0;background:var(--plate);color:#fff;font:600 1em var(--body);letter-spacing:.06em;text-transform:uppercase;padding:.7em 1.2em;border-radius:1.4em;box-shadow:inset 0 0 0 1.5px var(--plate-line);cursor:pointer;min-height:3.7em}
+.ov-head .tabs button[aria-pressed="true"]{background:var(--amber);color:#1a1200}
+.plate-btn{border:0;background:linear-gradient(180deg,var(--plate-hi),transparent 38%),var(--plate);color:#fff;font:700 1.05em var(--body);letter-spacing:.08em;text-transform:uppercase;padding:0 1.4em;border-radius:1.2em;box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 1.5px var(--plate-line),inset 0 -.25em 0 rgba(0,0,0,.35);cursor:pointer;min-height:3.7em;display:flex;align-items:center;gap:.6em}
+.plate-btn.go{box-shadow:0 .45em 1em rgba(0,0,0,.5),inset 0 0 0 2px var(--amber),inset 0 -.25em 0 rgba(0,0,0,.35)}
+.plate-btn:active{transform:translateY(.15em) scale(.98)}
+.plate-btn svg{width:1.6em;height:1.6em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+/* pause: four equal plates in a row, the big one is RESUME */
+.pause-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1em;flex:1;align-content:center}
+.pause-grid .plate-btn{min-height:9em;flex-direction:column;justify-content:center;font-size:1.15em;border-radius:1.4em}
+.pause-grid .plate-btn svg{width:2.6em;height:2.6em}
+.ov-foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:.85em;opacity:.85}
+/* settings: two equal columns of equal rows; nothing scrolls at 915x412, 7 rows fit */
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7em 1.2em;flex:1;align-content:start;overflow:auto;min-height:0;padding-right:.2em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:3.8em;padding:.5em .6em .5em 1.1em;border-radius:1.1em;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--plate-line);cursor:pointer;border:0;color:#fff;text-align:left;font:inherit;width:100%}
+.row:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.row .k{font-size:1.05em;font-weight:600;line-height:1.2}
+.row .k small{display:block;font-size:.78em;font-weight:400;opacity:.75;margin-top:.15em}
+.row .v{flex:none;background:rgba(255,183,3,.16);color:var(--amber);border:1.5px solid rgba(255,183,3,.6);border-radius:1em;padding:.35em .9em;font-size:.95em;font-weight:700;letter-spacing:.03em;min-width:5.5em;text-align:center}
+.row .v.off{background:rgba(255,255,255,.08);color:#ddd;border-color:rgba(255,255,255,.3)}
+.row .v.seg{display:flex;gap:.25em;padding:.2em;min-width:0}
+.row .v.seg span{padding:.25em .7em;border-radius:.8em;color:#ddd}
+.row .v.seg span.on{background:var(--amber);color:#1a1200}
+.row.section{background:transparent;box-shadow:none;min-height:0;padding:.4em 0 0 .3em;cursor:default;grid-column:1 / -1}
+.row.section .k{font-family:var(--display);font-size:1.1em;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);opacity:.9}
+
+/* ---------- minimap and full map ---------- */
+.mini{position:absolute;right:3%;top:16%;width:17em;height:17em;pointer-events:auto}
+.mini canvas{width:100%;height:100%;display:block}
+.mini .turn{position:absolute;left:0;right:0;bottom:-2.6em;display:flex;align-items:center;justify-content:center;gap:.5em;background:var(--plate);border-radius:1em;padding:.35em .6em;font-size:.95em;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--plate-line)}
+.mini .turn svg{width:1.5em;height:1.5em;fill:none;stroke:var(--amber);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mini .turn small{font-weight:400;opacity:.8;letter-spacing:.02em}
+.phone[data-scene="drive"] .mini{top:4%;right:calc(3% + 10.4em);width:15em;height:15em}
+.phone[data-scene="beach"] .mini,.phone[data-scene="foot"] .btn.cam{display:none}
+.cambadge{position:absolute;left:50%;top:21%;transform:translateX(-50%);background:var(--plate);border-radius:1em;padding:.3em .9em;font-size:.9em;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+.mapov{position:absolute;inset:0;background:#0c1118}
+.mapov[hidden]{display:none}
+.mapov canvas{position:absolute;inset:0;width:100%;height:100%}
+.mapov .top{position:absolute;left:3%;right:3%;top:4%;display:flex;gap:.6em;align-items:center}
+.mapov .search{flex:1;max-width:30em;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--plate-line);border-radius:1.4em;padding:.7em 1.1em;color:#ddd;font-size:1em;display:flex;align-items:center;gap:.6em}
+.mapov .search svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2}
+.mapov .chips{position:absolute;left:3%;bottom:5%;display:flex;gap:.5em;flex-wrap:wrap;max-width:60%}
+.mapov .chips button{border:0;background:var(--plate);color:#ddd;font:600 .9em var(--body);padding:.55em 1em;border-radius:1.2em;box-shadow:inset 0 0 0 1.5px var(--plate-line);cursor:pointer;min-height:3.2em;display:flex;align-items:center;gap:.45em}
+.mapov .chips button[aria-pressed="true"]{background:var(--amber);color:#1a1200}
+.mapov .chips button i{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:currentColor}
+.mapov .side{position:absolute;right:3%;top:16%;display:flex;flex-direction:column;gap:.6em}
+.mapov .side .plate-btn{min-height:3.7em;min-width:3.7em;justify-content:center;padding:0;font-size:1.1em}
+.mapov .scale{position:absolute;right:3%;bottom:5%;font-size:.85em;color:#ddd;text-align:right}
+.mapov .scale i{display:block;height:.35em;border:1.5px solid #ddd;border-top:0;width:7em;margin-left:auto;margin-bottom:.3em}
+.mapov .card{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);background:var(--plate);box-shadow:inset 0 0 0 1.5px rgba(255,183,3,.6);border-radius:1.2em;padding:.7em 1.2em;color:#fff;font-size:.95em;display:flex;gap:1.2em;align-items:center;border:0}
+.mapov .card b{font-family:var(--tamil);font-weight:500;font-size:1.1em;display:block}
+
+/* notes */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h3{font-size:16px;margin-bottom:6px}
+.card p{font-size:14px;margin:6px 0}
+.card .where{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;word-break:break-word}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.src{font-size:13px;color:var(--muted)}
+.src a{color:inherit}
+@media (prefers-reduced-motion: reduce){.btn,.meter .fill,.toast,.wheel{transition:none}}
+</style>
+
+<div class="wrap">
+  <h1>Marina controls prototype</h1>
+  <p class="lead">Second pass, built against how GTA on mobile, Bus Simulator Indonesia, Car Parking Multiplayer and the Indian bike games lay out their driving. One committed look: dark dashboard plates with a raised top edge, amber for go, coral for stop, icons first. Tap everything; the steering ring, wheel and arrows all drive the mock. Pick the scene and the steering below.</p>
+
+  <div class="bar">
+    <span class="lbl">Scene</span>
+    <div class="seg" role="group" aria-label="Scene">
+      <button id="sceneDrive" aria-pressed="true">Driving</button>
+      <button id="sceneFoot" aria-pressed="false">Street, on foot</button>
+      <button id="sceneBeach" aria-pressed="false">Marina beach</button>
+      <button id="openSettings" aria-pressed="false">Pause &amp; settings</button>
+      <button id="openMap" aria-pressed="false">City map</button>
+    </div>
+    <span class="lbl">Camera</span>
+    <div class="seg" role="group" aria-label="Driving camera">
+      <button id="camChase" aria-pressed="true">Chase (today)</button>
+      <button id="camBonnet" aria-pressed="false">Bonnet</button>
+      <button id="camHelmet" aria-pressed="false">Helmet (bike)</button>
+      <button id="camTop" aria-pressed="false">Top-down</button>
+    </div>
+    <span class="lbl">Steering</span>
+    <div class="seg" role="group" aria-label="Steering">
+      <button id="steerRing" aria-pressed="true">Slide ring (today)</button>
+      <button id="steerWheel" aria-pressed="false">Wheel (bus games)</button>
+      <button id="steerArrows" aria-pressed="false">Arrows (GTA, bike games)</button>
+    </div>
+    <span class="lbl">Time</span>
+    <div class="seg" role="group" aria-label="Time of day">
+      <button id="timeDay" aria-pressed="true">Golden hour</button>
+      <button id="timeNight" aria-pressed="false">Night</button>
+    </div>
+  </div>
+
+  <div class="phone" id="phone">
+    <canvas id="scene" width="915" height="412" aria-label="Game scene mock"></canvas>
+    <div class="hud" id="hud">
+      <div class="chip money">₹0 &nbsp; Stages 0/21 &nbsp; ★ 50</div>
+      <div class="chip street" id="streetChip"></div>
+      <div class="meter" id="meters">
+        <div class="row"><span class="ic">♥</span><div class="track"><div class="fill" id="health" style="width:100%"></div></div></div>
+        <div class="row"><span class="ic">💧</span><div class="track"><div class="fill water" id="thirst" style="width:70%"></div></div></div>
+        <div class="row" id="breathRow" hidden><span class="ic">◌</span><div class="track"><div class="fill water" id="breath" style="width:100%"></div></div></div>
+      </div>
+
+      <!-- left: steering (driving) or stick (foot, beach) -->
+      <div class="stick" id="stick" aria-label="Movement stick" hidden></div>
+      <div class="ring" id="ring" aria-label="Steering ring"><div class="knob" id="knob"></div></div>
+      <div class="wheel" id="wheel" aria-label="Steering wheel" hidden><div class="hub"></div></div>
+      <div class="arrows" id="arrows" hidden>
+        <button class="btn" id="arrL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="btn" id="arrR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+
+      <!-- driving cluster -->
+      <div id="driveSet">
+        <button class="btn round exit" id="btnExit" aria-label="Get out"><svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg></button>
+        <button class="btn round cam" id="btnCam" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"/></svg></button>
+        <button class="btn round horn" id="btnHorn" aria-label="Horn"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l6 4V6l-6 4zM17 9a4 4 0 0 1 0 6M19 7a7 7 0 0 1 0 10"/></svg></button>
+        <button class="gear" id="gear" aria-label="Gear: drive or reverse"><span class="on" id="gearD">D</span><span id="gearR" class="r">R</span></button>
+        <button class="btn round hand" id="btnHand" aria-label="Handbrake"><small style="font-size:1.1em">HB</small></button>
+        <button class="btn pedal stop brake" id="btnBrake"><span class="tread"></span><small>Brake</small></button>
+        <button class="btn pedal go gas" id="btnGas"><span class="tread"></span><small>Gas</small></button>
+        <div class="hint" id="hint">Hold BRAKE while stopped, or tap R, to reverse</div>
+        <div class="speedo" id="speedo">0<small>km/h · D</small></div>
+      </div>
+      <!-- on foot -->
+      <div id="footSet" hidden>
+        <button class="btn round pause" id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button class="btn jobs" id="btnJobs">Jobs</button>
+        <button class="btn round jump" id="btnJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V7M7 12l5-5 5 5"/></svg></button>
+        <button class="btn round hit" id="btnHit"><svg viewBox="0 0 24 24"><path d="M7 13V9a2 2 0 1 1 4 0v3M11 11V7a2 2 0 1 1 4 0v4M15 12V9a2 2 0 1 1 4 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2a2 2 0 1 1 4 0"/></svg><small>Hit</small></button>
+        <button class="btn round go action" id="btnAction"><svg viewBox="0 0 24 24"><path d="M5 17h14l-1.5-5h-11zM7 12l1.5-4h7L17 12M7.5 17v2M16.5 17v2"/></svg><small id="actionLabel">Get in</small></button>
+      </div>
+      <!-- beach -->
+      <div id="beachSet" hidden>
+        <button class="btn round pause" id="btnPause2" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button class="btn round drink" id="btnDrink"><svg viewBox="0 0 24 24"><path d="M7 4h10l-1.5 15a2 2 0 0 1-2 1.8h-3a2 2 0 0 1-2-1.8zM8 9h8M12 4V2"/></svg><small>Drink</small></button>
+        <button class="btn round go swim" id="btnSwim"><svg viewBox="0 0 24 24"><path d="M3 17c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M6 12l5-5 4 3M16 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/></svg><small id="swimLabel">Swim</small></button>
+      </div>
+      <div class="toast" id="toast"></div>
+      <div class="credit">© OpenStreetMap contributors</div>
+      <div class="cambadge" id="cambadge" hidden>Chase</div>
+
+      <!-- minimap: tap to open the city map -->
+      <div class="mini" id="mini" role="button" aria-label="Open the city map" tabindex="0">
+        <canvas id="miniCanvas" width="220" height="220"></canvas>
+        <div class="turn" id="turn"><svg viewBox="0 0 24 24"><path d="M6 20V9h9M12 5l4 4-4 4"/></svg>120 m <small>2nd Avenue · 2வது நிழற்சாலை</small></div>
+      </div>
+
+      <!-- full map -->
+      <div class="mapov" id="mapOv" hidden>
+        <canvas id="mapCanvas" width="915" height="412"></canvas>
+        <div class="top">
+          <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search a street, a station, a place…</div>
+          <button class="plate-btn" id="mapRoute" style="min-height:3.7em">Route</button>
+          <button class="plate-btn go" id="mapClose" style="min-height:3.7em;margin-left:auto">Close</button>
+        </div>
+        <div class="side">
+          <button class="plate-btn" id="zoomIn" aria-label="Zoom in">+</button>
+          <button class="plate-btn" id="zoomOut" aria-label="Zoom out">−</button>
+          <button class="plate-btn" id="zoomMe" aria-label="Centre on me">ME</button>
+          <button class="plate-btn" id="mapNorth" aria-label="North up or heading up">N</button>
+        </div>
+        <div class="chips" id="layers">
+          <button data-layer="roads" aria-pressed="true"><i style="color:#e8e0c8"></i>Roads</button>
+          <button data-layer="rail" aria-pressed="true"><i style="color:#4cc3ff"></i>Rail &amp; Metro</button>
+          <button data-layer="jobs" aria-pressed="true"><i style="color:#ffb703"></i>Jobs</button>
+          <button data-layer="places" aria-pressed="true"><i style="color:#59d2b0"></i>Places</button>
+          <button data-layer="homes" aria-pressed="false"><i style="color:#ff8fa3"></i>Homes for sale</button>
+          <button data-layer="traffic" aria-pressed="false"><i style="color:#ff5a4a"></i>Jams</button>
+        </div>
+        <div class="scale"><i></i>500 m · © OpenStreetMap contributors · 2026-11-23</div>
+        <button class="card" id="mapCard"><span><b>திருவல்லிக்கேணி நிலையம்</b>Thiruvallikeni station · 1.4 km · 9 min by bus</span><span style="color:var(--amber);font-weight:700;letter-spacing:.08em">SET ROUTE</span></button>
+      </div>
+
+      <!-- pause menu -->
+      <div class="overlay" id="pauseOv" hidden>
+        <div class="ov-head"><h3>Paused</h3><div class="tabs"><button id="pauseResumeTop">Resume</button></div></div>
+        <div class="pause-grid">
+          <button class="plate-btn go" id="pResume"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>Resume</button>
+          <button class="plate-btn" id="pMap"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>City map</button>
+          <button class="plate-btn" id="pSettings"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.6h5l.3-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</button>
+          <button class="plate-btn" id="pTitle"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Title</button>
+        </div>
+        <div class="ov-foot"><span>Evening Bazaar · 17:45 · Clear</span><span>Back closes this · Stage 1 · Morning walk</span></div>
+      </div>
+
+      <!-- settings page -->
+      <div class="overlay" id="setOv" hidden>
+        <div class="ov-head"><h3>Settings</h3>
+          <div class="tabs" role="tablist"><button id="tabGame" aria-pressed="true">Game</button><button id="tabGfx" aria-pressed="false">Graphics</button><button id="tabCtl" aria-pressed="false">Controls</button><button id="setBack" style="margin-left:.6em;box-shadow:inset 0 0 0 2px var(--amber)">Back</button></div>
+        </div>
+        <div class="set-grid" id="tabPaneGame">
+          <button class="row" data-cycle="Clear|Rain|Storm"><span class="k">Weather</span><span class="v">Clear</span></button>
+          <button class="row" data-cycle="On|Off"><span class="k">Sound</span><span class="v">On</span></button>
+          <button class="row" data-cycle="English|தமிழ்|Both"><span class="k">Language<small>Signs and names stay Tamil-first</small></span><span class="v">English</span></button>
+          <button class="row" data-cycle="Turns with you|North up"><span class="k">Minimap</span><span class="v">Turns with you</span></button>
+          <button class="row" data-cycle="On|Off"><span class="k">Reduced motion<small>No shake, no drift</small></span><span class="v off">Off</span></button>
+          <button class="row" data-cycle="New game…"><span class="k">New game<small>Asks before it forgets your progress</small></span><span class="v off">Start over</span></button>
+        </div>
+        <div class="set-grid" id="tabPaneGfx" hidden>
+          <button class="row" data-cycle="Auto (Low)|Low|Medium|High"><span class="k">Quality<small>Low: 65% resolution, flat lighting, less traffic</small></span><span class="v">Auto (Low)</span></button>
+          <button class="row" data-cycle="Off|On"><span class="k">Performance overlay<small>FPS, frame time, verdict</small></span><span class="v off">Off</span></button>
+          <button class="row" data-cycle="Off|On"><span class="k">Motion blur<small>Only on High</small></span><span class="v off">Off</span></button>
+          <button class="row" data-cycle="Brighter|Standard"><span class="k">Night brightness<small>Lifts the street at night on this phone</small></span><span class="v">Brighter</span></button>
+          <button class="row" data-cycle="Run benchmark (7 min)"><span class="k">Run benchmark<small>Put the phone down; it reports Low, Medium or High</small></span><span class="v off">7 min</span></button>
+        </div>
+        <div class="set-grid" id="tabPaneCtl" hidden>
+          <button class="row" id="rowSteer"><span class="k">Steering</span><span class="v seg"><span class="on">Ring</span><span>Wheel</span><span>Arrows</span></span></button>
+          <button class="row" data-cycle="On|Off"><span class="k">Handbrake button</span><span class="v">On</span></button>
+          <button class="row" data-cycle="Hold brake and D/R|D/R only|Hold brake only"><span class="k">Reverse</span><span class="v">Hold brake and D/R</span></button>
+          <button class="row" data-cycle="Auto when moving|Button"><span class="k">Run on foot</span><span class="v">Auto when moving</span></button>
+          <button class="row" data-cycle="Medium|Low|High"><span class="k">Steering sensitivity</span><span class="v">Medium</span></button>
+          <button class="row" data-cycle="Right-handed|Left-handed"><span class="k">Layout<small>Mirrors the stick and the pedals</small></span><span class="v">Right-handed</span></button>
+          <button class="row" data-cycle="On|Off"><span class="k">Vibrate on press</span><span class="v">On</span></button>
+        </div>
+        <div class="ov-foot"><span>Map data © OpenStreetMap contributors · 2026-11-23</span><span>Evening Bazaar · 17:45 · Clear</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Camera and maps</h2>
+  <div class="grid">
+    <div class="card"><h3>Camera today</h3><p>One chase camera for cars and bikes: it swings behind you, pulls back and widens with speed, drags to look, and walls push it in. No other views, no rear view when reversing. The CAMERA button in the mock does not exist in the game yet.</p><p class="where">src/player/follow_camera.gd</p></div>
+    <div class="card"><h3>Proposed: four views on one button</h3><p>CAMERA cycles Chase, Bonnet (no body in the way, better for narrow lanes and parking), Helmet (bikes only: handlebars, a mirror, the view leans with the steer) and Top-down (for traffic jams and tight U-turns). Reversing switches to a rear view automatically and back when you move off. The choice is remembered per vehicle kind.</p><p class="where">follow_camera.gd (modes) · driving_controls.gd (the button) · controls settings</p></div>
+    <div class="card"><h3>Minimap today and proposed</h3><p>Today: a round plate, roads, your arrow, the mission marker pinned to the rim with its distance, the route line, rail and station names. Proposed, shown in the mock: a rounded square (about a third more map in the same corner), and a turn strip under it with the next turn's arrow, the distance and the street's name Tamil-first when a route is set. While driving it moves beside the top-right buttons so the pedals keep their space.</p><p class="where">src/ui/minimap/minimap.gd · map_glyphs.gd</p></div>
+    <div class="card"><h3>Full map today and proposed</h3><p>Today already has pan, six zooms to the whole city, ME, places, rail legend and toggle, search, route and layer drawers. Proposed, shown in the mock: the same plates as the rest of the UI; a search bar at the top; layer chips along the bottom (Roads, Rail and Metro, Jobs, Places, Homes for sale, Jams) with their colours; the N button toggling north-up or heading-up; a place card when you tap a place with its Tamil name, distance and bus time, and SET ROUTE on it; street labels Tamil over English; glyph shapes that differ by kind, not only by colour.</p><p class="where">src/ui/minimap/full_map.gd · map_city.gd · map_label_placer.gd</p></div>
+  </div>
+
+  <h2>Pause and settings</h2>
+  <div class="grid">
+    <div class="card"><h3>Pause: four plates, one of them primary</h3><p>Tap PAUSE and four equal plates open over the dimmed street: RESUME (amber rim), CITY MAP, SETTINGS, TITLE. Equal plates fix the uneven widths of today's menu; icons make them readable at 640×320. The footer keeps the place, time and weather chip. Android Back closes the menu, as today.</p></div>
+    <div class="card"><h3>Settings: tabs and equal rows</h3><p>Three tabs (Game, Graphics, Controls) keep each page to seven rows at most, so nothing scrolls at 915×412 and the stray scrollbar goes. Every row is the same plate: label on the left, the value as an amber chip on the right, the description as a small second line inside the row instead of a second line that widens the button. BACK sits with the tabs, not on its own.</p></div>
+    <div class="card"><h3>Controls tab is new</h3><p>Steering (ring, wheel, arrows), the handbrake button, how reverse works, auto-run, sensitivity, a left-handed mirror and vibrate on press. Today these have no settings at all; the layout code already supports mirroring and the three steering schemes in the mock.</p><p class="where">src/ui/title_menu/title_menu.gd (add_setting) · src/ui/pause_menu/pause_menu.gd · src/app/perf/perf_wiring.gd</p></div>
+  </div>
+
+  <h2>Where the design comes from</h2>
+  <p class="lead">What the most-played mobile driving games do with the right thumb, and what this layout takes from each.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Game</th><th>Steering</th><th>Go / stop</th><th>Reverse</th><th>Taken here</th></tr>
+    <tr><td>GTA San Andreas (mobile)</td><td>Arrows or tilt, left side; positions can be moved in Redefine Controls</td><td>Two pedal buttons bottom right, handbrake beside them</td><td>Brake held while stopped</td><td>Hold-brake reverse kept; handbrake as a small round button</td></tr>
+    <tr><td>Bus Simulator Indonesia</td><td>Big wheel bottom left (also tilt or buttons)</td><td>Tall accelerator right, brake left of it</td><td>Separate D and R buttons above the pedals</td><td>Pedal shapes and the D/R toggle; horn within thumb reach</td></tr>
+    <tr><td>Car Parking Multiplayer</td><td>Wheel or arrows</td><td>Pedals bottom right, handbrake large</td><td>Shifter D / R / N / P</td><td>Explicit gear state shown on the pill and in the speed read-out</td></tr>
+    <tr><td>Asphalt 9, Real Racing 3</td><td>Tilt or tap; auto-accelerate</td><td>One brake button</td><td>None</td><td>Nothing for the city, but the idea that fewer controls win when the game does the rest</td></tr>
+    <tr><td>Indian Bikes Driving 3D</td><td>Left/right arrows</td><td>Big up arrow for throttle, down arrow for brake</td><td>Brake held</td><td>Large, obvious throttle; arrows offered as a steering option</td></tr>
+  </table></div>
+  <p class="src">Sources: <a href="https://support.rockstargames.com/articles/7oydRj1ymx0wPSC4eGG8S7/how-to-reposition-on-screen-button-controls-for-gta-san-andreas-mobile">Rockstar: repositioning on-screen controls</a>, <a href="https://www.androidauthority.com/grand-theft-auto-san-andreas-android-review-326766/">Android Authority review</a>, <a href="https://www.hukum96.com/2021/09/how-to-play-bus-simulator-indonesia.html">BUSSID play guide (D and R buttons)</a>, <a href="https://busimulatorindomodapk.id/bussid-controls-and-buttons-guide/">BUSSID controls guide</a>, <a href="https://www.pocketgamer.com/articles/083513/car-parking-multiplayer-tips-for-this-open-world-parking-simulator">Pocket Gamer on Car Parking Multiplayer</a>, <a href="https://www.supercheats.com/gangstar-vegas/walkthrough/controls">Gangstar Vegas controls</a>, <a href="https://www.gamedeveloper.com/game-platforms/designing-better-controls-for-the-touchscreen-experience">Game Developer: touchscreen controls</a>, <a href="https://apps.apple.com/us/app/-/id1585395239">Indian Bikes Driving 3D listing</a>.</p>
+
+  <h2>The rules this layout follows</h2>
+  <div class="grid">
+    <div class="card"><h3>Thumb never travels for the common thing</h3><p>Gas sits where the right thumb rests, tall so it is hit from anywhere in the arc. Brake is the next thing over, bigger than today. Horn is straight above the gas, because in Chennai it is pressed every few seconds. Exit and camera are far away at the top, pressed rarely.</p></div>
+    <div class="card"><h3>Reverse is both ways</h3><p>Holding BRAKE while stopped reverses, as today and as GTA does, so nobody has to learn anything. The D/R pill above the brake makes the state visible and gives a deliberate way to pick reverse, as the bus and parking games do; the speed read-out repeats the letter. Tap D or move forward to leave reverse.</p></div>
+    <div class="card"><h3>Colour means one thing</h3><p>Amber is go: gas, the main ACTION on foot, the swim button, the D state. Coral is stop: brake, the R state, hand-brake when held. White is neutral: horn, camera, exit, jump, pause. The plates are dark so they read on white sand and on a dark street at night alike.</p></div>
+    <div class="card"><h3>Steering stays yours</h3><p>The slide ring you like stays the default, with a visible knob so you can see how far you have turned. The wheel and arrows are there to compare; whichever you choose, the game keeps a Settings row for the other two, the way GTA and the bus games do.</p></div>
+    <div class="card"><h3>Handbrake, kept small</h3><p>Autos and bikes slide well in the game's physics, so a small HB button beside the brake gives drifts and tight U-turns on 2nd Avenue. If it is never used it can go; it is the one optional control.</p></div>
+    <div class="card"><h3>Same hit rectangles</h3><p>Every target is at least 48 dp and 8 dp apart, in the same thumb arcs the layout tests check today. Only the drawing code changes in Godot, so nothing in input routing or the tests moves.</p><p class="where">src/ui/ui_theme.gd · ui_icons.gd · touch_button.gd · driving_controls.gd · controls_layout.gd</p></div>
+  </div>
+
+  <h2>Beach, swimming and water</h2>
+  <div class="grid">
+    <div class="card"><h3>Waves</h3><p>Three sine layers roll onto the sand with a foam line that advances and retreats about every six seconds, and the wet sand darkens behind it. In Godot: one vertex-displaced strip along the coastline in the sea shader plus a scrolled foam texture, one draw call, no lights.</p><p class="where">src/game_engine/city/water_meshes.gd · a shore strip in sea.gdshader</p></div>
+    <div class="card"><h3>Swimming</h3><p>The game already has SWIM at the water's edge with a tiredness rule and a small swim HUD. This adds waves that push the swimmer, a breath meter past the breakers that refills near the shore, and a stroke clip, the one asset to make.</p><p class="where">src/app/culture_wiring/culture_wiring.gd (begin_swim) · a swim clip in tools/blender</p></div>
+    <div class="card"><h3>Water drinking</h3><p>A thirst meter drains in the sun and faster running or swimming; low thirst slows the run. A tender-coconut cart, a sundal cart or a water can at a shop refills it for a few rupees from the ACTION arc. Stalls are crowd spots the beach already generates; the drink is a life rule like SLEEP at home.</p><p class="where">src/missions/life.gd · src/ai/crowd_field.gd · a prop in assets/props</p></div>
+  </div>
+  <p class="lead" style="margin-top:14px">Open this on the phone and drive the mock with both thumbs. Tell me the steering you want and whether HB stays, and I will put the driving cluster into the game first.</p>
+</div>
+
+<script>
+(function(){
+  const phone=document.getElementById('phone'), hud=document.getElementById('hud');
+  const canvas=document.getElementById('scene'), ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const state={scene:'drive',steer:'ring',night:false,swimming:false,stick:{x:0,y:0},steerX:0,gas:false,brake:false,hand:false,gear:'D',speed:0,brakeHeld:0,
+    thirst:70,breath:100,t:0,playerX:0.42,playerY:0.78,roadOffset:0,toast:0,lane:0};
+
+  function setPressed(ids,active){ids.forEach(id=>document.getElementById(id).setAttribute('aria-pressed',String(id===active)));}
+  const scenes={sceneDrive:'drive',sceneFoot:'foot',sceneBeach:'beach'};
+  Object.keys(scenes).forEach(id=>document.getElementById(id).addEventListener('click',()=>{state.scene=scenes[id];setPressed(Object.keys(scenes),id);applyScene();}));
+  document.getElementById('openSettings').addEventListener('click',()=>{document.getElementById('pauseOv').hidden=false;document.getElementById('setOv').hidden=true;});
+  const steers={steerRing:'ring',steerWheel:'wheel',steerArrows:'arrows'};
+  Object.keys(steers).forEach(id=>document.getElementById(id).addEventListener('click',()=>{state.steer=steers[id];setPressed(Object.keys(steers),id);applyScene();}));
+  document.getElementById('timeDay').addEventListener('click',()=>{state.night=false;setPressed(['timeDay','timeNight'],'timeDay');});
+  document.getElementById('timeNight').addEventListener('click',()=>{state.night=true;setPressed(['timeDay','timeNight'],'timeNight');});
+
+  function applyScene(){
+    const d=state.scene==='drive';
+    phone.dataset.scene=state.scene;
+    document.getElementById('driveSet').hidden=!d;
+    document.getElementById('footSet').hidden=state.scene!=='foot';
+    document.getElementById('beachSet').hidden=state.scene!=='beach';
+    document.getElementById('stick').hidden=d;
+    document.getElementById('ring').hidden=!(d&&state.steer==='ring');
+    document.getElementById('wheel').hidden=!(d&&state.steer==='wheel');
+    document.getElementById('arrows').hidden=!(d&&state.steer==='arrows');
+    document.getElementById('streetChip').innerHTML=state.scene==='beach'
+      ?'<span style="font-size:.8em;letter-spacing:.1em;color:var(--amber)">ENTERING</span><b>மெரினா கடற்கரை · MARINA BEACH</b>'
+      :'<span style="font-size:.8em;letter-spacing:.1em;color:var(--amber)">ENTERING STREET</span><b>5வது நிழற்சாலை · 5TH AVENUE</b>';
+    document.getElementById('breathRow').hidden=!(state.scene==='beach'&&state.swimming);
+    if(state.scene!=='beach'){state.swimming=false;document.getElementById('swimLabel').textContent='Swim';}
+    state.playerX=state.scene==='beach'?0.3:0.42;state.playerY=0.78;state.speed=0;state.gear='D';setGear();
+  }
+  function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(state.toast);state.toast=setTimeout(()=>t.classList.remove('show'),1400);}
+
+  // press visuals on every .btn
+  hud.querySelectorAll('.btn').forEach(b=>{
+    const down=()=>b.classList.add('pressed'), up=()=>b.classList.remove('pressed');
+    b.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,up));
+  });
+  // pedals (hold)
+  function holdBtn(id,on,off){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);on();});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));}
+  holdBtn('btnGas',()=>state.gas=true,()=>state.gas=false);
+  holdBtn('btnBrake',()=>{state.brake=true;state.brakeHeld=0;},()=>{state.brake=false;state.brakeHeld=0;});
+  holdBtn('btnHand',()=>state.hand=true,()=>state.hand=false);
+  holdBtn('arrL',()=>state.steerX=-1,()=>state.steerX=0);
+  holdBtn('arrR',()=>state.steerX=1,()=>state.steerX=0);
+  document.getElementById('gear').addEventListener('click',()=>{state.gear=state.gear==='D'?'R':'D';setGear();showToast(state.gear==='R'?'Reverse selected':'Drive selected');});
+  function setGear(){document.getElementById('gearD').classList.toggle('on',state.gear==='D');document.getElementById('gearR').classList.toggle('on',state.gear==='R');}
+  document.getElementById('btnHorn').addEventListener('click',()=>showToast('Horn'));
+  document.getElementById('btnExit').addEventListener('click',()=>showToast('GET OUT (when stopped)'));
+  // camera cycle and the maps
+  const cams=['chase','bonnet','helmet','top'],camIds={chase:'camChase',bonnet:'camBonnet',helmet:'camHelmet',top:'camTop'};
+  state.cam='chase';
+  function setCam(c){state.cam=c;setPressed(Object.values(camIds),camIds[c]);const b=document.getElementById('cambadge');b.textContent=c==='helmet'?'Helmet · bike':c;b.hidden=false;clearTimeout(state.camT);state.camT=setTimeout(()=>b.hidden=true,1400);}
+  Object.keys(camIds).forEach(c=>document.getElementById(camIds[c]).addEventListener('click',()=>setCam(c)));
+  document.getElementById('btnCam').addEventListener('click',()=>setCam(cams[(cams.indexOf(state.cam)+1)%cams.length]));
+  const mapOv=document.getElementById('mapOv');state.zoom=1;state.northUp=true;state.layers={roads:true,rail:true,jobs:true,places:true,homes:false,traffic:false};
+  function openMap(){mapOv.hidden=false;pauseOv.hidden=true;setOv.hidden=true;drawMap();}
+  document.getElementById('mini').addEventListener('click',openMap);
+  document.getElementById('openMap').addEventListener('click',openMap);
+  document.getElementById('pMap').addEventListener('click',openMap);
+  document.getElementById('mapClose').addEventListener('click',()=>mapOv.hidden=true);
+  document.getElementById('zoomIn').addEventListener('click',()=>{state.zoom=Math.max(0.5,state.zoom/1.5);drawMap();});
+  document.getElementById('zoomOut').addEventListener('click',()=>{state.zoom=Math.min(6,state.zoom*1.5);drawMap();});
+  document.getElementById('zoomMe').addEventListener('click',()=>{state.zoom=1;drawMap();showToast('Centred on you');});
+  document.getElementById('mapNorth').addEventListener('click',()=>{state.northUp=!state.northUp;drawMap();showToast(state.northUp?'North up':'Heading up');});
+  document.getElementById('mapRoute').addEventListener('click',()=>showToast('Tap a place, then SET ROUTE: the line follows the roads'));
+  document.getElementById('mapCard').addEventListener('click',()=>showToast('Route set · the minimap shows the next turn'));
+  document.querySelectorAll('#layers button').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));state.layers[b.dataset.layer]=on;drawMap();}));
+  document.getElementById('btnAction').addEventListener('click',()=>showToast('ACTION: Get in the hatchback'));
+  document.getElementById('btnHit').addEventListener('click',()=>showToast('HIT: a jab'));
+  document.getElementById('btnJump').addEventListener('click',()=>showToast('JUMP'));
+  // pause and settings overlays
+  const pauseOv=document.getElementById('pauseOv'), setOv=document.getElementById('setOv');
+  function openPause(){pauseOv.hidden=false;setOv.hidden=true;}
+  function closeAll(){pauseOv.hidden=true;setOv.hidden=true;}
+  ['btnPause','btnPause2'].forEach(id=>document.getElementById(id).addEventListener('click',openPause));
+  document.getElementById('btnExit').addEventListener('dblclick',openPause);
+  ['pResume','pauseResumeTop'].forEach(id=>document.getElementById(id).addEventListener('click',closeAll));
+  document.getElementById('pMap').addEventListener('click',()=>showToast('CITY MAP would open'));
+  document.getElementById('pTitle').addEventListener('click',()=>showToast('Back to the title (asks first)'));
+  document.getElementById('pSettings').addEventListener('click',()=>{pauseOv.hidden=true;setOv.hidden=false;});
+  document.getElementById('setBack').addEventListener('click',openPause);
+  const tabs={tabGame:'tabPaneGame',tabGfx:'tabPaneGfx',tabCtl:'tabPaneCtl'};
+  Object.keys(tabs).forEach(id=>document.getElementById(id).addEventListener('click',()=>{Object.keys(tabs).forEach(k=>{document.getElementById(k).setAttribute('aria-pressed',String(k===id));document.getElementById(tabs[k]).hidden=k!==id;});}));
+  hud.querySelectorAll('.row[data-cycle]').forEach(r=>r.addEventListener('click',()=>{const opts=r.dataset.cycle.split('|');const v=r.querySelector('.v');const i=opts.indexOf(v.textContent.trim());if(opts.length===1){showToast(opts[0]);return;}const next=opts[(i+1)%opts.length];v.textContent=next;v.classList.toggle('off',next==='Off'||next==='Standard');}));
+  document.getElementById('rowSteer').addEventListener('click',()=>{const order=['ring','wheel','arrows'];const i=(order.indexOf(state.steer)+1)%3;state.steer=order[i];setPressed(Object.keys(steers),Object.keys(steers)[i]);applyScene();document.querySelectorAll('#rowSteer .v.seg span').forEach((s,k)=>s.classList.toggle('on',k===i));});
+  document.getElementById('btnJobs').addEventListener('click',()=>showToast('JOBS board'));
+  document.getElementById('btnSwim').addEventListener('click',()=>{
+    state.swimming=!state.swimming;document.getElementById('swimLabel').textContent=state.swimming?'Wade out':'Swim';
+    document.getElementById('breathRow').hidden=!state.swimming;
+    if(state.swimming){state.playerX=0.68;state.playerY=0.62;}else{state.playerX=0.3;state.playerY=0.78;}
+  });
+  document.getElementById('btnDrink').addEventListener('click',()=>{state.thirst=100;showToast('Tender coconut · ₹40 · thirst restored');});
+
+  // stick drag
+  const stick=document.getElementById('stick');let dragging=false;
+  stick.addEventListener('pointerdown',e=>{dragging=true;stick.setPointerCapture(e.pointerId);moveStick(e);});
+  stick.addEventListener('pointermove',e=>{if(dragging)moveStick(e);});
+  ['pointerup','pointercancel'].forEach(ev=>stick.addEventListener(ev,()=>{dragging=false;state.stick={x:0,y:0};}));
+  function moveStick(e){const r=stick.getBoundingClientRect();let dx=(e.clientX-(r.left+r.width/2))/(r.width/2),dy=(e.clientY-(r.top+r.height/2))/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}state.stick={x:dx,y:dy};}
+  // ring: slide left/right inside the ring
+  const ring=document.getElementById('ring'),knob=document.getElementById('knob');let rdrag=false;
+  ring.addEventListener('pointerdown',e=>{rdrag=true;ring.setPointerCapture(e.pointerId);ringMove(e);});
+  ring.addEventListener('pointermove',e=>{if(rdrag)ringMove(e);});
+  ['pointerup','pointercancel'].forEach(ev=>ring.addEventListener(ev,()=>{rdrag=false;state.steerX=0;}));
+  function ringMove(e){const r=ring.getBoundingClientRect();state.steerX=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width/2)));}
+  // wheel: angle drag
+  const wheel=document.getElementById('wheel');let wdrag=false,wStart=0,wBase=0;
+  function ang(e){const r=wheel.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));}
+  wheel.addEventListener('pointerdown',e=>{wdrag=true;wheel.setPointerCapture(e.pointerId);wStart=ang(e);wBase=state.steerX;});
+  wheel.addEventListener('pointermove',e=>{if(!wdrag)return;let d=ang(e)-wStart;d=Math.atan2(Math.sin(d),Math.cos(d));state.steerX=Math.max(-1,Math.min(1,wBase+d/(Math.PI*0.75)));});
+  ['pointerup','pointercancel'].forEach(ev=>wheel.addEventListener(ev,()=>{wdrag=false;state.steerX=0;}));
+
+  // ---------- drawing ----------
+  function sky(night){const g=ctx.createLinearGradient(0,0,0,H*0.55);
+    if(night){g.addColorStop(0,'#070b18');g.addColorStop(1,'#2a2440');}else{g.addColorStop(0,'#5c86c2');g.addColorStop(0.6,'#f0c592');g.addColorStop(1,'#ffb26a');}
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H*0.55);}
+  function shade(hex,k){const n=parseInt(hex.slice(1),16);return `rgb(${((n>>16)*k)|0},${(((n>>8)&255)*k)|0},${((n&255)*k)|0})`;}
+  function street(t,night){
+    sky(night);
+    const cols=['#e9d9b7','#f3c6b0','#cfe3d9','#f1e3a9','#d8d0e8'];
+    const scroll=state.scene==='drive'?state.roadOffset:0;
+    for(let i=0;i<10;i++){const x=((i*110-20-scroll*0.15)%(W+120)+W+120)%(W+120)-120,h=90+((i*53)%80);ctx.fillStyle=night?shade(cols[i%5],0.25):cols[i%5];ctx.fillRect(x,H*0.55-h,100,h);
+      for(let w=0;w<3;w++)for(let f=0;f<Math.floor(h/28);f++){ctx.fillStyle=night?((i+w+f)%3?'#ffd27a':'#2b2a33'):'#6a6a78';ctx.fillRect(x+14+w*28,H*0.55-h+10+f*28,14,14);}
+      ctx.fillStyle=night?'#2a2a2a':['#1f6fae','#c9372c','#2a8f5a'][i%3];ctx.fillRect(x+6,H*0.55-28,88,16);}
+    ctx.fillStyle=night?'#1a1f2b':'#4f4f54';ctx.fillRect(0,H*0.55,W,H*0.45);
+    ctx.fillStyle=night?'#23283a':'#9c8a6a';ctx.fillRect(0,H*0.55,W,18);
+    if(state.scene==='drive'){
+      const cam=state.cam, rev=state.speed<-0.5;
+      if(cam==='top'){
+        // top-down: straight road, the car as a box, dashes scrolling toward the viewer
+        ctx.fillStyle=night?'#0f1422':'#5a5a5a';ctx.fillRect(0,0,W,H);ctx.fillStyle=night?'#15192a':'#3f3f44';ctx.fillRect(W*0.34,0,W*0.32,H);
+        ctx.strokeStyle='#efe6cc';ctx.lineWidth=3;ctx.setLineDash([26,20]);ctx.lineDashOffset=-state.roadOffset;ctx.beginPath();ctx.moveTo(W*0.5,0);ctx.lineTo(W*0.5,H);ctx.stroke();ctx.setLineDash([]);
+        ctx.save();ctx.translate(W*0.5+state.lane*40,H*0.6);ctx.rotate(state.lane*0.2);ctx.fillStyle='#c9372c';ctx.fillRect(-16,-34,32,68);ctx.fillStyle='#1a1a1a';ctx.fillRect(-13,-20,26,22);ctx.restore();
+        for(const lx of [W*0.3,W*0.7]){ctx.fillStyle=night?'#ffd27a':'#55585e';ctx.beginPath();ctx.arc(lx,(state.roadOffset*0.3)%H,night?22:4,0,Math.PI*2);ctx.fill();}
+        return;
+      }
+      // perspective road: widen with speed (lens), lower horizon for bonnet and helmet views
+      const horizon=cam==='chase'?0.56:0.52, spread=1+Math.min(0.25,Math.abs(state.speed)/320);
+      ctx.fillStyle=night?'#15192a':'#3f3f44';ctx.beginPath();ctx.moveTo(W*(0.5-0.12*spread),H*horizon);ctx.lineTo(W*(0.5+0.12*spread),H*horizon);ctx.lineTo(W*1.05,H);ctx.lineTo(-W*0.05,H);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=night?'#a09a80':'#efe6cc';ctx.lineWidth=3;const dir=rev?-1:1;
+      for(let k=0;k<8;k++){const p=((k/8)+(dir*state.roadOffset*0.004)%1+1)%1;const y0=H*horizon+(H*(1-horizon))*p*p,y1=H*horizon+(H*(1-horizon))*Math.min(1,(p+0.05)*(p+0.05));const x=W*0.5+state.lane*(y0-H*horizon)*0.6;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x+state.lane*(y1-y0)*0.6,y1);ctx.stroke();}
+      if(cam==='chase'){
+        ctx.fillStyle=night?'#8a2a22':'#c9372c';ctx.beginPath();ctx.moveTo(W*0.18,H);ctx.lineTo(W*0.3,H*0.74);ctx.lineTo(W*0.7,H*0.74);ctx.lineTo(W*0.82,H);ctx.closePath();ctx.fill();
+        ctx.fillStyle=night?'rgba(255,230,160,.9)':'rgba(255,255,255,.5)';ctx.fillRect(W*0.31,H*0.745,W*0.06,8);ctx.fillRect(W*0.63,H*0.745,W*0.06,8);
+      }else if(cam==='bonnet'){
+        ctx.fillStyle=night?'#6a2019':'#b8321f';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*0.12,H*0.9);ctx.lineTo(W*0.88,H*0.9);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+      }else if(cam==='helmet'){
+        // handlebars and a mirror, the view leans with the steer
+        ctx.save();ctx.translate(W*0.5,H*0.86);ctx.rotate(-state.lane*0.18);ctx.fillStyle='#222';ctx.fillRect(-W*0.26,-6,W*0.52,10);ctx.fillStyle='#8a8f96';ctx.fillRect(-W*0.26,-10,36,18);ctx.fillRect(W*0.26-36,-10,36,18);ctx.fillStyle='#1b1d22';ctx.beginPath();ctx.ellipse(-W*0.21,-34,20,12,0,0,Math.PI*2);ctx.fill();ctx.restore();
+        ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(W*0.5,H*0.5,W*0.62,H*0.62,0,0,Math.PI*2);ctx.rect(W,0,-W,H);ctx.fill('evenodd');
+      }
+      if(rev&&cam!=='top'){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H*0.08);ctx.fillStyle='#ffb703';ctx.font='bold 14px Oswald, sans-serif';ctx.textAlign='center';ctx.fillText('REAR VIEW · REVERSING',W*0.5,H*0.055);}
+    }else{
+      ctx.setLineDash([24,18]);ctx.strokeStyle=night?'#8a8a7a':'#e8e0c8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,H*0.8);ctx.lineTo(W,H*0.8);ctx.stroke();ctx.setLineDash([]);
+      for(let k=0;k<7;k++){ctx.fillStyle=night?'#b9b9b9':'#f4f1ea';ctx.fillRect(360+k*34,H*0.58,22,H*0.4);}
+      person(W*state.playerX,H*state.playerY,night,false,t);
+    }
+    for(const lx of [150,620]){ctx.fillStyle='#55585e';ctx.fillRect(lx,H*0.3,5,H*0.25);
+      if(night){const g=ctx.createRadialGradient(lx+2,H*0.3,2,lx+2,H*0.3,140);g.addColorStop(0,'rgba(255,170,60,.9)');g.addColorStop(1,'rgba(255,140,40,0)');ctx.fillStyle=g;ctx.fillRect(lx-140,H*0.2,284,320);}}
+  }
+  function beach(t,night){
+    sky(night);const seaTop=H*0.42;
+    const g=ctx.createLinearGradient(0,seaTop,0,H*0.78);g.addColorStop(0,night?'#0f2a3a':'#2c8fa8');g.addColorStop(1,night?'#16394d':'#5ab6c7');ctx.fillStyle=g;ctx.fillRect(0,seaTop,W,H*0.36);
+    ctx.fillStyle=night?'#6c5b3f':'#e2c48f';ctx.fillRect(0,H*0.62,W,H*0.38);
+    const phase=Math.sin(t*0.9),shore=H*0.66+phase*22;
+    ctx.fillStyle=night?'rgba(40,32,20,.55)':'rgba(120,95,60,.35)';ctx.fillRect(0,shore-8,W,H*0.70-shore+22);
+    for(let L=3;L>=1;L--){const y0=shore-18*L-6,amp=5+L*3,k=0.012-L*0.002,speed=1.4+L*0.3;ctx.beginPath();ctx.moveTo(0,H);
+      for(let x=0;x<=W;x+=6){const y=y0+Math.sin(x*k+t*speed)*amp+Math.sin(x*k*2.3-t*speed*0.7)*amp*0.4;ctx.lineTo(x,y);}
+      ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=L===1?(night?'rgba(210,225,235,.85)':'rgba(240,250,255,.9)'):(night?`rgba(40,${90+L*20},${120+L*20},.75)`:`rgba(${80+L*20},${170+L*15},200,.8)`);ctx.fill();}
+    ctx.beginPath();for(let x=0;x<=W;x+=6){const y=shore+Math.sin(x*0.02+t*1.6)*4;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.stroke();
+    stall(W*0.14,H*0.7,night);
+    for(const px of [60,830]){ctx.fillStyle=night?'#1a1710':'#3a4a2a';ctx.fillRect(px,H*0.25,6,H*0.4);for(let a=0;a<5;a++){ctx.beginPath();ctx.ellipse(px+3+Math.cos(a*1.26)*26,H*0.25+Math.sin(a*1.26)*10-8,30,8,a*1.26,0,Math.PI*2);ctx.fill();}}
+    if(state.swimming)swimmer(W*state.playerX+Math.sin(t*2)*6,H*state.playerY+Math.sin(t*1.8)*4,night,t);else person(W*state.playerX,H*state.playerY,night,true,t);
+  }
+  function stall(x,y,night){ctx.fillStyle=night?'#5a3d2a':'#a0522d';ctx.fillRect(x-30,y-50,60,8);ctx.fillStyle=night?'#3a2a1a':'#7a4a2a';ctx.fillRect(x-28,y-42,4,42);ctx.fillRect(x+24,y-42,4,42);
+    ctx.fillStyle=night?'#2b2b2b':'#f1e3a9';ctx.fillRect(x-30,y-58,60,10);for(let i=0;i<6;i++){ctx.fillStyle=night?'#3d5a2a':'#7cb342';ctx.beginPath();ctx.arc(x-20+i*8,y-6,6,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle=night?'#ccc':'#222';ctx.font='bold 9px Noto Sans Tamil, sans-serif';ctx.fillText('இளநீர் ₹40',x-24,y-44);}
+  function person(x,y,night,beachwear,t){ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,2,16,5,0,0,Math.PI*2);ctx.fill();
+    const walk=Math.hypot(state.stick.x,state.stick.y)>0.1?Math.sin(t*10)*6:0;
+    ctx.strokeStyle=night?'#2a2420':'#3b2a1f';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(-4-walk*0.5,-26);ctx.moveTo(4,0);ctx.lineTo(4+walk*0.5,-26);ctx.stroke();
+    ctx.fillStyle=beachwear?'#f4f1ea':'#3b78b8';ctx.fillRect(-10,-58,20,34);
+    ctx.strokeStyle='#8d5a3b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-10,-54);ctx.lineTo(-16+walk*0.6,-30);ctx.moveTo(10,-54);ctx.lineTo(16-walk*0.6,-30);ctx.stroke();
+    ctx.fillStyle='#8d5a3b';ctx.beginPath();ctx.arc(0,-68,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1a1410';ctx.beginPath();ctx.arc(0,-72,9,Math.PI,0);ctx.fill();ctx.restore();}
+  function swimmer(x,y,night,t){ctx.save();ctx.translate(x,y);ctx.fillStyle='#8d5a3b';ctx.beginPath();ctx.arc(0,-6,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1a1410';ctx.beginPath();ctx.arc(0,-9,8,Math.PI,0);ctx.fill();
+    ctx.strokeStyle='#8d5a3b';ctx.lineWidth=5;const a=Math.sin(t*4);ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(-22,-10-a*10);ctx.moveTo(6,-2);ctx.lineTo(22,-10+a*10);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(0,4,26,5,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+
+  // ---------- maps ----------
+  // A small invented street grid in metres round the player (not real data): avenues every 120 m,
+  // streets every 60 m, one diagonal main road, a rail line, a few places.
+  const roads=[];for(let i=-6;i<=6;i++){roads.push({a:[i*120,-900],b:[i*120,900],main:i%3===0,name:(i%3===0?['2nd Avenue','2வது நிழற்சாலை']:['Street','தெரு'])});roads.push({a:[-900,i*60],b:[900,i*60],main:false,name:['Street','தெரு']});}
+  roads.push({a:[-900,-600],b:[900,500],main:true,name:['Poonamallee High Rd','பூந்தமல்லி நெடுஞ்சாலை']});
+  const rail=[[-900,300],[-300,250],[200,260],[900,180]];
+  const places=[{x:300,y:260,k:'station',n:['Thiruvallikeni','திருவல்லிக்கேணி']},{x:-240,y:-60,k:'job',n:['Taxi stand','டாக்சி நிலையம்']},{x:120,y:-300,k:'place',n:['Temple','கோவில்']},{x:-120,y:180,k:'home',n:['For sale ₹6,000','விற்பனைக்கு']},{x:480,y:-120,k:'job',n:['Courier','கூரியர்']},{x:0,y:-120,k:'mission',n:['Marker','குறி']}];
+  const route=[[0,0],[0,-120],[120,-120],[120,-300]];
+  const kcol={station:'#4cc3ff',job:'#ffb703',place:'#59d2b0',home:'#ff8fa3',mission:'#ffb703'};
+  function worldToCanvas(x,y,cx,cy,ppm,rot){const c=Math.cos(rot),s=Math.sin(rot);return [cx+(x*c-y*s)*ppm,cy+(x*s+y*c)*ppm];}
+  function glyph(g,k,x,y,r){g.fillStyle=kcol[k];g.strokeStyle='#0c1118';g.lineWidth=1.5;g.beginPath();
+    if(k==='mission'){g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();}
+    else if(k==='job'){g.moveTo(x-r,y-r);g.lineTo(x+r,y-r);g.lineTo(x,y+r);g.closePath();}
+    else if(k==='home'){g.rect(x-r,y-r,2*r,2*r);}
+    else if(k==='station'){g.arc(x,y,r,0,Math.PI*2);}
+    else{g.arc(x,y,r,0,Math.PI*2);g.fill();g.beginPath();g.arc(x,y,r*0.45,0,Math.PI*2);g.fillStyle='#0c1118';}
+    g.fill();g.stroke();}
+  function paintRoads(g,cx,cy,ppm,rot,labels){
+    for(const r of roads){const [x0,y0]=worldToCanvas(r.a[0],r.a[1],cx,cy,ppm,rot),[x1,y1]=worldToCanvas(r.b[0],r.b[1],cx,cy,ppm,rot);
+      g.strokeStyle=r.main?'#8e8572':'#4a4f58';g.lineWidth=r.main?Math.max(3,9*ppm):Math.max(1.5,5*ppm);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+      if(labels&&r.main){const mx=(x0+x1)/2,my=(y0+y1)/2,ang=Math.atan2(y1-y0,x1-x0);g.save();g.translate(mx,my);g.rotate(Math.abs(ang)>Math.PI/2?ang+Math.PI:ang);g.fillStyle='#e8e0c8';g.font='500 11px Noto Sans Tamil, Noto Sans, sans-serif';g.textAlign='center';g.fillText(r.name[1],0,-5);g.font='11px Noto Sans, sans-serif';g.fillText(r.name[0],0,10);g.restore();}}
+  }
+  function drawMini(){
+    const mc=document.getElementById('miniCanvas'),g=mc.getContext('2d');const S=mc.width,cx=S/2,cy=S/2;g.clearRect(0,0,S,S);
+    const square=state.miniSquare;const r=S/2-4;
+    g.save();g.beginPath();if(square){g.roundRect(4,4,S-8,S-8,28);}else{g.arc(cx,cy,r,0,Math.PI*2);}g.clip();
+    g.fillStyle='rgba(12,17,24,.78)';g.fillRect(0,0,S,S);
+    const rot=state.northUp?0:-(state.lane*0.4);const ppm=S/(square?300:260);
+    paintRoads(g,cx,cy,ppm,rot,false);
+    // route
+    g.strokeStyle='#38bdf8';g.lineWidth=3;g.beginPath();route.forEach((p,i)=>{const [x,y]=worldToCanvas(p[0],p[1],cx,cy,ppm,rot);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+    for(const p of places){if(p.k==='home'&&!state.layers.homes)continue;const [x,y]=worldToCanvas(p.x,p.y,cx,cy,ppm,rot);if(Math.hypot(x-cx,y-cy)<r-8)glyph(g,p.k,x,y,5);}
+    // player arrow
+    g.fillStyle='#fff';g.beginPath();g.moveTo(cx,cy-9);g.lineTo(cx+6,cy+6);g.lineTo(cx,cy+2);g.lineTo(cx-6,cy+6);g.closePath();g.fill();
+    g.restore();
+    g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=2;g.beginPath();if(square){g.roundRect(4,4,S-8,S-8,28);}else{g.arc(cx,cy,r,0,Math.PI*2);}g.stroke();
+    const [nx,ny]=[cx+Math.sin(rot)*(r-12),cy-Math.cos(rot)*(r-12)];g.fillStyle='#ffb703';g.font='bold 12px Noto Sans';g.textAlign='center';g.fillText('N',nx,ny+4);
+  }
+  function drawMap(){
+    const mc=document.getElementById('mapCanvas'),g=mc.getContext('2d');const Wm=mc.width,Hm=mc.height,cx=Wm/2,cy=Hm/2;g.clearRect(0,0,Wm,Hm);
+    g.fillStyle='#0c1118';g.fillRect(0,0,Wm,Hm);const ppm=0.42/state.zoom;const rot=state.northUp?0:-(state.lane*0.4);
+    // blocks
+    g.fillStyle='#161c25';for(let i=-6;i<6;i++)for(let j=-15;j<15;j++){const [x,y]=worldToCanvas(i*120+6,j*60+6,cx,cy,ppm,rot);g.fillRect(x,y,108*ppm,48*ppm);}
+    if(state.layers.roads)paintRoads(g,cx,cy,ppm,rot,state.zoom<2);
+    if(state.layers.traffic){g.strokeStyle='rgba(255,90,74,.85)';g.lineWidth=Math.max(3,9*ppm);g.beginPath();const [x0,y0]=worldToCanvas(-360,-600,cx,cy,ppm,rot),[x1,y1]=worldToCanvas(-120,-300,cx,cy,ppm,rot);g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
+    if(state.layers.rail){g.strokeStyle='#4cc3ff';g.lineWidth=Math.max(2,4*ppm);g.setLineDash([10,6]);g.beginPath();rail.forEach((p,i)=>{const [x,y]=worldToCanvas(p[0],p[1],cx,cy,ppm,rot);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.setLineDash([]);}
+    g.strokeStyle='rgba(56,189,248,.9)';g.lineWidth=5;g.beginPath();route.forEach((p,i)=>{const [x,y]=worldToCanvas(p[0],p[1],cx,cy,ppm,rot);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+    for(const p of places){if((p.k==='job'&&!state.layers.jobs)||(p.k==='place'&&!state.layers.places)||(p.k==='home'&&!state.layers.homes)||(p.k==='station'&&!state.layers.rail))continue;
+      const [x,y]=worldToCanvas(p.x,p.y,cx,cy,ppm,rot);glyph(g,p.k,x,y,7);if(state.zoom<3){g.fillStyle='#fff';g.textAlign='left';g.font='500 12px Noto Sans Tamil, Noto Sans, sans-serif';g.fillText(p.n[1],x+11,y-2);g.font='11px Noto Sans, sans-serif';g.fillStyle='#cfc8bb';g.fillText(p.n[0],x+11,y+12);}}
+    g.fillStyle='#fff';g.beginPath();g.moveTo(cx,cy-11);g.lineTo(cx+8,cy+8);g.lineTo(cx,cy+3);g.lineTo(cx-8,cy+8);g.closePath();g.fill();
+    g.fillStyle='#ffb703';g.font='bold 13px Noto Sans';g.textAlign='center';const [nx,ny]=[cx+Math.sin(rot)*160,cy-Math.cos(rot)*160];g.fillText('N',nx,ny);
+  }
+  state.miniSquare=true;
+  let miniTick=0;
+
+  let last=performance.now();const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(now){
+    const dt=Math.min(0.05,(now-last)/1000);last=now;state.t+=reduce?0:dt;
+    if(state.scene==='drive'){
+      // simple car: gas accelerates in gear, brake decelerates, held brake at rest reverses, handbrake kills speed
+      if(state.brake){if(Math.abs(state.speed)<2){state.brakeHeld+=dt;if(state.brakeHeld>0.6&&state.gear!=='R'){state.gear='R';setGear();}}state.speed=Math.max(0,Math.abs(state.speed)-60*dt)*Math.sign(state.speed||1);
+        if(state.gear==='R'&&state.brakeHeld>0.6)state.speed=Math.max(-18,state.speed-20*dt);}
+      else if(state.gas){state.speed=state.gear==='D'?Math.min(80,state.speed+28*dt):Math.max(-18,state.speed-20*dt);if(state.gear==='R'&&state.speed>0)state.speed=0;}
+      else state.speed-=Math.sign(state.speed)*Math.min(Math.abs(state.speed),12*dt);
+      if(state.hand)state.speed-=Math.sign(state.speed)*Math.min(Math.abs(state.speed),90*dt);
+      if(state.gear==='R'&&state.gas&&state.speed>-0.5&&!state.brake){state.speed=Math.max(-18,state.speed-20*dt);}
+      if(state.gear==='D'&&state.speed>=0&&!state.brake)state.brakeHeld=0;
+      state.roadOffset+=state.speed*dt*6;state.lane+=(state.steerX-state.lane)*Math.min(1,dt*6);
+      document.getElementById('speedo').innerHTML=Math.round(Math.abs(state.speed))+'<small>km/h · '+state.gear+'</small>';
+      document.getElementById('hint').hidden=Math.abs(state.speed)>3;
+      knob.style.transform=`translate(${state.steerX*34}px,0)`;
+      wheel.style.transform=`rotate(${state.steerX*135}deg)`;
+    }
+    const moving=Math.hypot(state.stick.x,state.stick.y)>0.1;
+    if(state.scene!=='drive'){state.playerX=Math.max(0.05,Math.min(0.95,state.playerX+state.stick.x*dt*0.18));state.playerY=Math.max(0.5,Math.min(0.92,state.playerY+state.stick.y*dt*0.18));}
+    const hot=!state.night;
+    state.thirst=Math.max(0,state.thirst-dt*(hot?0.9:0.3)*(moving?2:1)*(state.swimming?1.5:1));
+    if(state.scene==='beach'&&state.swimming){const deep=state.playerY<0.62;state.breath=Math.max(0,Math.min(100,state.breath+(deep?-dt*8:dt*14)));}else state.breath=Math.min(100,state.breath+dt*20);
+    const th=document.getElementById('thirst');th.style.width=state.thirst+'%';th.classList.toggle('low',state.thirst<25);
+    const br=document.getElementById('breath');br.style.width=state.breath+'%';br.classList.toggle('low',state.breath<25);
+    if(state.scene==='foot'){document.getElementById('actionLabel').textContent=state.playerX>0.6?'Get in':'Talk';document.getElementById('btnAction').classList.toggle('dim',state.playerX>0.3&&state.playerX<=0.6);}
+    if(state.scene==='beach'){const near=Math.abs(state.playerX-0.14)<0.12&&!state.swimming;document.getElementById('btnDrink').classList.toggle('dim',!near);}
+    ctx.clearRect(0,0,W,H);
+    if(state.scene==='beach')beach(state.t,state.night);else street(state.t,state.night);
+    if((miniTick+=dt)>0.1){miniTick=0;if(state.scene!=='beach')drawMini();}
+    requestAnimationFrame(frame);
+  }
+  applyScene();requestAnimationFrame(frame);
+})();
+</script>

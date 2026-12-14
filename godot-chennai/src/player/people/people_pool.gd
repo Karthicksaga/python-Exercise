@@ -66,7 +66,9 @@ static func _measure_sole_offset(scene: PackedScene) -> float:
 		if not meshes.is_empty():
 			var soles := SoleSet.from_meshes(meshes, sk, rig)
 			if soles.vertex_count() > 0:
-				offset = maxf(0.0, -soles.lowest(rig.rest_model()))
+				# Rest soles exactly on y = 0: lifted when they are below it, lowered when the
+				# model's feet rest above its origin (the boots of three workers hovered 2.6 cm).
+				offset = -soles.lowest(rig.rest_model())
 	inst.free()
 	return offset
 
@@ -88,7 +90,7 @@ func _make(id: String) -> PersonView:
 	var scene: PackedScene = _scenes.get(id)
 	if scene == null:
 		return null
-	var v := PersonView.make(id, scene, float(manifest.entry(id).get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	var v := _build(id, scene)
 	v.visible = false
 	add_child(v)
 	made += 1
@@ -100,7 +102,16 @@ func make_view(id: String) -> PersonView:
 	var scene: PackedScene = _scenes.get(id)
 	if scene == null:
 		return null
-	return PersonView.make(id, scene, float(manifest.entry(id).get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	return _build(id, scene)
+
+
+## A view of `id` with the figures the manifest holds for that person.
+func _build(id: String, scene: PackedScene) -> PersonView:
+	var entry := manifest.entry(id)
+	var v := PersonView.make(id, scene, float(entry.get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	var clip_speeds: Dictionary = entry.get("clipSpeedsMps", {})
+	v.walk_clip_speed = float(clip_speeds.get("walk", PersonView.WALK_CLIP_SPEED))
+	return v
 
 
 func _give_back(v: PersonView) -> void:

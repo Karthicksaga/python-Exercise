@@ -18,6 +18,9 @@ signal title_requested
 signal pause_requested
 signal map_requested
 signal journal_requested
+## The menu opened or closed (the map credit on the HUD steps aside while it is open, G-455).
+signal opened
+signal closed
 
 ## The PAUSE button (G-290): a round glass icon, 40 to the eye, a 48 hit area.
 const PAUSE_VISUAL := 40.0

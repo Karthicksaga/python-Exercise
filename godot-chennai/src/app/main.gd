@@ -55,8 +55,14 @@ var title_seed: int = -1
 var title_spot: StringName = &""
 ## Quality, overlay, perf log, feature switches (`PerfWiring`).
 var perf: PerfWiring = null
-## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-220).
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-219, G-520).
 var transit: TransitLayer = null
+## Tea kadais, messes, markets, beach stalls, bus stands and parks with their people and goods (G-550…G-555).
+var places: PlacesLayer = null
+## Dogs and ponies on the beaches (G-556).
+var animals: BeachAnimals = null
+## The beach animals are drawn only when this is on (G-556; the realistic models of G-576 since 29 Nov).
+const ANIMALS_ON := true
 ## Watches for a stalled main loop while loading (see `_watch_frames`).
 var _watchdog: Thread = null
 var _watching: bool = false
@@ -104,6 +110,8 @@ func _on_language() -> void:
 
 func _set_state(next: StringName) -> void:
 	state = next
+	# The time of day moves only in a game (loading took ~26 game minutes of golden hour, 27 Nov).
+	GameLoop.clock_running = next != &"loading" and next != &"title" and next != &"failed"
 	print("[boot] %s" % next)
 	state_changed.emit(next)
 
@@ -137,7 +145,8 @@ func _load() -> void:
 	var roads := source.loaded_roads()
 	hud.set_world_text(Tr.line("hud.world_text", [_thousands(roads.size()), _thousands(source.chunk_count())]))
 	hud.set_credit(source.get_attribution())
-	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library)
+	pause_menu.set_credit(source.get_attribution())
+	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library, source.get_data_credits())
 	if OS.get_cmdline_user_args().has("--start=play"):
 		play()
 	else:
@@ -233,6 +242,7 @@ func _add_player() -> String:
 		return error
 	var start: Vector2 = world.spawn["point"]
 	rig.place(WorldOrigin.to_scene(start, 0.05), world.spawn["heading"])
+	rig.body.ground_lift = world.drawn_ground_y
 	world.focus_node = rig.body
 	world.manage_origin = true
 	WorldOrigin.shifted.connect(func(_offset: Vector3) -> void: rig.camera.snap())
@@ -256,8 +266,63 @@ func _add_play() -> String:
 	var error := await play_wiring.prepare(world.spawn["point"])
 	if error == "":
 		_add_carjacking()
+		_add_culture()
 		error = await _add_combat()
+	if error == "":
+		error = await _add_transit()
+	if error == "":
+		error = await _add_places()
 	return error
+
+
+## The places of the street (`PlacesLayer`): the purse is the mission session's, the health the
+## fight rules', the toasts the mission HUD's.
+func _add_places() -> String:
+	if places != null or life == null:
+		return ""
+	places = PlacesLayer.make(world, rig.body, life.pool, life.cast.walkers)
+	var body := rig.body
+	var drive := play_wiring.driving
+	places.on_foot = func() -> bool: return body.is_on_foot() and not body.swimming and (drive == null or drive.mode() == &"foot")
+	rig.controls.action_context.add_source(places.offer)
+	var layer := find_child("MissionsLayer", false, false) as MissionsLayer
+	if layer != null:
+		places.money_of = func() -> int: return layer.session.runner.balance() if layer.session != null else 0
+		places.charge = func(rupees: int) -> void:
+			if layer.session != null:
+				layer.session.runner.charge(rupees)
+				layer.session.save()
+		places.toast = func(title: String, detail: String, seconds: float) -> void:
+			if layer.hud != null:
+				layer.hud.toast(title, detail, seconds)
+	if combat != null and combat.combat != null:
+		var fight := combat.combat
+		places.heal = func(amount: float) -> void: fight.health = minf(Combat.PLAYER_MAX_HEALTH, fight.health + amount)
+	world.add_child(places)
+	places.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: places.active = s == &"play")
+	title.new_game_requested.connect(places.new_game)
+	var error := await places.prepare()
+	if error != "":
+		return error
+	# Street dogs and led ponies on the sand (G-556), with the owner's approved realistic models (G-576).
+	if not ANIMALS_ON:
+		return ""
+	animals = BeachAnimals.make(world, rig.body, life.pool, life.cast.walkers, places.catalog)
+	world.add_child(animals)
+	animals.active = state == &"play"
+	state_changed.connect(func(s: StringName) -> void: animals.active = s == &"play")
+	return await animals.prepare()
+
+
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-210…G-219, G-520).
+func _add_transit() -> String:
+	if transit != null or life == null:
+		return ""
+	transit = TransitLayer.make(world, life, rig)
+	transit.driving = play_wiring.driving
+	world.add_child(transit)
+	return await transit.prepare()
 
 
 ## Fights, weapons, gangs, Wanted and the police (G-410…G-429), on the missions layer's session.
@@ -387,6 +452,7 @@ func _watch_frames() -> void:
 
 func _exit_tree() -> void:
 	_stop_watchdog()
+	GameLoop.clock_running = true
 	if get_tree() != null:
 		get_tree().paused = false
 

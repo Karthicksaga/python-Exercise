@@ -81,11 +81,21 @@ static func glass_plate(alpha: float = 0.5, radius: int = 12) -> StyleBoxFlat:
 ## Dresses `b` as a round (or pill) glass button: `inset` is the padding of the hit area round the
 ## drawn shape, `primary` gives the thin accent outline, pressed fills with the translucent accent.
 static func style_glass(b: Button, primary: bool = false, inset: float = 0.0, radius: int = ROUND) -> void:
-	var outline := Color(AMBER, 0.95) if primary else GLASS_OUTLINE
-	b.add_theme_stylebox_override("normal", glass_box(GLASS_FILL, outline, radius, inset))
-	b.add_theme_stylebox_override("hover", glass_box(GLASS_HOVER, outline, radius, inset))
-	b.add_theme_stylebox_override("pressed", glass_box(GLASS_PRESSED, AMBER, radius, inset))
-	b.add_theme_stylebox_override("hover_pressed", glass_box(GLASS_PRESSED, AMBER, radius, inset))
+	# G-575: the same dark plate as the touch buttons (`PlateStyle`): a darker fill, a soft shadow,
+	# a thin rim (amber when primary), the translucent accent when pressed.
+	var outline := Color(AMBER, 0.95) if primary else PlateStyle.RIM
+	var normal := glass_box(PlateStyle.PLATE, outline, radius, inset)
+	var hover := glass_box(Color(0.09, 0.105, 0.14, 0.78), outline, radius, inset)
+	var pressed := glass_box(GLASS_PRESSED, AMBER, radius, inset)
+	pressed.set_border_width_all(2)
+	for box: StyleBoxFlat in [normal, hover, pressed]:
+		box.shadow_color = Color(0, 0, 0, 0.4)
+		box.shadow_size = 5
+		box.shadow_offset = Vector2(0, 3)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
 	b.add_theme_stylebox_override("disabled", glass_box(Color(GLASS_FILL, 0.2), Color(1, 1, 1, 0.15), radius, inset))
 	b.add_theme_stylebox_override("focus", glass_box(Color.TRANSPARENT, AMBER, radius, inset))
 	for colour: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:

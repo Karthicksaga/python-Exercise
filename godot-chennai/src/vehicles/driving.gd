@@ -52,6 +52,7 @@ var _wet := false
 ## Touch controls held (copied in by the composition root each step).
 var touch_gas := false
 var touch_brake := false
+var touch_handbrake := false
 var touch_steer := 0.0
 ## How hard GAS and BRAKE are held, 0..1: 1 for a key or a touch, the trigger's travel on a pad.
 var gas_amount := 1.0
@@ -64,6 +65,8 @@ var reverse_hold := ReverseHold.new()
 ## Held inputs (set by `DriveInput`/the touch controls, or directly by tests).
 var gas := false
 var brake := false
+## The handbrake (G-575): a small HB button, X on a keyboard or pad.
+var handbrake := false
 var steer := 0.0
 
 ## False ignores the keyboard, pad and touch (menus); held inputs are let go.
@@ -73,9 +76,11 @@ var reads_devices: bool = true:
 		if not on:
 			gas = false
 			brake = false
+			handbrake = false
 			steer = 0.0
 			touch_gas = false
 			touch_brake = false
+			touch_handbrake = false
 			touch_steer = 0.0
 
 var gearbox := Gearbox.new()
@@ -257,6 +262,7 @@ func _drive_step(dt: float) -> void:
 		if brake and brake_amount < 1.0 and gearbox.gear != "P" and gearbox.pending == "":
 			c.brake *= brake_amount
 	v.set_controls(c.throttle, c.steer, c.brake)
+	v.handbrake = handbrake
 	var hint := gearbox.consume_hint()
 	if hint != "":
 		toast.emit(hint)

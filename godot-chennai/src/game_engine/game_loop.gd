@@ -15,12 +15,16 @@ var physics_frames: int = 0
 var game_seconds: float = 0.0
 ## Time of day, advanced by the steps.
 var clock: GameClock = GameClock.new()
+## False while no game is being played (loading, the title menu): the time of day stands still, so a
+## new game starts at golden hour however long loading took (the composition root sets it).
+var clock_running := true
 
 
 func _physics_process(delta: float) -> void:
 	physics_frames += 1
 	game_seconds += delta
-	clock.advance(delta)
+	if clock_running:
+		clock.advance(delta)
 	ticked.emit(delta)
 
 

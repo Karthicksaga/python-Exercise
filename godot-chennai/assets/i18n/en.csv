@@ -1,4 +1,5 @@
 key,text
+about.buildings,Buildings where OpenStreetMap has none: {0}.
 about.fonts,"Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1."
 about.intro,An original game set in real Chennai.
 about.map,"Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none."
@@ -30,7 +31,12 @@ ctl.action,ACTION
 ctl.brake,BRAKE
 ctl.exit,EXIT
 ctl.exit_tip,Exit
+ctl.get_out,GET OUT
 ctl.gas,GAS
+ctl.gear_d,D
+ctl.gear_r,R
+ctl.handbrake,HB
+ctl.handbrake_tip,Handbrake
 ctl.hold_reverse,hold to reverse
 ctl.horn,HORN
 ctl.jump,JUMP
@@ -237,6 +243,44 @@ hud.replay,(replay)
 hud.stages,Stages {0}/{1}
 hud.take,TAKE
 hud.world_text,{0} roads · {1} chunks
+item.bajji,Bajji
+item.balloon_game,Balloon shooting
+item.banana,Banana
+item.biscuit,Biscuit
+item.brinjal,Brinjal
+item.bun,Bun
+item.cabbage,Cabbage
+item.coconut,Coconut
+item.coffee,Coffee
+item.corn,Roasted corn
+item.crab,Crab
+item.dosa,Dosa
+item.filter_coffee,Filter coffee
+item.fish_fry,Fish fry
+item.greens,Greens
+item.idli,Idli
+item.jasmine,Jasmine
+item.juice,Juice
+item.kite,Kite
+item.lemon,Lemon
+item.marigold,Marigold
+item.meals,Meals
+item.murukku,Murukku
+item.onion,Onion
+item.peanut,Boiled peanuts
+item.pomfret,Pomfret
+item.pongal,Pongal
+item.potato,Potato
+item.prawn,Prawns
+item.raw_mango,Raw mango
+item.rose,Rose
+item.sardine,Sardines
+item.seer_fish,Seer fish
+item.sundal,Sundal
+item.tea,Tea
+item.tender_coconut,Tender coconut
+item.tomato,Tomato
+item.vadai,Vadai
 job.avoid_kept,Kept off {0}: +{1}%
 job.avoid_stuck,Stuck on {0} for {1} s: -{2}%
 job.needs_rep,Needs reputation {0}
@@ -454,17 +498,30 @@ quality.explain.medium,"80% resolution, short shadows, fewer people"
 quality.high,High
 quality.low,Low
 quality.medium,Medium
+rail.announce,PF {0}: the train to {1} is arriving.
 rail.aspect.green,green
 rail.aspect.red,red
 rail.aspect.yellow,yellow
 rail.at,At {0}
+rail.board.arrives,{0} · {1} min
+rail.board.arrives_at,{0} {1} · {2} min
+rail.board.booking_office,BOOKING OFFICE
+rail.board.col_arrives,ARRIVES
+rail.board.col_due,DUE
+rail.board.col_pf,PF
+rail.board.col_to,TO
+rail.board.header,{0}   {1}   {2}
+rail.board.pf,PF {0}
+rail.board.platforms.one,1 PLATFORM
+rail.board.platforms.other,{n} PLATFORMS
 rail.board_toast,Train to {0} · ticket ₹{1} · next: {2}
 rail.cab_title,{0} · to {1}
 rail.cant_board,Can't board: {0}
 rail.continues,The line continues to {0} beyond the map.
-rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board.
+rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving.
 rail.end_of_line,end of the line
 rail.every,{0} · every {1} min
+rail.hud.arrives,{0} {1} ({2} min)
 rail.hud.close,CLOSE
 rail.hud.doors_closed,Doors closed
 rail.hud.doors_open,Doors open
@@ -472,16 +529,25 @@ rail.hud.drive,DRIVE
 rail.hud.emg,EMG
 rail.hud.horn,HORN
 rail.hud.leave_cab,LEAVE CAB
+rail.hud.platforms.one,1 platform
+rail.hud.platforms.other,{n} platforms
+rail.hud.ride_leaves,Leaves in {0} s · {1}
+rail.hud.ride_leaves_end,Leaves in {0} s
+rail.hud.ride_next,{0}: {1} · {2}
+rail.hud.ride_next_end,{0}: {1} · arrives {2}
 rail.hud.score,Score {0}
 rail.hud.signal,Signal {0} · limit {1}
 rail.hud.sit,SIT
 rail.hud.stand,STAND
+rail.hud.station_facts,{0} · PF {1}: {2} · {3}
+rail.hud.station_facts_end,{0} · PF {1}: {2}
 rail.hud.step_off,STEP OFF
 rail.hud.timetable,TIMETABLE
 rail.hud.view,VIEW
 rail.leave_cab_hint,Stop at a platform and open the doors to leave the cab.
 rail.lines_note,"Lines (headways estimated, not the real timetable):"
 rail.next,Next: {0}
+rail.next_station,Next station: {0} ({1})
 rail.next_train,"Next train: {0}, {1}"
 rail.no_trains,No trains
 rail.reason.beyond,This train's next stop is beyond the map (towards {0}).
@@ -852,3 +918,40 @@ c.missions.the-bandh.objectives.4.label,"Back door 3, the beach road: the parcel
 c.missions.the-bandh.objectives.4.hazards.0.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.1.label,Bandh: road shut
 c.missions.the-bandh.objectives.4.hazards.2.label,Bandh: road shut
+place.act.buy,BUY ₹{0}
+place.act.drink,DRINK ₹{0}
+place.act.eat,EAT ₹{0}
+place.act.play,PLAY ₹{0}
+place.act.ride,RIDE ₹{0}
+place.kind.beach_stalls,Beach stalls
+place.kind.bus_stand,Bus stand
+place.kind.coffee_mess,Mess
+place.kind.marina_boats,Fishing boats
+place.kind.marina_carousel,Merry-go-round
+place.kind.marina_corn,Corn and sundal
+place.kind.marina_fish_stalls,Fish stalls
+place.kind.marina_games,Balloon shooting
+place.kind.marina_wheel,Giant wheel
+place.kind.market_shed,Vegetable market
+place.kind.park,Park
+place.kind.shore_shrine,Shore shrine
+place.kind.tea_kadai,Tea stall
+place.price,₹{0} / {1}
+place.toast.ate,You ate: {0}
+place.toast.basket,In the basket: {0} {1} · {2}
+place.toast.bought,Bought: {0}
+place.toast.drank,You drank: {0}
+place.toast.full,The basket is full
+place.toast.health,+{0} health
+place.toast.played,"Six shots, four balloons: {0}"
+place.toast.poor,Not enough money: ₹{0}
+place.toast.ride,Enjoy the ride: {0}
+place.toast.ride_full,Every seat is taken: wait for the next turn
+unit.bunch,bunch
+unit.cup,cup
+unit.glass,glass
+unit.kg,kg
+unit.piece,piece
+unit.plate,plate
+unit.round,round
+unit.string,string

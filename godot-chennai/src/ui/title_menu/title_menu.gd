@@ -64,7 +64,7 @@ var _chip: Control
 var _chip_place: Label
 var _chip_status: Label
 var _save: Dictionary = {}
-var _credit_args: Array = ["", "", null]
+var _credit_args: Array = ["", "", null, PackedStringArray()]
 var _entrance: Array[Tween] = []
 var _body: Control
 var _shade: TextureRect
@@ -114,7 +114,7 @@ func _ready() -> void:
 
 ## The language changed: the texts that are built, not bound, are built again.
 func _on_language() -> void:
-	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary)
+	set_credits(str(_credit_args[0]), str(_credit_args[1]), _credit_args[2] as SoundLibrary, _credit_args[3] as PackedStringArray)
 	set_save(_save)
 	refresh_settings()
 	_fill_controls()
@@ -408,12 +408,21 @@ func _build_foot() -> void:
 # --- Data ------------------------------------------------------------------------------------
 
 ## The map credit: the index's attribution and its OSM data date, bottom left and on ABOUT.
-func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null) -> void:
-	_credit_args = [attribution, data_date, sounds]
+## `others`: the credit line of every other dataset in the world files (building footprints
+## added where OSM has none, G-226), shown on ABOUT.
+func set_credits(attribution: String, data_date: String, sounds: SoundLibrary = null, others: PackedStringArray = PackedStringArray()) -> void:
+	_credit_args = [attribution, data_date, sounds, others]
 	var credit := attribution if attribution != "" else "© OpenStreetMap contributors"
 	var day := data_date.substr(0, 10)
 	_credit.text = "%s %s" % [Tr.line("title.credit_prefix"), credit + (" · %s" % day if day != "" else "")]
-	var text := "%s\n%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, Tr.t("about.map_date", [day]) if day != "" else ""]), Tr.t("about.fonts")]
+	var text := "%s\n%s" % [Tr.t("about.intro"), Tr.t("about.map", [credit, Tr.t("about.map_date", [day]) if day != "" else ""])]
+	var more := ""
+	for c in others:
+		if not c.contains("OpenStreetMap"):
+			more += ("; " if more != "" else "") + c
+	if more != "":
+		text += "\n" + Tr.t("about.buildings", [more])
+	text += "\n" + Tr.t("about.fonts")
 	if Tr.has_unreviewed():
 		text += "\n" + Tr.t("about.tamil_review")
 	if sounds != null:

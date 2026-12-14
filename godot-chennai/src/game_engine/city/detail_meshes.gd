@@ -39,6 +39,9 @@ var boxes: Array[Rect2] = []
 var solids := PackedVector3Array()
 ## Platform slab triangles (collider), chunk-local.
 var slab_faces := PackedVector3Array()
+## Platform slab tops as world polygons with their heights, for `GroundSurface` (G-530).
+var tops: Array[PackedVector2Array] = []
+var top_ys: PackedFloat32Array = PackedFloat32Array()
 var stats: Dictionary[String, int] = {}
 var _lines: Array[DetailTile.LineFeature] = []
 
@@ -264,6 +267,8 @@ func _slab(outline: PackedVector2Array, h: float, rail: bool) -> void:
 	var faces := Geometry2D.triangulate_polygon(local)
 	if faces.is_empty():
 		return
+	tops.append(outline)
+	top_ys.append(h)
 	var base := objects.vertex_count()
 	for p in local:
 		objects.vertex(Vector3(p.x, h, p.y), Vector3.UP, Vector2(CityModels.DARK_U, 0.5), top)

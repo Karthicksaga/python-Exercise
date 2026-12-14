@@ -1,0 +1,366 @@
+extends SceneTree
+## Simulates the streets' AI (`AiPopulation`: traffic, walkers, crowds, signals) at a real place
+## of the city for minutes of game time, headless and without the scene, and counts what a
+## player would call broken: vehicles stuck for good, vehicles overlapping, vehicles standing in
+## a junction or on a zebra crossing, walkers on a carriageway away from any crossing, walkers
+## inside buildings, people run over, agents placed on top of something. Pure logic at the AI's
+## own 30 Hz step, so five minutes run in seconds:
+##
+##     godot --headless --audio-driver Dummy --path . --script res://tests/tools/ai_audit.gd \
+##       -- --minutes=5 --hour=18 [--at=x,z] [--pools=34,34] [--seed=17] [--verbose]
+##
+## Prints `ai_audit …` lines: the counts, the worst cases with world positions, and the parked
+## vehicles near the start with their distance to the nearest junction and zebra crossing.
+
+const DT := 1.0 / 30.0
+## A vehicle (walker) that has not moved for this long, not held by a light, is stuck.
+const STUCK_AFTER := 20.0
+## Standing this long in a junction's circle or on a crossing counts as blocking it.
+const BLOCK_AFTER := 6.0
+## A walker further than this from a junction node or crossing while on a carriageway jaywalks.
+const CROSSING_REACH := 9.0
+
+var _solid_cache: Dictionary[Vector2i, Array] = {}
+var _source: WorldSource
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _arg(name: String, fallback: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % name):
+			return a.trim_prefix("--%s=" % name)
+	return fallback
+
+
+func _run() -> void:
+	await process_frame
+	var minutes := float(_arg("minutes", "5"))
+	var hour := float(_arg("hour", "18"))
+	var pools := _arg("pools", "34,34").split(",")
+	var verbose := OS.get_cmdline_user_args().has("--verbose")
+	var source: WorldSource = FileWorldSource.new()
+	if RegionalWorldSource.available() and _arg("world", "v2") != "v1":
+		source = RegionalWorldSource.new()
+	var err := source.open()
+	if err != "":
+		printerr(err)
+		quit(1)
+		return
+	_source = source
+	var layouts := CityLayouts.create(source)
+	var near := Vector2(40.0, 60.0)  # CityWorld.SPAWN_NEAR (that class needs the autoloads)
+	var at_arg := _arg("at", "")
+	if at_arg != "":
+		var parts := at_arg.split(",")
+		near = Vector2(float(parts[0]), float(parts[1]))
+	var layout := layouts.layout_for(source.cell_at(near))
+	var hit := layout.nearest_road_point(near)
+	var spawn: Vector2 = hit.get("point", near)
+	print("ai_audit place=%s road=%s" % [spawn, layout.roads[int(hit.get("road_index", 0))].name if not hit.is_empty() else "?"])
+	var probe := _arg("probe", "")
+	if probe != "":
+		var pp := probe.split(",")
+		var q := Vector2(float(pp[0]), float(pp[1]))
+		layout.segments_near(q, 16.0, func(ri: int, i: int) -> bool:
+			var road := layout.roads[ri]
+			var c := Geometry2D.get_closest_point_to_segment(q, road.points[i], road.points[i + 1])
+			print("ai_audit probe %s: road %d %s (%s) width %.1f at %.1f m, points %s -> %s" % [q, road.id, road.name, road.kind, road.width, c.distance_to(q), road.points[i], road.points[i + 1]])
+			return false)
+		print("ai_audit probe solid=%s" % _solid(q))
+		quit(0)
+		return
+	var stations := AiArea.read_stations()
+	var area := AiArea.build(source, spawn, stations)
+	var population := AiPopulation.new(source.get_bounds(), int(pools[0]), int(pools[1]), AgentPresets.chennai_mix(), int(_arg("seed", "17")))
+	population.ground_ready = func(_p: Vector2) -> bool: return true
+	population.solid = _solid
+	var ts := population.traffic_settings
+	ts.spawn_min = 50.0
+	ts.spawn_max = 170.0
+	ts.despawn = 220.0
+	ts.retire_beyond = 60.0
+	var ws := population.walker_settings
+	ws.spawn_min = 18.0
+	ws.spawn_max = 85.0
+	ws.despawn = 110.0
+	ws.retire_beyond = 70.0
+	for k in ts.kinds:
+		var t := VehicleCatalog.variant(k.name).type
+		k.half_width = t.spec.half_extents.x
+		k.half_length = t.spec.half_extents.z
+	# The player stands at the spawn; the vehicles parked round the start are obstacles, as in
+	# `CityLife._obstacles` (one circle per piece of the car's length).
+	var obstacles := PackedVector3Array([Vector3(spawn.x, spawn.y, 0.45)])
+	var radii := TrafficSignals.junction_radii(area.drive)
+	var junction_points := PackedVector2Array()
+	for n in area.drive.node_count():
+		if radii[n] > 0.0:
+			junction_points.append(area.drive.node_pos[n])
+	var crossing_points := PackedVector2Array()
+	for ap in area.signals.approaches:
+		crossing_points.append(ap.crossing)
+	var content := GameContent.load_file()
+	for s in ParkingSpots.load_all(content):
+		if s.near.distance_to(spawn) > 200.0:
+			continue
+		var h := layout.nearest_road_point(s.near)
+		if h.is_empty():
+			continue
+		var half := VehicleCatalog.variant(s.variant).type.spec.half_extents
+		if _arg("spots", "slide") == "slide":
+			h = ParkingSpots.clear_of_junctions(layout, h, half.z + 1.5)
+		var k := ParkingSpots.kerb(s.near, h, layout.roads[int(h["road_index"])].width)
+		if k.is_empty():
+			continue
+		var p: Vector2 = k["point"]
+		var yaw: float = k["yaw"]
+		var fwd := Vector2(-sin(yaw), -cos(yaw))
+		var r := maxf(half.x, 0.4) + 0.15
+		var pieces := maxi(1, ceili(half.z / r))
+		for i in pieces:
+			var t := 0.0 if pieces == 1 else lerpf(-1.0, 1.0, float(i) / (pieces - 1))
+			var q := p + fwd * (half.z - r) * t
+			obstacles.append(Vector3(q.x, q.y, r))
+		var dj := _nearest(p, junction_points)
+		var dc := _nearest(p, crossing_points)
+		var road := layout.roads[int(h["road_index"])]
+		print("ai_audit parked %s (%s) at %s on %s (%s, %.1f m wide) %.1f m from the spawn, %.1f m from a junction, %.1f m from a zebra" % [s.id, s.variant, p, road.name, road.kind, road.width, p.distance_to(spawn), dj, dc])
+	population.adopt(area, spawn, obstacles)
+	var traffic := population.traffic
+	var walkers := population.walkers
+	var still_v := PackedFloat32Array()
+	still_v.resize(traffic.agents.size())
+	var in_junction := PackedFloat32Array()
+	in_junction.resize(traffic.agents.size())
+	var on_crossing := PackedFloat32Array()
+	on_crossing.resize(traffic.agents.size())
+	var gen_v := PackedInt32Array()
+	gen_v.resize(traffic.agents.size())
+	var still_w := PackedFloat32Array()
+	still_w.resize(walkers.agents.size())
+	var gen_w := PackedInt32Array()
+	gen_w.resize(walkers.agents.size())
+	var counts := {
+		"steps": 0, "stuck_vehicle_seconds": 0.0, "stuck_vehicles_max": 0, "vehicle_overlap_steps": 0, "vehicle_overlap_max": 0,
+		"junction_block_seconds": 0.0, "crossing_block_seconds": 0.0, "jaywalk_seconds": 0.0, "walker_in_building_seconds": 0.0,
+		"run_over_steps": 0, "walker_overlap_steps": 0, "stuck_walker_seconds": 0.0, "bad_vehicle_spawns": 0, "bad_walker_spawns": 0,
+		"vehicle_respawns": 0, "walker_respawns": 0, "walker_off_graph_seconds": 0.0,
+	}
+	var worst: Dictionary = {}
+	var steps := int(minutes * 60.0 / DT)
+	var started := Time.get_ticks_msec()
+	for step in steps:
+		population.step(DT, spawn, hour, obstacles, null)
+		counts["steps"] = step + 1
+		var vehicles := population.vehicle_obstacles()
+		# --- vehicles ---
+		var stuck_now := 0
+		var overlaps := 0
+		var active: Array[AgentSystem.Agent] = []
+		for a in traffic.agents:
+			if not a.active:
+				still_v[a.id] = 0.0
+				in_junction[a.id] = 0.0
+				on_crossing[a.id] = 0.0
+				continue
+			active.append(a)
+			if a.generation != gen_v[a.id]:
+				gen_v[a.id] = a.generation
+				counts["vehicle_respawns"] = int(counts["vehicle_respawns"]) + 1
+				if _overlaps_anything(a, traffic, obstacles):
+					counts["bad_vehicle_spawns"] = int(counts["bad_vehicle_spawns"]) + 1
+					_note(worst, "bad_vehicle_spawn", "vehicle %d (%s) placed over something at %s" % [a.id, traffic.kinds[a.kind].name, a.pos])
+			var held := a.at_signal
+			if a.speed < 0.2 and not held:
+				still_v[a.id] += DT
+			else:
+				still_v[a.id] = 0.0
+			if still_v[a.id] > STUCK_AFTER:
+				stuck_now += 1
+				counts["stuck_vehicle_seconds"] = float(counts["stuck_vehicle_seconds"]) + DT
+				if fmod(still_v[a.id], 30.0) < DT:
+					_note(worst, "stuck_vehicle", "vehicle %d (%s) still %.0f s at %s (%.0f m from the spawn) giving_way=%s obstacle=%s" % [a.id, traffic.kinds[a.kind].name, still_v[a.id], a.pos, a.pos.distance_to(spawn), a.giving_way, a.blocked_by_obstacle])
+			var dj := _nearest(a.pos, junction_points)
+			if a.speed < 0.3 and dj < 7.0 and not _at_stop_line(a, traffic.kinds[a.kind].half_length, area.signals):
+				in_junction[a.id] += DT
+				if in_junction[a.id] > BLOCK_AFTER:
+					counts["junction_block_seconds"] = float(counts["junction_block_seconds"]) + DT
+					if fmod(in_junction[a.id], 30.0) < DT:
+						_note(worst, "junction_block", "vehicle %d standing %.0f s in the junction at %s at_signal=%s giving_way=%s" % [a.id, in_junction[a.id], a.pos, a.at_signal, a.giving_way])
+			else:
+				in_junction[a.id] = 0.0
+			if a.speed < 0.3 and _on_crossing(a.pos, traffic.kinds[a.kind].half_length, area.signals):
+				on_crossing[a.id] += DT
+				if on_crossing[a.id] > BLOCK_AFTER:
+					counts["crossing_block_seconds"] = float(counts["crossing_block_seconds"]) + DT
+					if fmod(on_crossing[a.id], 30.0) < DT:
+						_note(worst, "crossing_block", "vehicle %d standing %.0f s on a zebra at %s at_signal=%s" % [a.id, on_crossing[a.id], a.pos, a.at_signal])
+			else:
+				on_crossing[a.id] = 0.0
+		for i in active.size():
+			for j in range(i + 1, active.size()):
+				if _boxes_overlap(active[i], active[j], traffic):
+					overlaps += 1
+					if int(counts["vehicle_overlap_steps"]) % 300 == 0:
+						_note(worst, "vehicle_overlap", "vehicles %d and %d overlap at %s (speeds %.1f, %.1f)" % [active[i].id, active[j].id, active[i].pos, active[i].speed, active[j].speed])
+		counts["stuck_vehicles_max"] = maxi(int(counts["stuck_vehicles_max"]), stuck_now)
+		counts["vehicle_overlap_max"] = maxi(int(counts["vehicle_overlap_max"]), overlaps)
+		if overlaps > 0:
+			counts["vehicle_overlap_steps"] = int(counts["vehicle_overlap_steps"]) + 1
+		# --- walkers ---
+		var walking: Array[AgentSystem.Agent] = []
+		for w in walkers.agents:
+			if not w.active:
+				still_w[w.id] = 0.0
+				continue
+			walking.append(w)
+			if w.generation != gen_w[w.id]:
+				gen_w[w.id] = w.generation
+				counts["walker_respawns"] = int(counts["walker_respawns"]) + 1
+				if _solid(w.pos) or _in_vehicle(w.pos, vehicles):
+					counts["bad_walker_spawns"] = int(counts["bad_walker_spawns"]) + 1
+					_note(worst, "bad_walker_spawn", "walker %d placed in a building or vehicle at %s" % [w.id, w.pos])
+			if w.speed < 0.1 and not walkers.is_scared(w):
+				still_w[w.id] += DT
+			else:
+				still_w[w.id] = 0.0
+			if still_w[w.id] > STUCK_AFTER:
+				counts["stuck_walker_seconds"] = float(counts["stuck_walker_seconds"]) + DT
+				if fmod(still_w[w.id], 30.0) < DT:
+					_note(worst, "stuck_walker", "walker %d still %.0f s at %s obstacle=%s" % [w.id, still_w[w.id], w.pos, w.blocked_by_obstacle])
+			if _solid(w.pos):
+				counts["walker_in_building_seconds"] = float(counts["walker_in_building_seconds"]) + DT
+				if step % 300 == 0:
+					_note(worst, "walker_in_building", "walker %d inside a building at %s" % [w.id, w.pos])
+			if _in_vehicle(w.pos, vehicles):
+				counts["run_over_steps"] = int(counts["run_over_steps"]) + 1
+				if step % 150 == 0:
+					_note(worst, "run_over", "walker %d inside a vehicle at %s" % [w.id, w.pos])
+			if _on_carriageway(w.pos, layout):
+				var d := minf(_nearest(w.pos, junction_points), _nearest(w.pos, crossing_points))
+				if d > CROSSING_REACH:
+					counts["jaywalk_seconds"] = float(counts["jaywalk_seconds"]) + DT
+					if step % 300 == 0:
+						_note(worst, "jaywalk", "walker %d on a carriageway %.0f m from any crossing at %s" % [w.id, d, w.pos])
+		for i in walking.size():
+			for j in range(i + 1, walking.size()):
+				if walking[i].pos.distance_squared_to(walking[j].pos) < 0.35 * 0.35:
+					counts["walker_overlap_steps"] = int(counts["walker_overlap_steps"]) + 1
+					if int(counts["walker_overlap_steps"]) % 300 == 1:
+						_note(worst, "walker_overlap", "walkers %d and %d on top of each other at %s" % [walking[i].id, walking[j].id, walking[i].pos])
+		if verbose and step % (30 * 30) == 0:
+			print("ai_audit t=%.0fs vehicles=%d walkers=%d crowd=%d stuck=%d overlaps=%d" % [step * DT, traffic.active_count(), walkers.active_count(), population.people.size(), stuck_now, overlaps])
+	var seconds := (Time.get_ticks_msec() - started) / 1000.0
+	print("ai_audit done %.1f game minutes in %.1f s; vehicles=%d walkers=%d crowd=%d" % [minutes, seconds, traffic.active_count(), walkers.active_count(), population.people.size()])
+	for k: String in counts:
+		var v: Variant = counts[k]
+		print("ai_audit %s=%s" % [k, ("%.1f" % float(v)) if v is float else str(v)])
+	for k: String in worst:
+		var list: Array = worst[k]
+		print("ai_audit worst %s (%d noted):" % [k, list.size()])
+		for line: String in list.slice(0, 6):
+			print("    " + line)
+	quit(0)
+
+
+static func _note(worst: Dictionary, key: String, line: String) -> void:
+	if not worst.has(key):
+		worst[key] = []
+	(worst[key] as Array).append(line)
+
+
+static func _nearest(p: Vector2, points: PackedVector2Array) -> float:
+	var best := INF
+	for q in points:
+		best = minf(best, q.distance_to(p))
+	return best
+
+
+## Oriented boxes of two vehicles overlap (each as the other's box seen along its heading).
+static func _boxes_overlap(a: AgentSystem.Agent, b: AgentSystem.Agent, s: AgentSystem) -> bool:
+	var ka := s.kinds[a.kind]
+	var kb := s.kinds[b.kind]
+	var r := b.pos - a.pos
+	if r.length_squared() > (ka.half_length + kb.half_length) * (ka.half_length + kb.half_length):
+		return false
+	var fa := Vector2(-sin(a.heading), -cos(a.heading))
+	var fb := Vector2(-sin(b.heading), -cos(b.heading))
+	var c := absf(fa.dot(fb))
+	var sn := absf(fa.x * fb.y - fa.y * fb.x)
+	# b's extent along a's axes.
+	var depth := c * kb.half_length + sn * kb.half_width
+	var side := sn * kb.half_length + c * kb.half_width
+	var ahead := absf(r.dot(fa))
+	var lateral := absf(r.x * fa.y - r.y * fa.x)
+	return ahead < ka.half_length + depth - 0.2 and lateral < ka.half_width + side - 0.1
+
+
+static func _overlaps_anything(a: AgentSystem.Agent, s: AgentSystem, obstacles: PackedVector3Array) -> bool:
+	var k := s.kinds[a.kind]
+	for o in s.agents:
+		if o != a and o.active and _boxes_overlap(a, o, s):
+			return true
+	for ob in obstacles:
+		if Vector2(ob.x, ob.y).distance_to(a.pos) < k.half_length + ob.z:
+			return true
+	return false
+
+
+static func _in_vehicle(p: Vector2, vehicles: PackedVector3Array) -> bool:
+	for v in vehicles:
+		if Vector2(v.x, v.y).distance_squared_to(p) < (v.z - 0.1) * (v.z - 0.1):
+			return true
+	return false
+
+
+## Standing just behind an approach's stop line (correctly held by a light or a crossing).
+static func _at_stop_line(a: AgentSystem.Agent, half_length: float, signals: TrafficSignals) -> bool:
+	for ap in signals.approaches:
+		var r := a.pos - ap.point
+		if absf(r.x) > 25.0 or absf(r.y) > 25.0:
+			continue
+		var along := r.dot(ap.dir)
+		var across := absf(r.x * ap.dir.y - r.y * ap.dir.x)
+		if along > -half_length - 4.0 and along < -half_length + 0.6 and across < ap.width / 2.0 + 0.5:
+			return true
+	return false
+
+
+static func _on_crossing(p: Vector2, half_length: float, signals: TrafficSignals) -> bool:
+	for a in signals.approaches:
+		var r := p - a.crossing
+		if absf(r.x) > 20.0 or absf(r.y) > 20.0:
+			continue
+		var along := absf(r.dot(a.dir))
+		var across := absf(r.x * a.dir.y - r.y * a.dir.x)
+		if along < a.depth / 2.0 + half_length and across < a.span / 2.0:
+			return true
+	return false
+
+
+static func _on_carriageway(p: Vector2, layout: CityLayout) -> bool:
+	var on := [false]
+	layout.segments_near(p, 16.0, func(ri: int, i: int) -> bool:
+		var road := layout.roads[ri]
+		if road.kind == &"footway" or road.kind == &"service":
+			return false
+		var q := Geometry2D.get_closest_point_to_segment(p, road.points[i], road.points[i + 1])
+		if q.distance_squared_to(p) < (road.width / 2.0) * (road.width / 2.0):
+			on[0] = true
+		return on[0])
+	return on[0]
+
+
+func _solid(p: Vector2) -> bool:
+	var cell := _source.cell_at(p)
+	if not _solid_cache.has(cell):
+		var chunk := _source.read_chunk(cell)
+		var buildings: Array[Building] = chunk.buildings if chunk != null else ([] as Array[Building])
+		_solid_cache[cell] = [buildings, StreetFurniture.building_boxes(buildings)]
+	var entry: Array = _solid_cache[cell]
+	var b: Array[Building] = entry[0]
+	var boxes: Array[Rect2] = entry[1]
+	return StreetFurniture.in_building(b, boxes, p, 0.0)

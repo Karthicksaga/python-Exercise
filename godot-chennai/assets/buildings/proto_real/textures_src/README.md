@@ -1,0 +1,1 @@
+CC0 1.0 textures from Poly Haven (https://polyhaven.com/textures), downloaded 27 Nov 2026 as 1k JPEG diffuse maps (13 for the house and shop block, 27 more for the place prototypes). Source only: the game uses the atlases built from them by `tools/blender/buildings/proto_real/`.

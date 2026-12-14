@@ -9,6 +9,8 @@ extends CanvasLayer
 
 signal closed
 signal route_requested(route: Dictionary)
+## The view's centre moved (a pan ended, a zoom): the owner may read the streets round it (G-466).
+signal view_moved(centre: Vector2)
 
 ## Half the map's height in metres, per zoom step.
 ## (G-466: two wider steps show the whole city: 12 and 26 km from the centre to the top.)
@@ -128,7 +130,9 @@ func _init() -> void:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	margin.add_child(bar)
-	bar.add_child(UiTheme.label("MAP", UiTheme.BUTTON_SIZE + 4, UiTheme.AMBER))
+	var map_title := UiTheme.label("", UiTheme.BUTTON_SIZE + 4, UiTheme.AMBER)
+	Tr.bind(map_title, "map.title")
+	bar.add_child(map_title)
 	find_button = _button(bar, "FIND", "Find", _toggle_search)
 	route_button = _button(bar, "ROUTE", "Route", _toggle_route)
 	layers_button = _button(bar, "LAYERS", "Layers", _toggle_layers)
@@ -146,6 +150,55 @@ func _init() -> void:
 	Tr.bind(close_button, "map.close")
 	close_button.custom_minimum_size.x = 96.0
 	_build_drawers(margin)
+	# The rail legend's toggle, bottom right (inside the safe area, clear of the credit and scale).
+	var corner := SafeAreaMargin.new()
+	corner.name = "RailCorner"
+	corner.gutter = int(GUTTER)
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(corner)
+	var column := VBoxContainer.new()
+	column.name = "RailColumn"
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.size_flags_vertical = Control.SIZE_SHRINK_END
+	corner.add_child(column)
+	rail_button = UiTheme.button(RailText.MAP_RAIL_ON)
+	rail_button.name = "RailToggle"
+	rail_button.toggle_mode = true
+	rail_button.button_pressed = true
+	rail_button.custom_minimum_size = Vector2(112.0, UiTheme.MIN_TARGET)
+	rail_button.toggled.connect(func(on: bool) -> void:
+		if settings != null:
+			settings.set_rail_shown(on)
+		_sync_rail())
+	column.add_child(rail_button)
+
+
+func _ready() -> void:
+	if settings == null:
+		settings = MapSettings.shared()
+	settings.changed.connect(_sync_rail)
+	_sync_rail()
+
+
+## The toggle follows the saved option (changed here or elsewhere); hidden when there is no railway.
+func _sync_rail() -> void:
+	var on := settings == null or settings.rail_shown
+	rail_button.set_pressed_no_signal(on)
+	rail_button.text = RailText.MAP_RAIL_ON if on else RailText.MAP_RAIL_OFF
+	rail_button.visible = rail != null and not rail.is_empty()
+	_view.queue_redraw()
+
+
+func set_rail(r: MapRail, low: bool) -> void:
+	rail = r
+	cheap = low
+	_sync_rail()
+
+
+## True when the railway is drawn now.
+func rail_drawn() -> bool:
+	return rail != null and not rail.is_empty() and (settings == null or settings.rail_shown) and bool(layers.get(&"railway", true))
 
 
 func _button(bar: HBoxContainer, text: String, node_name: String, press: Callable) -> Button:
@@ -238,6 +291,8 @@ func _on_input(event: InputEvent) -> void:
 				_drag_dist = 0.0
 				_press_pos = b.position
 			else:
+				if _dragging:
+					view_moved.emit(projection.centre)
 				_dragging = false
 				if _drag_dist < 8.0 and geo_index != null and geo_index.loaded:
 					_on_map_tapped(b.position)
@@ -278,43 +333,60 @@ func _paint(v: Control) -> void:
 	v.draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.06, 0.09, 1.0))
 	var ppm := projection.pixels_per_metre
 	_label_placer.begin(size, _font)
-
-	# World-space OSM parks, water, beaches, roads, railway, and active route
+	# World-space layers: the city's land, OSM parks, water and beaches, the main roads, the railway
+	# and the active route.
 	var half_m := (size * 0.5) / maxf(ppm, 1e-4)
 	var vrect := Rect2(projection.centre - half_m, half_m * 2.0)
+	var view := vrect
 	v.draw_set_transform(c - projection.centre * ppm, 0.0, Vector2(ppm, ppm))
+	# The city: its land a shade lighter than the blank round it, then every main road in view.
+	if city != null and not city.land_triangles.is_empty():
+		var colours := PackedColorArray()
+		colours.resize(city.boundary.size())
+		colours.fill(Color(0.09, 0.105, 0.13, 1.0))
+		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(), city.land_triangles, city.boundary, colours)
 	if geo_index != null and geo_index.loaded and geo_index.source != null:
 		_paint_geo_areas(v, vrect, ppm)
+	var major_w := (2.4 if zoom <= 1 else (1.6 if zoom <= 3 else 1.1)) / ppm
+	if city != null:
+		for cell in city.roads_in(view):
+			v.draw_multiline(cell, Color(0.86, 0.84, 0.78, 0.5 if zoom <= 3 else 0.38), major_w)
 	var roads := roads_for_zoom()
 	if roads != null:
 		if zoom <= 1 and not roads.minor.is_empty():
 			v.draw_multiline(roads.minor, Color(1, 1, 1, 0.20), 1.0 / ppm)
-		if not roads.major.is_empty():
-			v.draw_multiline(roads.major, Color(1, 0.93, 0.78, 0.6), (2.4 if zoom <= 1 else 1.4) / ppm)
-	if geo_index != null and geo_index.loaded and bool(layers.get(&"railway", true)):
-		for idx in geo_index.rail_tracks.size():
-			var sys := geo_index.rail_track_systems[idx]
-			var rcol := Color(0.32, 0.78, 0.92, 0.7) if sys == "mrts" else Color(0.95, 0.62, 0.22, 0.7)
-			v.draw_polyline(geo_index.rail_tracks[idx], rcol, 2.0 / ppm)
-	if geo_index != null and geo_index.loaded and bool(layers.get(&"metro", true)):
-		for mtr: Dictionary in geo_index.metro_tracks:
-			var mcol := Color("#2dd4bf")
-			var cname := str(mtr.get("colour", "")).to_lower()
-			if cname == "blue":
-				mcol = Color("#3b82f6")
-			elif cname == "green":
-				mcol = Color("#22c55e")
-			v.draw_polyline(mtr["points"] as PackedVector2Array, Color(mcol, 0.85), 2.4 / ppm)
+		if not roads.major.is_empty() and (city == null or zoom <= 1):
+			v.draw_multiline(roads.major, Color(1, 0.93, 0.78, 0.6), major_w)
+	# The railway and Metro: the regional rail data (G-460) when it is loaded, else the geo index's tracks.
+	if rail_drawn():
+		rail.draw_lines(v, ppm, 3.5 if zoom <= 1 else (3.0 if zoom <= 3 else 2.2), cheap)
+		rail.draw_stations(v, ppm, 6.0 if zoom <= 1 else (4.0 if zoom <= 3 else 3.0), cheap)
+	elif rail == null or rail.is_empty():
+		if geo_index != null and geo_index.loaded and bool(layers.get(&"railway", true)):
+			for idx in geo_index.rail_tracks.size():
+				var sys := geo_index.rail_track_systems[idx]
+				var rcol := Color(0.32, 0.78, 0.92, 0.7) if sys == "mrts" else Color(0.95, 0.62, 0.22, 0.7)
+				v.draw_polyline(geo_index.rail_tracks[idx], rcol, 2.0 / ppm)
+		if geo_index != null and geo_index.loaded and bool(layers.get(&"metro", true)):
+			for mtr: Dictionary in geo_index.metro_tracks:
+				var mcol := Color("#2dd4bf")
+				var cname := str(mtr.get("colour", "")).to_lower()
+				if cname == "blue":
+					mcol = Color("#3b82f6")
+				elif cname == "green":
+					mcol = Color("#22c55e")
+				v.draw_polyline(mtr["points"] as PackedVector2Array, Color(mcol, 0.85), 2.4 / ppm)
 	if bool(layers.get(&"route", true)) and not _active_route.is_empty() and bool(_active_route.get("ok", false)):
 		var poly: PackedVector2Array = _active_route.get("polyline", PackedVector2Array())
 		if poly.size() >= 2:
 			v.draw_polyline(poly, Color(0.08, 0.28, 0.48, 0.9), 7.5 / ppm)
 			v.draw_polyline(poly, Color("#38bdf8"), 4.0 / ppm)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
+	# Labels: the placed city and station labels (G-466); the geo index's labels fill in only what
+	# that data does not cover, so no name is written twice.
+	_paint_labels(v, view, size)
 	if geo_index != null and geo_index.loaded:
 		_paint_geo_labels(v, vrect, c)
-
 	if loading:
 		v.draw_string(_font, Vector2(c.x - 60.0, 62.0), Tr.line("map.drawing"), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT, Color(1, 1, 1, 0.7))
 	var half := size / 2.0
@@ -401,7 +473,7 @@ func _paint_geo_areas(v: Control, vrect: Rect2, ppm: float) -> void:
 
 
 func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
-	if bool(layers.get(&"railway", true)):
+	if bool(layers.get(&"railway", true)) and (rail == null or rail.is_empty()):
 		for st: Dictionary in geo_index.rail_stations:
 			var sp: Vector2 = st["pos"]
 			if not vrect.has_point(sp):
@@ -410,7 +482,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
 			v.draw_rect(Rect2(at - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color("#38bdf8"))
 			if view_metres() <= 5500.0:
 				_label_placer.draw_poi_label(v, at, str(st["name"]), 11, Color("#93e2ff"))
-	if bool(layers.get(&"metro", true)):
+	if bool(layers.get(&"metro", true)) and (rail == null or rail.is_empty()):
 		for mst: Dictionary in geo_index.metro_stations:
 			var mp: Vector2 = mst["pos"]
 			if not vrect.has_point(mp):
@@ -421,7 +493,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
 			if view_metres() <= 5500.0:
 				var mlabel := str(mst["name"]) + " (M)"
 				_label_placer.draw_poi_label(v, at, mlabel, 11, Color("#5eead4"))
-	if bool(layers.get(&"localities", true)):
+	if bool(layers.get(&"localities", true)) and city == null:
 		for a: Dictionary in geo_index.areas_meta:
 			var ap: Vector2 = a["pos"]
 			if not vrect.grow(1000.0).has_point(ap):
@@ -429,7 +501,7 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
 			var at := c + projection.offset_of(ap)
 			var ta := str(a["name_ta"]) if view_metres() <= 6000.0 else ""
 			_label_placer.draw_locality_label(v, at, str(a["name"]), ta, 13, Color(0.95, 0.87, 0.62, 0.9))
-	if bool(layers.get(&"road_names", true)) and view_metres() <= 2600.0:
+	if bool(layers.get(&"road_names", true)) and city == null and view_metres() <= 2600.0:
 		var seen: Dictionary[String, bool] = {}
 		var placed := 0
 		for road: Road in geo_index.get_roads_in_rect(vrect):
@@ -449,6 +521,82 @@ func _paint_geo_labels(v: Control, vrect: Rect2, c: Vector2) -> void:
 				placed += 1
 				if placed >= 20:
 					break
+
+
+## The map's own panels and buttons, where no label may go (screen rects).
+func _blocked(size: Vector2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for b: Button in [zoom_in_button, zoom_out_button, recentre_button, close_button, rail_button]:
+		if b.is_visible_in_tree():
+			out.append(b.get_global_rect().grow(4.0))
+	out.append(Rect2(0, 0, 200, close_button.get_global_rect().end.y + 4.0))  # the MAP title
+	out.append(Rect2(0, size.y - 76.0, minf(size.x * 0.55, 420.0), 76.0))  # scale, legend, credit
+	if rail != null and not rail.is_empty() and rail_button.is_visible_in_tree():
+		var r := rail_button.get_global_rect()
+		out.append(Rect2(r.position.x - 60.0, r.position.y - 16.0 - 18.0 * rail.kinds.size(), r.size.x + 60.0, 18.0 * rail.kinds.size() + 16.0))
+	return out
+
+
+## Every label in view at this zoom (areas, roads, stations, hospitals, police, bus stands and
+## stops), written in priority order, none over another or over the map's controls (G-466).
+func _paint_labels(v: Control, view: Rect2, size: Vector2) -> void:
+	written.clear()
+	var half := ZOOMS[zoom]
+	var c := size / 2.0
+	var candidates: Array[Dictionary] = []
+	var order := 0
+	if city != null:
+		for i in city.labels_in(view, half):
+			var kind := city.label_kinds[i]
+			var words := city.label_names[i]
+			var fs: int = MapCity.FONT_SIZE[kind]
+			var at := c + projection.offset_of(city.label_points[i])
+			var w := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + (12.0 if MapCity.GLYPH.has(kind) else 0.0)
+			var ang := city.label_angles[i]
+			var ext := Vector2(absf(cos(ang)) * w + absf(sin(ang)) * fs, absf(sin(ang)) * w + absf(cos(ang)) * fs)
+			candidates.append({"rank": kind, "order": order, "index": i, "words": words, "kind": kind, "at": at, "angle": ang, "size": fs, "width": w, "box": Rect2(at - ext / 2.0, ext).grow(2.0)})
+			order += 1
+	if rail_drawn() and half <= float(MapCity.FROM_ZOOM[MapCity.Kind.STATION]):
+		for i in rail.station_points.size():
+			if not view.has_point(rail.station_points[i]):
+				continue
+			var at := c + projection.offset_of(rail.station_points[i])
+			var words := rail.station_names[i]
+			var w := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT - 2).x
+			candidates.append({"rank": MapCity.Kind.STATION, "order": order, "index": i, "words": words, "kind": MapCity.Kind.STATION, "at": at + Vector2(7.0 + w / 2.0, -10.0), "angle": 0.0, "size": TEXT - 2, "width": w, "box": Rect2(at + Vector2(5.0, -20.0), Vector2(w + 4.0, TEXT + 2.0))})
+			order += 1
+	for p in MapCity.place(candidates, _blocked(size)):
+		_write(v, p)
+		written.append({"index": p["index"], "words": p["words"], "kind": p["kind"], "box": p["box"]})
+
+
+func _write(v: Control, p: Dictionary) -> void:
+	var kind: int = p["kind"]
+	var fs: int = p["size"]
+	var words: String = p["words"]
+	var w: float = p["width"]
+	var colour: Color = MapCity.COLOUR[kind]
+	v.draw_set_transform(p["at"], float(p["angle"]), Vector2.ONE)
+	var x := -w / 2.0
+	if MapCity.GLYPH.has(kind):
+		_glyph(v, kind, Vector2(x + 4.0, -fs * 0.3), colour)
+		x += 12.0
+	var baseline := Vector2(x, fs * 0.35)
+	v.draw_string_outline(_font, baseline, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.85))
+	v.draw_string(_font, baseline, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, colour)
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## A small sign before the words: a cross (hospital), a shield (police), a dot (bus stand, stop).
+func _glyph(v: Control, kind: int, at: Vector2, colour: Color) -> void:
+	match kind:
+		MapCity.Kind.HOSPITAL:
+			v.draw_rect(Rect2(at + Vector2(-4, -1.2), Vector2(8, 2.4)), colour)
+			v.draw_rect(Rect2(at + Vector2(-1.2, -4), Vector2(2.4, 8)), colour)
+		MapCity.Kind.POLICE:
+			v.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -4), at + Vector2(4, -4), at + Vector2(4, 1), at + Vector2(0, 5), at + Vector2(-4, 1)]), colour)
+		_:
+			v.draw_circle(at, 3.2, colour)
 
 
 ## The kinds on the map, each with its shape, colour and words (what the circles mean).

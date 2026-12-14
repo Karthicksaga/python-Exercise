@@ -68,7 +68,7 @@ func needs_area(focus: Vector2) -> bool:
 ## Use a new area (built on a worker thread). The first one fills the streets round `focus`;
 ## later ones move everyone onto the new graphs where they are (`AgentSystem.rebase`), keep the
 ## signal clock and the crowd spots already made.
-func adopt(next: AiArea, focus: Vector2) -> void:
+func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
 	var old_signals := area.signals if area != null else null
 	area = next
 	if old_signals != null:
@@ -78,13 +78,14 @@ func adopt(next: AiArea, focus: Vector2) -> void:
 		walkers = AgentSystem.new(next.walk, bounds, walker_settings, _seed + 1)
 		traffic.ground_ready = ground_ready
 		walkers.ground_ready = ground_ready
+		walkers.solid = solid
 		traffic.set_spawn_weights(next.drive_weights)
 		walkers.set_spawn_weights(next.walk_weights)
 		traffic.use_signals(next.signals)
 		_read_levels(focus, 12.0)
 		_apply_levels(12.0, true)
-		traffic.populate(focus)
-		walkers.populate(focus)
+		traffic.populate(focus, obstacles)
+		walkers.populate(focus, obstacles)
 	else:
 		traffic.rebase(next.drive, focus)
 		walkers.rebase(next.walk, focus)
@@ -124,7 +125,9 @@ func step(dt: float, focus: Vector2, hour: float, obstacles: PackedVector3Array,
 		_apply_levels(hour)
 	var t0 := Time.get_ticks_usec()
 	var walking := walkers.positions()
-	area.signals.update(dt, walking)
+	# Crossings count people actually crossing (moving, or still for a moment): someone standing
+	# on a zebra for good must not hold the junction's traffic for good (G-533).
+	area.signals.update(dt, walkers.crossing_positions())
 	var for_traffic := obstacles.duplicate()
 	for p in walking:
 		for_traffic.append(Vector3(p.x, p.y, WALKER_RADIUS))

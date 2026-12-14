@@ -132,6 +132,7 @@ static func wire(d: Driving, c: DrivingControls, player_rig: PlayerRig) -> Drivi
 	if c != null:
 		c.exit_pressed.connect(w.get_out)
 		c.horn_pressed.connect(d.press_horn)
+		c.gear_requested.connect(d.select_gear)
 		d.toast.connect(c.show_toast)
 	if player_rig != null and player_rig.controls != null:
 		w.action_source = player_rig.controls.action_context.add_source(w._get_in)
@@ -171,6 +172,7 @@ func _physics_process(dt: float) -> void:
 	if controls != null:
 		driving.touch_gas = controls.gas_held()
 		driving.touch_brake = controls.brake_held()
+		driving.touch_handbrake = controls.handbrake_held()
 		driving.touch_steer = controls.steer_value()
 	_stop_to_exit_step()
 	if camera == null:
@@ -210,5 +212,8 @@ func _process(_delta: float) -> void:
 	if mode == &"driving" and v != null:
 		controls.set_readout("%d km/h   %s" % [roundi(v.speed_kmh()), driving.gear_label()])
 		controls.set_reversing(driving.reverse_hold.reversing)
+		# The pill shows the gear asked for (one waiting for the stop counts), R while BRAKE reverses.
+		var g := driving.gearbox.pending if driving.gearbox.pending != "" else driving.gearbox.gear
+		controls.set_gear("R" if (g == "R" or driving.reverse_hold.reversing) else "D")
 		if v.has_siren():
 			controls.set_siren_lit(v.siren())

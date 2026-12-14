@@ -100,9 +100,13 @@ func _ready() -> void:
 	_run_button = TouchButton.new(Tr.t("ctl.run"), ControlsLayout.RUN_SIZE)
 	Tr.bind(_run_button, "ctl.run")
 	_run_button.name = "Run"
+	_run_button.icon = UiIcons.RUN
+	_run_button.labelled = true
 	_layer.add_child(_run_button)
 	_hit_button = TouchButton.new("HIT", ControlsLayout.HIT_SIZE)
 	_hit_button.name = "Hit"
+	_hit_button.icon = UiIcons.HIT
+	_hit_button.labelled = true
 	_layer.add_child(_hit_button)
 	_fire_button = TouchButton.new("FIRE", ControlsLayout.FIRE_SIZE)
 	_fire_button.name = "Fire"
@@ -170,7 +174,11 @@ func _process(_delta: float) -> void:
 		_label = text
 		_action_button.text = text if text != "" else Tr.t("ctl.action")
 		_action_button.font_size = 16 if text.length() <= 6 else 13
-		_action_button.dim = text == ""
+		# GET IN and the like show their icon over the word; anything else the word alone.
+		_action_button.icon = action_context.icon()
+		_action_button.labelled = true
+	# Dimmed with nothing to do, or when the best thing is not possible now (BUY, too poor).
+	_action_button.dim = text == "" or not action_context.best_enabled()
 
 
 func _rest() -> Vector2:

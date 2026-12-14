@@ -12,6 +12,8 @@ var _finger: int = -2
 var _origin: Vector2 = Vector2.ZERO
 ## Where the idle hint is drawn (local), set by the layout.
 var rest: Rect2 = Rect2()
+## The ring's radius when no rest area was set.
+const RING_RADIUS := 83.0
 
 
 func _init() -> void:
@@ -84,20 +86,24 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	if _finger == -2 and not state.active:
-		# Idle: a faint hint where the thumb usually rests.
-		if rest.size != Vector2.ZERO:
-			var c := rest.get_center()
-			draw_arc(c, 44.0, 0.0, TAU, 40, Color(1, 1, 1, 0.22), 2.0, true)
-			for side: float in [-1.0, 1.0]:
-				var tip := Vector2(c.x + side * 70.0, c.y)
-				draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 12.0, -9.0), tip + Vector2(-side * 12.0, 9.0)]), Color(1, 1, 1, 0.3))
+	# The ring is always there (G-575, the prototype's slide ring with a visible knob): at rest
+	# where the thumb usually lands, while steering where it landed, the knob showing how far.
+	var idle := _finger == -2 and not state.active
+	if idle and rest.size == Vector2.ZERO:
 		return
 	var ring_c := _origin
 	if _finger == -2:
 		ring_c = rest.get_center() if rest.size != Vector2.ZERO else size * 0.5
-	draw_arc(ring_c, 48.0, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0, true)
-	for side: float in [-1.0, 1.0]:
-		var tip := ring_c + Vector2(side * 76.0, 0.0)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 12.0, -9.0), tip + Vector2(-side * 12.0, 9.0)]), Color(1, 1, 1, 0.45))
-	draw_circle(ring_c + Vector2(state.value * 40.0, 0.0), 24.0, Color(1, 0.72, 0.01, 0.85))
+	var radius := RING_RADIUS if rest.size == Vector2.ZERO else minf(rest.size.x, rest.size.y) * 0.5
+	var a := 1.0 if not idle else 0.8
+	draw_circle(ring_c, radius, Color(0.04, 0.055, 0.086, 0.22 * a))
+	draw_arc(ring_c, radius - 1.0, 0.0, TAU, 64, Color(1, 1, 1, 0.45 * a), 2.0, true)
+	# The dashed inner ring.
+	var inner := radius * 0.72
+	for i in 24:
+		var from := TAU * float(i) / 24.0
+		draw_arc(ring_c, inner, from, from + TAU / 48.0, 4, Color(1, 1, 1, 0.25 * a), 1.5, true)
+	# The knob: a small plate with an amber rim, travelling with the steering.
+	var knob_c := ring_c + Vector2(state.value * radius * 0.55, 0.0)
+	var kr := radius * 0.28
+	PlateStyle.draw_plate(self, Rect2(knob_c - Vector2.ONE * kr, Vector2.ONE * kr * 2.0), Vector4.ONE * kr, PlateStyle.Tone.GO, false)
