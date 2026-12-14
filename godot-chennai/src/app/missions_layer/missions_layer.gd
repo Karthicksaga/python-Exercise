@@ -657,6 +657,13 @@ var _map_held := false
 var geo_index: ChennaiGeoIndex = null
 var street_service: StreetNameService = null
 var _player_route: Dictionary = {}
+## The railway as the maps draw it (G-465), given by `RailwayWiring` once the railway is loaded;
+## the minimap gets the part round the player, refreshed like its roads.
+var rail_map: MapRail = null
+var _mini_rail: MapRail = null
+## Game seconds of minimap refreshes, and when the whole city's map starts building (G-466).
+var _map_played := 0.0
+const MAP_CITY_AFTER := 20.0
 
 
 func _update_minimap(dt: float, at: Vector2, st: MissionData.PlayerStatus) -> void:
@@ -717,6 +724,7 @@ func open_map() -> void:
 		full_map.credit = Tr.line("map.credit_estimated", [world.source.get_attribution() if world != null and world.source != null else "© OpenStreetMap contributors"])
 		full_map.closed.connect(_on_map_closed)
 		full_map.route_requested.connect(_on_full_map_route)
+		full_map.view_moved.connect(_on_map_moved)
 		add_child(full_map)
 	full_map.geo_index = geo_index
 	full_map.street_service = street_service

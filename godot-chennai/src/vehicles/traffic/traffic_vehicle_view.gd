@@ -42,8 +42,9 @@ var _doors_open: float = 0.0
 
 
 ## A view of `variant_id` in a paint picked by `variation` (0..1) from the model's paints;
-## `own_paint` keeps the variant's own paint (a police car stays white, G-419).
-static func make(variant_id: StringName, variation: float, own_paint: bool = false) -> TrafficVehicleView:
+## `with_doors` keeps the door nodes for a route bus (G-214); `own_paint` keeps the variant's own
+## paint (a police car stays white, G-419).
+static func make(variant_id: StringName, variation: float, with_doors: bool = false, own_paint: bool = false) -> TrafficVehicleView:
 	var v := TrafficVehicleView.new()
 	v.keeps_doors = with_doors
 	var base := VehicleCatalog.variant(variant_id)

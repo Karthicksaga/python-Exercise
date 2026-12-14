@@ -55,7 +55,7 @@ var title_seed: int = -1
 var title_spot: StringName = &""
 ## Quality, overlay, perf log, feature switches (`PerfWiring`).
 var perf: PerfWiring = null
-## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-220).
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-214…G-219, G-520).
 var transit: TransitLayer = null
 ## Watches for a stalled main loop while loading (see `_watch_frames`).
 var _watchdog: Thread = null
@@ -137,7 +137,8 @@ func _load() -> void:
 	var roads := source.loaded_roads()
 	hud.set_world_text(Tr.line("hud.world_text", [_thousands(roads.size()), _thousands(source.chunk_count())]))
 	hud.set_credit(source.get_attribution())
-	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library)
+	pause_menu.set_credit(source.get_attribution())
+	title.set_credits(source.get_attribution(), source.get_data_date(), Sound.library, source.get_data_credits())
 	if OS.get_cmdline_user_args().has("--start=play"):
 		play()
 	else:
@@ -256,8 +257,21 @@ func _add_play() -> String:
 	var error := await play_wiring.prepare(world.spawn["point"])
 	if error == "":
 		_add_carjacking()
+		_add_culture()
 		error = await _add_combat()
+	if error == "":
+		error = await _add_transit()
 	return error
+
+
+## Route buses, the passenger ride and boarding, the stations (`TransitLayer`, G-210…G-219, G-520).
+func _add_transit() -> String:
+	if transit != null or life == null:
+		return ""
+	transit = TransitLayer.make(world, life, rig)
+	transit.driving = play_wiring.driving
+	world.add_child(transit)
+	return await transit.prepare()
 
 
 ## Fights, weapons, gangs, Wanted and the police (G-410…G-429), on the missions layer's session.

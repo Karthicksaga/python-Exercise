@@ -1485,7 +1485,7 @@ swimming, second place, Tamil review, bicycle).
 - Logic (pure, `src/culture/`): `CultureData` (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`,
   `TempleVisit`, `SwimWater` (sea and river probe), `SwimState` (limits, energy, tiring).
 - Glue (`src/app/culture_wiring/`): `CultureWiring` (added by `Main._add_culture` at the end of the Play loading step;
-  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `PropMesh` (boxes and cylinders merged into one mesh).
+  `main.culture`), `TempleProps` (sandal stand and lamp meshes), `TemplePropMesh` (boxes and cylinders merged into one mesh).
 - UI: `src/ui/heritage_journal/heritage_journal_screen.gd` (from the pause menu's HERITAGE JOURNAL row; Back closes it
   first, `Main.go_back`), `src/ui/swim_hud/swim_hud.gd` (the energy plate).
 - Hooks added to existing code, all additive and null-safe (`peace: PeaceZones = null`): `Driving` (enter, horn),
@@ -1575,7 +1575,7 @@ Tests: `tools/geo/tests/test_transit.py`, `tests/unit/test_transit.gd`,
 **Weak.** See `docs/transit.md` §5: OSM has only 77 bus relations here; most stops have no route;
 interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
 
-### Transit, 25 Nov: getting on a bus on foot (G-220); for agent/godot-railway
+### Transit, 25 Nov: getting on a bus on foot (G-520); for agent/godot-railway
 - BOARD now walks the player in through the front door, up the step, past the seated conductor
   (ticket) to a free seat or standing place (`src/transit/bus_boarding.gd`, `TransitLayer`);
   ALIGHT walks them out to the pavement. Tests: `test_transit.gd`
@@ -1589,7 +1589,7 @@ interior seen only on llvmpipe; no grip pose for the player; bicycles not built.
   `TransitLayer.trains`; the station hint then stops saying "no trains yet" by itself
   (`has_trains`). A station departure board can read `trains.departures(...)`. If you change the
   station or line data, keep `transit.json`'s keys or bump its `transit` version.
-**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-220); filtered tests green, last CI green.
+**Transit status (paused 25 Nov at the coordinator's request):** done and pushed: OSM stops/stations/routes data, route buses, riding, fast travel, stations, bus job on real stops, walked boarding past the conductor to a seat (G-210…G-219, G-520); filtered tests green, last CI green.
 Remaining: the final full run with TEST_TIMEOUT=3000 on the latest merge, rush-hour (standing) and 1830 boarding screenshots, approach path avoiding shelters, interior roof wedges, pre-instancing passengers (4 ms boarding frame).
 
 ### Transit merged into the integration branch (agent/godot-merge-transit), 25 Nov 2026

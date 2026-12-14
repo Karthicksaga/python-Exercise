@@ -166,15 +166,24 @@ func _ready() -> void:
 	doors = RailHudStyle.label(Tr.t("rail.hud.doors_closed"), 14)
 	doors.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(doors)
+	# The passenger and cab actions share a row, so the column stays low enough to leave the speed dial
+	# its room above it and the map credit its plate below it (G-455).
+	var actions := HBoxContainer.new()
+	actions.name = "ActionRow"
+	_action_row = actions
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 10)
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(actions)
 	leave = RailHudStyle.button_key("rail.hud.leave_cab")
 	leave.pressed.connect(func() -> void: leave_cab_pressed.emit())
-	right.add_child(leave)
+	actions.add_child(leave)
 	step_off = RailHudStyle.button_key("rail.hud.step_off", true)
 	step_off.pressed.connect(func() -> void: step_off_pressed.emit())
-	right.add_child(step_off)
+	actions.add_child(step_off)
 	seat = RailHudStyle.button_key("rail.hud.sit")
 	seat.pressed.connect(func() -> void: seat_pressed.emit())
-	right.add_child(seat)
+	actions.add_child(seat)
 	view = RailHudStyle.button_key("rail.hud.view")
 	view.pressed.connect(func() -> void: view_pressed.emit())
 	actions.add_child(view)
@@ -184,6 +193,10 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_child(row)
+	# The vigilance handle sits with HORN and EMG: the right thumb holds it (same height, so the column stays as it was).
+	handle = RailHudStyle.hold_button("HOLD")
+	handle.name = "Handle"
+	row.add_child(handle)
 	horn = RailHudStyle.button_key("rail.hud.horn")
 	horn.button_down.connect(func() -> void: horn_changed.emit(true))
 	horn.button_up.connect(func() -> void: horn_changed.emit(false))

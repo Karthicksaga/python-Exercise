@@ -147,7 +147,7 @@ func _ready() -> void:
 	_build_toast()
 	_build_street_banner()
 	_build_nav_card()
-	inside_button = _button("GO INSIDE", "Inside", 16, true)
+	inside_button = _button("hud.go_inside", "Inside", 16, true)
 	inside_button.anchor_left = 0.5
 	inside_button.anchor_right = 0.5
 	inside_button.anchor_top = 1.0
@@ -169,7 +169,7 @@ func add_column_row(row: Control) -> void:
 	column.move_child(row, 1)
 
 
-func _button(text: String, node_name: String, font: int, accent: bool) -> Button:
+func _button(text: String, node_name: String, font: int, accent: bool, literal: bool = false) -> Button:
 	var b := Button.new()
 	b.name = node_name
 	if literal:

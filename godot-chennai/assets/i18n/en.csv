@@ -1,4 +1,5 @@
 key,text
+about.buildings,Buildings where OpenStreetMap has none: {0}.
 about.fonts,"Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1."
 about.intro,An original game set in real Chennai.
 about.map,"Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none."
@@ -30,6 +31,7 @@ ctl.action,ACTION
 ctl.brake,BRAKE
 ctl.exit,EXIT
 ctl.exit_tip,Exit
+ctl.get_out,GET OUT
 ctl.gas,GAS
 ctl.hold_reverse,hold to reverse
 ctl.horn,HORN
@@ -462,7 +464,7 @@ rail.board_toast,Train to {0} · ticket ₹{1} · next: {2}
 rail.cab_title,{0} · to {1}
 rail.cant_board,Can't board: {0}
 rail.continues,The line continues to {0} beyond the map.
-rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board.
+rail.driving_to,You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving.
 rail.end_of_line,end of the line
 rail.every,{0} · every {1} min
 rail.hud.close,CLOSE

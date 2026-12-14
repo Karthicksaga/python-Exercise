@@ -105,7 +105,7 @@ func test_board_ride_fast_travel_and_alight() -> bool:
 	assert_near(t._balance(), money - t.ride.fare, 0.01, "the ticket (₹%d) was paid" % t.ride.fare)
 	assert_true(t.ride.fare >= TransitFare.MIN_FARE, "a fare")
 	assert_false(main.rig.body.is_on_foot(), "the player is in the bus")
-	# Getting on (G-220, owner's request): walk to the front door, up the step, past the
+	# Getting on (G-520, owner's request): walk to the front door, up the step, past the
 	# conductor (the ticket), to a free seat; the interior camera once inside.
 	assert_true(t.boarding(), "walking on")
 	var door := view.global_transform * Vector3(view.variant.type.entry.point.x, view.model.position.y, view.variant.type.entry.point.y)

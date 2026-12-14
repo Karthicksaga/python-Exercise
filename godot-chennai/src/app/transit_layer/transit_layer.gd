@@ -384,7 +384,7 @@ func _crashed() -> bool:
 
 ## Board the route bus `id` standing at a stop: pay, then walk to the front door, up the step,
 ## past the conductor (the ticket) to a free seat, or to the standing place when the bus is full
-## (`BusBoarding`, G-220). The bus holds its doors until the player is inside.
+## (`BusBoarding`, G-520). The bus holds its doors until the player is inside.
 func board(id: int) -> bool:
 	var st: Dictionary = _snap.get(id, {})
 	if st.is_empty() or ride.riding():
@@ -455,7 +455,7 @@ func _walk_parts(on: bool) -> void:
 
 
 ## Seated adults from the cast on some of the bus's own passenger seats, and the conductor on
-## the conductor's seat (G-220; the driver is CityLife's, G-265). Adults only (walkers are).
+## the conductor's seat (G-520; the driver is CityLife's, G-265). Adults only (walkers are).
 func _seat_passengers(v: TrafficVehicleView) -> void:
 	_taken = PackedInt32Array()
 	var t := v.variant.type

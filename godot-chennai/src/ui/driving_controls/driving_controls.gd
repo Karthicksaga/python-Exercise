@@ -82,12 +82,11 @@ func _init() -> void:
 	brake.add_child(brake_hint)
 	horn = _button("ctl.horn", "Horn", 12, 3.0)
 	_area.add_child(horn)
-	exit_button = _button("", "Exit", 16, 4.0)
+	# GET OUT (G-494): the words, not an icon (the owner did not find the round X), on a glass pill
+	# with the accent outline of the context action, top-right beside PAUSE.
+	exit_button = _button("ctl.get_out", "Exit", 15, EXIT_INSET)
 	Tr.bind(exit_button, "ctl.exit_tip", null, false, &"tooltip_text")
-	var exit_icon := UiTheme.IconOverlay.new()
-	exit_icon.kind = UiIcons.EXIT
-	exit_icon.visual = 40.0
-	exit_button.add_child(exit_icon)
+	UiTheme.style_glass(exit_button, true, EXIT_INSET, 24)
 	_area.add_child(exit_button)
 	readout = UiTheme.label("", 18)
 	readout.name = "Readout"
@@ -151,7 +150,7 @@ func _place() -> void:
 	steer_pad.queue_redraw()
 	for pair: Array in [[gas, 5.0], [brake, 4.0], [horn, 3.0], [exit_button, EXIT_INSET]]:
 		UiTheme.set_round(pair[0] as Button, pair[1] as float)
-	for b: HoldButton in [gas, brake, horn]:
+	for b: HoldButton in [gas, brake, horn, exit_button]:
 		b.fit_text()
 	_apply_opacity()
 

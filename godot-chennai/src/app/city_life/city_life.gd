@@ -261,16 +261,30 @@ func _spawn_chennai_npcs(area: AiArea, start: Vector2) -> void:
 	var packed := ResourceLoader.load(scene_path) as PackedScene
 	if packed == null:
 		return
-	var offsets := [
-		[Vector2(4.0, -6.0), Vector2(4.0, -24.0)],
-		[Vector2(-5.0, -10.0), Vector2(-5.0, -28.0)],
-		[Vector2(8.0, 4.0), Vector2(22.0, 4.0)],
-	]
-	for pair: Array in offsets:
-		var w0: Vector2 = start + (pair[0] as Vector2)
-		var w1: Vector2 = start + (pair[1] as Vector2)
-		if not _ground_ready(w0):
+	# On the verge of real walking streets near the start, as the AI's pedestrians walk
+	# (`AgentPresets` lane: half the width plus 1.4 m), never at fixed offsets: there is no
+	# navigation mesh, so the agent walks straight between its two points and a point inside a
+	# building left the figure stuck in a wall or pushed up onto a ledge.
+	var walk := area.walk
+	var candidates: Array[Vector2] = []  # (distance to start, edge)
+	for e in walk.edge_count():
+		if walk.edge_back[e] == 1 or walk.edge_length[e] < 14.0:
 			continue
+		var d := walk.middle(e).distance_to(start)
+		if d < 90.0:
+			candidates.append(Vector2(d, e))
+	candidates.sort()
+	var made := 0
+	for c in candidates:
+		if made >= 3:
+			break
+		var e := int(c.y)
+		var lateral := (walk.edge_width[e] / 2.0 + 1.4) * (1.0 if made % 2 == 0 else -1.0)
+		var w0 := walk.point_on(e, 2.0, lateral)
+		var w1 := walk.point_on(e, minf(walk.edge_length[e] - 2.0, 20.0), lateral)
+		if not _ground_ready(w0) or not _ground_ready(w1):
+			continue
+		made += 1
 		var npc := packed.instantiate() as ChennaiNpc
 		if npc == null:
 			continue

@@ -453,7 +453,8 @@ func offer() -> Variant:
 	var found := standing_train(at, rig.body.global_position.y)
 	if found.is_empty():
 		return null
-	return ActionCandidate.make(Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
+	var metro := (found[0] as RailLine.TrainAt).line.is_metro()
+	return ActionCandidate.make(RailText.BOARD_METRO if metro else Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
 
 
 ## BOARD: the rules first (standing, doors, next stop on the map, a ticket), then the walk.
@@ -476,7 +477,11 @@ func board() -> bool:
 	ride_departure = train.departure
 	ride_id = train.id
 	var nxt := train.state.next_stop
-	_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
+	var next_name := ride_line.stops[nxt].name if nxt >= 0 else Tr.t("rail.end_of_line")
+	if ride_line.is_metro():
+		_toast(RailText.METRO_TICKET % [RailText.metro_colour_name(ride_line.metro_line), ride_line.destination(), answer.fare, next_name])
+	else:
+		_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
 	_start_walk(true, train, stop_index)
 	Sound.rail.door(false)
 	return true
@@ -653,7 +658,10 @@ func _step_ride() -> void:
 	_anchor.global_transform = xf
 	if RailRules.ride_ends_at(tr):
 		var stop := ride_line.stops[tr.state.stopped_at]
-		_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
+		if tr.state.next_stop >= 0 and RailRules.goes_underground(tr):
+			_toast("%s: %s" % [stop.name, RailText.RIDE_UNDERGROUND], 5.0)
+		else:
+			_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
 		step_off()
 
 

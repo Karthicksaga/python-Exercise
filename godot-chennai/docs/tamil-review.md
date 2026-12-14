@@ -15,10 +15,11 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**853 Tamil strings, 853 still need native review, 0 reviewed.**
+**855 Tamil strings, 855 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
+| `about.buildings` | Buildings where OpenStreetMap has none: {0}. | OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்கள்: {0}. | needs native review |
 | `about.fonts` | Fonts: Barlow Condensed and Noto Sans Tamil, SIL Open Font Licence 1.1. | எழுத்துருக்கள்: Barlow Condensed, Noto Sans Tamil (SIL Open Font Licence 1.1). | needs native review |
 | `about.intro` | An original game set in real Chennai. | உண்மையான சென்னையில் நடக்கும் ஒரு புத்தம் புதிய ஆட்டம். | needs native review |
 | `about.map` | Map: {0}{1}, ODbL 1.0. Building heights, colours and road widths are estimated where OpenStreetMap has none. | வரைபடம்: {0}{1}, ODbL 1.0. OpenStreetMap-இல் இல்லாத இடங்களில் கட்டடங்களின் உயரம், நிறம், சாலையின் அகலம் ஆகியவை மதிப்பீடுதான். | needs native review |
@@ -50,6 +51,7 @@ English only.
 | `ctl.brake` | BRAKE | பிரேக் | needs native review |
 | `ctl.exit` | EXIT | இறங்கு | needs native review |
 | `ctl.exit_tip` | Exit | இறங்கு | needs native review |
+| `ctl.get_out` | GET OUT | இறங்கு | needs native review |
 | `ctl.gas` | GAS | வேகம் | needs native review |
 | `ctl.hold_reverse` | hold to reverse | பின்னால் செல்ல பிடியுங்கள் | needs native review |
 | `ctl.horn` | HORN | ஹாரன் | needs native review |
@@ -482,7 +484,7 @@ English only.
 | `rail.cab_title` | {0} · to {1} | {0} · {1} நோக்கி | needs native review |
 | `rail.cant_board` | Can't board: {0} | ஏற முடியாது: {0} | needs native review |
 | `rail.continues` | The line continues to {0} beyond the map. | இந்தப் பாதை வரைபடத்துக்கு அப்பால் {0} வரை செல்கிறது. | needs native review |
-| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். | needs native review |
+| `rail.driving_to` | You are driving to {0}. Raise the lever when the doors close; stop at the red STOP board. Keep HOLD pressed while moving. | நீங்கள் {0} நோக்கி ஓட்டுகிறீர்கள். கதவுகள் மூடியதும் லீவரை உயர்த்துங்கள்; சிவப்பு STOP பலகையில் நிறுத்துங்கள். ஓடும்போது HOLD-ஐ அழுத்திப் பிடித்திருங்கள். | needs native review |
 | `rail.end_of_line` | end of the line | கடைசி நிறுத்தம் | needs native review |
 | `rail.every` | {0} · every {1} min | {0} · ஒவ்வொரு {1} நிமிடத்துக்கும் | needs native review |
 | `rail.hud.close` | CLOSE | மூடு | needs native review |

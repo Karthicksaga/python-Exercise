@@ -2079,7 +2079,6 @@ its padding (`test_hud_glass.gd`). Rows now in both menus: Time, Weather, Sound,
 rows), Graphics (`PerfWiring`, QualitySettings Low/Medium/High, "(auto)" when detected), Performance overlay.
 
 ## Performance, second round: the owner's phone (G-340…G-346, branch `agent/godot-perf`, 24 Nov 2026)
-## Performance, second round: the owner's phone (G-340…G-345, branch `agent/godot-perf`, 24 Nov 2026)
 
 ### G-340: A frame timeline names what a slow frame was made of
 `FrameTimeline` (`src/game_engine/quality/`) cuts every frame at its edges: two probe nodes run
@@ -2165,7 +2164,6 @@ the overlay list use it. `step(delta)` is the clock, so tests drive it with 1/60
 Layers: pause and title are CanvasLayer 8, above the performance overlay (7); the overlay also hides
 while the pause menu or the Jobs dialog is open (`PerfWiring._modal_open`).
 ### G-360: A kinematic body that jumps does so with its box off
-### G-340: A kinematic body that jumps does so with its box off
 Root cause of the owner's report on afed12f ("when I entered the bike I was thrown away for a long
 distance"). Jolt moves every kinematic body to a transform set from code with `MoveKinematic`
 (velocity = jump / step), even an `AnimatableBody3D` with `sync_to_physics` off. `Carjacking` hides
@@ -2927,7 +2925,7 @@ hurt anyone, and no person is added). What was NOT done is in G-488.
 ### G-480: A `culture` module, all its places and numbers as data
 `src/culture/` is pure logic (no nodes, no text, same rule as `ai`, `missions`, `combat`): `CultureData`
 (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`, `TempleVisit`, `SwimWater`,
-`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `PropMesh`),
+`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `TemplePropMesh`),
 the screens `src/ui/heritage_journal/` and `src/ui/swim_hud/`. The JSON holds the journal's stops (id, kind,
 world position, radius, the landmark it comes from, "on foot only", the activity), the peace zones with their
 rules, the temple visit's places (sandal stand, lamp, the walk round) and the swimming rules. A test checks every
@@ -2977,7 +2975,7 @@ No score, no timer, no devotion meter; no deity figure or image is made, the san
 landmark rule, `docs/landmarks.md`). Geometry was measured, not assumed, on the real colliders
 (`test_culture_game.gd`): the real player body walks stand → gopuram passage → lamp, and the free ground inside
 the ring is one connected stretch that reaches all 36 ten-degree sectors (BFS on 1 m cells with the player's
-cylinder, inside the compound outline). The props are tiny (`PropMesh`: boxes and cylinders merged into one
+cylinder, inside the compound outline). The props are tiny (`TemplePropMesh`: boxes and cylinders merged into one
 vertex-coloured mesh each), hidden beyond 260 m, one `OmniLight3D` only while lit. Sound: `Sound.set_calm`
 fades the city, market and tea beds by up to 80 % and makes the temple bell come close and soft inside the zone;
 it uses the existing `bell.temple` recording, no new sound asset.
@@ -3229,7 +3227,8 @@ hint and the bus signs (`TransitFonts`). The hint sits top centre between the mi
 the JOBS button (at least 240 px there, else top left), FAST TRAVEL 160 × 48 px; nothing in the
 bottom thumb zones. Tamil written by us is marked "needs native review".
 
-## G-220: Getting on a bus is walked, from the bus's own manifest
+## G-520: Getting on a bus is walked, from the bus's own manifest
+(Numbered G-220 on its branch; renumbered at the merge, where the fusion decisions already held G-220.)
 Owner's request (25 Nov): BOARD no longer puts the player straight inside. `BusBoarding` (pure,
 `src/transit`) plans it in the bus's frame from `VehicleType` (the manifest): walk to the kerb-side
 front door (`entry.point`) at 1.25 m/s, up the step onto the floor (`entry.aisle`, 0.7 s), down

@@ -1,0 +1,23 @@
+# Godot writes LF, and tests hash or byte-compare data files (landmark specs, i18n catalogs,
+# the Tamil review table). With core.autocrlf on Windows those files got CRLF on disk, so the
+# tests failed on Windows only and every Godot re-import showed hundreds of phantom changes.
+* text=auto eol=lf
+
+*.glb    binary
+*.bin    binary
+*.png    binary
+*.jpg    binary
+*.webp   binary
+*.ogg    binary
+*.wav    binary
+*.mp3    binary
+*.woff2  binary
+*.ttf    binary
+*.otf    binary
+*.blend  binary
+*.blend1 binary
+*.fbx    binary
+*.res    binary
+*.scn    binary
+*.apk    binary
+*.aab    binary

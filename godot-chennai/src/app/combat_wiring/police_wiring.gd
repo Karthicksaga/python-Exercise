@@ -96,7 +96,7 @@ func prepare() -> void:
 
 
 func _new_view() -> TrafficVehicleView:
-	var v := TrafficVehicleView.make(&"police", 0.0, true)
+	var v := TrafficVehicleView.make(&"police", 0.0, false, true)
 	v.set_shown(false)
 	add_child(v)
 	return v
