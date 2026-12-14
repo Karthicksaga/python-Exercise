@@ -79,7 +79,9 @@ func _new_systems(layer: Node, session: MissionSession, hud: Control, out: Strin
 		p.crash = crash
 		return p
 	# Fragile cargo: Sambar for Sixty after a crash.
-	session.play_stage("sambar-sixty")
+	# G-591: extras are strand missions; jump there through the graph.
+	(preload("res://tests/support/mission_jump.gd")).to(session, "sambar-sixty", 1200)
+	runner = session.runner
 	var kitchen := runner.mission().objectives[1]
 	session.step(0.2, status.call(0.0, 0.0, "auto", 0.0))
 	for i in 60:
@@ -91,7 +93,8 @@ func _new_systems(layer: Node, session: MissionSession, hud: Control, out: Strin
 	await _shot(out + "_fragile.png")
 	# Tail: the runner's suspicion rising, the minimap with him on it.
 	session.leave_stage()
-	session.play_stage("wrong-number")
+	(preload("res://tests/support/mission_jump.gd")).to(session, "wrong-number", 1200)
+	runner = session.runner
 	var start := runner.mission().objectives[1]
 	session.step(0.2, status.call(0.0, 0.0, "bike", 0.0))
 	session.step(0.2, status.call(start.x, start.z, "bike", 3.0))
@@ -132,7 +135,7 @@ func _new_systems(layer: Node, session: MissionSession, hud: Control, out: Strin
 	await _shot(out + "_medals.png")
 	layer.call("close_dialog")
 	layer.set("active", true)
-	layer.set("_board_tab", "stages")
-	layer.call("open_board")
+	# G-596: the phone's MISSIONS replaces the board's Stages tab.
+	layer.call("open_phone", "missions")
 	await _shot(out + "_stages.png")
-	layer.call("close_dialog")
+	(layer.get("phone") as PhoneScreen).close()

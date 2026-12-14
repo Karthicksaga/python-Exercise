@@ -1,0 +1,136 @@
+{
+ "id": "pongal_pot_set",
+ "kind": "festival_set",
+ "source_id": "FES1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 1.421,
+  "width": 1.421,
+  "height": 2.001
+ },
+ "lods": [
+  {
+   "file": "pongal_pot_set.glb",
+   "triangles": 3778,
+   "bytes": 537428,
+   "textures": [
+    {
+     "name": "pongal_set_base",
+     "mime": "image/jpeg",
+     "bytes": 299154,
+     "px": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "name": "kolam",
+     "mime": "image/png",
+     "bytes": 20290,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "pongal_pot_set_lod1.glb",
+   "triangles": 1000,
+   "bytes": 169312,
+   "textures": [
+    {
+     "name": "pongal_set_lod1_base",
+     "mime": "image/jpeg",
+     "bytes": 98157,
+     "px": [
+      512,
+      512
+     ]
+    },
+    {
+     "name": "kolam_lod1",
+     "mime": "image/png",
+     "bytes": 9889,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  },
+  {
+   "file": "pongal_pot_set_lod2.glb",
+   "triangles": 175,
+   "bytes": 31544,
+   "textures": [
+    {
+     "name": "pongal_set_lod2_base",
+     "mime": "image/jpeg",
+     "bytes": 18632,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "radius": 0.3,
+   "height": 2.001
+  }
+ ],
+ "credit": {
+  "source_id": "FES1",
+  "name": "Pongal Setup with Super cane rigged",
+  "artist": "rbkavin",
+  "artist_url": "https://sketchfab.com/rbkavin",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/pongal-setup-with-super-cane-rigged-064a93235da140e9a0d5ad1d4b9df444",
+  "ai_generated": false
+ },
+ "credit_line": "\"Pongal Setup with Super cane rigged\" by rbkavin (https://sketchfab.com/3d-models/pongal-setup-with-super-cane-rigged-064a93235da140e9a0d5ad1d4b9df444), CC Attribution, modified",
+ "status": "needs_owner",
+ "lod_distances_m": [
+  20,
+  100,
+  300
+ ],
+ "budget": {
+  "lod0": 4000,
+  "lod1": 1000,
+  "lod2": 200,
+  "texture_px": 1024
+ },
+ "lod_methods": [
+  "per-part decimation, baked",
+  "per-part decimation x0.25, stalks as fitted tubes, baked",
+  "per-part decimation x0.05, baked; no kolam, firewood or roots"
+ ],
+ "lod_texture_px": [
+  1024,
+  512,
+  256
+ ],
+ "problems": [
+  "LOD0 and LOD1 have two materials: the baked set and the alpha-tested kolam floor decal",
+  "needs the owner's licence decision (see reason)"
+ ],
+ "rig": "rest pose baked; armatures removed (no actions in the source)",
+ "reason": "licence doubt, owner to decide: the source's cane-stalk texture was a stock photo with a watermark (Chinese text, phone number), its kolam a photo of a real rangoli, and the cane leaves use a material named after a numbered stock model ('10454_Sugarcane_Field_v1', Free3D-style naming, usually personal-use only). The three textures are replaced with original drawings here, but the cane geometry may come from that stock model; ask the artist or accept the risk before use",
+ "replaced_textures": [
+  "bofy (cane stalk) -> procedural stalk 256x512",
+  "10454_Sugarcane_Field_v1.002 (leaf) -> procedural leaf 512",
+  "kolam -> original pulli kolam, 256 px LOD0 / 128 px LOD1"
+ ]
+}

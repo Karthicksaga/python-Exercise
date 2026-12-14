@@ -185,6 +185,8 @@ func _process(dt: float) -> void:
 			_views[e.id] = v
 			v.visible = true
 			v.play(&"idle")
+			# The fight's clips (G-629), retargeted in the background while the crew squares up.
+			v.load_actions()
 			if e.weapon == "bat":
 				CombatFx.hold(v, &"bat")
 			if e.tint >= 0 and not Wanted.is_police_group(e.group):

@@ -23,6 +23,9 @@ var _carry: CarryPose = null
 var _flinch_t: float = StrikePose.FLINCH_TIME
 var _flinch_axis: Vector3 = Vector3.RIGHT
 var _flinch_strength: float = 1.0
+## The blow under way is drawn by an action clip (G-628), not by `StrikePose`; its clock still
+## runs there, so the damage lands on the rules' wind-up either way.
+var _strike_by_clip: bool = false
 ## Closing of the hand round a held weapon, radians per joint.
 const GRIP := 0.9
 
@@ -37,6 +40,7 @@ func play_strike(kind: StringName, side: int, windup: float = -1.0, recover: flo
 	if _strike == null:
 		_strike = StrikePose.new()
 	_strike.start(kind, side, windup, recover)
+	_strike_by_clip = _start_strike_clip(kind, side, _strike.windup, _strike.recover)
 
 
 func is_striking() -> bool:
@@ -46,6 +50,9 @@ func is_striking() -> bool:
 func cancel_strike() -> void:
 	if _strike != null:
 		_strike.cancel()
+	if _strike_by_clip:
+		_strike_by_clip = false
+		_end_strike_clip()
 
 
 ## The blow being thrown: &"jab", &"cross", &"hook", &"bat", or &"".
@@ -62,11 +69,15 @@ func strike_time() -> float:
 func strike_point() -> Vector3:
 	if _strike == null or poser == null:
 		return global_position
+	if _strike_by_clip:
+		return to_global(_clip_fist(_strike.side))
 	return to_global(_strike.point)
 
 
 ## Where the striking wrist was sent at the last posed step, scene space (tests, debugging).
 func strike_wrist_target() -> Vector3:
+	if _strike_by_clip and poser != null:
+		return to_global(poser.at(PoseRig.HAND[_strike.side]))
 	return to_global(_strike.wrist_target) if _strike != null else global_position
 
 
@@ -101,6 +112,10 @@ func carry_prop() -> Node3D:
 ## Hit by something at `from` (scene space): the upper body bends away for a moment.
 ## `strength` 1 a punch, more for a bat.
 func play_flinch(from: Vector3, strength: float = 1.0) -> void:
+	if _flinch_clip(strength):
+		# A hit-reaction clip (G-628) plays instead of the bend.
+		_flinch_t = StrikePose.FLINCH_TIME
+		return
 	var push := global_position - from
 	push.y = 0.0
 	if push.length_squared() < 0.0001:
@@ -125,7 +140,10 @@ func combat_after_clip(dt: float, show: bool = true) -> void:
 		if held_node != null and not is_striking():
 			poser.curl_fingers(1, GRIP)
 	if _strike != null and _strike.active:
-		fired = _strike.step(poser, dt, show)
+		fired = _strike.step(poser, dt, show and not _strike_by_clip)
+		if _strike_by_clip and not _strike.active:
+			_strike_by_clip = false
+			_end_strike_clip()
 	if show and _flinch_t < StrikePose.FLINCH_TIME:
 		_flinch_t += dt
 		var bend := StrikePose.flinch_amount(_flinch_t) * _flinch_strength
@@ -149,3 +167,28 @@ func combat_interrupt() -> void:
 ## True while the combat poses have anything to do (a quick test for the caller).
 func combat_busy() -> bool:
 	return (_strike != null and _strike.active) or (_carry != null and _carry.active()) or held_node != null or _flinch_t < StrikePose.FLINCH_TIME
+
+
+# ---- Hooks for a subclass with action clips (G-628; `HumanFigure`, `PersonView`) ----
+
+## Start drawing blow `kind` with `side`'s hand from a clip whose contact frame comes `windup`
+## seconds from now; false (the default) draws it with `StrikePose`.
+func _start_strike_clip(_kind: StringName, _side: int, _windup: float, _recover: float) -> bool:
+	return false
+
+
+## The clip-drawn blow is over or cancelled: fade the clip out.
+func _end_strike_clip() -> void:
+	pass
+
+
+## Play a hit-reaction clip for a blow of `strength`; false (the default) bends procedurally.
+func _flinch_clip(_strength: float) -> bool:
+	return false
+
+
+## Where a clip-drawn fist lands, figure space: the knuckles, a little beyond the wrist.
+func _clip_fist(side: int) -> Vector3:
+	var wrist := poser.at(PoseRig.HAND[side])
+	var along := wrist - poser.at(PoseRig.FOREARM[side])
+	return wrist + along.normalized() * 0.08 if along.length_squared() > 1e-8 else wrist

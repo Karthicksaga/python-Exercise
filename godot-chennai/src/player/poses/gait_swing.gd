@@ -11,14 +11,14 @@ extends RefCounted
 ## value types only: no allocation per frame, cheap enough for every walker on a phone.
 
 ## Upper-arm swing per radian of leg split (half the angle between the thighs), walk and run.
-const ARM_GAIN_WALK := 0.8
+const ARM_GAIN_WALK := 0.65
 const ARM_GAIN_RUN := 0.0
 ## Shoulders turned against the hips per radian of leg split.
 const TORSO_GAIN_WALK := 0.3
 const TORSO_GAIN_RUN := 0.0
 ## Elbows: bent this much at rest in the stride, radians, plus more as the arm swings forward.
 const ELBOW_WALK := 0.3
-const ELBOW_WALK_FORWARD := 0.45
+const ELBOW_WALK_FORWARD := 0.2
 const ELBOW_RUN := 1.5
 ## Forward lean of the spine, radians.
 const LEAN_WALK := 0.03
@@ -32,7 +32,9 @@ const FULL_SPLIT := 0.38
 
 ## Applies the swing to `r` after the clip: `walk` and `run` are the weights of the two gaits
 ## (0..1 each; idle is neither). Returns the leg split it used (radians, + left leg forwards).
-static func apply(r: PoseRig, walk: float, run: float) -> float:
+## `leaning`: the weight of the run's lean, when not all of `run` (the player's sprint clip leans into
+## the stride by itself, G-632).
+static func apply(r: PoseRig, walk: float, run: float, leaning: float = -1.0) -> float:
 	var w := walk + run
 	if w < 0.01:
 		return 0.0
@@ -51,7 +53,7 @@ static func apply(r: PoseRig, walk: float, run: float) -> float:
 	var split := (atan2(dl.dot(f_h), -dl.dot(u_h)) - atan2(dr.dot(f_h), -dr.dot(u_h))) * 0.5
 	var share_run := run / w
 	# Lean into the stride (low in the spine), shoulders turned against the hips.
-	var lean := (LEAN_WALK * walk + LEAN_RUN * run)
+	var lean := (LEAN_WALK * walk + LEAN_RUN * (run if leaning < 0.0 else leaning))
 	var q_spine := sk.get_bone_pose_rotation(idx[PoseRig.SPINE])
 	q_spine = Quaternion(inv_hips * lat, -lean) * q_spine
 	sk.set_bone_pose_rotation(idx[PoseRig.SPINE], q_spine)

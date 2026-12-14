@@ -1,0 +1,111 @@
+{
+ "id": "plastic_chair_red",
+ "kind": "street_furniture",
+ "source_id": "CHR1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.529,
+  "width": 0.552,
+  "height": 0.82
+ },
+ "lods": [
+  {
+   "file": "plastic_chair_red.glb",
+   "triangles": 1492,
+   "bytes": 135936,
+   "textures": [
+    {
+     "name": "0012_Material_Baked_Monobloc_Chair_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 18730
+    },
+    {
+     "name": "0012_Material_Baked_Monobloc_Chair_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 13632
+    }
+   ]
+  },
+  {
+   "file": "plastic_chair_red_lod1.glb",
+   "triangles": 398,
+   "bytes": 46120,
+   "textures": [
+    {
+     "name": "0012_Material_Baked_Monobloc_Chair_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 6227
+    },
+    {
+     "name": "0012_Material_Baked_Monobloc_Chair_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 4216
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.41,
+    0.0
+   ],
+   "size": [
+    0.552,
+    0.82,
+    0.529
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "CHR1",
+  "name": "Monobloc Plastic Chair",
+  "artist": "Average3DmodelEnjoyer",
+  "artist_url": "https://sketchfab.com/Average3DmodelEnjoyer",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/monobloc-plastic-chair-be4262efcbc441f98a2d9cf5250e6729",
+  "ai_generated": false
+ },
+ "credit_line": "\"Monobloc Plastic Chair\" by Average3DmodelEnjoyer (https://sketchfab.com/3d-models/monobloc-plastic-chair-be4262efcbc441f98a2d9cf5250e6729), CC Attribution, modified",
+ "lod_distances_m": [
+  15,
+  70,
+  null
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 400
+  }
+ ],
+ "notes": "Monobloc stacking chair.",
+ "problems": [
+  "No LOD2 kept its shape at or under 80 triangles: left out, the asset hides after LOD1"
+ ],
+ "lod_distances_kind_m": [
+  20,
+  80,
+  null
+ ],
+ "lod_distances_note": "small prop hides sooner than its kind: owner decision S4, 28 Nov 2026"
+}

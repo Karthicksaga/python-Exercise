@@ -1,0 +1,303 @@
+{
+ "id": "bus_suburban",
+ "kind": "bus",
+ "source_id": "BUS1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 12.192,
+  "width": 3.032,
+  "height": 3.24
+ },
+ "lods": [
+  {
+   "file": "bus_suburban.glb",
+   "triangles": 14599,
+   "bytes": 1233368,
+   "textures": [
+    {
+     "name": "bus_palette",
+     "mime": "image/jpeg",
+     "bytes": 609
+    }
+   ]
+  },
+  {
+   "file": "bus_suburban_lod1.glb",
+   "triangles": 3190,
+   "bytes": 255992,
+   "textures": [
+    {
+     "name": "bus_palette",
+     "mime": "image/jpeg",
+     "bytes": 676
+    }
+   ]
+  },
+  {
+   "file": "bus_suburban_lod2.glb",
+   "triangles": 566,
+   "bytes": 44136,
+   "textures": [
+    {
+     "name": "bus_palette",
+     "mime": "image/jpeg",
+     "bytes": 706
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.003,
+    1.625,
+    0.442
+   ],
+   "size": [
+    3.032,
+    3.24,
+    12.192
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "BUS1",
+  "name": "Indian  Bus",
+  "artist": "Parth",
+  "artist_url": "https://sketchfab.com/khatriparth",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-bus-67b7998f0f3341a8a96655f96adc1a77",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian  Bus\" by Parth (https://sketchfab.com/3d-models/indian-bus-67b7998f0f3341a8a96655f96adc1a77), CC Attribution, modified",
+ "lod_distances_m": [
+  40,
+  250,
+  800
+ ],
+ "budget": {
+  "lod0": 15000,
+  "lod1": 3500,
+  "lod2": 600
+ },
+ "frame_note": "front -Z, origin on the ground centred between the axles",
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -1.075,
+    0.549,
+    -3.017
+   ],
+   "radius": 0.544,
+   "steers": true,
+   "driven": false,
+   "dual": false,
+   "lod_max": 1
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    1.123,
+    0.547,
+    -3.004
+   ],
+   "radius": 0.529,
+   "steers": true,
+   "driven": false,
+   "dual": false,
+   "lod_max": 1
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.874,
+    0.549,
+    3.01
+   ],
+   "radius": 0.544,
+   "steers": false,
+   "driven": true,
+   "dual": true,
+   "lod_max": 1
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.937,
+    0.547,
+    3.01
+   ],
+   "radius": 0.529,
+   "steers": false,
+   "driven": true,
+   "dual": true,
+   "lod_max": 1
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.654,
+   1.55,
+   -4.975
+  ],
+  "axis": [
+   0.002,
+   0.8855,
+   0.4647
+  ],
+  "radius": 0.242,
+  "note": "driver on the right; axis from the wheel's thinnest direction"
+ },
+ "mass_kg": {
+  "empty": 11500
+ },
+ "physics": {
+  "mass": 11500,
+  "wheels": [
+   {
+    "x": -1.075,
+    "y": -0.406,
+    "z": -3.017,
+    "radius": 0.544,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 1.123,
+    "y": -0.421,
+    "z": -3.004,
+    "radius": 0.529,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.874,
+    "y": -0.406,
+    "z": 3.01,
+    "radius": 0.544,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.937,
+    "y": -0.421,
+    "z": 3.01,
+    "radius": 0.529,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "gears": 5,
+  "rideHeight": 1.25,
+  "engineForce": 36000,
+  "maxSpeed": 17,
+  "maxSteer": 0.6,
+  "brakeForce": 950,
+  "drift": 0.95,
+  "notes": "proposed starting values (estimated): bus_city's numbers (9,800 kg, 11.4 m) scaled for this 12.2 m body; wheel.y = radius + 0.3 - rideHeight"
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.654,
+    1.15,
+    -4.525
+   ],
+   "role": "driver",
+   "note": "estimated from the steering wheel"
+  }
+ ],
+ "anchors": [
+  {
+   "node": "marker_front",
+   "what": "leading face"
+  },
+  {
+   "node": "lamp_front_l",
+   "pos": [
+    -0.95,
+    0.75,
+    -5.655
+   ],
+   "what": "lamp position (estimated; lamps are painted flat colours, not separate parts)"
+  },
+  {
+   "node": "lamp_front_r",
+   "pos": [
+    0.95,
+    0.75,
+    -5.655
+   ],
+   "what": "lamp position (estimated; lamps are painted flat colours, not separate parts)"
+  },
+  {
+   "node": "lamp_rear_l",
+   "pos": [
+    -1.05,
+    0.95,
+    6.538
+   ],
+   "what": "lamp position (estimated; lamps are painted flat colours, not separate parts)"
+  },
+  {
+   "node": "lamp_rear_r",
+   "pos": [
+    1.05,
+    0.95,
+    6.538
+   ],
+   "what": "lamp position (estimated; lamps are painted flat colours, not separate parts)"
+  }
+ ],
+ "nodes": [
+  "body",
+  "steering",
+  "wheel_fl",
+  "wheel_fr",
+  "wheel_rl",
+  "wheel_rr",
+  "marker_front",
+  "seat_driver",
+  "lamp_front_l",
+  "lamp_front_r",
+  "lamp_rear_l",
+  "lamp_rear_r"
+ ],
+ "missing": "no door leaves, passenger seats, grips, destination boards or standing_area: the source has no separate doors, and the game's bus_* data model needs them before this bus could be driven",
+ "scale_note": "source is in metres (12.2 m long, body 2.62 m wide); not rescaled",
+ "textures_note": "all 49 source textures replaced by their mean face colour (they included photographs of dashboards and of other buses, and a technical drawing); the 33 flat colours are baked into one palette texture (16 px cells), so the bus draws with one material",
+ "rear_wheels_note": "rebuilt as duals from the front wheel of the same side (the source's rear wheels were damaged)",
+ "draw_calls_lod0": 6,
+ "lod_check": [
+  {
+   "file": "bus_suburban.glb",
+   "min_y": 0.005,
+   "max_y": 3.244,
+   "length": 12.192,
+   "draw_calls": 6,
+   "empty_nodes": 0
+  },
+  {
+   "file": "bus_suburban_lod1.glb",
+   "min_y": 0.005,
+   "max_y": 3.078,
+   "length": 12.033,
+   "draw_calls": 5,
+   "empty_nodes": 0
+  },
+  {
+   "file": "bus_suburban_lod2.glb",
+   "min_y": 0.005,
+   "max_y": 3.114,
+   "length": 12.002,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  }
+ ]
+}

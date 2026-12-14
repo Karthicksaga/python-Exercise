@@ -43,6 +43,8 @@ var life: CityLife
 var driving: Driving
 ## The game's wanted level, when it has one (no instance exists yet): incidents are reported.
 var wanted: Wanted = null
+## Peace zones (G-481): no crime is reported inside one; null: none.
+var peace: PeaceZones = null
 ## The game's crime report (the police: G-418), used instead of `wanted` when set:
 ## report_crime(crime: String). Through it a crime counts as witnessed only when a unit sees.
 var report_crime: Callable = Callable()
@@ -239,6 +241,9 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 		# Rocked back, looking at the vehicle (fear: step back if facing it, else hurry on).
 		walkers.scare(centre, a.pos.distance_to(centre) + 0.3, 2.0)
 		life.stagger[a.id] = StreetHits.STAGGER_TIME
+		if v == null and not is_minor(who):
+			# City life's key for walker agent `id`'s view.
+			_reel(-100000 - a.id, centre)
 		_incident(&"stagger", &"walker", a.pos, v != null)
 		return
 	var fig := _take_fig(who)
@@ -263,6 +268,8 @@ func _walker_hit(a: AgentSystem.Agent, band: StringName, centre: Vector2, vel: V
 func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Vector2, v: Vehicle) -> void:
 	var who := life.cast.crowd_person(p.look, p.child, p.play)
 	if band == &"stagger" or who == "" or is_minor(who):
+		if v == null and who != "" and not is_minor(who):
+			_reel(p.key, centre)
 		_incident(&"stagger", &"crowd", p.pos, v != null)
 		return
 	var fig := _take_fig(who)
@@ -281,6 +288,16 @@ func _crowd_hit(p: CrowdField.Person, band: StringName, centre: Vector2, vel: Ve
 	if v != null:
 		v.knock(0.9)
 	_incident(&"fall", &"crowd", p.pos, v != null)
+
+
+## A person punched by the player who stays on their feet reels (G-632): the hit clips when
+## standing, the posed bend over a walk (`PersonView`); the first blow asks for the clips.
+func _reel(key: int, centre: Vector2) -> void:
+	var fig := life.pool.view_for(key) if life.pool != null else null
+	if fig == null:
+		return
+	fig.load_actions()
+	fig.play_flinch(WorldOrigin.to_scene(centre, fig.global_position.y + 1.3), 1.0)
 
 
 func _knock_rider(view: TrafficVehicleView, launch: Vector3) -> void:
@@ -337,7 +354,7 @@ func _incident(band: StringName, who: StringName, at: Vector2, v_crime: bool = t
 	life.report_incident(&"rider_down" if who == &"rider" else (&"person_down" if band == &"fall" else &"stagger"), at)
 	if band == &"fall":
 		_honk_from_near(at)
-		if v_crime:
+		if v_crime and (peace == null or peace.allows("wanted", at)):
 			if report_crime.is_valid():
 				report_crime.call("pedestrianInjured")
 			elif wanted != null:

@@ -1,0 +1,93 @@
+{
+ "id": "brass_oil_lamp",
+ "kind": "small_prop",
+ "source_id": "TMP1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.329,
+  "width": 0.338,
+  "height": 1.18
+ },
+ "lods": [
+  {
+   "file": "brass_oil_lamp.glb",
+   "triangles": 800,
+   "bytes": 83308,
+   "textures": [
+    {
+     "name": "Material.001____________12_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 23784,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "brass_oil_lamp_lod1.glb",
+   "triangles": 198,
+   "bytes": 24468,
+   "textures": [
+    {
+     "name": "Material.001____________12_baseColor_lod1",
+     "mime": "image/jpeg",
+     "bytes": 6920,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    0.59,
+    -0.0
+   ],
+   "radius": 0.169,
+   "height": 1.18
+  }
+ ],
+ "credit": {
+  "source_id": "TMP1",
+  "name": "Traditional Indian Brass Oil Lamp",
+  "artist": "Akhil JM",
+  "artist_url": "https://sketchfab.com/ahha.akhil",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/traditional-indian-brass-oil-lamp-81858880d8fa4ae5a0b491963b685190",
+  "ai_generated": false
+ },
+ "credit_line": "\"Traditional Indian Brass Oil Lamp\" by Akhil JM (https://sketchfab.com/3d-models/traditional-indian-brass-oil-lamp-81858880d8fa4ae5a0b491963b685190), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  12,
+  40,
+  null
+ ],
+ "budget": {
+  "lod0": 800,
+  "lod1": 200,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": [
+  "weak: at 800 triangles the 40 cotton wicks are gone, the turned column is faceted and the 256 px brass texture looks mottled on the collapsed UVs; LOD1 (200) trays read as twisted star shapes, fine past 12 m"
+ ],
+ "notes": "Four-tier standing brass oil lamp with lotus-edged trays. The source's cotton wicks are lost at this budget, so the model has no wick or flame points: a game feature that lights it places its own flames on the tray rims. Owner decision H2, 28 Nov 2026."
+}

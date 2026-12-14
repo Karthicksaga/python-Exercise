@@ -1,0 +1,148 @@
+{
+ "id": "barrier_sawhorse",
+ "kind": "street_furniture",
+ "source_id": "RDF1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.86,
+  "width": 1.816,
+  "height": 1.0
+ },
+ "lods": [
+  {
+   "file": "barrier_sawhorse.glb",
+   "triangles": 124,
+   "bytes": 111076,
+   "textures": [
+    {
+     "name": "WoodenBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 34679
+    },
+    {
+     "name": "WoodenBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 31725
+    },
+    {
+     "name": "WoodenBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 34525
+    }
+   ]
+  },
+  {
+   "file": "barrier_sawhorse_lod1.glb",
+   "triangles": 60,
+   "bytes": 36772,
+   "textures": [
+    {
+     "name": "WoodenBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 9878
+    },
+    {
+     "name": "WoodenBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 10383
+    },
+    {
+     "name": "WoodenBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 10311
+    }
+   ]
+  },
+  {
+   "file": "barrier_sawhorse_lod2.glb",
+   "triangles": 28,
+   "bytes": 14068,
+   "textures": [
+    {
+     "name": "WoodenBarrier_normal",
+     "mime": "image/jpeg",
+     "bytes": 3025
+    },
+    {
+     "name": "WoodenBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3682
+    },
+    {
+     "name": "WoodenBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 3352
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "size": [
+    1.816,
+    1.0,
+    0.86
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "RDF1",
+  "name": "Road Barrier Collection",
+  "artist": "Miguel Teixeira",
+  "artist_url": "https://sketchfab.com/miguelteixeira.11",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222",
+  "ai_generated": false
+ },
+ "credit_line": "\"Road Barrier Collection\" by Miguel Teixeira (https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 62
+  },
+  {
+   "lod": 2,
+   "method": "planar from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 30
+  }
+ ],
+ "flat_maps_dropped": [
+  "Cone.Normal",
+  "Cone.Roughness",
+  "Cone.Metallic",
+  "MetalBarrier.Normal"
+ ],
+ "notes": "Wooden sawhorse barrier; the 'POLICE - DO NOT CROSS' lettering was painted out, then the board repainted in invented yellow and black roadworks chevrons (no lettering) and the legs near-black (owner decision S5, 28 Nov 2026).",
+ "repaint": "yellow_black"
+}

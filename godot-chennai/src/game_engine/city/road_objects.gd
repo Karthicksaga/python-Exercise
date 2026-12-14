@@ -14,6 +14,14 @@ const WIRE_COLOUR := 0x16171a
 const WIRE_MAX := 75.0
 const WIRE_MIN := 8.0
 const SHRUB_PITCH := 3.0
+## Median railings (G-641, docs/roads.md "median railings were not built"): the share of median roads
+## that carry one (by the road's id), the post pitch, the two rails' heights above the road and
+## their depth, the post height. Invented: OSM maps no railings.
+const RAILED_SHARE := 0.6
+const RAIL_PITCH := 2.5
+const RAIL_HEIGHTS: Array[float] = [0.62, 1.02]
+const RAIL_DEPTH := 0.06
+const RAIL_POST_TOP := 1.1
 
 
 ## Wires from each pole to the next pole on the same side of the same road, a little slack in each.
@@ -79,6 +87,52 @@ static func shrubs(into: MeshBuilder, models: CityModels, runs: Array[StreetFurn
 				count += 1
 				d += SHRUB_PITCH
 			carry = length - (d - SHRUB_PITCH)
+	return count
+
+
+## Whether a median run carries a railing (the same answer along the whole road).
+static func railed(run: StreetFurniture.KerbRun) -> bool:
+	return CityHash.unit(run.road_id, 7700) < RAILED_SHARE
+
+
+## Steel railings along the middle of the railed median runs, through the shrubs: two rails (two-sided
+## strips) on posts every RAIL_PITCH metres, painted yellow with black posts on half the roads and
+## galvanised grey on the others. Returns the number of posts.
+static func railings(into: MeshBuilder, runs: Array[StreetFurniture.KerbRun], centre: Vector2) -> int:
+	var count := 0
+	var uv := Vector2(CityModels.DARK_U, 0.5)
+	var base := StreetFurniture.KERB_HEIGHT + 0.07
+	for run in runs:
+		if not railed(run) or run.inner.size() < 2:
+			continue
+		var yellow := CityHash.unit(run.road_id, 7701) < 0.5
+		var rail_col := CityModels._lin(0xd9a720 if yellow else 0xa7abad)
+		var post_hex := 0x1d1d1f if yellow else 0x8d9193
+		var carry := 0.0
+		for i in run.inner.size() - 1:
+			var a := (run.inner[i] + run.outer[i]) / 2.0 - centre
+			var b := (run.inner[i + 1] + run.outer[i + 1]) / 2.0 - centre
+			var length := a.distance_to(b)
+			if length < 0.05:
+				continue
+			var n := Vector3(b.y - a.y, 0.0, -(b.x - a.x)) / length
+			for h in RAIL_HEIGHTS:
+				var va := Vector3(a.x, h, a.y)
+				var vb := Vector3(b.x, h, b.y)
+				var up := Vector3(0, RAIL_DEPTH, 0)
+				var i0 := into.vertex(va, n, uv, rail_col)
+				var i1 := into.vertex(vb, n, uv, rail_col)
+				var i2 := into.vertex(vb + up, n, uv, rail_col)
+				var i3 := into.vertex(va + up, n, uv, rail_col)
+				into.quad(i0, i1, i2, i3)
+				into.quad(i0, i3, i2, i1)
+			var d := RAIL_PITCH - carry
+			while d <= length:
+				var p := a.lerp(b, d / length)
+				CityModels.box(into, Vector3(p.x - 0.03, base - 0.05, p.y - 0.03), Vector3(p.x + 0.03, RAIL_POST_TOP, p.y + 0.03), post_hex)
+				count += 1
+				d += RAIL_PITCH
+			carry = length - (d - RAIL_PITCH)
 	return count
 
 

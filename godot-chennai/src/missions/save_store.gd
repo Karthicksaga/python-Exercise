@@ -7,6 +7,7 @@
 ##   "cow-hour-v1"      game hour (number)                             (GameClock)
 ##   "cow-weather-v1"   "clear" | "rain"
 ##   "chennai-heritage-v1" {order, count, done}                        (HeritageJournal, G-482)
+##   "madras-world-v1"  {trust, messages: {read}, street_declined}      (the open world, G-594)
 ## Writes go to a temporary file first and are then renamed, so a crash mid-write keeps the old
 ## save. A missing or damaged file loads as a new game. The path is injected (tests use their own).
 class_name SaveStore
@@ -21,14 +22,19 @@ const HOUR := "cow-hour-v1"
 const WEATHER := "cow-weather-v1"
 ## The heritage journal's own section (culture, G-482): not a Three.js key.
 const HERITAGE := "chennai-heritage-v1"
+## The open-world section (G-594, mission redesign): contact trust, messages read, the Street
+## strand declined. Mission completion stays in `cow-progress-v1` (ids unchanged).
+const WORLD := "madras-world-v1"
 ## The sections the game's progress owns (NEW GAME clears them). Any other section on disk (the
 ## settings, the journal) is kept when this store writes, even if it was read before they were saved.
-const PROGRESS_KEYS: Array[String] = [PROGRESS, JOBS, WEAPONS, DISTRICTS, HOUR, WEATHER]
+const PROGRESS_KEYS: Array[String] = [PROGRESS, JOBS, WEAPONS, DISTRICTS, HOUR, WEATHER, WORLD]
 ## The save format version (G-142). 1: the Three.js keys only. 2: adds `medals`, `flags` and
 ## `extrasDone` inside `cow-progress-v1` for the medals, choices and extra missions. A file without
 ## the key is version 1 and is migrated when read (nothing is lost; the old keys are untouched).
+## 3 (G-594): adds the empty `madras-world-v1` section; completed stages and extras keep their ids,
+## so the open-world graph reads an old save's progress 1:1 (nothing is moved).
 const VERSION_KEY := "chennai-save-version"
-const VERSION := 2
+const VERSION := 3
 
 var path: String
 var data: Dictionary = {}
@@ -75,6 +81,30 @@ func _migrate() -> void:
 				progress_dict["flags"] = {}
 			if not progress_dict.has("extrasDone"):
 				progress_dict["extrasDone"] = []
+	if read_version < 3 and not (data.get(WORLD) is Dictionary):
+		data[WORLD] = empty_world()
+
+
+## A new game's open-world section.
+static func empty_world() -> Dictionary:
+	return {"trust": {}, "messages": {"read": []}, "street_declined": false}
+
+
+## The open-world section, always with its fields.
+func world() -> Dictionary:
+	var w: Variant = data.get(WORLD)
+	var out := empty_world()
+	if w is Dictionary:
+		out.merge(w as Dictionary, true)
+	if not (out["messages"] is Dictionary):
+		out["messages"] = {"read": []}
+	if not ((out["messages"] as Dictionary).get("read") is Array):
+		(out["messages"] as Dictionary)["read"] = []
+	return out
+
+
+func save_world(w: Dictionary) -> void:
+	set_section(WORLD, w.duplicate(true))
 
 
 ## The medals, choices and extra missions finished, as `MissionRunner.extras_state()` has them.

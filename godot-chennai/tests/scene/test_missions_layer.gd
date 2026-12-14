@@ -51,6 +51,42 @@ func _finish_stage_1() -> void:
 	await wait_until(func() -> bool: return _money() == 50, 120)
 
 
+## Decision 1A (Madras 24/7 proposal, 29 Nov 2026): the nav chip's ETA comes from the player's
+## real current speed for how they travel, not one number for everyone (the old centre card used
+## 9.5 m/s on foot and in a car alike).
+func test_route_speed_follows_the_real_travel_mode() -> bool:
+	assert_eq(g.layer._route_speed(), 1.4, "on foot: walking speed")
+
+	var bike := Vehicle.create(&"motorbike", &"speed-test-bike")
+	bike.add_to_group(WorldOrigin.GROUP)
+	g.add_child(bike)
+	bike.place(Vector3(40.0, 0.0, 40.0), 0.0)
+	await wait_physics_frames(2)
+	assert_true(await _board(bike), "on the bike")
+	assert_eq(g.layer._route_speed(), 8.0, "a two-wheeler keeps up with city traffic better than walking")
+	assert_true(g.driving.exit(), "start getting off the bike")
+	# `mode()` flips to foot partway through the boarding sequence (free of the vehicle before the
+	# door finishes closing); wait for the whole sequence so the vehicle is safe to free.
+	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"foot" and g.driving.boarding == null, 60 * 8), "off the bike, boarding sequence finished")
+	bike.queue_free()
+	await wait_physics_frames(1)
+
+	var bus := Vehicle.create(&"bus", &"speed-test-bus")
+	bus.add_to_group(WorldOrigin.GROUP)
+	g.add_child(bus)
+	bus.place(Vector3(40.0, 0.0, 40.0), 0.0)
+	await wait_physics_frames(2)
+	assert_true(await _board(bus), "on the bus")
+	assert_eq(g.layer._route_speed(), 5.5, "a bus is slower in city traffic")
+	assert_true(g.driving.exit(), "start getting off the bus")
+	assert_true(await wait_until(func() -> bool: return g.driving.mode() == &"foot" and g.driving.boarding == null, 60 * 8), "off the bus, boarding sequence finished")
+	bus.queue_free()
+	await wait_physics_frames(1)
+
+	assert_eq(g.layer._route_speed(), 1.4, "back to walking speed on foot")
+	return true
+
+
 func test_stage_1_on_foot_pays_50_and_progress_survives_a_restart() -> bool:
 	var s := _session()
 	assert_eq(s.runner.mission().id, "morning-walk", "stage 1")
@@ -106,7 +142,9 @@ func test_stage_2_needs_the_car_and_a_full_stop() -> bool:
 	car.teleport(Vector3(park.x, car.global_position.y, park.z), 0.0)
 	var paid := await wait_until(func() -> bool: return _money() == 200, 60 * 5)
 	assert_true(paid, "a full stop in the marker pays ₹150 (money %d)" % _money())
-	assert_eq(_session().runner.mission().id, "auto-shift", "stage 3 next")
+	# G-591 (intended change): the prologue ends here; stage 3 waits for Raja anna at his stand.
+	assert_true(_session().runner.mission() == null, "nothing queued after the prologue")
+	assert_true(_session().offers(12.0, 1).any(func(o: Dictionary) -> bool: return o["id"] == "auto-shift"), "Raja anna offers stage 3")
 	return true
 
 
@@ -184,6 +222,8 @@ func test_a_fares_passenger_boards_and_alights() -> bool:
 	s.store.set_section(SaveStore.PROGRESS, {"completed": ["morning-walk", "borrowed-wheels"], "money": 200})
 	s.store.write()
 	s.reload()
+	# G-591: stage 3 is chosen at Raja anna.
+	assert_true(s.start_offer("auto-shift", 12.0, 1), "START at Raja anna")
 	assert_eq(s.runner.mission().id, "auto-shift", "stage 3, the auto fare")
 	var spot := s.content.parked("auto-park")
 	g.put_player(float(spot["x"]) + 5.0, float(spot["z"]))
@@ -212,7 +252,9 @@ func test_a_fares_passenger_boards_and_alights() -> bool:
 	assert_true(await wait_until(func() -> bool: return ",".join(g.layer.figures.stages()) == "leaving", 60 * 10), "they get out and walk off")
 	assert_eq(_money(), 200, "paid only once they are on the pavement")
 	assert_true(await wait_until(func() -> bool: return _money() == 500, 60 * 20), "paid ₹300 at the drop")
-	assert_eq(s.runner.mission().id, "parcel-run", "stage 4 next")
+	# G-591 (intended change): stage 4 is Raja anna's next offer, not queued.
+	assert_true(s.runner.mission() == null, "free roam after the fare")
+	assert_true(s.offers(12.0, 1).any(func(o: Dictionary) -> bool: return o["id"] == "parcel-run"), "Stand 2 offered")
 	return true
 
 
@@ -224,4 +266,44 @@ func test_a_toast_shown_at_once_is_not_taller_than_its_text() -> bool:
 	var panel := g.layer.hud.toast_panel
 	assert_true(panel.size.y < 120.0, "the toast is %.0f px tall" % panel.size.y)
 	assert_true(panel.size.y >= panel.get_combined_minimum_size().y - 0.5, "and holds its text")
+	return true
+
+
+## G-595/G-596: at a contact the HUD offers TALK; the briefing card holds the game and START plays
+## the mission; the phone opens with the contacts' messages and the strands.
+func test_talk_at_a_contact_briefs_and_starts_and_the_phone_opens() -> bool:
+	var s := _session()
+	s.store.set_section(SaveStore.PROGRESS, {"completed": ["morning-walk", "borrowed-wheels"], "money": 200})
+	s.store.write()
+	s.reload()
+	var raja := s.runner.graph().contact("raja")
+	g.put_player(raja.x + 1.0, raja.z)
+	assert_true(await wait_until(func() -> bool: return g.layer.hud.talk_button.visible, 60), "TALK is offered at Raja anna")
+	assert_eq(g.layer.hud.talk_button.text, "TALK · Raja anna", "named")
+	await wait_game_seconds(MissionsLayer.OFFERS_STEP * 2.0)
+	assert_true(g.layer.contact_markers(Vector2(raja.x, raja.z), INF).size() >= 5, "contacts are on the full map")
+	assert_true(g.layer.contact_markers(Vector2(raja.x, raja.z), Minimap.RANGE).size() <= MissionsLayer.MINIMAP_CONTACTS, "the minimap keeps to the nearest few")
+	g.layer.hud.talk_button.pressed.emit()
+	assert_true(g.layer.briefing.is_open(), "the briefing card")
+	assert_true(g.layer.get_tree().paused, "the game waits")
+	assert_eq(g.layer.briefing.title_label.text, "Auto shift", "the mission's title")
+	assert_contains(g.layer.briefing.role_label.text, "The Stand 1/5", "the strand and its position")
+	assert_true(g.layer.briefing.press("later"), "NOT NOW")
+	assert_false(g.layer.get_tree().paused, "back to the city")
+	assert_true(s.runner.mission() == null, "nothing started")
+	await wait_frames(2)
+	g.layer.talk()
+	assert_true(g.layer.briefing.press("start"), "START")
+	assert_false(g.layer.get_tree().paused, "playing")
+	assert_eq(s.runner.mission().id, "auto-shift", "Auto shift runs")
+	await wait_frames(2)
+	assert_contains(g.layer.hud.mission_title.text.to_upper(), "THE STAND 1/5", "the panel names the strand")
+	assert_false(g.layer.hud.talk_button.visible, "no TALK while on a mission")
+	g.layer.open_phone()
+	assert_true(g.layer.phone.is_open(), "the phone opens")
+	assert_true(g.layer.phone.rows_box.get_child_count() >= 4, "messages listed")
+	g.layer.phone.show_tab("missions")
+	assert_true(g.layer.phone.rows_box.get_child_count() >= 8, "every strand listed")
+	g.layer.phone.close()
+	assert_false(g.layer.get_tree().paused, "closed: the game goes on")
 	return true

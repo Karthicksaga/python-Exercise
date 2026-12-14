@@ -1,0 +1,422 @@
+{
+ "batch": "green",
+ "models": [
+  {
+   "id": "banana_tree",
+   "source_id": "FRT1",
+   "kind": "tree",
+   "status": "pass",
+   "reason": "4 m, two bunches; source pot and loose banana removed",
+   "ai_generated": false,
+   "size_m": {
+    "length": 4.772,
+    "width": 4.888,
+    "height": 4.0
+   },
+   "lods": [
+    {
+     "file": "banana_tree.glb",
+     "triangles": 5999,
+     "bytes": 501464
+    },
+    {
+     "file": "banana_tree_lod1.glb",
+     "triangles": 1200,
+     "bytes": 136068
+    },
+    {
+     "file": "banana_tree_lod2.glb",
+     "triangles": 150,
+     "bytes": 28284
+    }
+   ],
+   "manifest": "banana_tree.json",
+   "credit_line": "\"Banana Tree\" by Duznot (https://sketchfab.com/3d-models/banana-tree-43b0a0c41f0543d09f9501ca1fb1a7b1), CC Attribution, modified"
+  },
+  {
+   "id": "bougainvillea_wall",
+   "source_id": "PLT1",
+   "kind": "plant",
+   "status": "pass",
+   "reason": "owner decision G2 (28 Nov 2026): rebuilt from crossed alpha cards (MASK, one material) made from the scan's front render with the wall and fallen petals keyed out; 360 / 24 / 4 triangles (5 bent, 3 and 2 cards), 512 / 256 / 128 px; reads as a free-standing 3.4 m flowering bush from every side on the review sheets; one image repeated (mirrored copies), flowers in the upper two thirds over bare stems, no wall comes with it",
+   "ai_generated": false,
+   "size_m": {
+    "length": 2.174,
+    "width": 2.887,
+    "height": 3.364
+   },
+   "lods": [
+    {
+     "file": "bougainvillea_wall.glb",
+     "triangles": 360,
+     "bytes": 437728
+    },
+    {
+     "file": "bougainvillea_wall_lod1.glb",
+     "triangles": 24,
+     "bytes": 126084
+    },
+    {
+     "file": "bougainvillea_wall_lod2.glb",
+     "triangles": 4,
+     "bytes": 36872
+    }
+   ],
+   "manifest": "bougainvillea_wall.json",
+   "credit_line": "\"Bougainvillea [Day 26]\" by Keith Ito (https://sketchfab.com/3d-models/bougainvillea-day-26-83fa4bf428f7444c80b8ca67d3f43477), CC Attribution, modified"
+  },
+  {
+   "id": "breakwater_rocks_a",
+   "source_id": "SEA1",
+   "kind": "coast",
+   "status": "pass",
+   "reason": "10 m tile of the scanned rock band; flat sand apron trimmed; high grassy land side towards +Z; surface shell without underside, open cut ends; own 1024 px crop of the 8k maps",
+   "ai_generated": false,
+   "size_m": {
+    "length": 6.251,
+    "width": 10.532,
+    "height": 2.454
+   },
+   "lods": [
+    {
+     "file": "breakwater_rocks_a.glb",
+     "triangles": 1889,
+     "bytes": 416436
+    },
+    {
+     "file": "breakwater_rocks_a_lod1.glb",
+     "triangles": 944,
+     "bytes": 97000
+    },
+    {
+     "file": "breakwater_rocks_a_lod2.glb",
+     "triangles": 472,
+     "bytes": 31780
+    }
+   ],
+   "manifest": "breakwater_rocks_a.json",
+   "credit_line": "\"Breakwater coast\" by SKMT (https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241), CC Attribution, modified"
+  },
+  {
+   "id": "breakwater_rocks_b",
+   "source_id": "SEA1",
+   "kind": "coast",
+   "status": "pass",
+   "reason": "as breakwater_rocks_a",
+   "ai_generated": false,
+   "size_m": {
+    "length": 8.043,
+    "width": 10.524,
+    "height": 2.156
+   },
+   "lods": [
+    {
+     "file": "breakwater_rocks_b.glb",
+     "triangles": 2472,
+     "bytes": 432956
+    },
+    {
+     "file": "breakwater_rocks_b_lod1.glb",
+     "triangles": 1235,
+     "bytes": 109484
+    },
+    {
+     "file": "breakwater_rocks_b_lod2.glb",
+     "triangles": 499,
+     "bytes": 35172
+    }
+   ],
+   "manifest": "breakwater_rocks_b.json",
+   "credit_line": "\"Breakwater coast\" by SKMT (https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241), CC Attribution, modified"
+  },
+  {
+   "id": "breakwater_rocks_c",
+   "source_id": "SEA1",
+   "kind": "coast",
+   "status": "pass",
+   "reason": "as breakwater_rocks_a",
+   "ai_generated": false,
+   "size_m": {
+    "length": 9.045,
+    "width": 10.827,
+    "height": 2.494
+   },
+   "lods": [
+    {
+     "file": "breakwater_rocks_c.glb",
+     "triangles": 2663,
+     "bytes": 434140
+    },
+    {
+     "file": "breakwater_rocks_c_lod1.glb",
+     "triangles": 1331,
+     "bytes": 107364
+    },
+    {
+     "file": "breakwater_rocks_c_lod2.glb",
+     "triangles": 500,
+     "bytes": 33972
+    }
+   ],
+   "manifest": "breakwater_rocks_c.json",
+   "credit_line": "\"Breakwater coast\" by SKMT (https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241), CC Attribution, modified"
+  },
+  {
+   "id": "breakwater_rocks_d",
+   "source_id": "SEA1",
+   "kind": "coast",
+   "status": "pass",
+   "reason": "as breakwater_rocks_a",
+   "ai_generated": false,
+   "size_m": {
+    "length": 9.146,
+    "width": 10.322,
+    "height": 2.295
+   },
+   "lods": [
+    {
+     "file": "breakwater_rocks_d.glb",
+     "triangles": 2415,
+     "bytes": 453168
+    },
+    {
+     "file": "breakwater_rocks_d_lod1.glb",
+     "triangles": 1206,
+     "bytes": 116172
+    },
+    {
+     "file": "breakwater_rocks_d_lod2.glb",
+     "triangles": 499,
+     "bytes": 37148
+    }
+   ],
+   "manifest": "breakwater_rocks_d.json",
+   "credit_line": "\"Breakwater coast\" by SKMT (https://sketchfab.com/3d-models/breakwater-coast-1750dcf5748549ec9a50795d75f48241), CC Attribution, modified"
+  },
+  {
+   "id": "coconut_palms_twin",
+   "source_id": "COC1",
+   "kind": "tree",
+   "status": "pass",
+   "reason": "12 m twin palms, tree budget 5,999 / 1,200 / 4; fronds alpha MASK; LOD0 and LOD1 keep 5 materials (5 draws: tiling bark and frond maps cannot share an atlas without a bake); LOD2 is two crossed alpha cards in one atlas (1 draw)",
+   "ai_generated": false,
+   "size_m": {
+    "length": 7.683,
+    "width": 12.024,
+    "height": 12.0
+   },
+   "lods": [
+    {
+     "file": "coconut_palms_twin.glb",
+     "triangles": 5999,
+     "bytes": 1410144
+    },
+    {
+     "file": "coconut_palms_twin_lod1.glb",
+     "triangles": 1200,
+     "bytes": 413540
+    },
+    {
+     "file": "coconut_palms_twin_lod2.glb",
+     "triangles": 4,
+     "bytes": 45124
+    }
+   ],
+   "manifest": "coconut_palms_twin.json",
+   "credit_line": "\"Coconut Palm\" by evolveduk (https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3), CC Attribution, modified"
+  },
+  {
+   "id": "hibiscus_clump",
+   "source_id": "FLW1",
+   "kind": "plant",
+   "status": "pass",
+   "reason": "weak but within the plant budget (1,960 triangles, 512 x 256 atlas): 0.58 m upright clump of seven copies of the one scanned sprig (the CC0 scan is a cut sprig, not a shrub); colour checker removed; faceted and repetitive up close",
+   "ai_generated": false,
+   "size_m": {
+    "length": 0.517,
+    "width": 0.557,
+    "height": 0.576
+   },
+   "lods": [
+    {
+     "file": "hibiscus_clump.glb",
+     "triangles": 1960,
+     "bytes": 253580
+    },
+    {
+     "file": "hibiscus_clump_lod1.glb",
+     "triangles": 500,
+     "bytes": 68172
+    },
+    {
+     "file": "hibiscus_clump_lod2.glb",
+     "triangles": 60,
+     "bytes": 11672
+    }
+   ],
+   "manifest": "hibiscus_clump.json",
+   "credit_line": "\"CC0 ハイビスカス🌺 赤 Hibiscus cv. Red\" by ffish.asia / floraZia.com (https://sketchfab.com/3d-models/cc0-hibiscus-cv-red-8992b6b94b094a069930104a32d5e9f5), CC0 Public Domain"
+  },
+  {
+   "id": "marigold_garland",
+   "source_id": "FLW5",
+   "kind": "plant",
+   "status": "pass",
+   "reason": "AI-generated (Meshy); plant budget: every LOD is a 2-triangle alpha-cut card baked from the full mesh (512 / 256 / 128 px); decimating to 2k, 6k and 12k triangles broke it into speckles; edge-on it is invisible (meant to hang flat on a door frame)",
+   "ai_generated": true,
+   "size_m": {
+    "length": 0.0,
+    "width": 1.2,
+    "height": 0.611
+   },
+   "lods": [
+    {
+     "file": "marigold_garland.glb",
+     "triangles": 2,
+     "bytes": 138372
+    },
+    {
+     "file": "marigold_garland_lod1.glb",
+     "triangles": 2,
+     "bytes": 44304
+    },
+    {
+     "file": "marigold_garland_lod2.glb",
+     "triangles": 2,
+     "bytes": 15288
+    }
+   ],
+   "manifest": "marigold_garland.json",
+   "credit_line": "\"Flower Deccor 3d model\" by aakash Chetty (https://sketchfab.com/3d-models/flower-deccor-3d-model-f262852f857a49bfbec5070651879678), CC Attribution, modified"
+  },
+  {
+   "id": "parasol_green",
+   "source_id": "BCH1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "2.3 m, canopy 3.0 m; 436 triangles, one 256 px palette texture",
+   "ai_generated": false,
+   "size_m": {
+    "length": 2.977,
+    "width": 3.011,
+    "height": 2.3
+   },
+   "lods": [
+    {
+     "file": "parasol_green.glb",
+     "triangles": 436,
+     "bytes": 41332
+    },
+    {
+     "file": "parasol_green_lod1.glb",
+     "triangles": 218,
+     "bytes": 26084
+    },
+    {
+     "file": "parasol_green_lod2.glb",
+     "triangles": 79,
+     "bytes": 10996
+    }
+   ],
+   "manifest": "parasol_green.json",
+   "credit_line": "\"Parasol lowpoly - beach umbrella\" by Harold.Llanos (https://sketchfab.com/3d-models/parasol-lowpoly-beach-umbrella-bac8486298ab41ab884fccb867f1527b), CC Attribution, modified"
+  },
+  {
+   "id": "parasol_rainbow",
+   "source_id": "BCH1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "2.3 m, canopy 3.0 m (a little wide for a beach umbrella); 436 triangles, one 256 px palette texture",
+   "ai_generated": false,
+   "size_m": {
+    "length": 2.977,
+    "width": 3.011,
+    "height": 2.3
+   },
+   "lods": [
+    {
+     "file": "parasol_rainbow.glb",
+     "triangles": 436,
+     "bytes": 41652
+    },
+    {
+     "file": "parasol_rainbow_lod1.glb",
+     "triangles": 218,
+     "bytes": 26272
+    },
+    {
+     "file": "parasol_rainbow_lod2.glb",
+     "triangles": 79,
+     "bytes": 10996
+    }
+   ],
+   "manifest": "parasol_rainbow.json",
+   "credit_line": "\"Parasol lowpoly - beach umbrella\" by Harold.Llanos (https://sketchfab.com/3d-models/parasol-lowpoly-beach-umbrella-bac8486298ab41ab884fccb867f1527b), CC Attribution, modified"
+  },
+  {
+   "id": "peepal_tree",
+   "source_id": "BAN1",
+   "kind": "tree",
+   "status": "pass",
+   "reason": "14 m tree at the budgets.json 'tree' budget (5,892 / 1,200 / 4); Tilt Brush vertex colours baked into a bark palette and a tinted leaf atlas (Godot ignored COLOR_0); mound and stray stroke removed; LOD2 two crossed alpha cards with the foliage; canopy thinner than the source, LOD1 sparse",
+   "ai_generated": false,
+   "size_m": {
+    "length": 16.134,
+    "width": 13.267,
+    "height": 13.856
+   },
+   "lods": [
+    {
+     "file": "peepal_tree.glb",
+     "triangles": 5892,
+     "bytes": 537616
+    },
+    {
+     "file": "peepal_tree_lod1.glb",
+     "triangles": 1200,
+     "bytes": 145504
+    },
+    {
+     "file": "peepal_tree_lod2.glb",
+     "triangles": 4,
+     "bytes": 60528
+    }
+   ],
+   "manifest": "peepal_tree.json",
+   "credit_line": "\"Peepal Tree\" by Lorna Inman (Girmit project, Nutkhut) (https://sketchfab.com/3d-models/peepal-tree-a2d43c68161947aabea36dbbd6c5ea74), CC Attribution, modified"
+  },
+  {
+   "id": "tulsi_plant",
+   "source_id": "PLT3",
+   "kind": "plant",
+   "status": "pass",
+   "reason": "AI-generated (Meshy); 0.58 m, no pot",
+   "ai_generated": true,
+   "size_m": {
+    "length": 0.425,
+    "width": 0.378,
+    "height": 0.584
+   },
+   "lods": [
+    {
+     "file": "tulsi_plant.glb",
+     "triangles": 1953,
+     "bytes": 215516
+    },
+    {
+     "file": "tulsi_plant_lod1.glb",
+     "triangles": 500,
+     "bytes": 67316
+    },
+    {
+     "file": "tulsi_plant_lod2.glb",
+     "triangles": 60,
+     "bytes": 13100
+    }
+   ],
+   "manifest": "tulsi_plant.json",
+   "credit_line": "\"a cloesup shot of tulsi plant\" by anandjha2499 (https://sketchfab.com/3d-models/a-cloesup-shot-of-tulsi-plant-cfa1d5a4e84e4094937c79cd2e7c2c9d), CC Attribution, modified"
+  }
+ ],
+ "glb_bytes_total": 7168400
+}

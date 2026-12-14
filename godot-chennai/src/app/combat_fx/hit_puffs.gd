@@ -103,6 +103,8 @@ func _build() -> void:
 	view.name = "Puffs"
 	view.multimesh = multi
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Puffs are written in `_process`; physics interpolation (on project-wide) would warn on each write.
+	view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	view.custom_aabb = AABB(Vector3(-4000, -4000, -4000), Vector3(8000, 8000, 8000))
 	view.visible = false
 	add_child(view)

@@ -1,0 +1,105 @@
+{
+ "id": "panipuri_cart",
+ "kind": "shop_cart",
+ "source_id": "CRT1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 2.275,
+  "width": 1.053,
+  "height": 1.185
+ },
+ "lods": [
+  {
+   "file": "panipuri_cart.glb",
+   "triangles": 4884,
+   "bytes": 766740,
+   "textures": [
+    {
+     "name": "material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 291356
+    },
+    {
+     "name": "material_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 78373
+    }
+   ]
+  },
+  {
+   "file": "panipuri_cart_lod1.glb",
+   "triangles": 1200,
+   "bytes": 278488,
+   "textures": [
+    {
+     "name": "material_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 89874
+    },
+    {
+     "name": "material_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 76973
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.002,
+    0.592,
+    0.012
+   ],
+   "size": [
+    1.053,
+    1.185,
+    2.275
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "CRT1",
+  "name": "Panipuri Cart (indian appetizers)",
+  "artist": "Bongblender",
+  "artist_url": "https://sketchfab.com/Bongblender",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+  "ai_generated": false
+ },
+ "credit_line": "\"Panipuri Cart (indian appetizers)\" by Bongblender (https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a), CC Attribution, modified",
+ "lod_distances_m": [
+  25,
+  120,
+  null
+ ],
+ "budget": {
+  "lod0": 5000,
+  "lod1": 1200,
+  "lod2": 250,
+  "texture_px": 1024
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 0.996,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "cluster from prev",
+   "coverage": 0.981,
+   "stray": 0.0,
+   "target": 1200
+  }
+ ],
+ "notes": "Tricycle pani-puri cart; wheels fused with the frame (a prop, not drivable). Hidden puri balls removed before decimation.",
+ "problems": [
+  "No LOD2: every 250-triangle candidate left triangle shards sticking out of the wheels and box on the review sheet, so the cart hides after LOD1 (lod_distances_m [25, 120, null])"
+ ]
+}

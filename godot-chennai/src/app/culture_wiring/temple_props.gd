@@ -36,7 +36,7 @@ func _build() -> void:
 	stand = Node3D.new()
 	stand.name = "SandalStand"
 	add_child(stand)
-	var rack := PropMesh.new()
+	var rack := TemplePropMesh.new()
 	var wood := Color("#6b4a2f")
 	var wood_dark := Color("#4d3421")
 	# Four posts, three shelves.
@@ -60,7 +60,7 @@ func _build() -> void:
 	rack.box(Vector3(2.1, 0.05, 0.6), Vector3(0.0, 1.07, 0.0), wood)
 	_mesh(stand, rack.commit())
 	# The player's own pair, on the top shelf, shown once the sandals are left.
-	var mine := PropMesh.new()
+	var mine := TemplePropMesh.new()
 	mine.box(Vector3(0.11, 0.035, 0.28), Vector3(-0.07, 0.0, 0.0), Color("#e8e2d0"))
 	mine.box(Vector3(0.11, 0.035, 0.28), Vector3(0.07, 0.0, 0.0), Color("#e8e2d0"))
 	_player_pair = _mesh(stand, mine.commit())
@@ -71,7 +71,7 @@ func _build() -> void:
 	add_child(lamp)
 	var brass := Color("#b88a2e")
 	var brass_dark := Color("#8f6a20")
-	var body := PropMesh.new()
+	var body := TemplePropMesh.new()
 	body.cylinder(0.2, 0.26, 0.07, Vector3.ZERO, brass_dark, 16)
 	body.cylinder(0.035, 0.07, 0.55, Vector3(0, 0.07, 0), brass, 10)
 	body.ellipsoid(Vector3(0.09, 0.07, 0.09), Vector3(0, 0.66, 0), brass)
@@ -84,7 +84,7 @@ func _build() -> void:
 		body.cylinder(0.035, 0.025, 0.04, Vector3(cos(a) * 0.17, 1.2, sin(a) * 0.17), brass_dark, 8)
 	body.cylinder(0.02, 0.03, 0.06, Vector3(0, 1.21, 0), brass_dark, 8)
 	_mesh(lamp, body.commit())
-	var flames := PropMesh.new()
+	var flames := TemplePropMesh.new()
 	for k in 5:
 		var a := TAU * k / 5.0
 		flames.ellipsoid(Vector3(0.022, 0.055, 0.022), Vector3(cos(a) * 0.17, 1.28, sin(a) * 0.17), Color("#ffc65a"))

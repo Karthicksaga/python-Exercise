@@ -15,6 +15,8 @@ extends RefCounted
 ## | player_run_toggle | | left stick press |
 ## | pad_pause | | Start |
 ## | player_hit / player_fire / player_weapon | F / R / Q | B / RB / Y (G-414) |
+## | open_map / open_phone (desktop, G-610) | M / J | |
+## | camera_view (the driving CAMERA, G-605) | C | Back (View) |
 ##
 ## The stick actions have dead zone 0 so a test (or a phone) can read the raw stick with
 ## `Input.get_vector`; every consumer applies its own dead zone once.
@@ -30,6 +32,9 @@ const KEYS := {
 	&"player_hit": [KEY_F],
 	&"player_fire": [KEY_R],
 	&"player_weapon": [KEY_Q],
+	&"open_map": [KEY_M],
+	&"open_phone": [KEY_J],
+	&"camera_view": [KEY_C],
 }
 const BUTTONS := {
 	&"player_action": [JOY_BUTTON_A],
@@ -39,6 +44,7 @@ const BUTTONS := {
 	&"player_hit": [JOY_BUTTON_B],
 	&"player_fire": [JOY_BUTTON_RIGHT_SHOULDER],
 	&"player_weapon": [JOY_BUTTON_Y],
+	&"camera_view": [JOY_BUTTON_BACK],
 }
 ## action → [axis, sign]
 const AXES := {

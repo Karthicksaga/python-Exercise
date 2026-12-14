@@ -68,6 +68,36 @@ func test_every_mode_fits_every_screen() -> bool:
 	return true
 
 
+## The detail line (G-563) at a station and riding: inside the screen, clear of every button, in
+## English and in Both (two lines).
+func test_the_detail_line_fits_with_the_buttons() -> bool:
+	var station := "2 platforms · PF 1: 4 min · Tambaram 17:42 (38 min)"
+	var riding := "Kodambakkam: 2 min · Tambaram 17:42 (31 min)"
+	for size in SIZES:
+		var made := _hud(size)
+		var vp := made[0] as SubViewport
+		var hud := made[1] as RailHud
+		await wait_frames(2)
+		hud.set_mode(RailHud.STATION)
+		hud.set_info("Chennai Egmore station", "சென்னை எழும்பூர்", "Next train: Tambaram, 4 min")
+		hud.set_details(station)
+		hud.set_offers(false, false, true)
+		await wait_frames(2)
+		check(hud.info_more.is_visible_in_tree() and hud.info_more.text == station, "details shown at %s" % size)
+		_check(vp, hud, "station details")
+		hud.set_mode(RailHud.RIDE)
+		hud.set_info("Train to Tambaram", "கோடம்பாக்கம்", "Next: Kodambakkam")
+		hud.set_details("%s\n%s" % ["கோடம்பாக்கம்: 2 நிமிடம் · தாம்பரம் 17:42 (31 நிமி)", riding])
+		hud.set_offers(true, false, false)
+		await wait_frames(2)
+		_check(vp, hud, "ride details")
+		hud.set_details("")
+		await wait_frames(1)
+		check(not hud.info_more.visible, "no empty detail line at %s" % size)
+		vp.queue_free()
+	return true
+
+
 ## The map credit's plate sits bottom right over every HUD; the cab's buttons stand above it (G-455).
 func test_the_cab_buttons_clear_the_map_credit() -> bool:
 	for size in SIZES:

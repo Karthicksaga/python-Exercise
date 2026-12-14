@@ -1,0 +1,118 @@
+{
+ "id": "banana_bunch_hanging",
+ "kind": "produce_bunch",
+ "source_id": "FRU1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.561,
+  "width": 0.509,
+  "height": 0.971
+ },
+ "lods": [
+  {
+   "file": "banana_bunch_hanging.glb",
+   "triangles": 1492,
+   "bytes": 127212,
+   "textures": [
+    {
+     "name": "banana_bunch_hanging_base",
+     "mime": "image/jpeg",
+     "bytes": 33068
+    }
+   ]
+  },
+  {
+   "file": "banana_bunch_hanging_lod1.glb",
+   "triangles": 596,
+   "bytes": 54000,
+   "textures": [
+    {
+     "name": "banana_bunch_hanging_base",
+     "mime": "image/jpeg",
+     "bytes": 9101
+    }
+   ]
+  },
+  {
+   "file": "banana_bunch_hanging_lod2.glb",
+   "triangles": 248,
+   "bytes": 24452,
+   "textures": [
+    {
+     "name": "banana_bunch_hanging_base",
+     "mime": "image/jpeg",
+     "bytes": 2512
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.001,
+    0.486,
+    0.0
+   ],
+   "size": [
+    0.509,
+    0.971,
+    0.561
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "FRU1",
+  "name": "Cavendish Banana Bunch (Polycam iPad Pro LIDAR)",
+  "artist": "JFN",
+  "artist_url": "https://sketchfab.com/db4",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/cavendish-banana-bunch-polycam-ipad-pro-lidar-53ac562c064b48eeb4504719bb06f457",
+  "ai_generated": false
+ },
+ "credit_line": "\"Cavendish Banana Bunch (Polycam iPad Pro LIDAR)\" by JFN (https://sketchfab.com/3d-models/cavendish-banana-bunch-polycam-ipad-pro-lidar-53ac562c064b48eeb4504719bb06f457), CC Attribution, modified",
+ "lod_distances_m": [
+  10,
+  40,
+  120
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 600,
+  "lod2": 250,
+  "texture_px": 256
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from pre",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 600
+  },
+  {
+   "lod": 2,
+   "method": "planar from pre",
+   "coverage": 0.959,
+   "stray": 0.0028,
+   "target": 250
+  }
+ ],
+ "notes": "LiDAR scan of a whole green bunch with its stalk, real size kept (scan scale), rebuilt as a voxel-remeshed solid with the scan's colour baked on (the raw shell sharded when reduced). Hung from the stalk end in shops: hang it by hang_point_m (measured on LOD0), not by the origin, which is the bounding-box centre on the ground.",
+ "budget_note": "produce_bunch kind: owner-approved 28 Nov 2026 (S1), about 1,500 triangles LOD0",
+ "hang_point_m": [
+  -0.003,
+  0.971,
+  -0.177
+ ],
+ "hang_point_note": "glTF frame: x and z are the centroid of the LOD0 vertices within 0.03 m of the top (the stalk end), y is the top"
+}

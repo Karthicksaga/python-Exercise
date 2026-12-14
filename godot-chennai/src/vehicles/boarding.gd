@@ -15,12 +15,18 @@ const DOOR_OPEN_TIME := 0.5
 const SIT_TIME := 0.7
 const SWING_TIME := 0.8
 const DOOR_CLOSE_TIME := 0.4
-const PULL_TIME := 0.9
+## The door-grab/yank beat alone (G-7xx, "Madras 24/7"): `Carjacking` takes over for the
+## struggle and out beats that follow it with its own state machine (paused, below) rather than
+## a longer fixed phase here.
+const PULL_TIME := 0.5
 const AISLE_LIMIT := 1.2
 
 ## "in" or "out".
 var direction: String = "in"
 var entry: VehicleType.Entry
+## Time stands still while true (G-7xx: `Carjacking`'s struggle and out beats run between the
+## yank and the climb-in, driven by its own timers, not this one).
+var paused: bool = false
 var _phases: Array[StringName] = []
 var _durations: PackedFloat32Array = []
 var _total := 0.0
@@ -158,7 +164,7 @@ func seated() -> float:
 ## &"seated", &"shut", &"free", &"done".
 func step(dt: float) -> Array[StringName]:
 	var events: Array[StringName] = []
-	if done():
+	if done() or paused:
 		return events
 	if not _started and phase() == &"open":
 		events.append(&"door_opening")

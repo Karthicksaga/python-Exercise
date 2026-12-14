@@ -1,0 +1,255 @@
+{
+ "id": "auto_rickshaw_green",
+ "kind": "auto_rickshaw",
+ "source_id": "B1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 2.65,
+  "width": 1.377,
+  "height": 1.752
+ },
+ "lods": [
+  {
+   "file": "auto_rickshaw_green.glb",
+   "triangles": 8127,
+   "bytes": 543368,
+   "textures": [
+    {
+     "name": "Autorickshaw_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 65662
+    },
+    {
+     "name": "Autorickshaw_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1900
+    }
+   ]
+  },
+  {
+   "file": "auto_rickshaw_green_lod1.glb",
+   "triangles": 2999,
+   "bytes": 222888,
+   "textures": [
+    {
+     "name": "Autorickshaw_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 23229
+    },
+    {
+     "name": "Autorickshaw_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 692
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.956,
+    0.201
+   ],
+   "size": [
+    1.377,
+    1.592,
+    2.65
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "B1",
+  "name": "Autorikshaw - Indian Tuk Tuk",
+  "artist": "bhagathartworks",
+  "artist_url": "https://sketchfab.com/bhagathartworks",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d",
+  "ai_generated": false
+ },
+ "credit_line": "\"Autorikshaw - Indian Tuk Tuk\" by bhagathartworks (https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d), CC Attribution, modified",
+ "replaces": "auto_rickshaw",
+ "lod_distances_m": [
+  28,
+  250,
+  null
+ ],
+ "wheels": [
+  {
+   "node": "wheel_front",
+   "centre": [
+    0.006,
+    0.21,
+    -0.917
+   ],
+   "radius": 0.21,
+   "steers": true,
+   "driven": false,
+   "islands": 45
+  },
+  {
+   "node": "wheel_rear_left",
+   "centre": [
+    -0.533,
+    0.208,
+    0.917
+   ],
+   "radius": 0.204,
+   "steers": false,
+   "driven": true,
+   "islands": 41
+  },
+  {
+   "node": "wheel_rear_right",
+   "centre": [
+    0.537,
+    0.21,
+    0.925
+   ],
+   "radius": 0.205,
+   "steers": false,
+   "driven": true,
+   "islands": 33
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.006,
+   1.05,
+   -0.692
+  ],
+  "axis": [
+   0.0,
+   0.9659,
+   0.2588
+  ],
+  "kind": "handlebar",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.0,
+    0.9,
+    -0.321
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_c",
+   "at": [
+    0.0,
+    0.964,
+    -1.104
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.482,
+    0.964,
+    1.506
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.482,
+    0.964,
+    1.506
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.482,
+    0.964,
+    1.506
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.522,
+    0.914,
+    1.506
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.482,
+    0.964,
+    1.506
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.522,
+    0.914,
+    1.506
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.876,
+   -1.124
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 1.835,
+  "track_m": 1.07,
+  "ground_clearance_m": 0.16,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.7,
+  "wheels": [
+   {
+    "x": 0.006,
+    "y": -0.19,
+    "z": -0.917,
+    "radius": 0.21,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.533,
+    "y": -0.196,
+    "z": 0.917,
+    "radius": 0.204,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 0.537,
+    "y": -0.195,
+    "z": 0.925,
+    "radius": 0.205,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {},
+ "notes": ""
+}

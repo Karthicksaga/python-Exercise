@@ -491,6 +491,14 @@ func _process(_delta: float) -> void:
 ## a level the GPU table guessed wrong is left within seconds of play starting (G-341).
 const AUTO_WARMUP := 5.0
 const AUTO_FIRST_WINDOW := 4.0
+## G-609 (the Windows test build dropped to Low right after loading): on a desktop the first play
+## after a load waits this much longer before judging, so the load's streaming and shader hitches
+## are not taken for a slow GPU; a frame longer than AUTO_SPIKE_MS counts as that long (one hitch
+## no longer sinks a whole window) and does not advance the warm-up. Phones: 0, unchanged.
+const AUTO_SETTLE_PC := 20.0
+const AUTO_SPIKE_MS := 250.0
+var settle_after_load: float = AUTO_SETTLE_PC if OS.has_feature("pc") else 0.0
+var _settled: bool = false
 var _auto_first: bool = true
 var _auto_clock: float = 0.0
 var _auto_sum: float = 0.0
@@ -506,9 +514,16 @@ func _watch_auto(dt: float, ms: float) -> void:
 		_auto_n = 0
 		_auto_first = true
 		return
-	_auto_play += dt
-	if _auto_play < AUTO_WARMUP:
+	var desktop := settle_after_load > 0.0
+	var spike := desktop and ms > AUTO_SPIKE_MS
+	if not spike:
+		_auto_play += dt
+	if _auto_play < AUTO_WARMUP + (0.0 if _settled else settle_after_load):
 		return
+	_settled = true
+	if desktop:
+		ms = minf(ms, AUTO_SPIKE_MS)
+		dt = minf(dt, AUTO_SPIKE_MS / 1000.0)
 	_auto_clock += dt
 	_auto_sum += ms
 	_auto_n += 1

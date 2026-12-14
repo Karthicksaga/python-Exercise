@@ -46,12 +46,8 @@ func test_the_minimap_is_refreshed_ten_times_a_second_at_most() -> bool:
 
 func test_a_far_stage_is_pinned_to_the_edge_with_its_distance_in_metres() -> bool:
 	var s := g.layer.session
-	var done: Array[String] = []
-	for first_ten: MissionData.Mission in s.content.missions.slice(0, 10):
-		done.append(first_ten.id)
-	s.store.set_section(SaveStore.PROGRESS, {"completed": done, "money": 5000})
-	s.store.write()
-	s.reload()
+	# G-591: stage 11 is a Street mission; jump there through the graph and start it at Durai.
+	assert_true((preload("res://tests/support/mission_jump.gd")).to(s, "courier-chase", 5000), "Courier chase started")
 	await wait_frames(14)
 	var m := _hud().minimap
 	assert_eq(s.runner.mission().id, "courier-chase", "stage 11")

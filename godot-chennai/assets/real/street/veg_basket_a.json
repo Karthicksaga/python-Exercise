@@ -1,0 +1,137 @@
+{
+ "id": "veg_basket_a",
+ "kind": "shop_cart",
+ "source_id": "VEG1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.561,
+  "width": 0.562,
+  "height": 0.233
+ },
+ "lods": [
+  {
+   "file": "veg_basket_a.glb",
+   "triangles": 188,
+   "bytes": 138936,
+   "textures": [
+    {
+     "name": "veget_stall_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 13298
+    },
+    {
+     "name": "veget_stall_baseColor",
+     "mime": "image/png",
+     "bytes": 110228
+    }
+   ]
+  },
+  {
+   "file": "veg_basket_a_lod1.glb",
+   "triangles": 140,
+   "bytes": 50216,
+   "textures": [
+    {
+     "name": "veget_stall_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 4314
+    },
+    {
+     "name": "veget_stall_baseColor",
+     "mime": "image/png",
+     "bytes": 33852
+    }
+   ]
+  },
+  {
+   "file": "veg_basket_a_lod2.glb",
+   "triangles": 105,
+   "bytes": 21928,
+   "textures": [
+    {
+     "name": "veget_stall_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 1593
+    },
+    {
+     "name": "veget_stall_baseColor",
+     "mime": "image/png",
+     "bytes": 10990
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.0,
+    0.116,
+    -0.0
+   ],
+   "size": [
+    0.562,
+    0.233,
+    0.561
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "VEG1",
+  "name": "Vietnamese Vegetable Market",
+  "artist": "Khoa Nguyen",
+  "artist_url": "https://sketchfab.com/ngdkh",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/vietnamese-vegetable-market-a3c935d758624c8f866bc27776f86712",
+  "ai_generated": false
+ },
+ "credit_line": "\"Vietnamese Vegetable Market\" by Khoa Nguyen (https://sketchfab.com/3d-models/vietnamese-vegetable-market-a3c935d758624c8f866bc27776f86712), CC Attribution, modified",
+ "lod_distances_m": [
+  10,
+  30,
+  80
+ ],
+ "budget": {
+  "lod0": 5000,
+  "lod1": 1200,
+  "lod2": 250,
+  "texture_px": 1024
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0006
+  },
+  {
+   "lod": 1,
+   "method": "cluster from prev",
+   "coverage": 0.992,
+   "stray": 0.0006,
+   "target": 94
+  },
+  {
+   "lod": 2,
+   "method": "cluster from prev",
+   "coverage": 0.959,
+   "stray": 0.0008,
+   "target": 70
+  }
+ ],
+ "notes": "Vegetable seller's unit.",
+ "scale_from_source": 0.65,
+ "problems": [
+  "LOD1 is 140 triangles, more than half of LOD0 (94): smaller ones lost the shape",
+  "LOD2 is 105 triangles, more than half of LOD1 (70): smaller ones lost the shape"
+ ],
+ "lod_distances_kind_m": [
+  25,
+  120,
+  400
+ ],
+ "lod_distances_note": "small prop hides sooner than its kind: owner decision S4, 28 Nov 2026"
+}

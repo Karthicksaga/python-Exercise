@@ -8,6 +8,7 @@ extends TestCase
 const SIZES: Array[Vector2i] = [Vector2i(915, 412), Vector2i(938, 412), Vector2i(915, 458), Vector2i(2460, 1080)]
 const TITLE := preload("res://src/ui/title_menu/title_menu.tscn")
 const DT := 1.0 / 60.0
+const FILLERS := 50
 
 var _taps: Dictionary = {}
 
@@ -26,12 +27,18 @@ func _viewport(size: Vector2i) -> SubViewport:
 	return vp
 
 
+## The pause menu's settings page on one tab long enough to scroll at every size: since G-608
+## the real tabs fit a phone without scrolling, and the list stays a TouchScroll for longer ones.
 func _pause(vp: SubViewport) -> PauseMenu:
 	var menu := PauseMenu.new()
 	vp.add_child(menu)
 	_rows(menu)
+	for i in FILLERS:
+		menu.add_setting(StringName("Filler%d" % i), func() -> String: return "Filler %d" % i, func() -> void: pass, PauseMenu.TAB_GAME)
 	await wait_frames(2)
 	menu.open()
+	menu.show_settings()
+	menu.show_tab(PauseMenu.TAB_GAME)
 	await wait_frames(4)
 	return menu
 
@@ -112,7 +119,7 @@ func test_a_tap_presses_the_row_under_the_finger() -> bool:
 		var sc := menu.find_child("Scroll", true, false) as TouchScroll
 		var target := menu.setting_button(&"Weather")
 		var other := menu.setting_button(&"Sound")
-		check(sc.get_global_rect().encloses(target.get_global_rect()), "%s: the row to tap is in view" % size)
+		check(sc.get_global_rect().encloses(target.get_global_rect()), "%s: the row to tap is in view %s in %s" % [size, target.get_global_rect(), sc.get_global_rect()])
 		var at := _centre(target)
 		_touch(vp, at, true)
 		sc.step(DT)
@@ -208,7 +215,7 @@ func test_the_scrollbar_is_wide_and_drags() -> bool:
 		_drag_to(vp, Vector2(x, top.position.y + 20.0), Vector2(x, top.end.y - 2.0))
 		_touch(vp, Vector2(x, top.end.y - 2.0), false)
 		check(sc.scroll_vertical >= int(sc.max_scroll()) - 1, "%s: dragging the bar to the bottom reaches the end (%s of %s)" % [size, sc.scroll_vertical, sc.max_scroll()])
-		var last := menu.find_child("QuitToTitle", true, false) as Button
+		var last := menu.setting_button(StringName("Filler%d" % (FILLERS - 1)))
 		await wait_frames(2)
 		check(sc.get_global_rect().grow(1.0).encloses(last.get_global_rect()), "%s: the last row is reachable %s in %s" % [size, last.get_global_rect(), sc.get_global_rect()])
 		check(vp.get_visible_rect().encloses(last.get_global_rect()), "%s: and on the screen" % size)

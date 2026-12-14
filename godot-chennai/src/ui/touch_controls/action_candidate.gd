@@ -12,6 +12,9 @@ var activate: Callable = Callable()
 ## False: the button shows it dimmed (BUY with too little money) but still calls `activate`, so it
 ## can explain why (G-238).
 var enabled: bool = true
+## A `UiIcons` kind drawn over the label (G-575); empty: `ActionContext.icon_for` guesses one from
+## the priority and the label, or the button shows the word alone.
+var icon: StringName = &""
 
 
 static func make(label_: String, priority_: int, distance_: float, activate_: Callable) -> ActionCandidate:

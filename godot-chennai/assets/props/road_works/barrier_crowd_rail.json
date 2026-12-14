@@ -1,0 +1,111 @@
+{
+ "id": "barrier_crowd_rail",
+ "kind": "street_furniture",
+ "source_id": "RDF1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.266,
+  "width": 1.846,
+  "height": 1.1
+ },
+ "lods": [
+  {
+   "file": "barrier_crowd_rail.glb",
+   "triangles": 1492,
+   "bytes": 181264,
+   "textures": [
+    {
+     "name": "MetalBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 72212
+    },
+    {
+     "name": "MetalBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 53472
+    }
+   ]
+  },
+  {
+   "file": "barrier_crowd_rail_lod1.glb",
+   "triangles": 398,
+   "bytes": 55864,
+   "textures": [
+    {
+     "name": "MetalBarrier_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 20824
+    },
+    {
+     "name": "MetalBarrier_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 15113
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.55,
+    -0.0
+   ],
+   "size": [
+    1.846,
+    1.1,
+    0.266
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "RDF1",
+  "name": "Road Barrier Collection",
+  "artist": "Miguel Teixeira",
+  "artist_url": "https://sketchfab.com/miguelteixeira.11",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222",
+  "ai_generated": false
+ },
+ "credit_line": "\"Road Barrier Collection\" by Miguel Teixeira (https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  null
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 400
+  }
+ ],
+ "flat_maps_dropped": [
+  "Cone.Normal",
+  "Cone.Roughness",
+  "Cone.Metallic",
+  "MetalBarrier.Normal"
+ ],
+ "notes": "Steel crowd-control rail.",
+ "problems": [
+  "No LOD2 kept its shape at or under 80 triangles: left out, the asset hides after LOD1"
+ ]
+}

@@ -8,6 +8,8 @@ extends RefCounted
 const DEFAULT_PATH := "res://src/missions/content/content.json"
 const V2_PATH := "res://src/missions/content/missions_v2.json"
 const ANCHORS_PATH := "res://src/missions/content/anchors.json"
+## G-590: the open-world order over the missions (Godot-only overlay, never baked).
+const WORLD_PATH := MissionGraph.DEFAULT_PATH
 const FORMAT := "chennai-rules-content"
 const VERSION := 1
 
@@ -29,6 +31,9 @@ var stories: Array[StoryRunner.Story] = []
 ## built from: {anchors: {name: {x, z, road, district, kerb}}, paths: {name: [{x, z}]}}.
 var extras: Array[MissionData.Mission] = []
 var anchors: Dictionary = {}
+## G-590: strands, contacts and order (`MissionGraph`), or null for a content file other than the
+## game's (tests that load a fixture keep the old linear stages).
+var graph: MissionGraph = null
 ## Why loading failed, or "".
 var error := ""
 
@@ -46,6 +51,9 @@ static func load_file(path: String = DEFAULT_PATH) -> GameContent:
 	c._fill(data)
 	if path == DEFAULT_PATH:
 		c._fill_v2(V2_PATH, ANCHORS_PATH)
+		c.graph = MissionGraph.load_file(WORLD_PATH)
+		if not c.graph.ok() and c.error == "":
+			c.error = c.graph.error
 	return c
 
 

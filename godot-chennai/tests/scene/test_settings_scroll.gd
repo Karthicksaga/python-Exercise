@@ -1,7 +1,8 @@
 extends TestCase
 ## The settings lists scroll (G-293): every row of the pause menu and of the title's SETTINGS page
 ## (time, weather, sound, the controls rows, graphics, performance overlay) is reachable at the
-## phone sizes, the last one by scrolling, with a visible bar and drag scrolling under a thumb.
+## phone sizes, the title's last one by scrolling, with a visible bar and drag scrolling under a
+## thumb; the pause menu's tabs (G-608) fit, each row in view on its tab.
 
 const SIZES: Array[Vector2i] = [Vector2i(915, 412), Vector2i(915, 458)]
 const TITLE := preload("res://src/ui/title_menu/title_menu.tscn")
@@ -26,6 +27,9 @@ func _settings() -> Array:
 
 
 func test_pause_menu_settings_scroll_to_the_last_row() -> bool:
+	# Since G-608 (the owner's Marina prototype) the pause menu is plates, and SETTINGS is its own
+	# page in three tabs that fit without scrolling at these sizes (test_controls_marina.gd); the
+	# list stays a TouchScroll for bigger text, and every row must still be reachable in view.
 	for size in SIZES:
 		var vp := SubViewport.new()
 		vp.size = size
@@ -39,21 +43,25 @@ func test_pause_menu_settings_scroll_to_the_last_row() -> bool:
 		menu.open()
 		await wait_frames(4)
 		var screen := Rect2(Vector2.ZERO, Vector2(size))
-		var sc := menu.find_child("Scroll", true, false) as ScrollContainer
-		check(screen.encloses(sc.get_global_rect()), "%s: the list is inside the screen %s" % [size, sc.get_global_rect()])
-		var bar := sc.get_v_scroll_bar()
-		check(bar.visible and bar.get_combined_minimum_size().x >= 8.0, "%s: a visible scrollbar (%s wide)" % [size, bar.get_combined_minimum_size().x])
 		var last := menu.find_child("QuitToTitle", true, false) as Button
-		check(not sc.get_global_rect().encloses(last.get_global_rect()), "%s: the last row starts out of view" % size)
+		check(last.is_visible_in_tree() and screen.encloses(last.get_global_rect()), "%s: TITLE is on the plates page, on screen %s" % [size, last.get_global_rect()])
+		menu.show_settings()
+		await wait_frames(3)
+		var sc := menu.find_child("Scroll", true, false) as ScrollContainer
+		check(sc.is_visible_in_tree() and screen.encloses(sc.get_global_rect()), "%s: the list is inside the screen %s" % [size, sc.get_global_rect()])
 		# Real touch drags are tested in test_touch_scroll.gd (G-350).
 		check(sc is TouchScroll and sc.follow_focus, "%s: the list is a TouchScroll, focus scrolls into view" % size)
-		sc.scroll_vertical = int(bar.max_value)
-		await wait_frames(2)
-		check(sc.get_global_rect().grow(1.0).encloses(last.get_global_rect()), "%s: scrolled to the end, QUIT TO TITLE is in view %s in %s" % [size, last.get_global_rect(), sc.get_global_rect()])
-		check(vp.get_visible_rect().encloses(last.get_global_rect()), "%s: and on the screen" % size)
-		var perf := menu.setting_button(&"PerfOverlay")
-		var quality := menu.setting_button(&"Quality")
-		check(perf != null and quality != null, "%s: the graphics and overlay rows are in the list" % size)
+		for id: StringName in [&"Time", &"Weather", &"Sound", &"LeftHanded", &"Haptics", &"RunMode", &"Steering", &"SteerSensitivity", &"Quality", &"PerfOverlay"]:
+			var b := menu.setting_button(id)
+			check(b != null, "%s: %s is in the list" % [size, id])
+			if b == null:
+				continue
+			menu.show_tab(menu.tab_of(id))
+			await wait_frames(2)
+			b.grab_focus()
+			await wait_frames(2)
+			check(b.is_visible_in_tree() and sc.get_global_rect().grow(1.0).encloses(b.get_global_rect()), "%s: %s in view %s in %s" % [size, id, b.get_global_rect(), sc.get_global_rect()])
+			check(vp.get_visible_rect().encloses(b.get_global_rect()), "%s: %s on the screen" % [size, id])
 		vp.queue_free()
 		await wait_frames(1)
 	return true

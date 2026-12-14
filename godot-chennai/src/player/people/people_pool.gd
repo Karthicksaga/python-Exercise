@@ -14,6 +14,10 @@ const MAKE_PER_FRAME := 3
 var manifest: PeopleManifest
 var _scenes: Dictionary[String, PackedScene] = {}
 var _sole_offsets: Dictionary[String, float] = {}
+## Each person's rig and sole vertices, kept from the sole measurement for the fight clips'
+## retarget (`PersonView.load_actions`, G-634): no mesh scan on the main thread mid-fight.
+var _rigs: Dictionary[String, RigData] = {}
+var _soles: Dictionary[String, SoleSet] = {}
 var _free: Dictionary[String, Array] = {}
 var _by_key: Dictionary[int, PersonView] = {}
 var _frame_used: Dictionary[int, bool] = {}
@@ -47,14 +51,25 @@ func prepare(ids: PackedStringArray) -> String:
 		if scene == null:
 			return "Could not load %s." % p
 		_scenes[id] = scene
-		_sole_offsets[id] = _measure_sole_offset(scene)
+		var measured := _measure_soles(scene)
+		_sole_offsets[id] = float(measured[0])
+		if measured[1] != null:
+			_rigs[id] = measured[1]
+			_soles[id] = measured[2]
 	return ""
 
 
 static func _measure_sole_offset(scene: PackedScene) -> float:
+	return float(_measure_soles(scene)[0])
+
+
+## [offset to put the rest soles on y = 0, the rig (or null), every sole vertex (or null)].
+static func _measure_soles(scene: PackedScene) -> Array:
 	var inst := scene.instantiate() as Node3D
 	if inst == null:
-		return 0.0
+		return [0.0, null, null]
+	var kept_rig: RigData = null
+	var kept_soles: SoleSet = null
 	var skeletons := inst.find_children("*", "Skeleton3D", true, false)
 	var offset := 0.0
 	if not skeletons.is_empty():
@@ -66,9 +81,13 @@ static func _measure_sole_offset(scene: PackedScene) -> float:
 		if not meshes.is_empty():
 			var soles := SoleSet.from_meshes(meshes, sk, rig)
 			if soles.vertex_count() > 0:
-				offset = maxf(0.0, -soles.lowest(rig.rest_model()))
+				kept_rig = rig
+				kept_soles = soles
+				# Rest soles exactly on y = 0: lifted when they are below it, lowered when the
+				# model's feet rest above its origin (the boots of three workers hovered 2.6 cm).
+				offset = -soles.lowest(rig.rest_model())
 	inst.free()
-	return offset
+	return [offset, kept_rig, kept_soles]
 
 
 func has_person(id: String) -> bool:
@@ -88,7 +107,7 @@ func _make(id: String) -> PersonView:
 	var scene: PackedScene = _scenes.get(id)
 	if scene == null:
 		return null
-	var v := PersonView.make(id, scene, float(manifest.entry(id).get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	var v := _build(id, scene)
 	v.visible = false
 	add_child(v)
 	made += 1
@@ -100,7 +119,18 @@ func make_view(id: String) -> PersonView:
 	var scene: PackedScene = _scenes.get(id)
 	if scene == null:
 		return null
-	return PersonView.make(id, scene, float(manifest.entry(id).get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	return _build(id, scene)
+
+
+## A view of `id` with the figures the manifest holds for that person.
+func _build(id: String, scene: PackedScene) -> PersonView:
+	var entry := manifest.entry(id)
+	var v := PersonView.make(id, scene, float(entry.get("seatHeightM", 0.45)), float(_sole_offsets.get(id, 0.0)))
+	var clip_speeds: Dictionary = entry.get("clipSpeedsMps", {})
+	v.walk_clip_speed = float(clip_speeds.get("walk", PersonView.WALK_CLIP_SPEED))
+	v.fight_rig = _rigs.get(id)
+	v.fight_soles = _soles.get(id)
+	return v
 
 
 func _give_back(v: PersonView) -> void:
@@ -146,6 +176,11 @@ func end_frame() -> void:
 		if not _frame_used.has(key):
 			_give_back(_by_key[key])
 			_by_key.erase(key)
+
+
+## The view shown for `key` since the last frame (null when none is).
+func view_for(key: int) -> PersonView:
+	return _by_key.get(key)
 
 
 func shown() -> int:

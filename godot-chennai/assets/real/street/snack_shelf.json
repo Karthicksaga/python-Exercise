@@ -1,0 +1,113 @@
+{
+ "id": "snack_shelf",
+ "kind": "furniture",
+ "source_id": "GRO1",
+ "ai_generated": true,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.42,
+  "width": 1.133,
+  "height": 1.49
+ },
+ "lods": [
+  {
+   "file": "snack_shelf.glb",
+   "triangles": 2484,
+   "bytes": 443612,
+   "textures": [
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_normal",
+     "mime": "image/jpeg",
+     "bytes": 13058
+    },
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 77854
+    },
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 44553
+    }
+   ]
+  },
+  {
+   "file": "snack_shelf_lod1.glb",
+   "triangles": 599,
+   "bytes": 131568,
+   "textures": [
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_normal",
+     "mime": "image/jpeg",
+     "bytes": 3390
+    },
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 25702
+    },
+    {
+     "name": "tripo_material_63d7f80b-4e44-495e-a1ab-f5540006f988_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 14190
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.002,
+    0.745,
+    0.002
+   ],
+   "size": [
+    1.133,
+    1.49,
+    0.42
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "GRO1",
+  "name": "Snack Aisle Shelf 3D Model",
+  "artist": "qanitaarif0207",
+  "artist_url": "https://sketchfab.com/qanitaarif0207",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/snack-aisle-shelf-3d-model-bb33ff49ced440778ebc2a567fab1fc7",
+  "ai_generated": true
+ },
+ "credit_line": "\"Snack Aisle Shelf 3D Model\" by qanitaarif0207 (https://sketchfab.com/3d-models/snack-aisle-shelf-3d-model-bb33ff49ced440778ebc2a567fab1fc7), CC Attribution, modified",
+ "lod_distances_m": [
+  15,
+  60,
+  null
+ ],
+ "budget": {
+  "lod0": 2500,
+  "lod1": 600,
+  "lod2": null,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 0.991,
+   "stray_vs_source": 0.0011
+  },
+  {
+   "lod": 1,
+   "method": "cluster from prev",
+   "coverage": 0.984,
+   "stray": 0.004,
+   "target": 600
+  }
+ ],
+ "ai_note": "Material named tripo_material_*: generated with Tripo AI (uploaded to Sketchfab under CC BY 4.0).",
+ "notes": "Shop shelf of generic snack packets; packet art has no lettering or brands (checked on the texsheet and renders)."
+}

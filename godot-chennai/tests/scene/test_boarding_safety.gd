@@ -261,6 +261,10 @@ func test_taking_over_traffic_in_a_crowded_street_never_throws() -> bool:
 	for group: StringName in [&"bike", &"auto", &"car", &"bike"]:
 		d.last_crash = null
 		d.last_hit = null
+		# Part A (4/C1/J1/R1) rolls a reaction; this test is about crowd safety during boarding,
+		# not the reaction itself (covered by tests/unit/rules/test_carjack.gd), so it is pinned
+		# to the basic gives-up path every time.
+		main.carjacking.set_forced_reaction(&"gives_up")
 		var v := await _take_over(main, group)
 		if v == null:
 			continue

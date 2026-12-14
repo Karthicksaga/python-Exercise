@@ -1,0 +1,95 @@
+{
+ "id": "idli_leaf",
+ "kind": "food",
+ "source_id": "TIF1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.368,
+  "width": 0.45,
+  "height": 0.043
+ },
+ "lods": [
+  {
+   "file": "idli_leaf.glb",
+   "triangles": 584,
+   "bytes": 44528,
+   "textures": [
+    {
+     "name": "idli_leaf_base",
+     "mime": "image/jpeg",
+     "bytes": 15639,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "idli_leaf_lod1.glb",
+   "triangles": 149,
+   "bytes": 16076,
+   "textures": [
+    {
+     "name": "idli_leaf_base_lod1",
+     "mime": "image/jpeg",
+     "bytes": 4940,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.022,
+    -0.0
+   ],
+   "size": [
+    0.45,
+    0.043,
+    0.368
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "TIF1",
+  "name": "Idli South Indian food",
+  "artist": "AMBROOOSE",
+  "artist_url": "https://sketchfab.com/AMBROOOSE",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/idli-south-indian-food-fe31b3ff3a734b9b918611a698ab7bd4",
+  "ai_generated": false
+ },
+ "credit_line": "\"Idli South Indian food\" by AMBROOOSE (https://sketchfab.com/3d-models/idli-south-indian-food-fe31b3ff3a734b9b918611a698ab7bd4), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  6,
+  25,
+  null
+ ],
+ "budget": {
+  "lod0": 600,
+  "lod1": 150,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": [],
+ "colour": "leaf texture graded from lime to banana-leaf green (linear x0.42/0.33/0.62)",
+ "bowls": "sambar bowl from the source; coconut and green chutney bowls rebuilt as lathe bowls with the source's colours"
+}

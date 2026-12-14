@@ -134,7 +134,7 @@ func test_every_dataset_has_its_credit_on_the_about_page() -> bool:
 	var title: TitleMenu = (load("res://src/ui/title_menu/title_menu.tscn") as PackedScene).instantiate()
 	title.reduced_motion = true
 	root.add_child(title)
-	title.set_credits(source.get_attribution(), source.get_data_date(), credits)
+	title.set_credits(source.get_attribution(), source.get_data_date(), null, credits)
 	var about := title.about_text()
 	for s: Variant in fusion["present"]:
 		assert_true(credits.has(lines[str(s)]), "%s credited in world.json" % s)

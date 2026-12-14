@@ -10,12 +10,14 @@ const HOLD_TIME := 0.4
 const STOPPED := 0.3
 
 var reversing: bool = false
+## Off when the Controls tab says "D/R only" (G-607): holding BRAKE then only brakes.
+var enabled: bool = true
 var _held: float = 0.0
 
 
 ## One step. `speed` is the signed forward speed (m/s). Returns whether to be reversing now.
 func step(dt: float, brake: bool, gas: bool, speed: float) -> bool:
-	if not brake or gas:
+	if not brake or gas or not enabled:
 		reversing = false
 		_held = 0.0
 		return false

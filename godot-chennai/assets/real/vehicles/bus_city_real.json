@@ -1,0 +1,499 @@
+{
+ "id": "bus_city_real",
+ "kind": "bus",
+ "source_id": "N1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 8.804,
+  "width": 3.075,
+  "height": 3.4
+ },
+ "lods": [
+  {
+   "file": "bus_city_real.glb",
+   "triangles": 14166,
+   "bytes": 865648,
+   "textures": [
+    {
+     "name": "Body_Paint_specularf0",
+     "mime": "image/jpeg",
+     "bytes": 1088
+    },
+    {
+     "name": "Body_Paint_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15039
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 1268
+    },
+    {
+     "name": "Tyre_Tread_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 25537
+    }
+   ]
+  },
+  {
+   "file": "bus_city_real_lod1.glb",
+   "triangles": 1446,
+   "bytes": 101068,
+   "textures": [
+    {
+     "name": "Body_Paint_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3996
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 1515
+    }
+   ]
+  },
+  {
+   "file": "bus_city_real_lod2.glb",
+   "triangles": 370,
+   "bytes": 31296,
+   "textures": [
+    {
+     "name": "Body_Paint_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1305
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 1515
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.85,
+    0.207
+   ],
+   "size": [
+    3.075,
+    3.1,
+    8.804
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "N1",
+  "name": "Indian blue bus",
+  "artist": "HXOBLADE",
+  "artist_url": "https://sketchfab.com/SuitableEar8187",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/indian-blue-bus-ae98e2fb5c9648359e71c1cc23345d6e",
+  "ai_generated": false
+ },
+ "credit_line": "\"Indian blue bus\" by HXOBLADE (https://sketchfab.com/3d-models/indian-blue-bus-ae98e2fb5c9648359e71c1cc23345d6e), CC Attribution, modified",
+ "replaces": "bus_city",
+ "lod_distances_m": [
+  40,
+  250,
+  800
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -1.0,
+    0.5,
+    -2.425
+   ],
+   "radius": 0.5,
+   "steers": true,
+   "driven": false,
+   "islands": 67
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    1.0,
+    0.5,
+    -2.425
+   ],
+   "radius": 0.5,
+   "steers": true,
+   "driven": false,
+   "islands": 67
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -1.0,
+    0.5,
+    2.425
+   ],
+   "radius": 0.5,
+   "steers": false,
+   "driven": true,
+   "islands": 73
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    1.0,
+    0.5,
+    2.425
+   ],
+   "radius": 0.5,
+   "steers": false,
+   "driven": true,
+   "islands": 73
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.75,
+   1.75,
+   -3.445
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.75,
+    1.45,
+    -2.945
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -1.076,
+    1.53,
+    -4.175
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    1.076,
+    1.53,
+    -4.175
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -1.076,
+    1.53,
+    4.589
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    1.076,
+    1.53,
+    4.589
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -1.116,
+    1.48,
+    -4.175
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    1.116,
+    1.48,
+    -4.175
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -1.076,
+    1.53,
+    4.589
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -1.116,
+    1.48,
+    4.589
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    1.076,
+    1.53,
+    4.589
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    1.116,
+    1.48,
+    4.589
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   1.7,
+   -4.195
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 4.85,
+  "track_m": 2.0,
+  "ground_clearance_m": 0.3,
+  "materials": 3
+ },
+ "physics_proposed": {
+  "rideHeight": 1.25,
+  "wheels": [
+   {
+    "x": -1.0,
+    "y": -0.45,
+    "z": -2.425,
+    "radius": 0.5,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": 1.0,
+    "y": -0.45,
+    "z": -2.425,
+    "radius": 0.5,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -1.0,
+    "y": -0.45,
+    "z": 2.425,
+    "radius": 0.5,
+    "steers": false,
+    "driven": true
+   },
+   {
+    "x": 1.0,
+    "y": -0.45,
+    "z": 2.425,
+    "radius": 0.5,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "Ladies_Plate": [
+   0.85,
+   0.85,
+   0.82
+  ],
+  "Metal_Chrome": [
+   0.578,
+   0.604,
+   0.644
+  ],
+  "Mirror_Glass": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Decal_Rear": [
+   0.01,
+   0.01,
+   0.01
+  ],
+  "Windshield_Text": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Glass_Windshield": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Rubber": [
+   0.008,
+   0.01,
+   0.012
+  ],
+  "Decal_Side": [
+   0.01,
+   0.01,
+   0.01
+  ],
+  "Glass_Windows": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Light_Head": [
+   1.0,
+   0.815,
+   0.392
+  ],
+  "Led_Display": [
+   0.01,
+   0.01,
+   0.01
+  ],
+  "Tyre_Text": [
+   0.03,
+   0.03,
+   0.03
+  ],
+  "Rocker_Amber": [
+   1.0,
+   0.41,
+   0.009
+  ],
+  "Rocker_Grey": [
+   0.041,
+   0.048,
+   0.058
+  ],
+  "Frame_Black": [
+   0.003,
+   0.004,
+   0.004
+  ],
+  "Hub_Red": [
+   0.3,
+   0.02,
+   0.03
+  ],
+  "Metal_Steel": [
+   0.042,
+   0.05,
+   0.061
+  ],
+  "Paint_White": [
+   0.8,
+   0.68,
+   0.42
+  ],
+  "Panel_Grey": [
+   0.074,
+   0.082,
+   0.096
+  ],
+  "Light_Indicator": [
+   1.0,
+   0.195,
+   0.0
+  ],
+  "Light_Tail_Red": [
+   0.658,
+   0.004,
+   0.004
+  ],
+  "Reflective_White": [
+   0.836,
+   0.836,
+   0.836
+  ],
+  "Steel_Dark": [
+   0.041,
+   0.048,
+   0.058
+  ],
+  "Light_White": [
+   0.888,
+   0.888,
+   0.888
+  ],
+  "Number_Plate": [
+   0.85,
+   0.85,
+   0.82
+  ],
+  "Reflective_Red": [
+   0.687,
+   0.004,
+   0.004
+  ],
+  "Wiper_Arm": [
+   0.004,
+   0.005,
+   0.007
+  ],
+  "Rear_Sign": [
+   0.85,
+   0.85,
+   0.82
+  ]
+ },
+ "notes": "",
+ "far_lods": {
+  "how": "hand-made (tools/blender/real/vehicles_rework.py FAR): boxes fitted to the LOD0, faces as colour cells sampled from the LOD0 with merged quads, texel colours from the LOD0's own textures, simple far wheels kept as wheel nodes",
+  "lods": [
+   {
+    "lod": 1,
+    "triangles": 1446,
+    "target": 3500,
+    "kb": 98,
+    "materials": 2,
+    "material_names": [
+     "Body_Paint",
+     "atlas"
+    ],
+    "cell_m": 0.1
+   },
+   {
+    "lod": 2,
+    "triangles": 370,
+    "target": 600,
+    "kb": 30,
+    "materials": 2,
+    "material_names": [
+     "Body_Paint",
+     "atlas"
+    ],
+    "cell_m": 0.22
+   }
+  ]
+ }
+}

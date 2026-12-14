@@ -65,12 +65,17 @@ NO_ANIM = "--no-anim" in argv
 # baked idle, walk and run (and sit, talk), all CC0 (decision G-100).
 LOCOMOTION_OUT = os.path.abspath(argv[argv.index("--locomotion") + 1]) if "--locomotion" in argv else None
 LOCOMOTION_RIG = "it-professional-m"  # an average adult man; any cast member's rig would do
+# `--actions <file.glb>`: the player's action clips (punches, hits, jump, phone, pick-up, carry;
+# G-626) on the same skin-less skeleton (assets/animations/actions.glb). `--locomotion` also
+# bakes the sprint next to the gaits. Library 2's GLB: set UAL2_GLB or unpack it to /opt/tools/ual2.
+ACTIONS_OUT = os.path.abspath(argv[argv.index("--actions") + 1]) if "--actions" in argv else None
 # Blender's own export (PNG textures) goes here; tools/blender/optimize_people.py writes the game files.
 RAW = os.path.abspath(argv[argv.index("--raw") + 1]) if "--raw" in argv else os.path.join(tempfile.gettempdir(), "chennai-people-raw")
 # idle/walk/run source: Quaternius' Universal Animation Library, Standard (CC0 1.0), the Godot
 # GLB from universal_animation_librarystandard.zip (opengameart.org; see assets/LICENSES.md).
 # Not committed: set UAL_GLB or unpack it to /opt/tools/ual.
 LOCOMOTION = os.environ.get("UAL_GLB", "/opt/tools/ual/AnimationLibrary_Godot_Standard.glb")
+LOCOMOTION_2 = os.environ.get("UAL2_GLB", "/opt/tools/ual2/UAL2_Standard.glb")
 
 MPFB = "bl_ext.user_default.mpfb"
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
@@ -2118,6 +2123,9 @@ def main():
             entries = {e["id"]: e for e in json.load(f)["people"]}
     src = cast_animation.SourceClips(LOCOMOTION, cast_animation.UAL_BONES, cast_animation.UAL_CLIPS)
     raw_dir = RAW
+    if ACTIONS_OUT:
+        export_actions(human_service)
+        return
     if LOCOMOTION_OUT:
         export_locomotion(human_service, src)
         return
@@ -2145,19 +2153,47 @@ def export_locomotion(human_service, src):
         rig, body, lod1, _ = build(spec, human_service, workdir)
         tgt = cast_animation.TargetRig(rig)
         cast_animation.ARM_IN_SCALE = 0.0  # the player module settles the arms itself
-        cast_animation.bake_to_rig(rig, tgt, cast_animation.make_clips(src, tgt, body))
-        for obj in (body, lod1):
-            bpy.data.objects.remove(obj, do_unlink=True)
-        os.makedirs(os.path.dirname(LOCOMOTION_OUT), exist_ok=True)
-        bpy.ops.object.select_all(action="DESELECT")
-        rig.select_set(True)
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.export_scene.gltf(filepath=LOCOMOTION_OUT, export_format="GLB", use_selection=True, export_yup=True,
-                                  export_skins=False, export_morph=False, export_animations=True,
-                                  export_animation_mode="NLA_TRACKS", export_force_sampling=True,
-                                  export_optimize_animation_size=True, export_frame_range=False,
-                                  export_materials="NONE", export_extras=False)
-    print("wrote", LOCOMOTION_OUT)
+        clips = cast_animation.make_clips(src, tgt, body)
+        # The sprint (G-626), from library 1 like the gaits.
+        sprint_src = cast_animation.SourceClips(LOCOMOTION, cast_animation.UAL_BONES,
+                                                {k: v[1] for k, v in cast_animation.SPRINT.items()})
+        clips.update(cast_animation.make_action_clips({k: sprint_src for k in cast_animation.SPRINT}, tgt, body))
+        cast_animation.bake_to_rig(rig, tgt, clips, cast_animation.CLIPS + tuple(cast_animation.SPRINT))
+        export_clip_rig(rig, [body, lod1], LOCOMOTION_OUT)
+
+
+def export_actions(human_service):
+    """The action clips of both libraries on the locomotion rig's skeleton (G-626)."""
+    spec = next(s for s in CAST if s["id"] == LOCOMOTION_RIG)
+    libs = {1: (LOCOMOTION, cast_animation.UAL_BONES), 2: (LOCOMOTION_2, cast_animation.UAL2_BONES)}
+    sources = {}
+    for lib, (path, bones) in libs.items():
+        wanted = {k: v[1] for k, v in cast_animation.ACTIONS.items() if v[0] == lib}
+        src = cast_animation.SourceClips(path, bones, wanted)
+        sources.update({k: src for k in wanted})
+    with tempfile.TemporaryDirectory() as workdir:
+        rig, body, lod1, _ = build(spec, human_service, workdir)
+        tgt = cast_animation.TargetRig(rig)
+        cast_animation.ARM_IN_SCALE = 0.0  # the player module settles the arms itself
+        clips = cast_animation.make_action_clips(sources, tgt, body)
+        cast_animation.bake_to_rig(rig, tgt, clips, tuple(cast_animation.ACTIONS))
+        export_clip_rig(rig, [body, lod1], ACTIONS_OUT)
+
+
+def export_clip_rig(rig, meshes, path):
+    """Writes the skin-less skeleton with its NLA clips (the meshes are removed first)."""
+    for obj in meshes:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_skins=False, export_morph=False, export_animations=True,
+                              export_animation_mode="NLA_TRACKS", export_force_sampling=True,
+                              export_optimize_animation_size=True, export_frame_range=False,
+                              export_materials="NONE", export_extras=False)
+    print("wrote", path)
 
 
 def write_manifest(path, entries):

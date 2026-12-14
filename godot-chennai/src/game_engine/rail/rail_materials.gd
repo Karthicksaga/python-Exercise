@@ -18,6 +18,25 @@ var track: StandardMaterial3D
 var board: StandardMaterial3D
 var platform: StandardMaterial3D
 var glow: StandardMaterial3D
+## Stations in the prototype's look (G-560): its atlas times a vertex tint, opaque; and the same
+## atlas cut by its alpha (the FOB's mesh sides, the picket fence; drawn with both faces).
+var station: StandardMaterial3D
+var station_cut: StandardMaterial3D
+
+
+## Sets the station materials up on `atlas` (the prototype's PNG, or the flat stand-in when null).
+func set_station_atlas(atlas: Texture2D) -> void:
+	var tex: Texture2D = atlas if atlas != null else StationKit.fallback_atlas()
+	var flat := atlas == null
+	station = StandardMaterial3D.new()
+	station.albedo_texture = tex
+	station.vertex_color_use_as_albedo = true
+	station.vertex_color_is_srgb = true
+	station.roughness = 0.9
+	station.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if flat else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	station_cut = station.duplicate() as StandardMaterial3D
+	station_cut.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	station_cut.alpha_scissor_threshold = 0.5
 
 
 static func create() -> RailMaterials:
@@ -40,6 +59,7 @@ static func create() -> RailMaterials:
 	m.glow.vertex_color_use_as_albedo = true
 	m.glow.vertex_color_is_srgb = true
 	m.glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.set_station_atlas(null)
 	return m
 
 

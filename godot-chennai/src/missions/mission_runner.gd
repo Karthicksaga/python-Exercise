@@ -56,6 +56,17 @@ var _medals: Dictionary = {}
 var _flags: Dictionary = {}
 var _extras_done: Array[String] = []
 var _starting_replay := false
+## G-591: the open-world order. With a graph there is no queue of stages: only the prologue's
+## missions start by themselves (`MissionGraph.is_auto`); every other mission is started from its
+## contact (`start`). Without one (fixtures, tools) the stages run in order as before.
+var _graph: MissionGraph = null
+## G-593: failures since the last checkpoint (or the attempt's start); SKIP is offered at 3.
+var _fails_here := 0
+var _skipped := false
+## Failures at one checkpoint before SKIP is offered.
+const SKIP_AFTER := 3
+## A skipped part pays like a fail-forward branch.
+const SKIP_SCALE := 0.5
 
 
 ## `saved`: the progress shape {completed: [ids], money} (the `cow-progress-v1` save).
@@ -91,8 +102,66 @@ func _init(missions: Array, saved: Dictionary = {}, extras: Array = [], extra_sa
 func _first_open() -> int:
 	for i in _missions.size():
 		if not _completed.has(_missions[i].id):
+			if _graph != null and not (_graph.is_auto(_missions[i].id) and _graph.is_available(_missions[i].id, done_ids())):
+				continue
 			return i
 	return _missions.size()
+
+
+## Use the open-world graph (G-591): the stage that plays by itself is only a prologue mission.
+func use_graph(graph: MissionGraph) -> void:
+	_graph = graph
+	_mission_index = _first_open()
+	if _override == null:
+		_objective_index = 0
+		_arm_timer()
+
+
+func graph() -> MissionGraph:
+	return _graph
+
+
+## Every finished stage and extra, as a set {id: true} (what the graph reads).
+func done_ids() -> Dictionary:
+	var d: Dictionary = {}
+	for id in _completed:
+		d[id] = true
+	for id in _extras_done:
+		d[id] = true
+	return d
+
+
+## Start an unfinished stage or extra chosen by the player at its contact (G-591). The caller asks
+## the graph whether it is open (stories and hours are the session's); false for one finished or
+## unknown, or while another chosen mission is being played.
+func start(id: String) -> bool:
+	if _override != null:
+		return false
+	var found: MissionData.Mission = null
+	for m in _missions:
+		if m.id == id:
+			found = m
+	for m in _extras:
+		if m.id == id:
+			found = m
+	if found == null or _is_done(found):
+		return false
+	_override = found
+	_objective_index = 0
+	_reset_attempt()
+	_arm_timer()
+	return true
+
+
+## Every stage and extra is finished (the open world's "all done").
+func everything_done() -> bool:
+	for m in _missions:
+		if not _completed.has(m.id):
+			return false
+	for m in _extras:
+		if not _extras_done.has(m.id):
+			return false
+	return true
 
 
 ## The stage being played, or null when every stage is finished.
@@ -289,6 +358,7 @@ func _complete_objective(m: MissionData.Mission, o: MissionData.Objective, event
 	if o.checkpoint and next < m.objectives.size():
 		_checkpoint = next
 		_checkpoint_at = _last_status
+		_fails_here = 0
 		events.append({"type": "checkpoint", "index": next, "label": m.objectives[next].label})
 	_objective_index = next
 	if _objective_index < m.objectives.size():
@@ -307,21 +377,28 @@ func _finish_stage(m: MissionData.Mission, events: Array[Dictionary]) -> void:
 		pay = floori(float(pay) * REPLAY_SCALE)
 	var result := Medals.evaluate(m.goals, _stats)
 	var medal: String = result["medal"]
-	if medal != Medals.NONE:
+	if _skipped:
+		medal = Medals.NONE
+		result["met"] = []
+	elif medal != Medals.NONE:
 		_medals[m.id] = Medals.best(str(_medals.get(m.id, "")), medal)
 	_money += pay
-	if _override != null:
+	if _graph != null and _missions.has(m):
+		# G-591: a stage chosen at its contact counts as the stage it is.
+		if not _completed.has(m.id):
+			_completed.append(m.id)
+	elif _override != null:
 		if not _extras_done.has(m.id):
 			_extras_done.append(m.id)
 	elif not _completed.has(m.id):
 		_completed.append(m.id)
-	events.append({"type": "completed", "mission": m, "paid": pay, "medal": medal, "goals_met": result["met"], "replay": replay, "forwarded": _reward_scale < 1.0})
+	events.append({"type": "completed", "mission": m, "paid": pay, "medal": medal, "goals_met": result["met"], "replay": replay, "forwarded": _reward_scale < 1.0, "skipped": _skipped})
 	_override = null
 	_reset_attempt()
 	_mission_index = _first_open()
 	_objective_index = 0
 	_arm_timer()
-	if mission() == null:
+	if (_graph == null and mission() == null) or (_graph != null and not replay and everything_done()):
 		events.append({"type": "allDone"})
 
 
@@ -334,6 +411,8 @@ func _reset_attempt() -> void:
 	_checkpoint = 0
 	_checkpoint_at = {}
 	_reward_scale = 1.0
+	_fails_here = 0
+	_skipped = false
 	_stats = MissionStats.new()
 	_stability.reset()
 
@@ -351,12 +430,49 @@ func _fail(m: MissionData.Mission, reason: MissionFailure.Reason, events: Array[
 			events.append({"type": "forwarded", "mission": m, "reason": text, "reason_id": MissionFailure.id_of(reason), "label": m.objectives[to].label, "scale": _reward_scale})
 			return
 	var retries := _stats.retries + 1
+	_fails_here += 1
 	_objective_index = _checkpoint
 	_stats = MissionStats.new()
 	_stats.retries = retries
 	_stability.reset()
 	_arm_timer()
-	events.append({"type": "failed", "mission": m, "reason": text, "reason_id": MissionFailure.id_of(reason), "checkpoint": _checkpoint})
+	events.append({"type": "failed", "mission": m, "reason": text, "reason_id": MissionFailure.id_of(reason), "checkpoint": _checkpoint, "can_skip": can_skip()})
+
+
+## G-593: after `SKIP_AFTER` failures at one checkpoint the part can be skipped.
+func can_skip() -> bool:
+	return _fails_here >= SKIP_AFTER and objective() != null
+
+
+func fails_here() -> int:
+	return _fails_here
+
+
+## SKIP this part (G-593): from the checkpoint to the next one (or the end) counts as done, at the
+## fail-forward pay (`SKIP_SCALE`) and with no medal. Returns the events (objective or completed).
+func skip_part() -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var m := mission()
+	if m == null or not can_skip():
+		return events
+	_reward_scale = minf(_reward_scale, SKIP_SCALE)
+	_skipped = true
+	var to := m.objectives.size()
+	for i in range(_objective_index, m.objectives.size()):
+		if m.objectives[i].checkpoint:
+			to = i + 1
+			break
+	_fails_here = 0
+	if to < m.objectives.size():
+		_checkpoint = to
+		_checkpoint_at = _last_status
+		_objective_index = to
+		_arm_timer()
+		events.append({"type": "objective", "label": m.objectives[to].label})
+	else:
+		_finish_stage(m, events)
+	_emit(events)
+	return events
 
 
 ## Where the player was when the last checkpoint was reached: {x, z, mode}, or {}.
@@ -468,14 +584,17 @@ func extras() -> Array[MissionData.Mission]:
 	return _extras
 
 
-## Stages that can be played again, in order: the finished ones, then the extras (always open).
+## Stages that can be played again, in order: the finished ones, then the extras (always open
+## without a graph; finished ones with it).
 func replayable() -> Array[MissionData.Mission]:
 	var out: Array[MissionData.Mission] = []
 	for m in _missions:
 		if _completed.has(m.id):
 			out.append(m)
 	for m in _extras:
-		out.append(m)
+		# G-591: with the graph an extra is a strand mission; it is replayed once finished.
+		if _graph == null or _extras_done.has(m.id):
+			out.append(m)
 	return out
 
 
@@ -588,7 +707,7 @@ func reset() -> void:
 	_override = null
 	_reset_attempt()
 	_money = 0
-	_mission_index = 0
+	_mission_index = _first_open()
 	_objective_index = 0
 	_arm_timer()
 

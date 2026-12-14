@@ -65,6 +65,12 @@ var _warned := {"stability": false, "suspicion": false}
 var _later: Array[Dictionary] = []
 var _clock := 0.0
 var _last_objective: MissionData.Objective = null
+## G-594: the open-world save section (`SaveStore.world()`): trust, messages read.
+var world: Dictionary = SaveStore.empty_world()
+## How far from a contact's spot (beyond its radius) TALK is offered, in metres.
+const TALK_REACH := 2.5
+## Trust a contact can reach (G-594; perks come in phase 3).
+const MAX_TRUST := 5
 
 
 ## A session over the baked content and a save file (`SaveStore.DEFAULT_PATH` in the game; tests
@@ -87,6 +93,9 @@ func reload() -> void:
 	var life_saved: Variant = Life.life_from_save(progress)
 	life = Life.new(life_saved)
 	stories = StoryRunner.new(content.stories, (life.state().get("stories", []) as Array))
+	if content.graph != null and content.graph.ok():
+		runner.use_graph(content.graph)
+	world = store.world()
 	_later.clear()
 	_last_objective = null
 
@@ -98,6 +107,8 @@ func save(hour: float = -1.0) -> Error:
 	var progress: Variant = store.section(SaveStore.PROGRESS, {})
 	store.set_section(SaveStore.PROGRESS, Life.save_with_life(progress, life.state()))
 	store.set_section(SaveStore.JOBS, jobs.record())
+	if runner.graph() != null:
+		store.save_world(world)
 	if hour >= 0.0:
 		store.set_section(SaveStore.HOUR, hour)
 	var error := store.write()
@@ -113,6 +124,7 @@ func new_game() -> void:
 	stories.reset()
 	_later.clear()
 	_last_objective = null
+	world = SaveStore.empty_world()
 	store.data = {}
 	save()
 
@@ -121,9 +133,30 @@ func new_game() -> void:
 func announce_stage() -> void:
 	var m := runner.mission()
 	if m != null:
-		notice.emit(Tr.t("msn.stage_notice", [m.stage, Tr.srcref(m.title)]), brief_for(m), 5.0)
+		notice.emit(_notice_title(m), brief_for(m), 5.0)
+	elif runner.graph() != null and not runner.everything_done():
+		notice.emit(Tr.t("ow.open_title"), Tr.t("ow.open_detail"), 5.0)
 	else:
 		notice.emit(Tr.t("title.free_roam"), Tr.t("msn.all_done_detail"), 4.0)
+
+
+## "Stage 3: Auto shift", or with the graph "The Stand 1/5: Auto shift".
+func _notice_title(m: MissionData.Mission) -> String:
+	var lab := _label(m.id)
+	if not lab.is_empty():
+		return Tr.t("ow.notice_strand", [lab["title"], lab["index"], lab["count"], Tr.srcref(m.title)])
+	return Tr.t("msn.stage_notice", [m.stage, Tr.srcref(m.title)])
+
+
+## {title (a Tr.ref), index, count} of an entry in its strand, or {} without a graph.
+func _label(id: String) -> Dictionary:
+	var g := runner.graph()
+	if g == null:
+		return {}
+	var lab := g.label_of(id)
+	if lab.is_empty():
+		return {}
+	return {"title": strand_title(g.strand(str(lab["strand"]))), "index": lab["index"], "count": lab["count"]}
 
 
 ## One fixed step. `impact`: a crash of the player's vehicle this step (> 0), for job bumps.
@@ -153,7 +186,12 @@ func _flush_later() -> void:
 
 
 func _notice_later(delay: float, title: String, detail: String, seconds: float) -> void:
-	_later.append({"at": _clock + delay, "title": title, "detail": detail, "seconds": seconds})
+	# Kept in time order (G-591: several notices can be queued at once), equal times first-come.
+	var at := _clock + delay
+	var i := _later.size()
+	while i > 0 and float(_later[i - 1]["at"]) > at:
+		i -= 1
+	_later.insert(i, {"at": at, "title": title, "detail": detail, "seconds": seconds})
 
 
 func _on_stage(stage_events: Array[Dictionary]) -> void:
@@ -217,10 +255,12 @@ func _on_completed(e: Dictionary) -> void:
 		if medal == "gold":
 			cue.emit(&"fanfare")
 	end_events()
-	save()
 	var next := runner.mission()
-	if next != null and not runner.is_replay() and m.kind == "stage" and not replay:
-		_notice_later(NEXT_BRIEF_DELAY, "Stage %d: %s" % [next.stage, next.title], brief_for(next), 5.0)
+	if next != null and not runner.is_replay() and (m.kind == "stage" or runner.graph() != null) and not replay:
+		_notice_later(NEXT_BRIEF_DELAY, _notice_title(next), brief_for(next), 5.0)
+	if runner.graph() != null and not replay:
+		_world_completed(m.id)
+	save()
 
 
 ## The mission's brief with the lines its set choice flags add (a later stage reacting).
@@ -371,6 +411,264 @@ func _watch_meters() -> void:
 	_warned["suspicion"] = high
 
 
+# --- The open world: contacts, offers, briefings (G-591..G-594) ------------------------------------
+
+## Finished stages, extras and stories as one set {id: true}: the graph's view of progress.
+func done_set() -> Dictionary:
+	var d := runner.done_ids()
+	for id: Variant in life.state().get("stories", []):
+		d[str(id)] = true
+	return d
+
+
+## Something is being played (a chosen mission, a city job, a story): contacts wait.
+func busy() -> bool:
+	return runner.is_replay() or jobs.job() != null or stories.story() != null
+
+
+## A strand's title in the chosen language (a character's chain is titled by their name).
+static func strand_title(s: MissionGraph.Strand) -> Variant:
+	if s == null:
+		return ""
+	return Tr.ref("ow.contact.%s" % s.contact) if s.character else Tr.ref("ow.strand.%s" % s.id)
+
+
+static func contact_name(id: String) -> String:
+	return Tr.line("ow.contact.%s" % id)
+
+
+## A finished entry: its contact's trust grows (G-594), and whatever it opened is announced.
+func _world_completed(id: String) -> void:
+	var g := runner.graph()
+	var s := g.strand_of(id)
+	if s != null and s.contact != "":
+		var trust: Dictionary = world["trust"]
+		trust[s.contact] = mini(MAX_TRUST, int(trust.get(s.contact, 0)) + 1)
+	var before := done_set()
+	before.erase(id)
+	var was := g.available(before)
+	# After whatever is already waiting to be said (the next prologue brief).
+	var delay := NEXT_BRIEF_DELAY if _later.is_empty() else float(_later[_later.size() - 1]["at"]) - _clock + 4.5
+	for o in offers(-1.0, life.day()):
+		if was.has(str(o["id"])) or str(o["id"]) == id:
+			continue
+		_notice_later(delay, Tr.t("ow.new_offer", [o["name"]]), Tr.t("ow.new_offer_detail", [o["title"], o["strand_title"]]), 4.0)
+		delay += 4.5
+
+
+## What each contact offers now: one row per open strand whose next entry is available
+## {id, kind, contact, strand, character, icon, colour, x, z, radius, name, role, strand_title,
+## index, count, title, brief, reward, hours, season, in_window, wait}. `hour` < 0: windows are
+## not checked.
+func offers(hour: float, day: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var g := runner.graph()
+	if g == null:
+		return out
+	var done := done_set()
+	for s in g.strands:
+		if s.auto or not g.strand_open(s, done):
+			continue
+		var next := g.next_in(s.id, done)
+		if next == "" or not g.is_available(next, done):
+			continue
+		var who := g.contact(s.contact)
+		if who == null:
+			continue
+		out.append(_offer(who, s, g.entry(next), hour, day))
+	return out
+
+
+func _offer(who: MissionGraph.Contact, s: MissionGraph.Strand, e: MissionGraph.Entry, hour: float, day: int) -> Dictionary:
+	var title := ""
+	var brief := ""
+	var reward := 0
+	if e.kind == MissionGraph.STORY:
+		for st in content.stories:
+			if st.id == e.id:
+				title = Tr.src(st.title)
+				brief = Tr.src(st.brief)
+				reward = st.reward
+	else:
+		var m := content.any_mission(e.id)
+		if m != null:
+			title = Tr.src(m.title)
+			brief = brief_for(m)
+			reward = m.reward
+	var open := hour < 0.0 or runner.graph().in_window(e.id, hour, day)
+	var wait := 0.0 if open else MissionGraph.wait_hours(e.hours, hour)
+	return {"id": e.id, "kind": e.kind, "contact": who.id, "strand": s.id, "character": s.character,
+		"icon": who.icon, "colour": who.colour, "x": who.x, "z": who.z, "radius": who.radius,
+		"name": contact_name(who.id), "role": Tr.line("ow.role.character") if s.character else Tr.line("ow.role.%s" % who.id),
+		"strand_title": Tr.line("ow.contact.%s" % who.id) if s.character else Tr.line("ow.strand.%s" % s.id),
+		"index": e.index, "count": s.entries.size(), "title": title, "brief": brief, "reward": reward,
+		"hours": e.hours, "season": e.season, "in_window": open, "wait": wait}
+
+
+## The offer of the contact the player stands at (`at`, world metres), or {} (also while busy).
+func offer_near(at: Vector2, hour: float, day: int) -> Dictionary:
+	if busy() or runner.graph() == null:
+		return {}
+	for o in offers(hour, day):
+		if Vector2(float(o["x"]), float(o["z"])).distance_to(at) <= float(o["radius"]) + TALK_REACH:
+			return o
+	return {}
+
+
+## Start the offer `id` (TALK, then START on the briefing card): a mission through the runner, a
+## story through the story runner. False when it is not open, outside its hours, or something else
+## is being played.
+func start_offer(id: String, hour: float, day: int) -> bool:
+	var g := runner.graph()
+	if g == null or busy():
+		return false
+	if not g.is_available(id, done_set()) or not g.in_window(id, hour, day):
+		return false
+	var e := g.entry(id)
+	if e.kind == MissionGraph.STORY:
+		_on_story(stories.start(id))
+		return stories.story() != null
+	if not runner.start(id):
+		return false
+	end_events()
+	_last_objective = null
+	var m := runner.mission()
+	notice.emit(_notice_title(m), brief_for(m), 5.0)
+	return true
+
+
+## WAIT at a contact whose hours have not come (G-592): time passes like a sleep (the day counts
+## over midnight). Returns {ok, message, cost, hours}; the game moves its clock by `hours`.
+func wait_for(id: String, hour: float) -> Dictionary:
+	var g := runner.graph()
+	var e: MissionGraph.Entry = g.entry(id) if g != null else null
+	if e == null:
+		return {"ok": false, "message": Tr.t("msn.nothing"), "cost": 0, "hours": 0.0}
+	var hours := MissionGraph.wait_hours(e.hours, hour)
+	if hours <= 0.0:
+		return {"ok": false, "message": Tr.t("msn.not_now"), "cost": 0, "hours": 0.0}
+	var out := life.wait(Life.now_of(hour, runner.balance(), health), hours)
+	save()
+	return out
+
+
+func trust_of(contact: String) -> int:
+	return int((world["trust"] as Dictionary).get(contact, 0))
+
+
+## SKIP this part after repeated failures (G-593): pays half, no medal.
+func skip_part() -> void:
+	_on_stage(runner.skip_part())
+
+
+# --- The phone (G-596) ------------------------------------------------------------------------------
+
+func _read() -> Array:
+	return (world["messages"] as Dictionary)["read"]
+
+
+func phone_unread() -> int:
+	return PhoneInbox.unread(runner.graph(), done_set(), _read())
+
+
+## Every message shown so far counts as read (the phone's MESSAGES tab was looked at).
+func mark_messages_read() -> void:
+	var read := _read()
+	var changed := false
+	for m in PhoneInbox.messages(runner.graph(), done_set(), read):
+		if not read.has(str(m["id"])):
+			read.append(str(m["id"]))
+			changed = true
+	if changed:
+		save()
+
+
+## A mission's or story's title in the chosen language, by id.
+func entry_title(id: String) -> String:
+	var m := content.any_mission(id)
+	if m != null:
+		return Tr.src(m.title)
+	for st in content.stories:
+		if st.id == id:
+			return Tr.src(st.title)
+	return id
+
+
+## The text a contact sends when `entry` opens: its own line, else a general one.
+static func message_text(entry: String, title: String) -> String:
+	var key := "ow.msg.%s" % entry
+	return Tr.t(key) if Tr.has_key(key) else Tr.t("ow.msg.default", [title])
+
+
+## The rows of a phone tab (see `PhoneScreen.set_rows`).
+func phone_rows(tab: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var g := runner.graph()
+	if g == null:
+		return rows
+	var done := done_set()
+	match tab:
+		"messages":
+			for m in PhoneInbox.messages(g, done, _read()):
+				var who := g.contact(str(m["contact"]))
+				var s := g.strand(str(m["strand"]))
+				var e := g.entry(str(m["entry"]))
+				rows.append({"id": str(m["id"]), "title": contact_name(who.id), "detail": message_text(e.id, entry_title(e.id)),
+					"meta": Tr.line("ow.strand_pos", [strand_title(s), e.index, s.entries.size()]), "unread": bool(m["unread"]), "colour": who.colour})
+		"missions":
+			for pr in PhoneInbox.progress(g, done):
+				var s := g.strand(str(pr["strand"]))
+				var who := g.contact(s.contact)
+				var detail := ""
+				var next := g.next_in(s.id, done)
+				if next == "":
+					detail = Tr.t("phone.strand_done")
+				elif g.is_available(next, done):
+					detail = Tr.t("phone.next_auto", [entry_title(next)]) if s.auto else Tr.t("phone.next", [entry_title(next), contact_name(who.id) if who != null else ""])
+				else:
+					var names := PackedStringArray()
+					for n: Variant in (g.why_locked(next, done)["needs"] as Array):
+						names.append(entry_title(str(n)))
+					detail = Tr.t("phone.locked", [" / ".join(names)])
+				var row := {"id": "strand:%s" % s.id, "title": Tr.line("ow.strand_pos", [strand_title(s), int(pr["done"]), int(pr["count"])]), "detail": detail, "meta": "", "unread": false}
+				if who != null:
+					row["colour"] = who.colour
+				rows.append(row)
+				for e: Dictionary in pr["entries"]:
+					if not bool(e["done"]) or str(e["kind"]) != MissionGraph.MISSION:
+						continue
+					var m := content.any_mission(str(e["id"]))
+					var medal := runner.medal_of(m.id)
+					var disabled := ""
+					if busy():
+						disabled = Tr.t("phone.busy")
+					rows.append({"id": m.id, "title": "   " + Tr.src(m.title), "detail": Tr.t("msn.pay_replay", [rupees(floori(float(m.reward) * MissionRunner.REPLAY_SCALE))]),
+						"meta": Tr.line(Medals.KEYS[medal]) if medal != "" else "", "button": Tr.t("phone.replay"), "disabled": disabled})
+		"checklist":
+			var c := PhoneInbox.checklist(g, done)
+			for part: Dictionary in c["parts"]:
+				var of := int(part["count"])
+				rows.append({"id": "part:%s" % str(part["id"]), "title": Tr.t("phone.part.%s" % str(part["id"])),
+					"detail": Tr.t("phone.part_count", [int(part["done"]), of]) if of > 0 else Tr.t("phone.part_later"),
+					"meta": Tr.line("phone.percent_of", [roundi(float(part["percent"])), roundi(float(part["weight"]))])})
+	return rows
+
+
+func phone_header(tab: String) -> String:
+	if tab == "checklist":
+		return Tr.t("phone.checklist_header", [roundi(float(PhoneInbox.checklist(runner.graph(), done_set())["percent"]))])
+	if tab == "missions":
+		return Tr.t("phone.missions_header")
+	return ""
+
+
+## A row's button on the phone: REPLAY a finished mission. False if it cannot start now.
+func phone_choose(tab: String, id: String) -> bool:
+	if tab == "missions":
+		return play_stage(id)
+	return false
+
+
 # --- Stages tab: replay and extras (G-142) ---------------------------------------------------------
 
 ## One row per stage that can be played again or is an extra: {id, title, detail, meta, disabled}.
@@ -382,7 +680,9 @@ func stage_rows() -> Array[Dictionary]:
 		var done := runner.stages_done() > 0 and m.kind == "stage"
 		var pay := Tr.ref("msn.pay_up_to", [rupees(m.reward)]) if m.kind == "extra" and not extras_done.has(m.id) else Tr.ref("msn.pay_replay", [rupees(floori(float(m.reward) * MissionRunner.REPLAY_SCALE))])
 		var medal_part: Variant = Tr.ref("msn.medal_suffix", {"sp": " ", "m": Tr.ref(Medals.KEYS.get(medal, "hud.medal.bronze"))}) if medal != "" else ""
-		var meta := Tr.line("msn.stage_meta", [Tr.ref("msn.mission") if m.kind == "extra" else Tr.ref("title.stage", [m.stage]), pay, medal_part])
+		var lab := _label(m.id)
+		var where: Variant = Tr.ref("ow.strand_pos", [lab["title"], lab["index"], lab["count"]]) if not lab.is_empty() else (Tr.ref("msn.mission") if m.kind == "extra" else Tr.ref("title.stage", [m.stage]))
+		var meta := Tr.line("msn.stage_meta", [where, pay, medal_part])
 		var disabled := ""
 		if jobs.job() != null:
 			disabled = Tr.t("msn.finish_job_first")
@@ -469,6 +769,8 @@ func _on_story(events: Array[Dictionary]) -> void:
 				var reward: int = e["reward"]
 				runner.earn(reward)
 				life.finish_story(s.id)
+				if runner.graph() != null:
+					_world_completed(s.id)
 				save()
 				cue.emit(&"fanfare")
 				result.emit(Tr.t("msn.story_done", [Tr.srcref(s.title)]), "%s%s" % [Tr.src(s.ending), " +₹%s." % rupees(reward) if reward > 0 else ""], false)
@@ -593,6 +895,10 @@ func view(mode: String, distance: float) -> Dictionary:
 	if note == "" and runner.goods() != null:
 		note = runner.goods().note()
 	var title := Tr.line("msn.panel_stage", [m.stage, Tr.srcref(m.title)]) if m.kind == "stage" else Tr.line("msn.panel_replay" if runner.is_replay() and runner.stages_done() > 0 and m.kind == "stage" else "msn.panel_mission", [Tr.srcref(m.title)])
+	var lab := _label(m.id)
+	if not lab.is_empty():
+		# G-591: "The Stand 2/5 · Parcel run"; a finished one played again is a replay.
+		title = Tr.line("msn.panel_replay", [Tr.srcref(m.title)]) if runner.is_replay() and runner.done_ids().has(m.id) else Tr.line("msn.panel_strand", [lab["title"], lab["index"], lab["count"], Tr.srcref(m.title)])
 	var panel := _panel(title, Tr.line("msn.label_note", [Tr.srcref(o.label), note]) if note != "" else Tr.src(o.label), distance, runner.seconds_left())
 	panel["stability"] = runner.stability().value if o.type == "fragile" else -1.0
 	panel["stability_label"] = Tr.line("hud.patient") if o.ruin == "patient_lost" else Tr.line("hud.cargo")

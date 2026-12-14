@@ -1,0 +1,152 @@
+{
+ "id": "track_bg_13m",
+ "kind": "rail_track",
+ "source_id": "RLP1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 13.0,
+  "width": 3.781,
+  "height": 0.317
+ },
+ "lods": [
+  {
+   "file": "track_bg_13m.glb",
+   "triangles": 1116,
+   "bytes": 152152,
+   "textures": [
+    {
+     "name": "track_normal",
+     "mime": "image/jpeg",
+     "bytes": 22139
+    },
+    {
+     "name": "track_base",
+     "mime": "image/jpeg",
+     "bytes": 15163
+    }
+   ]
+  },
+  {
+   "file": "track_bg_13m_lod1.glb",
+   "triangles": 26,
+   "bytes": 14580,
+   "textures": [
+    {
+     "name": "track_normal",
+     "mime": "image/jpeg",
+     "bytes": 6666
+    },
+    {
+     "name": "track_base",
+     "mime": "image/jpeg",
+     "bytes": 4568
+    }
+   ]
+  },
+  {
+   "file": "track_bg_13m_lod2.glb",
+   "triangles": 14,
+   "bytes": 5972,
+   "textures": [
+    {
+     "name": "track_normal",
+     "mime": "image/jpeg",
+     "bytes": 2039
+    },
+    {
+     "name": "track_base",
+     "mime": "image/jpeg",
+     "bytes": 1436
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.066,
+    0.0
+   ],
+   "size": [
+    3.781,
+    0.133,
+    13.0
+   ],
+   "note": "ballast up to the sleeper tops; rails are not collided"
+  }
+ ],
+ "credit": {
+  "source_id": "RLP1",
+  "name": "Railway Track 3D scan",
+  "artist": "grafi",
+  "artist_url": "https://sketchfab.com/zdenkoroman",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/railway-track-3d-scan-21a0ed90f355495fb80c3dcc92a94b10",
+  "ai_generated": false
+ },
+ "credit_line": "\"Railway Track 3D scan\" by grafi (https://sketchfab.com/3d-models/railway-track-3d-scan-21a0ed90f355495fb80c3dcc92a94b10), CC Attribution, modified",
+ "lod_distances_m": [
+  40,
+  200,
+  600
+ ],
+ "budget": {
+  "lod0": 2000,
+  "lod1": 400,
+  "lod2": 60
+ },
+ "frame_note": "track along Z, lowest ballast point on the ground (y = 0), rail top at rail_top_y, rail centres at x = +-0.874; tiles end to end every 13.0 m",
+ "tile_length_m": 13.0,
+ "slices": 22,
+ "sleepers_per_segment": 22,
+ "sleeper_pitch_m": 0.5909,
+ "scan_sleeper_pitch_m": 1.0,
+ "scan_pitches_used": 1,
+ "gauge_m": 1.676,
+ "rail_top_y": 0.317,
+ "sleeper_top_y": 0.133,
+ "ballast_bottom_y": 0.0,
+ "geometry_note": "LOD0: one scanned sleeper slice as a heightfield (sleeper edges modelled), tiled 22 times, plus continuous rail strips; LOD1: flat ballast strip plus rails; LOD2: one quad plus rail tops and sides. The ballast between sleepers is lower than the rail foot, so the rails span between sleepers as on real track",
+ "texture_note": "colour and tangent normal baked (Cycles) from the full-resolution scan slice onto planar UVs (256 x 1024 bake, stored at 128 x 512), repeating once per sleeper",
+ "scale_note": "scale x0.1209 from the scan, assuming the scanned track is standard gauge (1,435 mm; rail centres 1.507 m). Widened to broad gauge 1,676 mm by stretching only the part between the rails by 1.208",
+ "level_fix": {
+  "rail_y": [
+   -5.791480541229248,
+   6.678352355957031
+  ],
+  "angle_deg": -0.00017120939454470484,
+  "slope_x": -5.925266895435516e-07,
+  "slope_y": 6.506792152614514e-05
+ },
+ "draw_calls_lod0": 1,
+ "lod_check": [
+  {
+   "file": "track_bg_13m.glb",
+   "min_y": 0.0,
+   "max_y": 0.317,
+   "length": 13.0,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  },
+  {
+   "file": "track_bg_13m_lod1.glb",
+   "min_y": 0.004,
+   "max_y": 0.317,
+   "length": 13.0,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  },
+  {
+   "file": "track_bg_13m_lod2.glb",
+   "min_y": 0.014,
+   "max_y": 0.317,
+   "length": 13.0,
+   "draw_calls": 1,
+   "empty_nodes": 0
+  }
+ ]
+}

@@ -1,0 +1,238 @@
+{
+ "id": "bicycle_roadster",
+ "kind": "bicycle",
+ "source_id": "H1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 1.8,
+  "width": 0.582,
+  "height": 0.992
+ },
+ "lods": [
+  {
+   "file": "bicycle_roadster.glb",
+   "triangles": 2998,
+   "bytes": 303220,
+   "textures": [
+    {
+     "name": "Bcycle_New_normal",
+     "mime": "image/jpeg",
+     "bytes": 4251
+    },
+    {
+     "name": "Bcycle_New_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3982
+    },
+    {
+     "name": "Bcycle_New_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 7449
+    }
+   ]
+  },
+  {
+   "file": "bicycle_roadster_lod1.glb",
+   "triangles": 338,
+   "bytes": 24292,
+   "textures": [
+    {
+     "name": "Bcycle_New_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 1503
+    }
+   ]
+  },
+  {
+   "file": "bicycle_roadster_lod2.glb",
+   "triangles": 112,
+   "bytes": 10396,
+   "textures": [
+    {
+     "name": "Bcycle_New_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 699
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.562,
+    0.019
+   ],
+   "size": [
+    0.582,
+    0.859,
+    1.8
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "H1",
+  "name": "Bicycle Collection Free",
+  "artist": "Nicholas-3D",
+  "artist_url": "https://sketchfab.com/Nicholas01",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/bicycle-collection-free-980b7f6ddcfb434cbd347d919ddbef06",
+  "ai_generated": false
+ },
+ "credit_line": "\"Bicycle Collection Free\" by Nicholas-3D (https://sketchfab.com/3d-models/bicycle-collection-free-980b7f6ddcfb434cbd347d919ddbef06), CC Attribution, modified",
+ "replaces": "bicycle (new)",
+ "lod_distances_m": [
+  15,
+  80,
+  200
+ ],
+ "wheels": [
+  {
+   "node": "wheel_front",
+   "centre": [
+    -0.063,
+    0.314,
+    -0.564
+   ],
+   "radius": 0.314,
+   "steers": true,
+   "driven": false,
+   "islands": 95
+  },
+  {
+   "node": "wheel_rear",
+   "centre": [
+    -0.063,
+    0.314,
+    0.564
+   ],
+   "radius": 0.314,
+   "steers": false,
+   "driven": true,
+   "islands": 524
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   -0.063,
+   0.744,
+   -0.363
+  ],
+  "axis": [
+   0.0,
+   0.9063,
+   0.4226
+  ],
+  "kind": "handlebar",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.0,
+    0.615,
+    0.085
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_c",
+   "at": [
+    0.0,
+    0.546,
+    -0.861
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_c",
+   "at": [
+    0.0,
+    0.546,
+    0.899
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_c",
+   "at": [
+    0.0,
+    0.546,
+    0.899
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.496,
+   -0.881
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 1.127,
+  "track_m": 0.126,
+  "ground_clearance_m": 0.133,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.62,
+  "wheels": [
+   {
+    "x": -0.063,
+    "y": -0.006,
+    "z": -0.564,
+    "radius": 0.314,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.063,
+    "y": -0.006,
+    "z": 0.564,
+    "radius": 0.314,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {},
+ "notes": "",
+ "far_lods": {
+  "how": "hand-made (tools/blender/real/vehicles_rework.py FAR): boxes fitted to the LOD0, faces as colour cells sampled from the LOD0 with merged quads, texel colours from the LOD0's own textures, simple far wheels kept as wheel nodes, frame as thin tubes",
+  "lods": [
+   {
+    "lod": 1,
+    "triangles": 338,
+    "target": 800,
+    "kb": 23,
+    "materials": 1,
+    "material_names": [
+     "Bcycle_New"
+    ],
+    "cell_m": 0.05
+   },
+   {
+    "lod": 2,
+    "triangles": 112,
+    "target": 150,
+    "kb": 10,
+    "materials": 1,
+    "material_names": [
+     "Bcycle_New"
+    ],
+    "cell_m": 0.2
+   }
+  ]
+ }
+}

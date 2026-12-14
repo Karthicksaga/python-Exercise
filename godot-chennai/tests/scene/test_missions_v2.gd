@@ -6,6 +6,8 @@ extends TestCase
 ## case is exact; the layer reacts to the session's signals as in the game.
 
 const SAVE := "user://test-missions-v2.json"
+## G-591: missions are strand missions; tests jump to one through the graph and start it.
+const Jump := preload("res://tests/support/mission_jump.gd")
 
 var g: MissionsGround
 
@@ -42,7 +44,7 @@ func _cues() -> Dictionary:
 
 func test_a_failure_offers_retry_at_the_checkpoint_and_the_player_goes_back() -> bool:
 	var s := _session()
-	assert_true(s.play_stage("hall-ticket"), "Hall Ticket is open from the Stages tab")
+	assert_true(Jump.to(s, "hall-ticket"), "Hall Ticket is open at its contact")
 	var lodge := s.runner.mission().objectives[1]
 	_step(0.2, _status(lodge.x, lodge.z, "auto"))
 	assert_eq(s.runner.objective().label, "Pick up the student at the lodge", "in the auto: the pick-up")
@@ -81,7 +83,7 @@ func test_a_failure_offers_retry_at_the_checkpoint_and_the_player_goes_back() ->
 
 func test_wrong_number_choice_dialog_pays_flags_and_the_medals_screen_follows() -> bool:
 	var s := _session()
-	assert_true(s.play_stage("wrong-number"), "Wrong Number is open")
+	assert_true(Jump.to(s, "wrong-number"), "Wrong Number is open at its contact")
 	var m := s.runner.mission()
 	_step(0.2, _status(0, 0, "bike"))
 	var start := m.objectives[1]
@@ -118,14 +120,15 @@ func test_wrong_number_choice_dialog_pays_flags_and_the_medals_screen_follows() 
 	var again := MissionSession.open(SAVE)
 	assert_true(again.runner.has_flag("took_envelope"), "the choice is saved")
 	assert_true(again.runner.medal_of("wrong-number") != "", "the medal is saved")
-	assert_eq(again.store.read_version, 2, "save version 2")
+	# G-594: the save is version 3 now (the open-world section).
+	assert_eq(again.store.read_version, 3, "save version 3")
 	assert_contains(again.brief_for(again.content.any_mission("the-bandh")), "owners know your bike", "a later mission reacts")
 	return true
 
 
 func test_the_stability_meter_shows_and_a_rough_patch_drains_it() -> bool:
 	var s := _session()
-	assert_true(s.play_stage("sambar-sixty"), "Sambar is open")
+	assert_true(Jump.to(s, "sambar-sixty"), "Sambar is open at its contact")
 	var m := s.runner.mission()
 	_step(0.2, _status(0, 0, "auto"))
 	var kitchen := m.objectives[1]
@@ -149,7 +152,7 @@ func test_the_stability_meter_shows_and_a_rough_patch_drains_it() -> bool:
 
 func test_the_flood_is_on_the_minimap_and_stalls_the_ambulance() -> bool:
 	var s := _session()
-	assert_true(s.play_stage("monsoon-night"), "Monsoon Night is open")
+	assert_true(Jump.to(s, "monsoon-night"), "Monsoon Night is open at its contact")
 	var m := s.runner.mission()
 	_step(0.2, _status(0, 0, "ambulance"))
 	var patient := m.objectives[1]
@@ -192,7 +195,7 @@ func test_the_flood_is_on_the_minimap_and_stalls_the_ambulance() -> bool:
 
 func test_the_tail_shows_suspicion_and_warns_when_too_close() -> bool:
 	var s := _session()
-	assert_true(s.play_stage("wrong-number"), "Wrong Number is open")
+	assert_true(Jump.to(s, "wrong-number"), "Wrong Number is open at its contact")
 	var m := s.runner.mission()
 	_step(0.2, _status(0, 0, "bike"))
 	var start := m.objectives[1]
@@ -214,20 +217,34 @@ func test_the_tail_shows_suspicion_and_warns_when_too_close() -> bool:
 	return true
 
 
-func test_the_board_has_a_stages_tab_with_four_rows_and_replays_a_medalled_mission() -> bool:
+## G-596 (intended change): the phone's MISSIONS replaces the board's Stages tab. Every strand is
+## listed with its progress, finished missions (here all five extras) have a REPLAY plate, four
+## rows show at 915x412, and a replay plays the mission as before.
+func test_the_board_opens_the_phone_whose_missions_replay_a_finished_mission() -> bool:
+	var s := _session()
+	var stages: Array = []
+	for m in s.content.missions:
+		stages.append(m.id)
+	var extras: Array = []
+	for m in s.content.extras:
+		extras.append(m.id)
+	s.store.set_section(SaveStore.PROGRESS, {"completed": stages, "money": 0, "medals": {"monsoon-night": "silver"}, "flags": {}, "extrasDone": extras})
+	s.store.write()
+	s.reload()
 	g.layer.active = true
 	g.layer.open_board()
-	assert_true(g.layer.hud.buttons.has("tab"), "a STAGES tab button")
-	assert_true(g.layer.hud.press("tab"), "switch to Stages")
-	assert_eq(g.layer.hud.dialog_title.text, "Stages", "the tab")
+	assert_false(g.layer.hud.buttons.has("tab"), "no Stages tab any more")
+	assert_true(g.layer.hud.press("phone"), "PHONE on the board")
+	assert_true(g.layer.phone.is_open(), "the phone opens")
+	assert_eq(g.layer.phone.tab, "missions", "on its MISSIONS tab")
 	for id: String in ["hall-ticket", "sambar-sixty", "wrong-number", "monsoon-night", "the-bandh"]:
-		assert_true(g.layer.hud.buttons.has(id), "%s is on the tab" % id)
-		assert_true(g.layer.hud.buttons[id].custom_minimum_size.y >= UiTheme.MIN_TARGET, "%s PLAY is a 48 dp target" % id)
-	var scroll := g.layer.hud.dialog_rows.get_parent() as ScrollContainer
-	assert_true(scroll.custom_minimum_size.y >= 4.0 * MissionHud.ROW_HEIGHT, "four rows show at 915x412 (%.0f px)" % scroll.custom_minimum_size.y)
-	assert_true(g.layer.hud.press("monsoon-night"), "play Monsoon Night")
-	assert_false(g.layer.hud.dialog_open(), "the dialog closed")
+		assert_true(g.layer.phone.row_buttons.has(id), "%s can be replayed" % id)
+		assert_true(g.layer.phone.row_buttons[id].custom_minimum_size.y >= UiTheme.MIN_TARGET, "%s REPLAY is a 48 dp target" % id)
+	assert_true(g.layer.phone.scroll.custom_minimum_size.y >= 4.0 * PhoneScreen.ROW_HEIGHT, "four rows show at 915x412 (%.0f px)" % g.layer.phone.scroll.custom_minimum_size.y)
+	assert_true(g.layer.phone.press_row("monsoon-night"), "replay Monsoon Night")
+	assert_false(g.layer.phone.is_open(), "the phone closed")
 	assert_eq(_session().runner.mission().id, "monsoon-night", "the mission")
+	assert_true(_session().runner.is_replay(), "as a replay")
 	assert_eq(_session().runner.objective().label, "Get in the ambulance", "the first objective")
 	await wait_physics_frames(2)
 	assert_true(Weather.raining, "the mission brings the rain")

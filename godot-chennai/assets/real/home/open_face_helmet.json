@@ -1,0 +1,130 @@
+{
+ "id": "open_face_helmet",
+ "kind": "small_prop",
+ "source_id": "WEA1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.29,
+  "width": 0.287,
+  "height": 0.26
+ },
+ "lods": [
+  {
+   "file": "open_face_helmet.glb",
+   "triangles": 800,
+   "bytes": 60808,
+   "textures": [
+    {
+     "name": "Standardmaterial_normal",
+     "mime": "image/jpeg",
+     "bytes": 7397,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Standardmaterial_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 11922,
+     "px": [
+      256,
+      256
+     ]
+    },
+    {
+     "name": "Standardmaterial_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 15634,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ]
+  },
+  {
+   "file": "open_face_helmet_lod1.glb",
+   "triangles": 200,
+   "bytes": 20276,
+   "textures": [
+    {
+     "name": "Standardmaterial_normal_lod1",
+     "mime": "image/jpeg",
+     "bytes": 2368,
+     "px": [
+      128,
+      128
+     ]
+    },
+    {
+     "name": "Standardmaterial_metallicRoughness_lod1.001-Standardmaterial_metallicRoughness_lod1",
+     "mime": "image/jpeg",
+     "bytes": 3661,
+     "px": [
+      128,
+      128
+     ]
+    },
+    {
+     "name": "Standardmaterial_baseColor_lod1",
+     "mime": "image/jpeg",
+     "bytes": 4849,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.13,
+    -0.0
+   ],
+   "size": [
+    0.287,
+    0.26,
+    0.29
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "WEA1",
+  "name": "motorcycle helmet classic",
+  "artist": "zeleniy89",
+  "artist_url": "https://sketchfab.com/zeleniy89",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/motorcycle-helmet-classic-a4d4ef2f17c843828cf24d538a9edbd3",
+  "ai_generated": false
+ },
+ "credit_line": "\"motorcycle helmet classic\" by zeleniy89 (https://sketchfab.com/3d-models/motorcycle-helmet-classic-a4d4ef2f17c843828cf24d538a9edbd3), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  12,
+  40,
+  null
+ ],
+ "budget": {
+  "lod0": 800,
+  "lod1": 200,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": [],
+ "grounding": "rests on the shell rim; the hanging strap ends (22 vertices) are laid flat on the floor"
+}

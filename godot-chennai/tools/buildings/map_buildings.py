@@ -3,9 +3,9 @@
 using locality/landuse context, footprint geometry, height/floors, and protection rules.
 
 Produces:
-  - data/chennai_building_mapping.json       (complete 391,283-building mapping dataset)
-  - data/chennai_building_mapping.geojson    (GeoJSON visualization layer across all 47 tiles)
-  - data/building_replacement_manifest.json  (per-asset replacement manifest & gap counts)
+  - data/raw/buildings/chennai_building_mapping.json       (complete 391,283-building mapping dataset)
+  - data/raw/buildings/chennai_building_mapping.geojson    (GeoJSON visualization layer across all 47 tiles)
+  - data/raw/buildings/building_replacement_manifest.json  (per-asset replacement manifest & gap counts)
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ CATALOG_PATH = Path("godot-chennai/assets/buildings/pack_100/catalog.json")
 PROTECTED_PATH = Path("godot-chennai/data/protected_buildings.json")
 LANDMARKS_DIR = Path("godot-chennai/assets/landmarks")
 
-OUT_MAPPING_JSON = Path("godot-chennai/data/chennai_building_mapping.json")
-OUT_MAPPING_GEOJSON = Path("godot-chennai/data/chennai_building_mapping.geojson")
-OUT_MANIFEST_JSON = Path("godot-chennai/data/building_replacement_manifest.json")
+OUT_MAPPING_JSON = Path("godot-chennai/data/raw/buildings/chennai_building_mapping.json")
+OUT_MAPPING_GEOJSON = Path("godot-chennai/data/raw/buildings/chennai_building_mapping.geojson")
+OUT_MANIFEST_JSON = Path("godot-chennai/data/raw/buildings/building_replacement_manifest.json")
 OUT_EXPLORER_SUMMARY = Path("/Users/kjayap419@apac.comcast.com/.gemini/antigravity/brain/1cfe8660-abdc-40ec-849a-46e64950a0cb/scratch/explorer_map_summary.json")
 
 NORTH_LOCALITIES = {
@@ -465,6 +465,8 @@ def main() -> None:
         "summary": summary,
         "mappings": mapping_rows,
     }
+    # data/raw/ is .gdignore'd and git-ignored: Godot never scans these big tool outputs.
+    OUT_MAPPING_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_MAPPING_JSON.write_text(json.dumps(full_doc, separators=(",", ":")), encoding="utf-8")
 
     geojson_doc = {

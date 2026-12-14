@@ -1,0 +1,201 @@
+{
+ "id": "scooter",
+ "kind": "two_wheeler",
+ "source_id": "F1",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 1.76,
+  "width": 0.782,
+  "height": 1.114
+ },
+ "lods": [
+  {
+   "file": "scooter.glb",
+   "triangles": 5997,
+   "bytes": 269264,
+   "textures": [
+    {
+     "name": "mat0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 75581
+    }
+   ]
+  },
+  {
+   "file": "scooter_lod1.glb",
+   "triangles": 1499,
+   "bytes": 85108,
+   "textures": [
+    {
+     "name": "mat0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 24282
+    }
+   ]
+  },
+  {
+   "file": "scooter_lod2.glb",
+   "triangles": 299,
+   "bytes": 26960,
+   "textures": [
+    {
+     "name": "mat0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 7572
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.637,
+    0.091
+   ],
+   "size": [
+    0.782,
+    0.954,
+    1.76
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "F1",
+  "name": "Activa scooty 3d model fts",
+  "artist": "Sunny khude 3d model",
+  "artist_url": "https://sketchfab.com/sunnykhude",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/activa-scooty-3d-model-fts-de84863d474d4276ae52ff9ab72337bb",
+  "ai_generated": false
+ },
+ "credit_line": "\"Activa scooty 3d model fts\" by Sunny khude 3d model (https://sketchfab.com/3d-models/activa-scooty-3d-model-fts-de84863d474d4276ae52ff9ab72337bb), CC Attribution, modified",
+ "replaces": "scooter (new)",
+ "lod_distances_m": [
+  20,
+  120,
+  300
+ ],
+ "wheels": [
+  {
+   "node": "wheel_front",
+   "centre": [
+    0.004,
+    0.295,
+    -0.555
+   ],
+   "radius": 0.284,
+   "steers": true,
+   "driven": false,
+   "islands": 50
+  },
+  {
+   "node": "wheel_rear",
+   "centre": [
+    -0.006,
+    0.248,
+    0.555
+   ],
+   "radius": 0.248,
+   "steers": false,
+   "driven": true,
+   "islands": 27
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.004,
+   0.836,
+   -0.303
+  ],
+  "axis": [
+   0.0,
+   0.9063,
+   0.4226
+  ],
+  "kind": "handlebar",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.0,
+    0.691,
+    0.083
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_c",
+   "at": [
+    0.0,
+    0.613,
+    -0.769
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_c",
+   "at": [
+    0.0,
+    0.613,
+    0.951
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_c",
+   "at": [
+    0.0,
+    0.613,
+    0.951
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.557,
+   -0.789
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 1.11,
+  "track_m": null,
+  "ground_clearance_m": 0.16,
+  "materials": 1
+ },
+ "physics_proposed": {
+  "rideHeight": 0.62,
+  "wheels": [
+   {
+    "x": 0.004,
+    "y": -0.036,
+    "z": -0.555,
+    "radius": 0.284,
+    "steers": true,
+    "driven": false
+   },
+   {
+    "x": -0.006,
+    "y": -0.072,
+    "z": 0.555,
+    "radius": 0.248,
+    "steers": false,
+    "driven": true
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {},
+ "notes": ""
+}

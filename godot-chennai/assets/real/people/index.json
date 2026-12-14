@@ -1,0 +1,36 @@
+{
+ "batch": "people",
+ "rule": "Owner: use a person only if it works with our skeleton (G-19) and all five clips; none did, so no GLB is stored here. Work files: D:/tmp-build/people/build2/ (fix round, 28 Nov 2026).",
+ "models": [
+  {
+   "id": "MAN1",
+   "name": "veshti_man",
+   "status": "fail",
+   "reason": "Fix round: the old fit placed the mesh 0.15-0.25 m in front of its bones (torso centre caught the reference's A-pose hands). Re-aligned on the chest column; chest/feet now within 3.5 cm of the reference (head 6 cm forward, the figure's posture). With the body aligned, sit bends correctly and the legs no longer smear, but the arms still tear: both hands and forearms are fused to the veshti and the hidden inner-arm/hip surface does not exist, so every clip with arm swing rips the hip cloth and shirt back (MAN1_anim_fix.png). The failure is the source's fused arms, now shown with a correct alignment."
+  },
+  {
+   "id": "MAN1_lockedarms",
+   "name": "veshti_man_lockedarms",
+   "status": "fail",
+   "reason": "Variant whose arms ride on the shoulders/spine/hips. After the alignment fix the clip sheet (MAN1_lockedarms_anim.png) shows idle, walk and run intact apart from small dark tears at the veshti hem/back, and talk intact but with no gestures. Sit fails: the veshti flares horizontally over the knees and the hands cannot reach the thighs. Fails the owner's rule (all five clips). Closest candidate in the batch: usable only as a walking/standing far-crowd person if the owner accepts no sit and no gestures."
+  },
+  {
+   "id": "WOM1",
+   "name": "saree_woman_green",
+   "status": "fail",
+   "reason": "DO NOT USE: likeness and provenance. The texture is a photo-projection atlas (whole front and back photos of a real-looking woman with face crops), which points to image-to-3D or a scan of a real person, yet it is not labelled AI and the person is unknown. Rig problems remain after the alignment fix: hands folded on the belly and the pallu fused to the arm tear in every clip with arm motion (WOM1_anim_fix.png); the head is turned sideways in the mesh; the back of the saree is a wrong beige projection; no feet."
+  },
+  {
+   "id": "WOM1_lockedarms",
+   "name": "saree_woman_green_lockedarms",
+   "status": "fail",
+   "reason": "Locked-arms variant: the clip sheet (WOM1_lockedarms_anim.png) shows no torn faces, but the arms stay folded in every clip, talk has no gestures, sit has the arms folded over the lap, walk and run slide without feet, the head stays turned and the back stays beige. Also DO NOT USE for likeness and provenance (see WOM1)."
+  },
+  {
+   "id": "WRK1",
+   "name": "police_man",
+   "status": "fail",
+   "reason": "Not downloaded, not built. Fix round (28 Nov, 00:25-00:47): the network now resolves. The 58.2 MB archive exceeds fetch_picks.py's default --max-mb 40, which was the first skip. With --max-mb 80, Sketchfab returned HTTP 429 for 21 minutes (shared account) and the attempt ended 'still rate limited'; I stopped the retries there. Earlier: DNS failures, and a 401 from reading the APIKEY line whole. people.py now has the alignment fix, so WRK1 can be built once fetched: SKETCHFAB_TOKEN=<last field of APIKEY> python -I tools/assets/fetch_picks.py D:/chennai-asset-cache --max-mb 80 WRK1; unpack_picks.py WRK1; blender -b --factory-startup --python tools/blender/real/people.py -- <work> WRK1. It then needs the cap badge, belt crest, shoulder flashes and lanyard painted out, and a face likeness check."
+  }
+ ]
+}

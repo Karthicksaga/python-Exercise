@@ -132,21 +132,31 @@ func test_pause_menu_in_tamil_and_both() -> bool:
 			var screen_rect := Rect2(Vector2.ZERO, Vector2(ui))
 			var panel := menu.find_child("Panel", true, false) as Control
 			check(screen_rect.encloses(panel.get_global_rect()), "%s: the panel is inside the screen %s" % [what, panel.get_global_rect()])
+			# The plates page (G-608), then each settings tab: words fit, rows apart and in view.
+			_text_fits(vp, what + " plates")
+			menu.show_settings()
 			var scroll := menu.find_child("Scroll", true, false) as ScrollContainer
-			check(scroll.size.y >= UiTheme.MIN_TARGET, "%s: the list has room (%d)" % [what, scroll.size.y])
-			_text_fits(vp, what)
-			var buttons: Array[Button] = []
-			for node in scroll.find_children("*", "Button", true, false):
-				buttons.append(node as Button)
-			check(buttons.size() >= 12, "%s: the rows are there (%d)" % [what, buttons.size()])
-			for i in buttons.size() - 1:
-				check(buttons[i].get_global_rect().end.y <= buttons[i + 1].get_global_rect().position.y + 0.5, "%s: %s overlaps %s" % [what, buttons[i].name, buttons[i + 1].name])
-			# The last row can still be reached.
-			var bar := scroll.get_v_scroll_bar()
-			scroll.scroll_vertical = int(bar.max_value)
-			await wait_frames(2)
-			var last := buttons[buttons.size() - 1]
-			check(scroll.get_global_rect().grow(1.0).encloses(last.get_global_rect()), "%s: the last row scrolls into view" % what)
+			var rows := 0
+			for t: StringName in PauseMenu.TABS:
+				menu.show_tab(t)
+				await wait_frames(3)
+				var tab_what := "%s, tab %s" % [what, t]
+				check(scroll.size.y >= UiTheme.MIN_TARGET, "%s: the list has room (%d)" % [tab_what, scroll.size.y])
+				_text_fits(vp, tab_what)
+				var buttons: Array[Button] = []
+				for node in scroll.find_children("*", "Button", true, false):
+					if (node as Button).is_visible_in_tree():
+						buttons.append(node as Button)
+				rows += buttons.size()
+				for i in buttons.size():
+					for j in range(i + 1, buttons.size()):
+						check(not buttons[i].get_global_rect().intersects(buttons[j].get_global_rect()), "%s: %s overlaps %s" % [tab_what, buttons[i].name, buttons[j].name])
+				# Every row can be reached (focus scrolls it into view when the tab is taller).
+				for b in buttons:
+					b.grab_focus()
+					await wait_frames(2)
+					check(scroll.get_global_rect().grow(1.0).encloses(b.get_global_rect()), "%s: %s scrolls into view" % [tab_what, b.name])
+			check(rows >= 12, "%s: the rows are there (%d)" % [what, rows])
 			vp.queue_free()
 			await wait_frames(1)
 	DirAccess.remove_absolute("user://i18n-layout-language.json")

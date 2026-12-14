@@ -43,6 +43,8 @@ var fleet := PoliceFleet.new()
 var graph_source: Callable = Callable()
 ## line_clear(from: Vector2, to: Vector2) -> bool: nothing solid at chest height between.
 var line_clear: Callable = Callable()
+## (at: Vector2) -> bool: a bystander close enough to see a theft at `at` (set by `CombatWiring`).
+var bystanders_see: Callable = Callable()
 ## Police stations (world metres): busted players are let go outside the nearest.
 var stations := PackedVector2Array()
 var car_cap: int = Wanted.CARS[Wanted.MAX_STARS]
@@ -65,6 +67,12 @@ var _runs: Dictionary[int, Run] = {}
 var _spare: Array[TrafficVehicleView] = []
 var _player := {}
 var _rng := RandomNumberGenerator.new()
+## Witness reports on their way (G-720): [{crime, at: Vector2, left: float}].
+var witness_reports: Array[Dictionary] = []
+
+## A bystander saw a theft and shouts (G-720): the star follows after `seconds` unless the player
+## gets away. `CombatWiring` shows it.
+signal witness_shouted(crime: String, at: Vector2, seconds: float)
 
 
 ## A car's moving parts (the fleet's `Unit` keeps its crew).
@@ -96,7 +104,7 @@ func prepare() -> void:
 
 
 func _new_view() -> TrafficVehicleView:
-	var v := TrafficVehicleView.make(&"police", 0.0, true)
+	var v := TrafficVehicleView.make(&"police", 0.0, false, true)
 	v.set_shown(false)
 	add_child(v)
 	return v
@@ -109,10 +117,11 @@ func job_refusal(on_a_job: bool) -> String:
 	return "No new jobs while the police are after you. Lose them first."
 
 
-## Count a crime; the police know where it happened.
-func report(crime: String) -> Dictionary:
+## Count a crime; the police know where it happened. `seen`: someone saw this one (police in sight
+## or a bystander), besides the police already watching a wanted player.
+func report(crime: String, seen: bool = false) -> Dictionary:
 	last_crime = crime
-	var ev := wanted.report(crime, Wanted.witnessed(crime, seen_now))
+	var ev := wanted.report(crime, Wanted.witnessed(crime, seen_now or seen))
 	if not ev.is_empty() and fleet.counted() == 0:
 		_spawn_in = 0.0
 	if not _player.is_empty() and wanted.stars > 0:
@@ -120,6 +129,33 @@ func report(crime: String) -> Dictionary:
 		since_seen = 0.0
 		_responding = 0.0
 	return ev
+
+
+## A vehicle taken from its driver at `at` (G-720, `Wanted.THEFT`): counted at once when a police
+## unit sees it (or the player is already wanted), reported by a witness later, or not at all.
+## `passengers`: how many ran from a bus. Returns the outcome.
+func report_theft(crime: String, at: Vector2, passengers: int = 0) -> StringName:
+	var police_sees := _look(at)
+	var bystanders := bystanders_see.is_valid() and bool(bystanders_see.call(at))
+	var outcome := Wanted.theft_outcome(crime, wanted.stars, police_sees, bystanders, passengers)
+	if outcome == &"now":
+		report(crime, police_sees)
+	elif outcome == &"later":
+		witness_reports.append({"crime": crime, "at": at, "left": Wanted.WITNESS_REPORT_AFTER})
+		witness_shouted.emit(crime, at, Wanted.WITNESS_REPORT_AFTER)
+	return outcome
+
+
+## Witness reports count down; the player far enough from the scene by then is not reported.
+func _witness_step(dt: float, player: Vector2) -> void:
+	for i in range(witness_reports.size() - 1, -1, -1):
+		var w := witness_reports[i]
+		w["left"] = float(w["left"]) - dt
+		if float(w["left"]) > 0.0:
+			continue
+		witness_reports.remove_at(i)
+		if player.distance_to(w["at"] as Vector2) <= Wanted.WITNESS_ESCAPE:
+			report(str(w["crime"]), true)
 
 
 ## A shot from `from` ending at `to`. Shots in a story fight (its enemies close by) are part of
@@ -157,6 +193,7 @@ func clear() -> void:
 		_put_away(_runs[id])
 	_remove_police()
 	_officer_health.clear()
+	witness_reports.clear()
 	last_seen = Vector2.INF
 	since_seen = 99.0
 	seen_now = false
@@ -223,11 +260,13 @@ func step(dt: float, p: Dictionary) -> void:
 	var at := Vector2(float(p["x"]), float(p["z"]))
 	var speed := float(p["speed"])
 	var on_foot := bool(p["on_foot"])
+	_witness_step(dt, at)
 	var vehicle := str(p.get("vehicle_id", ""))
 	# Getting into someone else's vehicle (traffic taken over is the carjacking's own crime).
 	if vehicle != "" and vehicle != _last_vehicle:
 		if Wanted.is_vehicle_theft({"id": vehicle, "kind": str(p.get("vehicle_kind", ""))}, OWN_VEHICLES, p.get("allowed_kinds", []), _taken):
-			report("vehicleTheft")
+			var saw := _look(at) or (bystanders_see.is_valid() and bool(bystanders_see.call(at)))
+			report("vehicleTheft", saw)
 		_taken[vehicle] = true
 	_last_vehicle = vehicle
 	# Officers the player hurt since the last step.

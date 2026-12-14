@@ -1,0 +1,123 @@
+{
+ "id": "traffic_cone",
+ "kind": "street_furniture",
+ "source_id": "RDF1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.496,
+  "width": 0.496,
+  "height": 0.75
+ },
+ "lods": [
+  {
+   "file": "traffic_cone.glb",
+   "triangles": 456,
+   "bytes": 39924,
+   "textures": [
+    {
+     "name": "Cone_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 19580
+    }
+   ]
+  },
+  {
+   "file": "traffic_cone_lod1.glb",
+   "triangles": 226,
+   "bytes": 18336,
+   "textures": [
+    {
+     "name": "Cone_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 8127
+    }
+   ]
+  },
+  {
+   "file": "traffic_cone_lod2.glb",
+   "triangles": 78,
+   "bytes": 8308,
+   "textures": [
+    {
+     "name": "Cone_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 3664
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.375,
+    0.0
+   ],
+   "size": [
+    0.496,
+    0.75,
+    0.496
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "RDF1",
+  "name": "Road Barrier Collection",
+  "artist": "Miguel Teixeira",
+  "artist_url": "https://sketchfab.com/miguelteixeira.11",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222",
+  "ai_generated": false
+ },
+ "credit_line": "\"Road Barrier Collection\" by Miguel Teixeira (https://sketchfab.com/3d-models/road-barrier-collection-bbc824137db540cabcccb0091fcd3222), CC Attribution, modified",
+ "lod_distances_m": [
+  15,
+  50,
+  120
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 228
+  },
+  {
+   "lod": 2,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 80
+  }
+ ],
+ "flat_maps_dropped": [
+  "Cone.Normal",
+  "Cone.Roughness",
+  "Cone.Metallic",
+  "MetalBarrier.Normal"
+ ],
+ "notes": "Orange-white traffic cone.",
+ "lod_distances_kind_m": [
+  20,
+  80,
+  250
+ ],
+ "lod_distances_note": "small prop hides sooner than its kind: owner decision S4, 28 Nov 2026"
+}

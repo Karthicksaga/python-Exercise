@@ -1,0 +1,480 @@
+{
+ "id": "mpv_k2",
+ "kind": "car",
+ "source_id": "K2",
+ "ai_generated": false,
+ "frame": "metres; +Y up, front faces -Z, +X right; ground at y = 0; origin centred between the axles",
+ "size_m": {
+  "length": 4.585,
+  "width": 1.883,
+  "height": 1.735
+ },
+ "lods": [
+  {
+   "file": "mpv_k2.glb",
+   "triangles": 11978,
+   "bytes": 712000,
+   "textures": [
+    {
+     "name": "LAMPU_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 17008
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 821
+    },
+    {
+     "name": "Ban.007_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 7902
+    }
+   ]
+  },
+  {
+   "file": "mpv_k2_lod1.glb",
+   "triangles": 2962,
+   "bytes": 177948,
+   "textures": [
+    {
+     "name": "LAMPU_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5353
+    },
+    {
+     "name": "vehicle_palette",
+     "mime": "image/jpeg",
+     "bytes": 866
+    },
+    {
+     "name": "Ban.007_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 7911
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    1.003,
+    0.105
+   ],
+   "size": [
+    1.883,
+    1.464,
+    4.585
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "K2",
+  "name": "2011 - 13 Toyota Kijang Innova 2.0 G [TGN40]",
+  "artist": "untitled.vvti",
+  "artist_url": "https://sketchfab.com/iwak.rebus",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/2011-13-toyota-kijang-innova-20-g-tgn40-3069bcbb3ee843a0bd2aa148c7a43130",
+  "ai_generated": false
+ },
+ "credit_line": "\"2011 - 13 Toyota Kijang Innova 2.0 G [TGN40]\" by untitled.vvti (https://sketchfab.com/3d-models/2011-13-toyota-kijang-innova-20-g-tgn40-3069bcbb3ee843a0bd2aa148c7a43130), CC Attribution, modified",
+ "replaces": "mpv (new; compare suv)",
+ "lod_distances_m": [
+  28,
+  250,
+  null
+ ],
+ "wheels": [
+  {
+   "node": "wheel_fl",
+   "centre": [
+    -0.759,
+    0.321,
+    -1.385
+   ],
+   "radius": 0.32,
+   "steers": true,
+   "driven": true,
+   "islands": 3549
+  },
+  {
+   "node": "wheel_fr",
+   "centre": [
+    0.759,
+    0.321,
+    -1.385
+   ],
+   "radius": 0.32,
+   "steers": true,
+   "driven": true,
+   "islands": 3574
+  },
+  {
+   "node": "wheel_rl",
+   "centre": [
+    -0.759,
+    0.321,
+    1.385
+   ],
+   "radius": 0.32,
+   "steers": false,
+   "driven": false,
+   "islands": 3500
+  },
+  {
+   "node": "wheel_rr",
+   "centre": [
+    0.759,
+    0.321,
+    1.385
+   ],
+   "radius": 0.32,
+   "steers": false,
+   "driven": false,
+   "islands": 3535
+  }
+ ],
+ "steering": {
+  "node": "steering",
+  "hub": [
+   0.395,
+   1.0,
+   -0.535
+  ],
+  "axis": [
+   0.0,
+   0.42,
+   0.91
+  ],
+  "kind": "wheel",
+  "mesh": false
+ },
+ "seats": [
+  {
+   "node": "seat_driver",
+   "hip": [
+    0.377,
+    0.75,
+    -0.138
+   ],
+   "role": "driver",
+   "estimated": true
+  }
+ ],
+ "lights": [
+  {
+   "node": "light_head_l",
+   "at": [
+    -0.659,
+    0.781,
+    -2.167
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_head_r",
+   "at": [
+    0.659,
+    0.781,
+    -2.167
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_l",
+   "at": [
+    -0.659,
+    0.781,
+    2.378
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_tail_r",
+   "at": [
+    0.659,
+    0.781,
+    2.378
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_l",
+   "at": [
+    -0.699,
+    0.731,
+    -2.167
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_front_r",
+   "at": [
+    0.699,
+    0.731,
+    -2.167
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_l",
+   "at": [
+    -0.659,
+    0.781,
+    2.378
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_l",
+   "at": [
+    -0.699,
+    0.731,
+    2.378
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_brake_r",
+   "at": [
+    0.659,
+    0.781,
+    2.378
+   ],
+   "how": "estimated"
+  },
+  {
+   "node": "light_indicator_rear_r",
+   "at": [
+    0.699,
+    0.731,
+    2.378
+   ],
+   "how": "estimated"
+  }
+ ],
+ "anchors": {
+  "marker_front": [
+   0.0,
+   0.868,
+   -2.187
+  ]
+ },
+ "measured": {
+  "wheelbase_m": 2.77,
+  "track_m": 1.518,
+  "ground_clearance_m": 0.271,
+  "materials": 4
+ },
+ "physics_proposed": {
+  "rideHeight": 0.72,
+  "wheels": [
+   {
+    "x": -0.759,
+    "y": -0.1,
+    "z": -1.385,
+    "radius": 0.32,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": 0.759,
+    "y": -0.1,
+    "z": -1.385,
+    "radius": 0.32,
+    "steers": true,
+    "driven": true
+   },
+   {
+    "x": -0.759,
+    "y": -0.1,
+    "z": 1.385,
+    "radius": 0.32,
+    "steers": false,
+    "driven": false
+   },
+   {
+    "x": 0.759,
+    "y": -0.1,
+    "z": 1.385,
+    "radius": 0.32,
+    "steers": false,
+    "driven": false
+   }
+  ],
+  "note": "wheel.y = radius + 0.3 - rideHeight (docs/vehicles.md), rideHeight of the type it would replace; handling numbers unchanged"
+ },
+ "palette": {
+  "disc": [
+   0.377,
+   0.377,
+   0.377
+  ],
+  "SILVERRIM.006": [
+   0.348,
+   0.348,
+   0.348
+  ],
+  "SILVERRIM.005": [
+   0.348,
+   0.348,
+   0.348
+  ],
+  "BLACK": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "innerside_lamp": [
+   0.459,
+   0.459,
+   0.459
+  ],
+  "SILVERRIM.004": [
+   0.348,
+   0.348,
+   0.348
+  ],
+  "Plastic": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "Ram_bar": [
+   0.01,
+   0.01,
+   0.01
+  ],
+  "caliper": [
+   0.8,
+   0.006,
+   0.0
+  ],
+  "crome": [
+   0.297,
+   0.297,
+   0.297
+  ],
+  "Windows": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "crome.001": [
+   0.297,
+   0.297,
+   0.297
+  ],
+  "pAINT.005": [
+   0.175,
+   0.197,
+   0.162
+  ],
+  "SILVERRIM.002": [
+   0.353,
+   0.353,
+   0.353
+  ],
+  "Material.002": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "pAINT.004": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "LAMP": [
+   0.365,
+   0.365,
+   0.365
+  ],
+  "SILVERRIM.007": [
+   0.353,
+   0.353,
+   0.353
+  ],
+  "Material.007": [
+   0.8,
+   0.8,
+   0.8
+  ],
+  "unknown": [
+   0.223,
+   0.223,
+   0.223
+  ],
+  "Material.004": [
+   0.318,
+   0.318,
+   0.318
+  ],
+  "Plastic.001": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "Cube.023__0": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "mica_lampu": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Material.008": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "windows2": [
+   0.035,
+   0.045,
+   0.055
+  ],
+  "Plastic.006": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "SILVERRIM.001": [
+   0.353,
+   0.353,
+   0.353
+  ]
+ },
+ "notes": "",
+ "paint_surface": "material named `paint`: set albedo_color = Color(srgb)",
+ "paints": [
+  {
+   "name": "silver",
+   "srgb": [
+    0.72,
+    0.73,
+    0.74
+   ]
+  },
+  {
+   "name": "white",
+   "srgb": [
+    0.92,
+    0.92,
+    0.9
+   ]
+  },
+  {
+   "name": "grey",
+   "srgb": [
+    0.35,
+    0.36,
+    0.38
+   ]
+  }
+ ]
+}

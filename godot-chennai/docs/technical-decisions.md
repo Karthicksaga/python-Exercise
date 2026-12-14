@@ -2079,7 +2079,6 @@ its padding (`test_hud_glass.gd`). Rows now in both menus: Time, Weather, Sound,
 rows), Graphics (`PerfWiring`, QualitySettings Low/Medium/High, "(auto)" when detected), Performance overlay.
 
 ## Performance, second round: the owner's phone (G-340…G-346, branch `agent/godot-perf`, 24 Nov 2026)
-## Performance, second round: the owner's phone (G-340…G-345, branch `agent/godot-perf`, 24 Nov 2026)
 
 ### G-340: A frame timeline names what a slow frame was made of
 `FrameTimeline` (`src/game_engine/quality/`) cuts every frame at its edges: two probe nodes run
@@ -2165,7 +2164,6 @@ the overlay list use it. `step(delta)` is the clock, so tests drive it with 1/60
 Layers: pause and title are CanvasLayer 8, above the performance overlay (7); the overlay also hides
 while the pause menu or the Jobs dialog is open (`PerfWiring._modal_open`).
 ### G-360: A kinematic body that jumps does so with its box off
-### G-340: A kinematic body that jumps does so with its box off
 Root cause of the owner's report on afed12f ("when I entered the bike I was thrown away for a long
 distance"). Jolt moves every kinematic body to a transform set from code with `MoveKinematic`
 (velocity = jump / step), even an `AnimatableBody3D` with `sync_to_physics` off. `Carjacking` hides
@@ -2927,7 +2925,7 @@ hurt anyone, and no person is added). What was NOT done is in G-488.
 ### G-480: A `culture` module, all its places and numbers as data
 `src/culture/` is pure logic (no nodes, no text, same rule as `ai`, `missions`, `combat`): `CultureData`
 (reads `assets/culture/culture.json`), `PeaceZones`, `HeritageJournal`, `TempleVisit`, `SwimWater`,
-`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `PropMesh`),
+`SwimState`. The composition glue is `src/app/culture_wiring/` (`CultureWiring`, `TempleProps`, `TemplePropMesh`),
 the screens `src/ui/heritage_journal/` and `src/ui/swim_hud/`. The JSON holds the journal's stops (id, kind,
 world position, radius, the landmark it comes from, "on foot only", the activity), the peace zones with their
 rules, the temple visit's places (sandal stand, lamp, the walk round) and the swimming rules. A test checks every
@@ -2977,7 +2975,7 @@ No score, no timer, no devotion meter; no deity figure or image is made, the san
 landmark rule, `docs/landmarks.md`). Geometry was measured, not assumed, on the real colliders
 (`test_culture_game.gd`): the real player body walks stand → gopuram passage → lamp, and the free ground inside
 the ring is one connected stretch that reaches all 36 ten-degree sectors (BFS on 1 m cells with the player's
-cylinder, inside the compound outline). The props are tiny (`PropMesh`: boxes and cylinders merged into one
+cylinder, inside the compound outline). The props are tiny (`TemplePropMesh`: boxes and cylinders merged into one
 vertex-coloured mesh each), hidden beyond 260 m, one `OmniLight3D` only while lit. Sound: `Sound.set_calm`
 fades the city, market and tea beds by up to 80 % and makes the temple bell come close and soft inside the zone;
 it uses the existing `bell.temple` recording, no new sound asset.
@@ -3229,7 +3227,8 @@ hint and the bus signs (`TransitFonts`). The hint sits top centre between the mi
 the JOBS button (at least 240 px there, else top left), FAST TRAVEL 160 × 48 px; nothing in the
 bottom thumb zones. Tamil written by us is marked "needs native review".
 
-## G-220: Getting on a bus is walked, from the bus's own manifest
+## G-520: Getting on a bus is walked, from the bus's own manifest
+(Numbered G-220 on its branch; renumbered at the merge, where the fusion decisions already held G-220.)
 Owner's request (25 Nov): BOARD no longer puts the player straight inside. `BusBoarding` (pure,
 `src/transit`) plans it in the bus's frame from `VehicleType` (the manifest): walk to the kerb-side
 front door (`entry.point`) at 1.25 m/s, up the step onto the floor (`entry.aisle`, 0.7 s), down
@@ -3566,3 +3565,300 @@ build scripts and manifest in this repository (`docs/fusion.md` §7).
 (`TitleMenu.set_credits(..., others)`), and `world/ATTRIBUTION.md` and `assets/LICENSES.md` carry
 them with dates. pytest and a GDScript test fail if a source's buildings are in the files without
 its credit line.
+
+
+## G-530: People stand on the ground as it is drawn (`GroundSurface`)
+Physics keeps the city flat (`WorldBoundaryShape3D` at y = 0, G-55; only decks and platforms have
+colliders) while `GroundMeshes` draws every layer a little above it: verges 3.5 cm, carriageways 6
+to 10 cm by class and surface, footpath slabs 12 cm, kerbs 15 cm, bus platforms 18 cm, rail
+platforms 90 cm, decks at their height plus the carriageway's. Walkers and crowd people were placed
+by one rule of thumb (`RoadHeights.footpath_height_at`: 12 cm beside any main road, else 0) and
+the realistic NPCs and the player's figure at the physics height. Measured against the meshes' own
+triangles round the start (`tests/tools/ground_audit.gd`, 27 Nov): walkers off by 4.0 cm on
+average (worst 9.8 cm sunk, 34 of 62 more than 3 cm off), crowd 5.0 cm, NPCs 8.3 cm, the player
+7.4 cm, people floating where the slab is cut (junction approaches, bus stops, road ends, Low
+quality without road detail) and sinking into carriageways and platforms: the owner's screenshots.
+
+`GroundSurface` (game_engine/city) is the one answer: the chunk builders record the top face of
+every kerb run, footpath slab, cover and platform slab they draw (`GroundMeshes.tops`,
+`DetailMeshes.tops`, `Build.surface_tops`), `CityWorld.drawn_ground` keeps them for the shown
+chunks in 16 m buckets, and the flat ribbons (carriageway, verge, footway, raised road) are
+answered from the layout by the very rules `GroundMeshes.build` draws them with. `height_at(p,
+near_y)` gives the highest surface a body at `near_y` stands on (a deck or the street under it,
+as `RoadHeights`). Used by `CityLife` for walkers and crowd (cached per figure until it has moved
+20 cm), by `ChennaiNpc` and `PlayerController` to lift the visible model from the physics ground
+onto the drawn surface (at most 30 cm; higher things have colliders). After: walkers 0.2 to 0.3 cm
+on average (worst 3.7 cm, on a verge and road edge), crowd, NPCs and the player 0.0 cm.
+`tests/unit/test_ground_surface.gd` checks the answer against the ground mesh on a 3 m grid of the
+streets round the start (one point in thousands off by more than 3.5 cm, which is paint);
+`tests/scene/test_street_grounding.gd` checks everyone drawn in the running city. The cast's own
+feet were measured too (`tests/tools/feet_audit.gd`): within 2.7 cm of the figure's origin in every
+clip, so no per-clip planting is needed; the rest sole offset is no longer clamped at zero (three
+workers' boots hovered 2.6 cm).
+
+## G-531: Walkers choose a verge that exists, and get round what blocks them
+A walker's side of the road was its habit (`variation`). On a dual carriageway the inner verge is
+the other way's carriageway (walkers 2 to 4 m inside 5th Avenue, holding traffic), and on some
+stretches a verge lies inside a building. Each walker now picks its side per stretch
+(`AgentSystem._choose_side`: five points of the verge, not on another road's carriageway by the
+walk graph's own edges, not solid by `CityLife`'s snapshot of the shown chunks' buildings, which
+also finally feeds `AiPopulation.solid` for crowd spots); the next stretch is chosen among those
+with a free verge; a spawn is refused on a blocked verge. On a flyover, bridge or ramp there is no
+verge beside the deck: walkers keep inside the parapet (`AgentPresets.lane`). A walker stopped by
+something in the way (a parked vehicle, a pole) side-steps on the spot after 2 s, holds the step
+while abreast of it, and turns back after 9 s if still stuck: before, two walkers stood behind the
+start's parked car for the whole five minutes, on the zebra.
+
+## G-532: Parking spots slide out of junctions
+The Three.js content's parking points were placed on another map; snapped to the nearest kerb,
+the start's car stood across the zebra of the first junction and the auto in the next one.
+`ParkingSpots.resolve` now moves a spot along its road out of any junction (another drivable
+road's carriageway plus the vehicle's length, or a main junction's clearance) to the nearest
+clear stretch within 40 m. The start car moved 35 m up the road, 10 m from the zebra.
+
+## G-533: Traffic that does not jam itself
+Found with `tests/tools/ai_audit.gd` (five game minutes of the pure AI at the real start):
+- Everyone waited for everyone: a vehicle behind an obstacle would not pass while any vehicle
+  faced it within 35 m, including one stopped behind its own obstacle. Only moving traffic (or a
+  vehicle within 10 m) holds a pass back now, and never for longer than 6 s; a pass is refused
+  while anyone stands in the corridor it would take, and never round a person (obstacles under
+  0.55 m: walkers, the player) or a barrier wall (a closed level crossing's posts).
+- A vehicle that had stopped nose-to-tail behind an obstacle could not move sideways: it now
+  starts a pass while still approaching, aims closer and steers at full lock at a crawl, and if
+  its nose is already against the obstacle it backs up 2 m (at most four times) and tries again.
+- Vehicles entered a junction with no way out and stood across the zebra: a vehicle does not
+  claim a junction unless there is room beyond it for its length (`_junction_gate` with the
+  distance to whatever is ahead, which is looked for as far as the far side of the box), and a
+  claim held by anyone at rest for more than 4 s, lights or not, no longer holds others.
+- A walker standing on a zebra for good held the junction's traffic for good: only people moving
+  or still for less than 6 s count as crossing (`crossing_positions`); standing people remain
+  obstacles traffic stops for.
+- Spawns keep clear of the obstacles of the last step (the player, parked vehicles), where the
+  vehicle will stand, in its lane; the first placement is given them too.
+Over five minutes at the start (`ai_audit`, 27 Nov), agent-seconds: stuck vehicles 45 → 0,
+vehicles standing in a junction 1,599 → 11, on a zebra 775 → 2, walkers on a carriageway away
+from crossings 436 → 3, walkers stuck 1,131 → 0, walkers in buildings 292 → 34, people inside
+vehicles 17 steps → 0, agents placed over something 7 → 0, walker pairs within 35 cm 5,685
+steps → 455 (two pairs walking in file).
+
+## G-540: A person's walking pace, and each pedestrian's own clip speed
+The player's walk goes from 2.4 to 1.4 m/s: on the CC0 walk (1.1 m/s at rate 1) 2.4 played 2.2
+times fast, about 196 steps a minute; 1.4 is about 115. `PersonView` plays `walk` at
+`speed / walk_clip_speed`, which `PeoplePool` reads from each person's `clipSpeedsMps.walk`
+(G-105); 1.3 stays the fallback. Run speeds are unchanged. The added walking arm swing is
+calmer: `GaitSwing.ARM_GAIN_WALK` 0.8 → 0.65 and `ELBOW_WALK_FORWARD` 0.45 → 0.2 (player: each
+hand reaches about 0.22 m forward, was 0.30; elbows at most 32°, was 42°). `test_player.gd`
+expects the new walk distances. Known: its camera pole test fails (0.839 m in one step, limit
+0.25). The same jump happens with the old walk speed and a gentle stick (about 1.0 m/s), so it is
+`FollowCamera`'s "never left inside a collider" step, which a slower walk now reaches.
+
+## G-550: The places of the street are data plus the approved prototype models
+Seven of the owner's approved prototypes (tea kadai, coffee mess, market shed, beach stalls, bus
+stand, park, shore shrine) are in the game as `assets/places/` (unchanged copies; the prototype
+folder now has a `.gdignore`). What each holds for play is data, `data/places/kinds.json`, written
+by `tools/places/build_kinds.py` from the same positions the Blender scripts use: goods (item,
+place, reach), people (trade, pose, seat top, feet), boards (where words go), floors the model's
+collision boxes miss. `PlaceCatalog` (pure, `src/places/`) reads it; `PlacesLayer`
+(`src/app/places_layer/`) shows places within 260 m once the streets under them are built, one new
+place per 0.25 s check, frees them beyond 330 m. The station and the bridge are not here: the
+railway's stations follow the real tracks (railway work), and the bridge needs the real decks.
+
+## G-551: Names on the boards
+Shops and stalls carry an everyday Tamil Nadu first word and what they are ("Kaveri Tea Stall" /
+"காவேரி டீ ஸ்டால்", "Hotel Senthil", "Ponni Vegetables"), picked by a stable hash of the site from
+`data/places/names.json`; no chain, brand or real business is meant. Public places carry the name
+of their suburb from the map ("Koyambedu Vegetable Market", "Guindy Bus Stand"). This relaxes TD-18
+for invented shop names only, as the owner asked ("use the common name"); mapped shops still say
+their category word only (G-192). Boards are `Label3D` on a coloured plate, Tamil above English (one
+line on long thin boards), drawn only within the place's range. Tamil needs native review.
+
+## G-552: Where places stand: baked free plots
+`tools/places/bake_sites.gd` (about 6 min) looks near mapped tea shops, cafes and bus stops (tea
+kadai), restaurants (mess), greengrocers, marketplaces and Koyambedu (market), bus stations (bus
+stand), inside mapped parks and on mapped sand, and writes `data/places/sites.json` (1,105 sites:
+532 tea kadais, 227 messes, 167 parks, 154 beach stall rows, 14 bus stands, 10 markets, 1 shrine).
+`PlacePlots` refuses a plot in or within 0.7 m of a building (OSM and fusion), on a road, footway
+or its verge, within 11 m of a track, in water, near a raised road or a junction mouth, over a
+mapped barrier, zone, street object or bus shelter, or touching another site. Re-run after the
+world data changes; a test checks the sites near the start against the current world.
+
+## G-553: Buying
+`PlaceShop` (pure): one unit at its price from the mission session's purse; food and drink are
+eaten on the spot and give health back to the fight rules (tea 4, dosa 15, meals 30); vegetables,
+fruit and flowers go into a basket (at most 20 of one), saved in its own save section
+`chennai-places-v1`; NEW GAME empties it. The label over the nearest good within its reach says
+its name and price ("Tomato · ₹40 / kg"); the ACTION button offers BUY, EAT or DRINK with the price
+(`ActionContext.P_TALK`), dimmed when too poor.
+
+## G-554: People of the places
+Each kind lists its people; the nearest 16 within the place's range get a figure of the cast
+(`PeoplePool.make_view`): sellers by trade (tea-vendor, vegetable-vendor, fruit-vendor,
+flower-vendor, tiffin-vendor, shopkeepers), customers from the adult walkers; never anyone under 18.
+One figure is made per check. Seated people use the cast's `sit` clip with
+`SeatPose.passenger` (hips 9 cm above the seat top, feet on the floor the catalog gives);
+`PlacePoses` adds hands after the clip with the two-bone arm solver: sipping from a glass, eating
+from the plate on the table, eating standing from a paper plate, gesturing while talking seated.
+Park walkers go round the loop. Tests measure seats and floors against the model's own triangles.
+
+## G-555: Not a simulation of shop stock
+Goods never run out and sellers never leave; prices are fixed (estimated 2026 street prices). A
+day's rhythm (morning market, evening beach) and closing at night are open (see the handoff).
+
+## G-570: What makes a bridge "named"
+A bridge chain uses the world build's rule (`infra.py`): bridge pieces that are not tunnels, joined
+at shared nodes on the same effective layer (`max(layer, 1)`); footbridges are left out. Its name is
+the OSM `name` on its pieces: a name saying bridge, flyover, interchange or பாலம் wins, else the
+name covering most of its length. Boards only for a named chain whose name is not just a generic
+word, at least 30 m long or named as a bridge (a culvert under a named road gets none). No name is
+ever invented. 23 Nov data: 1,643 carriageway chains, 931 named, 712 unnamed; 420 named culverts.
+
+## G-571: Where a bridge board stands
+One board where traffic enters the chain (both ends of a two-way chain, the first point of a
+one-way one), back along the approach to where it is within 0.4 m of the ground (6 to 160 m), on
+the left verge 1.9 m past the carriageway (the right when the left is a median), facing oncoming
+traffic turned 11°, moved in fixed steps off any carriageway. Candidates within about 240 m of a
+chunk are de-duplicated in a fixed order (same name, within 60 m, same facing); each chunk draws
+only its own, so chunks agree. 3.6 × 0.9 m, bottom 2.1 m up; colour estimated.
+
+## G-572: Public place name plates
+The stored `name:ta` / `name:en` of public categories are drawn exactly as stored, Tamil over
+English; shops and offices stay category-only (TD-18, G-192). Inside a building: a 2.4 × 0.6 m
+plate on the wall facing the nearest road, centred at 4.1 m on buildings of two or more storeys.
+Elsewhere: a board on two posts at the mapped point, off the carriageway, facing the road. Railway
+stations are left to the station boards. The same name within 80 m once; at most 8 plates a chunk,
+in the order bus stand, hospital, police, post, library, temple, church, mosque, college, school.
+
+## G-573: Lettering baked on the worker, no Label3D
+Names are shaped with the TextServer (Tamil conjuncts and vowel signs reorder correctly), copied
+from the font's glyph cache into one 512×128 cell per board in one RGB8 image per chunk with
+mipmaps: one more draw call per chunk with boards; frames and posts join the objects mesh. Default
+Latin font emboldened, Noto Sans Tamil Bold as fallback.
+
+## G-574: Tamil names of bridges
+`roads.bin` keeps only `name`; the Tamil line comes from `data/geo/road_tags_ta.json` (OSM
+`name:ta` keyed by English name), read by `RoadNamesTa`. No entry: English only; nothing translated.
+
+## G-560: Stations in the prototype's look
+`StationKit` builds each drawn platform with the owner's approved station atlas
+(`assets/places/suburban_station_atlas.png`, a copy of the prototype's; cells from `paint()`), laid
+end to end, never stretched: concrete deck, red-oxide strip and yellow tactile line by each track
+edge, red-and-white edge wall, gable sheet shelter on steel columns, concrete benches, a picket fence
+behind side platforms, the foot-over-bridge and the booking office. Two surfaces (opaque and
+alpha-cut). Worker-built inside the old load distances. MRTS/Metro viaduct platforms keep their stair.
+
+## G-561: Platform numbers per station
+A station's track edges are numbered 1, 2, 3… in layout order; edges within 2 m share a number.
+Estimated, not the real numbering.
+
+## G-562: Benches, foot-over-bridge and office are solid
+Islands get two back-to-back bench rows either side of the middle lane, side platforms one row
+along the back, none under the stair. The FOB deck (7.2 m), 27° stairs, mesh sides, office walls,
+roof and benches join the platform's collision faces. A platform goes from about 600–700 to
+2,400–3,050 triangles.
+
+## G-563: Board and HUD facts from the timetable
+Rows carry the terminus, the arrival time there and the on-board minutes (`RailLine.arrival_time`,
+`run_time`). The departure board: station, clock, platform count, then PF, TO, DUE, ARRIVES; in Both
+mode it switches language every 4 s. The station panel: platforms, next train's platform and
+minutes, its arrival; riding: minutes to the next stop (or "Leaves in N s") and the arrival.
+Chennai Beach to Tambaram: 18 stops, 37.4 min on board.
+
+## G-564: Platform people posed
+Waiting passengers: about 35 % sit when a bench seat is free, about 25 % stand in talking pairs, the
+rest face the track; a seated person stands up to board. `CityLife.extra_people` takes an optional
+6th element (a `SeatPose` or `&"talk"`). `BenchSitters` fits each crowd person's seat while loading
+(the cast's bodies differ by up to 9 cm): bodies within 0.5 cm of the bench, soles within 0.1 cm.
+
+## G-565: Announcements in words
+The station chime also shows "PF n: the train to X is arriving."; leaving a stop, the coach says
+"Next station: X (N min)". Stage 19's "take the train" now completes: `MissionsLayer.on_train`
+(set by `RailwayWiring`) feeds `PlayerStatus.with_train`.
+
+## G-556: Animals on the sand: CC0 low-poly placeholders
+Street dogs and led ponies are Quaternius's CC0 Dog and Horse (OpenGameArt), converted by
+`tools/blender/animals/build_animals.py`: real sizes (dog 0.68 m to the top of the head, pony
+1.95 m), turned to face glTF +Z like the cast, clips renamed (`idle`, `walk`, `walk_slow`, `run`),
+the dog recoloured as an Indian street dog (fawn coat, pale underside, darker saddle, vertex
+colours). `SandWalk` finds sand points on a worker (in a mapped `beach` area, out of the sea and
+buildings); `BeachAnimals` keeps five dogs and one pony with its handler per beach patch near the
+player, walking, trotting and resting between the points and keeping 3 m from the player. They are
+low-poly and flat-shaded, a style the owner has called cartoonish for animals: placeholders until
+realistic models are chosen.
+
+## G-557: Rides
+A place model may carry moving parts (`proto_lib.build` returns named parts with pivots): `SPIN_*`
+turns about the kind's axis at its rpm, `HANG_*` (cradles) counter-turn to stay level, `BOB_*`
+(carousel horses) rise and fall. `kinds.json` gives a kind a `ride`: price, seconds, the ticket spot
+and the seats on the moving parts. About half the seats carry riders of the cast (adults); at the
+ticket spot ACTION offers RIDE ₹price, the player takes the free seat nearest the ground, sits with
+the passenger pose for the ride's time and is set down at the ticket spot. Giant wheel ₹30, 60 s,
+4 rpm, 16 seats; merry-go-round ₹20, 45 s, 8 rpm, 8 horses and 4 bench seats.
+
+## G-558: The Marina
+Six Marina models from the owner's reference research (Wikimedia Commons photos, reference only):
+giant wheel (raatinam), merry-go-round, balloon shooting and kite stall, Loop Road fish stalls with
+a fish-fry counter, fishing boats with a kattumaram, a corn and sundal stand with plastic stools.
+`bake_sites.gd` places them on the Marina's mapped sand between the Cooum mouth and the lighthouse
+(rides, games and corn 70–260 m from the waterline, boats 18–45 m) and along the Loop Road south of
+the lighthouse (fish stalls on the landward edge). New items: seer fish, pomfret, prawns, crab,
+sardines (per kg, into the basket), fish fry, roasted corn, murukku (eaten), kite (carried), the
+balloon game (a `play` item, used up on the spot). Prices are 2026 estimates.
+
+## G-575: Controls redesign from the Marina prototype (dashboard plates, pedals, gear pill, handbrake)
+The owner approved the second pass of `suggestions/2026-11-27-godot-buttons-beach-prototype.html`
+("map this into the current project"). Only the controls were built; the beach, swimming and thirst
+parts of that prototype are not. What changed:
+- **One look, `PlateStyle`**: dark translucent plate (rgba 12,15,22,.72), soft shadow, lighter top
+  edge, darker raised bottom edge, thin rim; amber rim for go (GAS, ACTION), coral for stop (BRAKE,
+  handbrake), white for the rest; pressed sinks 2 units, shrinks 4 % and glows. Drawn from polygons,
+  no texture or shader, so no new GPU cost class. `UiTheme.style_glass` (pause, JOBS, the
+  benchmark card) takes the same dark fill, shadow and rim as a `StyleBoxFlat`, so the HUD is one
+  family; the old G-290 glass test limits were loosened (alpha 0.6 to 0.8) for that on purpose.
+- **Driving cluster** (`ControlsLayout.driving`): GAS a tall 80x140 pedal, BRAKE a wider 96x104,
+  HORN straight above GAS, a D/R `GearPill` above BRAKE, a small HB `handbrake` left of BRAKE, GET
+  OUT stays a labelled pill in the top-right row (G-494; the prototype's door icon was added before
+  the words), the steering ring always drawn with a knob. Hold-BRAKE-to-reverse is kept; the pill
+  lights R then too, and the speed read-out already repeats the gear letter.
+- **The gear pill asks, the vehicle answers**: a tap emits `gear_requested`; `DrivingWiring` calls
+  `Driving.select_gear` (the existing `Gearbox` brakes to a stop first), and pushes the real gear
+  (the one waiting counts) back with `set_gear`. D and R only; there is still no P chip.
+- **The handbrake is real, small and optional**: `RaycastVehicle.handbrake` locks the rear wheels
+  (no engine on them, 0.9 of the brake force added on them) and lets a `drift` vehicle's tail go
+  without full lock; `Driving.handbrake` / `touch_handbrake`, key X, pad X. Default off, released on
+  parking. Measured: about 4x the deceleration of coasting at 15 m/s on the hatchback.
+- **On foot**: the same plates with the nine icons of the prototype (get in, talk, pick up, horn,
+  siren, gas, brake, run, swim) plus the hit fist and the GET OUT door, as line art (`UiIcons`).
+  ACTION shows the icon over its word, picked by `ActionContext.icon_for` (an `icon` on the
+  candidate, else by priority band, else SWIM by its words, else the word alone); dimmed (0.4
+  opacity) with nothing near, as before. ACTION grows 88 to 100 UI units to match the prototype's
+  weight; every other hit rectangle keeps its size and place.
+- **Not built**: the CAMERA button (the game has one chase camera, a button with nothing behind it
+  would break "only real options"; the four views are a `FollowCamera` feature), the minimap
+  moving beside the exit button while driving, the Controls tab of settings (handbrake on/off,
+  reverse mode, steering style), and the wheel and arrow steering schemes (the ring stays the only
+  one; `ControlSettings.SCHEMES` is still `[wheel]`). The press tween is the drawn pressed state
+  (instant), not an animated 0.07 s ease.
+- New strings: `ctl.gear_d`, `ctl.gear_r`, `ctl.handbrake`, `ctl.handbrake_tip` (Tamil rows need
+  native review, as the convention says). Tests: `test_plate_style` (2), `test_handbrake` (2),
+  more in `test_driving_controls_layout` (7 pieces, the cluster's relations, the pill, the HB hold)
+  and `test_action_context` (icons); `test_hud_glass` updated for plates.
+
+## G-576: Realistic animals from Sketchfab, built for review
+The owner rejected the low-poly animals (G-556) and approved a Sketchfab shortlist on 27 Nov 2026
+(`suggestions/2026-11-27-godot-realistic-animals-shortlist.md`). 22 models are built into
+`assets/animals/real/` with `assets/animals/real/animals.json`, **for review: nothing in the game
+uses them yet** and the folder is excluded from the APK exports until the owner picks.
+Pipeline: `fetch_sketchfab.py` (owner's API token from the environment, licence re-checked: CC0 or
+CC BY only; sources cached outside the repo), `build_real_animals.py` (Blender 5.3: keep the parts
+used, face glTF +Z, real size from `real_animals.json`, feet on y = 0, photo-scans joined, welded
+and reduced, textures 1024 px with normal and roughness maps 512 px, clips renamed),
+`repack_glb_images.py` (Godot 4.7 cannot decode Blender 5.3's JPEGs: images are re-encoded with
+Pillow), `tests/tools/animal_shot.gd` (pictures in the Compatibility renderer).
+The street dog (a dingo model, the look of an Indian pariah dog) came with idles only: walk, trot
+and run are made by IK-planted paw paths baked to bone keys (paws within 1.5 cm of the ground;
+clip speeds 0.64, 1.47, 2.87 m/s at speed_scale 1, in the manifest), `eat` bends neck and head
+down, `lie` is the artist's lying idle from the sister model, re-grounded. Dropped: the sleeping-dog
+road scan (the dog could not be cut from the road), the pigeon (faceted, flat white), the Shiba
+(trick clips only). FBX-converted rigs (pony, zebu) import with `guess_original_bind_pose` off, or
+their skins tear. CC BY credits are in `assets/LICENSES.md`. Review page of the Godot pictures:
+https://claude.ai/artifact/JtMQZkkS45k9nupW7FWuWU.

@@ -52,8 +52,10 @@ func test_full_map_hud_and_minimap_navigation_wiring() -> bool:
 	hud.show_street_banner("ENTERING STREET", "ANNA NAGAR 2ND AVENUE", "Anna Nagar, Chennai", 2.0)
 	assert_true(hud.street_banner.visible, "MissionHud street banner shown")
 
-	hud.set_nav_guidance(true, "IN 250 M", "TURN LEFT", "Poonamallee High Road", "Remaining: 2.1 km · EST. 4 min")
-	assert_true(hud.nav_card.visible, "MissionHud nav guidance card shown")
+	# The centre route card is gone (owner, 28 Nov 2026): the minimap's turn strip carries the route.
+	assert_true(hud.find_child("NavGuidance", true, false) == null, "no route card in the middle of the screen")
+	hud.minimap.set_turn(&"left", "250 m", "Poonamallee High Road", "2.1 km left · 4 min")
+	assert_true(hud.minimap.turn_strip.visible and hud.minimap.strip_text().ends_with("2.1 km left · 4 min"), "the turn strip carries the distance left")
 
 	var map := FullMap.new()
 	map.geo_index = geo
@@ -74,6 +76,50 @@ func test_full_map_hud_and_minimap_navigation_wiring() -> bool:
 	assert_true(hud.minimap.route_polyline.size() > 10, "Minimap receives active route polyline")
 
 	map.queue_free()
+	hud.queue_free()
+	await wait_frames(1)
+	return true
+
+
+## Decision 1A (the Madras 24/7 proposal, 29 Nov 2026): the turn strip is the only nav widget,
+## so it must carry the street and status text through `Tr` (Tamil works), and pulse once in
+## amber the moment a turn comes under `Minimap.PULSE_DISTANCE`, never before and never twice.
+func test_turn_strip_pulses_once_under_60m_and_text_is_translated() -> bool:
+	var saved_mode := Tr.mode
+	Tr.set_mode(Tr.Mode.ENGLISH)
+	var hud := MissionHud.new()
+	root.add_child(hud)
+	await wait_frames(2)
+	var map := hud.minimap
+
+	# Far from the turn: no pulse. (`pulses` is an Array so the connected lambda, which GDScript
+	# captures by value, still mutates the one the test reads: a reference type.)
+	var pulses: Array[int] = [0]
+	map.pulsed.connect(func() -> void: pulses[0] += 1)
+	map.set_turn(&"left", "250 m", "Anna Arch Road", "5.9 km left · 14 min", 250.0)
+	assert_eq(pulses[0], 0, "no pulse 250 m from the turn")
+	assert_eq(map.pulse_count, 0, "pulse_count agrees")
+
+	# Still the same turn, now under 60 m: pulses exactly once.
+	map.set_turn(&"left", "45 m", "Anna Arch Road", "5.6 km left · 13 min", 45.0)
+	assert_eq(pulses[0], 1, "pulses once when the turn comes under 60 m")
+	assert_eq(map.pulse_count, 1, "pulse_count agrees")
+
+	# The distance keeps falling, same turn: it does not pulse again.
+	map.set_turn(&"left", "20 m", "Anna Arch Road", "5.6 km left · 13 min", 20.0)
+	assert_eq(pulses[0], 1, "the same turn does not pulse twice")
+
+	# A new turn, already under 60 m: pulses again.
+	map.set_turn(&"right", "55 m", "8th Street", "5.4 km left · 13 min", 55.0)
+	assert_eq(pulses[0], 2, "the next turn gets its own pulse")
+
+	# Status text goes through Tr: English, then Tamil.
+	assert_eq(Tr.t("nav.arrived_tag"), "ARRIVED", "English arrival tag")
+	Tr.set_mode(Tr.Mode.TAMIL)
+	assert_true(Tr.t("nav.arrived_tag") != "ARRIVED", "Tamil arrival tag differs from English")
+	assert_true(Tr.t("nav.left", [MapProjection.distance_text(500.0), 2]) != "", "Tamil nav.left resolves")
+	Tr.set_mode(saved_mode)
+
 	hud.queue_free()
 	await wait_frames(1)
 	return true

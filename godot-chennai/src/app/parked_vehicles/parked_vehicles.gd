@@ -114,7 +114,8 @@ func _update(focus: Vector2) -> void:
 	for s in spots:
 		if s.state == &"new" and s.near.distance_to(focus) <= resolve_reach and _resolving.size() < 2:
 			s.state = &"resolving"
-			_resolving[s.id] = BackgroundTask.start(ParkingSpots.resolve.bind(s.near, world))
+			var half := VehicleCatalog.variant(s.variant).type.spec.half_extents.z
+			_resolving[s.id] = BackgroundTask.start(ParkingSpots.resolve.bind(s.near, world, half + 1.5))
 	if _building != null:
 		return
 	var best: ParkingSpots.Spot = null

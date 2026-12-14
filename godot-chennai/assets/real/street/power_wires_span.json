@@ -1,0 +1,70 @@
+{
+ "id": "power_wires_span",
+ "kind": "street_furniture",
+ "source_id": "PWR1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 1.942,
+  "width": 15.652,
+  "height": 2.097
+ },
+ "lods": [
+  {
+   "file": "power_wires_span.glb",
+   "triangles": 596,
+   "bytes": 12684,
+   "textures": []
+  },
+  {
+   "file": "power_wires_span_lod1.glb",
+   "triangles": 148,
+   "bytes": 4616,
+   "textures": []
+  }
+ ],
+ "collision": [],
+ "credit": {
+  "source_id": "PWR1",
+  "name": "Abandoned street lights pack",
+  "artist": "sergeilihandristov",
+  "artist_url": "https://sketchfab.com/sergeilihandristov",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda",
+  "ai_generated": false
+ },
+ "credit_line": "\"Abandoned street lights pack\" by sergeilihandristov (https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  null
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 150
+  }
+ ],
+ "hang_height_m": 4.536,
+ "notes": "Nine sagging wires for one pole-to-pole span, origin under the span's middle on the ground; the wires keep their height (lowest point in hang_height_m). No collision.",
+ "problems": [
+  "No LOD2: nine 2 cm wires are under a pixel past 80 m, so the span hides after LOD1 (lod_distances_m [20, 80, null])"
+ ]
+}

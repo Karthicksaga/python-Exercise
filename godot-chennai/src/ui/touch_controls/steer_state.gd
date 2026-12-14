@@ -23,6 +23,8 @@ const CURVE_POWER := 1.6
 ## Steering kept at top speed (share of the low-speed steering).
 const TOP_SPEED_STEER := 0.65
 
+## Steering sensitivity (G-607): above 1 a shorter slide reaches full lock.
+var sensitivity: float = 1.0
 var active: bool = false
 var origin_x: float = 0.0
 var raw: float = 0.0
@@ -37,7 +39,7 @@ func begin(x: float) -> void:
 
 func drag(x: float) -> void:
 	if active:
-		raw = clampf((x - origin_x) / FULL_LOCK, -1.0, 1.0)
+		raw = clampf((x - origin_x) * sensitivity / FULL_LOCK, -1.0, 1.0)
 
 
 func end() -> void:

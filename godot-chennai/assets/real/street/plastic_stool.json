@@ -1,0 +1,113 @@
+{
+ "id": "plastic_stool",
+ "kind": "shop_cart",
+ "source_id": "VEG1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.4,
+  "width": 0.4,
+  "height": 0.269
+ },
+ "lods": [
+  {
+   "file": "plastic_stool.glb",
+   "triangles": 81,
+   "bytes": 128304,
+   "textures": [
+    {
+     "name": "veget_stall_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 13298
+    },
+    {
+     "name": "veget_stall_baseColor",
+     "mime": "image/png",
+     "bytes": 110228
+    }
+   ]
+  },
+  {
+   "file": "plastic_stool_lod1.glb",
+   "triangles": 59,
+   "bytes": 42108,
+   "textures": [
+    {
+     "name": "veget_stall_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 4314
+    },
+    {
+     "name": "veget_stall_baseColor",
+     "mime": "image/png",
+     "bytes": 33852
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.0,
+    0.135,
+    0.0
+   ],
+   "size": [
+    0.4,
+    0.269,
+    0.4
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "VEG1",
+  "name": "Vietnamese Vegetable Market",
+  "artist": "Khoa Nguyen",
+  "artist_url": "https://sketchfab.com/ngdkh",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/vietnamese-vegetable-market-a3c935d758624c8f866bc27776f86712",
+  "ai_generated": false
+ },
+ "credit_line": "\"Vietnamese Vegetable Market\" by Khoa Nguyen (https://sketchfab.com/3d-models/vietnamese-vegetable-market-a3c935d758624c8f866bc27776f86712), CC Attribution, modified",
+ "lod_distances_m": [
+  10,
+  60,
+  null
+ ],
+ "budget": {
+  "lod0": 5000,
+  "lod1": 1200,
+  "lod2": 250,
+  "texture_px": 1024
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 40
+  }
+ ],
+ "notes": "Low plastic stool (sellers sit on it or stand baskets on it).",
+ "scale_from_source": 0.3835,
+ "problems": [
+  "LOD1 is 59 triangles, more than half of LOD0 (40): smaller ones lost the shape",
+  "No LOD2: LOD1 is already 59 triangles (within the LOD2 budget of 250) and nothing smaller kept its shape, so LOD1 stays out to the LOD2 hide distance"
+ ],
+ "lod_distances_kind_m": [
+  25,
+  400,
+  null
+ ],
+ "lod_distances_note": "small prop hides sooner than its kind: owner decision S4, 28 Nov 2026"
+}

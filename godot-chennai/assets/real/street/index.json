@@ -1,0 +1,691 @@
+{
+ "batch": "street",
+ "models": [
+  {
+   "id": "plastic_chair_red",
+   "source_id": "CHR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    398
+   ],
+   "bytes": [
+    135936,
+    46120
+   ],
+   "size_m": {
+    "length": 0.529,
+    "width": 0.552,
+    "height": 0.82
+   },
+   "ai_generated": false,
+   "manifest": "plastic_chair_red.json"
+  },
+  {
+   "id": "plastic_chair_white",
+   "source_id": "CHR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    398
+   ],
+   "bytes": [
+    140068,
+    47808
+   ],
+   "size_m": {
+    "length": 0.529,
+    "width": 0.552,
+    "height": 0.82
+   },
+   "ai_generated": false,
+   "manifest": "plastic_chair_white.json"
+  },
+  {
+   "id": "panipuri_cart",
+   "source_id": "CRT1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    4884,
+    1200
+   ],
+   "bytes": [
+    766740,
+    278488
+   ],
+   "size_m": {
+    "length": 2.275,
+    "width": 1.053,
+    "height": 1.185
+   },
+   "ai_generated": false,
+   "manifest": "panipuri_cart.json"
+  },
+  {
+   "id": "treadle_sewing_machine",
+   "source_id": "DLY1",
+   "kind": "furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    2483,
+    599
+   ],
+   "bytes": [
+    358972,
+    125152
+   ],
+   "size_m": {
+    "length": 0.501,
+    "width": 0.739,
+    "height": 1.052
+   },
+   "ai_generated": false,
+   "manifest": "treadle_sewing_machine.json"
+  },
+  {
+   "id": "banana_bunch_hanging",
+   "source_id": "FRU1",
+   "kind": "produce_bunch",
+   "status": "pass",
+   "reason": "Owner decision S1 (28 Nov 2026): produce_bunch kind (about 1,500 / 600 / 250 triangles, 256 px). Rebuilt as a voxel-remeshed solid with the scan colour baked on; every LOD keeps the stalk and shows no shards on the review sheets. Weak: up close it is a faceted green clump with the stalk; the fingers are baked texture and cannot be told apart (it can read as a pinecone within 10 m).",
+   "triangles": [
+    1492,
+    596,
+    248
+   ],
+   "bytes": [
+    127212,
+    54000,
+    24452
+   ],
+   "size_m": {
+    "length": 0.561,
+    "width": 0.509,
+    "height": 0.971
+   },
+   "ai_generated": false,
+   "manifest": "banana_bunch_hanging.json"
+  },
+  {
+   "id": "snack_shelf",
+   "source_id": "GRO1",
+   "kind": "furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    2484,
+    599
+   ],
+   "bytes": [
+    443612,
+    131568
+   ],
+   "size_m": {
+    "length": 0.42,
+    "width": 1.133,
+    "height": 1.49
+   },
+   "ai_generated": true,
+   "manifest": "snack_shelf.json"
+  },
+  {
+   "id": "lamp_post_slim",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    216,
+    107,
+    51
+   ],
+   "bytes": [
+    223140,
+    57336,
+    18304
+   ],
+   "size_m": {
+    "length": 2.167,
+    "width": 0.427,
+    "height": 6.858
+   },
+   "ai_generated": false,
+   "manifest": "lamp_post_slim.json"
+  },
+  {
+   "id": "pole_a_frame",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    944,
+    398,
+    66
+   ],
+   "bytes": [
+    258100,
+    71908,
+    19620
+   ],
+   "size_m": {
+    "length": 2.105,
+    "width": 2.87,
+    "height": 6.305
+   },
+   "ai_generated": false,
+   "manifest": "pole_a_frame.json"
+  },
+  {
+   "id": "pole_crossarm",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    397,
+    66
+   ],
+   "bytes": [
+    295336,
+    76516,
+    20744
+   ],
+   "size_m": {
+    "length": 2.1,
+    "width": 0.543,
+    "height": 6.761
+   },
+   "ai_generated": false,
+   "manifest": "pole_crossarm.json"
+  },
+  {
+   "id": "pole_h_frame",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    398,
+    51
+   ],
+   "bytes": [
+    291940,
+    75684,
+    19744
+   ],
+   "size_m": {
+    "length": 2.1,
+    "width": 3.19,
+    "height": 6.476
+   },
+   "ai_generated": false,
+   "manifest": "pole_h_frame.json"
+  },
+  {
+   "id": "pole_lamp_arm",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1254,
+    397,
+    80
+   ],
+   "bytes": [
+    280448,
+    75140,
+    21500
+   ],
+   "size_m": {
+    "length": 3.241,
+    "width": 0.672,
+    "height": 6.761
+   },
+   "ai_generated": false,
+   "manifest": "pole_lamp_arm.json"
+  },
+  {
+   "id": "pole_lamp_strut",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1324,
+    398,
+    79
+   ],
+   "bytes": [
+    283300,
+    75544,
+    21808
+   ],
+   "size_m": {
+    "length": 3.241,
+    "width": 3.365,
+    "height": 6.679
+   },
+   "ai_generated": false,
+   "manifest": "pole_lamp_strut.json"
+  },
+  {
+   "id": "power_wires_span",
+   "source_id": "PWR1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    596,
+    148
+   ],
+   "bytes": [
+    12684,
+    4616
+   ],
+   "size_m": {
+    "length": 1.942,
+    "width": 15.652,
+    "height": 2.097
+   },
+   "ai_generated": false,
+   "manifest": "power_wires_span.json"
+  },
+  {
+   "id": "street_lamp",
+   "source_id": "PWR1",
+   "status": "fail",
+   "reason": "The pack's stand-alone lamp is a disassembled kit: its crossarms, brackets and box float apart in mid-air (seen on the review sheet); not usable without re-assembly by hand. lamp_post_slim and pole_lamp_arm cover street lights."
+  },
+  {
+   "id": "barrier_concrete",
+   "source_id": "RDF1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    68,
+    34,
+    24
+   ],
+   "bytes": [
+    87696,
+    22996,
+    8696
+   ],
+   "size_m": {
+    "length": 0.636,
+    "width": 2.56,
+    "height": 0.9
+   },
+   "ai_generated": false,
+   "manifest": "barrier_concrete.json"
+  },
+  {
+   "id": "barrier_crowd_rail",
+   "source_id": "RDF1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    398
+   ],
+   "bytes": [
+    181264,
+    55864
+   ],
+   "size_m": {
+    "length": 0.266,
+    "width": 1.846,
+    "height": 1.1
+   },
+   "ai_generated": false,
+   "manifest": "barrier_crowd_rail.json"
+  },
+  {
+   "id": "barrier_sawhorse",
+   "source_id": "RDF1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    124,
+    60,
+    28
+   ],
+   "bytes": [
+    111076,
+    36772,
+    14068
+   ],
+   "size_m": {
+    "length": 0.86,
+    "width": 1.816,
+    "height": 1.0
+   },
+   "ai_generated": false,
+   "manifest": "barrier_sawhorse.json"
+  },
+  {
+   "id": "traffic_cone",
+   "source_id": "RDF1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    456,
+    226,
+    78
+   ],
+   "bytes": [
+    39924,
+    18336,
+    8308
+   ],
+   "size_m": {
+    "length": 0.496,
+    "width": 0.496,
+    "height": 0.75
+   },
+   "ai_generated": false,
+   "manifest": "traffic_cone.json"
+  },
+  {
+   "id": "street_shop_tin",
+   "source_id": "SHP1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    266,
+    132,
+    66
+   ],
+   "bytes": [
+    256612,
+    104000,
+    33340
+   ],
+   "size_m": {
+    "length": 3.163,
+    "width": 1.833,
+    "height": 2.5
+   },
+   "ai_generated": false,
+   "manifest": "street_shop_tin.json"
+  },
+  {
+   "id": "plastic_stool",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    81,
+    59
+   ],
+   "bytes": [
+    128304,
+    42108
+   ],
+   "size_m": {
+    "length": 0.4,
+    "width": 0.4,
+    "height": 0.269
+   },
+   "ai_generated": false,
+   "manifest": "plastic_stool.json"
+  },
+  {
+   "id": "veg_basket_a",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    188,
+    140,
+    105
+   ],
+   "bytes": [
+    138936,
+    50216,
+    21928
+   ],
+   "size_m": {
+    "length": 0.561,
+    "width": 0.562,
+    "height": 0.233
+   },
+   "ai_generated": false,
+   "manifest": "veg_basket_a.json"
+  },
+  {
+   "id": "veg_basket_b",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    172,
+    86,
+    57
+   ],
+   "bytes": [
+    139032,
+    46592,
+    18568
+   ],
+   "size_m": {
+    "length": 0.548,
+    "width": 0.543,
+    "height": 0.158
+   },
+   "ai_generated": false,
+   "manifest": "veg_basket_b.json"
+  },
+  {
+   "id": "veg_basket_c",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    242,
+    117,
+    86
+   ],
+   "bytes": [
+    143068,
+    49472,
+    21140
+   ],
+   "size_m": {
+    "length": 0.587,
+    "width": 0.582,
+    "height": 0.168
+   },
+   "ai_generated": false,
+   "manifest": "veg_basket_c.json"
+  },
+  {
+   "id": "veg_basket_d",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    219,
+    108,
+    81
+   ],
+   "bytes": [
+    142388,
+    48520,
+    20440
+   ],
+   "size_m": {
+    "length": 0.587,
+    "width": 0.58,
+    "height": 0.189
+   },
+   "ai_generated": false,
+   "manifest": "veg_basket_d.json"
+  },
+  {
+   "id": "veg_bucket_a",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    244,
+    121,
+    89
+   ],
+   "bytes": [
+    136644,
+    46312,
+    18920
+   ],
+   "size_m": {
+    "length": 0.45,
+    "width": 0.45,
+    "height": 0.549
+   },
+   "ai_generated": false,
+   "manifest": "veg_bucket_a.json"
+  },
+  {
+   "id": "veg_bucket_b",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    346,
+    171,
+    76
+   ],
+   "bytes": [
+    144400,
+    48004,
+    17964
+   ],
+   "size_m": {
+    "length": 0.45,
+    "width": 0.45,
+    "height": 0.534
+   },
+   "ai_generated": false,
+   "manifest": "veg_bucket_b.json"
+  },
+  {
+   "id": "veg_bucket_c",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    252,
+    125,
+    93
+   ],
+   "bytes": [
+    137464,
+    46820,
+    19296
+   ],
+   "size_m": {
+    "length": 0.45,
+    "width": 0.45,
+    "height": 0.549
+   },
+   "ai_generated": false,
+   "manifest": "veg_bucket_c.json"
+  },
+  {
+   "id": "veg_stack_tall",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    484,
+    239,
+    112
+   ],
+   "bytes": [
+    155664,
+    54240,
+    20468
+   ],
+   "size_m": {
+    "length": 0.45,
+    "width": 0.45,
+    "height": 0.618
+   },
+   "ai_generated": false,
+   "manifest": "veg_stack_tall.json"
+  },
+  {
+   "id": "veg_stool_basin",
+   "source_id": "VEG1",
+   "kind": "shop_cart",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    242,
+    120,
+    88
+   ],
+   "bytes": [
+    141188,
+    46804,
+    19048
+   ],
+   "size_m": {
+    "length": 0.48,
+    "width": 0.475,
+    "height": 0.295
+   },
+   "ai_generated": false,
+   "manifest": "veg_stool_basin.json"
+  },
+  {
+   "id": "water_drum_200l",
+   "source_id": "WAT1",
+   "kind": "street_furniture",
+   "status": "pass",
+   "reason": "",
+   "triangles": [
+    1492,
+    398,
+    78
+   ],
+   "bytes": [
+    136780,
+    43028,
+    14096
+   ],
+   "size_m": {
+    "length": 0.573,
+    "width": 0.578,
+    "height": 0.95
+   },
+   "ai_generated": false,
+   "manifest": "water_drum_200l.json"
+  }
+ ]
+}

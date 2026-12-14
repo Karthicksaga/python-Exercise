@@ -69,6 +69,9 @@ class Kit:
 	## Optional Blender 100-building pack (`BuildingPack`): replaces eligible non-protected OSM
 	## buildings with sculpted GLB instances (`LOD0` MultiMesh in `Near`, `LOD2` merged in `Far`).
 	var building_pack: BuildingPack
+	## Bridge name boards and public place name plates (G-570 to G-573): off for a before and after
+	## comparison in tests and tools.
+	var name_boards: bool = true
 
 
 ## A finished build, ready to add.
@@ -98,6 +101,11 @@ class Build:
 	var tree_batch: TreeBatch
 	## Static roadside poles and solid tree trunks in world XZ + radius (for pedestrian avoidance).
 	var street_obstacles: PackedVector3Array = PackedVector3Array()
+	## Raised top faces of the drawn ground (kerbs, footpath slabs, covers, platforms) as world
+	## polygons with heights, and whether the chunk is open country: `GroundSurface` (G-530).
+	var surface_tops: Array[PackedVector2Array] = []
+	var surface_ys: PackedFloat32Array = PackedFloat32Array()
+	var rural: bool = false
 	var usec: int = 0
 	var error: String = ""
 
@@ -287,6 +295,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			out.detail["wires"] = RoadObjects.wires(objects, all_poles, out.centre)
 		if kit.road_extras >= 2:
 			out.detail["median_shrubs"] = RoadObjects.shrubs(objects, kit.models, out.furniture.medians, out.centre)
+			out.detail["median_railings"] = RoadObjects.railings(objects, out.furniture.medians, out.centre)
 		out.detail["crossings"] = out.roads.crossings.size()
 		for post in out.roads.chevrons:
 			CityModels.place(objects, kit.models.chevron, _local3(post.position, out.centre), post.yaw)
@@ -300,6 +309,8 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 			var across := Vector2(cos(s.yaw), -sin(s.yaw))
 			CityModels.place(objects, kit.models.detail.models[&"stop_pole"], _local3(s.position + across * (StreetFurniture.SHELTER_WIDTH / 2.0 + 0.7), out.centre), s.yaw)
 			dm.stats["stop_pole"] = dm.stats.get("stop_pole", 0) + 1
+	if kit.name_boards:
+		_add_name_boards(kit, out, near, layout, square, chunk, boxes, water.polygons, meshes.signs, objects, dm.solids)
 	_collect_lamps(out)
 	var all_trees: Array[WorldTree] = chunk.trees.duplicate()
 	all_trees.append_array(line_trees)
@@ -335,8 +346,43 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 		_body(out, "DetailSolids", dm.solids)
 	if not dm.slab_faces.is_empty():
 		_body(out, "Platforms", dm.slab_faces)
+	out.surface_tops = ground.tops
+	out.surface_ys = ground.top_ys
+	out.surface_tops.append_array(dm.tops)
+	out.surface_ys.append_array(dm.top_ys)
+	out.rural = out.roads.rural if out.roads != null else chunk.buildings.size() < RoadDetail.RURAL_BUILDINGS
 	out.usec = Time.get_ticks_usec() - started
 	return out
+
+
+## Bridge name boards and public place name plates of the chunk (G-570 to G-573): frames and posts
+## into the objects mesh, post colliders into `solids`, the baked lettering as one mesh in `Near`.
+static func _add_name_boards(kit: Kit, out: Build, near: Node3D, layout: CityLayout, square: Rect2, chunk: ChunkData, boxes: Array[Rect2], water: Array[PackedVector2Array], signs: Array[DetailTile.SignSpot], objects: MeshBuilder, solids: PackedVector3Array) -> void:
+	var boards := NameBoards.new()
+	boards.origin = out.centre
+	var bridges := BridgeBoards.for_square(layout, square, RoadNamesTa.shared())
+	for b in bridges.boards:
+		boards.add_bridge(b, layout, chunk.buildings, boxes, water)
+	var table := kit.signs if kit.signs != null else SignCategories.shared()
+	var plates := PlacePlates.for_square(signs, square, layout, chunk.buildings, boxes, water, table)
+	for p in plates.plates:
+		boards.add_plate(p)
+	for k in plates.stats:
+		out.detail["name_plate_" + k] = plates.stats[k]
+	var mesh := boards.build(objects)
+	boards.add_solids(solids, out.street_obstacles)
+	for k in boards.stats:
+		out.detail[k] = boards.stats[k]
+	if mesh == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "NameBoards"
+	mi.mesh = mesh
+	mi.layers = RENDER_LAYER
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	near.add_child(mi)
+	out.triangles["name_boards"] = mesh.surface_get_array_len(0) / 2
+	out.surfaces += 1
 
 
 ## Lamp heads of every pole of the chunk (G-316), for the night glow.
@@ -529,8 +575,33 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot])
 	for p in out.props:
 		var size: Vector3 = StreetProps.SIZE[p.kind]
 		solid_box(solids, _local3(p.position, out.centre, size.z / 2.0), Vector3(size.x, size.z / 2.0, size.y), p.yaw)
+	if out.roads != null:
+		barrier_solids(solids, out.roads.barriers, out.roads.chevrons, out.centre)
 	if not solids.is_empty():
 		_body(out, "Solids", solids)
+
+
+## Height of the rural crash barrier's collider (the beam's top, `RoadObjects.barriers`).
+const BARRIER_TOP := 0.78
+
+
+## Crash barriers and chevron posts are solid (G-643; docs/roads.md listed "no barrier or chevron
+## collider"): a wall quad along each barrier run's inner line from below the road to the beam's
+## top (the body collides with both faces), a thin box round each chevron post.
+static func barrier_solids(faces: PackedVector3Array, barriers: Array[StreetFurniture.KerbRun], chevrons: Array[RoadDetail.Post], centre: Vector2) -> void:
+	for run in barriers:
+		for i in run.inner.size() - 1:
+			var a := run.inner[i] - centre
+			var b := run.inner[i + 1] - centre
+			if a.distance_squared_to(b) < 0.0025:
+				continue
+			var a0 := Vector3(a.x, -0.3, a.y)
+			var b0 := Vector3(b.x, -0.3, b.y)
+			var a1 := Vector3(a.x, BARRIER_TOP, a.y)
+			var b1 := Vector3(b.x, BARRIER_TOP, b.y)
+			faces.append_array([a0, b1, b0, a0, a1, b1])
+	for post in chevrons:
+		solid_box(faces, _local3(post.position, centre, 0.95), Vector3(0.1, 0.95, 0.1), post.yaw)
 
 
 ## A closed box as 12 triangles, half-sizes `half`, turned by yaw about +Y.

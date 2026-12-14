@@ -1,0 +1,72 @@
+{
+ "id": "chai_glass",
+ "kind": "small_prop",
+ "source_id": "TEA1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.074,
+  "width": 0.074,
+  "height": 0.09
+ },
+ "lods": [
+  {
+   "file": "chai_glass.glb",
+   "triangles": 698,
+   "bytes": 29640,
+   "textures": []
+  },
+  {
+   "file": "chai_glass_lod1.glb",
+   "triangles": 199,
+   "bytes": 12304,
+   "textures": []
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    0.045,
+    -0.0
+   ],
+   "radius": 0.037,
+   "height": 0.09
+  }
+ ],
+ "credit": {
+  "source_id": "TEA1",
+  "name": "Tea glass / Chai glass Indian style",
+  "artist": "bhagathgoud",
+  "artist_url": "https://sketchfab.com/bhagathgoud",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/tea-glass-chai-glass-indian-style-c160fc11558142d7a456d8d1021c0a0e",
+  "ai_generated": false
+ },
+ "credit_line": "\"Tea glass / Chai glass Indian style\" by bhagathgoud (https://sketchfab.com/3d-models/tea-glass-chai-glass-indian-style-c160fc11558142d7a456d8d1021c0a0e), CC Attribution, modified",
+ "status": "pass",
+ "lod_distances_m": [
+  12,
+  40,
+  null
+ ],
+ "budget": {
+  "lod0": 800,
+  "lod1": 200,
+  "lod2": null,
+  "texture_px": 256
+ },
+ "lod_methods": [
+  "source",
+  "decimate"
+ ],
+ "lod_texture_px": [
+  256,
+  128
+ ],
+ "problems": [
+  "two materials (alpha-blended glass + tea): transparency needs its own material"
+ ]
+}

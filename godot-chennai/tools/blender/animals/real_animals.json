@@ -1,0 +1,30 @@
+{
+ "about": "Realistic Sketchfab animals (G-576): source per game id, real size and use. size = [measure, metres]: 'height' is the top of the model above the ground, 'long' the longest horizontal extent. Licences are checked again on download.",
+ "animals": {
+  "street_dog": {"uid": "35bd9d73e9384980ae7c748cb3909aff", "use": "walking and standing street dog", "size": ["height", 0.68]},
+  "street_dog_sit": {"uid": "da4f6194a1794fefa4ce1b8141ee8320", "use": "sitting street dog", "size": ["height", 0.66]},
+  "street_dog_mat": {"uid": "c2e5e7c13e3f453aac2519a652995e2d", "use": "dog asleep on a mat (photo-scan)", "size": ["long", 1.15], "faces": 9000},
+  "dog_active": {"uid": "9abfce885a834399b2c3ccaed51cd474", "use": "running and playing dog (5 clips)", "size": ["height", 0.62]},
+  "pet_dog": {"uid": "1f56cfbab07e4fe49b5d9e521c82073a", "use": "pet dog at homes", "size": ["height", 0.78]},
+  "cat_ginger": {"uid": "04ae93d572904be8b7d53a6ccb71c433", "use": "ginger cat", "size": ["height", 0.32]},
+  "cat_black": {"uid": "aec25699660043a29595f9572149d1e8", "use": "black cat grooming", "size": ["height", 0.34]},
+  "zebu_bull": {"uid": "8de29dda35fb4b4296a60908c9ff97c4", "use": "zebu bull", "size": ["height", 1.7]},
+  "cow_white": {"uid": "d77b862414c048728e02d66671808d13", "use": "white cow on the road", "size": ["height", 1.5]},
+  "buffalo": {"uid": "52704a4f28eb437694affaed27dec3cb", "use": "water buffalo", "size": ["height", 1.45]},
+  "goat_brown": {"uid": "2624ac2ce2364930ba2d5f70eb7aa1ea", "use": "brown goat", "size": ["height", 0.85]},
+  "goat_white": {"uid": "15692d6248564a19bf2514ce2344ce70", "use": "white goat", "size": ["height", 0.95], "faces": 12000},
+  "beach_pony": {"uid": "a6f860e43e364619bccb174a1ac7d0c9", "use": "Marina pony with saddle (28 clips)", "size": ["height", 1.9]},
+  "crow": {"uid": "d5a9b0df4da3493688b63ce42c8a83e2", "use": "crow hopping and pecking", "size": ["long", 0.42]},
+  "crow_perched": {"uid": "45a169ef98804f06a9b7a4af1a04d6f9", "use": "perched crow", "size": ["long", 0.42]},
+  "myna": {"uid": "102ccde8b113480fab81de79e432dcd5", "use": "common myna", "size": ["long", 0.25], "faces": 6000},
+  "pigeon": {"uid": "5884a0f5200c44ceaa7d0399bea577f9", "use": "pigeon", "size": ["long", 0.32]},
+  "hen": {"uid": "7c72450ac7e0472eb9b647b6efee2984", "use": "hen and rooster (20 clips)", "size": ["height", 0.45]},
+  "hen_brown": {"uid": "43f9097171404f3cadce8b5fea33ce95", "use": "brown hen", "size": ["height", 0.42]},
+  "fish_mackerel": {"uid": "e4a92741c16448e38a0be59845ab369b", "use": "mackerel (ayala) on the stall tray", "size": ["long", 0.25]},
+  "fish_snapper": {"uid": "b762ecdee0e7448983c3e5165d750913", "use": "snapper (sankara) on the tray (photo-scan)", "size": ["long", 0.45], "faces": 3000},
+  "fish_tuna": {"uid": "d4eeea976932414d91fc786ce6cec547", "use": "large fish on the slab (photo-scan)", "size": ["long", 0.9], "faces": 4000},
+  "prawn": {"uid": "7bf09478c7f94b419f1b90261c538e65", "use": "prawn (photo-scan)", "size": ["long", 0.2], "faces": 2500},
+  "crab": {"uid": "8b971eb9ac534b298b90deb17d0ed0fe", "use": "crab", "size": ["long", 0.3], "faces": 4000},
+  "fish_swim": {"uid": "642c6515d893474a8fc8f129491efcac", "use": "fish swimming in the sea", "size": ["long", 1.0]}
+ }
+}

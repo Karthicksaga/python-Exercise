@@ -68,6 +68,9 @@ func _run() -> void:
 		city.set("road_detail", false)
 	root.add_child(city)
 	err = await city.call("setup", source)
+	# --no-name-boards: the same world without bridge boards and place plates (G-570…), for before/after.
+	if OS.get_cmdline_user_args().has("--no-name-boards"):
+		((city.get("streamer") as Object).get("kit") as Object).set("name_boards", false)
 	if quality >= 0:
 		var qv := QualitySettings.values(quality)
 		var kit_obj: Object = (city.get("streamer") as Object).get("kit")

@@ -6,6 +6,8 @@ extends MissionsGround
 ## ground, the police drive straight (or on a test's own road graph), no figures are loaded
 ## unless `models` is true. Not a test file.
 
+const Jump := preload("res://tests/support/mission_jump.gd")
+
 var combat: CombatWiring
 
 
@@ -44,15 +46,8 @@ func ready_fight() -> String:
 
 ## Jump to the start of stage `id` (every stage before it completed), with `money`.
 func to_stage(id: String, money: int = 0) -> void:
-	var s := layer.session
-	var done: Array[String] = []
-	for m: MissionData.Mission in s.content.missions:
-		if m.id == id:
-			break
-		done.append(m.id)
-	s.store.set_section(SaveStore.PROGRESS, {"completed": done, "money": money})
-	s.store.write()
-	s.reload()
+	# G-591: stages are strand missions; jump through the graph and start it at its contact.
+	Jump.to(layer.session, id, money)
 
 
 ## The player on foot at (x, z) facing `yaw`.

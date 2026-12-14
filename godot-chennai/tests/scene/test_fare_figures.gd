@@ -5,6 +5,7 @@ extends TestCase
 ## the wave is measured on a real cast model.
 
 const SAVE := "user://test-fare-figures.json"
+const Jump := preload("res://tests/support/mission_jump.gd")
 
 var g: MissionsGround
 
@@ -17,15 +18,8 @@ func before_each() -> void:
 
 
 func _to_stage(id: String) -> void:
-	var s := g.layer.session
-	var done: Array[String] = []
-	for m: MissionData.Mission in s.content.missions:
-		if m.id == id:
-			break
-		done.append(m.id)
-	s.store.set_section(SaveStore.PROGRESS, {"completed": done, "money": 0})
-	s.store.write()
-	s.reload()
+	# G-591: stages are strand missions; jump through the graph and start it at its contact.
+	Jump.to(g.layer.session, id)
 	await wait_frames(3)
 
 

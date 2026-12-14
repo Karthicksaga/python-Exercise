@@ -113,6 +113,10 @@ var _last_wait: Dictionary[String, float] = {}
 var _board_tick: float = 0.0
 var _draws: Array[TrainsView.Draw] = []
 var _loads: Dictionary[String, int] = {}
+## Numbered platforms per station id (the boards and the HUD say how many, G-563).
+var platform_counts: Dictionary[String, int] = {}
+## The stop the ridden train last stood at (the "next station" call when it leaves, G-565).
+var _ride_last_stop: int = -1
 
 
 func _init() -> void:
@@ -139,6 +143,11 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	if models.error != "":
 		push_warning(models.error)
 	materials = RailMaterials.create()
+	# The stations' photo atlas (G-560), imported and loaded off the main thread.
+	var atlas: Texture2D = await BackgroundTask.start(func() -> Texture2D: return StationKit.load_atlas()).finish(get_tree())
+	materials.set_station_atlas(atlas)
+	for p in platforms:
+		platform_counts[p.station.id] = StationLayout.platform_count(platforms, p.station.id)
 	font = RailFonts.with_tamil()
 	tracks_view = RailTracksView.new()
 	tracks_view.name = "Tracks"
@@ -340,7 +349,7 @@ func _frame(dt: float) -> void:
 	_board_tick -= dt
 	if _board_tick <= 0.0:
 		_board_tick = 1.0
-		stations_view.refresh(clock, float(hour_of.call()), _standing_keys())
+		stations_view.refresh(clock, float(hour_of.call()), _standing_keys(), platform_counts)
 	_inside_sound()
 	_hud_tick += 1
 	# The HUD's words change slowly: a third of the frames is enough (the cab's dial every frame).
@@ -453,7 +462,8 @@ func offer() -> Variant:
 	var found := standing_train(at, rig.body.global_position.y)
 	if found.is_empty():
 		return null
-	return ActionCandidate.make(Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
+	var metro := (found[0] as RailLine.TrainAt).line.is_metro()
+	return ActionCandidate.make(RailText.BOARD_METRO if metro else Tr.t("act.board_train"), ActionContext.P_BOARD + 2, 1.0, board)
 
 
 ## BOARD: the rules first (standing, doors, next stop on the map, a ticket), then the walk.
@@ -475,8 +485,13 @@ func board() -> bool:
 	ride_line = train.line
 	ride_departure = train.departure
 	ride_id = train.id
+	_ride_last_stop = -1
 	var nxt := train.state.next_stop
-	_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
+	var next_name := ride_line.stops[nxt].name if nxt >= 0 else Tr.t("rail.end_of_line")
+	if ride_line.is_metro():
+		_toast(RailText.METRO_TICKET % [RailText.metro_colour_name(ride_line.metro_line), ride_line.destination(), answer.fare, next_name])
+	else:
+		_toast(Tr.t("rail.board_toast", [ride_line.destination(), answer.fare, ride_line.stops[nxt].name if nxt >= 0 else Tr.ref("rail.end_of_line")]))
 	_start_walk(true, train, stop_index)
 	Sound.rail.door(false)
 	return true
@@ -651,9 +666,22 @@ func _step_ride() -> void:
 		return
 	var xf := trains_view.car_transform(ride_line, tr.state.s, ride_car) * _seat_local(t)
 	_anchor.global_transform = xf
+	# Leaving a stop: the coach's announcement of the next station (G-565).
+	if tr.state.stopped_at >= 0:
+		_ride_last_stop = tr.state.stopped_at
+	elif _ride_last_stop >= 0:
+		_ride_last_stop = -1
+		var nxt := tr.state.next_stop
+		if nxt >= 0:
+			var to_next := ride_line.arrival_time(ride_departure, nxt) - clock
+			_toast(Tr.t("rail.next_station", [ride_line.stops[nxt].name, status_ref(to_next, false)]), 4.0)
+			Sound.rail.announce()
 	if RailRules.ride_ends_at(tr):
 		var stop := ride_line.stops[tr.state.stopped_at]
-		_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
+		if tr.state.next_stop >= 0 and RailRules.goes_underground(tr):
+			_toast("%s: %s" % [stop.name, RailText.RIDE_UNDERGROUND], 5.0)
+		else:
+			_toast(Tr.t("rail.ride_end", [stop.name, Tr.ref("rail.continues", [ride_line.to.name]) if ride_line.to.beyond else Tr.ref("rail.terminates_at", [stop.name])]), 5.0)
 		step_off()
 
 
@@ -949,7 +977,18 @@ func _listen(focus: Vector2) -> void:
 		if before > ANNOUNCE_AHEAD and wait <= ANNOUNCE_AHEAD and wait > 1.0:
 			announcements += 1
 			Sound.rail.announce()
+			# The announcement in words too (G-565): which platform, where the train goes.
+			_toast(Tr.t("rail.announce", [platform_number(line, i), line.destination()]), 5.0)
 		_last_wait[key] = wait
+
+
+## The platform number trains of `line` use at stop `index` (1 when no drawn platform says).
+func platform_number(line: RailLine, index: int) -> int:
+	for p in platforms:
+		for sv in p.services:
+			if sv.line == line and sv.stop == index:
+				return sv.number
+	return 1
 
 
 ## Platform crowds near the player (at most CROWD_PLATFORMS): people wait, get on and off.
@@ -1006,10 +1045,48 @@ func _crowd_spec(p: StationLayout.Platform) -> StationCrowd.Spec:
 	spec.exits = p.exits
 	spec.middle = p.middle()
 	spec.key = p.key
-	spec.depth = minf(3.0, absf(p.far - p.near) - 1.0)
+	# People stand in front of the benches, clear of seated people's feet (G-564).
+	spec.depth = StationLayout.waiting_depth(p)
 	# Nobody waits under the shed's name boards' posts at the ends, nor on the MRTS stair landing.
 	spec.blocked = PackedVector2Array([Vector2(-RailRules.PLATFORM_LENGTH / 2.0, -RailRules.PLATFORM_LENGTH / 2.0 + 6.0), Vector2(RailRules.PLATFORM_LENGTH / 2.0 - 6.0, RailRules.PLATFORM_LENGTH / 2.0)])
+	if not p.island and not p.elevated():
+		# A side platform's FOB stair comes down near the edge: nobody waits under it.
+		var stair := p.stair_along()
+		spec.blocked.append(Vector2(stair.x - 0.5, stair.y + 0.5))
+	for b in StationLayout.benches(p):
+		spec.benches.append(Vector2(b.u - StationLayout.BENCH_LENGTH / 2.0 - 0.3, b.u + StationLayout.BENCH_LENGTH / 2.0 + 0.3))
+		for k in StationLayout.BENCH_SEATS.size():
+			var s := b.seat(k)
+			spec.seats.append(Vector3(s.x, s.y, b.facing))
+			spec.seat_fronts.append(b.front())
 	return spec
+
+
+## The seated pose of a passenger on a platform bench: hip joints HIP_ABOVE_SEAT over the seat top,
+## feet on the deck (G-564). Shared, so every sitter's solve is cached by the figure.
+static var bench_pose: SeatPose = null
+
+
+static func bench_seat_pose() -> SeatPose:
+	if bench_pose == null:
+		bench_pose = SeatPose.passenger(CityLife.SEAT_HIP, StationLayout.BENCH_TOP + StationLayout.HIP_ABOVE_SEAT)
+	return bench_pose
+
+
+## Where a seated passenger's figure stands (its origin) for hip joints at platform-frame (u, w),
+## `hip_above_seat` over the seat's top: the origin is SEAT_HIP below the hip joints (as every
+## seated figure in the game).
+static func bench_figure_origin(p: StationLayout.Platform, u: float, w: float, hip_above_seat: float = StationLayout.HIP_ABOVE_SEAT) -> Vector3:
+	var hip_y := p.base() + RailRules.PLATFORM_HEIGHT + StationLayout.BENCH_TOP + hip_above_seat
+	return WorldOrigin.to_scene(p.world(u, w), hip_y - CityLife.SEAT_HIP)
+
+
+## Each platform person's own fitted seat (`BenchSitters`, made by `RailwayWiring` while loading)
+## and who a crowd look is ((look) -> person id; CityLife's cast picks the same person).
+var sitters := BenchSitters.new()
+var crowd_person_of: Callable = Callable()
+## Main-thread time the fitting took while loading (µs; measured, reported in the docs).
+var sitters_usec: int = 0
 
 
 ## A standing train's doorways on a platform's side, in the platform frame (u along, w at the edge).
@@ -1033,7 +1110,9 @@ func _crowd_doors(p: StationLayout.Platform, sv: StationLayout.Service, t: RailL
 	return out
 
 
-## The platform people to draw (for `CityLife`'s figures): [key, scene position, yaw, walking speed, look].
+## The platform people to draw (for `CityLife`'s figures): [key, scene position, yaw, walking speed,
+## look, pose]. The pose (G-564) is a `SeatPose` for someone on a bench (the position is then the
+## figure's origin under the hip joints), &"talk" for someone in a pair, else &"idle" or &"walk".
 func crowd_people(camera: Vector3) -> Array[Array]:
 	var out: Array[Array] = []
 	var limit := int(PRESETS[quality]["people"])
@@ -1044,14 +1123,24 @@ func crowd_people(camera: Vector3) -> Array[Array]:
 		for person in crowd.people:
 			if person.delay > 0.0:
 				continue
-			var at := WorldOrigin.to_scene(p.world(person.u, person.w), base)
+			var seated := person.state == StationCrowd.WAITING and person.pose == StationCrowd.SIT
+			var fit: BenchSitters.Fit = null
+			if seated and crowd_person_of.is_valid():
+				fit = sitters.get_fit(str(crowd_person_of.call(person.look)))
+			var hip_above := fit.hip_above_seat if fit != null else StationLayout.HIP_ABOVE_SEAT
+			var at := bench_figure_origin(p, person.u, person.w, hip_above) if seated else WorldOrigin.to_scene(p.world(person.u, person.w), base)
 			if at.distance_to(camera) > PEOPLE_DRAWN:
 				continue
 			# Heading in the platform frame (from +u towards +w) to a world yaw.
 			var along := p.line.path.at(p.stop.s + person.u).yaw
 			var yaw := along + person.heading
 			var walking := person.state != StationCrowd.WAITING
-			out.append([hash(key) * 1000 + person.id, at, yaw, StationCrowd.HURRY if person.state == StationCrowd.BOARDING else (StationCrowd.STROLL if walking else 0.0), person.look])
+			var pose: Variant = &"walk" if walking else &"idle"
+			if seated:
+				pose = fit.pose if fit != null else bench_seat_pose()
+			elif not walking and person.pose == StationCrowd.TALK:
+				pose = &"talk"
+			out.append([hash(key) * 1000 + person.id, at, yaw, StationCrowd.HURRY if person.state == StationCrowd.BOARDING else (StationCrowd.STROLL if walking else 0.0), person.look, pose])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Vector3).distance_squared_to(camera) < (b[1] as Vector3).distance_squared_to(camera))
 	return out.slice(0, limit)
 
@@ -1153,8 +1242,10 @@ func _update_hud(focus: Vector2) -> void:
 				var stop := ride_line.stops[nxt] if nxt >= 0 else null
 				var status := Tr.t("rail.at", [stop.name]) if tr.state.stopped_at >= 0 and stop != null else Tr.t("rail.next", [stop.name if stop != null else Tr.ref("rail.end_of_line")])
 				hud.set_info(Tr.t("rail.train_to", [ride_line.destination()]), stop.name_ta if stop != null else "", status)
+				hud.set_details(ride_details(ride_line, ride_departure, clock, float(hour_of.call())))
 				hud.set_offers(RailRules.can_step_off(tr) and state == &"ride", false, false)
 			else:
+				hud.set_details("")
 				hud.set_offers(false, false, false)
 		&"cab":
 			hud.set_mode(RailHud.CAB)
@@ -1163,6 +1254,7 @@ func _update_hud(focus: Vector2) -> void:
 			var mark := cab.to_mark()
 			hud.set_info(Tr.t("rail.cab_title", [stop.name, cab.line.destination()]), stop.name_ta, Tr.t("rail.to_mark", [roundi(mark)]) if is_finite(mark) and mark > 0.0 else cab.state_text())
 			var sig := cab.next_signal()
+			hud.set_details("")
 			hud.set_cab(cab.kmh(), cab.limit(), cab.notch, cab.doors_open, String(cab.aspect(sig)) if sig >= 0 else "green", cab.score)
 			hud.set_vigilance(cab.vigilance_left(), cab.warning, cab.tripped)
 			hud.set_offers(false, can_leave_cab(), false)
@@ -1175,7 +1267,56 @@ func _update_hud(focus: Vector2) -> void:
 			var rows := StationLayout.departure_rows(here, clock, 1)
 			var line := Tr.t("rail.next_train", [rows[0].destination, rows[0].status.to_lower()]) if not rows.is_empty() else Tr.t("rail.no_trains")
 			hud.set_info(Tr.t("rail.station", [here.station.name]), here.station.name_ta, line)
+			hud.set_details(station_details(here, clock, float(hour_of.call()), int(platform_counts.get(here.station.id, here.services.size()))))
 			hud.set_offers(false, false, cab_offer_train() != null)
+
+
+## The status of a train `wait` seconds away as a key for another text (`Tr.ref`).
+static func status_ref(wait: float, standing: bool) -> Tr.Ref:
+	if standing:
+		return Tr.ref("rail.status.on_platform")
+	if wait < 45.0:
+		return Tr.ref("rail.status.arriving")
+	var m := StationLayout.minutes(wait)
+	return Tr.ref("rail.status.due") if m <= 1 else Tr.ref("rail.status.min", [m])
+
+
+## The station panel's facts (G-563): how many platforms, the next train's platform and minutes,
+## and when it reaches the end of its run (from the timetable). "" when no train calls.
+static func station_details(here: StationLayout.Platform, at_clock: float, hour: float, count: int) -> String:
+	var rows := StationLayout.departure_rows(here, at_clock, 1)
+	if rows.is_empty():
+		return Tr.n("rail.hud.platforms", count)
+	var r := rows[0]
+	var platforms_ref := Tr.nref("rail.hud.platforms", count)
+	if r.to_terminus < 0.0:
+		return Tr.t("rail.hud.station_facts_end", [platforms_ref, r.platform, status_ref(r.wait, r.standing)])
+	var arrives := Tr.ref("rail.hud.arrives", [r.terminus, StationLayout.clock_text(hour + r.to_terminus / 3600.0), StationLayout.minutes(r.journey)])
+	return Tr.t("rail.hud.station_facts", [platforms_ref, r.platform, status_ref(r.wait, r.standing), arrives])
+
+
+## The riding panel's facts (G-563): standing, when it leaves; moving, the minutes to the next stop;
+## and the arrival at the end of the run on the map, all from the timetable.
+static func ride_details(line: RailLine, departure: int, at_clock: float, hour: float) -> String:
+	var tr := line.train(departure, at_clock)
+	if tr == null:
+		return ""
+	var last := line.stops.size() - 1
+	var to_end := line.arrival_time(departure, last) - at_clock
+	var arrives: Variant = ""
+	if to_end > 0.0:
+		arrives = Tr.ref("rail.hud.arrives", [line.stops[last].name, StationLayout.clock_text(hour + to_end / 3600.0), StationLayout.minutes(to_end)])
+	if tr.state.stopped_at >= 0:
+		var left := ceili(tr.state.dwell_left)
+		return Tr.t("rail.hud.ride_leaves", [left, arrives]) if to_end > 0.0 else Tr.t("rail.hud.ride_leaves_end", [left])
+	var nxt := tr.state.next_stop
+	if nxt < 0:
+		return ""
+	var to_next := line.arrival_time(departure, nxt) - at_clock
+	var next_ref := status_ref(to_next, false)
+	if nxt == last:
+		return Tr.t("rail.hud.ride_next_end", [line.stops[nxt].name, next_ref, StationLayout.clock_text(hour + to_end / 3600.0)])
+	return Tr.t("rail.hud.ride_next", [line.stops[nxt].name, next_ref, arrives])
 
 
 ## The platform the player is on or right by, or null.

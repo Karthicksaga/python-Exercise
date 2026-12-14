@@ -147,7 +147,7 @@ Pitches with the sport mapped: 297; without (drawn as a plain marked field, esti
 | office | அலுவலகம் | OFFICE | 505 | 146 |
 | shop | கடை | SHOP | 548 | 47 |
 
-Public places with a `name:ta` or `name:en` kept for a name plate: 786. No other OSM name is stored (TD-18). 25 mapped places are themselves named with a category word ("Temple", "Tea Shop"): their sign says the same word because the table says it, not because of the name.
+Public places with a `name:ta` or `name:en` kept for a name plate: 3,703 (named public nodes, areas and buildings; 786 of them are buildings). Drawn as name plates since G-572. No other OSM name is stored (TD-18). 25 mapped places are themselves named with a category word ("Temple", "Tea Shop"): their sign says the same word because the table says it, not because of the name.
 
 ## Per tile
 
@@ -218,7 +218,7 @@ worker, added in a few steps, G-51); the worst build is 10 to 16 % slower. The k
 ## Weak or not done
 
 - Signs: the English line is small at street level (19 px of an 88 px board): Tamil reads first.
-  Public place names (`name:ta`, `name:en`, 786 of them) are stored but no name plate is drawn.
+  Public place names (`name:ta`, `name:en`, 3,703 of them) are drawn as plates since G-572.
   The estimated shop fronts still use a hash over everyday categories, so a street OSM does not
   map looks like a street of grocers, tea shops and textile shops.
 - OSM maps very little of this in Chennai (table above), so on most streets the change is

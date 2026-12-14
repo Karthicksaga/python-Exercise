@@ -1,0 +1,172 @@
+{
+ "id": "treadle_sewing_machine",
+ "kind": "furniture",
+ "source_id": "DLY1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.501,
+  "width": 0.739,
+  "height": 1.052
+ },
+ "lods": [
+  {
+   "file": "treadle_sewing_machine.glb",
+   "triangles": 2483,
+   "bytes": 358972,
+   "textures": [
+    {
+     "name": "model_Metal_normal",
+     "mime": "image/jpeg",
+     "bytes": 11351
+    },
+    {
+     "name": "model_Metal_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 13646
+    },
+    {
+     "name": "model_Metal_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 18815
+    },
+    {
+     "name": "model_Sewing_Machine_normal",
+     "mime": "image/jpeg",
+     "bytes": 51312
+    },
+    {
+     "name": "model_Sewing_Machine_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 38846
+    },
+    {
+     "name": "model_Sewing_Machine_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 41478
+    },
+    {
+     "name": "model_Wood___Rubber_normal",
+     "mime": "image/jpeg",
+     "bytes": 33071
+    },
+    {
+     "name": "model_Wood___Rubber_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 27244
+    },
+    {
+     "name": "model_Wood___Rubber_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 22828
+    }
+   ]
+  },
+  {
+   "file": "treadle_sewing_machine_lod1.glb",
+   "triangles": 599,
+   "bytes": 125152,
+   "textures": [
+    {
+     "name": "model_Metal_normal",
+     "mime": "image/jpeg",
+     "bytes": 4135
+    },
+    {
+     "name": "model_Metal_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5308
+    },
+    {
+     "name": "model_Metal_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 5626
+    },
+    {
+     "name": "model_Sewing_Machine_normal",
+     "mime": "image/jpeg",
+     "bytes": 16451
+    },
+    {
+     "name": "model_Sewing_Machine_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 12276
+    },
+    {
+     "name": "model_Sewing_Machine_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 12663
+    },
+    {
+     "name": "model_Wood___Rubber_normal",
+     "mime": "image/jpeg",
+     "bytes": 10502
+    },
+    {
+     "name": "model_Wood___Rubber_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 9470
+    },
+    {
+     "name": "model_Wood___Rubber_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 7992
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    -0.001,
+    0.526,
+    0.0
+   ],
+   "size": [
+    0.739,
+    1.052,
+    0.501
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "DLY1",
+  "name": "sewing machine",
+  "artist": "sraboni123",
+  "artist_url": "https://sketchfab.com/sraboni123",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/sewing-machine-a82ef1bfe4b44846a37a4f65eadee6f7",
+  "ai_generated": false
+ },
+ "credit_line": "\"sewing machine\" by sraboni123 (https://sketchfab.com/3d-models/sewing-machine-a82ef1bfe4b44846a37a4f65eadee6f7), CC Attribution, modified",
+ "lod_distances_m": [
+  15,
+  60,
+  null
+ ],
+ "budget": {
+  "lod0": 2500,
+  "lod1": 600,
+  "lod2": null,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0021
+  },
+  {
+   "lod": 1,
+   "method": "cluster from prev",
+   "coverage": 0.991,
+   "stray": 0.0,
+   "target": 600
+  }
+ ],
+ "notes": "Treadle sewing machine on its iron stand; no maker name found on the textures or body (checked)."
+}

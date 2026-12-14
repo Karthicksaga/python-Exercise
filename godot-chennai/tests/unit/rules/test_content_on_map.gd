@@ -267,3 +267,28 @@ func test_kerb_spot_reproduces_every_baked_kerb() -> bool:
 	# were baked with is meaningless in a new district): 15 stops named a side, 6 still do.
 	eq(hinted, 6, "the hints carry the 6 stops that still name a side")
 	return true
+
+
+## New (G-590, mission redesign phase 0): every contact and character of the open-world overlay
+## (`world_missions.json`) stands where a player can walk up to them: inside the world, outside
+## every building, off every carriageway, and a short walk from a road.
+func test_contacts_stand_on_open_ground_beside_a_road() -> bool:
+	var g := c.graph
+	ok(g != null and g.ok(), "the overlay loads")
+	if g == null:
+		return true
+	gt(g.contacts.size(), 6, "contacts found")
+	for who in g.contacts:
+		var p := Vector2(who.x, who.z)
+		var lay := layout_at(p)
+		var hit := lay.nearest_road_point(p)
+		ok(not hit.is_empty(), "%s: a road nearby" % who.id)
+		if hit.is_empty():
+			continue
+		var road: Road = lay.roads[int(hit["road_index"])]
+		var gap := (hit["point"] as Vector2).distance_to(p)
+		gt(gap, road.width / 2.0 + 0.3, "%s: off the carriageway of %s (%.1f m)" % [who.id, road.name, gap])
+		lt(gap, 30.0, "%s: a short walk from %s (%.1f m)" % [who.id, road.name, gap])
+		no(lay.on_other_road(p, road.id, 0.3), "%s: on no other road" % who.id)
+		no(inside_a_building(p), "%s: outside every building" % who.id)
+	return true

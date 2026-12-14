@@ -63,19 +63,43 @@ class Settings:
 	var retire_beyond: float = 70.0
 	var kinds: Array[Kind] = []
 
-	## Cruising speed on an edge, m/s (`variation`: a stable 0..1 number per agent).
+	## Road index -> share of its cruising speed traffic keeps on its surface (cache).
+	var _feel: Dictionary[int, float] = {}
+	## Walkers' paces by agent id modulo its size (G-633, `CastPicker.walker_paces`): set before
+	## the agents first move, read-only after. Empty: everyone at 1.
+	var paces: PackedFloat32Array = PackedFloat32Array()
+
+	## The cruising-speed factor of agent `id` (`paces`).
+	func pace(id: int) -> float:
+		return paces[posmod(id, paces.size())] if not paces.is_empty() else 1.0
+
+	## Cruising speed on an edge, m/s (`variation`: a stable 0..1 number per agent). Traffic slows on
+	## damaged and unpaved roads as the player's vehicle does (`RoadStyle.feel`, G-450; G-642).
 	func speed(g: RoadGraph, e: int, variation: float) -> float:
 		if vehicles:
-			return float(ROAD_SPEED.get(g.kind(e), 6.5)) * (0.8 + variation * 0.35)
+			return float(ROAD_SPEED.get(g.kind(e), 6.5)) * (0.8 + variation * 0.35) * surface_share(g, e)
 		return 1.1 + variation * 0.5
+
+	## The share of top speed a road's surface leaves traffic (1 on good roads; the condition is
+	## the road's own, `RoadStyle.condition`, as drawn outside open country).
+	func surface_share(g: RoadGraph, e: int) -> float:
+		var ri := g.edge_road[e]
+		if not _feel.has(ri):
+			_feel[ri] = float(RoadStyle.feel(RoadStyle.condition(g.road(e)))["top_speed"])
+		return _feel[ri]
 
 	## Metres to the left of the centre line (India drives on the left).
 	## Vehicles: the middle of their lane of the lanes going their way (a one-way street uses
-	## the whole carriageway); pedestrians: on the verge, on either side.
-	func lane(g: RoadGraph, e: int, variation: float) -> float:
+	## the whole carriageway); pedestrians: on the verge, on the side `side` (1 left, -1 right;
+	## 0: by `variation`), or inside the parapet on a flyover, bridge or ramp, which has no verge
+	## to walk on beside it (G-531).
+	func lane(g: RoadGraph, e: int, variation: float, walk_side: float = 0.0) -> float:
 		var width := g.edge_width[e]
 		if not vehicles:
-			return (width / 2.0 + 1.4) * (1.0 if variation < 0.5 else -1.0)
+			var s := walk_side if walk_side != 0.0 else (1.0 if variation < 0.5 else -1.0)
+			if g.road(e).is_raised():
+				return maxf(0.6, width / 2.0 - 0.9) * s
+			return (width / 2.0 + 1.4) * s
 		var n := maxi(1, g.edge_lanes[e])
 		var oneway := g.edge_oneway[e] == 1
 		var side := width if oneway else width / 2.0

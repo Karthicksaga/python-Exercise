@@ -1,0 +1,138 @@
+{
+ "id": "pole_a_frame",
+ "kind": "street_furniture",
+ "source_id": "PWR1",
+ "ai_generated": false,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 2.105,
+  "width": 2.87,
+  "height": 6.305
+ },
+ "lods": [
+  {
+   "file": "pole_a_frame.glb",
+   "triangles": 944,
+   "bytes": 258100,
+   "textures": [
+    {
+     "name": "pillars_normal",
+     "mime": "image/jpeg",
+     "bytes": 70301
+    },
+    {
+     "name": "pillars_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 62298
+    },
+    {
+     "name": "pillars_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 78583
+    }
+   ]
+  },
+  {
+   "file": "pole_a_frame_lod1.glb",
+   "triangles": 398,
+   "bytes": 71908,
+   "textures": [
+    {
+     "name": "pillars_normal",
+     "mime": "image/jpeg",
+     "bytes": 14948
+    },
+    {
+     "name": "pillars_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 15617
+    },
+    {
+     "name": "pillars_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 19990
+    }
+   ]
+  },
+  {
+   "file": "pole_a_frame_lod2.glb",
+   "triangles": 66,
+   "bytes": 19620,
+   "textures": [
+    {
+     "name": "pillars_normal",
+     "mime": "image/jpeg",
+     "bytes": 3546
+    },
+    {
+     "name": "pillars_metallicRoughness",
+     "mime": "image/jpeg",
+     "bytes": 4696
+    },
+    {
+     "name": "pillars_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5391
+    }
+   ]
+  }
+ ],
+ "collision": [
+  {
+   "shape": "cylinder",
+   "centre": [
+    0.0,
+    3.152,
+    0.0
+   ],
+   "radius": 0.16,
+   "height": 6.305
+  }
+ ],
+ "credit": {
+  "source_id": "PWR1",
+  "name": "Abandoned street lights pack",
+  "artist": "sergeilihandristov",
+  "artist_url": "https://sketchfab.com/sergeilihandristov",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda",
+  "ai_generated": false
+ },
+ "credit_line": "\"Abandoned street lights pack\" by sergeilihandristov (https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda), CC Attribution, modified",
+ "lod_distances_m": [
+  20,
+  80,
+  250
+ ],
+ "budget": {
+  "lod0": 1500,
+  "lod1": 400,
+  "lod2": 80,
+  "texture_px": 512
+ },
+ "batch": "street",
+ "lod_quality": [
+  {
+   "lod": 0,
+   "method": "lod0",
+   "coverage_vs_source": 1.0,
+   "stray_vs_source": 0.0
+  },
+  {
+   "lod": 1,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 400
+  },
+  {
+   "lod": 2,
+   "method": "collapse from prev",
+   "coverage": 1.0,
+   "stray": 0.0,
+   "target": 80
+  }
+ ],
+ "notes": "Weathered distribution / street-light pole from the abandoned street-lights pack (artist's text mesh and ground disc deleted)."
+}

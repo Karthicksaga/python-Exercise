@@ -104,6 +104,33 @@ func test_sign_table_and_the_tamil_font() -> bool:
 	return true
 
 
+## The name plates (G-572) draw the stored public names with the same Tamil font: every Tamil letter
+## of every stored `name:ta` and of every bridge name's Tamil must be in it.
+func test_tamil_font_covers_every_stored_public_name() -> bool:
+	var font := load("res://assets/city/noto-sans-tamil-categories.woff2") as Font
+	var source := CityTestKit.regional()
+	var letters: Dictionary[int, bool] = {}
+	var names := 0
+	for tile: Vector2i in source.tiles:
+		for s in source.tile_detail(tile).signs:
+			if s.name_ta == "":
+				continue
+			names += 1
+			for ch: String in s.name_ta:
+				letters[ch.unicode_at(0)] = true
+	for en: String in RoadNamesTa.shared().by_name:
+		for ch: String in RoadNamesTa.shared().tamil_of(en):
+			letters[ch.unicode_at(0)] = true
+	var missing: PackedStringArray = []
+	for code: int in letters:
+		# The Tamil block; Latin letters, digits and punctuation come from the default font.
+		if code >= 0x0B80 and code <= 0x0BFF and not font.has_char(code):
+			missing.append("U+%04X" % code)
+	assert_true(names > 300, "stored Tamil public names (%d)" % names)
+	assert_eq(missing.size(), 0, "every Tamil letter of the stored names is in the font (%s)" % ", ".join(missing))
+	return true
+
+
 func test_shop_signs_say_the_category_of_what_is_mapped() -> bool:
 	var table := SignCategories.shared()
 	var b := _house(900001, &"flat", _rect(10, 8))

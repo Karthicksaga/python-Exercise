@@ -334,6 +334,8 @@ func _load(i: int, id: String) -> void:
 		return
 	var f := HumanFigure.new()
 	f.name = "Person%d" % i
+	# Passengers never punch, jump or carry: no action clips to retarget (G-634).
+	f.wants_actions = false
 	f.visible = false
 	add_child(f)
 	var error := await f.load_model(path, _manifest.height(id))

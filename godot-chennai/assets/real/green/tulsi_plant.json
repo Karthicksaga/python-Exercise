@@ -1,0 +1,105 @@
+{
+ "id": "tulsi_plant",
+ "kind": "plant",
+ "source_id": "PLT3",
+ "ai_generated": true,
+ "frame": "glTF / Godot: Y up, metres, origin centred on the ground; vehicles face -Z, props face +Z",
+ "size_m": {
+  "length": 0.425,
+  "width": 0.378,
+  "height": 0.584
+ },
+ "lods": [
+  {
+   "file": "tulsi_plant.glb",
+   "triangles": 1953,
+   "bytes": 215516,
+   "textures": [
+    {
+     "name": "material_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 73268,
+     "px": [
+      512,
+      512
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "tulsi_plant_lod1.glb",
+   "triangles": 500,
+   "bytes": 67316,
+   "textures": [
+    {
+     "name": "material_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 20673,
+     "px": [
+      256,
+      256
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  },
+  {
+   "file": "tulsi_plant_lod2.glb",
+   "triangles": 60,
+   "bytes": 13100,
+   "textures": [
+    {
+     "name": "material_0_baseColor",
+     "mime": "image/jpeg",
+     "bytes": 5654,
+     "px": [
+      128,
+      128
+     ]
+    }
+   ],
+   "min_y_m": 0.0
+  }
+ ],
+ "collision": [
+  {
+   "shape": "box",
+   "centre": [
+    0.0,
+    0.3,
+    -0.0
+   ],
+   "size": [
+    0.399,
+    0.6,
+    0.431
+   ]
+  }
+ ],
+ "credit": {
+  "source_id": "PLT3",
+  "name": "a cloesup shot of tulsi plant",
+  "artist": "anandjha2499",
+  "artist_url": "https://sketchfab.com/anandjha2499",
+  "licence": "CC Attribution",
+  "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+  "url": "https://sketchfab.com/3d-models/a-cloesup-shot-of-tulsi-plant-cfa1d5a4e84e4094937c79cd2e7c2c9d",
+  "ai_generated": true
+ },
+ "credit_line": "\"a cloesup shot of tulsi plant\" by anandjha2499 (https://sketchfab.com/3d-models/a-cloesup-shot-of-tulsi-plant-cfa1d5a4e84e4094937c79cd2e7c2c9d), CC Attribution, modified",
+ "lod_distances_m": [
+  12,
+  50,
+  150
+ ],
+ "budget": {
+  "lod0": 2000,
+  "lod1": 500,
+  "lod2": 60,
+  "texture_px": 512
+ },
+ "alpha_modes": {
+  "material_0": "OPAQUE"
+ }
+}
