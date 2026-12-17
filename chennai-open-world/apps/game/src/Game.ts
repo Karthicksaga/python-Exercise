@@ -52,6 +52,7 @@ import locomotion from "../../../assets/optimized/locomotion.glb?inline";
 import { peopleSources } from "./peopleFiles";
 import { loadSignFont } from "@cow/game-engine";
 import signFont from "../../../assets/fonts/noto-sans-tamil-signs.woff2?inline";
+import { SURFACE_SOURCES } from "./surfaceTextures";
 import acUnit from "../../../assets/optimized/props/ac_unit.glb?inline";
 import barrel from "../../../assets/optimized/props/barrel.glb?inline";
 import clayPots from "../../../assets/optimized/props/clay_pots.glb?inline";
@@ -685,6 +686,8 @@ export class Game {
     await shown();
     // The Tamil font for shop signs loads while the world does; the game starts without it.
     const signFontLoaded = loadSignFont(signFont);
+    // The photographed surfaces decode while the world loads (no normal maps on the lite tier).
+    const surfacesLoaded = loadSurfaces(SURFACE_SOURCES, pickQuality() !== "lite");
     // Street props made in Blender (assets/README.md), baked once and merged per chunk.
     const propsLoaded = loadPropAssets({ handcart, crates, barrel, clayPots, acUnit, dish });
     // Vehicles modelled in Blender (tools/blender); ground = ride height plus settled suspension below the chassis centre.
@@ -704,7 +707,8 @@ export class Game {
     const { spawn } = content;
 
     const renderer = new SceneRenderer({ canvas, quality: pickQuality() });
-    const mapView = new MapView(map, new THREE.Color(HAZE), renderer.sunOffset);
+    const surfaces = await surfacesLoaded;
+    const mapView = new MapView(map, new THREE.Color(HAZE), renderer.sunOffset, surfaces.earth);
     renderer.scene.add(mapView.object);
     renderer.reflect(mapView.dome);
 
@@ -724,7 +728,7 @@ export class Game {
     await shown();
     await signFontLoaded;
     const props = await propsLoaded;
-    const chunks = new ChunkManager(map, world.chunks, renderer.scene, createChunkAssets(facadeAtlas(), props), {
+    const chunks = new ChunkManager(map, world.chunks, renderer.scene, createChunkAssets(facadeAtlas(surfaces.plaster.image), surfaces, props), {
       loaded: (chunk) => {
         minimap?.addBuildings(chunk.key, chunk.buildings);
         const group = physics.createStaticGroup();
