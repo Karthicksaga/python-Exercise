@@ -164,6 +164,9 @@ func (s *Server) Handler() http.Handler {
 		"POST /api/admin/drivers/{id}/claim": s.adminClaim, "GET /api/admin/drivers/{id}/documents": s.adminDocumentVersions,
 		"GET /api/admin/document-versions/{version}": s.adminDocumentVersion,
 	}
+	for pattern, handler := range s.circleRoutes() {
+		routes[pattern] = handler
+	}
 	for pattern, handler := range s.companionRoutes() {
 		routes[pattern] = handler
 	}

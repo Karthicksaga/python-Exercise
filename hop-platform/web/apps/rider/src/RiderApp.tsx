@@ -1,3 +1,4 @@
+import { readDraft, saveDraft, clearDraft, readPending, writePending, type PendingBooking } from "./bookingDraft";
 import BookingWorkspace from "./BookingWorkspace";
 import VehicleArt from "@hop/shared/VehicleArt";
 import RideHistory from "./RideHistory";
@@ -51,6 +52,16 @@ export default function RiderApp() {
   useLang();
   const s = useSession();
   const { user, data, areas, vehicles, notify, setNotice, refresh, lowData, loading, signingOut, dark, toggleDark, development, phoneLogin, connection, notice, stateReady, permission, requestPermission, live, setUser } = s;
+  const [instructions, setInstructions] = useState("");
+  const [draftOwner, setDraftOwner] = useState("");
+  const restoredSelection = useRef(false);
+  const [restored, setRestored] = useState(false);
+  const [pendingBooking, setPendingBooking] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => { const update=()=>setOnline(navigator.onLine); window.addEventListener("online",update); window.addEventListener("offline",update); return ()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);}; },[]);
+  const bookingLock = useRef(false);
+  const [nearbyStatus, setNearbyStatus] = useState<"loading"|"ready"|"error">("loading");
+  const [nearbyRetry, setNearbyRetry] = useState(0);
   const [placesOpen, setPlacesOpen] = useState(false);
   const [extras, setExtras] = useState<BookingExtrasValue>({});
   const [gender, setGender] = useState("");
@@ -79,12 +90,7 @@ export default function RiderApp() {
     [nearbyDrivers, setNearbyDrivers] = useState<NearbyDriver[]>([]),
     [now, setNow] = useState(Date.now());
   const bookingKey = useRef(""),
-    bookingAttempt = useRef<{
-      quote_id: string;
-      request_key: string;
-      payment_method: PayMethod;
-      offer_paise?: number;
-    } | null>(null);
+    bookingAttempt = useRef<PendingBooking | null>(null);
 
   const changeTab = (nextTab: string, replace = false) => {
     if (nextTab === tab) return;
@@ -98,7 +104,7 @@ export default function RiderApp() {
   };
 
   const changeStep = (nextStep: "where" | "choose" | "confirm", replace = false) => {
-    if (nextStep === step) return;
+    if (nextStep === step || pendingBooking || busy) return;
     setStep(nextStep);
     const state = { tab, step: nextStep };
     if (replace) {
@@ -136,39 +142,40 @@ export default function RiderApp() {
       return;
     }
     let live = true;
+    setNearby(null); setNearbyDrivers([]); setNearbyStatus("loading");
     const load = () =>
       api<{ nearby: Nearby[]; drivers: NearbyDriver[] }>(`/api/nearby?lat=${pickup.lat}&lng=${pickup.lng}${pink ? "&pink=1" : ""}`)
         .then((r) => {
           if (!live) return;
+          setNearbyStatus("ready");
           setNearby(r.nearby ?? []);
           setNearbyDrivers(r.drivers ?? []);
         })
-        .catch(() => live && setNearby(null));
+        .catch(() => { if (live) { setNearby(null); setNearbyDrivers([]); setNearbyStatus("error"); } });
     void load();
     const timer = setInterval(load, lowData ? 20000 : 6000);
     return () => {
       live = false;
       clearInterval(timer);
     };
-  }, [user, pickup?.lat, pickup?.lng, pink, lowData]);
+  }, [user, pickup?.lat, pickup?.lng, pink, lowData, nearbyRetry]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
     setQuote(null);
-    bookingKey.current = "";
-    bookingAttempt.current = null;
+    if (!bookingAttempt.current) bookingKey.current = "";
     setOffer("");
   }, [area, pickup, dropoff, payment, vehicleCategory, trip, promo, pink, routeIndex]);
   useEffect(() => {
     // Show the fare and road route as soon as both places are chosen, like a ride-hailing app.
-    if (!user || !area || !pickup || !vehicleCategory) return;
+    if (!user || !area || !pickup || !vehicleCategory || pendingBooking) return;
     if (trip.trip_type !== "rental" && !dropoff) return;
     const timer = setTimeout(() => void estimate(), 800);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, area, pickup, dropoff, vehicleCategory, trip, promo, pink, routeIndex]);
+  }, [user, area, pickup, dropoff, vehicleCategory, trip, promo, pink, routeIndex, pendingBooking]);
   const areaVehicles = vehicles.filter((item) => item.area_id === area);
   const myRides = data.rides.filter((r) => r.mine);
   const current = myRides.find((r) => active(r));
@@ -190,6 +197,7 @@ export default function RiderApp() {
     prevRide.current = current ? { id: current.id, status: current.status } : null;
   }, [current?.id, current?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   async function estimate() {
+    if (pendingBooking || bookingLock.current) return;
     setBusy(true);
     setNotice("");
     try {
@@ -237,29 +245,48 @@ export default function RiderApp() {
       return;
     }
     setGoOfflineAsk(false);
+    bookingLock.current = true;
     setBusy(true);
     const body = bookingAttempt.current ?? {
-      quote_id: quote.id,
+      quote_id: quote!.id,
       request_key: bookingKey.current,
       payment_method: payment,
       ...extras,
       ...(share && { favorite_first: false }),
-      ...(share && quote.shared_fare_paise ? { share: true } : offerPaise && offerPaise !== quote.fare_paise && { offer_paise: offerPaise }),
+      ...(instructions.trim() && { pickup_instructions: instructions.trim() }),
+      ...(share && quote!.shared_fare_paise ? { share: true } : offerPaise && offerPaise !== quote!.fare_paise && { offer_paise: offerPaise }),
     };
     bookingAttempt.current = body;
+    if (user) writePending(user.id, body);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    let bookingConfirmed = false;
     try {
-      await api("/api/rides", { ...body, ...(goOffline && { go_offline: true }) });
+      await api("/api/rides", { ...body, ...(goOffline && { go_offline: true }) }, controller.signal);
+      bookingConfirmed = true;
       setQuote(null);
-      changeStep("where", true);
+      setPendingBooking(false);
+      setStep("where"); window.history.replaceState({tab:"ride",step:"where"}, "");
       bookingAttempt.current = null;
+      setInstructions(""); setPickup(null); setDropoff(null); setRestored(false);
+      if (user) { clearDraft(user.id); writePending(user.id,null); }
       await refresh();
       showMoment({ vehicle: vehicleCategory, kind: "booked", title: "Ride requested!", sub: "Alerting drivers near you…" });
       notify("Ride requested. Waiting for a nearby approved driver.");
     } catch (e) {
-      if (e instanceof APIError && e.code === "driver_online") setGoOfflineAsk(true);
-      notify((e as Error).message);
+      if (bookingConfirmed) {
+        notify("Ride requested successfully. Reload to update your ride status.");
+      } else if (e instanceof APIError && e.status < 500) {
+        bookingAttempt.current = null; setPendingBooking(false);
+        if (user) writePending(user.id,null);
+        if (e.code === "driver_online") setGoOfflineAsk(true);
+        notify(e.message);
+      } else {
+        setPendingBooking(true);
+        notify("We could not confirm the booking outcome. Retry the same request safely below.");
+      }
     } finally {
-      setBusy(false);
+      clearTimeout(timeout); bookingLock.current = false; setBusy(false);
     }
   }
   const signedIn = Boolean(user);
@@ -270,7 +297,7 @@ export default function RiderApp() {
         setAvatarColor(d.avatar_color);
         setGender(d.gender);
         if (d.default_payment === "upi" || d.default_payment === "wallet") setPayment(d.default_payment);
-        if (d.default_vehicle) setVehicleCategory(d.default_vehicle);
+        if (d.default_vehicle && !restoredSelection.current) setVehicleCategory(d.default_vehicle);
       })
       .catch(() => undefined);
   }, [signedIn]);
@@ -320,6 +347,19 @@ export default function RiderApp() {
   const locationRequest = useRef(0);
   useEffect(() => {
     if (!user || !areas.length) return;
+    if (draftOwner !== user.id) {
+      const draft = readDraft(user.id);
+      const pending = readPending(user.id);
+      bookingAttempt.current = pending; setPendingBooking(!!pending);
+      setDraftOwner(user.id);
+      if (draft && areas.some(a => a.id === draft.area) && vehicles.some(v => v.area_id===draft.area && v.category===draft.vehicleCategory)) {
+        restoredSelection.current = true;
+        setArea(draft.area); setPickup(draft.pickup); setDropoff(draft.dropoff); setVehicleCategory(draft.vehicleCategory); setTrip(draft.trip); setInstructions(draft.instructions);
+        setStep(pending ? "confirm" : draft.pickup && (draft.dropoff || draft.trip.trip_type === "rental") ? draft.step : "where");
+        setFollowGps(false); setLocState("ready"); setRestored(true); return;
+      }
+      if (pending) setStep("confirm");
+    }
     if (!navigator.geolocation) return setLocState("denied");
     let live = true;
     const request = ++locationRequest.current;
@@ -347,6 +387,15 @@ export default function RiderApp() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, areas, detectTick]);
+  useEffect(() => {
+    if (!user || draftOwner!==user.id || !area || current) return;
+    saveDraft(user.id,{area,pickup,dropoff,vehicleCategory,trip,step,instructions});
+  },[user?.id,draftOwner,area,pickup,dropoff,vehicleCategory,trip,step,instructions,current?.id]);
+  useEffect(() => {
+    if (user || !draftOwner) return;
+    clearDraft(draftOwner); writePending(draftOwner,null); setDraftOwner("");
+    setPickup(null); setDropoff(null); setInstructions(""); setPendingBooking(false); bookingAttempt.current=null; restoredSelection.current=false;
+  },[user,draftOwner]);
   const choosePickup = (point: Point | null) => {
     setFollowGps(false);
     setPickup(point);
@@ -796,7 +845,7 @@ export default function RiderApp() {
                           )}
                           {step === "confirm" && (
                             <>
-                              <button type="button" className="text-button back" onClick={() => changeStep("choose")}>← Change ride</button>
+                              <button type="button" className="text-button back" disabled={busy || pendingBooking} onClick={() => changeStep("choose")}>← Change ride</button>
                               <section className="booking-route-summary" aria-label="Trip summary">
                                 <div><h3>Trip summary</h3><button type="button" className="text-button" onClick={() => changeStep("where")}>Edit route</button></div>
                                 {quote && <div className="booking-summary-fare">
@@ -916,6 +965,7 @@ export default function RiderApp() {
                             </strong>
                           </div>
                           <details className="booking-advanced"><summary>Sharing & optional fare offer</summary>
+                          <fieldset disabled={busy || pendingBooking}>
                           <ShareToggle quote={quote} value={share} onChange={setShare} />
                           {!share && <label>
                             Your fare offer (₹, optional — drivers can accept or counter)
@@ -935,6 +985,7 @@ export default function RiderApp() {
                               Offer must be between {money(Math.ceil(quote.fare_paise * 0.7))} and {money(Math.floor(quote.fare_paise * 1.5))}.
                             </p>
                           )}
+                          </fieldset>
                           </details>
                           <p className="booking-validity" role="status">
                             {Date.parse(quote.expires_at) <= now ? "Quote expired — refresh to request your ride. " : "Quote valid for "}
@@ -951,7 +1002,7 @@ export default function RiderApp() {
                           <button
                             className="full"
                             disabled={
-                              busy || (!share && offerBad) || Date.parse(quote.expires_at) <= now
+                              busy || !online || pendingBooking || (!share && offerBad) || Date.parse(quote.expires_at) <= now
                             }
                             onClick={() => void book()}
                           >
@@ -962,7 +1013,7 @@ export default function RiderApp() {
                           </button>
                           <button
                             className="text-button"
-                            disabled={busy}
+                            disabled={busy || pendingBooking}
                             onClick={estimate}
                           >
                             Refresh quote
@@ -1080,7 +1131,7 @@ export default function RiderApp() {
             )}
             {tab === "wallet" && <WalletPanel notify={notify} />}
             {tab === "more" && (
-              <CompanionPanel rides={data.rides} saved={data.saved_locations} notify={notify} />
+              <CompanionPanel circleEnabled={s.features.hopCircle} rides={data.rides} saved={data.saved_locations} notify={notify} />
             )}
           </>
         )}
