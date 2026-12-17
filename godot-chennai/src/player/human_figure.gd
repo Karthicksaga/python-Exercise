@@ -316,9 +316,18 @@ func load_model(path: String, height: float = 0.0) -> String:
 	actions = acted
 	_install(instance, sk, new_rig, soles, all_feet, result, height, meshes)
 	model_loaded.emit()
-	if acted != null and MoveClips.available():
-		_load_vehicle_moves(new_rig, skeleton_path, soles.subset(result.candidates))
+	if acted != null and (MoveClips.available() or wants_swim):
+		_load_more_moves(new_rig, skeleton_path, soles.subset(result.candidates))
 	return ""
+
+
+## After the figure stands: the vehicle clips, then (`wants_swim`) the swim clips, one after the
+## other so they never replace `actions` at once. Fire and forget.
+func _load_more_moves(new_rig: RigData, skeleton_path: String, soles: SoleSet) -> void:
+	if MoveClips.available():
+		await _load_vehicle_moves(new_rig, skeleton_path, soles)
+	if wants_swim and is_inside_tree():
+		await load_swim()
 
 
 ## Getting in and out of cars on the motion-capture clips (G-1370): retargeted on a worker after
@@ -487,6 +496,24 @@ func _build_tree() -> void:
 			blend.connect_node(layer, 1, layer + "_seek")
 			last = layer
 			x += 400.0
+		if has_action(&"swim") and has_action(&"tread"):
+			# Swimming (G-2620): treading water and the crawl, blended by the stroke, over everything.
+			for n: String in ["swim", "tread"]:
+				var sc := AnimationNodeAnimation.new()
+				sc.animation = n
+				blend.add_node(n + "_clip", sc, Vector2(x, 700))
+				blend.add_node(n + "_seek", AnimationNodeTimeSeek.new(), Vector2(x, 820))
+				blend.connect_node(n + "_seek", 0, n + "_clip")
+				x += 200.0
+			var stroke := AnimationNodeBlend2.new()
+			blend.add_node("stroke", stroke, Vector2(x, 760))
+			blend.connect_node("stroke", 0, "tread_seek")
+			blend.connect_node("stroke", 1, "swim_seek")
+			var in_water := AnimationNodeBlend2.new()
+			blend.add_node("swimming", in_water, Vector2(x + 200, 660))
+			blend.connect_node("swimming", 0, last)
+			blend.connect_node("swimming", 1, "stroke")
+			last = "swimming"
 	blend.connect_node("output", 0, last)
 	tree.tree_root = blend
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -752,7 +779,14 @@ func advance(dt: float, speed: float, grounded: bool) -> void:
 	# Thrown off the feet is not a jump: the knockdown draws the flight (G-632).
 	_air_step(dt, grounded or seated or knocked)
 	_action_step(dt)
+	var in_water := _swim_step(dt, speed)
 	tree.advance(dt)
+	if in_water:
+		# Afloat (G-2620): the clips hold the whole body; nothing plants it, leans it or swings it.
+		if _head_hidden:
+			_shrink_head(true)
+		_last_speed = speed
+		return
 	if absf(body_turn) > 0.0001 and poser != null:
 		# The whole body turned about its hips (G-1370): a car clip that turns from the door to the
 		# seat plays on a node already facing the seat.
@@ -1020,6 +1054,72 @@ func _holds_by_clip(id: StringName) -> bool:
 ## True while the model has action clip `name` (callers fall back to the poses otherwise).
 func has_action(name: StringName) -> bool:
 	return actions != null and actions.clips.has(String(name))
+
+
+## ---- Swimming (G-2620) ----
+
+## Swim clips are retargeted for this figure after its model loads (`SwimClips`; the player).
+var wants_swim: bool = false
+## Afloat: the swim clips take the body (eased in and out over SWIM_FADE).
+var swimming: bool = false
+## 0 treading water .. 1 the full crawl; follows the swimming speed.
+var swim_stroke: float = 0.0
+var swim_weight: float = 0.0
+var _swim_time: float = 0.0
+var _tread_time: float = 0.0
+const SWIM_FADE := 0.3
+## The crawl's speed at its clip's own rate (one cycle `SwimClips` long), m/s.
+const CRAWL_CLIP_SPEED := 1.4
+## The stroke follows the speed: treading below SWIM_STROKE_FROM, the full crawl from SWIM_STROKE_TO.
+const SWIM_STROKE_FROM := 0.15
+const SWIM_STROKE_TO := 0.7
+
+
+## True once the swim and tread clips are on this figure.
+func can_swim() -> bool:
+	return tree != null and has_action(&"swim") and has_action(&"tread") and tree.tree_root is AnimationNodeBlendTree and (tree.tree_root as AnimationNodeBlendTree).has_node("swimming")
+
+
+## How far below the water's surface the figure's feet go: the crawl's hips just under it (the back at
+## the surface), treading the chin at it; blended by the stroke. Metres, for `PlayerController`.
+func swim_drop() -> float:
+	if rig == null or _hips < 0:
+		return 0.95
+	var hips_h := (rig.rest_model()[_hips].origin.y - _rest_low) * model_scale
+	var tall := hips_h / 0.53
+	return lerpf(tall * 0.84, hips_h + 0.1, swim_stroke)
+
+
+## Retargets the swim clips for this model on a worker and adds them (fire and forget).
+func load_swim() -> void:
+	if model == null or skeleton == null or rig == null or actions == null or can_swim():
+		return
+	var for_model := model
+	var res := await SwimClips.retarget(rig, String(model.get_path_to(skeleton)), get_tree())
+	if res == null or model != for_model or tree == null or actions == null:
+		return
+	actions = MoveClips.merged(actions, res)
+	# The tree gets its swim nodes; built again now, while the figure stands (its state is the gait's).
+	_build_tree()
+
+
+func _swim_step(dt: float, speed: float) -> bool:
+	var target := 1.0 if swimming else 0.0
+	swim_weight = target if dt <= 0.0 else move_toward(swim_weight, target, dt / SWIM_FADE)
+	if not can_swim():
+		swim_weight = 0.0
+		return false
+	var want := smoothstep(SWIM_STROKE_FROM, SWIM_STROKE_TO, speed) if swimming else swim_stroke
+	swim_stroke = want if dt <= 0.0 else move_toward(swim_stroke, want, dt * 2.0)
+	var swim_len := maxf(0.01, clip_length("swim"))
+	var tread_len := maxf(0.01, clip_length("tread"))
+	_swim_time = fmod(_swim_time + dt * clampf(speed / CRAWL_CLIP_SPEED, 0.55, 1.3), swim_len)
+	_tread_time = fmod(_tread_time + dt, tread_len)
+	tree.set("parameters/swim_seek/seek_request", _swim_time)
+	tree.set("parameters/tread_seek/seek_request", _tread_time)
+	tree.set("parameters/stroke/blend_amount", swim_stroke)
+	tree.set("parameters/swimming/blend_amount", swim_weight)
+	return swim_weight > 0.001
 
 
 ## The jump's take-off (the controller's `jumped`): the end of the clip's push from the ground,

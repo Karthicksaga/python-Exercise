@@ -56,6 +56,13 @@ var _sea: WorldSea = null
 var _sea_box: Rect2 = Rect2()
 var _anchors: PackedVector2Array = PackedVector2Array()
 var _segments: Dictionary[Vector2i, PackedInt64Array] = {}
+## Inland water (18 Dec 2026, G-2622): the map's water and reservoir outlines and the drawn rivers,
+## canals and streams (centre line and half width) round the area, so nobody is put in a river.
+var _water: Array[PackedVector2Array] = []
+var _water_boxes: Array[Rect2] = []
+var _rivers: Array[PackedVector2Array] = []
+var _river_half: PackedFloat32Array = PackedFloat32Array()
+var _river_boxes: Array[Rect2] = []
 var _kinds: Dictionary[int, StringName] = {}
 
 
@@ -132,6 +139,49 @@ func segments_near(p: Vector2, radius: float, visit: Callable) -> void:
 			for code: int in _segments.get(Vector2i(cx, cz), PackedInt64Array()):
 				if visit.call(code >> 16, code & 0xffff) == true:
 					return
+
+
+## The inland water of the area (`AiArea.build`): water and reservoir outlines, and the drawn
+## waterways (rivers, canals, streams; tunnels left out) as centre lines with their widths.
+func set_water(areas: Array[WorldArea], waterways: Array[WorldWaterway]) -> void:
+	_water.clear()
+	_water_boxes.clear()
+	_rivers.clear()
+	_river_half = PackedFloat32Array()
+	_river_boxes.clear()
+	for a in areas:
+		if (a.kind == &"water" or a.kind == &"reservoir") and a.outline.size() >= 3:
+			_water.append(a.outline)
+			_water_boxes.append(_box(a.outline))
+	for w in waterways:
+		if w.tunnel or not RIVER_KINDS.has(w.kind) or w.points.size() < 2:
+			continue
+		_rivers.append(w.points)
+		_river_half.append(w.width * 0.5)
+		_river_boxes.append(_box(w.points).grow(w.width * 0.5))
+
+
+## The waterway kinds drawn as water (as `WaterMeshes.RIVER_KINDS`).
+const RIVER_KINDS: Array[StringName] = [&"river", &"canal", &"stream"]
+
+
+## True in the sea, a mapped pond, lake, tank or reservoir, or a drawn river, canal or stream (the
+## water's surface is below the ground there: nobody stands or walks in it).
+func in_water(p: Vector2) -> bool:
+	if in_sea(p):
+		return true
+	for i in _water.size():
+		if _water_boxes[i].has_point(p) and Geometry2D.is_point_in_polygon(p, _water[i]):
+			return true
+	for i in _rivers.size():
+		if not _river_boxes[i].has_point(p):
+			continue
+		var line := _rivers[i]
+		var half := _river_half[i]
+		for k in line.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1]).distance_squared_to(p) <= half * half:
+				return true
+	return false
 
 
 func in_sea(p: Vector2) -> bool:

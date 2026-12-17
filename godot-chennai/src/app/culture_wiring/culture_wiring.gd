@@ -103,6 +103,7 @@ func _build() -> void:
 	water = SwimWater.make(data.swim, world.source.get_sea() if world != null and world.source != null else null, _waterways_near, _areas_near)
 	if world != null and world.source != null:
 		water.bounds = world.source.get_bounds()
+	water.roads = _roads_near
 	swim = SwimState.make(data.swim, water)
 	swim.low_energy.connect(_on_low_energy)
 	swim.exhausted.connect(_on_exhausted)
@@ -124,6 +125,17 @@ func _ready() -> void:
 		rig.controls.action_context.add_source(_offer)
 	if rig != null:
 		rig.body.swim_mover = _swim_mover
+		rig.body.swim_started.connect(_on_swim_changed.bind(true))
+		rig.body.swim_ended.connect(_on_swim_changed.bind(false))
+
+
+## In the water (G-2620): ACTION offers only GET OUT, and the fight's buttons and JUMP are put away
+## (the weapon goes back on the body, `CombatWiring`). Out: everything as before.
+func _on_swim_changed(on: bool) -> void:
+	if rig == null or rig.controls == null:
+		return
+	rig.controls.action_context.only = _offer if on else Callable()
+	rig.controls.set_swimming(on)
 
 
 ## Gives the peace zones to the systems that keep their rules (`DrivingWiring`, `Carjacking`,
@@ -349,6 +361,28 @@ func _waterways_near(point: Vector2, radius: float) -> Array[WorldWaterway]:
 	return out
 
 
+## The roads near a world point, from the city's layout of its tile (only a tile already laid out; never
+## waits for one on the main thread), for `SwimWater.open_water`'s causeway test.
+func _roads_near(point: Vector2, radius: float) -> Array[Road]:
+	var out: Array[Road] = []
+	if world == null or world.layouts == null or world.source == null:
+		return out
+	var cell := world.source.cell_at(point)
+	var regional := world.source as RegionalWorldSource
+	if regional != null and not world.layouts.has_tile(regional.tile_of(cell)):
+		return out
+	var layout := world.layouts.layout_for(cell)
+	if layout == null:
+		return out
+	var seen: Dictionary[int, bool] = {}
+	layout.segments_near(point, radius, func(ri: int, _i: int) -> bool:
+		if not seen.has(ri):
+			seen[ri] = true
+			out.append(layout.roads[ri])
+		return false)
+	return out
+
+
 ## The swimmable water areas near a world point (G-2450): ponds, lakes, tanks and reservoirs of the
 ## chunks that are built and shown, prepared once per chunk build (`SwimWater.patches_of`) and kept
 ## while that build is shown. Never reads a chunk file: a chunk that is not shown has no water yet.
@@ -452,7 +486,10 @@ func _walked_in(here: Vector2) -> void:
 		return
 	var feet := rig.body.global_position.y
 	if feet > wet.surface + 0.3 or feet < wet.surface - 2.0:
-		return
+		# Or on the flat ground over a river or a pond, past its bank (a gap in the bund, out of a car
+		# that went in; G-2621): there is no ground there, only the water drawn below it.
+		if water.open_water(here, feet, swim.rules.auto_depth) == null:
+			return
 	var start := swim.begin_here(here)
 	if is_inf(start.x):
 		return

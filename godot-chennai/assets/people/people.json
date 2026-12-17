@@ -3454,6 +3454,318 @@
         "clothes/cortu_jeans_shorts",
         "clothes/shoes05"
       ]
+    },
+    {
+      "id": "police-officer",
+      "file": "police_officer.glb",
+      "sex": "male",
+      "age": "middle",
+      "years": 44,
+      "child": false,
+      "roles": [
+        "police"
+      ],
+      "clothing": [
+        "uniform"
+      ],
+      "outfit": "khaki police uniform with half sleeves, dark belt with a holster, peaked cap, dark boots, moustache",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "indian_police_officer.glb",
+      "figureLabel": "Police Officer",
+      "alsoFigures": [],
+      "note": "the owner's model (the source's badges and name plate are kept as modelled)",
+      "heightM": 1.774,
+      "seatHeightM": 0.454,
+      "clipSpeedsMps": {
+        "walk": 1.119,
+        "run": 1.993
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 9700,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3400,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Indian Police Officer\" by G5indianMods-Best GTA 5 & Fivem Mod Hub (https://sketchfab.com/G5indianMods), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/indian-police-officer-12448a51b51e48bf9382d0b84e7f84fc; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/indian_police_officer.glb"
+      ]
+    },
+    {
+      "id": "brawler",
+      "file": "brawler.glb",
+      "sex": "male",
+      "age": "young",
+      "years": 30,
+      "child": false,
+      "roles": [
+        "pedestrian",
+        "worker"
+      ],
+      "clothing": [
+        "casual"
+      ],
+      "outfit": "white ribbed vest, blue jeans, tattooed arms, short hair",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "brawler_-_game-ready_character.glb",
+      "figureLabel": "Brawler",
+      "alsoFigures": [],
+      "note": "the owner's model",
+      "heightM": 1.813,
+      "seatHeightM": 0.458,
+      "clipSpeedsMps": {
+        "walk": 1.143,
+        "run": 2.034
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 8692,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3399,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Brawler - Game-Ready Character\" by Zihaan3D (https://sketchfab.com/sihagames), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/brawler-game-ready-character-1b562d3662c64ab7a963639f2e465e19; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/brawler_-_game-ready_character.glb"
+      ]
+    },
+    {
+      "id": "kurta-man",
+      "file": "kurta_man.glb",
+      "sex": "male",
+      "age": "middle",
+      "years": 40,
+      "child": false,
+      "roles": [
+        "pedestrian",
+        "passenger",
+        "traditional"
+      ],
+      "clothing": [
+        "kurta",
+        "traditional"
+      ],
+      "outfit": "dark brown knee-length kurta and matching pyjama trousers, sandals, short beard",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "indian_man_in_kurta.glb",
+      "figureLabel": "Man in Kurta",
+      "alsoFigures": [],
+      "note": "the owner's model",
+      "heightM": 1.733,
+      "seatHeightM": 0.361,
+      "clipSpeedsMps": {
+        "walk": 1.031,
+        "run": 1.833
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 9700,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3400,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Indian Man In Kurta\" by Pixel_Monster (https://sketchfab.com/ar.jethin), SKETCHFAB Standard (https://sketchfab.com/licenses), https://sketchfab.com/3d-models/indian-man-in-kurta-a7fcb7ce36984b1b860ac7e476033bb1; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/indian_man_in_kurta.glb"
+      ]
+    },
+    {
+      "id": "saree-woman",
+      "file": "saree_woman.glb",
+      "sex": "female",
+      "age": "young",
+      "years": 32,
+      "child": false,
+      "roles": [
+        "pedestrian",
+        "passenger",
+        "homemaker",
+        "traditional"
+      ],
+      "clothing": [
+        "saree",
+        "traditional"
+      ],
+      "outfit": "dark teal printed saree with a rust border, dark blouse, long dark hair",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "indian_woman_in_saree.glb",
+      "figureLabel": "Woman in Saree",
+      "alsoFigures": [],
+      "note": "the owner's model",
+      "heightM": 1.626,
+      "seatHeightM": 0.315,
+      "clipSpeedsMps": {
+        "walk": 0.993,
+        "run": 1.763
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 9210,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3400,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Indian Woman in Saree\" by Pixel_Monster (https://sketchfab.com/ar.jethin), SKETCHFAB Standard (https://sketchfab.com/licenses), https://sketchfab.com/3d-models/indian-woman-in-saree-b5965a93b03440dea65160f7cbac1fc7; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/indian_woman_in_saree.glb"
+      ]
+    },
+    {
+      "id": "coat-woman",
+      "file": "coat_woman.glb",
+      "sex": "female",
+      "age": "young",
+      "years": 29,
+      "child": false,
+      "roles": [
+        "pedestrian",
+        "passenger",
+        "office"
+      ],
+      "clothing": [
+        "office",
+        "casual"
+      ],
+      "outfit": "long camel coat over a white shirt, grey jeans, black heeled shoes, dark hair",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "lady_in_coat.glb",
+      "figureLabel": "Lady in Coat",
+      "alsoFigures": [],
+      "note": "the owner's model",
+      "heightM": 1.747,
+      "seatHeightM": 0.425,
+      "clipSpeedsMps": {
+        "walk": 1.016,
+        "run": 1.804
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 9700,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3383,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Lady in Coat\" by aribb (https://sketchfab.com/chantinlong1103), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/lady-in-coat-7d61e6e89cf74b1d857de39b32701ad7; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/lady_in_coat.glb"
+      ]
+    },
+    {
+      "id": "striped-tee-man",
+      "file": "striped_tee_man.glb",
+      "sex": "male",
+      "age": "young",
+      "years": 26,
+      "child": false,
+      "roles": [
+        "pedestrian",
+        "passenger"
+      ],
+      "clothing": [
+        "casual"
+      ],
+      "outfit": "brown-and-cream striped T-shirt, black trousers, dark shoes, short hair",
+      "board": "NewCharacter (the owner's own characters, Dec 2026)",
+      "figure": "alex_texel_a-pose.glb",
+      "figureLabel": "Man in Striped T-shirt",
+      "alsoFigures": [],
+      "note": "the owner's model",
+      "heightM": 1.754,
+      "seatHeightM": 0.394,
+      "clipSpeedsMps": {
+        "walk": 1.043,
+        "run": 1.873
+      },
+      "lods": [
+        {
+          "mesh": "Body",
+          "triangles": 9700,
+          "until": 30.0
+        },
+        {
+          "mesh": "Body_LOD1",
+          "triangles": 3400,
+          "from": 30.0
+        }
+      ],
+      "texture": 512,
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "sit",
+        "talk"
+      ],
+      "licence": "\"Alex Texel A-pose\" by alex.texelsales (https://sketchfab.com/alex.texelsales), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/alex-texel-a-pose-363167aa78b04d6f9cfb359f43233090; rigged on the cast skeleton by tools/blender/owner_cast.py; idle/walk/run retargeted from Quaternius' Universal Animation Library (CC0 1.0), sit/talk original (CC0); see assets/LICENSES.md",
+      "assets": [
+        "NewCharacter/alex_texel_a-pose.glb"
+      ]
     }
   ]
 }

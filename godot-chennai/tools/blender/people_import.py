@@ -11,7 +11,8 @@ player's clip rig `assets/animations/locomotion.glb` gets the same fps. Godot wr
     python3 tools/blender/people_import.py
     godot --headless --path godot-chennai --import
 
-`tools/build_people.sh` does all three. Files in assets/people/legacy/ (Foundation's copy of the
+`tools/build_people.sh` does all three; `python3 tools/blender/people_import.py a.glb b.glb` only those files
+(`tools/build_owner_cast.sh`). Files in assets/people/legacy/ (Foundation's copy of the
 Three.js cast) are left alone.
 """
 import os
@@ -32,9 +33,11 @@ def set_fps(text):
 
 
 def main():
+    # Optional: only these model files (e.g. `kurta_man.glb`), so the cast's own import files stay as they are.
+    only = set(sys.argv[1:])
     missing, changed = [], 0
     for name in sorted(os.listdir(PEOPLE)):
-        if not name.endswith(".glb"):
+        if not name.endswith(".glb") or (only and name not in only):
             continue
         path = os.path.join(PEOPLE, name + ".import")
         if not os.path.exists(path):

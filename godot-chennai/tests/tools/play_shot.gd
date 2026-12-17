@@ -10,6 +10,10 @@ extends SceneTree
 ## Saves <out>_<seconds>.png for each entry of --at (game seconds after play began). Waits in
 ## game time; loading itself can take minutes on a slow machine.
 ##
+## --character=<cast id> starts the game as that person (written to the save as CHARACTER would; set
+## APPDATA/XDG_DATA_HOME to a scratch folder so the real save is not touched); --walk holds "forward" from
+## the first shot on, so the later shots show the player walking.
+##
 ## --quality=low|medium|high pins the preset (default: auto-detect) so a review shot can show a
 ## level other than what the running machine would pick on its own (xvfb's software GPU auto-detects Low).
 
@@ -31,6 +35,12 @@ func _run() -> void:
 	var out := _arg("out", "user://play")
 	var ats := _arg("at", "8,25,45").split(",")
 	await process_frame
+	var character := _arg("character", "")
+	if character != "":
+		var wiring: GDScript = load("res://src/app/character_wiring/character_wiring.gd")
+		var save: GDScript = load("res://src/missions/save_store.gd")
+		var path := String(save.get_script_constant_map()["DEFAULT_PATH"])
+		print("play_shot: as %s: %s" % [character, error_string(int(wiring.call("write_choice", path, character, 0)))])
 	var main: Node = (load(MAIN) as PackedScene).instantiate()
 	root.add_child(main)
 	var quality_arg := _arg("quality", "")
@@ -67,6 +77,8 @@ func _run() -> void:
 			elapsed += 1.0 / 60.0
 		await process_frame
 		await process_frame
+		if OS.get_cmdline_user_args().has("--walk"):
+			Input.action_press(&"player_forward")
 		var path := "%s_%ds.png" % [out, int(want)]
 		var image := root.get_texture().get_image()
 		var err := image.save_png(path)

@@ -498,6 +498,9 @@ static func platforms(network: RailNetwork) -> Array[Platform]:
 			var stop := line.stops[index]
 			if stop.twin:
 				continue
+			# No room for a deck clear of every track (G-2401): trains still stop, nothing is drawn.
+			if StationSitesScript.value("%s:%d" % [line.id, index], "drop", 0.0) > 0.0:
+				continue
 			# A Metro station in a tunnel has no platform on the map (G-462).
 			if line.underground_at(stop.s):
 				continue

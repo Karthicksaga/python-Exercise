@@ -169,8 +169,10 @@ func _place() -> void:
 	_put(_hit_button, &"hit")
 	_put(_fire_button, &"fire")
 	_put(_weapon_button, &"weapon")
-	_fire_button.visible = _show_fire
-	_weapon_button.visible = _show_weapon
+	_fire_button.visible = _show_fire and not swimming
+	_weapon_button.visible = _show_weapon and not swimming
+	_hit_button.visible = not swimming
+	_jump_button.visible = not swimming
 	_layer.modulate.a = settings.opacity
 	if _move_finger < 0:
 		_base = _rest()
@@ -256,8 +258,8 @@ func set_weapons(hit_label: String, show_fire: bool, gun_label: String, show_swi
 	if show_fire != _show_fire or show_switch != _show_weapon:
 		_show_fire = show_fire
 		_show_weapon = show_switch
-		_fire_button.visible = show_fire
-		_weapon_button.visible = show_switch
+		_fire_button.visible = show_fire and not swimming
+		_weapon_button.visible = show_switch and not swimming
 		if not show_fire:
 			fire_held = false
 			_fire_finger = -1
@@ -298,6 +300,26 @@ func set_carjack_fight(on: bool) -> void:
 		_fire_button.text = Tr.t("ctl.fire")
 		_jump_button.text = Tr.t("ctl.jump")
 		fire_held = false
+
+
+## In the water (G-2620): only the stick and ACTION (GET OUT) show; the fight's buttons and JUMP are
+## hidden and let go. Out of the water the ordinary visibility comes back.
+var swimming: bool = false
+
+
+func set_swimming(on: bool) -> void:
+	swimming = on
+	if _hit_button == null:
+		return
+	_hit_button.visible = not on
+	_jump_button.visible = not on
+	_fire_button.visible = _show_fire and not on
+	_weapon_button.visible = _show_weapon and not on
+	if on:
+		fire_held = false
+		_fire_finger = -1
+		_hit = false
+		_fire_tap = false
 
 
 ## Whether the carjack duel's labels are up (tests and the layout review).
@@ -517,7 +539,7 @@ func _press(index: int, at: Vector2) -> bool:
 		press_action()
 		_action_button.lit = true
 		return true
-	if _jump_button.hit(at):
+	if _jump_button.visible and _jump_button.hit(at):
 		_jump_finger = index
 		_jump = true
 		_jump_button.lit = true
@@ -527,7 +549,7 @@ func _press(index: int, at: Vector2) -> bool:
 		_run_press = true
 		_run_button.lit = true
 		return true
-	if _hit_button.hit(at):
+	if _hit_button.visible and _hit_button.hit(at):
 		_hit_finger = index
 		_hit = true
 		_hit_button.lit = true

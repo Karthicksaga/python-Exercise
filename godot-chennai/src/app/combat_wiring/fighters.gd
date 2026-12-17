@@ -24,8 +24,9 @@ extends Node3D
 ## Civilians who fight back (G-1015) are drawn as themselves (`set_person`), on their platform's
 ## floor at a station (`set_floor`).
 
-const ENEMY_CAST: PackedStringArray = ["young-man", "electrician", "delivery-rider", "middle-aged-man"]
-const POLICE_CAST: PackedStringArray = ["police-constable", "police-inspector"]
+## The brawler and the third officer are the owner's own characters (G-2606); a boss stays the last, older man.
+const ENEMY_CAST: PackedStringArray = ["young-man", "electrician", "delivery-rider", "brawler", "middle-aged-man"]
+const POLICE_CAST: PackedStringArray = ["police-constable", "police-inspector", "police-officer"]
 ## Views made ahead of play per person; the police people more (up to ten officers at five stars).
 const WARM := 3
 const POLICE_WARM := 5

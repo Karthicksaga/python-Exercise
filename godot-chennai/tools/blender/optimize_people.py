@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 
-CLI = ["npx", "--yes", "@gltf-transform/cli@4.5.0"]
+CLI = [shutil.which("npx") or "npx", "--yes", "@gltf-transform/cli@4.5.0"]  # npx.cmd on Windows
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

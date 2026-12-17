@@ -25,6 +25,10 @@ const DECK_DEPTH := 1.3
 const PIER_EVERY := 30.0
 ## Ballast is left out this close to a level crossing (the road runs over the rails there).
 const CROSSING_CLEAR := 5.0
+## The station yard's loose ballast: this far each side of a track's centre, along tracks within
+## YARD_REACH of a platform, metres.
+const YARD_HALF := 3.5
+const YARD_REACH := 30.0
 ## The real track segment (`RealTrack`, G-688): its length. Pieces stop CROSSING_CLEAR from a
 ## level crossing, exactly where the built rails take over.
 const SLAB_LENGTH := 13.0
@@ -56,6 +60,7 @@ const STAGGER := 0.2
 ## A portal gantry looks for the outermost track this far (metres) each side, in these steps.
 const PORTAL_SCAN := 18.0
 const PORTAL_STEP := 0.75
+const PORTAL_REACH := 42.0
 
 
 ## What a chunk build gives the view.
@@ -98,8 +103,10 @@ static func build(index: RailIndex, cell: Vector2i, material: Material, with_ohe
 		else:
 			_ballast(mb, piece, left, out.centre, crossings, 3.0 if piece.kind == "main" else 2.6)
 			_rails(mb, piece, left, out.centre)
+		if not elevated:
+			_yard_bed(mb, piece, left, out.centre, index.decks_around(cell, 0.0), crossings)
 		if with_ohe:
-			_ohe(wires, piece, left, out.centre, index, lite)
+			_ohe(wires, piece, left, out.centre, index, index.decks_around(cell, _base(piece, 0)), lite)
 	out.triangles = mb.triangle_count()
 	out.ohe_triangles = wires.triangle_count()
 	out.track = mb.commit(material)
@@ -167,6 +174,48 @@ static func _ballast(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector
 				mb.quad(s0, s1, s2, s3)
 			else:
 				mb.quad(s0, s3, s2, s1)
+
+
+## Loose ballast between and beside the tracks at a station (the bare ground showed between the
+## platforms, G-2401): a flat strip YARD_HALF wide each side, under the track's own ballast.
+static func _yard_bed(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, decks: Array[PackedVector2Array], crossings: PackedVector2Array) -> void:
+	if decks.is_empty():
+		return
+	var boxes: Array[Rect2] = []
+	for d in decks:
+		boxes.append(Clearway.box_of(d).grow(YARD_REACH))
+	# Strips of neighbouring tracks overlap: a few millimetres apart so they do not flicker.
+	var y := 0.012 + 0.003 * posmod(piece.track_id, 4)
+	var u := RailMaterials.BALLAST_U0 + 0.01
+	for i in piece.points.size() - 1:
+		var a := piece.points[i]
+		var b := piece.points[i + 1]
+		var mid := (a + b) / 2.0
+		var near := false
+		for box in boxes:
+			near = near or box.has_point(mid)
+		for x in crossings:
+			near = near and x.distance_to(mid) >= CROSSING_CLEAR + YARD_HALF
+		if not near:
+			continue
+		var la := left[i] * YARD_HALF
+		var lb := left[i + 1] * YARD_HALF
+		var va := piece.along[i] / RailMaterials.SLEEPER_REPEAT
+		var vb := piece.along[i + 1] / RailMaterials.SLEEPER_REPEAT
+		var q0 := mb.vertex(_v3(a + la, y, c), Vector3.UP, Vector2(u, va), BALLAST)
+		var q1 := mb.vertex(_v3(a - la, y, c), Vector3.UP, Vector2(u, va), BALLAST)
+		var q2 := mb.vertex(_v3(b - lb, y, c), Vector3.UP, Vector2(u, vb), BALLAST)
+		var q3 := mb.vertex(_v3(b + lb, y, c), Vector3.UP, Vector2(u, vb), BALLAST)
+		mb.quad(q0, q3, q2, q1)
+
+
+## Whether a mast's plinth at `p` would stand on a platform.
+static func _on_platform(p: Vector2, decks: Array[PackedVector2Array]) -> bool:
+	for d in decks:
+		for off: Vector2 in [Vector2.ZERO, Vector2(0.35, 0.35), Vector2(-0.35, 0.35), Vector2(0.35, -0.35), Vector2(-0.35, -0.35)]:
+			if Geometry2D.is_point_in_polygon(p + off, d):
+				return true
+	return false
 
 
 ## The level crossings of a chunk and the ones round it (one near an edge clears both sides).
@@ -485,7 +534,7 @@ static func stagger(s: float) -> float:
 ## with room; portal gantries over the middle tracks of a multi-track stretch), cantilevers to the
 ## wires, a level contact wire and a sagging messenger wire joined by droppers. `lite` (the Low
 ## preset) keeps the masts and the contact wire only. Tunnels are not drawn, so no wire either.
-static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, index: RailIndex, lite: bool = false) -> void:
+static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Array, c: Vector2, index: RailIndex, decks: Array[PackedVector2Array], lite: bool = false) -> void:
 	var samples := ohe_samples(piece)
 	var prev: Frame = null
 	var prev_s := 0.0
@@ -519,14 +568,17 @@ static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Arr
 			offsets = [2.2]
 		for cand_off: float in offsets:
 			for try: float in [1.0, -1.0]:
-				if index.track_distance(f.at + f.left * cand_off * try) > 2.15:
+				var spot := f.at + f.left * cand_off * try
+				if index.track_distance(spot) > 2.15 and not _on_platform(spot, decks):
 					side = try
 					offset_m = cand_off
 					break
 			if side != 0.0:
 				break
 		if side == 0.0:
-			_portal(mb, f, c, index, lite)
+			# A viaduct has nowhere else to stand one: that mast is left out.
+			if piece.kind != "elevated":
+				_portal(mb, f, c, index, decks, lite)
 			continue
 		var foot := f.at + f.left * offset_m * side
 		_box(mb, _v3(foot, f.base + 0.08, c), Vector3(0.28, 0.08, 0.28), f.yaw, CONCRETE)
@@ -540,7 +592,7 @@ static func _ohe(mb: MeshBuilder, piece: RailIndex.Piece, left: PackedVector2Arr
 
 ## A portal gantry over a multi-track stretch (or a yard throat, a station): a mast each side of
 ## the outermost tracks and a cross-beam at the messenger height, from which this track's wires hang.
-static func _portal(mb: MeshBuilder, f: Frame, c: Vector2, index: RailIndex, lite: bool) -> void:
+static func _portal(mb: MeshBuilder, f: Frame, c: Vector2, index: RailIndex, decks: Array[PackedVector2Array], lite: bool) -> void:
 	var edges := PackedFloat32Array([0.0, 0.0])
 	for d in 2:
 		var dir := 1.0 if d == 0 else -1.0
@@ -553,6 +605,15 @@ static func _portal(mb: MeshBuilder, f: Frame, c: Vector2, index: RailIndex, lit
 				break
 			off += PORTAL_STEP
 		edges[d] = last_hit + 2.2
+		# The leg goes on outwards, past a platform or the next track, to open ground (G-2401).
+		while edges[d] < PORTAL_REACH:
+			var foot := f.at + f.left * edges[d] * dir
+			if index.track_distance(foot) >= 2.15 and not _on_platform(foot, decks):
+				break
+			edges[d] += 0.5
+		# No open ground within reach: no gantry here (the wires run on).
+		if edges[d] >= PORTAL_REACH:
+			return
 	var half_span := (edges[0] + edges[1]) * 0.5
 	var mid := f.at + f.left * ((edges[0] - edges[1]) * 0.5)
 	for d in 2:

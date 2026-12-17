@@ -8082,3 +8082,19 @@ keeps its cost and the High values pinned by `test_desktop_quality_frozen.gd` st
 - `lod_from_near.py`: a lettering decal is matched only by a far decal, so its cut-out texture cannot hole a far panel.
 - The city, pink and deluxe bus design keeps its own door, entry, conductor seat and wheel places (the rear door is
   behind the rear axle; wheels at z -2.55 and 2.85 instead of -2.75 and 2.75): the new design, not the old behaviour.
+
+## G-2606: The owner's six own characters join the cast on its skeleton (14 Dec 2026)
+- The owner handed over six characters (`NewCharacter/`: police officer, brawler, man in kurta, woman in saree, lady
+  in coat, striped T-shirt man) to be in the game as they are and to do everything the cast does. They are made into
+  cast people (`tools/blender/owner_cast.py`, `tools/build_owner_cast.sh`), not given their own animation path: one
+  donor cast skeleton (police constable for the men, nurse for the women) is fitted to each body and then put back to
+  the donor's rest pose, so every retarget, clip, seat and fight move works unchanged. Budgets as the cast
+  (LOD0 at most 9,700, LOD1 3,400 triangles, two 512 px textures).
+- In the game: `police-officer` is a third face of the police (`Fighters.POLICE_CAST`), `brawler` one of the street
+  enemies (`Fighters.ENEMY_CAST`, health 80); all six are in the character screen and the crowd by their roles.
+- `characters.py` keeps manifest entries it did not write, so rebuilding the cast does not drop them.
+- Open for the owner: the kurta and saree files carry the Sketchfab Standard licence (not CC BY) and the files name
+  other authors; the police officer keeps the badge and shoulder patches of the source.
+- Not mended: `test_character_matrix` fails for the lady in coat and the man in kurta (upper arm 3-4 cm in the torso
+  cloth, narrow shoulders) and for four of the six on an arm hanging 12-13 degrees out (limit 12); the brawler's vest
+  flares behind his back in a punch (`docs/characters.md`, "Known faults").

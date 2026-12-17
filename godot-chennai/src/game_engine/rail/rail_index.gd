@@ -26,6 +26,11 @@ var chunk_size: float = 250.0
 ## Raised road decks (flyovers) at a world point, ascending heights with 0 first (`RoadHeights.surfaces_at`,
 ## safe on a worker). Empty: no flyovers are known. The overhead line stops short under a deck.
 var deck_probe: Callable = Callable()
+## The mapped rail platforms' outlines around a chunk (cell -> Array[PackedVector2Array]); safe on a
+## worker. Empty: none are known. No overhead mast stands on a platform (G-2401).
+var mapped_platforms: Callable = Callable()
+## Station decks by chunk: [outline, formation height].
+var _decks: Dictionary[Vector2i, Array] = {}
 var grid_origin: Vector2 = Vector2.ZERO
 var pieces: Dictionary[Vector2i, Array] = {}
 ## Level crossings by chunk (world points).
@@ -207,3 +212,37 @@ static func _to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var l2 := ab.length_squared()
 	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0) if l2 > 0.0 else 0.0
 	return p.distance_to(a + ab * t)
+
+
+## Registers a station deck (world outline) at formation height `lift`.
+func add_deck(outline: PackedVector2Array, lift: float = 0.0) -> void:
+	var box := Clearway.box_of(outline).grow(40.0)
+	var c0 := cell_at(box.position)
+	var c1 := cell_at(box.end)
+	for cx in range(c0.x, c1.x + 1):
+		for cz in range(c0.y, c1.y + 1):
+			var cell := Vector2i(cx, cz)
+			if not _decks.has(cell):
+				_decks[cell] = []
+			_decks[cell].append([outline, lift])
+
+
+## Ground decks, all at once.
+func set_decks(outlines: Array[PackedVector2Array]) -> void:
+	_decks.clear()
+	for o in outlines:
+		add_deck(o)
+
+
+## The platform outlines around `cell` at formation height `base`: station decks, and (on the ground)
+## the mapped platforms.
+func decks_around(cell: Vector2i, base: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for item: Variant in _decks.get(cell, []) as Array:
+		var pair := item as Array
+		if absf(float(pair[1]) - base) < 3.0:
+			out.append(pair[0] as PackedVector2Array)
+	if base < 1.5 and mapped_platforms.is_valid():
+		for o: PackedVector2Array in mapped_platforms.call(cell) as Array:
+			out.append(o)
+	return out

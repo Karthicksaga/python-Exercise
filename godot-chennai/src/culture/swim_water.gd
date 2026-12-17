@@ -81,6 +81,9 @@ var waterways: Callable = Callable()
 var areas: Callable = Callable()
 ## (point: Vector2) -> float: the monsoon flood's street water depth there, metres (G-2457).
 var flood: Callable = Callable()
+## (point: Vector2, radius: float) -> Array[Road] near the point: a road at ground level over water is a
+## causeway, not open water (`open_water`). Invalid: no road is.
+var roads: Callable = Callable()
 ## The world's bounds (world metres); a swimmer is held `rules.edge_margin` inside. Empty: none.
 var bounds: Rect2 = Rect2()
 
@@ -366,6 +369,49 @@ func _refresh_coast(point: Vector2) -> void:
 		if point.distance_to(c) <= reach:
 			_coast_a.append(a)
 			_coast_b.append(b)
+
+
+## Open water at ground level (18 Dec 2026, G-2621): the map's water at `point` with something at height
+## `y` (scene metres; the flat world's ground is 0) on it. The water's surface is drawn `surface` below
+## the ground, but the physics ground is flat, so a body that got past a bank (a gap in the bund where a
+## path meets the water, a car driven down a slipway) would stand or drive on nothing. The sample when:
+## at least `inside` metres in from the bank, not the monsoon flood (wading, G-1431) nor a pool, the body
+## at most OPEN_ABOVE over the ground (a bridge's deck or a ramp is higher; its traffic is not in the
+## water), and not on a road at ground level (a causeway or a ford is a road). Else null.
+const OPEN_ABOVE := 0.6
+func open_water(point: Vector2, y: float, inside: float = 0.5) -> Sample:
+	if y > OPEN_ABOVE:
+		return null
+	var s := sample(point)
+	if s == null or s.depth < inside or s.kind == &"flood" or s.kind == &"swimming_pool":
+		return null
+	if on_ground_road(point):
+		return null
+	return s
+
+
+## True on the carriageway of a road at ground level (not raised there, not a tunnel).
+func on_ground_road(point: Vector2) -> bool:
+	if not roads.is_valid():
+		return false
+	var got: Variant = roads.call(point, 30.0)
+	if not got is Array:
+		return false
+	for item: Variant in got as Array:
+		var r := item as Road
+		if r == null or r.tunnel:
+			continue
+		var half := r.width * 0.5 + 0.5
+		var pts := r.points
+		for i in pts.size() - 1:
+			var c := Geometry2D.get_closest_point_to_segment(point, pts[i], pts[i + 1])
+			if c.distance_squared_to(point) > half * half:
+				continue
+			var len := pts[i].distance_to(pts[i + 1])
+			var t := pts[i].distance_to(c) / len if len > 0.001 else 0.0
+			if r.height_at(i, t) < OPEN_ABOVE:
+				return true
+	return false
 
 
 ## True when a no-swim circle of the rules holds the point.

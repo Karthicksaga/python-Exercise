@@ -15,6 +15,9 @@ const HALF := 1200.0
 const REBUILD := 500.0
 ## Beach outlines are looked for in chunks this close to the centre, when the sea is near.
 const BEACH_REACH := 900.0
+## Inland water (ponds, tanks, rivers; G-2622) is read this far round the centre: the crowds are put
+## round the player, who is within REBUILD of it, out to their own reach.
+const WATER_REACH := 750.0
 ## The game's railway file (`RailNetwork.PATH`, G-321): the Three.js lines plus the MRTS and the Central lines.
 const RAIL := "res://world/rail/rail.json"
 
@@ -80,7 +83,39 @@ static func build(source: WorldSource, at: Vector2, station_list: PackedVector2A
 	var sea := source.get_sea()
 	if source is RegionalWorldSource and sea != null and _near_coast(sea, at, BEACH_REACH + 600.0):
 		areas.append_array(_chunk_beaches(source, at))
-	return make(road_list, at, pois, mapped, areas, source.get_landmarks(), sea, station_list, decks)
+	var area := make(road_list, at, pois, mapped, areas, source.get_landmarks(), sea, station_list, decks)
+	if source is RegionalWorldSource:
+		_read_water(source as RegionalWorldSource, at, area.places)
+	return area
+
+
+## The inland water round `at` into `places` (worker thread): the chunks' water and reservoir outlines
+## and the infra tiles' waterways.
+static func _read_water(source: RegionalWorldSource, at: Vector2, places: PlaceMap) -> void:
+	var water: Array[WorldArea] = []
+	var ways: Array[WorldWaterway] = []
+	var tiles: Dictionary[Vector2i, bool] = {}
+	var seen: Dictionary[int, bool] = {}
+	var reach := Rect2(at - Vector2(WATER_REACH, WATER_REACH), Vector2(WATER_REACH, WATER_REACH) * 2.0)
+	for cell in source.chunks_near(at, WATER_REACH):
+		tiles[source.tile_of(cell)] = true
+		var chunk := source.read_chunk(cell)
+		if chunk == null or not chunk.ok():
+			continue
+		for a in chunk.areas:
+			if a.kind == &"water" or a.kind == &"reservoir":
+				water.append(a)
+	for tile: Vector2i in tiles:
+		var infra := source.tile_infra(tile)
+		if infra == null or not infra.ok():
+			continue
+		for w in infra.waterways:
+			if seen.has(w.id) or w.tunnel or w.points.size() < 2:
+				continue
+			seen[w.id] = true
+			if PlaceMap._box(w.points).grow(w.width).intersects(reach):
+				ways.append(w)
+	places.set_water(water, ways)
 
 
 ## The area from what was read (also the tests' way in, with hand-made streets).

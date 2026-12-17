@@ -3,6 +3,26 @@
 Everything a cloud agent needs is in the repository. Read `../AGENTS.md`, then this file. Decisions are in
 `technical-decisions.md` (G-1972…G-2071 are today's). `handoff_13dec.md` is history.
 
+## Update 18 Dec 2026: owner's new bug list, read this first
+Screenshots: `../../Bug Picture/`. Work was stopped on the owner's request and committed **half-finished and
+untested**. Changed scripts load without errors; no tests were run and nothing was checked in play.
+
+Started, not finished (partial code is in the tree; check it before relying on it):
+1. **Swimming and water (first priority).** Character stands waist-deep with no swimming; people stand in water;
+   cars drive on it. New: `src/player/swim_clips.gd`, `tools/blender/swim_clips.py`, scratch tools
+   `tests/tools/_water_*.gd`.
+2. **Stuck after touching a car** (an NPC hitting someone), and police fight collisions. New:
+   `tests/scene/test_carjack_never_stuck.gd`, `tests/unit/rules/test_fight_bodies.gd`.
+3. **Railway:** platforms, masts and buildings on the tracks. New: `src/rail/rail_envelope.gd`,
+   `tests/unit/test_station_envelope.gd`, `tests/tools/station_envelope_audit.gd`. Packed station data may need a
+   re-bake.
+
+Not started:
+4. Helicopter view too hazy and dark to see clouds and buildings.
+5. Broken deck walls crossing road junctions, cars resting on them.
+6. Camera against or inside blank walls; large empty sand plots.
+7. Huge flower basket drawn around the player; legs look see-through at night.
+
 ## State
 All eight 13 Dec streams are wrapped up. **The full suite has not been run on this tree, and nothing was run on a
 phone.** Only the tests covering each change were run.

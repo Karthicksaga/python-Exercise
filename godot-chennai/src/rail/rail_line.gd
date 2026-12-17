@@ -92,6 +92,8 @@ static func from_data(data: Dictionary) -> RailLine:
 		line.stops.append(stop)
 	line.stops.sort_custom(func(a: Stop, b: Stop) -> bool: return a.s < b.s)
 	for i in line.stops.size():
+		# A stop whose platform had no room is moved along the line (G-2401).
+		line.stops[i].s = StationSitesScript.value("%s:%d" % [line.id, i], "s", line.stops[i].s)
 		# A deck mapped over the neighbouring track is drawn narrower (G-1976).
 		var clear_width := StationSitesScript.value("%s:%d" % [line.id, i], "width", 0.0)
 		if StationSitesScript.value("%s:%d" % [line.id, i], "flip", 0.0) > 0.0:

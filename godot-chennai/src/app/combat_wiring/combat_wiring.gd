@@ -545,13 +545,15 @@ func _physics_process(dt: float) -> void:
 	var reads := rig.reads_devices
 	_latch_duel(reads)
 	arms.keep_drawn()
-	if not on_foot and arms.drawn != "":
+	# Swimming (G-2620): hands for strokes; the weapon is put away and no blow, kick or shot starts.
+	var afloat := rig.body.swimming
+	if (not on_foot or afloat) and arms.drawn != "":
 		# Into a vehicle: the weapon is put away (drawn again on foot with the button).
 		arms.holster()
 	if switcher != null:
 		switcher.step(on_foot, reads)
 	var key_tap := switcher.consume_tap() if switcher != null else (reads and Input.is_action_just_pressed(&"player_weapon"))
-	if (rig.controls.consume_weapon() or key_tap) and on_foot and not arms.drawable().is_empty():
+	if (rig.controls.consume_weapon() or key_tap) and on_foot and not afloat and not arms.drawable().is_empty():
 		_draw_next()
 	var hit := rig.controls.consume_hit() or (reads and Input.is_action_just_pressed(&"player_hit"))
 	var kick := on_foot and reads and Input.is_action_just_pressed(&"player_kick")
@@ -592,7 +594,7 @@ func _physics_process(dt: float) -> void:
 		_dodge()
 	# HIT and KICK are kept a moment while a blow is still under way (G-950): the next one starts
 	# as soon as the fists are ready, so a quick thumb strings the chain together.
-	if on_foot and not block and (hit or kick):
+	if on_foot and not afloat and not block and (hit or kick):
 		swing.press("kick" if kick else "hit")
 	if on_foot and not block and swing.pending() != "" and swing.kind() == "":
 		var melee_id := str(combat.arsenal.melee()["id"])
@@ -603,7 +605,7 @@ func _physics_process(dt: float) -> void:
 			_begin_swing(swing.pending(), melee_id, state)
 	# FIRE (G-1031): the gun aims at the crosshair or the locked enemy and the shot leaves the muzzle
 	# once the gun is up and the body faces the aim (`GunPlay`; it draws the tracer, flash and puffs).
-	var shot := gunplay.step(dt, at, on_foot and not block, fire and not block, state, events, _shot_civilians, _lock)
+	var shot := gunplay.step(dt, at, on_foot and not afloat and not block, fire and not block, state, events, _shot_civilians, _lock)
 	if bool(shot["fired"]):
 		var shot_stats := Weapons.stats(str(shot["weapon"]))
 		if shot_stats != null:

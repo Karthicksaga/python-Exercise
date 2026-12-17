@@ -38,6 +38,8 @@ var new_cells: int = 8
 
 ## Layers of spots: up to this many times the TD-31 estimate (`density`).
 const MAX_DENSITY := 2.0
+## A road piece this high off the ground (a bridge, a flyover) has no crowd beside it, metres (G-2622).
+const RAISED_FROM := 0.6
 ## A strolling spot is a couple walking side by side this often; a talking one has others with them.
 const COUPLE_SHARE := 0.22
 const GROUP_SHARE := 0.5
@@ -280,6 +282,10 @@ func _pavement_spots(c: Vector2i) -> Array:
 		var road := places.roads[ri]
 		if road.kind == &"service" or road.kind == &"motorway":
 			return false
+		# Not beside a bridge or a flyover (G-2622): the crowds stand on the ground, which under a deck is
+		# a river, a railway or a road below, never the deck's own pavement.
+		if road.is_raised() and maxf(road.height_at(i, 0.0), road.height_at(i, 1.0)) > RAISED_FROM:
+			return false
 		var kind := places.segment_kind(ri, i)
 		var pk := PlaceMap.peak(kind)
 		if pk <= 0.0:
@@ -307,7 +313,7 @@ func _pavement_spots(c: Vector2i) -> Array:
 				var side := 1.0 if AiRandom.hash3(seed_a, seed_b, 2) < 0.5 else -1.0
 				var offset := (AiRandom.hash3(seed_a, seed_b, 3) - 0.5) * road.width if footway else side * (road.width / 2.0 + PAVEMENT_FROM + AiRandom.hash3(seed_a, seed_b, 3) * PAVEMENT_SPREAD)
 				var p := a + d * along + Vector2(-d.y, d.x) * offset
-				if not _in_cell(p, c) or _on_carriageway(p, ri) or places.in_sea(p) or _is_solid(p):
+				if not _in_cell(p, c) or _on_carriageway(p, ri) or places.in_water(p) or _is_solid(p):
 					continue
 				var poses: Vector2 = POSES[kind]
 				var roll := AiRandom.hash3(seed_a, seed_b, 4)
@@ -384,7 +390,7 @@ func _free_stroll(p: Vector2, d: Vector2, stroll: float, own: int) -> float:
 	while t <= stroll + 0.01:
 		for way: float in [1.0, -1.0]:
 			var q := p + d * t * way
-			if _is_solid(q) or _on_carriageway(q, own):
+			if _is_solid(q) or _on_carriageway(q, own) or places.in_water(q):
 				return t - 0.5 if t - 0.5 >= 1.0 else 0.0
 		t += 0.5
 	return stroll

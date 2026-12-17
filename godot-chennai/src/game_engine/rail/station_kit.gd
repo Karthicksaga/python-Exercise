@@ -337,7 +337,8 @@ func _ramp(u0: float, u1: float, lo: float, hi: float) -> void:
 ## The gable sheet shelter on a row of steel columns down the middle (from SHED_FROM to SHED_TO).
 func _shelter() -> void:
 	var mid := p.middle()
-	var rh := clampf(p.half_width() - 0.3, 1.7, 5.5)
+	# Never far past the deck: the roof of a narrow one reached over the next track (G-2401).
+	var rh := minf(clampf(p.half_width() - 0.3, 1.7, 5.5), p.half_width() + 0.05)
 	var eaves := top + StationLayout.SHED_EAVES
 	var ridge := eaves + RIDGE
 	var steel := uv("steel")

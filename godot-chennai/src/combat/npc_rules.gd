@@ -20,7 +20,8 @@ const HEALTH_BY_PERSON := {
 	"construction-worker": 80.0, "security-guard": 80.0, "jogger": 70.0,
 	"electrician": 70.0, "plumber": 70.0, "auto-driver": 70.0, "bus-conductor": 65.0,
 	"shopkeeper-m": 70.0, "street-shop-owner": 70.0, "young-man": 70.0, "delivery-rider": 65.0,
-	"police-constable": 100.0, "police-inspector": 100.0, "traffic-police": 100.0,
+	"police-constable": 100.0, "police-inspector": 100.0, "traffic-police": 100.0, "police-officer": 100.0,
+	"brawler": 80.0,
 }
 ## After being knocked down a person gets up with this share of their health and stays that hurt
 ## for DOWN_MEMORY s: the next beating that empties it kills them. A gun or a fast vehicle that
@@ -36,7 +37,7 @@ const COURAGE_BY_PERSON := {
 	"auto-driver": 0.45, "cab-driver": 0.35, "bus-conductor": 0.4, "tea-vendor": 0.4,
 	"fruit-vendor": 0.35, "vegetable-vendor": 0.3, "electrician": 0.4, "plumber": 0.35,
 	"jogger": 0.35, "young-man": 0.45, "middle-aged-man": 0.3,
-	"delivery-rider": 0.3, "father": 0.3, "baker": 0.3,
+	"delivery-rider": 0.3, "father": 0.3, "baker": 0.3, "brawler": 0.75,
 }
 ## What a defender grabs to fight with: a bat from the post or the site, or what is at hand at the
 ## stall (G-1600: a shopkeeper's broom, a ladle, a pan, a banana stem; nothing sharp); "" fists.

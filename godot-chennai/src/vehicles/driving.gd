@@ -399,6 +399,11 @@ func gear_label() -> String:
 	return gearbox.label(vehicle.type, vehicle.forward_speed()) if vehicle != null else ""
 
 
+## Game seconds a paused boarding may hold the player before it goes on regardless (G-2610).
+const PAUSE_LIMIT := 45.0
+var _paused_for := 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if rider == null:
 		return
@@ -409,6 +414,13 @@ func _physics_process(delta: float) -> void:
 		_shield = SHIELD_TIME
 	else:
 		_shield = maxf(0.0, _shield - delta)
+	# The last line of the watchdog (G-2610): whoever paused the sequence (a carjack's struggle has
+	# its own limits, `Carjacking.HOLD_LIMIT`), it never holds the player longer than this.
+	_paused_for = _paused_for + delta if boarding != null and boarding.paused else 0.0
+	if _paused_for > PAUSE_LIMIT:
+		push_warning("Driving: a boarding was held %.0f s at %s; it goes on" % [_paused_for, boarding.phase()])
+		boarding.paused = false
+		_paused_for = 0.0
 	if boarding != null:
 		_boarding_step(delta)
 	match _mode:

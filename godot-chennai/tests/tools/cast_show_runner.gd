@@ -65,6 +65,8 @@ func run(args: PackedStringArray) -> void:
 			await _hands()
 		"walk":
 			await _walk(StringName(clip), speed)
+		"moves":
+			await _moves()
 	print("done")
 
 
@@ -195,6 +197,48 @@ func _sheets() -> void:
 			kids.append(_ground(Vector3(7.5, -row * 2.15, -0.8), 18))
 		_look(Vector2i(2640, 720), Vector3(7.7, -0.05, 0), 4.6)
 		await _save("%s_%d" % ["far" if far else "near", page])
+		for k in kids:
+			k.queue_free()
+		page += 1
+
+
+## Standing, walking, running, sitting and a punch (a right cross at its reach), the front above the
+## side, three people a picture: the check that a new person does everything the cast does.
+func _moves() -> void:
+	const PER := 3
+	const POSES: Array[StringName] = [&"idle", &"walk", &"run", &"sit", &"cross"]
+	var page := 0
+	for start in range(0, ids.size(), PER):
+		var kids: Array[Node] = []
+		var n := mini(PER, ids.size() - start)
+		for i in n:
+			var id := ids[start + i]
+			for k in POSES.size():
+				for row in 2:
+					var at := Vector3((i * POSES.size() + k) * 0.95, -row * 2.15, 0)
+					var p := await _person(id, at, FRONT if row == 0 else SIDE)
+					kids.append(p)
+					var pose := POSES[k]
+					if pose != &"cross":
+						_pose(p, pose, _pace(p, pose, -1.0), 2.4 if pose != &"sit" else 1.0)
+						continue
+					_pose(p, &"idle", 0.0, 1.0)
+					var v := p as PersonView
+					if v != null:
+						v.load_actions()
+						for w in 600:
+							if v.has_action(ActionClips.strike_clip(&"cross", 1)):
+								break
+							await get_tree().process_frame
+					var c := p as CombatFigure
+					c.play_strike(&"cross", 1)
+					# (at the reach: the wind-up and half the travel)
+					_pose(p, &"idle", 0.0, 0.2)
+			kids.append(_tag(id, Vector3((i * POSES.size() + 2) * 0.95, 1.95, 0), 26))
+		kids.append(_ground(Vector3((n * POSES.size()) * 0.475, 0.0, -0.8), n * POSES.size()))
+		kids.append(_ground(Vector3((n * POSES.size()) * 0.475, -2.15, -0.8), n * POSES.size()))
+		_look(Vector2i(2880, 900), Vector3((PER * POSES.size() - 1) * 0.475, -0.2, 0), 4.5)
+		await _save("moves_%d" % page)
 		for k in kids:
 			k.queue_free()
 		page += 1

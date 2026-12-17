@@ -370,6 +370,7 @@ static func build(kit: Kit, cell: Vector2i) -> Build:
 	dm.boxes = StreetFurniture.building_boxes(chunk.buildings)
 	if kit.clearway != null:
 		dm.station_decks = kit.clearway.drawn_platforms_in(square.grow(60.0))
+		dm.envelope = kit.clearway.envelope
 	var line_trees: Array[WorldTree] = []
 	if detail != null:
 		var lines := _lines_near(kit.source, cell, size)

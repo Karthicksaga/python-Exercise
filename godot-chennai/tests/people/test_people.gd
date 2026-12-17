@@ -40,7 +40,8 @@ const SAMPLES := 12
 
 func test_manifest() -> bool:
 	var people := PeopleGltf.read_manifest()
-	check(people.size() == 56, "56 adult people in the manifest (%d)" % people.size())
+	# The 56 adults of the boards and the owner's six own characters (tools/blender/owner_cast.py, G-2606).
+	check(people.size() == 62, "62 adult people in the manifest (%d)" % people.size())
 	var ids := {}
 	var per_board := {}
 	for entry in people:
@@ -65,10 +66,10 @@ func test_manifest() -> bool:
 			per_board[board] = {"male": 0, "female": 0}
 		var counts := per_board[board] as Dictionary
 		counts[entry.get("sex")] = int(counts[entry.get("sex")]) + 1
-	var expected := {"phase1": [9, 8], "phase2": [24, 15]}
+	var expected := {"phase1": [9, 8], "phase2": [24, 15], "owner": [4, 2]}
 	for board: String in per_board:
 		var counts := per_board[board] as Dictionary
-		var want: Array = expected["phase1"] if board.contains("phase1") else expected["phase2"]
+		var want: Array = expected["phase1"] if board.contains("phase1") else (expected["owner"] if board.begins_with("NewCharacter") else expected["phase2"])
 		check(int(counts["male"]) == int(want[0]) and int(counts["female"]) == int(want[1]),
 			"%s: %d men and %d women (expected %d + %d)" % [board, counts["male"], counts["female"], want[0], want[1]])
 	return true

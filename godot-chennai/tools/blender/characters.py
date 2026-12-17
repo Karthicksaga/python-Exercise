@@ -2199,6 +2199,8 @@ def export_clip_rig(rig, meshes, path):
 def write_manifest(path, entries):
     order = [s["id"] for s in CAST]
     people = [entries[i] for i in order if i in entries]
+    # People made elsewhere (the owner's own characters, tools/blender/owner_cast.py) stay, after the cast.
+    people += [e for i, e in entries.items() if i not in set(order)]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump({"version": 1, "skeleton": "MPFB mixamo, 52 bones (Godot names mixamorig_<Bone>)",

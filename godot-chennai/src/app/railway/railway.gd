@@ -155,6 +155,12 @@ func prepare(city: CityWorld, player: PlayerRig) -> String:
 	BootLog.mark("trains: track index")
 	platforms = await platforms_task.finish(get_tree())
 	BootLog.mark("trains: platforms")
+	# The overhead masts keep off the platforms, drawn and mapped (G-2401).
+	for p in platforms:
+		index.add_deck(StationLayout._deck_outline(p, 0.0), p.base() if p.elevated() else 0.0)
+	var cells := index
+	index.mapped_platforms = func(cell: Vector2i) -> Array[PackedVector2Array]:
+		return DetailMeshes.platform_outlines_around(source, cells, cell)
 	models = await models_task.finish(get_tree())
 	BootLog.mark("trains: car models")
 	map_rail = await map_task.finish(get_tree())

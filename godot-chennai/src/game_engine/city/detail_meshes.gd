@@ -38,6 +38,8 @@ var boxes: Array[Rect2] = []
 ## Platform decks the station view draws here (world outlines; G-703). A mapped railway platform
 ## that shares ground with one is left out: two decks at one height flickered into each other all
 ## along the platform (both tops stood at 0.9 m), most of all from a moving train.
+## Every track's train space (null: mapped platforms are drawn as mapped).
+var envelope: RailEnvelope = null
 var station_decks: Array[PackedVector2Array] = []
 ## A mapped platform sharing more than this with a drawn deck is the same platform, m².
 const SAME_PLATFORM := 4.0
@@ -311,12 +313,56 @@ func _drawn_by_station(outline: PackedVector2Array) -> bool:
 func _platform_line(li: DetailTile.LineFeature, a: Vector2, b: Vector2) -> void:
 	var u := (b - a).normalized()
 	var n := Vector2(-u.y, u.x) * PLATFORM_HALF
-	if li.kind == &"platform" and _drawn_by_station(PackedVector2Array([a + n, b + n, b - n, a - n])):
+	var outline := PackedVector2Array([a + n, b + n, b - n, a - n])
+	if li.kind != &"platform":
+		_slab(outline, _platform_height(li.kind), false)
+		return
+	if _drawn_by_station(outline):
 		_count("platform_by_station")
 		return
-	_slab(PackedVector2Array([a + n, b + n, b - n, a - n]), _platform_height(li.kind), li.kind == &"platform")
-	if li.kind == &"platform":
+	for piece in rail_platform_pieces(outline):
+		_slab(piece, RAIL_PLATFORM, true)
 		_count("platform_line")
+
+
+## The mapped railway platforms of `cell`'s detail tile and its neighbours that lie near the cell
+## (world outlines, as mapped). Safe on a worker (`tile_detail` is).
+static func platform_outlines_around(source: WorldSource, index: RailIndex, cell: Vector2i) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var regional := source as RegionalWorldSource
+	if regional == null:
+		return out
+	var reach := Rect2(index.cell_centre(cell), Vector2.ZERO).grow(index.chunk_size / 2.0 + 30.0)
+	var tiles: Dictionary[Vector2i, bool] = {}
+	for corner: Vector2 in [reach.position, reach.end, Vector2(reach.position.x, reach.end.y), Vector2(reach.end.x, reach.position.y)]:
+		tiles[regional.tile_of(regional.cell_at(corner))] = true
+	for tile: Vector2i in tiles:
+		var t := regional.tile_detail(tile)
+		if t == null or not t.ok():
+			continue
+		for li in t.lines:
+			if li.kind != &"platform":
+				continue
+			for i in li.points.size() - 1:
+				var u := (li.points[i + 1] - li.points[i]).normalized()
+				var n := Vector2(-u.y, u.x) * PLATFORM_HALF
+				var quad := PackedVector2Array([li.points[i] + n, li.points[i + 1] + n, li.points[i + 1] - n, li.points[i] - n])
+				if reach.intersects(Clearway.box_of(quad)):
+					out.append(quad)
+		for z in t.zones:
+			if z.kind == &"platform" and reach.intersects(Clearway.box_of(z.outline)):
+				out.append(z.outline)
+	return out
+
+
+## What is drawn of a mapped railway platform's outline: nothing where the station view draws a
+## deck, else the outline with every track's train space cut out (G-2401).
+func rail_platform_pieces(outline: PackedVector2Array) -> Array[PackedVector2Array]:
+	if _drawn_by_station(outline):
+		return [] as Array[PackedVector2Array]
+	if envelope == null:
+		return [outline] as Array[PackedVector2Array]
+	return envelope.clip_ground(outline)
 
 
 func _slab(outline: PackedVector2Array, h: float, rail: bool) -> void:
@@ -452,8 +498,13 @@ func _platform_zone(z: DetailTile.Zone, models_: CityModels) -> void:
 	if rail and _drawn_by_station(z.outline):
 		_count("platform_by_station")
 		return
-	_slab(z.outline, _platform_height(z.kind), rail)
-	if rail:
+	if not rail:
+		_slab(z.outline, _platform_height(z.kind), false)
+		return
+	var pieces := rail_platform_pieces(z.outline)
+	for piece in pieces:
+		_slab(piece, RAIL_PLATFORM, true)
+	if not pieces.is_empty():
 		_count("platform_area")
 		var box := obb(z.outline)
 		var length: float = box["l"]
@@ -464,9 +515,24 @@ func _platform_zone(z: DetailTile.Zone, models_: CityModels) -> void:
 			for k in n:
 				var along := (k + 0.5) / n - 0.5
 				var p: Vector2 = (box["c"] as Vector2) + u * (length * along)
-				if Geometry2D.is_point_in_polygon(p, z.outline):
+				if _shelter_fits(p, u, v, pieces):
 					CityModels.place(objects, models_.shelter, _local3(p, RAIL_PLATFORM), StreetFurniture.facing(v))
 					_count("platform_shelter")
+
+
+## A platform shelter goes where its middle is on a drawn piece and its roof and posts are in no
+## train's space.
+func _shelter_fits(p: Vector2, u: Vector2, v: Vector2, pieces: Array[PackedVector2Array]) -> bool:
+	var on := false
+	for piece in pieces:
+		on = on or Geometry2D.is_point_in_polygon(p, piece)
+	if not on or envelope == null:
+		return on
+	for du: float in [-2.2, 0.0, 2.2]:
+		for dv: float in [-1.4, 1.4]:
+			if envelope.intrusion(p + u * du + v * dv, 2.5) > 0.0:
+				return false
+	return true
 
 
 # --- pitches -----------------------------------------------------------------------------------

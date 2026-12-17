@@ -172,6 +172,8 @@ func _ready() -> void:
 		figure = HumanFigure.new()
 		figure.name = "Figure"
 		add_child(figure)
+	# The player swims on the swim clips (G-2620), retargeted once the model stands.
+	figure.wants_swim = true
 	figure.rotation.y = 0.0
 
 
@@ -515,8 +517,8 @@ func begin_swim(at: Vector3) -> void:
 	_swim_speed = 0.0
 	global_position = at
 	if figure != null:
-		figure.position.y = -SWIM_DROP
-		figure.rotation.x = -SWIM_LEAN
+		figure.swimming = true
+		_place_swimmer()
 	swim_started.emit()
 
 
@@ -527,6 +529,7 @@ func end_swim(feet: Vector3, facing_yaw: float) -> void:
 		return
 	swimming = false
 	if figure != null:
+		figure.swimming = false
 		figure.position.y = 0.0
 		figure.rotation.x = 0.0
 	global_basis = Basis.IDENTITY
@@ -557,5 +560,18 @@ func _swim_step(i: PlayerInput, dt: float) -> void:
 		yaw = wrapf(yaw, -PI, PI)
 	if figure != null and swimming:
 		figure.rotation.y = yaw - rotation.y
-		# The walk clip's arms and legs, slowed: strokes.
+		# The swim clips (G-2620): treading water still, the crawl moving; the speed picks the blend.
 		figure.advance(dt, minf(speed, 1.6), true)
+		_place_swimmer()
+
+
+## The figure in the water: on the swim clips, its feet `HumanFigure.swim_drop` under the surface
+## (the crawl's back at it, treading its chin), the clips lay the body down; without them (a model
+## still loading) the old upright lean, SWIM_DROP down.
+func _place_swimmer() -> void:
+	if figure.can_swim():
+		figure.position.y = -figure.swim_drop()
+		figure.rotation.x = 0.0
+	else:
+		figure.position.y = -SWIM_DROP
+		figure.rotation.x = -SWIM_LEAN

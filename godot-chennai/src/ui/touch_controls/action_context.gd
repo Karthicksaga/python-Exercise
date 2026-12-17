@@ -26,6 +26,9 @@ signal best_changed(label: String)
 
 var _sources: Array[Callable] = []
 var _last_label: String = ""
+## While valid, only this source is asked (a swimmer can GET OUT, nothing else: no GET IN to a car
+## beside the water, no shop; G-2620). Invalid: every source.
+var only: Callable = Callable()
 
 
 ## Register a source; returns it so it can be removed.
@@ -46,7 +49,8 @@ func source_count() -> int:
 func candidates() -> Array[ActionCandidate]:
 	var all: Array[ActionCandidate] = []
 	var dead: Array[Callable] = []
-	for s in _sources:
+	var asked: Array[Callable] = [only] if only.is_valid() else _sources
+	for s in asked:
 		if not s.is_valid():
 			dead.append(s)
 			continue

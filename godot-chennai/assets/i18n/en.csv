@@ -304,6 +304,9 @@ char.baker.role,Baker
 char.bank_employee_f.desc,Counts faster than the machine.
 char.bank_employee_f.name,Deepa
 char.bank_employee_f.role,Bank employee
+char.brawler.desc,"Big arms, short temper, soft heart for street dogs."
+char.brawler.name,Maari
+char.brawler.role,Brawler
 char.bus_conductor.desc,"Whistle ready, change counted."
 char.bus_conductor.name,Pandian
 char.bus_conductor.role,Bus conductor
@@ -316,6 +319,9 @@ char.cab_driver.role,Cab driver
 char.changed,You are now {0}
 char.cheat_unknown,No character by that number or name
 char.choose,CHOOSE
+char.coat_woman.desc,"Back from abroad, still wears the coat in Chennai heat."
+char.coat_woman.name,Shalini
+char.coat_woman.role,Lady in coat
 char.college_student_f.desc,Captain of the debate club.
 char.college_student_f.name,Divya
 char.college_student_f.role,College student
@@ -386,6 +392,9 @@ char.it_professional_m.role,Software engineer
 char.jogger.desc,Ten kilometres on the beach before breakfast.
 char.jogger.name,Ashok
 char.jogger.role,Jogger
+char.kurta_man.desc,"Pressed kurta, slow walk, knows every shortcut in the market."
+char.kurta_man.name,Sekar
+char.kurta_man.role,Man in kurta
 char.load_failed,That character could not be loaded
 char.loading,Loading…
 char.lock.busy,Stand still and out of a fight to change your character.
@@ -424,6 +433,9 @@ char.police_constable.role,Constable
 char.police_inspector.desc,Has seen everything twice.
 char.police_inspector.name,Durai
 char.police_inspector.role,Inspector
+char.police_officer.desc,Twenty years on the beat and still first to the scene.
+char.police_officer.name,Karthikeyan
+char.police_officer.role,Police officer
 char.retired_man.desc,Reads three newspapers before breakfast.
 char.retired_man.name,Natarajan
 char.retired_man.role,Retired bank clerk
@@ -434,6 +446,9 @@ char.role_age,{0} · {1}
 char.sanitation_worker_f.desc,"The street is clean when the city wakes, because of her."
 char.sanitation_worker_f.name,Muniyamma
 char.sanitation_worker_f.role,Sanitation worker
+char.saree_woman.desc,"Never late, never flustered, never without an umbrella."
+char.saree_woman.name,Nithya
+char.saree_woman.role,Woman in saree
 char.security_guard.desc,"Night shift, sharp eyes."
 char.security_guard.name,Rajendran
 char.security_guard.role,Security guard
@@ -447,6 +462,9 @@ char.start,START
 char.street_shop_owner.desc,Sells everything except sleep.
 char.street_shop_owner.name,Kumar
 char.street_shop_owner.role,Street shop owner
+char.striped_tee_man.desc,"Striped T-shirt, earphones in, always on the way somewhere."
+char.striped_tee_man.name,Arjun
+char.striped_tee_man.role,Young man
 char.tea_vendor.desc,"The strongest tea on the street, and the latest news."
 char.tea_vendor.name,Kannan
 char.tea_vendor.role,Tea stall owner

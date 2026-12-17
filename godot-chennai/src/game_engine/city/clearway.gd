@@ -115,6 +115,8 @@ class Report:
 
 
 var chunk_size: float = 250.0
+## Every track's train space (G-2401), for the mapped platforms; null without a rail network.
+var envelope: RailEnvelope = null
 var grid_origin: Vector2 = Vector2.ZERO
 ## Chunk cell -> the railway's strips whose box touches it.
 var _rail: Dictionary[Vector2i, Array] = {}
@@ -161,6 +163,7 @@ static func create(network: RailNetwork, origin: Vector2, size: float, airports:
 		c._add_pad(pad, false, 0.0, PLACED_MARGIN, c._placed)
 	if network == null:
 		return c
+	c.envelope = RailEnvelope.build(network)
 	for t in network.tracks:
 		var running := t.kind == "main"
 		c._add_line(t.points, PackedFloat32Array(), RAIL if running else SIDING, t.id, t.kind)

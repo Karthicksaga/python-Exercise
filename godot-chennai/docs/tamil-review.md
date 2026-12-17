@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2435 Tamil strings, 2435 still need native review, 0 reviewed.**
+**2453 Tamil strings, 2453 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -324,6 +324,9 @@ English only.
 | `char.bank_employee_f.desc` | Counts faster than the machine. | இயந்திரத்தை விட வேகமாக எண்ணுவார். | needs native review |
 | `char.bank_employee_f.name` | Deepa | தீபா | needs native review |
 | `char.bank_employee_f.role` | Bank employee | வங்கி ஊழியர் | needs native review |
+| `char.brawler.desc` | Big arms, short temper, soft heart for street dogs. | பெரிய கைகள், குறைந்த பொறுமை, தெரு நாய்களுக்கு இளகிய மனம். | needs native review |
+| `char.brawler.name` | Maari | மாரி | needs native review |
+| `char.brawler.role` | Brawler | சண்டைக்காரன் | needs native review |
 | `char.bus_conductor.desc` | Whistle ready, change counted. | விசில் தயார், சில்லறை எண்ணப்பட்டது. | needs native review |
 | `char.bus_conductor.name` | Pandian | பாண்டியன் | needs native review |
 | `char.bus_conductor.role` | Bus conductor | பேருந்து நடத்துநர் | needs native review |
@@ -336,6 +339,9 @@ English only.
 | `char.changed` | You are now {0} | இப்போது நீங்கள் {0} | needs native review |
 | `char.cheat_unknown` | No character by that number or name | அந்த எண்ணிலோ பெயரிலோ கதாபாத்திரம் இல்லை | needs native review |
 | `char.choose` | CHOOSE | தேர்ந்தெடு | needs native review |
+| `char.coat_woman.desc` | Back from abroad, still wears the coat in Chennai heat. | வெளிநாட்டிலிருந்து திரும்பியவர், சென்னை வெயிலிலும் கோட். | needs native review |
+| `char.coat_woman.name` | Shalini | ஷாலினி | needs native review |
+| `char.coat_woman.role` | Lady in coat | கோட் அணிந்தவர் | needs native review |
 | `char.college_student_f.desc` | Captain of the debate club. | விவாத மன்றத்தின் தலைவி. | needs native review |
 | `char.college_student_f.name` | Divya | திவ்யா | needs native review |
 | `char.college_student_f.role` | College student | கல்லூரி மாணவி | needs native review |
@@ -406,6 +412,9 @@ English only.
 | `char.jogger.desc` | Ten kilometres on the beach before breakfast. | காலை உணவுக்கு முன் கடற்கரையில் பத்து கிலோமீட்டர். | needs native review |
 | `char.jogger.name` | Ashok | அசோக் | needs native review |
 | `char.jogger.role` | Jogger | ஓட்டப் பயிற்சியாளர் | needs native review |
+| `char.kurta_man.desc` | Pressed kurta, slow walk, knows every shortcut in the market. | மடிப்பு கலையாத குர்தா, நிதான நடை, சந்தையின் எல்லா குறுக்கு வழியும் தெரிந்தவர். | needs native review |
+| `char.kurta_man.name` | Sekar | சேகர் | needs native review |
+| `char.kurta_man.role` | Man in kurta | குர்தா அணிந்தவர் | needs native review |
 | `char.load_failed` | That character could not be loaded | அந்தக் கதாபாத்திரத்தை ஏற்ற முடியவில்லை | needs native review |
 | `char.loading` | Loading… | ஏற்றுகிறது… | needs native review |
 | `char.lock.busy` | Stand still and out of a fight to change your character. | கதாபாத்திரத்தை மாற்ற சண்டையின்றி அசையாமல் நில்லுங்கள். | needs native review |
@@ -444,6 +453,9 @@ English only.
 | `char.police_inspector.desc` | Has seen everything twice. | எல்லாவற்றையும் இருமுறை பார்த்தவர். | needs native review |
 | `char.police_inspector.name` | Durai | துரை | needs native review |
 | `char.police_inspector.role` | Inspector | ஆய்வாளர் | needs native review |
+| `char.police_officer.desc` | Twenty years on the beat and still first to the scene. | இருபது ஆண்டுகள் ரோந்து, இன்றும் முதலில் வந்து நிற்பவர். | needs native review |
+| `char.police_officer.name` | Karthikeyan | கார்த்திகேயன் | needs native review |
+| `char.police_officer.role` | Police officer | காவல் அதிகாரி | needs native review |
 | `char.retired_man.desc` | Reads three newspapers before breakfast. | காலை உணவுக்கு முன் மூன்று செய்தித்தாள்கள் படிப்பார். | needs native review |
 | `char.retired_man.name` | Natarajan | நடராஜன் | needs native review |
 | `char.retired_man.role` | Retired bank clerk | ஓய்வுபெற்ற வங்கி எழுத்தர் | needs native review |
@@ -454,6 +466,9 @@ English only.
 | `char.sanitation_worker_f.desc` | The street is clean when the city wakes, because of her. | நகரம் விழிக்கும்போது தெரு சுத்தமாக இருப்பது அவரால்தான். | needs native review |
 | `char.sanitation_worker_f.name` | Muniyamma | முனியம்மா | needs native review |
 | `char.sanitation_worker_f.role` | Sanitation worker | தூய்மைப் பணியாளர் | needs native review |
+| `char.saree_woman.desc` | Never late, never flustered, never without an umbrella. | தாமதம் இல்லை, பதற்றம் இல்லை, குடை இல்லாமல் வெளியே இல்லை. | needs native review |
+| `char.saree_woman.name` | Nithya | நித்யா | needs native review |
+| `char.saree_woman.role` | Woman in saree | புடவை அணிந்தவர் | needs native review |
 | `char.security_guard.desc` | Night shift, sharp eyes. | இரவுப் பணி, கூர்மையான பார்வை. | needs native review |
 | `char.security_guard.name` | Rajendran | ராஜேந்திரன் | needs native review |
 | `char.security_guard.role` | Security guard | பாதுகாவலர் | needs native review |
@@ -467,6 +482,9 @@ English only.
 | `char.street_shop_owner.desc` | Sells everything except sleep. | தூக்கத்தைத் தவிர எல்லாம் விற்பார். | needs native review |
 | `char.street_shop_owner.name` | Kumar | குமார் | needs native review |
 | `char.street_shop_owner.role` | Street shop owner | தெருக்கடை உரிமையாளர் | needs native review |
+| `char.striped_tee_man.desc` | Striped T-shirt, earphones in, always on the way somewhere. | கோடு போட்ட டீ-சர்ட், காதில் இயர்போன், எப்போதும் எங்கோ கிளம்பியபடி. | needs native review |
+| `char.striped_tee_man.name` | Arjun | அர்ஜுன் | needs native review |
+| `char.striped_tee_man.role` | Young man | இளைஞன் | needs native review |
 | `char.tea_vendor.desc` | The strongest tea on the street, and the latest news. | தெருவின் கடுமையான டீயும் புதிய செய்தியும் அவரிடம். | needs native review |
 | `char.tea_vendor.name` | Kannan | கண்ணன் | needs native review |
 | `char.tea_vendor.role` | Tea stall owner | டீக்கடை உரிமையாளர் | needs native review |

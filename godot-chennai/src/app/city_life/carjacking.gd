@@ -253,8 +253,10 @@ func _step(dt: float) -> void:
 	_offered = {}
 	# The pulled driver's beats run on whether or not the player is still on foot (he climbs in and
 	# drives off while a runner is still getting up, G-1460).
+	_driver_gone()
 	if _reaction_phase != &"":
 		_step_reaction(dt)
+	_watch(dt)
 	if driving.rider == null:
 		_request = -1
 		return
@@ -582,6 +584,8 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 	else:
 		_reaction = Carjack.reaction_roll(_rng.randf())
 	_pleads = _reaction == Carjack.REACTION_RUN and not _is_bus and (Carjack.pleads(_rng.randf()) if forced_pleads < 0 else forced_pleads == 1)
+	if _react_vehicle != v:
+		_got_in = false
 	_react_vehicle = v
 	if _reaction_phase == &"pull":
 		# On the clip and out of the door now: he lands behind the player. A driver who will fight
@@ -593,6 +597,111 @@ func _on_boarding(v: Vehicle, event: StringName) -> void:
 	if driving.boarding != null:
 		driving.boarding.paused = true
 	_begin_out()
+
+
+## --- Never stuck (the owner's play test of 17 Dec 2026, G-2610) ---------------------------------
+## The beats in which the player still stands at the door, held by the driver (the climb-in waits).
+const AT_THE_DOOR: Array[StringName] = [&"wait_clip", &"pull", &"down", &"rising", &"out", &"fight"]
+## A driver who fights back gives up after this long (game seconds): out of breath, he backs off and
+## runs. The duel itself decides most fights well within it (`CarjackFight`).
+const DUEL_LIMIT := 20.0
+## The watchdog: no carjack holds the player's boarding longer than this (game seconds), whatever
+## goes wrong; past it the driver runs off and the climb-in goes on.
+const HOLD_LIMIT := 30.0
+var _held := 0.0
+## The player sat in the vehicle the driver was pulled from (getting out again later is no break-off).
+var _got_in := false
+## For tests and the log: how often the watchdog or the break-off had to let the player go.
+var rescues: Dictionary = {"broken_off": 0, "duel_limit": 0, "watchdog": 0, "driver_gone": 0}
+## Off only for the before/after measurement in `test_carjack_never_stuck` (the break-off, the duel's
+## limit and the watchdog as they were before 18 Dec 2026). Always on in the game.
+static var guards := true
+
+
+## True when there is no pulled driver (any more). A figure freed from outside (a scene change, a
+## cleanup) is dropped here, so no beat ever touches a freed node.
+func _driver_gone() -> bool:
+	if _driver != null and not is_instance_valid(_driver):
+		_driver = null
+	return _driver == null
+
+
+## The carjack was broken off from outside while the driver still held the player at the door (a
+## knock-out, an arrest, a teleport or NEW GAME cancelled the boarding): the duel ends, the buttons
+## get their names back, the driver runs off from where he is, and a vehicle he was already pulled
+## out of stays where it stands, empty (forgotten once far, as any taken vehicle).
+func _watch(dt: float) -> void:
+	if not guards:
+		return
+	var v := _react_vehicle if _react_vehicle != null and is_instance_valid(_react_vehicle) else null
+	if v != null and driving.vehicle == v:
+		_got_in = true
+	if _reaction_phase in AT_THE_DOOR and not _got_in and (v == null or (driving.boarding_vehicle != v and driving.vehicle != v)):
+		rescues["broken_off"] = int(rescues["broken_off"]) + 1
+		_break_off()
+		_held = 0.0
+		return
+	var b := driving.boarding
+	if b == null or not b.paused or (driving.boarding_vehicle != vehicle and driving.boarding_vehicle != v):
+		_held = 0.0
+		return
+	_held += dt
+	if _held < HOLD_LIMIT:
+		return
+	push_warning("Carjacking: the boarding was held %.0f s at %s; the driver gives up" % [_held, _reaction_phase])
+	rescues["watchdog"] = int(rescues["watchdog"]) + 1
+	_held = 0.0
+	if _fight != null:
+		_end_fight("player")
+	else:
+		_finish_reaction()
+	if driving.boarding != null:
+		driving.boarding.paused = false
+
+
+func _break_off() -> void:
+	var phase := _reaction_phase
+	_reaction_phase = &""
+	_fight = null
+	if controls != null and controls.in_duel():
+		controls.set_carjack_fight(false)
+	if _fight_player != null:
+		_fight_player.set_blocking(false)
+		_fight_player.combat_interrupt()
+		_fight_player = null
+	if driving.rider != null:
+		driving.rider.pose_grip(Vector3(NAN, 0, 0), Vector3(NAN, 0, 0), 0.0)
+	var out_of_seat := not _driver_gone() and vehicle != null and _driver.get_parent() != vehicle
+	if not _driver_gone() and (vehicle == null or _driver.get_parent() != vehicle):
+		_driver.set_blocking(false)
+		_driver.cancel_strike()
+		_driver.rotation.x = 0.0
+		_driver.play(&"idle")
+		_driver.advance(0.0, 0.0, true)
+		_fleeing.append([_driver, FLEE_SECONDS, -_driver.global_basis.z, false])
+		_driver = null
+	# Out of the seat (or reported pulled): the vehicle is left empty. Still at the wheel (the grab
+	# waited for his clip): it stays as it is, for the walk-away check to give back to the traffic.
+	if vehicle != null and (_pulled or out_of_seat):
+		_release_taken()
+	pull_log.append(StringName("broken_off_" + String(phase)))
+
+
+## The taken vehicle stops being the carjacking's: its traffic agent goes back to the pool out of
+## sight, and the vehicle is left where it stands among the stolen ones (forgotten once far).
+func _release_taken() -> void:
+	if not _is_police and agent_id >= 0:
+		var traffic := life.population.traffic
+		if agent_id < traffic.agents.size():
+			traffic.let_go(traffic.agents[agent_id], true, life.focus_world())
+		life.taken.erase(agent_id)
+	if vehicle.has_meta(&"driver_aboard"):
+		vehicle.remove_meta(&"driver_aboard")
+	stolen.append(vehicle)
+	vehicle = null
+	agent_id = -1
+	_is_police = false
+	_pulled = false
 
 
 ## The pulled driver's beats: on the clip (`pull`), lying (`down`), getting up (`rising`), hands up
@@ -632,7 +741,8 @@ func _abandon() -> void:
 		_fight_player = null
 	driving.cancel_boarding()
 	driving.toast.emit(Tr.t("toast.carjack_resisted"))
-	_undo()
+	if vehicle != null:
+		_undo()
 
 
 ## Pulled out of the door the player opened, towards the player, set down a little behind them:
@@ -674,6 +784,7 @@ func _begin_pull() -> void:
 	pull_log.clear()
 	pull_log.append(&"grab")
 	_react_vehicle = vehicle
+	_got_in = false
 	_pull_side = _side_of_player(vehicle)
 	var pair := PullOut.pair_name(_pull_side, _is_bus, vehicle.type.leans)
 	_pair = PullOut.layout(pair)
@@ -940,8 +1051,10 @@ func _grip_driver() -> void:
 
 
 func _step_pull(dt: float) -> void:
-	if _driver == null:
-		_reaction_phase = &""
+	if _driver_gone():
+		# Nobody left to pull (his figure was freed): the boarding goes on.
+		rescues["driver_gone"] = int(rescues["driver_gone"]) + 1
+		_finish_reaction()
 		return
 	_pull_t = minf(PullOut.END, _pull_t + dt * PullOut.RATE)
 	_pose_pull(dt)
@@ -962,8 +1075,9 @@ func _step_pull(dt: float) -> void:
 ## Lying where he was thrown, a moment (`Carjack.lie_time`), then up.
 func _step_down(dt: float) -> void:
 	_reaction_time += dt
-	if _driver == null:
-		_reaction_phase = &""
+	if _driver_gone():
+		rescues["driver_gone"] = int(rescues["driver_gone"]) + 1
+		_finish_reaction()
 		return
 	_driver.advance(dt, 0.0, true)
 	if _reaction_time >= Carjack.lie_time(_reaction):
@@ -977,8 +1091,9 @@ func _step_down(dt: float) -> void:
 
 func _step_rising(dt: float) -> void:
 	_reaction_time += dt
-	if _driver == null:
-		_reaction_phase = &""
+	if _driver_gone():
+		rescues["driver_gone"] = int(rescues["driver_gone"]) + 1
+		_finish_reaction()
 		return
 	_driver.advance(dt, 0.0, true)
 	if _driver.knockdown_state() != &"" and _reaction_time < 6.0:
@@ -1104,6 +1219,11 @@ func _finish_reaction() -> void:
 ## --- REACTION_FIGHT: a real 1-on-1 duel (`CarjackFight`) beside the car -----------------------
 
 func _begin_fight() -> void:
+	if _driver_gone():
+		# Nobody to fight (his figure is gone): the climb-in goes on.
+		rescues["driver_gone"] = int(rescues["driver_gone"]) + 1
+		_finish_reaction()
+		return
 	_reaction_phase = &"fight"
 	_reaction_time = 0.0
 	_fight = CarjackFight.new(agent_id * 101 + int(stats["swapped"]))
@@ -1121,7 +1241,8 @@ func _begin_fight() -> void:
 		to_driver.y = 0.0
 		if to_driver.length() < 0.01:
 			to_driver = -link.player.global_basis.z
-		var dir := to_driver.normalized()
+		# Squared up where there is room (G-2610): never into the car, a bus beside it or a wall.
+		var dir := _duel_way(me, to_driver.normalized())
 		_driver.global_position = Vector3(me.x, _driver.global_position.y, me.z) + dir * DUEL_GAP
 		_driver.global_rotation.y = atan2(-dir.x, -dir.z)
 		var yaw := atan2(dir.x, dir.z)
@@ -1133,8 +1254,41 @@ func _begin_fight() -> void:
 		_driver.set_blocking(true)
 
 
+## The way from the player (`me`, scene) the driver squares up, nearest to `dir`: a body's width clear
+## of every vehicle (the taken one too) and wall out to DUEL_GAP and a little beyond; `dir` when
+## every way is shut.
+func _duel_way(me: Vector3, dir: Vector3) -> Vector3:
+	if life == null or not life.is_inside_tree():
+		return dir
+	var space := life.get_world_3d().direct_space_state
+	var waist := me + Vector3(0, 0.9, 0)
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+		var d := dir.rotated(Vector3.UP, turn)
+		var side := Vector3(-d.z, 0.0, d.x) * 0.25
+		var clear := true
+		for off: Vector3 in [Vector3.ZERO, side, -side]:
+			var q := PhysicsRayQueryParameters3D.create(waist + off, waist + off + d * (DUEL_GAP + 0.35), PhysicsLayers.WORLD | PhysicsLayers.VEHICLES)
+			if not space.intersect_ray(q).is_empty():
+				clear = false
+				break
+		if clear:
+			return d
+	return dir
+
+
 func _step_fight(dt: float) -> void:
 	if _fight == null:
+		return
+	if _driver_gone():
+		rescues["driver_gone"] = int(rescues["driver_gone"]) + 1
+		_end_fight("player")
+		return
+	_reaction_time += dt
+	if guards and _reaction_time >= DUEL_LIMIT:
+		# Out of breath, he backs off with his hands up and runs: the car is the player's.
+		rescues["duel_limit"] = int(rescues["duel_limit"]) + 1
+		pull_log.append(&"duel_limit")
+		_end_fight("player")
 		return
 	if consume_hit.is_valid() and bool(consume_hit.call()):
 		_fight.player_punch()

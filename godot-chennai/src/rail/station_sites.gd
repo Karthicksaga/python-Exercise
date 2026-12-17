@@ -5,7 +5,7 @@ extends RefCounted
 ## map. Per drawn platform (`Platform.key`): `flip` (1: it stands on the other side of its track than the
 ## rail file says, which put it over the neighbouring one) and `width` of its deck, `from`/`to` how much further the
 ## footbridge reaches at each end (-1: no street stair there), `office` how much further out the
-## booking office stands (-1: none), `option`/`reach` of the viaduct's stair.
+## booking office stands (-1: none), `option`/`reach` of the viaduct's stair, `s`: the stop moved along its line, `drop` (1): no deck (G-2401).
 
 const PATH := "res://data/places/station_sites.json"
 

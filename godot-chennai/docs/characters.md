@@ -192,6 +192,43 @@ slide (G-105). All five clips import at 60 fps (`animation/fps` in the `.import`
 - Props are not modelled yet: helmet, bags, tea can, flower basket, fruit and vegetable trays,
   camera, walking stick, bicycle, cricket bat, tiffin carrier, glasses, watches.
 
+### The owner's own characters (G-2606, 14 Dec 2026)
+Six people the owner handed over in `NewCharacter/` (board `NewCharacter …` in the manifest), made into cast
+people by `tools/blender/owner_cast.py` (`tools/build_owner_cast.sh`): the same 52-bone skeleton with the cast's
+rest pose (a donor cast person's skeleton fitted to each body), LOD0 at most 9,700 and LOD1 3,400 triangles, the
+textures baked to the cast's two 512 px materials (`Skin`, `Outfit`), the five clips baked and measured the way
+`characters.py` does it. Every clip, fight move, carjack, seat and fall of the cast applies to them.
+
+| id | Who | Roles | Height |
+|---|---|---|---|
+| `police-officer` | Karthikeyan, police officer (khaki uniform, beret, boots) | police (one of `Fighters.POLICE_CAST`) | 1.77 m |
+| `brawler` | Maari, vest and jeans, barefoot | pedestrian, worker (one of `Fighters.ENEMY_CAST`) | 1.81 m |
+| `kurta-man` | Sekar, kurta and trousers, sandals | pedestrian, passenger | 1.73 m |
+| `saree-woman` | Nithya, saree (the homemaker's feet and sandals under it) | pedestrian, passenger, homemaker | 1.63 m |
+| `coat-woman` | Shalini, long coat, jeans, heels | pedestrian, passenger, office | 1.74 m with heels and hair (about 1.65 m) |
+| `striped-tee-man` | Arjun, striped T-shirt and dark trousers | pedestrian, passenger | 1.75 m |
+
+How: a source with a skeleton has its joints read (the lady in coat's from the scene graph, her importer leaves
+them at the origin); one without (police officer, brawler) gets joints estimated from the cast's proportions and
+the body's cross-sections. The police officer's generated surface is remeshed first (5 mm voxels) so it unwraps
+in large pieces; colours come from the source by rays. Clothes are weighted from the skin under them above the
+hips, from the whole figure below; skirts, saree and coat tails blend toward the hips (`skirt_weights`).
+
+Not like the boards: the police officer's beret badge and shoulder patches come with the owner's model (the cast
+rule is no insignia). The kurta and saree sources carry the Sketchfab Standard licence (`assets/LICENSES.md`).
+
+Known faults, not mended (14 Dec 2026, `tests/scene/test_character_matrix.gd` fails on them):
+- Lady in coat and man in kurta: narrow shoulders under loose torso cloth, so standing and walking the upper arm
+  is 3-4 cm inside the coat or kurta side (the cast's arm room stops at 12 degrees out). Taking the cloth in at the
+  hips did not help (the arm, not the hand, is inside).
+- The player figure's arms hang 12-13 degrees out at idle or walk for the police officer, the striped T-shirt man,
+  the man in kurta and the lady in coat (limit 12).
+- Brawler: in a punch (the arm reached forward) the back of his loose vest flares out behind the shoulder.
+- The saree source has no legs: the cast homemaker's feet are set under it, so in a long stride a trailing foot
+  shows below the hem on its own. The saree still flares at a run, and the kurta folds at its slits when seated.
+- The kurta, saree and coat keep their source's UV islands, repacked (a fresh unwrap of the decimated mesh cut
+  them into splinters); their hair is packed at a third of the detail and the face at twice.
+
 ## How the clothes are made
 As in the Three.js version (see `chennai-open-world/docs/characters.md`): MakeHuman garments
 recoloured (folds kept, prints flattened, logos painted out); tubes for wrapped cloth (veshti,
