@@ -689,7 +689,7 @@ export class Game {
     // The photographed surfaces decode while the world loads (no normal maps on the lite tier).
     const surfacesLoaded = loadSurfaces(SURFACE_SOURCES, pickQuality() !== "lite");
     // Street props made in Blender (assets/README.md), baked once and merged per chunk.
-    const propsLoaded = loadPropAssets({ handcart, crates, barrel, clayPots, acUnit, dish });
+    const propsLoaded = loadPropAssets({ handcart, crates, barrel, clayPots, acUnit, dish, awning, teaStall, flowerStall, pushcart, chairStack, twoWheeler });
     // Vehicles modelled in Blender (tools/blender); ground = ride height plus settled suspension below the chassis centre.
     const vehiclesLoaded = loadVehicleModels(VEHICLE_MODEL_FILES);
     // Station names in Tamil on the platform boards (a separate subset of the font).
@@ -947,7 +947,8 @@ export class Game {
     } catch {
       // Not saved; the game still changes time.
     }
-    // Show the new light behind the pause screen, which is not animating.
+    // Show the new light (and shutters) behind the pause screen, which is not animating.
+    this.chunks.setHour(this.clock.hour);
     this.renderer.setTimeOfDay(this.clock.hour);
     this.renderer.render();
     // Rebuild the pause screen so the button shows the new time.
@@ -2027,6 +2028,8 @@ export class Game {
     this.riders.frame(dt, this.desk.runner.share, at, shareAuto);
     this.fareFrame(dt, at);
     this.chunks.update(at.x, at.z);
+    // Shutters, stalls and parked bikes follow the clock on the GPU.
+    this.chunks.setHour(this.clock.hour);
     // Sea haze: thicker air within about 600 m of the coast.
     this.sinceHaze += dt;
     if (this.sinceHaze > 0.5) {
