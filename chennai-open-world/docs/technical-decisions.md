@@ -59,6 +59,11 @@ the APK, not downloaded.
 The Android app now serves the game through `WebViewAssetLoader` on an https origin (TD-16),
 where module scripts and `fetch` would work. The classic script and `base: "./"` stay anyway: the
 build still opens from disk, and changing them buys nothing yet.
+**Amended 23 Nov 2026:** the Chennai cast (TD-24) is 75 model files, 6.9 MB; inlined they made the
+script 16 MB, and a phone stalled on the loading screen with its drawing breaking up (memory).
+The cast's models are now separate files in `dist/assets/` (`?url`), fetched over the https
+origin when a person is first needed; the script is 6.7 MB again. The player's model stays
+inline. Opened from disk (`file://`) the cast cannot load; the app never does that.
 
 ## TD-4: Workspace packages are TypeScript source, not built libraries
 

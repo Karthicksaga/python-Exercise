@@ -137,6 +137,8 @@ export class Fighters {
       figure.object.rotation.y = drawn.heading;
       figure.setDown(enemy.health <= 0);
       figure.setAiming(enemy.armed && enemy.alerted && enemy.speed === 0);
+      // Brawlers square up, fists raised, once the fight is on.
+      figure.setStance(!enemy.armed && enemy.weapon === "fists" && enemy.alerted && !enemy.calm && enemy.health > 0 ? "guard" : null);
       figure.update(dt, enemy.speed, true);
     }
     // Enemies the rules have removed leave the scene too.
@@ -214,3 +216,32 @@ export class Fighters {
     this.tracers.push({ mesh, life: 0.07 });
   }
 }
+
+/** A small soft star for muzzle flashes, drawn once. */
+function muzzleTexture(): THREE.Texture {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const glow = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(0.25, "rgba(255,220,140,.9)");
+    glow.addColorStop(1, "rgba(255,140,40,0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, size, size);
+    // Four short spikes.
+    g.strokeStyle = "rgba(255,240,200,.9)";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(size / 2, 4);
+    g.lineTo(size / 2, size - 4);
+    g.moveTo(4, size / 2);
+    g.lineTo(size - 4, size / 2);
+    g.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+

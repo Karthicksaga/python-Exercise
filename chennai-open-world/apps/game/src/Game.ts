@@ -10,8 +10,8 @@ import { Combat, PLAYER_MAX_HEALTH, STRIKES, SwingClock, hitPenalty, isPoliceGro
 import { DistrictIndex, GameClock, VisitedDistricts, boundarySolids, chunkFurniture, chunkProps, chunkSolids, propSolids, coastSolids, furnitureSolids, distanceToCoast, nearestRoadPoint, type WorldMap } from "@cow/game-world";
 import { MissionRunner, type MissionEvent, type Objective, type Progress } from "@cow/missions";
 import { PhysicsWorld, type StaticGroup, type VehicleControls } from "@cow/physics";
-import { CrowdFigures, HumanAssets, PLAYER_HEIGHT, PLAYER_RADIUS, PlayerController, platformCast, type HumanFigure } from "@cow/player";
-import { Hud, Minimap, TouchControls, type MinimapMarker } from "@cow/ui";
+import { CrowdFigures, HumanAssets, PLAYER_HEIGHT, PLAYER_RADIUS, PlayerController, SITTING_ON_GROUND, platformCast, streetCrowdCast, type HumanFigure } from "@cow/player";
+import { CombatMarks, Hud, Minimap, TouchControls, type MinimapMarker } from "@cow/ui";
 import { Gearbox, Vehicle, loadVehicleModels, setVehicleNightLights, shiftedUp } from "@cow/vehicles";
 import { buildContent, type GameContent } from "./content";
 import { Boarder, type BoardingSnapshot } from "./Boarder";
@@ -24,6 +24,7 @@ import { PlaceMarkers } from "@cow/game-engine";
 import { PLACE_COLORS, placeIconCanvas } from "@cow/ui";
 import { insideShell, onShellMessage, sendToShell } from "./nativeBridge";
 import { Population, type DrivenVehicle, type PedestrianHit } from "./Population";
+import { StreetCrowds, chunkGround } from "./StreetCrowds";
 import { Police, type PoliceView } from "./Police";
 import { ShareRiders } from "./ShareRiders";
 import { FareFigures, type FareFiguresSnapshot } from "./FareFigures";
@@ -35,6 +36,8 @@ import { LandmarkLabels } from "@cow/ui";
 import { loadRail, loadWorld } from "./WorldFiles";
 import { Railway, type RailSnapshot } from "./Railway";
 import { CityMapDesk } from "./CityMapDesk";
+import { CONTROLS, TitleDesk } from "./TitleDesk";
+import type { LoadStep, StreetSketch, TitleModel } from "@cow/ui";
 import type { CityMapState } from "@cow/ui";
 import { RidePanel } from "@cow/ui";
 import { STATION_FONT_HI, loadStationFont } from "@cow/game-engine";
@@ -54,13 +57,51 @@ import dish from "../../../assets/optimized/props/dish_antenna.glb?inline";
 import handcart from "../../../assets/optimized/props/handcart.glb?inline";
 import { VEHICLE_MODEL_FILES } from "./vehicleFiles";
 
+/**
+ * The named steps of `Game.create`, in order, shown on the loading screen. Each is reported when
+ * it starts; the bar fills a segment as each one finishes. No percentage is invented.
+ */
+export const LOAD_STEPS: readonly LoadStep[] = [
+  { id: "world", label: "Reading the map of Chennai" },
+  { id: "physics", label: "Starting the physics" },
+  { id: "streets", label: "Building the streets around you" },
+  { id: "people", label: "Bringing people onto the streets" },
+  { id: "traffic", label: "Parking vehicles and starting traffic" },
+  { id: "rail", label: "Opening the railway stations" },
+];
+
+/** What `Game.create` tells the loading screen as it goes. */
+export interface LoadProgress {
+  step(id: (typeof LOAD_STEPS)[number]["id"]): void;
+  /** The world file has been read: its streets can be drawn behind the loading screen. */
+  world?(map: StreetSketch): void;
+}
+
 /** What tests and the debug console can read about the running game (places and life included). */
 export interface GameSnapshot extends PlaceSnapshot, ArmsSnapshot {
+  /** The title menu is showing (`title`), or the game is (`game`, playing or paused). */
+  readonly screen: "title" | "game";
+  /** What the sound system is playing (engine, traffic voices, ambience, one-shots heard). */
+  readonly audio: SoundState;
+  /** The fight as the player sees it (combat redesign): mode, lock-on, guard, the player's move. */
+  readonly fightView: {
+    readonly combatMode: boolean;
+    readonly locked: number | null;
+    readonly blocking: boolean;
+    readonly dodging: boolean;
+    readonly lastSwing: string | null;
+    readonly playerMove: string | null;
+    readonly lastAssault: { readonly id: number; readonly outcome: CivilianOutcome } | null;
+    /** Pedestrians who can be hit within 4 m: id and distance (tests). */
+    readonly civiliansNear: ReadonlyArray<{ readonly id: number; readonly distance: number }>;
+  };
   readonly x: number;
   readonly y: number;
   readonly z: number;
   readonly yaw: number;
   readonly cameraYaw: number;
+  /** The camera's position and distance from what it follows (jitter checks). */
+  readonly camera: { x: number; y: number; z: number; distance: number };
   readonly cameraPitch: number;
   readonly grounded: boolean;
   readonly speed: number;
@@ -86,6 +127,8 @@ export interface GameSnapshot extends PlaceSnapshot, ArmsSnapshot {
   readonly boarding: BoardingSnapshot | null;
   readonly traffic: Array<{ x: number; z: number; speed: number; kind: string }>;
   readonly pedestrians: number;
+  /** The crowd round the player (TD-31): how many out, drawn, by kind of place; the kind underfoot. */
+  readonly crowd: ReturnType<StreetCrowds["snapshot"]> | null;
   /** AI vehicles the time of day and area call for (`traffic` catches up as they go out of sight). */
   readonly trafficWanted: number;
   /** Signalled junctions, and AI vehicles held at their lights or crossings. */
@@ -172,6 +215,15 @@ function loadDistricts(): VisitedDistricts {
   }
 }
 
+const SOUND_KEY = "cow-sound-v1";
+function loadSoundOn(): boolean {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 const HOUR_KEY = "cow-hour-v1";
 function loadHour(): number | undefined {
   try {
@@ -206,6 +258,26 @@ function saveProgress(progress: Progress): void {
   } catch {
     // Storage can be unavailable (private mode); the game still plays, without saving.
   }
+}
+
+/**
+ * Let the page draw before the next loading step. The steps are long stretches of work with no
+ * break; on a slow phone the loading screen's new step label (and anything else that changed)
+ * never got drawn, and showed as white boxes. One frame per step costs a few frames in all.
+ * Bounded by a timeout so a hidden page (no animation frames) does not wait.
+ */
+function shown(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      // After the frame is drawn, not before it: a task queued from the frame callback.
+      window.setTimeout(resolve, 0);
+    };
+    // A slow phone can take far longer than 100 ms to draw a frame; a second is still cheap
+    // next to the steps themselves, and the screen must show which step is running.
+    const timer = window.setTimeout(resolve, 1000);
+    requestAnimationFrame(done);
+  });
 }
 
 export class Game {
@@ -255,6 +327,8 @@ export class Game {
   private readonly landmarkLabels: LandmarkLabels;
   /** Suburban trains and stations (`Railway.ts`); null if the rail file could not be read. */
   railway: Railway | null = null;
+  /** People standing, sitting and strolling round the player, as the place and hour call for (TD-31). */
+  streetCrowds: StreetCrowds | null = null;
   /** The character models (the player's and the people of the manifest), for the people report. */
   humans: HumanAssets | null = null;
   /** Places the player can go into (home, hospital, gym, mall, cinema) and the short stories. */
@@ -280,6 +354,33 @@ export class Game {
   private stretchers!: StretcherFigures;
   /** The stage objective seen last step, to notice one starting (`storyPolice`). */
   private lastObjective: Objective | null = null;
+  /** The title menu over the live city (`TitleDesk.ts`). */
+  private readonly title: TitleDesk;
+  /** `start` has run once (the first PLAY from the title menu, or straight away in tests). */
+  private started = false;
+  /** Accelerator sent to the driven vehicle at the last step, 0..1 (the engine's load). */
+  private pedal = 0;
+  /** Seconds the player has been off the ground (a landing thud after a jump or drop). */
+  private airborne = 0;
+  /** Seconds since the traffic and ambience sound was last updated (it runs at 20 Hz). */
+  private sinceSound = 0;
+  /** The enemy the player's attacks turn to (`chooseLock`), by id. */
+  private lock: number | null = null;
+  /** A fight is on near the player: JUMP dodges, BLOCK shows (`TouchControls.setCombat`). */
+  private combatMode = false;
+  /** Seconds since the player last hit anyone or was hit (keeps fight mode on for a moment). */
+  private sinceViolence = 99;
+  /** Holding BLOCK this step. */
+  private blocking = false;
+  /** The last pedestrian the player hit, and what it did to them (tests and the debug snapshot). */
+  private lastAssault: GameSnapshot["fightView"]["lastAssault"] = null;
+  /** Health bars, lock-on brackets and hit markers over the people in a fight. */
+  private readonly marks: CombatMarks;
+  private sightWorld: ReturnType<typeof combatWorld> | null = null;
+  /** Line-of-sight questions about the world, for the lock-on. */
+  private sight(): ReturnType<typeof combatWorld> {
+    return (this.sightWorld ??= combatWorld(this.physics));
+  }
 
   private constructor(
     private readonly map: WorldMap,
@@ -350,6 +451,146 @@ export class Game {
     renderer.scene.add(this.placeMarkers.object);
     this.cityMap = this.makeCityMap();
     minimap.onTap(() => this.cityMap.open());
+    sound.setMuted(!loadSoundOn());
+    this.marks = new CombatMarks(hud.root);
+    this.title = this.makeTitle();
+  }
+
+  /** Sound on or off, from the title menu or the pause menu, and remembered. */
+  private toggleSound(): void {
+    this.sound.setMuted(!this.sound.isMuted);
+    try {
+      localStorage.setItem(SOUND_KEY, this.sound.isMuted ? "off" : "on");
+    } catch {
+      // Not saved; the setting still applies now.
+    }
+  }
+
+  /** The title menu and what it reads from, and does to, the game. */
+  private makeTitle(): TitleDesk {
+    return new TitleDesk(this.hud.root.parentElement ?? document.body, {
+      model: () => this.titleModel(),
+      centre: () => ({ ...this.where(), yaw: this.driving ? this.driving.body.yaw() : this.player.yaw }),
+      draw: (dt, eye, target) => this.drawTitle(dt, eye, target),
+      play: () => void this.leaveTitle(false),
+      newGame: () => void this.leaveTitle(true),
+      nextTime: () => {
+        this.clock.next();
+        this.saveHour();
+        this.renderer.setTimeOfDay(this.clock.hour);
+        this.title.refresh();
+      },
+      toggleWeather: () => {
+        this.setWeather(this.weather === "rain" ? "clear" : "rain");
+        this.title.refresh();
+      },
+      toggleSound: () => {
+        this.toggleSound();
+        this.title.refresh();
+      },
+      // Only the Android app can close itself; a browser tab has nothing to quit to.
+      ...(insideShell() ? { quit: () => sendToShell({ type: "exit" }) } : {}),
+    });
+  }
+
+  private titleModel(): TitleModel {
+    const missions = this.missions;
+    const mission = missions.mission;
+    const stage = mission ? `Stage ${mission.stage} · ${mission.title}` : "Free roam";
+    const at = this.where();
+    const road = nearestRoadPoint(this.map, at, false);
+    const street = road && road.distance < road.road.width / 2 + 6 && road.road.name ? road.road.name : "";
+    const saved = missions.stagesDone > 0 || missions.balance > 0;
+    const date = this.map.dataDate ? `, extract of ${this.map.dataDate.slice(0, 10)}` : "";
+    return {
+      save: saved ? { headline: stage, detail: `₹${missions.balance.toLocaleString("en-IN")} · ${missions.stagesDone} of ${missions.stageCount} stages` } : null,
+      firstStage: stage,
+      place: { area: this.districtIndex.at(at)?.name ?? this.map.name, street },
+      time: `${this.clock.label} · ${this.clock.text()}`,
+      weather: this.weather === "rain" ? "Rain" : "Clear",
+      sound: this.sound.isMuted ? "Off" : "On",
+      controls: CONTROLS,
+      about: [
+        "An original open-world game set on the real streets of Chennai, from Anna Nagar to the Marina. Early build.",
+        `Map data ${this.map.attribution}${date}. Building heights, colours and road widths that the map does not record are estimated.`,
+        "Characters, stories, jobs and shop signs are invented; no real business is named. Tamil and Hindi lettering: Noto Sans (SIL Open Font Licence).",
+      ],
+      credit: `Map data ${this.map.attribution}`,
+    };
+  }
+
+  /** One frame of the city behind the title menu: the rules stand still, only the camera moves. */
+  private drawTitle(dt: number, eye: { x: number; y: number; z: number }, target: { x: number; y: number; z: number }): void {
+    // Keep the camera out of buildings: pull it in front of the first solid between it and the player.
+    const dx = eye.x - target.x;
+    const dy = eye.y - target.y;
+    const dz = eye.z - target.z;
+    const length = Math.hypot(dx, dy, dz) || 1;
+    const hit = this.physics.raycast(target, { x: dx / length, y: dy / length, z: dz / length }, length, this.player.body);
+    const reach = hit === null ? length : Math.max(4, hit - 1.2);
+    const camera = this.renderer.camera;
+    camera.position.set(target.x + (dx / length) * reach, target.y + (dy / length) * reach, target.z + (dz / length) * reach);
+    camera.lookAt(target.x, target.y, target.z);
+    if (!this.driving) {
+      this.avatar.object.position.set(this.player.position.x, this.player.position.y, this.player.position.z);
+      this.avatar.object.rotation.y = this.player.yaw;
+      this.avatar.update(dt, 0, true);
+    }
+    for (const vehicle of this.vehicles) vehicle.sync(0, 1);
+    // The city's background plays behind the menu (once a first touch has allowed sound).
+    this.sinceSound += dt;
+    if (this.sinceSound >= 0.05) {
+      const at = this.where();
+      this.sound.setListener(camera.position.x, camera.position.z, this.camera.yaw);
+      this.sound.setAmbience(this.sinceSound, { hour: this.clock.hour, rain: this.weather === "rain" ? 1 : 0, coast: distanceToCoast(this.map.sea, at), traffic: 0.5, enclosed: false });
+      this.sinceSound = 0;
+    }
+    this.mapView.follow(camera);
+    this.renderer.focusShadows(target.x, target.z);
+    this.renderer.setTimeOfDay(this.clock.hour);
+    this.renderer.update(dt, 0, null);
+    this.renderer.render();
+  }
+
+  /** Show the title menu: at launch (after loading), or from the pause menu. */
+  showTitle(): Promise<void> | void {
+    const stop = (): void => {
+      this.cityMap.close();
+      this.hud.hideOverlay();
+      this.paused = true;
+      this.held = false;
+      this.loop.stop();
+      this.sound.suspend();
+      this.controls.setVisible(false);
+      this.hud.root.hidden = true;
+      this.renderer.setRain(this.weather === "rain", true);
+      sendToShell({ type: "paused", paused: true });
+    };
+    // At launch the loading screen fades out over it; later, fade through black from the game.
+    if (!this.started) {
+      stop();
+      this.title.open();
+      return;
+    }
+    return this.title.show(stop);
+  }
+
+  /** PLAY / CONTINUE (or NEW GAME after the player confirmed) on the title menu. */
+  private leaveTitle(fresh: boolean): Promise<void> {
+    return this.title.close(async () => {
+      if (fresh) await this.resetProgress();
+      this.hud.root.hidden = false;
+      this.paused = false;
+      this.controls.setVisible(true);
+      if (!this.started) this.start();
+      else {
+        this.loop.start();
+        sendToShell({ type: "paused", paused: false });
+        const mission = this.missions.mission;
+        if (fresh && mission) this.hud.showToast(`Stage ${mission.stage}: ${mission.title}`, mission.brief, 5);
+      }
+      document.documentElement.dataset.ready = "true";
+    });
   }
 
   /** The city map and what it reads from the game when it opens. */
@@ -396,6 +637,7 @@ export class Game {
       enemies: this.fighters.peopleReport(),
       player: { feet: this.driving ? null : this.avatar.feetHeight(), speed: this.player.speed, grounded: this.player.grounded },
       crowd: this.railway?.crowdPeople ?? 0,
+      streetCrowd: this.streetCrowds?.positions() ?? [],
     };
   }
 
@@ -424,7 +666,9 @@ export class Game {
     this.combat.arsenal.select(id);
   }
 
-  static async create(canvas: HTMLCanvasElement, stage: HTMLElement): Promise<Game> {
+  static async create(canvas: HTMLCanvasElement, stage: HTMLElement, progress?: LoadProgress): Promise<Game> {
+    progress?.step("world");
+    await shown();
     // The Tamil font for shop signs loads while the world does; the game starts without it.
     const signFontLoaded = loadSignFont(signFont);
     // Street props made in Blender (assets/README.md), baked once and merged per chunk.
@@ -439,6 +683,9 @@ export class Game {
     // The world files are produced from OpenStreetMap by `npm run build:world` (TD-16).
     const world = await loadWorld();
     const map = world.map;
+    progress?.world?.(map);
+    progress?.step("physics");
+    await shown();
     const content = buildContent(map);
     const { spawn } = content;
 
@@ -459,6 +706,8 @@ export class Game {
     // Solids are streamed with the meshes: a chunk is solid exactly while it is visible.
     const solids = new Map<string, StaticGroup>();
     let minimap: Minimap | undefined;
+    progress?.step("streets");
+    await shown();
     await signFontLoaded;
     const props = await propsLoaded;
     const chunks = new ChunkManager(map, world.chunks, renderer.scene, createChunkAssets(facadeAtlas(), props), {
@@ -488,6 +737,8 @@ export class Game {
 
     const body = physics.createCharacter({ radius: PLAYER_RADIUS, height: PLAYER_HEIGHT, feet: { x: spawn.x, y: 0.1, z: spawn.z } });
     const player = new PlayerController(body, spawn.yaw);
+    progress?.step("people");
+    await shown();
     const people = peopleSources();
     const humans = await HumanAssets.load({ model: playerModel, animations: locomotion, ...(people ? { people } : {}) });
     // The people the street needs from the first frame; everyone else loads when first wanted.
@@ -497,6 +748,8 @@ export class Game {
     avatar.plantsFeet = true;
     renderer.scene.add(avatar.object);
 
+    progress?.step("traffic");
+    await shown();
     await vehiclesLoaded;
     const vehicles = content.parking.map((spot) => new Vehicle(spot.id, spot.kind, physics, spot, spot.yaw, spot.color));
     for (const vehicle of vehicles) renderer.scene.add(vehicle.object);
@@ -543,6 +796,8 @@ export class Game {
     game.goodsFigures = new GoodsFigures(renderer.scene, humans);
     game.stretchers = new StretcherFigures(renderer.scene, humans);
     game.humans = humans;
+    progress?.step("rail");
+    await shown();
     const railFile = await railLoaded;
     if (railFile) {
       const railway = new Railway(railFile, renderer.scene, physics, new RidePanel(hud.root), {
@@ -569,6 +824,12 @@ export class Game {
       game.cityMap.setRail(railFile);
       game.railway = railway;
     }
+    // Crowds by place and hour (TD-31): baked people, four walk moments and sitting on the sand.
+    game.streetCrowds = new StreetCrowds(map, railFile?.stations ?? [], renderer.scene, async () => {
+      await humans.prepare(["pedestrian"]);
+      return CrowdFigures.create(humans, 40, humans.manifest ? streetCrowdCast(humans.manifest.people) : undefined, { walkFrames: 4, sit: SITTING_ON_GROUND });
+    }, chunkGround((x, z) => chunks.chunkAt(x, z)));
+    population.usePlaces(game.streetCrowds.places);
 
     window.addEventListener("resize", () => renderer.resize());
     // Stop simulating while the app is in the background: saves battery and avoids a time jump.
@@ -582,6 +843,10 @@ export class Game {
   }
 
   start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.hud.root.hidden = false;
+    this.controls.setVisible(true);
     this.renderer.setRain(this.weather === "rain", true);
     // Drawn from the spawn point until the first fixed steps have run.
     const at = this.where();
@@ -595,7 +860,14 @@ export class Game {
 
   /** Android Back (sent by the shell only while the city map is open). */
   back(): void {
+    if (this.title.isOpen) {
+      // Back on the title menu leaves a sub-page, then closes the app (as on any Android home screen).
+      if (!this.title.back() && insideShell()) sendToShell({ type: "exit" });
+      return;
+    }
     if (this.cityMap.isOpen) this.cityMap.close();
+    // A second Back while paused goes to the title menu (it used to leave to the shell's menu).
+    else if (this.paused) void this.showTitle();
     else this.setPaused(true);
   }
 
@@ -666,19 +938,26 @@ export class Game {
 
   /** Pause menu: switch between clear weather and light rain, and remember it. */
   private toggleWeather(): void {
-    this.weather = this.weather === "rain" ? "clear" : "rain";
+    this.setWeather(this.weather === "rain" ? "clear" : "rain");
+    this.renderer.render();
+    this.paused = false;
+    this.setPaused(true);
+  }
+
+  /** Clear or rain, remembered, and drawn at once. */
+  private setWeather(weather: Weather): void {
+    this.weather = weather;
     try {
       localStorage.setItem(WEATHER_KEY, this.weather);
     } catch {
       // Not saved; the weather still changes.
     }
     this.renderer.setRain(this.weather === "rain", true);
-    this.renderer.render();
-    this.paused = false;
-    this.setPaused(true);
   }
 
   setPaused(paused: boolean): void {
+    // The title menu keeps the game paused: only its PLAY / CONTINUE resumes it.
+    if (this.title.isOpen) return;
     if (paused === this.paused) return;
     this.paused = paused;
     if (paused) this.arms.save();
@@ -694,8 +973,18 @@ export class Game {
       this.hud.addOverlayAction({ label: "Share progress", quiet: true, run: () => this.share() });
       this.hud.addOverlayAction({ label: `Time: ${this.clock.label} (${this.clock.text()})`, quiet: true, run: () => this.nextTimeOfDay() });
       this.hud.addOverlayAction({ label: `Weather: ${this.weather === "rain" ? "Rain" : "Clear"}`, quiet: true, run: () => this.toggleWeather() });
+      this.hud.addOverlayAction({
+        label: `Sound: ${this.sound.isMuted ? "Off" : "On"}`,
+        quiet: true,
+        run: () => {
+          this.toggleSound();
+          // Rebuild the pause screen so the button shows the new setting.
+          this.paused = false;
+          this.setPaused(true);
+        },
+      });
       this.hud.addOverlayAction({ label: "New game", quiet: true, run: () => this.newGame() });
-      if (insideShell()) this.hud.addOverlayAction({ label: "Main menu", quiet: true, run: () => sendToShell({ type: "exit" }) });
+      this.hud.addOverlayAction({ label: "Main menu", quiet: true, run: () => void this.showTitle() });
     } else {
       this.hud.hideOverlay();
       this.loop.start();
@@ -703,8 +992,41 @@ export class Game {
     sendToShell({ type: "paused", paused });
   }
 
+  /**
+   * The street's sound round the player, 20 times a second: the nearest traffic's engines and
+   * horns, and the city's background (time of day, rain, the sea, how busy the road is).
+   */
+  private soundFrame(dt: number, at: { x: number; z: number }): void {
+    this.sinceSound += dt;
+    if (this.sinceSound < 0.05) return;
+    const step = this.sinceSound;
+    this.sinceSound = 0;
+    const eye = this.renderer.camera.position;
+    this.sound.setListener(eye.x, eye.z, this.camera.yaw);
+    const traffic = this.population.trafficPositions();
+    this.sound.setTraffic(traffic, step, this.clock.hour);
+    const busy = traffic.filter((t) => Math.hypot(t.x - at.x, t.z - at.z) < 120).length;
+    // Windows up in a car, bus or ambulance, or inside a train: the street is muffled.
+    const enclosed = Boolean(this.railway?.riding) || (this.driving !== null && this.driving.kind !== "auto" && this.driving.kind !== "bike");
+    this.sound.setAmbience(step, {
+      hour: this.clock.hour,
+      rain: this.renderer.raining ? 1 : 0,
+      coast: distanceToCoast(this.map.sea, at),
+      traffic: Math.min(1, busy / 6),
+      enclosed,
+    });
+  }
+
   /** Forget progress and put everything back where it started. */
   private newGame(): void {
+    void this.resetProgress();
+    this.setPaused(false);
+    const mission = this.missions.mission;
+    if (mission) this.hud.showToast(`Stage ${mission.stage}: ${mission.title}`, mission.brief, 5);
+  }
+
+  /** Forget progress and put the player and vehicles back; resolves once the start is loaded. */
+  private resetProgress(): Promise<void> {
     this.missions.reset();
     saveProgress(this.missions.progress());
     this.desk.reset();
@@ -720,10 +1042,7 @@ export class Game {
     this.police.clear();
     if (this.driving) this.leaveVehicle(true);
     this.content.parking.forEach((spot, i) => this.vehicles[i]?.body.teleport({ x: spot.x, y: (this.vehicles[i]?.type.rideHeight ?? 0.7) + 0.1, z: spot.z }, spot.yaw));
-    this.teleport(this.content.spawn.x, this.content.spawn.z, this.content.spawn.yaw);
-    this.setPaused(false);
-    const mission = this.missions.mission;
-    if (mission) this.hud.showToast(`Stage ${mission.stage}: ${mission.title}`, mission.brief, 5);
+    return this.teleport(this.content.spawn.x, this.content.spawn.z, this.content.spawn.yaw);
   }
 
   /** Where the player is: their vehicle when driving, otherwise their feet. */
@@ -807,7 +1126,7 @@ export class Game {
     const vehicle = this.boarder.active;
     const direction = this.boarder.direction;
     for (const event of this.boarder.fixedUpdate(dt)) {
-      if (event === "shut") this.sound.door();
+      if (event === "shut") this.sound.door(vehicle ? soundKind(vehicle.kind) : "car");
       else if (event === "done" && direction === "in" && vehicle) this.enterVehicle(vehicle);
       else if (event === "free" && vehicle) {
         const place = this.boarder.exitPlace();
@@ -883,7 +1202,7 @@ export class Game {
     const out = exit === sides[2] ? vehicle.type.physics.halfExtents.z + 0.9 : reach;
     vehicle.setSiren(false);
     this.sound.setSiren(false);
-    this.sound.door();
+    this.sound.door(soundKind(vehicle.kind));
     this.standUp();
     this.player.respawn({ x: p.x - Math.sin(exit) * out, y: 0.1, z: p.z - Math.cos(exit) * out }, yaw);
   }
@@ -956,11 +1275,24 @@ export class Game {
       z: p.z,
       yaw: this.driving ? this.driving.body.yaw() : this.player.yaw,
       cameraYaw: this.camera.yaw,
+      camera: this.camera.pose(),
       cameraPitch: this.camera.pitch,
       grounded: this.driving ? true : this.player.grounded,
       speed: this.driving ? Math.abs(this.driving.body.forwardSpeed()) : this.player.speed,
       fps: this.loop.fps,
+      audio: this.sound.state(),
+      fightView: {
+        combatMode: this.combatMode,
+        locked: this.lock,
+        blocking: this.blocking,
+        dodging: this.combat.dodgingNow,
+        lastSwing: this.combat.lastSwing,
+        playerMove: this.avatar.playing,
+        lastAssault: this.lastAssault,
+        civiliansNear: this.population.civilians(p, 4).map((c) => ({ id: c.id, distance: Math.round(Math.hypot(c.x - p.x, c.z - p.z) * 100) / 100 })),
+      },
       paused: this.paused,
+      screen: this.title.isOpen ? "title" : "game",
       drawCalls: stats.calls,
       triangles: stats.triangles,
       gpu: this.renderer.gpu(),
@@ -977,6 +1309,7 @@ export class Game {
       boarding: this.boarder.snapshot(),
       traffic: this.population.trafficPositions(),
       pedestrians: this.population.pedestrianCount,
+      crowd: this.streetCrowds?.snapshot(p) ?? null,
       trafficWanted: this.population.trafficWanted,
       signals: this.population.signalCount,
       waitingAtSignals: this.population.waitingAtSignals,
@@ -1096,6 +1429,8 @@ export class Game {
     }
 
     const events: CombatEvent[] = [];
+    // Holding BLOCK: forearms up, no attacking, melee hits cut to a fifth.
+    this.blocking = this.combatMode && !this.driving && this.controls.state.block && !this.boarder.busy;
     const state: PlayerState = {
       x: at.x,
       z: at.z,
@@ -1103,7 +1438,19 @@ export class Game {
       inVehicle: this.driving !== null,
       speed: this.driving ? Math.abs(this.driving.body.forwardSpeed()) : this.player.speed,
       armed: !this.driving && this.arms.armed(),
+      blocking: this.blocking,
     };
+    // Lock-on: the hostile enemy the player's attacks turn to (near, in front of the camera, in sight).
+    const hostiles = this.driving ? [] : this.combat.enemies.filter((e) => e.health > 0 && e.alerted && !e.calm);
+    this.lock = chooseLock({ x: at.x, z: at.z, heading: this.camera.yaw }, hostiles, this.lock, (e) => this.sight().lineOfSight(at.x, at.z, e.x, e.z));
+    const target = this.lock === null ? null : hostiles.find((e) => e.id === this.lock) ?? null;
+    // Fight mode: a hostile close by, or a fight just now (hitting a passer-by counts).
+    this.sinceViolence += dt;
+    const near = hostiles.some((e) => Math.hypot(e.x - at.x, e.z - at.z) < 15);
+    this.combatMode = !this.driving && (near || this.sinceViolence < 4);
+    this.controls.setCombat(this.combatMode);
+    // People on the pavement can be hit too (the user's decision, 22 Nov 2026).
+    const civilians = this.driving ? [] : this.population.civilians(at, 25);
     if (this.controls.consumeWeaponSwitch() && !this.driving) this.arms.switchWeapon();
     const punch = this.controls.consumePunch();
     const fire = this.controls.state.fire;
@@ -1132,11 +1479,14 @@ export class Game {
         this.avatar.strike(kind, STRIKES[kind].windup, STRIKES[kind].recover);
       }
       if (fire) {
-        const shot = this.combat.shoot(facing, events);
+        const shot = this.combat.shoot(facing, events, civilians);
         if (shot.fired) {
           this.aimFor = 0.7;
           this.sound.shot();
-          const muzzle = { x: at.x - Math.sin(this.camera.yaw) * 0.7, z: at.z - Math.cos(this.camera.yaw) * 0.7 };
+          this.avatar.play("recoil");
+          this.fighters.muzzleFlash(at.x - Math.sin(yaw) * 0.45, at.z - Math.cos(yaw) * 0.45, yaw);
+          this.population.scareAt(at.x, at.z);
+          const muzzle = { x: at.x - Math.sin(yaw) * 0.7, z: at.z - Math.cos(yaw) * 0.7 };
           // One tracer per pellet: the shotgun's spread is visible.
           for (const pellet of shot.pellets) {
             this.fighters.tracer(muzzle.x, muzzle.z, pellet.toX, pellet.toZ);
@@ -1314,7 +1664,20 @@ export class Game {
     const stick = this.controls.state;
     const moveX = stick.moveX;
     const moveY = stick.moveY;
-    const jump = this.controls.consumeJump();
+    // In a fight JUMP is DODGE: a short dash along the stick (or straight back), untouchable for a moment.
+    const jumpPressed = this.controls.consumeJump();
+    const dodge = jumpPressed && this.combatMode && !this.driving && !this.boarder.busy && this.player.grounded;
+    const jump = jumpPressed && !dodge;
+    if (dodge && this.combat.dodge()) {
+      const yaw = this.camera.yaw;
+      const held = Math.hypot(moveX, moveY) > 0.2;
+      // Camera-relative like walking; with no stick, back away from where the player faces.
+      const dx = held ? moveX * Math.cos(yaw) - moveY * Math.sin(yaw) : Math.sin(this.player.yaw);
+      const dz = held ? -moveX * Math.sin(yaw) - moveY * Math.cos(yaw) : Math.cos(this.player.yaw);
+      this.player.dash(dx, dz, COMBAT_FEEL.dodgeDistance, COMBAT_FEEL.dodgeFor);
+      this.avatar.play("dodge");
+      this.sound.dodge();
+    }
     const action = this.controls.consumeAction();
     const gearAsked = this.controls.consumeGear();
     // Getting in or out: the presses above are used up and ignored until it is over.
@@ -1348,6 +1711,7 @@ export class Game {
       this.player.update({ moveX, moveY, jump, cameraYaw: this.camera.yaw }, dt);
     }
     for (const vehicle of this.vehicles) vehicle.update(vehicle === this.driving ? driverInput : null, dt);
+    this.pedal = driverInput ? Math.abs(driverInput.throttle) : 0;
     // Crashes: a thump, and a bump on the job's record. Parked vehicles' knocks are forgotten.
     let impact = 0;
     for (const vehicle of this.vehicles) {
@@ -1467,14 +1831,15 @@ export class Game {
       if (shiftedUp(this.lastGear, gear)) this.sound.gearChange();
       this.lastGear = gear;
       const top = this.driving.type.physics.maxSpeed;
-      this.sound.setEngine(Math.abs(this.driving.body.forwardSpeed()) / top, this.driving.kind === "auto" || this.driving.kind === "bike");
+      // Each vehicle's own engine (profiles in @cow/audio): revs follow speed, gear and accelerator.
+      this.sound.setEngine({ kind: soundKind(this.driving.kind), speed: Math.min(top, Math.abs(this.driving.body.forwardSpeed())), throttle: this.pedal });
       this.sound.setSkid(body.drifting());
       if (this.controls.consumeHorn()) {
         // The ambulance's button switches the siren; everything else has a horn.
         if (this.driving.type.siren) {
           this.driving.setSiren(!this.driving.siren);
           this.sound.setSiren(this.driving.siren);
-        } else this.sound.horn();
+        } else this.sound.horn(soundKind(this.driving.kind));
       }
       const seat = this.driving.riderPose();
       this.avatar.object.position.set(seat.x, seat.y, seat.z);
@@ -1484,6 +1849,8 @@ export class Game {
     } else {
       this.avatar.object.position.set(at.x, at.y, at.z);
       this.avatar.object.rotation.y = drawn.heading;
+      // In a fight: forearms up while blocking, fists up when bare-handed.
+      this.avatar.setStance(this.blocking ? "block" : this.combatMode && this.avatar.shownWeapon === null ? "guard" : null);
       this.avatar.update(dt, this.player.speed, this.player.grounded);
       this.avatar.setAiming(this.aimFor > 0);
       this.camera.update(dt, at, this.physics, this.player.body);
@@ -1491,6 +1858,13 @@ export class Game {
       this.sound.setEngine(null);
       this.sound.setSkid(null);
       this.lastGear = "";
+      // Footsteps at the stride's cadence (splashier in the rain), and a thud on landing.
+      this.sound.walk(dt, this.player.speed, this.player.grounded, this.renderer.raining ? 1 : 0);
+      if (!this.player.grounded) this.airborne += dt;
+      else {
+        if (this.airborne > 0.3) this.sound.land(Math.min(1, this.airborne / 1.2));
+        this.airborne = 0;
+      }
 
       // Offer to get in the closest vehicle within reach.
       this.nearby = null;
@@ -1564,6 +1938,10 @@ export class Game {
       this.announceArea();
     }
     this.population.frame(dt, at, alpha);
+    // The crowd steps out of the way of the player and their vehicles; nobody is drawn from a train.
+    const crowdAvoid = this.vehicles.map((v) => ({ ...v.body.position(), radius: Math.max(v.type.physics.halfExtents.x, v.type.physics.halfExtents.z) + 0.3 }));
+    if (!this.driving) crowdAvoid.push({ x: at.x, y: at.y, z: at.z, radius: PLAYER_RADIUS });
+    this.streetCrowds?.frame(at, this.clock.hour, this.simTime, crowdAvoid, !ride);
     this.railway?.frame(at, dt, this.clock.hour);
     // Share auto passengers: waiting at the kerb near the player, and seated in the auto.
     const shareAuto = this.driving && job?.share && this.driving.kind === job.vehicle ? this.driving.object : null;
@@ -1577,6 +1955,8 @@ export class Game {
       const coast = distanceToCoast(this.map.sea, at);
       this.renderer.setHaze(1 + 0.6 * Math.max(0, 1 - coast / 600));
     }
+    this.soundFrame(dt, at);
+    this.marks.update(this.fighters.marks(this.renderer.camera, this.driving ? null : this.lock, at));
     this.mapView.follow(this.renderer.camera);
     this.renderer.focusShadows(at.x, at.z);
     // Light and sky follow the clock; rain, headlight pool and speed blur follow the player.

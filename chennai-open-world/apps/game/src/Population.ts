@@ -8,6 +8,7 @@ import type * as THREE from "three";
 import {
   AgentSystem,
   TRAFFIC_KINDS,
+  areaCounts,
   TrafficSignals,
   areaBusyness,
   buildRoadGraph,
@@ -18,11 +19,12 @@ import {
   trafficSettings,
   type AgentKind,
   type Obstacle,
+  type PlaceMap,
   type RoadGraph,
   type Siren,
   type Walker as Spot,
 } from "@cow/ai";
-import { Casualties, PEDESTRIAN_HIT, hitOutcome, restingSpot, speedKept, vehicleTouches, type CasualtyState, type HitOutcome, type VehicleMotion } from "@cow/combat";
+import { COMBAT_FEEL, Casualties, PEDESTRIAN_HIT, attackOutcome, hitOutcome, restingSpot, speedKept, vehicleTouches, type CasualtyState, type Civilian, type CivilianOutcome, type HitOutcome, type VehicleMotion, type WeaponId } from "@cow/combat";
 import { Motion, SignalView } from "@cow/game-engine";
 import type { WorldMap } from "@cow/game-world";
 import type { KinematicBox, PhysicsWorld, VehicleBody } from "@cow/physics";
@@ -180,6 +182,14 @@ export class Population {
   private hour: number | null = null;
   private sinceDensity = DENSITY_EVERY;
   private firstDensity = true;
+  /** Kinds of place round the player (TD-31): set how many walk and drive here at this hour. */
+  private places: PlaceMap | null = null;
+
+  /** Use the map's places for how busy each area is (otherwise road classes and shops only). */
+  usePlaces(places: PlaceMap): void {
+    this.places = places;
+    this.sinceDensity = DENSITY_EVERY;
+  }
 
   constructor(map: WorldMap, scene: THREE.Object3D, physics: PhysicsWorld, humans: HumanAssets, focus: { x: number; z: number }, counts: { traffic: number; pedestrians: number }) {
     this.map = map;
@@ -273,8 +283,8 @@ export class Population {
   }
 
   /** Positions of the AI vehicles on the streets, for the minimap and tests. */
-  trafficPositions(): Array<{ x: number; z: number; speed: number; kind: string }> {
-    return this.traffic.agents.filter((a) => a.active).map((a) => ({ x: a.x, z: a.z, speed: a.speed, kind: this.traffic.kinds[a.kind]!.name }));
+  trafficPositions(): Array<{ id: number; x: number; z: number; speed: number; kind: string }> {
+    return this.traffic.agents.filter((a) => a.active).map((a) => ({ id: a.id, x: a.x, z: a.z, speed: a.speed, kind: this.traffic.kinds[a.kind]!.name }));
   }
 
   /** Work out how many agents should be out, now and then. */
@@ -283,9 +293,17 @@ export class Population {
     this.sinceDensity += dt;
     if (this.sinceDensity < DENSITY_EVERY) return;
     this.sinceDensity = 0;
-    const area = areaBusyness(this.driveGraph, this.busyness, focus, AREA_RADIUS);
     const cars = this.traffic.agents.length;
     const people = this.walkers.agents.length;
+    if (this.places) {
+      // Busy beach fronts, markets and stations; quiet lanes, empty at night but for main roads.
+      const counts = areaCounts(this.places.areaLevels(focus, this.hour, AREA_RADIUS), { walkers: people, traffic: cars }, trafficDensity(this.hour));
+      this.traffic.setActiveCount(counts.traffic, this.firstDensity);
+      this.walkers.setActiveCount(counts.walkers, this.firstDensity);
+      this.firstDensity = false;
+      return;
+    }
+    const area = areaBusyness(this.driveGraph, this.busyness, focus, AREA_RADIUS);
     // Even at 3 a.m. the odd vehicle and walker.
     this.traffic.setActiveCount(Math.max(Math.min(2, cars), cars * trafficDensity(this.hour) * area), this.firstDensity);
     this.walkers.setActiveCount(Math.max(Math.min(2, people), people * pedestrianDensity(this.hour)), this.firstDensity);
@@ -365,6 +383,66 @@ export class Population {
     }
   }
 
+  /**
+   * Health of pedestrians the player has hit, by agent id, and where they were. An agent recycled
+   * as somebody new reappears somewhere else, out of sight, so a stored health counts only while
+   * the agent is still within a few metres of that spot.
+   */
+  private readonly civilianHealth = new Map<number, { health: number; x: number; z: number }>();
+
+  /** Pedestrians close enough to be attacked: standing, within `radius` metres of a point. */
+  civilians(at: { x: number; z: number }, radius = 25): Civilian[] {
+    const out: Civilian[] = [];
+    for (const agent of this.walkers.agents) {
+      if (!agent.active || this.casualties.isDown(agent.id)) continue;
+      if (Math.hypot(agent.x - at.x, agent.z - at.z) > radius) continue;
+      out.push({ id: agent.id, x: agent.x, z: agent.z });
+    }
+    return out;
+  }
+
+  /**
+   * The player hit a pedestrian (`civilianHit` from `@cow/combat`): they flinch, stagger back, or
+   * go down (knocked out by fists or the bat, and up again later; killed by a gun), and everyone
+   * near runs. Returns what happened, or null when that person can no longer be hit.
+   */
+  assault(id: number, damage: number, weapon: WeaponId, from: { x: number; z: number }): CivilianOutcome | null {
+    const index = this.walkers.agents.findIndex((a) => a.id === id);
+    const agent = this.walkers.agents[index];
+    if (!agent || !agent.active || this.casualties.isDown(id)) return null;
+    const known = this.civilianHealth.get(id);
+    const before = known && Math.hypot(known.x - agent.x, known.z - agent.z) < 6 ? known.health : COMBAT_FEEL.civilianHealth;
+    const { health, outcome } = attackOutcome(before, damage, weapon);
+    const figure = this.people[index]?.figure;
+    const away = Math.hypot(agent.x - from.x, agent.z - from.z) || 1;
+    const dx = (agent.x - from.x) / away;
+    const dz = (agent.z - from.z) / away;
+    // Not pushed through a wall: stop short of anything solid on the way.
+    const push = (metres: number) => {
+      const wall = this.physics.raycast({ x: agent.x + dx * 0.4, y: 0.9, z: agent.z + dz * 0.4 }, { x: dx, y: 0, z: dz }, metres);
+      return wall === null ? metres : Math.max(0, wall - 0.2);
+    };
+    if (outcome === "flinch" || outcome === "stumble") {
+      figure?.play(outcome === "flinch" ? "flinch" : "stagger");
+      const metres = push(outcome === "flinch" ? 0.25 : COMBAT_FEEL.heavy.knock);
+      this.walkers.moveAgent(agent, agent.x + dx * metres, agent.z + dz * metres);
+    } else {
+      this.walkers.hold(agent);
+      const metres = push(0.9);
+      // Falls away from the attacker, facing them.
+      this.walkers.moveAgent(agent, agent.x + dx * metres, agent.z + dz * metres, Math.atan2(dx, dz));
+      this.casualties.hit(id, outcome === "killed" ? "killed" : "injured");
+    }
+    this.civilianHealth.set(id, { health, x: agent.x, z: agent.z });
+    this.walkers.scare(from.x, from.z, PEDESTRIAN_HIT.scareRadius, PEDESTRIAN_HIT.scareFor);
+    return outcome;
+  }
+
+  /** Gunfire or a fight at a point: people near run off or step back (and cower if they stop). */
+  scareAt(x: number, z: number, radius: number = PEDESTRIAN_HIT.scareRadius * 1.6): void {
+    this.walkers.scare(x, z, radius, PEDESTRIAN_HIT.scareFor);
+  }
+
   /** Pedestrians the player's vehicle touches this step: knocked aside or down (`@cow/combat` rules). */
   private runOver(vehicle: DrivenVehicle): PedestrianHit[] {
     const speed = Math.hypot(vehicle.vx, vehicle.vz);
@@ -427,6 +505,8 @@ export class Population {
       figure.object.position.set(drawn.x, 0, drawn.z);
       figure.object.rotation.y = drawn.heading;
       figure.setDown(this.casualties.isDown(agent.id));
+      // Frightened and standing still: crouched, arms over the head.
+      figure.setStance(this.walkers.isScared(agent) && agent.speed < 0.3 ? "cower" : null);
       figure.update(dt, agent.speed, true);
     });
     if (Math.hypot(viewer.x - this.signalCentre.x, viewer.z - this.signalCentre.z) > SIGNAL_REBUILD) {
