@@ -17,4 +17,4 @@ ALTER TABLE rides ADD COLUMN circle_requested boolean NOT NULL DEFAULT false,
 ALTER TABLE ride_offers ADD COLUMN circle_invitation boolean NOT NULL DEFAULT false;
 CREATE INDEX circle_pending_offers ON ride_offers(driver_id,offered_at DESC) WHERE circle_invitation AND outcome IS NULL;
 CREATE INDEX circle_favorites_reverse ON favorite_drivers(driver_id,rider_id);
-INSERT INTO schema_migrations(version) VALUES(34);
+INSERT INTO schema_migrations(version) VALUES(44);
