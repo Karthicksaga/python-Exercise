@@ -236,7 +236,7 @@ static func plan_buildings(kit: Kit, cell: Vector2i, chunk: ChunkData, layout: C
 	chunk.buildings = EdgeDropsScript.apply(BuildingOverlap.drop_overlaps(chunk.buildings))
 	# After every source is merged: no footprint stays on a carriageway or a running line (G-700).
 	if kit.clearway != null:
-		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square)
+		chunk.buildings = kit.clearway.clear_chunk(chunk.buildings, layout, square, null, detail)
 	chunk.buildings = HospitalSites.without_buildings(chunk.buildings, kit.hospitals)
 
 

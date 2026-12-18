@@ -810,7 +810,8 @@ static func _way_in(pad: PackedVector2Array, outline: PackedVector2Array) -> Pac
 
 ## The buildings of a chunk with the carriageways and the railway cut out of them. `strips` are the
 ## road strips of the chunk's layout (`road_strips`); the railway's are added here.
-func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null) -> Array[Building]:
+## `platforms`: the chunk's mapped railway platforms (`mapped_platforms`), kept clear like the decks.
+func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null, platforms: Array[PackedVector2Array] = []) -> Array[Building]:
 	var kept: Array[Building] = []
 	for b in buildings:
 		if report != null:
@@ -847,6 +848,13 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 		if b.min_height < HEADROOM:
 			for pad in pads_in(box):
 				if overlap_area(b.outline, pad) > PAD_TOLERANCE:
+					pads.append(pad)
+					must = true
+					by_rail = true
+			# A mapped platform the station view does not draw over (the owner, 18 Dec 2026: a block
+			# of flats standing on Egmore's platforms beyond the shed).
+			for pad in platforms:
+				if box.intersects(box_of(pad)) and overlap_area(b.outline, pad) > PAD_TOLERANCE:
 					pads.append(pad)
 					must = true
 					by_rail = true
@@ -977,10 +985,39 @@ func is_clear(outline: PackedVector2Array, strips: Array[Strip], height: float =
 
 ## The buildings of one chunk (`square`, world metres) cleared of the layout's carriageways and of
 ## the railway: what the chunk build calls.
-func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null) -> Array[Building]:
+func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null, detail: DetailTile = null) -> Array[Building]:
 	if buildings.is_empty():
 		return buildings
-	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report)
+	var reach := square
+	for b in buildings:
+		if b.outline.size() >= 3:
+			reach = reach.merge(box_of(b.outline))
+	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report, mapped_platforms(detail, reach))
+
+
+## The mapped railway platforms of a detail tile that reach `rect`, as world outlines (a platform
+## mapped as a line is DetailMeshes.PLATFORM_HALF either side of it, as drawn). Bus platforms are
+## left to the street. Worker-thread safe (the tile is read only).
+static func mapped_platforms(detail: DetailTile, rect: Rect2) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if detail == null:
+		return out
+	for li in detail.lines:
+		if li.kind != &"platform":
+			continue
+		for i in li.points.size() - 1:
+			var ab := li.points[i + 1] - li.points[i]
+			if ab.length_squared() < 1e-6:
+				continue
+			var u := ab.normalized()
+			var n := Vector2(-u.y, u.x) * DetailMeshes.PLATFORM_HALF
+			var quad := PackedVector2Array([li.points[i] + n, li.points[i + 1] + n, li.points[i + 1] - n, li.points[i] - n])
+			if rect.intersects(box_of(quad)):
+				out.append(quad)
+	for z in detail.zones:
+		if z.kind == &"platform" and z.outline.size() >= 3 and rect.intersects(box_of(z.outline)):
+			out.append(z.outline)
+	return out
 
 
 static func _copy(b: Building) -> Building:

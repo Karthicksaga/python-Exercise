@@ -11,7 +11,8 @@ extends RefCounted
 ##   stair or office, police station or standing vehicle;
 ## - `site_site`: two of those reach into each other;
 ## - `building_road` / `building_footway` / `building_rail` / `building_platform`: by Clearway's rule;
-## - `site_road` / `site_rail`: a placed thing in a carriageway or on the railway.
+## - `site_road` / `site_rail`: a placed thing in a carriageway or on the railway;
+## - `building_mapped_platform`: a footprint on a railway platform mapped in OSM (m² on it).
 
 const SHARE := 1.0
 const PACK_SHARE := 1.0
@@ -310,6 +311,7 @@ func check_cell(cell: Vector2i) -> void:
 			continue
 		fault("building_building" if j < own.size() else "building_building_edge", name_of(all[i]), name_of(all[j]), Clearway.box_of(all[i].outline).intersection(Clearway.box_of(all[j].outline)).get_center(), pr.z)
 	var strips := Clearway.road_strips_for(own, layout, square)
+	var mapped := Clearway.mapped_platforms(source.detail_for(cell), reach)
 	for b in own:
 		if b.outline.size() < 3:
 			continue
@@ -331,6 +333,13 @@ func check_cell(cell: Vector2i) -> void:
 			var s := Clearway.overlap_area(b.outline, t.poly)
 			if s > SHARE:
 				fault("building_site", name_of(b), "%s %s" % [t.kind, t.id], box.intersection(t.box).get_center(), s)
+		if b.min_height < Clearway.HEADROOM:
+			var on := 0.0
+			for pad in mapped:
+				if box.intersects(Clearway.box_of(pad)):
+					on += Clearway.overlap_area(b.outline, pad)
+			if on > SHARE:
+				fault("building_mapped_platform", name_of(b), "mapped platform", box.get_center(), on)
 
 
 ## The placed things against one another, the carriageways and the railway.
