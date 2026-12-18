@@ -263,6 +263,11 @@ var ground_ready: Callable = Callable()
 ## Optional, walkers: `solid(Vector2) -> bool`, inside a building; a walker's side of the road
 ## keeps off such verges.
 var solid: Callable = Callable()
+## Optional, walkers: the area's water (`PlaceMap.in_water`: the sea, ponds, tanks, reservoirs and
+## the drawn rivers, canals and streams). Nobody stands or walks in it (owner's bug list, 18 Dec
+## 2026: "people also just stand in water"): a verge there is shut, a stretch that only crosses
+## water is not walked, and a step into it is taken back. Raised ways (bridges) pass over it.
+var water: PlaceMap = null
 ## Walkers with no free verge walk along the road's edge (G-702). Off only in tools that measure
 ## the walkers as they were (they then keep to the verge of habit, through what stands on it).
 static var edge_walk: bool = true
@@ -743,6 +748,8 @@ func _verge_blocked(p: Vector2, own: int) -> bool:
 			return true
 	if closures != null and closures.blocks(p):
 		return true
+	if _wet(p) and not graph.road(own).is_raised():
+		return true
 	return solid.is_valid() and solid.call(p) == true
 
 
@@ -1019,7 +1026,7 @@ func _weighted_next(edge: int, among: PackedInt32Array = PackedInt32Array()) -> 
 ## lanes ending inside a house). Asked when a walker is placed or chooses its way on, never per
 ## step; remembered per stretch.
 func walks_through_solid(e: int) -> bool:
-	if settings.vehicles or not edge_walk or not solid.is_valid() or e < 0 or e >= graph.edge_count():
+	if settings.vehicles or not edge_walk or (not solid.is_valid() and water == null) or e < 0 or e >= graph.edge_count():
 		return false
 	var hit: Variant = _shut_memo.get(e)
 	if hit == null and graph.road(e).is_raised():
@@ -1037,7 +1044,8 @@ func walks_through_solid(e: int) -> bool:
 		var s := length * float(k) / n
 		var free := false
 		for off: float in [out, -out, inner, -inner]:
-			if not _solid_at(graph.point_on(e, s, off)):
+			var q := graph.point_on(e, s, off)
+			if not _solid_at(q) and not _wet(q):
 				free = true
 				break
 		if not free:
@@ -1234,7 +1242,7 @@ func part_people(dt: float, crowd: PackedVector3Array) -> int:
 
 func _ease_off(a: Agent, n: Vector2, push: float) -> void:
 	var to := a.pos + n * push
-	if not _solid_at(to):
+	if not _blocked_at(to, a.edge):
 		a.pos = to
 
 
@@ -1756,7 +1764,7 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 				if way.z < 1.5 and way != Vector3.ZERO:
 					var away := Vector2(way.x, way.y)
 					var to := a.pos + away * STEP_BACK_SPEED * dt
-					if not _solid_at(to + away * 0.2):
+					if not _blocked_at(to + away * 0.2, a.edge):
 						a.pos = to
 				a.wary = way.z > 0.5
 			if a.wary:
@@ -1813,14 +1821,14 @@ func update(dt: float, obstacles: PackedVector3Array, focus: Vector2, siren: Var
 			var carried := a.shove * minf(1.0, dt * 5.0)
 			if a.shove.length() < 0.02:
 				a.shove = Vector2.ZERO
-			elif _solid_at(a.pos + carried):
+			elif _blocked_at(a.pos + carried, a.edge):
 				a.shove = Vector2.ZERO
 			else:
 				a.pos += carried
 				a.shove -= carried
 		if walker:
 			_keep_on_deck(a)
-			if edge_walk and _solid_at(a.pos) and not _solid_at(before):
+			if edge_walk and _blocked_at(a.pos, a.edge) and not _blocked_at(before, a.edge):
 				# Into a wall the verge's checks missed (a corner plot between two of its points, a
 				# step aside): back out, and walk this bit of the stretch along the road's edge
 				# (G-1141); still against it after BUMP_TURN s, go back the way they came.
@@ -2158,6 +2166,19 @@ func _solid_at(p: Vector2) -> bool:
 		hit = solid.call((Vector2(key) + Vector2(0.5, 0.5)) * SOLID_GRID) == true or solid.call(p) == true
 		_solid_memo[key] = hit
 	return hit == true
+
+
+## In the area's water (`water`), where nobody walks.
+func _wet(p: Vector2) -> bool:
+	return water != null and water.in_water(p)
+
+
+## Where a walker on stretch `e` may not step: inside a building (`_solid_at`), or in water unless
+## the stretch is raised over it (a bridge's deck, its footpath).
+func _blocked_at(p: Vector2, e: int) -> bool:
+	if _solid_at(p):
+		return true
+	return _wet(p) and not (e >= 0 and e < graph.edge_count() and graph.road(e).is_raised())
 
 
 ## The walker's verge is shut where it stands and a bucket on (it walked into a building there that

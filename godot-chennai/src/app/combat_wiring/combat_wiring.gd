@@ -221,6 +221,9 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 	police.graph_source = _graph
 	# The police see past vehicles (the player's own box would block every ray to them).
 	police.line_clear = func(a: Vector2, b: Vector2) -> bool: return _line_clear_2d(a, b, PhysicsLayers.WORLD)
+	if world != null:
+		police.ground_y = func(at: Vector2, near_y: float) -> float: return world.drawn_ground_y(WorldOrigin.to_scene_xz(at.x, at.y, near_y))
+	police.in_water = func(at: Vector2) -> bool: return _places_cache != null and _places_cache.in_water(at)
 	police.stations = _stations()
 	police.station_spot = func(at: Vector2) -> Dictionary: return station_release_spot(at)
 	police.bystanders_see = func(at: Vector2) -> bool:
@@ -361,6 +364,10 @@ func _graph() -> RoadGraph:
 	return _graph_cache
 
 
+## The area's water and places round the player, taken between AI steps like the drive graph.
+var _places_cache: PlaceMap = null
+
+
 var _graph_cache: RoadGraph = null
 
 
@@ -404,6 +411,7 @@ func _between_steps(_dt: float) -> void:
 		return
 	if life.population.area != null:
 		_graph_cache = life.population.area.drive
+		_places_cache = life.population.area.places
 	_civilians.clear()
 	_shot_civilians.clear()
 	_witnesses.clear()
