@@ -1073,6 +1073,8 @@ const CRAWL_CLIP_SPEED := 1.4
 ## The stroke follows the speed: treading below SWIM_STROKE_FROM, the full crawl from SWIM_STROKE_TO.
 const SWIM_STROKE_FROM := 0.15
 const SWIM_STROKE_TO := 0.7
+## Treading water: the feet this share of the figure's height under the surface (the shoulders at it).
+const TREAD_DEPTH := 0.76
 
 
 ## True once the swim and tread clips are on this figure.
@@ -1081,13 +1083,14 @@ func can_swim() -> bool:
 
 
 ## How far below the water's surface the figure's feet go: the crawl's hips just under it (the back at
-## the surface), treading the chin at it; blended by the stroke. Metres, for `PlayerController`.
+## the surface), treading the shoulders at it (18 Dec 2026: at 0.84 of the height only the top of the
+## head showed in play); blended by the stroke. Metres, for `PlayerController`.
 func swim_drop() -> float:
 	if rig == null or _hips < 0:
 		return 0.95
 	var hips_h := (rig.rest_model()[_hips].origin.y - _rest_low) * model_scale
 	var tall := hips_h / 0.53
-	return lerpf(tall * 0.84, hips_h + 0.1, swim_stroke)
+	return lerpf(tall * TREAD_DEPTH, hips_h + 0.1, swim_stroke)
 
 
 ## Retargets the swim clips for this model on a worker and adds them (fire and forget).
