@@ -254,6 +254,7 @@ func _step(dt: float) -> void:
 	# The pulled driver's beats run on whether or not the player is still on foot (he climbs in and
 	# drives off while a runner is still getting up, G-1460).
 	_driver_gone()
+	_walk_away_step(dt)
 	if _reaction_phase != &"":
 		_step_reaction(dt)
 	_watch(dt)
@@ -612,10 +613,23 @@ var _held := 0.0
 ## The player sat in the vehicle the driver was pulled from (getting out again later is no break-off).
 var _got_in := false
 ## For tests and the log: how often the watchdog or the break-off had to let the player go.
-var rescues: Dictionary = {"broken_off": 0, "duel_limit": 0, "watchdog": 0, "driver_gone": 0}
+var rescues: Dictionary = {"broken_off": 0, "duel_limit": 0, "watchdog": 0, "driver_gone": 0, "walked_away": 0}
 ## Off only for the before/after measurement in `test_carjack_never_stuck` (the break-off, the duel's
 ## limit and the watchdog as they were before 18 Dec 2026). Always on in the game.
 static var guards := true
+## () -> bool: the player pushes the move stick (or the keys, or the pad) now; invalid: never (a test
+## or no controls wired yet).
+var wants_to_walk: Callable = Callable()
+## (text: String) -> void: a hint that stays up a few seconds (the game's HUD); invalid: the
+## driving toast, which is short.
+var show_hint: Callable = Callable()
+## Game seconds the player keeps pushing before the carjack lets them walk away (a brush of the stick
+## is not enough).
+const WALK_AWAY_AFTER := 0.35
+var _walk_for := 0.0
+## A push counts only once the stick was let go while held at the door: a player still holding the
+## stick from the walk up to the car does not walk straight away again.
+var _walk_armed := false
 
 
 ## True when there is no pulled driver (any more). A figure freed from outside (a scene change, a
@@ -657,6 +671,34 @@ func _watch(dt: float) -> void:
 		_finish_reaction()
 	if driving.boarding != null:
 		driving.boarding.paused = false
+
+
+## Never stuck at the door (the owner's play test of 17 Dec 2026: "the NPC is hitting someone, the
+## entire thing is stuck"): while the driver holds the player at the open door (pulled out, lying,
+## getting up, hands up or the duel), pushing the stick walks away. The carjack is given up as if the
+## duel were lost: the driver keeps his car and drives on, and the player is on foot at once.
+func _walk_away_step(dt: float) -> void:
+	var b := driving.boarding
+	var held := guards and b != null and b.paused and _reaction_phase in AT_THE_DOOR and not _got_in
+	var pushing := held and wants_to_walk.is_valid() and bool(wants_to_walk.call())
+	if not held:
+		_walk_armed = false
+		_walk_for = 0.0
+		return
+	if not pushing:
+		_walk_armed = true
+		_walk_for = 0.0
+		return
+	if not _walk_armed:
+		return
+	_walk_for += dt
+	if _walk_for < WALK_AWAY_AFTER:
+		return
+	_walk_for = 0.0
+	_walk_armed = false
+	rescues["walked_away"] = int(rescues["walked_away"]) + 1
+	pull_log.append(StringName("walked_away_" + String(_reaction_phase)))
+	_abandon(Tr.t("toast.carjack_walked_away"))
 
 
 func _break_off() -> void:
@@ -726,7 +768,7 @@ func _step_reaction(dt: float) -> void:
 ## The fight went the player's way but he lost his nerve (not used today: kept for symmetry with
 ## the old struggle model and tests that still call it directly); undoes the swap as if the player
 ## had walked away.
-func _abandon() -> void:
+func _abandon(toast: String = "") -> void:
 	_reaction_phase = &""
 	if _fight != null:
 		_fight = null
@@ -740,7 +782,7 @@ func _abandon() -> void:
 		_fight_player.combat_interrupt()
 		_fight_player = null
 	driving.cancel_boarding()
-	driving.toast.emit(Tr.t("toast.carjack_resisted"))
+	driving.toast.emit(toast if toast != "" else Tr.t("toast.carjack_resisted"))
 	if vehicle != null:
 		_undo()
 
@@ -1231,6 +1273,12 @@ func _begin_fight() -> void:
 	_fight.move_started.connect(_on_fight_move_started)
 	if controls != null:
 		controls.set_carjack_fight(true)
+	# Says the way out as well as the fight (the owner did not know there was one, 17 Dec 2026).
+	if guards:
+		if show_hint.is_valid():
+			show_hint.call(Tr.t("toast.carjack_fight_hint"))
+		else:
+			driving.toast.emit(Tr.t("toast.carjack_fight_hint"))
 	var link := driving.rider as PlayerRiderLink
 	_fight_player = link.player.figure if link != null else null
 	if _fight_player != null and _driver != null and link != null:

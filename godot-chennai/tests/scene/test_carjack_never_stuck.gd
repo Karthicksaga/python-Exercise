@@ -12,6 +12,8 @@ extends TestCase
 ## Game seconds a carjack may hold the player at most, whatever happens in it.
 const FREE_WITHIN := 30.0
 const PHASE_WAIT := 20.0
+## Game seconds from pushing the stick at the door to being on foot again (the walk-away, 18 Dec 2026).
+const WALK_WITHIN := 1.5
 
 var _yard: VehicleYard
 var _stage: TheftStage
@@ -86,6 +88,7 @@ func _beat() -> StringName:
 func _run(id: StringName, reaction: StringName, interrupt: String, at: StringName) -> float:
 	var jack := _stage.jack
 	jack.is_blocking = Callable()
+	jack.wants_to_walk = Callable()
 	if not await _begin(id, reaction):
 		_rows.append("%s %s %s@%s: never started FAIL (%s, last beat %s)" % [id, reaction, interrupt, at, _yard.driving.mode(), _beat()])
 		check(false, "%s %s %s@%s: the take over starts (a carjack left behind may hold the next one)" % [id, reaction, interrupt, at])
@@ -111,23 +114,35 @@ func _run(id: StringName, reaction: StringName, interrupt: String, at: StringNam
 			var drv := jack._driver
 			if drv != null and is_instance_valid(drv):
 				drv.queue_free()
-	var freed := await wait_until(_free, int(FREE_WITHIN * 60.0))
+		"walk":
+			# The stick let go, then pushed and held (the player walks away from the door).
+			jack.wants_to_walk = func() -> bool: return false
+			await wait_physics_frames(2)
+			jack.wants_to_walk = func() -> bool: return true
+			t0 = Engine.get_physics_frames()
+	var freed := await wait_until(_free, int((WALK_WITHIN if interrupt == "walk" else FREE_WITHIN) * 60.0))
 	var held := float(Engine.get_physics_frames() - t0) / 60.0
 	var ok := freed
 	var why := "" if freed else "held: %s, mode %s, duel %s" % [_beat(), _yard.driving.mode(), jack.in_fight()]
+	if interrupt == "walk":
+		jack.wants_to_walk = Callable()
+		if freed and _yard.driving.mode() != &"foot":
+			ok = false
+			why = "walked away but %s" % _yard.driving.mode()
 	# Left behind (driven, cancelled or given back): a new TAKE OVER works.
 	var next_ok := not await _finish(taken)
 	if not next_ok:
 		why += " the taken vehicle still blocks the next take over"
 	ok = ok and next_ok
 	_rows.append("%s %s %s@%s: %.1f s%s" % [id, reaction, interrupt, at, held, "" if ok else " FAIL " + why])
-	check(ok, "%s %s %s@%s: control back within %.0f s, next take over works (%s)" % [id, reaction, interrupt, at, FREE_WITHIN, why])
+	check(ok, "%s %s %s@%s: control back within %.1f s, next take over works (%s)" % [id, reaction, interrupt, at, WALK_WITHIN if interrupt == "walk" else FREE_WITHIN, why])
 	return held if freed else INF
 
 
 ## Gets out if driving, walks well away, lets the street settle, clears the stage. True when the
 ## taken vehicle was still held by the carjacking after all that (no new TAKE OVER would be offered).
-func _finish(taken: Vehicle) -> bool:
+## `taken` may be freed already (a walk-away or a lost duel gives the car back to the traffic).
+func _finish(taken: Variant) -> bool:
 	var d := _yard.driving
 	await wait_until(func() -> bool: return d.boarding == null, 60 * 10)
 	if d.mode() == &"driving":
@@ -136,7 +151,7 @@ func _finish(taken: Vehicle) -> bool:
 	_yard.rider.place(_home + Vector3(60, 0.02, 0), 0.0)
 	await wait_until(func() -> bool: return _stage.jack._reaction_phase == &"" or _stage.jack._reaction_phase == &"chase", 60 * 15)
 	await wait_physics_frames(10)
-	var stale := _stage.jack.vehicle == taken and taken != null
+	var stale: bool = is_instance_valid(taken) and _stage.jack.vehicle == taken
 	for v in _stage.life.views:
 		v.set_shown(false)
 	for a in _stage.life.population.traffic.agents:
@@ -194,8 +209,40 @@ func test_every_kind_can_be_taken_and_let_go() -> bool:
 	if not await _prepare():
 		await _done()
 		return true
-	for id: StringName in [&"auto_rickshaw", &"commuter_bike", &"bus_lowfloor", &"police"]:
+	for id: StringName in [&"auto", &"commuter_bike", &"bus_lowfloor", &"police"]:
 		await _run(id, Carjack.REACTION_FIGHT, "none", &"")
 		await _run(id, Carjack.REACTION_FIGHT, "cancel", &"pull")
+	await _done()
+	return true
+
+
+## The owner's "stuck" of 17 Dec 2026: the driver held them at the door, hitting, and nothing they
+## pressed let them go. Pushing the stick at any beat that holds them walks away at once: on foot, no
+## duel, the car back to its driver (and the next TAKE OVER works).
+func test_pushing_the_stick_walks_away_at_every_held_beat() -> bool:
+	if not await _prepare():
+		await _done()
+		return true
+	var jack := _stage.jack
+	var before := int(jack.rescues["walked_away"])
+	var reached := 0
+	for at: StringName in [&"down", &"rising", &"out", &"fight"]:
+		if await _run(&"hatchback", Carjack.REACTION_FIGHT, "walk", at) >= 0.0:
+			reached += 1
+	assert_true(reached >= 2, "the walk-away was tried at the held beats (%d reached)" % reached)
+	assert_eq(int(jack.rescues["walked_away"]) - before, reached, "every push walked away")
+	# A brush of the stick shorter than the hold, or a stick still held from the walk up, is no walk-away.
+	jack.wants_to_walk = func() -> bool: return true
+	if await _begin(&"hatchback", Carjack.REACTION_FIGHT):
+		var taken := jack.vehicle
+		await wait_until(func() -> bool: return _beat() == &"fight" or _free(), int(PHASE_WAIT * 60.0))
+		assert_eq(int(jack.rescues["walked_away"]) - before, reached, "a stick held from before the door does not walk away")
+		# Let go and pushed again: now it walks away.
+		jack.wants_to_walk = func() -> bool: return false
+		await wait_physics_frames(2)
+		jack.wants_to_walk = func() -> bool: return true
+		assert_true(await wait_until(_free, int(WALK_WITHIN * 60.0)), "let go and pushed again, it walks away")
+		jack.wants_to_walk = Callable()
+		await _finish(taken)
 	await _done()
 	return true
