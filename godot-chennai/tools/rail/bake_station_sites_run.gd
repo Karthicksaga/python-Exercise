@@ -14,6 +14,10 @@ const STOP_GAP := 150.0
 const FOB_REACH := 34
 const OFFICE_REACH := 24
 const STREET_REACH := 22
+## A viaduct stair in a train's space counts this many times worse than one in a road or the
+## viaduct's own structure: a train runs through it (Greenways Road's landing was taken over an end
+## stair that stood only in the viaduct, 18 Dec 2026).
+const TRAIN_WEIGHT := 10.0
 
 var source: RegionalWorldSource
 var layouts: CityLayouts
@@ -21,6 +25,9 @@ var clearway: Clearway
 var envelope: Envelope
 var sites: Dictionary = {}
 var counts: Dictionary[String, int] = {}
+## Keys of the decks already dropped: a station's other platform counts as its other only while it
+## still stands (Kattangulathur's two each dropped for the other and the station had none, 18 Dec 2026).
+var dropped: Dictionary[String, bool] = {}
 
 
 func run() -> void:
@@ -84,7 +91,7 @@ func _place(list: Array[StationLayout.Platform], i: int, placed: Array[PackedVec
 	var others := false
 	for k in list.size():
 		var o := list[k]
-		if k != i and o.station.name == p.station.name and o.world(0, 0).distance_to(p.world(0, 0)) < StationLayout.SAME_STATION:
+		if k != i and not dropped.has(o.key) and o.station.name == p.station.name and o.world(0, 0).distance_to(p.world(0, 0)) < StationLayout.SAME_STATION:
 			others = true
 	var found := _search(p, maxf(MIN_WIDTH, width - 0.25), SHIFT_REACH, placed)
 	if found.is_empty():
@@ -92,6 +99,7 @@ func _place(list: Array[StationLayout.Platform], i: int, placed: Array[PackedVec
 	if found.is_empty() and not others:
 		found = _search(p, LAST_WIDTH, FAR_SHIFT, placed)
 	if found.is_empty():
+		dropped[p.key] = true
 		_put(p, "drop", 1.0)
 		_count("dropped")
 		print("[stations] %s %s at %s: no room for a deck, dropped%s" % [p.key, p.station.name, p.world(0, p.middle()), "" if others else " (the station's only one)"])
@@ -167,6 +175,11 @@ func _clear_width(p: StationLayout.Platform, s: float, turn: float, width: float
 	var half := RailRules.PLATFORM_LENGTH / 2.0
 	var elevated := p.line.height_at(s) > 1.5
 	var y := p.line.height_at(s) + RailRules.PLATFORM_HEIGHT
+	# The deck from its foot to its top, and the shelter's roof where it stands: a viaduct deck
+	# checked only at its top stood in a lower line's train space beside it (Alandur), and a roof in
+	# a higher one's (St. Thomas Mount, 18 Dec 2026).
+	var heights: Array[float] = [p.line.height_at(s) + 0.4, y]
+	var roof: Array[float] = [y + StationLayout.SHED_EAVES - 1.0, y + StationLayout.SHED_EAVES + 0.7]
 	var reach := half if elevated else half + 6.0
 	var rows := ceili(2.0 * reach / 2.0)
 	var box := Rect2(p.line.path.beside(s, 0.0), Vector2.ZERO).grow(half + 30.0)
@@ -178,11 +191,22 @@ func _clear_width(p: StationLayout.Platform, s: float, turn: float, width: float
 	var good := 0.0
 	while true:
 		var lateral := turn * (RailRules.PLATFORM_EDGE + w)
+		var last := Vector2.INF
 		for k in rows + 1:
 			var u := lerpf(-reach, reach, float(k) / rows)
 			var q := p.line.path.beside(s + u, lateral)
-			if envelope.intrusion(q, y) > 0.03:
-				return good
+			for h in heights:
+				if envelope.intrusion(q, h) > 0.03:
+					return good
+				# The deck is drawn in 2 m chords: on the inside of a bend a chord's middle comes
+				# nearer the track than its ends (Alandur's edge, 0.09 m into its own line's, 18 Dec 2026).
+				if last.is_finite() and envelope.intrusion((last + q) / 2.0, h) > 0.03:
+					return good
+			last = q
+			if u >= StationLayout.SHED_FROM and u <= StationLayout.SHED_TO:
+				for h in roof:
+					if envelope.intrusion(q, h) > 0.03:
+						return good
 			if absf(u) <= half:
 				for deck in decks:
 					if Geometry2D.is_point_in_polygon(q, deck):
@@ -220,12 +244,31 @@ func _bad(p: StationLayout.Platform, u0: float, u1: float, w0: float, w1: float,
 	if source.tiles.has(source.tile_of(cell)):
 		bad = float(Clearway.worst(probe, Clearway.of_kind(Clearway.road_strips(layouts.layout_for(cell), box.grow(20.0)), Clearway.ROAD))[0])
 	bad = maxf(bad, float(Clearway.worst(probe, _rails(box, low, high))[0]))
+	# Up on a viaduct, any track's train space at its height (the stair's landing reached over the
+	# other line's track at Greenways Road, Taramani and Guindy, 18 Dec 2026). On the ground the
+	# rail strips above already keep a footbridge stair off every track.
+	if p.elevated():
+		bad = maxf(bad, TRAIN_WEIGHT * _in_train_space(p, u0, u1, w0, w1, low, high))
 	for o in list:
 		if o == p or o.world(0, 0).distance_to(p.world(0, 0)) > 250.0 or o.base() > high or o.base() + 1.0 < low:
 			continue
 		if Clearway.overlap_area(probe.outline, StationLayout._deck_outline(o, 0.0)) > 0.3:
 			bad = maxf(bad, 2.0)
 	return bad
+
+
+## How deep a box (along u0..u1, across w0..w1, from `low` to `high`) reaches into a train's space.
+func _in_train_space(p: StationLayout.Platform, u0: float, u1: float, w0: float, w1: float, low: float, high: float) -> float:
+	var nu := maxi(1, ceili(absf(u1 - u0) / 0.5))
+	var nw := maxi(1, ceili(absf(w1 - w0) / 0.5))
+	var ny := maxi(1, ceili(absf(high - low) / 1.0))
+	var worst := 0.0
+	for i in nu + 1:
+		for j in nw + 1:
+			var q := p.world(lerpf(u0, u1, float(i) / nu), lerpf(w0, w1, float(j) / nw))
+			for k in ny + 1:
+				worst = maxf(worst, envelope.intrusion(q, lerpf(low, high, float(k) / ny)))
+	return worst
 
 
 func _rails(box: Rect2, _low: float, _high: float) -> Array[Clearway.Strip]:
@@ -297,6 +340,10 @@ func _viaduct_stair(p: StationLayout.Platform, list: Array[StationLayout.Platfor
 			var bad := _bad(p, minf(mid, st.foot_u), maxf(mid, st.foot_u), st.w0, st.w1, 0.0, st.top / 2.0, list)
 			bad += _bad(p, minf(mid, st.top_u), maxf(mid, st.top_u), st.w0, st.w1, st.top / 2.0 - 0.3, st.top, list)
 			bad += _bad(p, st.landing_from, st.landing_to, st.w0, st.w1, 0.0, st.top, list)
+			# The whole landing, from the deck across to the flight, in no train space (only the
+			# flight's width was looked at: Greenways Road's crossed the other line's track, 18 Dec
+			# 2026); over the street it may reach (`reach`).
+			bad += TRAIN_WEIGHT * _in_train_space(p, st.landing_from, st.landing_to, st.landing_w0, st.landing_w1, st.top - 1.0, st.top)
 			if bad < best - 0.05:
 				best = bad
 				option = k

@@ -46,6 +46,13 @@ const COLUMNS: Array[float] = [-12.0, -4.0, 4.0, 12.0, 20.0, 28.0, 36.0]
 ## The departure board and the platform number signs (G-563): along the platform.
 const DEPARTURE_AT := 0.0
 const PF_SIGNS_AT: Array[float] = [-12.0, 26.0]
+## A service's edge counts as this deck's this far past it, metres.
+const EDGE_SLACK := 0.3
+## The starter signal's mast from its track's centre, metres.
+const SIGNAL_OFF := 2.4
+## Where it is not clear, it is tried this many metres further back towards the train, so many times.
+const SIGNAL_BACK := 2.0
+const SIGNAL_BACK_STEPS := 4
 const NAME_HUNG_AT: Array[float] = [-8.0, 24.0]
 const BLUE := Color(0.07, 0.22, 0.55)
 const BOARD_DARK := Color(0.05, 0.05, 0.06)
@@ -337,8 +344,9 @@ func _ramp(u0: float, u1: float, lo: float, hi: float) -> void:
 ## The gable sheet shelter on a row of steel columns down the middle (from SHED_FROM to SHED_TO).
 func _shelter() -> void:
 	var mid := p.middle()
-	# Never far past the deck: the roof of a narrow one reached over the next track (G-2401).
-	var rh := minf(clampf(p.half_width() - 0.3, 1.7, 5.5), p.half_width() + 0.05)
+	# Never past the deck: the roof of a narrow one reached over the next track (G-2401), and 5 cm
+	# past it over its own (Velachery, Maraimalai Nagar, 18 Dec 2026).
+	var rh := minf(clampf(p.half_width() - 0.3, 1.7, 5.5), p.half_width())
 	var eaves := top + StationLayout.SHED_EAVES
 	var ridge := eaves + RIDGE
 	var steel := uv("steel")
@@ -396,20 +404,25 @@ func _benches() -> void:
 ## on both faces.
 func _name_board(u: float, y: float, posts: bool) -> void:
 	var mid := p.middle()
+	# No wider than the deck: on a 2 m deck the 3 m board hung 0.5 m over both tracks
+	# (Kattangulathur, 18 Dec 2026).
+	var hb := minf(1.5, p.half_width() - 0.05)
 	var dark := white()
-	pbox(u - 0.03, u + 0.03, mid - 1.5, mid + 1.5, y - 0.6, y + 0.6, dark, dark, Color(0.08, 0.08, 0.08))
-	var a := at(u, mid - 1.45, y - 0.55)
-	var b := at(u, mid + 1.45, y - 0.55)
-	var c := at(u, mid + 1.45, y + 0.55)
-	var d := at(u, mid - 1.45, y + 0.55)
+	if not _clear_box(u - 0.03, u + 0.03, mid - hb, mid + hb, y - 0.6, y + 0.6):
+		return
+	pbox(u - 0.03, u + 0.03, mid - hb, mid + hb, y - 0.6, y + 0.6, dark, dark, Color(0.08, 0.08, 0.08))
+	var a := at(u, mid - hb + 0.05, y - 0.55)
+	var b := at(u, mid + hb - 0.05, y - 0.55)
+	var c := at(u, mid + hb - 0.05, y + 0.55)
+	var d := at(u, mid - hb + 0.05, y + 0.55)
 	var off := along(u) * 0.035
 	face(a + off, b + off, c + off, d + off, uv("yellow"), along(u))
 	face(b - off, a - off, d - off, c - off, uv("yellow"), -along(u))
 	if posts:
-		for w: float in [mid - 1.45, mid + 1.45]:
+		for w: float in [mid - hb + 0.05, mid + hb - 0.05]:
 			post(u, w, top, y + 0.6, 0.08, uv("steel"))
 	else:
-		for w: float in [mid - 1.2, mid + 1.2]:
+		for w: float in [mid - minf(1.2, hb - 0.1), mid + minf(1.2, hb - 0.1)]:
 			post(u, w, y + 0.6, top + StationLayout.SHED_EAVES - 0.25, 0.02, uv("steel"))
 	for k in 2:
 		var dir := along(u) * (1.0 if k == 0 else -1.0)
@@ -443,9 +456,13 @@ func _departure_board() -> void:
 ## "PF n" signs hung from the shelter by each edge a train stands at, read along the platform.
 func _pf_signs() -> void:
 	for sv in p.services:
+		if not _at_this_deck(sv):
+			continue
 		var w := sv.edge + sv.inward * 1.0
 		for u in PF_SIGNS_AT:
 			var y := top + 2.85
+			if not _clear_box(u - 0.03, u + 0.03, w - 0.45, w + 0.45, y - 0.25, top + StationLayout.SHED_EAVES - 0.2):
+				continue
 			pbox(u - 0.03, u + 0.03, w - 0.45, w + 0.45, y - 0.25, y + 0.25, white(), white(), BLUE)
 			for dw: float in [-0.35, 0.35]:
 				post(u, w + dw, y + 0.25, top + StationLayout.SHED_EAVES - 0.2, 0.015, uv("steel"))
@@ -464,18 +481,70 @@ func _sign(kind: StringName, origin: Vector3, facing: Vector3, number: int, side
 
 
 ## The drivers' red STOP board where a train's front stands, and the starter signal's mast and head.
+## Only for a line whose trains stand at this deck: a twin stop across the station (Chennai Central's
+## far lines, 30 to 78 m off) hung its boards in the air over the tracks between (owner, 18 Dec 2026).
 func _drivers(half_trains: Array[float]) -> void:
 	for i in p.services.size():
 		var sv := p.services[i]
+		if not _at_this_deck(sv):
+			continue
 		var dir := 1.0 if sv.line == p.line else -1.0
 		var front := dir * half_trains[i]
 		var w := sv.edge + float(sv.inward) * 0.5
-		post(front, w, top, top + 1.6, 0.05, uv("steel"))
-		pbox(front - 0.18, front + 0.18, w - 0.04, w + 0.04, top + 1.6, top + 1.95, white(), white(), Color(0.8, 0.12, 0.1))
-		var sig := front + dir * CabDrive.SIGNAL_AHEAD
-		var sw := sv.track - float(sv.inward) * 2.4
+		if _clear_box(front - 0.18, front + 0.18, w - 0.05, w + 0.05, top, top + 1.95):
+			post(front, w, top, top + 1.6, 0.05, uv("steel"))
+			pbox(front - 0.18, front + 0.18, w - 0.04, w + 0.04, top + 1.6, top + 1.95, white(), white(), Color(0.8, 0.12, 0.1))
+		var mast: Variant = _signal_spot(sv, front + dir * CabDrive.SIGNAL_AHEAD, dir)
+		if mast == null:
+			continue
+		var sig := (mast as Vector2).x
+		var sw := (mast as Vector2).y
 		post(sig, sw, base, base + 5.2, 0.09, white(), Color(0.12, 0.12, 0.13))
 		pbox(sig - 0.12, sig + 0.12, sw - 0.12, sw + 0.12, base + 4.3, base + 5.15, white(), white(), Color(0.1, 0.1, 0.11))
+
+
+## Whether this service's trains stand at an edge of this deck (not a twin stop's track elsewhere).
+func _at_this_deck(sv: StationLayout.Service) -> bool:
+	return sv.edge >= minf(p.near, p.far) - EDGE_SLACK and sv.edge <= maxf(p.near, p.far) + EDGE_SLACK
+
+
+## Where the starter signal's mast stands (u, w), or null: beyond its own track from the platform as
+## before, unless that is in another track's train space (where lines close in at the platform's end,
+## 34 of the 48 platforms on the tracks, owner 18 Dec 2026); then the platform's side, then a few
+## metres back towards the train's front; none when no place is clear.
+func _signal_spot(sv: StationLayout.Service, at: float, dir: float) -> Variant:
+	var sides: Array[float] = [sv.track - float(sv.inward) * SIGNAL_OFF, sv.track + float(sv.inward) * SIGNAL_OFF]
+	for back in SIGNAL_BACK_STEPS:
+		var u := at - dir * float(back) * SIGNAL_BACK
+		for w in sides:
+			if _mast_clear(u, w):
+				return Vector2(u, w)
+	return null
+
+
+## Whether a signal mast at (u, w) stands clear of every track's train space (and off the deck).
+func _mast_clear(u: float, w: float) -> bool:
+	var half := RailRules.PLATFORM_LENGTH / 2.0 + 6.0
+	if absf(u) < half and w > minf(p.near, p.far) - 0.3 and w < maxf(p.near, p.far) + 0.3:
+		return false
+	return _clear_box(u - 0.15, u + 0.15, w - 0.15, w + 0.15, base, base + 5.2)
+
+
+## Whether a box (u0..u1 along, w0..w1 across, y0..y1 up) stands clear of every track's train
+## space, sampled about every 0.4 m; true when the platform has no envelope.
+func _clear_box(u0: float, u1: float, w0: float, w1: float, y0: float, y1: float) -> bool:
+	if p.envelope == null:
+		return true
+	var nu := maxi(1, ceili((u1 - u0) / 0.4))
+	var nw := maxi(1, ceili((w1 - w0) / 0.4))
+	var ny := maxi(1, ceili((y1 - y0) / 0.4))
+	for i in nu + 1:
+		for j in nw + 1:
+			var q := p.world(lerpf(u0, u1, float(i) / nu), lerpf(w0, w1, float(j) / nw))
+			for k in ny + 1:
+				if p.envelope.intrusion(q, lerpf(y0, y1, float(k) / ny)) > 0.0:
+					return false
+	return true
 
 
 ## A cream picket fence with orange tips along a back edge (`inward` +1/-1 into the deck). `hard`:

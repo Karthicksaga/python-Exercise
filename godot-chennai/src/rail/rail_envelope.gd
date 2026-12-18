@@ -117,9 +117,10 @@ func clip_ground(outline: PackedVector2Array) -> Array[PackedVector2Array]:
 			continue
 		var d := (s.b - s.a).normalized()
 		var n := Vector2(-d.y, d.x) * DECK_CUT
-		# A little past each end, so no tooth is left at the joins of a curve.
-		var a := s.a - d * 0.4
-		var b := s.b + d * 0.4
+		# Past each end by the full cut, so no tooth is left at the joins of a curve and the round
+		# end of a train's space where a track stops (or turns sharply) is covered too.
+		var a := s.a - d * DECK_CUT
+		var b := s.b + d * DECK_CUT
 		var quad := PackedVector2Array([a + n, b + n, b - n, a - n])
 		if Clearway.box_of(quad).intersects(box):
 			cutters.append(quad)

@@ -183,7 +183,7 @@ static func create(network: RailNetwork, origin: Vector2, size: float, airports:
 			run = PackedVector2Array()
 			hs = PackedFloat32Array()
 		c._add_line(run, hs, VIADUCT, 0, line.id)
-	for p in StationLayout.platforms(network):
+	for p in StationLayout.platforms(network, c.envelope):
 		var half := RailRules.PLATFORM_LENGTH / 2.0
 		var pad := PackedVector2Array()
 		var steps := 8
