@@ -143,6 +143,7 @@ func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedV
 		traffic.ground_ready = ground_ready
 		walkers.ground_ready = ground_ready
 		walkers.solid = solid
+		walkers.water = next.places
 		walkers.traffic = traffic
 		walkers.view_from = _view_from
 		walkers.view_dir = _view_dir
@@ -159,6 +160,7 @@ func adopt(next: AiArea, focus: Vector2, obstacles: PackedVector3Array = PackedV
 		walkers.populate(focus, with_vehicles)
 	else:
 		traffic.rebase(next.drive, focus)
+		walkers.water = next.places
 		walkers.rebase(next.walk, focus)
 		_use_drive_weights(next, _weights_hour if _weights_hour > -50.0 else hour)
 		walkers.set_spawn_weights(next.walk_weights)

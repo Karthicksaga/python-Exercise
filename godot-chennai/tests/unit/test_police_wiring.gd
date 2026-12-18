@@ -245,3 +245,47 @@ func test_two_pursuing_police_cars_do_not_collapse_into_each_other() -> bool:
 			assert_true(gap > 1.8, "the two police cars keep clear of each other (%.2f m)" % gap)
 	p.queue_free()
 	return true
+
+
+## Owner's bug list, 18 Dec 2026: "cars drive on it" (a police car on the river under a bridge).
+## A river east of x = 20 and the player swimming in it: no car is sent from the water and the
+## cars cutting straight at the player stop at its edge.
+func test_police_cars_stop_at_the_water_and_never_start_in_it() -> bool:
+	var p := _police()
+	p.in_water = func(at: Vector2) -> bool: return at.x > 20.0
+	p.set_stars(2)
+	var me := _driving(40.0, 0.0, 0.0)
+	me["on_foot"] = true
+	var furthest := -INF
+	var seen := 0
+	for i in 60 * 25:
+		p.step(STEP, me)
+		for c in p.cars():
+			seen += 1
+			furthest = maxf(furthest, float(c["x"]))
+	assert_true(seen > 0, "police cars came for the swimmer")
+	assert_true(furthest <= 20.0, "no police car is on the water (furthest east %.1f m)" % furthest)
+	p.queue_free()
+	return true
+
+
+## A car whose ground is raised (a bridge deck over the river) is drawn at the deck's height and
+## may cross the water there.
+func test_a_police_car_on_a_deck_rides_at_its_height() -> bool:
+	var p := _police()
+	p.in_water = func(at: Vector2) -> bool: return at.x > 20.0
+	p.ground_y = func(_at: Vector2, _near: float) -> float: return 6.0
+	p.set_stars(2)
+	var me := _driving(40.0, 0.0, 0.0)
+	me["on_foot"] = true
+	var furthest := -INF
+	var lowest := INF
+	for i in 60 * 25:
+		p.step(STEP, me)
+		for c in p.cars():
+			furthest = maxf(furthest, float(c["x"]))
+			lowest = minf(lowest, float(c["y"]))
+	assert_true(furthest > 20.0, "a car on a deck crosses above the water (furthest east %.1f m)" % furthest)
+	assert_true(is_equal_approx(lowest, 6.0), "the car is drawn on the deck, not the water under it (%.1f m)" % lowest)
+	p.queue_free()
+	return true

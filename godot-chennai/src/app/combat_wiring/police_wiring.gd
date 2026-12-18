@@ -58,6 +58,9 @@ const ROADBLOCK_CREW_OUT := 45.0
 ## Officers on foot this far from the player and out of sight are taken away (they could never
 ## catch a driver; their rules step costs every frame), metres.
 const FOOT_RECALL := 140.0
+## Drawn ground at least this high (scene metres) is a deck (a bridge, a flyover), never the water
+## under it.
+const DECK_ABOVE := 0.5
 ## Waves on foot are Combat groups named this way (still "police:" groups).
 const WAVE_GROUP := "police:w"
 ## Synthetic id base for street police cars offered to Carjacking (<= POLICE_ID_BASE).
@@ -72,6 +75,13 @@ var fleet := PoliceFleet.new()
 var graph_source: Callable = Callable()
 ## line_clear(from: Vector2, to: Vector2) -> bool: nothing solid at chest height between.
 var line_clear: Callable = Callable()
+## ground_y(at: Vector2, near_y: float) -> float: the drawn ground's height under `at` for a car at
+## `near_y` (a bridge deck, or the street under it). Invalid: every car is drawn at 0.
+var ground_y: Callable = Callable()
+## in_water(at: Vector2) -> bool: the sea, a tank or a river at ground level (owner's bug list,
+## 18 Dec 2026: "cars drive on it"). A car cutting straight at the player stops at the water's edge,
+## and no car is sent from a spot in water. Invalid: no water.
+var in_water: Callable = Callable()
 ## traffic_ahead(pos: Vector2, heading: float, half: Vector2, reach: float) -> float: room to the AI
 ## traffic in a car's path (`CityLife.traffic_clear_ahead`, G-992); invalid: cars drive through it.
 var traffic_ahead: Callable = Callable()
@@ -134,6 +144,8 @@ class Run:
 	var body_seen := VehicleHealth.MAX
 	## The wreck faded with officers still out: nothing left to drive.
 	var wrecked := false
+	## The drawn ground's height under the car (a bridge deck, or the street under it), scene metres.
+	var y := 0.0
 
 
 static func make(rules: Combat) -> PoliceWiring:
@@ -409,6 +421,8 @@ func _spawn_point(graph: RoadGraph, player: Vector2, centre: Vector2) -> Diction
 			var from_centre := n.distance_to(centre)
 			if from_centre < SPAWN_NEAR or from_centre > SPAWN_FAR or n.distance_to(player) < SPAWN_CLEAR:
 				continue
+			if _wet(n, graph.node_y[i] if i < graph.node_y.size() else 0.0):
+				continue
 			candidates.append(n)
 			var e := graph.node_out[i][0]
 			headings.append(graph.heading(e))
@@ -416,7 +430,7 @@ func _spawn_point(graph: RoadGraph, player: Vector2, centre: Vector2) -> Diction
 		for k in 16:
 			var a := TAU * k / 16.0
 			var n := centre + Vector2(cos(a), sin(a)) * (SPAWN_NEAR + SPAWN_FAR) * 0.5
-			if n.distance_to(player) >= SPAWN_CLEAR:
+			if n.distance_to(player) >= SPAWN_CLEAR and not _wet(n, 0.0):
 				candidates.append(n)
 				headings.append(atan2(-(centre.x - n.x), -(centre.y - n.y)))
 	if candidates.is_empty():
@@ -458,10 +472,11 @@ func _dispatch(graph: RoadGraph, at: Vector2) -> void:
 	r.roadblock = false
 	r.body_seen = VehicleHealth.MAX
 	r.wrecked = false
+	r.y = _ground(p, _node_height(graph, p))
 	if load_models:
 		r.view = _spare.pop_back() if not _spare.is_empty() else _new_view()
 		r.view.set_shown(true)
-		r.view.set_pose(WorldOrigin.to_scene_xz(p.x, p.y, 0.0), r.pursuer.heading, 0.0, 0.0, 999.0)
+		r.view.set_pose(WorldOrigin.to_scene_xz(p.x, p.y, r.y), r.pursuer.heading, 0.0, 0.0, 999.0)
 	_spawn_in = SPAWN_EVERY
 
 
@@ -487,6 +502,9 @@ func _roadblock(graph: RoadGraph, at: Vector2, speed: float, on_foot: bool, p: D
 				road_dir = graph.edge_dir[graph.node_out[n][0]]
 	if (spot - at).dot(dir) < 30.0 or not _clear_of_police(spot):
 		return
+	var spot_y := _ground(spot, _node_height(graph, spot))
+	if _wet(spot, spot_y):
+		return
 	var u := fleet.dispatch(wanted.stars, func(_u: PoliceFleet.Unit) -> bool: return false)
 	if u == null:
 		return
@@ -501,10 +519,11 @@ func _roadblock(graph: RoadGraph, at: Vector2, speed: float, on_foot: bool, p: D
 	r.standing_down = 0.0
 	r.body_seen = VehicleHealth.MAX
 	r.wrecked = false
+	r.y = spot_y
 	if load_models:
 		r.view = _spare.pop_back() if not _spare.is_empty() else _new_view()
 		r.view.set_shown(true)
-		r.view.set_pose(WorldOrigin.to_scene_xz(spot.x, spot.y, 0.0), r.pursuer.heading, 0.0, 0.0, 999.0)
+		r.view.set_pose(WorldOrigin.to_scene_xz(spot.x, spot.y, r.y), r.pursuer.heading, 0.0, 0.0, 999.0)
 
 
 func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_foot: bool, p: Dictionary) -> void:
@@ -596,17 +615,53 @@ func _drive(r: Run, dt: float, graph: RoadGraph, at: Vector2, speed: float, on_f
 		if not ram and to_player < 25.0:
 			goal = at
 			stop_short = STOP_SHORT
+		var before := car.position()
 		car.update(dt, graph, goal, TOP_SPEED[stars], stop_short, func(a: Vector2, b: Vector2) -> bool: return _clear(a, b))
 		_keep_off_traffic(car)
 		_keep_off_police(r)
+		_keep_out_of_water(r, before)
 		var stopped := on_foot or speed < 2.0
 		var living_on_foot := PoliceFleet.living_on_foot(combat)
 		if PoliceFleet.should_deploy(r.unit, stars, seen_now, ram, stopped, to_player, car.speed):
 			var out := fleet.deploy(r.unit, stars, living_on_foot, foot_cap)
 			if not out.is_empty():
 				_deploy(r, out)
+	r.y = _ground(car.position(), r.y)
 	if r.view != null:
-		r.view.set_pose(WorldOrigin.to_scene_xz(car.x, car.z, 0.0), car.heading, car.speed, dt, 50.0)
+		r.view.set_pose(WorldOrigin.to_scene_xz(car.x, car.z, r.y), car.heading, car.speed, dt, 50.0)
+
+
+## A car cutting straight across open ground (`Pursuer` "direct") stops at the water's edge rather
+## than driving onto a river, a tank or the sea (owner's bug list, 18 Dec 2026). A car on its road
+## route keeps to the road, bridges and causeways included; one already in water is let out.
+func _keep_out_of_water(r: Run, before: Vector2) -> void:
+	var car := r.pursuer
+	if car.mode != &"direct" or not in_water.is_valid():
+		return
+	var now := car.position()
+	if now == before or not _wet(now, _ground(now, r.y)) or _wet(before, r.y):
+		return
+	car.x = before.x
+	car.z = before.y
+	car.speed = 0.0
+
+
+## The drawn ground's height under `at` for a car at `near_y`; 0 without a world.
+func _ground(at: Vector2, near_y: float) -> float:
+	return float(ground_y.call(at, near_y)) if ground_y.is_valid() else 0.0
+
+
+## True when `at` is open water and a car there at `y` is not on a deck above it.
+func _wet(at: Vector2, y: float) -> bool:
+	return y < DECK_ABOVE and in_water.is_valid() and bool(in_water.call(at))
+
+
+## The road's own height at its node nearest `at` (a raised road's deck), 0 off the graph.
+static func _node_height(graph: RoadGraph, at: Vector2) -> float:
+	if graph == null or graph.node_count() == 0 or graph.node_y.size() != graph.node_count():
+		return 0.0
+	var n := Pursuer.nearest_node(graph, at)
+	return graph.node_y[n] if n >= 0 and graph.node_pos[n].distance_to(at) < 1.0 else 0.0
 
 
 ## A chasing car brakes for AI traffic in its path and is never left inside a traffic vehicle
@@ -975,7 +1030,7 @@ func cars() -> Array[Dictionary]:
 	for id: int in _runs:
 		var r := _runs[id]
 		if r.unit.active:
-			out.append({"x": r.pursuer.x, "z": r.pursuer.z, "speed": r.pursuer.speed, "state": r.unit.state, "mode": r.pursuer.mode, "roadblock": r.roadblock})
+			out.append({"x": r.pursuer.x, "z": r.pursuer.z, "y": r.y, "speed": r.pursuer.speed, "state": r.unit.state, "mode": r.pursuer.mode, "roadblock": r.roadblock})
 	return out
 
 

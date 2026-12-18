@@ -352,7 +352,7 @@ func _pavement_spots(c: Vector2i) -> Array:
 					mate.yaw = s.yaw
 					for step: float in [0.62, -0.62]:
 						mate.pos = p + normal * step
-						if _in_cell(mate.pos, c) and not _on_carriageway(mate.pos, ri) and not _is_solid(mate.pos) and (footway or step > 0.0 or absf(offset) - 0.62 > road.width / 2.0 + 0.6):
+						if _in_cell(mate.pos, c) and not _on_carriageway(mate.pos, ri) and not _is_solid(mate.pos) and not places.in_water(mate.pos) and (footway or step > 0.0 or absf(offset) - 0.62 > road.width / 2.0 + 0.6):
 							# In step: both stroll as far as the shorter free walk allows.
 							mate.stroll = _free_stroll(mate.pos, d, s.stroll, ri)
 							if mate.stroll > 1.0:
@@ -368,7 +368,7 @@ func _pavement_spots(c: Vector2i) -> Array:
 					for o in others:
 						var mate := _companion(s, seed_a, seed_b, 17 + o)
 						mate.pos = p + dirs[o] * 0.85
-						if not _in_cell(mate.pos, c) or _on_carriageway(mate.pos, ri) or _is_solid(mate.pos):
+						if not _in_cell(mate.pos, c) or _on_carriageway(mate.pos, ri) or _is_solid(mate.pos) or places.in_water(mate.pos):
 							continue
 						mate.pose = TALK
 						var to := p - mate.pos
@@ -424,7 +424,7 @@ func _stop_spots_for(st: Vector3) -> Array:
 	var out: Array = []
 	for i in STOP_PLACES.size():
 		var p := at[i]
-		if _on_carriageway(p, -1) or _is_solid(p):
+		if _on_carriageway(p, -1) or _is_solid(p) or places.in_water(p):
 			continue
 		var s := Spot.new()
 		s.key = STOP_KEY | (id << 4) | i
