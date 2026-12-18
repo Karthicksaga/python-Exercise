@@ -373,12 +373,40 @@ def shed(acc, col, spec, sp, lod):
         if lod == 0:
             for i in range(1, kk):
                 vault(u0 + L * i / kk, s, T("shed_truss"), 0.0)
+    if sp.get("column_rows"):
+        _shed_columns_clear(acc, col, f, sp, (u0, u1, v0, v1), rows, n, lod)
+        return
     for r in range(rows):
         vv = min(max(v0 + sw * r, v0 + 0.4), v1 - 0.4)
         if lod == 0:
             acc.box(f.p((u0 + u1) / 2, vv, h - 0.7), (L, 0.4, 0.7), T("steel"), yaw)
         for i in range(n):
             uu = u0 + 0.4 + (L - 0.8) * i / (n - 1)
+            p = f.p(uu, vv)
+            if lod == 0:
+                acc.box(p, (0.4, 0.4, h - 0.7), T("column"), yaw)
+            col.append(((p[0], p[1], h / 2), (0.4, 0.4, h), yaw))
+
+
+def _shed_columns_clear(acc, col, f, sp, span, rows, n, lod):
+    """Columns on the lines a spec gives (`column_rows`, metres across the shed from its
+    v-minimum edge), chosen to stand clear of the tracks under the shed. The beams still run
+    under every vault joint, and a cross tie at each column line carries the joints that have no
+    columns of their own, so the roof reads as held up and no column stands in a train's way."""
+    u0, u1, v0, v1 = span
+    L, D = u1 - u0, v1 - v0
+    h, yaw = sp["height"], f.yaw
+    sw = D / (rows - 1)
+    joints = [min(max(v0 + sw * r, v0 + 0.4), v1 - 0.4) for r in range(rows)]
+    lines = [min(max(v0 + x, v0 + 0.4), v1 - 0.4) for x in sp["column_rows"]]
+    us = [u0 + 0.4 + (L - 0.8) * i / (n - 1) for i in range(n)]
+    if lod == 0:
+        for vv in joints + [v for v in lines if min(abs(v - j) for j in joints) > 0.5]:
+            acc.box(f.p((u0 + u1) / 2, vv, h - 0.7), (L, 0.4, 0.7), T("steel"), yaw)
+        for uu in us:
+            acc.box(f.p(uu, (v0 + v1) / 2, h - 0.7), (0.4, D - 0.8, 0.7), T("steel"), yaw)
+    for vv in lines:
+        for uu in us:
             p = f.p(uu, vv)
             if lod == 0:
                 acc.box(p, (0.4, 0.4, h - 0.7), T("column"), yaw)
