@@ -12,7 +12,8 @@ extends RefCounted
 ## - `site_site`: two of those reach into each other;
 ## - `building_road` / `building_footway` / `building_rail` / `building_platform`: by Clearway's rule;
 ## - `site_road` / `site_rail`: a placed thing in a carriageway or on the railway;
-## - `building_mapped_platform`: a footprint on a railway platform mapped in OSM (m² on it).
+## - `building_mapped_platform`: a footprint on a railway platform mapped in OSM (m² on it);
+## - `building_between_tracks`: another dataset's footprint between two running lines (its m²).
 
 const SHARE := 1.0
 const PACK_SHARE := 1.0
@@ -333,6 +334,8 @@ func check_cell(cell: Vector2i) -> void:
 			var s := Clearway.overlap_area(b.outline, t.poly)
 			if s > SHARE:
 				fault("building_site", name_of(b), "%s %s" % [t.kind, t.id], box.intersection(t.box).get_center(), s)
+		if b.fusion_source != &"osm" and kit.clearway.between_tracks(Clearway.centroid(b.outline)):
+			fault("building_between_tracks", name_of(b), "running lines", box.get_center(), absf(Clearway.signed_area(b.outline)))
 		if b.min_height < Clearway.HEADROOM:
 			var on := 0.0
 			for pad in mapped:

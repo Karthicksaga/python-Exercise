@@ -823,6 +823,13 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 			if report != null:
 				report.dropped += 1
 			continue
+		if b.fusion_source != &"osm" and between_tracks(centroid(b.outline)):
+			# Another dataset's footprint on the island between two running lines is a platform's
+			# shelter or a yard's hut traced from the air, drawn as a closed block of flats on the
+			# platform (the owner, 18 Dec 2026: buildings in the middle of the railway platform).
+			if report != null:
+				report.dropped += 1
+			continue
 		var box := box_of(b.outline)
 		var cutters: Array[Strip] = []
 		var must := false
@@ -903,6 +910,9 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 				continue
 			var a := absf(signed_area(o))
 			if a < MIN_PIECE or 2.0 * a / maxf(_perimeter(o), 1e-3) < MIN_THICK:
+				continue
+			# What a cut leaves of another dataset's footprint between two lines: a shelter's piece.
+			if b.fusion_source != &"osm" and between_tracks(centroid(o)):
 				continue
 			# Always a copy: buildings added by fusion are the tile's cached objects, shared by every
 			# build of the chunk and read by other threads; cutting one in place raced with them
@@ -993,6 +1003,46 @@ func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, 
 		if b.outline.size() >= 3:
 			reach = reach.merge(box_of(b.outline))
 	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report, mapped_platforms(detail, reach))
+
+
+## How far each way a running line is looked for by `between_tracks`, metres: an island platform
+## between two lines is 8 to 12 m wide, so its middle is under 12 m from each track.
+const ISLAND_REACH := 12.0
+
+
+## Whether `p` stands between two running lines on the ground, one each side within ISLAND_REACH
+## (an island platform, the space between a station's tracks).
+func between_tracks(p: Vector2) -> bool:
+	var left := false
+	var right := false
+	for s in rail_in(Rect2(p, Vector2.ZERO).grow(ISLAND_REACH)):
+		if s.kind != RAIL or s.lift > 0.0:
+			continue
+		var ab := s.b - s.a
+		var l2 := ab.length_squared()
+		if l2 < 1e-6:
+			continue
+		var t := (p - s.a).dot(ab) / l2
+		if t < 0.0 or t > 1.0:
+			continue
+		var side := ab.cross(p - s.a) / sqrt(l2)
+		if absf(side) > ISLAND_REACH:
+			continue
+		if side > 0.0:
+			left = true
+		else:
+			right = true
+		if left and right:
+			return true
+	return false
+
+
+## The middle of a footprint (the mean of its corners).
+static func centroid(poly: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for q in poly:
+		c += q
+	return c / maxf(1.0, float(poly.size()))
 
 
 ## The mapped railway platforms of a detail tile that reach `rect`, as world outlines (a platform
