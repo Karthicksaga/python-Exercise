@@ -18,9 +18,10 @@ Applies to every model and agent working in this folder. `AGENTS.md` points here
 - Green, amber and red mean status only: online/paid/verified, expiring/pending, SOS/cancel. Never use them as the brand colour.
 - The Captain app has no separate brand colour.
 - Maps: pickup marker and route use indigo, the drop-off pin uses ink, and the "you are here" dot stays blue (`#2677df`). Google uses the `hopDay` style in `shared/maps/google.ts`.
-- OpenStreetMap (approved Nov 2026): Hop's own vector style from OpenFreeMap tiles (`shared/maps/vectorStyle.ts`), drawn by MapLibre under Leaflet, so pins, routes and vehicles stay Leaflet markers and tests are unchanged.
+- OpenStreetMap (approved Nov 2026): Hop's own vector style from OpenFreeMap tiles (`shared/maps/vectorStyle.ts`), drawn by MapLibre (`shared/maps/maplibre.ts`); Leaflet (`osm.ts`) is the fallback. See "OpenStreetMap in 3D" below.
   - Modes: `browse` (booking), `ride` (live trip, when `phase` is set) and night (night preference or app dark mode).
-  - MapLibre is lazy-loaded. With no WebGL, a failed or slow load (20 s), or `VITE_MAP_STYLE=raster` or `VITE_MAP_TILE_URL` set, it falls back to image tiles muted by a CSS filter.- Pins (`shared/maps/pins.ts`): round pickup and square drop-off on a stem with a ground dot, plus a callout (`MapData.pickupNote` / `dropoffNote`) that shows only real values:
+  - MapLibre is lazy-loaded. With no WebGL, a failed or slow load (20 s), or `VITE_MAP_STYLE=raster` or `VITE_MAP_TILE_URL` set, it falls back to image tiles muted by a CSS filter.
+  - Pins (`shared/maps/pins.ts`): round pickup and square drop-off on a stem with a ground dot, plus a callout (`MapData.pickupNote` / `dropoffNote`) that shows only real values:
   - walk distance while booking
   - "N min ride" from the quoted route
   - "Captain N min" or "Captain is here" before pickup, and "Arrive h:mm" during the trip (rider `/nav` seconds)
@@ -116,8 +117,7 @@ HOP_E2E_OPERATOR_PHONE=… npm run test:e2e:staging          # the same two test
 - Trip cards: short dates ("5 Nov, 6:31 pm"), readable status and vehicle words, one wrapping link row. "Showing your 50 most recent trips" only appears at 50.
 - The captain's GPS sharing button stays. Reopening the app while online needs it to resume sharing (see the maps test).
 - A ₹25 charge against a ₹62 estimate is the early-finish fare (`earlyFinishQuote`, `rides.go`): the captain completed about 3 km short of the drop-off.
-- Design audit: `npm run test:audit` (`tests/design-audit.spec.mjs`, uses `@axe-core/playwright`) checks the flush bottom nav, no sideways scroll, tap targets and critical accessibility issues on phone sizes, with screenshots in the report. Review workflow: `.agents/skills/hop-design-review/SKILL.md`.
-
+- Design audit: `npm run test:audit` (`tests/design-audit.spec.mjs`, uses `@axe-core/playwright`) checks the flush bottom nav, no sideways scroll, tap targets and critical accessibility issues on phone sizes, with screenshots in the report.
 ## Compact redesign (approved Nov 2026; preview https://claude.ai/artifact/78gPbf4hv57Yr89QFL51Ay)
 - **Slide to confirm** (`shared/design/slideToConfirm.ts`): Captain "Accept ride" (70%) and "Complete trip" (85%).
   - The renderer's button becomes the knob, so its handlers, name and Enter/Space keyboard path stay. A pointer tap alone is stopped in a window capture listener and nudges the knob.

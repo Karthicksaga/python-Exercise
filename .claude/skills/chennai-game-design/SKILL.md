@@ -52,7 +52,7 @@ it must run smoothly on an entry-level phone. The owner's test phone is a POCO M
   the screen go in a `ScrollContainer` and wrap (`HFlowContainer`/grid); write a headless layout
   test that asserts every button's rect is inside the viewport and none overlap (the old
   `driving.spec` "controls reachable at phone size" test is the pattern).
-- **Context, not clutter:** buttons appear when they apply (ENTER near a vehicle, HIJACK by stopped
+- **Context, not clutter:** buttons appear when they apply (ENTER near a vehicle, TAKE OVER by stopped
   traffic, BLOCK/DODGE in a fight). No permanent buttons for rare actions.
 - **Only real options.** No placeholder buttons, no settings that do nothing.
 - **Text:** Noto Sans Tamil and a clean Latin sans; minimum 12 sp for body text, 14 sp for

@@ -4,10 +4,10 @@ The active project is `godot-chennai/` (the Madras 24/7 game), on `master` (hand
 
 - `hop-mobile-platform/`: Rider and Captain mobile apps (Capacitor + Vite + TypeScript). Read `hop-mobile-platform/CLAUDE.md` before changing anything there.
 - `chennai-open-world/`: paused (see above).
-- `godot-chennai/`: the Godot 4 version of the Chennai game, in active development. Read `godot-chennai/AGENTS.md` and the top of `godot-chennai/CONTINUE_MADRAS247.md` first; it uses the Godot skills in `.claude/skills/godot-*` (sources in `.claude/skills/GODOT_SKILLS_SOURCES.md`).
+- `godot-chennai/`: the Godot 4 version of the Chennai game, in active development. Read `godot-chennai/AGENTS.md` first; it uses the Godot skills in `.claude/skills/godot-*` (sources in `.claude/skills/GODOT_SKILLS_SOURCES.md`).
 - `hop-platform/`: the Go API (`backend/`), plus the canonical mobile UI renderer in `prototypes/mobile-first/` that both mobile apps import. Read `hop-platform/CLAUDE.md` for backend work.
 
-UI work on either app also needs the skill `.agents/skills/hop-mobile-design/SKILL.md`. Screenshot reviews, "make it fit" and redesign requests also use `.agents/skills/hop-design-review/SKILL.md` (layout rules plus `npm run test:audit`). Both are linked from `.claude/skills/` so they show up as `/hop-mobile-design` and `/hop-design-review`.
+Screenshot reviews, "make it fit" and redesign requests on either app also run `npm run test:audit` in `hop-mobile-platform/`.
 
 Suggestions (reviews, proposals, architecture ideas, issues found but not fixed) always go in `suggestions/`: one dated file each, plus a row in `suggestions/README.md`. Things that are built are documented in the project docs instead.
 

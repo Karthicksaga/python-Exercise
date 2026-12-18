@@ -1,8 +1,9 @@
 # Instructions for agents working on the Godot version
 
-Read this, then `docs/handoff.md` (who did what last, what is next), `docs/progress.md`,
-`docs/technical-decisions.md` (G-n) and `MIGRATION_PROMPT.md` (the brief) before changing
-anything. Update `docs/handoff.md` when you stop.
+Read this and `docs/handoff_cloud.md` (current state and open bugs) before changing anything.
+Then search `docs/handoff.md`, `docs/progress.md`, `docs/technical-decisions.md` (G-n) and
+`MIGRATION_PROMPT.md` (the brief) for the parts that touch your task; they are too large to
+read whole. Update `docs/handoff_cloud.md` when you stop.
 
 ## What this is
 The Chennai open-world game rebuilt in **Godot 4.7.2** for Android phones in landscape, migrated
@@ -50,11 +51,8 @@ is the source of data, assets and rules until this version reaches parity.
   original); no change to child-safety rules; no knives or other sharp weapons; no brands or real names; desktop
   quality stays frozen; delete nothing of the owner's, and publish, release or push to master only when they ask.
 - **Keep the work moving (owner, 8 Dec 2026):** when an agent finishes, the coordinator takes the next unfinished item
-  and starts an agent on it without asking, with at most 5 running (7.8 GB RAM). Queue on 8 Dec, after the running
-  jobs (arm posture, theft door, police/siren/aiming, helicopter and police bikes, street fighters, shops and petrol):
-  1) combine with `master` (PR 19-23), test, build for the phone; first the roads work in `suggestions/2026-12-08-godot-road-guidelines-signs-trees.md`; 2) engaging tasks and the tea kadai hub;
-  3) phone load time and frame rate; 4) driving flicker; 5) car radio and loading screen; then interiors,
-  aeroplane, story, animals, voices. Release is announced for 1 January: keep the last week for testing and fixes.
+  and starts an agent on it without asking, with at most 5 running (7.8 GB RAM). The work list is in
+  `docs/handoff_cloud.md`. Release is announced for 1 January: keep the last week for testing and fixes.
 - **Cheapest model that can do the job (owner, 8 Dec 2026):** bug fixes and well-specified building go to
   `godot-standard` (Sonnet); docs, test runs, renames and reports to `godot-light` (Haiku); `godot-complex` (Opus) only
   for new systems with real design risk, performance work, merges with code conflicts, or after a cheaper agent
@@ -92,7 +90,7 @@ Always run Godot with `timeout`, `--headless --audio-driver Dummy` (a parse erro
 leaves a run hanging).
 
 ## Branches and several agents at once
-- Branch `agent/godot-<topic>` from `feat/godot-chennai`; push at every milestone
+- Branch `agent/godot-<topic>` from `master`; push at every milestone
   (`git push -u origin HEAD:agent/godot-<topic>`); only the coordinator merges.
 - Never use bare `git stash` (the stash is shared between worktrees).
 - Shared files (`project.godot`, `src/app/main.gd`, `docs/*.md`, `assets/LICENSES.md`): keep

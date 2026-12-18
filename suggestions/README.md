@@ -14,6 +14,7 @@ Proposals, reviews and recommendations for Hop. These are things suggested, not 
 
 | Date | Suggestion | Status |
 |---|---|---|
+| 2026-12-18 | [Prompt audit of the Claude Code instruction files](2026-12-18-prompt-audit.md) | Hunks 1-8 applied; 8-9 await owner |
 | 2026-12-13 | [Godot: gun models shortlist for owner approval](2026-12-13-godot-gun-model-shortlist.md) | Proposed; from search results only, nothing downloaded |
 | 2026-12-13 | [Godot: collision faults still unfixed (deck trim over streets, 55 raised road ends, 9 low clearances, platforms without room)](2026-12-13-godot-collision-leftovers.md) | Proposed; deck trim decided (ramp lanes kept whole), street conflicts left |
 | 2026-12-12 | [Godot: large OSM outlines (campus or factory grounds) lying over other OSM buildings](2026-12-12-godot-osm-big-outlines-over-buildings.md) | Proposed; not built |
