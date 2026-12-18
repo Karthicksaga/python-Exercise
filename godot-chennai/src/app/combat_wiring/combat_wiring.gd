@@ -304,6 +304,8 @@ func prepare(reactions: StreetReactions = null, carjacking: Carjacking = null) -
 			_duel_dodge = false
 			return out
 		carjacking.is_blocking = func() -> bool: return _duel_block
+		carjacking.wants_to_walk = _wants_to_walk
+		carjacking.show_hint = func(text: String) -> void: layer.hud.toast(text, "", 4.0)
 		carjacking.hit_fx = _duel_hit_fx
 	police.witness_shouted.connect(func(_crime: String, at: Vector2, seconds: float) -> void:
 		# The witness is heard (G-884): a shout from where they stand.
@@ -1607,6 +1609,18 @@ func _latch_duel(reads: bool) -> void:
 	if rig.controls.consume_jump() or (reads and (Input.is_action_just_pressed(&"player_dodge") or Input.is_action_just_pressed(&"player_jump"))):
 		_duel_dodge = true
 	_duel_block = rig.controls.fire_held or (reads and Input.is_action_pressed(&"player_block"))
+
+
+## The player pushes the stick: the touch stick, else (when this rig reads the devices) the pad past
+## its drift or the keys. A carjack holding them at the door lets them walk away
+## (`Carjacking._walk_away_step`).
+func _wants_to_walk() -> bool:
+	if rig.controls.move.length() >= 0.5:
+		return true
+	if not rig.reads_devices:
+		return false
+	var keys := Input.get_vector(&"player_left", &"player_right", &"player_back", &"player_forward")
+	return keys.length() >= 0.5 or ControlActions.pad_move().length() >= 0.5
 
 
 ## A blow of the duel met the other fighter (or their guard): the puff, the impact, and the camera's
