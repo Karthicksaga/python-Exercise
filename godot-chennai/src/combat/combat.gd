@@ -33,7 +33,16 @@ const HOLD_PACE := 0.9
 ## Bodies on their feet keep this far apart, centre to centre (metres), eased at PART_SPEED (m/s).
 const BODY_APART := 0.8
 const PLAYER_APART := 0.8
+## Closer than this, centre to centre, a fighter is inside the player's body (metres).
+const PLAYER_INSIDE := 0.5
 const PART_SPEED := 2.5
+## A standing fighter's body is kept this far from a building, wall or vehicle, round its centre
+## (shoulders about 0.45 m across, plus a little room). The rules' own rays only look ahead from the
+## centre, so a fighter walking along a car or nudged sideways could slide a shoulder into it
+## (owner's play test, 17 Dec 2026: "police fights still have collisions").
+const BODY_ROOM := 0.32
+## Directions round a body that are checked for room (rays from its centre).
+const ROOM_RAYS := 12
 ## Armed officers who fight hand to hand at once, and how near they must be.
 const HAND_MAX := 3
 const HAND_REACH := 6.0
@@ -1303,13 +1312,58 @@ func _part_bodies(dt: float, p: PlayerState) -> void:
 		var pz := a.z - p.z
 		var pd := RulesMath.hypot(px, pz)
 		if pd < PLAYER_APART and pd > 0.01:
-			_nudge(a, px / pd, pz / pd, minf(step * 1.6, PLAYER_APART - pd))
+			var ux := px / pd
+			var uz := pz / pd
+			var push := minf(step * 1.6, PLAYER_APART - pd)
+			var aside := push
+			# Inside the player's body (a step or a fall put them there): out of it at once, straight
+			# away or, pinned against a car or wall, along it.
+			if pd < PLAYER_INSIDE:
+				var out := PLAYER_INSIDE + 0.02
+				push = out - pd
+				aside = sqrt(out * out - pd * pd)
+			if not _nudge(a, ux, uz, push) and not _nudge(a, -uz, ux, aside):
+				_nudge(a, uz, -ux, aside)
+	_keep_room()
 
 
-func _nudge(e: Enemy, ux: float, uz: float, push: float) -> void:
+func _nudge(e: Enemy, ux: float, uz: float, push: float) -> bool:
 	if push > 0.0 and _world.solid_distance(e.x, e.z, ux, uz, 0.4 + push) == null:
 		e.x += ux * push
 		e.z += uz * push
+		return true
+	return false
+
+
+## How far, and which way, a body at (x, z) must move to have BODY_ROOM all round: the sum of the
+## shortfalls of ROOM_RAYS rays from its centre. Zero when it has room.
+func _room_needed(x: float, z: float) -> Vector2:
+	var out := Vector2.ZERO
+	for k in ROOM_RAYS:
+		var a := float(k) * TAU / float(ROOM_RAYS)
+		var dx := sin(a)
+		var dz := cos(a)
+		var hit: Variant = _world.solid_distance(x, z, dx, dz, BODY_ROOM)
+		if hit != null:
+			out -= Vector2(dx, dz) * (BODY_ROOM - float(hit))
+	return out
+
+
+## Every fighter on their feet is eased out of any wall or vehicle their body reaches into, after
+## all the step's moves (walking, circling, knock-back, parting).
+func _keep_room() -> void:
+	for e in enemies:
+		if e.health <= 0.0 or e.floored > 0.0:
+			continue
+		var out := _room_needed(e.x, e.z)
+		var l := out.length()
+		if l < 0.001:
+			continue
+		# Opposite walls closer than a body's width cancel out; the step stays inside the gap.
+		out = out.limit_length(BODY_ROOM)
+		if _world.solid_distance(e.x, e.z, out.x / l, out.y / l, out.length() + 0.05) == null:
+			e.x += out.x
+			e.z += out.y
 
 
 ## The armed police officers whose turn it is to fire: the `police_shooters` nearest the player

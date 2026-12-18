@@ -130,7 +130,7 @@ func _report(label: String, c: Dictionary) -> void:
 		label, c["solid"], c["frames"], 100.0 * float(c["solid"]) / n, c["deepest"], c["bodies"], c["player"]])
 
 
-func test_police_on_foot_keep_out_of_cars_walls_and_each_other() -> void:
+func test_police_on_foot_keep_out_of_cars_walls_and_each_other() -> bool:
 	_street()
 	var combat := Combat.new(_world(), SeededRandom.new(77))
 	# Out of the police car behind the player (as `PoliceWiring._deploy` puts them, a side each).
@@ -147,9 +147,10 @@ func test_police_on_foot_keep_out_of_cars_walls_and_each_other() -> void:
 	ok(int(still["solid"]) == 0 and int(walking["solid"]) == 0, "no officer's body in a vehicle or the wall (%d, %d)" % [still["solid"], walking["solid"]])
 	ok(int(still["bodies"]) == 0 and int(walking["bodies"]) == 0, "no two officers inside each other (%d, %d)" % [still["bodies"], walking["bodies"]])
 	ok(int(still["player"]) == 0 and int(walking["player"]) == 0, "no officer inside the player (%d, %d)" % [still["player"], walking["player"]])
+	return true
 
 
-func test_a_crew_and_the_police_together_keep_their_bodies_apart() -> void:
+func test_a_crew_and_the_police_together_keep_their_bodies_apart() -> bool:
 	_street()
 	var combat := Combat.new(_world(), SeededRandom.new(5))
 	combat.spawn_group("crew", [spot(1.5, -3.0, false), spot(2.5, -2.0, false), spot(0.0, -4.0, false), spot(-0.4, -2.4, false)])
@@ -162,3 +163,4 @@ func test_a_crew_and_the_police_together_keep_their_bodies_apart() -> void:
 	ok(int(c["solid"]) == 0, "no fighter's body in a vehicle or the wall (%d)" % c["solid"])
 	ok(int(c["bodies"]) == 0, "no two fighters inside each other (%d)" % c["bodies"])
 	ok(int(c["player"]) == 0, "no fighter inside the player (%d)" % c["player"])
+	return true
