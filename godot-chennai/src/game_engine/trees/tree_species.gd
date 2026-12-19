@@ -86,6 +86,17 @@ static func solid(species: StringName) -> bool:
 	return TABLE.has(species) and number(species, "trunk") > 0.0
 
 
+## A bush stands solid too, as a box round its middle of this half width (m, before the plant's own
+## scale): walking into one drew it round the player like a huge flower basket (owner, 13 Dec 2026).
+## 0 for trees, palms, dead wood and grass.
+static func bush_half(species: StringName) -> float:
+	return BUSH_SOLID * number(species, "width") if kind_of(species) == BUSH else 0.0
+
+
+## The share of a bush's width that is solid: its dense middle, the loose edge still brushes past.
+const BUSH_SOLID := 0.3
+
+
 ## How far each tree's low foliage reaches (G-1904): per tree, palm and dead-wood species, the largest
 ## horizontal distance from the trunk of any part of its LOD 0 model at or below each whole metre of
 ## height (index k: k + 1 m, the model's own size). Measured from the models when the kit is built

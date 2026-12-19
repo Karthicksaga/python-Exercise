@@ -960,6 +960,12 @@ static func _add_colliders(out: Build, chunk: ChunkData, trees: Array[TreeSpot],
 	var tree_faces := PackedVector3Array()
 	for t in trees:
 		if not TreeSpecies.solid(t.species):
+			var bush := TreeSpecies.bush_half(t.species) * t.scale
+			# Only a bush the preset draws (a thinned-out one is not there to walk round).
+			if bush > 0.0 and t.rank < TreeQuality.kept(t.species):
+				var up := TreeSpecies.number(t.species, "height") * t.scale * 0.5
+				solid_box(tree_faces, Vector3(t.position.x - out.centre.x, t.height + up, t.position.y - out.centre.y), Vector3(bush, up, bush), 0.0)
+				out.street_obstacles.append(Vector3(t.position.x, t.position.y, bush + 0.15))
 			continue
 		var r := maxf(0.22, TreeSpecies.number(t.species, "trunk") * t.scale * 0.9)
 		solid_box(tree_faces, Vector3(t.position.x - out.centre.x, 2.75, t.position.y - out.centre.y), Vector3(r, 2.75, r), 0.0)
