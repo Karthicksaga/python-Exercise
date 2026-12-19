@@ -110,9 +110,10 @@ static func _read_water(source: RegionalWorldSource, at: Vector2, places: PlaceM
 		if infra == null or not infra.ok():
 			continue
 		for w in infra.waterways:
-			if seen.has(w.id) or w.tunnel or w.points.size() < 2:
+			# Every tile's piece of a river (they share its id): by the piece, not the id (19 Dec 2026).
+			if seen.has(w.get_instance_id()) or w.tunnel or w.points.size() < 2:
 				continue
-			seen[w.id] = true
+			seen[w.get_instance_id()] = true
 			if PlaceMap._box(w.points).grow(w.width).intersects(reach):
 				ways.append(w)
 	places.set_water(water, ways)

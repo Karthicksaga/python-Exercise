@@ -355,8 +355,11 @@ func _waterways_near(point: Vector2, radius: float) -> Array[WorldWaterway]:
 			if layout == null:
 				continue
 			for w in layout.water_in(c):
-				if not seen.has(w.id):
-					seen[w.id] = true
+				# One river can come as a piece per tile, each with the river's id: keep every piece
+				# (by the piece itself), else the far one hid the near one and the river was dry
+				# ground to a swimmer (19 Dec 2026).
+				if not seen.has(w.get_instance_id()):
+					seen[w.get_instance_id()] = true
 					out.append(w)
 	return out
 
