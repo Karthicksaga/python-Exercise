@@ -651,6 +651,8 @@ func _add_flood() -> void:
 	# Deep flood water can be swum (G-2457).
 	if culture != null:
 		culture.water.flood = flood.street_depth_at
+	# The street's traffic wades and stops in deep water too.
+	flood.follow_traffic(life)
 	flood.active = state == &"play"
 	state_changed.connect(func(s: StringName) -> void: flood.active = s == &"play")
 	if pause_menu != null:
@@ -795,6 +797,8 @@ func _add_life() -> String:
 	life = CityLife.make(world, rig.body)
 	life.progress = _mark
 	world.add_child(life)
+	if flood != null:
+		flood.follow_traffic(life)
 	var error := await life.prepare(world.spawn["point"])
 	_mark("traffic and people ready")
 	_release_prefetched()

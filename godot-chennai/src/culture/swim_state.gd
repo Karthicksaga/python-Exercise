@@ -23,6 +23,8 @@ const LAND_STEP := 1.8
 
 var rules: CultureData.Swim
 var water: SwimWater
+## Whether the last step was in the monsoon flood (`move`).
+var _in_flood := false
 var swimming: bool = false
 ## Out of stamina and struggling: the drowning clock runs.
 var struggling: bool = false
@@ -82,6 +84,7 @@ func begin_here(point: Vector2) -> Vector2:
 	if wet_entry(point) == null:
 		return Vector2.INF
 	here = water.sample(point)
+	_in_flood = here != null and here.kind == &"flood"
 	swimming = true
 	struggling = false
 	drown_left = 0.0
@@ -103,6 +106,7 @@ func begin(point: Vector2) -> Vector2:
 		if at != null and at.depth > 0.0:
 			start = p
 			here = at
+			_in_flood = at.kind == &"flood"
 			break
 	if is_inf(start.x):
 		return Vector2.INF
@@ -150,6 +154,13 @@ func move(from: Vector2, want: Vector2, dt: float) -> Vector2:
 	here = water.sample(to)
 	if here == null or here.depth <= 0.0:
 		return _get_out(to)
+	# The flood went down under the swimmer: out on the nearest shore, or where they are if nothing
+	# is left there to swim in (19 Dec 2026: after the rain a swimmer stayed in the river's edge water
+	# at St Andrews Bridge and could not reach a vehicle).
+	var was_flood := _in_flood
+	_in_flood = here.kind == &"flood"
+	if was_flood and not _in_flood and here.depth <= rules.exit_reach:
+		return _get_out(to, not here.has_shore())
 	# Close to the shore and heading for it: out of the water (a struggling swimmer from further).
 	var reach := rules.rescue_reach if struggling else 0.9
 	if moving and here.has_shore() and here.depth < reach and want.normalized().dot(here.inward) < -0.3:
@@ -168,10 +179,11 @@ func leave(from: Vector2) -> Vector2:
 	return _get_out(from)
 
 
-func _get_out(near: Vector2) -> Vector2:
+func _get_out(near: Vector2, in_place: bool = false) -> Vector2:
+	_in_flood = false
 	var s := water.sample(near)
 	var out := near
-	if s != null and s.has_shore():
+	if not in_place and s != null and s.has_shore():
 		out = s.shore - s.inward * LAND_STEP
 	swimming = false
 	struggling = false

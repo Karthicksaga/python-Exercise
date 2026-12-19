@@ -49,7 +49,12 @@ func source_count() -> int:
 func candidates() -> Array[ActionCandidate]:
 	var all: Array[ActionCandidate] = []
 	var dead: Array[Callable] = []
-	var asked: Array[Callable] = [only] if only.is_valid() else _sources
+	# A typed array, not the literal [only]: an untyped one failed this assignment while swimming, so
+	# the button offered nothing and GET OUT was never there (19 Dec 2026).
+	var asked: Array[Callable] = _sources
+	if only.is_valid():
+		asked = [] as Array[Callable]
+		asked.append(only)
 	for s in asked:
 		if not s.is_valid():
 			dead.append(s)

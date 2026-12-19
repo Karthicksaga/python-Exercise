@@ -67,6 +67,15 @@ const INBOX_MAX := 20
 const HINT_REACH := 40.0
 var _hinted: Dictionary[String, bool] = {}
 var _message_count: int = 0
+## Traffic in the water (19 Dec 2026, the owner: "all car, bikes are driven even [in] ample water"):
+## the street's traffic within TRAFFIC_REACH of the focus wades by `VehicleWading`'s rules, slower the
+## deeper the water and stopped once it is over the engine, until the water goes (`follow_traffic`).
+const TRAFFIC_REACH := 450.0
+const TRAFFIC_EVERY := 0.5
+## Top speed in water barely over the road (m/s, 30 km/h); deeper, `VehicleWading.top_speed`'s share of it.
+const TRAFFIC_WADE_TOP := 8.5
+var _life: CityLife = null
+var _traffic_clock: float = 0.0
 var calendar := MonsoonCalendar.new()
 var damage := RoadDamage.new()
 var damage_view: RoadDamageView = null
@@ -158,6 +167,43 @@ func street_depth_at(at: Vector2) -> float:
 ## The same at a scene position (for the driving's `water_source`).
 func depth_at_scene(at: Vector3) -> float:
 	return depth_at(WorldOrigin.to_world(at))
+
+
+## The street's traffic wades from now on (between the AI's steps, where its agents may be changed).
+func follow_traffic(life: CityLife) -> void:
+	if life == null or _life == life:
+		return
+	_life = life
+	life.between_steps.connect(_wade_traffic)
+
+
+func _wade_traffic(dt: float) -> void:
+	_traffic_clock += dt
+	if _traffic_clock < TRAFFIC_EVERY:
+		return
+	_traffic_clock = 0.0
+	if not cycle.wet() or _life.population == null or _life.population.traffic == null:
+		return
+	var traffic := _life.population.traffic
+	var focus := _life.focus_world()
+	for a in traffic.agents:
+		if not a.active or a.pos.distance_to(focus) > TRAFFIC_REACH:
+			continue
+		var share := traffic_share(traffic.kinds[a.kind].group, depth_at(a.pos))
+		if share < 1.0:
+			# Held to it until the next look (and a little past it, so it never lapses between looks).
+			traffic.slow(a, TRAFFIC_WADE_TOP * share, TRAFFIC_EVERY * 2.0)
+
+
+## Share of TRAFFIC_WADE_TOP a street vehicle of `group` keeps in water `depth` deep: 1 when it is not
+## held (dry, or a walker), 0 once the water is over its engine.
+static func traffic_share(group: StringName, depth: float) -> float:
+	if group == &"" or group == &"person" or depth < VehicleWading.WET_FROM:
+		return 1.0
+	var kind := group
+	if depth >= VehicleWading.engine_depth(kind):
+		return 0.0
+	return lerpf(1.0, VehicleWading.SLOW_AT_LIMIT, clampf(depth / VehicleWading.engine_depth(kind), 0.0, 1.0))
 
 
 ## Gives the driving its water and lets the water slow the player on foot; the road feel gets the

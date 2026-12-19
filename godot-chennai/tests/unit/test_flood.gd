@@ -183,6 +183,17 @@ func test_deep_water_floods_the_engine_until_the_water_goes() -> bool:
 	return true
 
 
+func test_traffic_slows_in_water_and_stops_over_its_engine() -> bool:
+	assert_near(FloodLayer.traffic_share(&"car", 0.0), 1.0, 0.0001, "dry: full speed")
+	assert_near(FloodLayer.traffic_share(&"person", 1.5), 1.0, 0.0001, "people are not traffic vehicles")
+	var knee := FloodLayer.traffic_share(&"car", 0.2)
+	assert_true(knee < 1.0 and knee > 0.0, "a car in shallow water slows (%.2f)" % knee)
+	assert_near(FloodLayer.traffic_share(&"car", VehicleWading.engine_depth(&"car")), 0.0, 0.0001, "over a car's engine: stopped")
+	assert_near(FloodLayer.traffic_share(&"bike", 0.35), 0.0, 0.0001, "a bike stops in knee-deep water")
+	assert_true(FloodLayer.traffic_share(&"bus", 0.6) > 0.0, "a bus keeps going in waist-deep water")
+	return true
+
+
 func test_bikes_stall_in_knee_deep_water_and_cars_do_not() -> bool:
 	var bike := VehicleWading.new()
 	bike.rng.seed = 7
