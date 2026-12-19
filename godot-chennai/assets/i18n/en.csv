@@ -1463,6 +1463,7 @@ toast.too_far_take,Too far to take over
 toast.door_blocked,No room to open the door
 toast.carjack_resisted,Shoved back — the driver got away
 toast.carjack_fight_hint,"Fight back, or move to walk away"
+toast.carjack_gave_up,You did not fight back; the driver keeps the vehicle
 toast.carjack_walked_away,You walked away; the driver keeps the car
 veh.label.ambulance,Ambulance
 veh.label.auto,Auto-rickshaw
