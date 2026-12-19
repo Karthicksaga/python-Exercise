@@ -8,8 +8,10 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform float level = -1.0;
-uniform vec4 shallow_water : source_color = vec4(0.46, 0.44, 0.37, 1.0);
-uniform vec4 deep_water : source_color = vec4(0.25, 0.27, 0.24, 1.0);
+// Muddy brown, darker than the paving: the light tan of a wet street read as see-through legs in
+// knee-deep water under a street lamp (owner, 13 Dec 2026).
+uniform vec4 shallow_water : source_color = vec4(0.33, 0.29, 0.21, 1.0);
+uniform vec4 deep_water : source_color = vec4(0.21, 0.2, 0.15, 1.0);
 // Rain on the water: small moving rings in the normal (0 when it has stopped).
 uniform float rain : hint_range(0.0, 1.0) = 1.0;
 uniform bool animated = true;
@@ -38,7 +40,8 @@ void fragment() {
 	}
 	float d = clamp(depth / 0.9, 0.0, 1.0);
 	ALBEDO = mix(shallow_water.rgb, deep_water.rgb, d) * (1.0 + n * 0.04);
-	ALPHA = mix(0.6, 0.95, d);
+	// Muddy water hides what is under it by shin depth (a puddle still shows the street).
+	ALPHA = mix(0.55, 0.96, smoothstep(0.02, 0.3, depth));
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bend, 0.0)).xyz);
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.65;
