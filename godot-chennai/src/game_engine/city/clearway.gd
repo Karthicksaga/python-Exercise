@@ -183,7 +183,7 @@ static func create(network: RailNetwork, origin: Vector2, size: float, airports:
 			run = PackedVector2Array()
 			hs = PackedFloat32Array()
 		c._add_line(run, hs, VIADUCT, 0, line.id)
-	for p in StationLayout.platforms(network):
+	for p in StationLayout.platforms(network, c.envelope):
 		var half := RailRules.PLATFORM_LENGTH / 2.0
 		var pad := PackedVector2Array()
 		var steps := 8
@@ -810,7 +810,8 @@ static func _way_in(pad: PackedVector2Array, outline: PackedVector2Array) -> Pac
 
 ## The buildings of a chunk with the carriageways and the railway cut out of them. `strips` are the
 ## road strips of the chunk's layout (`road_strips`); the railway's are added here.
-func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null) -> Array[Building]:
+## `platforms`: the chunk's mapped railway platforms (`mapped_platforms`), kept clear like the decks.
+func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: Report = null, platforms: Array[PackedVector2Array] = []) -> Array[Building]:
 	var kept: Array[Building] = []
 	for b in buildings:
 		if report != null:
@@ -819,6 +820,13 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 			kept.append(b)
 			continue
 		if _air_drop.has(b.id):
+			if report != null:
+				report.dropped += 1
+			continue
+		if b.fusion_source != &"osm" and between_tracks(centroid(b.outline)):
+			# Another dataset's footprint on the island between two running lines is a platform's
+			# shelter or a yard's hut traced from the air, drawn as a closed block of flats on the
+			# platform (the owner, 18 Dec 2026: buildings in the middle of the railway platform).
 			if report != null:
 				report.dropped += 1
 			continue
@@ -847,6 +855,13 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 		if b.min_height < HEADROOM:
 			for pad in pads_in(box):
 				if overlap_area(b.outline, pad) > PAD_TOLERANCE:
+					pads.append(pad)
+					must = true
+					by_rail = true
+			# A mapped platform the station view does not draw over (the owner, 18 Dec 2026: a block
+			# of flats standing on Egmore's platforms beyond the shed).
+			for pad in platforms:
+				if box.intersects(box_of(pad)) and overlap_area(b.outline, pad) > PAD_TOLERANCE:
 					pads.append(pad)
 					must = true
 					by_rail = true
@@ -895,6 +910,9 @@ func clear_buildings(buildings: Array[Building], strips: Array[Strip], report: R
 				continue
 			var a := absf(signed_area(o))
 			if a < MIN_PIECE or 2.0 * a / maxf(_perimeter(o), 1e-3) < MIN_THICK:
+				continue
+			# What a cut leaves of another dataset's footprint between two lines: a shelter's piece.
+			if b.fusion_source != &"osm" and between_tracks(centroid(o)):
 				continue
 			# Always a copy: buildings added by fusion are the tile's cached objects, shared by every
 			# build of the chunk and read by other threads; cutting one in place raced with them
@@ -977,10 +995,86 @@ func is_clear(outline: PackedVector2Array, strips: Array[Strip], height: float =
 
 ## The buildings of one chunk (`square`, world metres) cleared of the layout's carriageways and of
 ## the railway: what the chunk build calls.
-func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null) -> Array[Building]:
+func clear_chunk(buildings: Array[Building], layout: CityLayout, square: Rect2, report: Report = null, detail: DetailTile = null) -> Array[Building]:
 	if buildings.is_empty():
 		return buildings
-	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report)
+	var reach := square
+	for b in buildings:
+		if b.outline.size() >= 3:
+			reach = reach.merge(box_of(b.outline))
+	return clear_buildings(buildings, road_strips_for(buildings, layout, square), report, mapped_platforms(detail, reach))
+
+
+## How far each way a running line is looked for by `between_tracks`, metres: an island platform
+## between two lines is 8 to 12 m wide, so its middle is under 12 m from each track.
+const ISLAND_REACH := 12.0
+
+
+## Whether `p` stands between two running lines on the ground, one each side within ISLAND_REACH
+## (an island platform, the space between a station's tracks).
+func between_tracks(p: Vector2) -> bool:
+	var left := false
+	var right := false
+	# The map draws neighbouring tracks in either direction: sides are taken along the first track found
+	# (at Egmore two tracks drawn opposite ways put a block between them on the "same" side of both).
+	var ref := Vector2.ZERO
+	for s in rail_in(Rect2(p, Vector2.ZERO).grow(ISLAND_REACH)):
+		if s.kind != RAIL or s.lift > 0.0:
+			continue
+		var ab := s.b - s.a
+		var l2 := ab.length_squared()
+		if l2 < 1e-6:
+			continue
+		var t := (p - s.a).dot(ab) / l2
+		if t < 0.0 or t > 1.0:
+			continue
+		var side := ab.cross(p - s.a) / sqrt(l2)
+		if ref == Vector2.ZERO:
+			ref = ab
+		elif ab.dot(ref) < 0.0:
+			side = -side
+		if absf(side) > ISLAND_REACH:
+			continue
+		if side > 0.0:
+			left = true
+		else:
+			right = true
+		if left and right:
+			return true
+	return false
+
+
+## The middle of a footprint (the mean of its corners).
+static func centroid(poly: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for q in poly:
+		c += q
+	return c / maxf(1.0, float(poly.size()))
+
+
+## The mapped railway platforms of a detail tile that reach `rect`, as world outlines (a platform
+## mapped as a line is DetailMeshes.PLATFORM_HALF either side of it, as drawn). Bus platforms are
+## left to the street. Worker-thread safe (the tile is read only).
+static func mapped_platforms(detail: DetailTile, rect: Rect2) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if detail == null:
+		return out
+	for li in detail.lines:
+		if li.kind != &"platform":
+			continue
+		for i in li.points.size() - 1:
+			var ab := li.points[i + 1] - li.points[i]
+			if ab.length_squared() < 1e-6:
+				continue
+			var u := ab.normalized()
+			var n := Vector2(-u.y, u.x) * DetailMeshes.PLATFORM_HALF
+			var quad := PackedVector2Array([li.points[i] + n, li.points[i + 1] + n, li.points[i + 1] - n, li.points[i] - n])
+			if rect.intersects(box_of(quad)):
+				out.append(quad)
+	for z in detail.zones:
+		if z.kind == &"platform" and z.outline.size() >= 3 and rect.intersects(box_of(z.outline)):
+			out.append(z.outline)
+	return out
 
 
 static func _copy(b: Building) -> Building:

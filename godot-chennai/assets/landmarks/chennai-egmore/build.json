@@ -3,14 +3,15 @@
  "kit": "hero_station",
  "script": "tools/blender/landmarks/hero_station.py",
  "blender": "5.2.4 LTS",
- "spec_sha256": "e7d109b7bf577168ecfc27adb6ff1964e054932782aaaf9682bb3f2195e1775b",
- "glb_sha256": "78b21dd0b1700ce04c5fb0938f0b7f4db9578f23376e7fd3b609b60e6a9279bd",
+ "spec_sha256": "637d9254fad8080c4915eadaf6158a7818e2ee60ec9a4e662b0cb47350f19b39",
+ "glb_sha256": "12fcc81c222bac93a6a30f0a1fc1c650f2b5826ad77ca5f1266882aed0782233",
  "triangles": {
-  "lod0": 3676,
+  "lod0": 3696,
   "lod1": 770,
   "lod2": 124
  },
- "collision_boxes": 84,
+ "collision_boxes": 68,
+ "collision_meshes": 0,
  "atlas": {
   "file": "chennai-egmore_atlas.png",
   "png_bytes": 139373,

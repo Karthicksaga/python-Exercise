@@ -109,6 +109,9 @@ class Platform:
 	var exits: PackedFloat64Array = PackedFloat64Array()
 	## Busier stations get bigger crowds (Egmore, the islands); 0.5 to 1.
 	var busy: float = 0.55
+	## Every track's train space (shared by the station's platforms): where the starter signal's mast
+	## can stand clear of another line's trains (owner, 18 Dec 2026: masts on the tracks).
+	var envelope: RailEnvelope = null
 
 	## The deck's middle across.
 	func middle() -> float:
@@ -271,6 +274,16 @@ static func mrts_stair_option(p: Platform, option: int, reach: float = 0.0) -> M
 			var inward := signf(p.middle() - back)
 			s.w0 = minf(back + inward * 0.2, back + inward * (0.2 + MRTS_STAIR_WIDTH))
 			s.w1 = maxf(back + inward * 0.2, back + inward * (0.2 + MRTS_STAIR_WIDTH))
+			# A deck narrowed between its own track and the other line's (an island in all but name:
+			# Greenways Road, Taramani): the stair goes down midway between the two tracks, where it
+			# is clear of both trains (it reached 0.4 m into its own line's, 18 Dec 2026).
+			var own := p.services[0].track if not p.services.is_empty() else 0.0
+			for sv in p.services:
+				var gap := absf(sv.track - own)
+				if signf(sv.track - back) == -inward and gap < MRTS_STAIR_WIDTH + 2.0 * RailEnvelope.HALF + 3.0:
+					var c := (sv.track + own) / 2.0
+					s.w0 = c - MRTS_STAIR_WIDTH / 2.0
+					s.w1 = c + MRTS_STAIR_WIDTH / 2.0
 		s.landing_from = minf(s.dir * (half - 0.3), s.dir * (half + MRTS_END_LANDING))
 		s.landing_to = maxf(s.dir * (half - 0.3), s.dir * (half + MRTS_END_LANDING))
 		s.landing_w0 = s.w0
@@ -480,7 +493,9 @@ class BoardRow:
 
 ## Lay out every drawn platform (one per non-twin stop). Other tracks near the platform come from
 ## the rail file, so the FOB spans the yard as mapped.
-static func platforms(network: RailNetwork) -> Array[Platform]:
+## `envelope`: the network's train space when the caller has one already (built here otherwise).
+static func platforms(network: RailNetwork, envelope: RailEnvelope = null) -> Array[Platform]:
+	var space := envelope if envelope != null else RailEnvelope.build(network)
 	var tracks: Array[RailPath] = []
 	# Each track's box: the regional network has 1,300 tracks, so only the few whose box reaches a
 	# platform are projected onto (G-461).
@@ -588,6 +603,8 @@ static func platforms(network: RailNetwork) -> Array[Platform]:
 			p.exits = PackedFloat64Array([-half + 1.0, half - 1.0, FOB_AT + FOB_HALF_WIDTH + FOB_STAIR_RUN + 0.8])
 			p.busy = minf(1.0, (0.8 if island else 0.55) + (0.2 if station.name.contains("Egmore") else 0.0))
 			out.append(p)
+	for p in out:
+		p.envelope = space
 	_share_footbridges(out)
 	_place_mrts_stairs(out, network)
 	for p in out:

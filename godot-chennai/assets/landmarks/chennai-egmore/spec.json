@@ -286,7 +286,8 @@
     "spans": 3,
     "height": 9.5,
     "rise": 4.0,
-    "column_spacing": 12.0
+    "column_spacing": 12.0,
+    "column_rows": [0.4, 25.9, 40.4]
    }
   }
  },

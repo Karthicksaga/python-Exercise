@@ -302,3 +302,32 @@ func test_roads_inside_a_footprint_and_courtyards() -> bool:
 	assert_eq(kept[0].outline.size(), 4, "a road in its courtyard cuts nothing")
 	assert_eq(kept[0].holes.size(), 1, "the courtyard stays")
 	return true
+
+
+func test_a_block_from_other_map_data_between_two_tracks_is_left_out() -> bool:
+	# Two running lines 20 m apart; the 14 m strip between them is a station island, not a street.
+	var c := _rails([
+		{"id": 1, "kind": "main", "points": [0, 100, 200, 100]},
+		{"id": 2, "kind": "main", "points": [0, 120, 200, 120]},
+	])
+	var layout := _layout([])
+	var traced := _box(40, 107, 60, 113)
+	traced.fusion_source = &"google"
+	var report := Clearway.Report.new()
+	assert_eq(_clear(c, layout, [traced], report).size(), 0, "a traced block standing between two tracks is left out")
+	assert_eq(report.dropped, 1, "and counted as left out")
+	var mapped := _box(40, 107, 60, 113)
+	mapped.fusion_source = &"osm"
+	assert_eq(_clear(c, layout, [mapped]).size(), 1, "a mapped building there stays (a station office or signal box)")
+	var beside := _box(40, 130, 60, 136)
+	beside.fusion_source = &"overture"
+	assert_eq(_clear(c, layout, [beside]).size(), 1, "a traced block beside the outer track stays")
+	# The same with the second track drawn the other way (Egmore's west platforms, 19 Dec 2026).
+	var opposite := _rails([
+		{"id": 1, "kind": "main", "points": [0, 100, 200, 100]},
+		{"id": 2, "kind": "main", "points": [200, 120, 0, 120]},
+	])
+	var traced_again := _box(40, 107, 60, 113)
+	traced_again.fusion_source = &"overture"
+	assert_eq(_clear(opposite, layout, [traced_again]).size(), 0, "and between two tracks drawn opposite ways")
+	return true
