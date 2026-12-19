@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2455 Tamil strings, 2455 still need native review, 0 reviewed.**
+**2456 Tamil strings, 2456 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -1483,6 +1483,7 @@ English only.
 | `toast.door_blocked` | No room to open the door | கதவைத் திறக்க இடமில்லை | needs native review |
 | `toast.carjack_resisted` | Shoved back — the driver got away | பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார் | needs native review |
 | `toast.carjack_fight_hint` | Fight back, or move to walk away | திருப்பித் தாக்குங்கள், அல்லது நகர்ந்து விலகிச் செல்லுங்கள் | needs native review |
+| `toast.carjack_gave_up` | You did not fight back; the driver keeps the vehicle | நீங்கள் திருப்பித் தாக்கவில்லை; ஓட்டுநர் வண்டியை வைத்துக்கொண்டார் | needs native review |
 | `toast.carjack_walked_away` | You walked away; the driver keeps the car | நீங்கள் விலகினீர்கள்; ஓட்டுநர் வண்டியை வைத்துக்கொண்டார் | needs native review |
 | `veh.label.ambulance` | Ambulance | ஆம்புலன்ஸ் | needs native review |
 | `veh.label.auto` | Auto-rickshaw | ஆட்டோ | needs native review |

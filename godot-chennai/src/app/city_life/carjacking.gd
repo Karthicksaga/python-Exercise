@@ -606,6 +606,11 @@ const AT_THE_DOOR: Array[StringName] = [&"wait_clip", &"pull", &"down", &"rising
 ## A driver who fights back gives up after this long (game seconds): out of breath, he backs off and
 ## runs. The duel itself decides most fights well within it (`CarjackFight`).
 const DUEL_LIMIT := 20.0
+## A player who presses nothing in the duel (no PUNCH, KICK, DODGE or BLOCK) for this long gives it up
+## (game seconds): the driver keeps his vehicle and the player is on foot (owner 19 Dec 2026: "the
+## driver NPC is hitting, I'm not even doing any response, the entire game is hung").
+const DUEL_IDLE_LIMIT := 6.0
+var _duel_idle := 0.0
 ## The watchdog: no carjack holds the player's boarding longer than this (game seconds), whatever
 ## goes wrong; past it the driver runs off and the climb-in goes on.
 const HOLD_LIMIT := 30.0
@@ -613,7 +618,7 @@ var _held := 0.0
 ## The player sat in the vehicle the driver was pulled from (getting out again later is no break-off).
 var _got_in := false
 ## For tests and the log: how often the watchdog or the break-off had to let the player go.
-var rescues: Dictionary = {"broken_off": 0, "duel_limit": 0, "watchdog": 0, "driver_gone": 0, "walked_away": 0}
+var rescues: Dictionary = {"broken_off": 0, "duel_limit": 0, "watchdog": 0, "driver_gone": 0, "walked_away": 0, "duel_idle": 0}
 ## Off only for the before/after measurement in `test_carjack_never_stuck` (the break-off, the duel's
 ## limit and the watchdog as they were before 18 Dec 2026). Always on in the game.
 static var guards := true
@@ -1268,6 +1273,7 @@ func _begin_fight() -> void:
 		return
 	_reaction_phase = &"fight"
 	_reaction_time = 0.0
+	_duel_idle = 0.0
 	_fight = CarjackFight.new(agent_id * 101 + int(stats["swapped"]))
 	_fight.event.connect(_on_fight_event)
 	_fight.move_started.connect(_on_fight_move_started)
@@ -1338,13 +1344,26 @@ func _step_fight(dt: float) -> void:
 		pull_log.append(&"duel_limit")
 		_end_fight("player")
 		return
+	var acted := false
 	if consume_hit.is_valid() and bool(consume_hit.call()):
 		_fight.player_punch()
+		acted = true
 	if consume_kick.is_valid() and bool(consume_kick.call()):
 		_fight.player_kick()
-	if consume_dodge.is_valid() and bool(consume_dodge.call()) and _fight.player_dodge() and _fight_player != null:
-		_fight_player.play_dodge(1.0 if _rng.randi() % 2 == 0 else -1.0)
-	_fight.player_block(is_blocking.is_valid() and bool(is_blocking.call()))
+		acted = true
+	if consume_dodge.is_valid() and bool(consume_dodge.call()):
+		acted = true
+		if _fight.player_dodge() and _fight_player != null:
+			_fight_player.play_dodge(1.0 if _rng.randi() % 2 == 0 else -1.0)
+	var blocking := is_blocking.is_valid() and bool(is_blocking.call())
+	_fight.player_block(blocking)
+	_duel_idle = 0.0 if (acted or blocking) else _duel_idle + dt
+	if guards and _duel_idle >= DUEL_IDLE_LIMIT:
+		rescues["duel_idle"] = int(rescues["duel_idle"]) + 1
+		pull_log.append(&"duel_idle")
+		_duel_idle = 0.0
+		_abandon(Tr.t("toast.carjack_gave_up"))
+		return
 	# Both keep their guard up between blows (a fighting stance, not a standing idle); a blow taken on
 	# the guard plays the block clip (`_on_fight_event`).
 	if _fight_player != null:

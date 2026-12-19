@@ -246,3 +246,47 @@ func test_pushing_the_stick_walks_away_at_every_held_beat() -> bool:
 		await _finish(taken)
 	await _done()
 	return true
+
+
+## The owner's play test of 19 Dec 2026, stealing a bike: "the driver NPC is hitting, I'm not even
+## doing any response, the entire game is hung". Pressing nothing in the duel gives it up within
+## `Carjacking.DUEL_IDLE_LIMIT` (the rider keeps the bike, the player is on foot), on a bike and a car;
+## pressing PUNCH keeps the duel going past it.
+func test_pressing_nothing_in_the_duel_lets_the_player_go_soon() -> bool:
+	if not await _prepare():
+		await _done()
+		return true
+	var jack := _stage.jack
+	var tried := 0
+	for id: StringName in [&"commuter_bike", &"hatchback"]:
+		var before := int(jack.rescues["duel_idle"])
+		if not await _begin(id, Carjack.REACTION_FIGHT):
+			continue
+		var taken := jack.vehicle
+		await wait_until(func() -> bool: return _beat() == &"fight" or _free(), int(PHASE_WAIT * 60.0))
+		if _beat() != &"fight":
+			await _finish(taken)
+			continue
+		tried += 1
+		var t0 := Engine.get_physics_frames()
+		var freed := await wait_until(_free, int(FREE_WITHIN * 60.0))
+		var held := float(Engine.get_physics_frames() - t0) / 60.0
+		_rows.append("%s fight, pressing nothing from the duel's start: %.1f s" % [id, held])
+		check(freed and held <= Carjacking.DUEL_IDLE_LIMIT + 1.0, "%s: pressing nothing in the duel, free in %.1f s" % [id, held])
+		check(int(jack.rescues["duel_idle"]) == before + 1, "%s: it was the idle give-up that let go" % id)
+		check(_yard.driving.mode() == &"foot", "%s: on foot after giving up" % id)
+		await _finish(taken)
+	assert_true(tried >= 1, "a duel was reached (%d)" % tried)
+	# Fighting back: the duel goes on past the idle limit.
+	jack.consume_hit = func() -> bool: return Engine.get_physics_frames() % 30 == 0
+	if await _begin(&"hatchback", Carjack.REACTION_FIGHT):
+		var taken := jack.vehicle
+		await wait_until(func() -> bool: return _beat() == &"fight" or _free(), int(PHASE_WAIT * 60.0))
+		if _beat() == &"fight":
+			var idle_before := int(jack.rescues["duel_idle"])
+			await wait_until(func() -> bool: return _free(), int((Carjacking.DUEL_IDLE_LIMIT + 1.0) * 60.0))
+			check(int(jack.rescues["duel_idle"]) == idle_before, "punching, the duel is not given up for being idle")
+		jack.consume_hit = Callable()
+		await _finish(taken)
+	await _done()
+	return true

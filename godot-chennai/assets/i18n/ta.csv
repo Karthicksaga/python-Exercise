@@ -1463,6 +1463,7 @@ toast.too_far_take,பிடிக்க முடியாத அளவு த�
 toast.door_blocked,கதவைத் திறக்க இடமில்லை,needs native review
 toast.carjack_resisted,பின்னால் தள்ளப்பட்டீர்கள் — ஓட்டுநர் தப்பினார்,needs native review
 toast.carjack_fight_hint,"திருப்பித் தாக்குங்கள், அல்லது நகர்ந்து விலகிச் செல்லுங்கள்",needs native review
+toast.carjack_gave_up,நீங்கள் திருப்பித் தாக்கவில்லை; ஓட்டுநர் வண்டியை வைத்துக்கொண்டார்,needs native review
 toast.carjack_walked_away,நீங்கள் விலகினீர்கள்; ஓட்டுநர் வண்டியை வைத்துக்கொண்டார்,needs native review
 veh.label.ambulance,ஆம்புலன்ஸ்,needs native review
 veh.label.auto,ஆட்டோ,needs native review
