@@ -33,6 +33,11 @@ const MAX_PITCH := 1.15
 ## when a wall is directly behind the player (the probe sphere was clipping the body).
 const DISTANCE := 5.6
 const MIN_DISTANCE := 1.6
+## The closest a wall brings it, and how much it rises per metre nearer than MIN_DISTANCE (it then
+## looks down over the person's head; the figure is hidden only nearer than HIDE_TARGET_DISTANCE).
+const WALL_MIN := 0.35
+const WALL_LIFT := 1.1
+var _lift := 0.0
 ## On foot, if a wall pinches the camera closer than this (m), hide the player's figure so the
 ## near plane never clips inside the player's skull/eyes.
 const HIDE_TARGET_DISTANCE := 1.15
@@ -59,6 +64,8 @@ const PROBE_RADIUS := 0.28
 const MARGIN := 0.15
 ## An obstacle along the view thinner than this is a pole or a person, not a wall, metres.
 const THIN := 0.8
+## Half the width an obstacle must have across the view to count as a wall, metres (`_wide`).
+const WIDE := 0.7
 ## Easing in front of a thin obstacle and back out when the view clears, per second.
 const EASE_IN_THIN := 2.5
 const EASE_OUT := 4.0
@@ -545,7 +552,12 @@ func update(dt: float) -> void:
 		distance = minf(distance, want)
 	else:
 		var allowed := maxf(MIN_DISTANCE, hit - MARGIN)
-		if _thin(dir, want, hit):
+		var thin := _thin(dir, want, hit)
+		if not thin:
+			# A wall nearer than MIN_DISTANCE: in front of it, the player's figure hidden when it is
+			# too near (HIDE_TARGET_DISTANCE), never behind it inside the building (17 Dec 2026).
+			allowed = maxf(WALL_MIN, hit - MARGIN)
+		if thin:
 			# A pole or a person: ease in, don't snap; the view clears again as they pass.
 			blocked = &"thin"
 			if allowed < distance:
@@ -561,16 +573,26 @@ func update(dt: float) -> void:
 		if blocked == &"thin" and distance < before_sweep and not _inside(_pivot + dir * before_sweep):
 			distance = before_sweep
 		else:
-			distance = maxf(MIN_DISTANCE, (hit if hit >= 0.0 else distance) - MARGIN)
+			distance = maxf(WALL_MIN, (hit if hit >= 0.0 else distance) - MARGIN)
 			var tries := 0
 			while _inside(_pivot + dir * distance) and distance > 0.3 and tries < 20:
 				distance -= 0.1
 				tries += 1
-	global_position = _pivot + dir * distance
+	# A wall nearer than MIN_DISTANCE behind a person on foot: the camera rises as it comes in and looks
+	# down over their head, so they stay in view (never under a ceiling or a balcony above).
+	var lift := 0.0
+	if chase_now.is_empty() and distance < MIN_DISTANCE:
+		lift = (MIN_DISTANCE - distance) * WALL_LIFT
+		var up_hit := _sweep(_pivot + dir * distance, Vector3.UP, lift + PROBE_RADIUS)
+		if up_hit >= 0.0:
+			lift = maxf(0.0, up_hit - PROBE_RADIUS - MARGIN)
+	_lift += (lift - _lift) * (1.0 if snapping else 1.0 - exp(-EASE_OUT * 2.0 * dt))
+	global_position = _pivot + dir * distance + Vector3.UP * _lift
 	if chase_now.is_empty():
-		if distance < HIDE_TARGET_DISTANCE:
+		var near := global_position.distance_to(_pivot)
+		if near < HIDE_TARGET_DISTANCE:
 			_set_target_figure_hidden(true)
-		elif distance >= HIDE_TARGET_DISTANCE + 0.1:
+		elif near >= HIDE_TARGET_DISTANCE + 0.1:
 			_set_target_figure_hidden(false)
 	else:
 		_set_target_figure_hidden(false)
@@ -733,6 +755,8 @@ func _sweep(from: Vector3, dir: Vector3, length: float) -> float:
 func _thin(dir: Vector3, want: float, hit: float) -> bool:
 	if _is_tree_hit(dir, hit):
 		return true
+	if _wide(dir, hit):
+		return false
 	var place := _pivot + dir * want
 	if _inside(place):
 		return false
@@ -745,6 +769,24 @@ func _thin(dir: Vector3, want: float, hit: float) -> bool:
 		return true
 	var exit := max_sweep - back
 	return exit - hit < THIN
+
+
+## True when the obstacle also stands WIDE to each side of the view's line (a wall, not a pole or a
+## person). A building's wall is one face of its collider, so seen from outside it measured as thin as
+## a sheet and the camera eased into the building behind the player (owner, 17 Dec 2026).
+func _wide(dir: Vector3, hit: float) -> bool:
+	var side := dir.cross(Vector3.UP)
+	if side.length() < 0.1:
+		return false
+	side = side.normalized() * WIDE
+	var space := get_world_3d().direct_space_state
+	var reach := hit + _probe.radius + 0.4
+	for s: Vector3 in [side, -side]:
+		var q := PhysicsRayQueryParameters3D.create(_pivot + s, _pivot + s + dir * reach, VIEW_MASK, exclude)
+		var r := space.intersect_ray(q)
+		if r.is_empty() or (r["collider"] is Node and (r["collider"] as Node).is_in_group(&"tree_collider")):
+			return false
+	return true
 
 
 func _is_tree_hit(dir: Vector3, hit: float) -> bool:
