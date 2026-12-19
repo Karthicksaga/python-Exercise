@@ -299,3 +299,47 @@ func _drag(index: int, at: Vector2) -> void:
 	e.index = index
 	e.position = _window(at)
 	tree.root.push_input(e)
+
+
+## A building drawn as the city's chunks draw one: only its wall faces, a hollow trimesh.
+func _hollow_building(centre: Vector3, half: Vector2, height: float) -> void:
+	var c := [Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)]
+	var faces := PackedVector3Array()
+	for k in 4:
+		var a: Vector3 = centre + (c[k] as Vector3)
+		var b: Vector3 = centre + (c[(k + 1) % 4] as Vector3)
+		var up := Vector3(0, height, 0)
+		faces.append_array(PackedVector3Array([a, b, b + up, a, b + up, a + up]))
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	sb.add_child(cs)
+	ground.add_child(sb)
+
+
+func test_camera_stays_out_of_a_hollow_building_behind_the_player() -> bool:
+	# The player's back 1 m from a building's wall, the view swung 70 degrees each way: the camera
+	# never sits behind the wall, inside the building (it was 1.6 m behind the player at least, and
+	# the wall measured as thin as a sheet: owner, 17 Dec 2026).
+	_hollow_building(Vector3(-8.0, 0.0, 14.0), Vector2(3.0, 3.0), 9.0)
+	var at := Vector3(-8.0, 0.1, 10.0)
+	rig.place(at, 0.0)
+	await wait_physics_frames(20)
+	rig.reads_devices = false
+	var behind := 0
+	var space := body.get_world_3d().direct_space_state
+	for i in 240:
+		rig.camera.yaw = sin(i / 240.0 * TAU) * deg_to_rad(70.0)
+		await tree.physics_frame
+		var head := body.global_position + Vector3(0, 1.5, 0)
+		var cam := rig.camera.camera.global_position
+		var q := PhysicsRayQueryParameters3D.create(head, cam)
+		q.exclude = [body.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(cam) > 0.3:
+			behind += 1
+	assert_eq(behind, 0, "steps with the camera behind the wall (of 240)")
+	return true
