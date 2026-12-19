@@ -98,7 +98,8 @@ func _add_rows() -> void:
 	var hints_flip := func() -> void: state.set_hints(not state.hints)
 	var dialer := func() -> String: return Tr.t("cheat.row", [Tr.t("cheat.row_open")])
 	if main.pause_menu != null:
-		main.pause_menu.add_setting(&"PhoneDialer", dialer, open_console)
+		# Settings' Cheat codes row opens the phone with every code listed to tap (owner, 19 Dec 2026).
+		main.pause_menu.add_setting(&"PhoneDialer", dialer, open_console.bind(true))
 		main.pause_menu.add_setting(&"CheatsEnabled", master, flip)
 		main.pause_menu.add_setting(&"CheatHints", hints, hints_flip)
 	if main.title != null:
@@ -162,13 +163,13 @@ func toast_text() -> String:
 
 # --- The console -------------------------------------------------------------------------------
 
-func open_console() -> void:
+func open_console(with_list: bool = false) -> void:
 	if phone.is_open() or main.state not in [&"play", &"paused"]:
 		return
 	if main.state == &"play":
 		get_tree().paused = true
 		_paused_here = true
-	phone.open()
+	phone.open(with_list)
 
 
 ## P (G-1453): the phone on its home screen, or away again when the home screen is up.

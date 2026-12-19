@@ -294,6 +294,8 @@ func test_every_cheat_on_the_real_game() -> bool:
 	assert_true(row != null, "the pause menu has the Dialer row")
 	row.pressed.emit()
 	assert_true(w.phone.is_open(), "the Dialer row opens it")
+	assert_false(st.hints, "the hints switch is still off")
+	assert_true(w.phone.hints_visible(), "Settings' Cheat codes row lists every code to tap, hints off or not")
 	main.go_back()
 	assert_true(not w.phone.is_open() and main.state == &"paused", "Back closes the phone, not the pause menu")
 	row.pressed.emit()

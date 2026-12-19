@@ -690,7 +690,7 @@ cheat.no_results,Nothing matches
 cheat.not_available_tag,not available
 cheat.off,Off
 cheat.on,On
-cheat.row,Dialer: {0}
+cheat.row,Cheat codes: {0}
 cheat.row_open,Open
 cheat.tip,Tap a hint to dial it
 cheat.toggle,Cheats: {0}
