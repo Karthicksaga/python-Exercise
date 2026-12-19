@@ -1323,7 +1323,6 @@ quality.explain.medium,"80% resolution, short shadows, fewer people"
 quality.high,High
 quality.low,Low
 quality.medium,Medium
-rail.announce,PF {0}: the train to {1} is arriving.
 rail.aspect.green,green
 rail.aspect.red,red
 rail.aspect.yellow,yellow
@@ -1372,7 +1371,6 @@ rail.hud.view,VIEW
 rail.leave_cab_hint,Stop at a platform and open the doors to leave the cab.
 rail.lines_note,"Lines (headways estimated, not the real timetable):"
 rail.next,Next: {0}
-rail.next_station,Next station: {0} ({1})
 rail.next_train,"Next train: {0}, {1}"
 rail.no_trains,No trains
 rail.reason.beyond,This train's next stop is beyond the map (towards {0}).
@@ -1394,6 +1392,26 @@ rail.timetable,Timetable
 rail.to_mark,{0} m to the stop mark
 rail.train_to,Train to {0}
 rail.wait_next,Wait for the next station: you can step off when the train stops.
+rail.pa.arriving,"May I have your attention, please. Train number {0}, the {1} from {2} to {3}, is arriving on platform {4}."
+rail.pa.departs,"May I have your attention, please. Train number {0}, the {1} to {2}, will leave from platform {3} shortly."
+rail.pa.terminates,"May I have your attention, please. Train number {0}, the {1} from {2}, is arriving on platform {3}. This train ends here."
+rail.pa.metro,The Metro train towards {0} is arriving on platform {1}.
+rail.pa.metro_ends,The Metro train is arriving on platform {0}. This is the last station.
+rail.pa.next,Next station: {0} ({1}). Doors open on the {2}.
+rail.pa.next_last,"Next station: {0} ({1}), the last stop. Doors open on the {2}."
+rail.pa.kind.suburban,suburban local
+rail.pa.kind.mrts,MRTS train
+rail.pa.kind.express,express
+rail.pa.side.left,left
+rail.pa.side.right,right
+rail.pa.place.arakkonam,Arakkonam
+rail.pa.place.gummidipoondi,Gummidipoondi
+rail.pa.place.sullurpeta,Sullurpeta
+rail.pa.place.howrah_junction,Howrah Junction
+rail.pa.place.hyderabad_deccan_nampally,Hyderabad Deccan Nampally
+rail.pa.place.mysuru,Mysuru
+rail.pa.place.hazrat_nizamuddin,Hazrat Nizamuddin
+rail.pa.place.tirupati,Tirupati
 set.boot_log,Start log: {0} s to the title (tap to copy)
 set.button_opacity,Button opacity: {0}%
 set.button_size,Buttons: {0}

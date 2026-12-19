@@ -13,7 +13,9 @@ const FILE_EXTENSIONS: Array[String] = ["json", "bin", "csv", "png", "glb", "ogg
 ## Key prefixes the code completes at run time ("works.sign.%s" in `road_works_layer.gd`). `char.`: each
 ## character's name, role and line (`PlayerCast`), checked by `tests/scene/test_player_characters.gd`.
 ## `weapon.`, `weapon_short.`: each gun's names (`ArmsWiring.label`), checked by `tests/unit/rules/test_gun_catalog.gd`.
-const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work.", "works.sign.", "signage.brand.", "signage.psa.", "signage.shop.", "cheat.cat.", "cheat.n.", "cheat.d.", "char.", "weapon.", "weapon_short."]
+## `rail.pa.place.`: places beyond the map's edge (`StationAnnouncement.place_key`), checked by
+## `tests/unit/test_station_announcement.gd`.
+const DYNAMIC_PREFIXES: Array[String] = ["life.outfit.lower.", "life.film.", "cul.stop.", "item.", "unit.", "place.kind.", "ow.contact.", "ow.role.", "ow.strand.", "ow.msg.", "phone.part.", "work.", "works.sign.", "signage.brand.", "signage.psa.", "signage.shop.", "cheat.cat.", "cheat.n.", "cheat.d.", "char.", "weapon.", "weapon_short.", "rail.pa.place."]
 ## Code whose key-shaped strings are not translation keys (sound ids such as `rail.door.open`).
 const NOT_TEXT_DIRS: Array[String] = ["res://src/audio/"]
 ## The audio files that do use translated text.

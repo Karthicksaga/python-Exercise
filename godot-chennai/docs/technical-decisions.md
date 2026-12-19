@@ -8098,3 +8098,24 @@ keeps its cost and the High values pinned by `test_desktop_quality_frozen.gd` st
 - Not mended: `test_character_matrix` fails for the lady in coat and the man in kurta (upper arm 3-4 cm in the torso
   cloth, narrow shoulders) and for four of the six on an arm hanging 12-13 degrees out (limit 12); the brawler's vest
   flares behind his back in a punch (`docs/characters.md`, "Known faults").
+
+## G-2701: Station announcements in words, Tamil and English, at every station
+The owner asked for real station announcements ("பயணிகளின் கனிவான கவனத்திற்கு…") at every station, built
+in steps; step 1 is the words, before any recorded voice.
+- **`StationAnnouncement`** (`src/rail/station_announcement.gd`, pure logic) builds the platform call
+  the moment the chime plays (G-565): train number, kind (suburban local, MRTS, express), where it comes
+  from and goes to, and the platform. At a line's first stop the train "will leave", at its last (when
+  the line does not run on past the map) "this train ends here"; the Metro has its own shorter call and
+  no number. On board, leaving a stop, the coach names the next station, when it is due and the side the
+  doors open on (the stop's `side`: its platform's side of the direction of travel).
+- **Each language with its own names:** Tamil uses the stations' `name_ta` and puts the origin in the
+  "from" case (`tamil_from`: -ம் → -த்திலிருந்து, a final pulli or -ு → -இலிருந்து on the consonant,
+  -ி/-ை… → -யிலிருந்து, -ா/-ூ… → -விலிருந்து; estimated, needs native review). Places beyond the map
+  (Arakkonam, Howrah…) take their Tamil from `rail.pa.place.<slug>`. The display mode is followed like
+  `Tr.t` (Both: Tamil above English), built per language because the place names differ.
+- **Train numbers are made up** in the railway's style (suburban and MRTS 4xxxx, express 12xxx), from a
+  hash of the line and departure, so a train keeps its number; real numbers are not used.
+- The keys `rail.announce` and `rail.next_station` gave way to `rail.pa.*`. The toast stays 9 s (call)
+  and 6 s (next station), long enough to read both languages. Spoken clips come in a later step from
+  the same texts, joined from short pieces (opening, digits, station names, endings).
+- Tested by `tests/unit/test_station_announcement.gd` (every stop of every line in both languages).

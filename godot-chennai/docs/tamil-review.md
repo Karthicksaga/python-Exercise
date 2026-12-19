@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2453 Tamil strings, 2453 still need native review, 0 reviewed.**
+**2471 Tamil strings, 2471 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -1343,7 +1343,6 @@ English only.
 | `quality.high` | High | உயர்வு | needs native review |
 | `quality.low` | Low | குறைவு | needs native review |
 | `quality.medium` | Medium | நடுத்தரம் | needs native review |
-| `rail.announce` | PF {0}: the train to {1} is arriving. | நடைமேடை {0}: {1} செல்லும் ரயில் வந்துகொண்டிருக்கிறது. | needs native review |
 | `rail.aspect.green` | green | பச்சை | needs native review |
 | `rail.aspect.red` | red | சிவப்பு | needs native review |
 | `rail.aspect.yellow` | yellow | மஞ்சள் | needs native review |
@@ -1392,7 +1391,6 @@ English only.
 | `rail.leave_cab_hint` | Stop at a platform and open the doors to leave the cab. | கேபினிலிருந்து இறங்க, நடைமேடையில் நிறுத்திக் கதவுகளைத் திறங்கள். | needs native review |
 | `rail.lines_note` | Lines (headways estimated, not the real timetable): | பாதைகள் (இடைவெளிகள் மதிப்பீடு, உண்மையான நேரப்பட்டியல் அல்ல): | needs native review |
 | `rail.next` | Next: {0} | அடுத்தது: {0} | needs native review |
-| `rail.next_station` | Next station: {0} ({1}) | அடுத்த நிலையம்: {0} ({1}) | needs native review |
 | `rail.next_train` | Next train: {0}, {1} | அடுத்த ரயில்: {0}, {1} | needs native review |
 | `rail.no_trains` | No trains | ரயில் இல்லை | needs native review |
 | `rail.reason.beyond` | This train's next stop is beyond the map (towards {0}). | இந்த ரயிலின் அடுத்த நிறுத்தம் வரைபடத்துக்கு அப்பால் ({0} பக்கம்). | needs native review |
@@ -1414,6 +1412,26 @@ English only.
 | `rail.to_mark` | {0} m to the stop mark | நிறுத்தக் குறிக்கு {0} மீ | needs native review |
 | `rail.train_to` | Train to {0} | {0} செல்லும் ரயில் | needs native review |
 | `rail.wait_next` | Wait for the next station: you can step off when the train stops. | அடுத்த நிலையம் வரை காத்திருங்கள்: ரயில் நின்றதும் இறங்கலாம். | needs native review |
+| `rail.pa.arriving` | May I have your attention, please. Train number {0}, the {1} from {2} to {3}, is arriving on platform {4}. | பயணிகளின் கனிவான கவனத்திற்கு. வண்டி எண் {0}, {2} {3} செல்லும் {1}, நடைமேடை எண் {4}-இல் வந்துகொண்டிருக்கிறது. | needs native review |
+| `rail.pa.departs` | May I have your attention, please. Train number {0}, the {1} to {2}, will leave from platform {3} shortly. | பயணிகளின் கனிவான கவனத்திற்கு. வண்டி எண் {0}, {2} செல்லும் {1}, நடைமேடை எண் {3}-இலிருந்து சிறிது நேரத்தில் புறப்படும். | needs native review |
+| `rail.pa.terminates` | May I have your attention, please. Train number {0}, the {1} from {2}, is arriving on platform {3}. This train ends here. | பயணிகளின் கனிவான கவனத்திற்கு. {2} வரும் வண்டி எண் {0}, {1}, நடைமேடை எண் {3}-இல் வந்துகொண்டிருக்கிறது. இந்த ரயில் இங்கேயே நிறைவடைகிறது. | needs native review |
+| `rail.pa.metro` | The Metro train towards {0} is arriving on platform {1}. | {0} நோக்கிச் செல்லும் மெட்ரோ ரயில், நடைமேடை எண் {1}-இல் வந்துகொண்டிருக்கிறது. | needs native review |
+| `rail.pa.metro_ends` | The Metro train is arriving on platform {0}. This is the last station. | மெட்ரோ ரயில் நடைமேடை எண் {0}-இல் வந்துகொண்டிருக்கிறது. இதுவே கடைசி நிலையம். | needs native review |
+| `rail.pa.next` | Next station: {0} ({1}). Doors open on the {2}. | அடுத்த நிலையம்: {0} ({1}). கதவுகள் {2} பக்கம் திறக்கும். | needs native review |
+| `rail.pa.next_last` | Next station: {0} ({1}), the last stop. Doors open on the {2}. | அடுத்த நிலையம்: {0} ({1}), கடைசி நிலையம். கதவுகள் {2} பக்கம் திறக்கும். | needs native review |
+| `rail.pa.kind.suburban` | suburban local | புறநகர் மின்சார ரயில் | needs native review |
+| `rail.pa.kind.mrts` | MRTS train | பறக்கும் ரயில் | needs native review |
+| `rail.pa.kind.express` | express | விரைவு ரயில் | needs native review |
+| `rail.pa.side.left` | left | இடது | needs native review |
+| `rail.pa.side.right` | right | வலது | needs native review |
+| `rail.pa.place.arakkonam` | Arakkonam | அரக்கோணம் | needs native review |
+| `rail.pa.place.gummidipoondi` | Gummidipoondi | கும்மிடிப்பூண்டி | needs native review |
+| `rail.pa.place.sullurpeta` | Sullurpeta | சூளூர்பேட்டை | needs native review |
+| `rail.pa.place.howrah_junction` | Howrah Junction | ஹவுரா சந்திப்பு | needs native review |
+| `rail.pa.place.hyderabad_deccan_nampally` | Hyderabad Deccan Nampally | ஹைதராபாத் டெக்கான் நாம்பள்ளி | needs native review |
+| `rail.pa.place.mysuru` | Mysuru | மைசூரு | needs native review |
+| `rail.pa.place.hazrat_nizamuddin` | Hazrat Nizamuddin | ஹஸ்ரத் நிஜாமுதீன் | needs native review |
+| `rail.pa.place.tirupati` | Tirupati | திருப்பதி | needs native review |
 | `set.boot_log` | Start log: {0} s to the title (tap to copy) | தொடக்கப் பதிவு: தலைப்புக்கு {0} வினாடி (நகலெடுக்கத் தட்டவும்) | needs native review |
 | `set.button_opacity` | Button opacity: {0}% | பொத்தான் தெளிவுத்தன்மை: {0}% | needs native review |
 | `set.button_size` | Buttons: {0} | பொத்தான்கள்: {0} | needs native review |

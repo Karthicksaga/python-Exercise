@@ -725,7 +725,8 @@ func _step_ride() -> void:
 		var nxt := tr.state.next_stop
 		if nxt >= 0:
 			var to_next := ride_line.arrival_time(ride_departure, nxt) - clock
-			_toast(Tr.t("rail.next_station", [ride_line.stops[nxt].name, status_ref(to_next, false)]), 4.0)
+			# The coach's call (G-2701): the next station in the display language and the door side.
+			_toast(StationAnnouncement.next_station(ride_line, nxt, status_ref(to_next, false)), 6.0)
 			Sound.rail.announce_departure()
 	if RailRules.ride_ends_at(tr):
 		var stop := ride_line.stops[tr.state.stopped_at]
@@ -1034,8 +1035,9 @@ func _listen(focus: Vector2) -> void:
 		if before > ANNOUNCE_AHEAD and wait <= ANNOUNCE_AHEAD and wait > 1.0:
 			announcements += 1
 			Sound.rail.announce_route(line.destination(), line.is_metro(), line.system == "express")
-			# The announcement in words too (G-565): which platform, where the train goes.
-			_toast(Tr.t("rail.announce", [platform_number(line, i), line.destination()]), 5.0)
+			# The announcement in words too (G-565, G-2701): the loudspeaker's call with the train's
+			# number, kind, where it comes from and goes to, and its platform.
+			_toast(StationAnnouncement.platform_call(line, i, platform_number(line, i), line.next_departure(i, clock)), 9.0)
 		_last_wait[key] = wait
 
 
