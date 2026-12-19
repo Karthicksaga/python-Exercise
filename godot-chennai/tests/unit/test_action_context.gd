@@ -81,3 +81,19 @@ func test_the_button_icon_comes_from_the_candidate_or_its_priority() -> bool:
 	for kind in UiIcons.GRID_KINDS:
 		assert_true(UiIcons.has(kind), "%s is a known icon" % kind)
 	return true
+
+
+## In the water only one source speaks (`only`, G-2620): GET OUT shows and the others are left out
+## (18 Dec 2026: the look-up failed with `only` set, so the swimmer never saw GET OUT).
+func test_only_source_offers_alone() -> bool:
+	var c := ActionContext.new()
+	var log: Array[String] = []
+	c.add_source(func() -> Variant: return ActionCandidate.make("PICK UP", ActionContext.P_PICK_UP, 1.0, func() -> void: log.append("pick up")))
+	c.only = func() -> Variant: return ActionCandidate.make("GET OUT", ActionContext.P_TALK, 0.0, func() -> void: log.append("get out"))
+	assert_eq(c.candidates().size(), 1, "only the one source is asked")
+	assert_eq(c.label(), "GET OUT", "GET OUT is offered")
+	assert_true(c.trigger(), "pressed")
+	assert_eq(log, ["get out"], "runs GET OUT")
+	c.only = Callable()
+	assert_eq(c.label(), "PICK UP", "out of the water every source speaks again")
+	return true

@@ -49,7 +49,13 @@ func source_count() -> int:
 func candidates() -> Array[ActionCandidate]:
 	var all: Array[ActionCandidate] = []
 	var dead: Array[Callable] = []
-	var asked: Array[Callable] = [only] if only.is_valid() else _sources
+	# Typed on its own: `[only]` is an untyped Array, which GDScript will not assign to Array[Callable]
+	# (18 Dec 2026: in the water every ACTION look-up failed, so GET OUT never showed).
+	var asked: Array[Callable] = []
+	if only.is_valid():
+		asked.append(only)
+	else:
+		asked = _sources
 	for s in asked:
 		if not s.is_valid():
 			dead.append(s)
