@@ -626,22 +626,80 @@ const HAZE_FROM := 8.0
 const HAZE_FULL := 70.0
 ## More than this showed the edge of the loaded streets from 150 m.
 const HAZE_REACH := 2.2
+## From the air the view opens too (19 Dec 2026: the owner saw only white haze and no clouds from the
+## helicopter): with height the streets load this much further out, the camera sees as far, the haze
+## moves out with them, as a distance haze where the renderer draws one, so the nearer city is clear and
+## the haze only hides the loaded edge, and the sky shows its clouds on every preset.
+const AIR_VIEW := 1.8
+## The distance haze in the air: clear to this share of the loaded reach, full just past the unloaded edge.
+const AIR_CLEAR := 0.6
+const AIR_EDGE := 20.0
 var environment: CityEnvironment = null
+## The ground's own view (load and unload distance, camera far, cloud layers), kept while flying.
+var _ground_view: Dictionary = {}
 
 
 func _open_haze(agl: float) -> void:
+	if agl <= HAZE_FROM and _ground_view.is_empty() and (environment == null or not is_instance_valid(environment)):
+		return
 	if environment == null or not is_instance_valid(environment):
-		if agl <= HAZE_FROM:
-			return
 		environment = get_tree().root.find_child("CityEnvironment", true, false) as CityEnvironment
-		if environment == null:
-			return
-	environment.air_reach = haze_reach(agl)
+	if environment != null:
+		environment.air_reach = haze_reach(agl)
+	var reach := air_view(agl)
+	if reach <= 1.0:
+		_land_view()
+		return
+	var streamer := world.streamer if world != null else null
+	var cam := rig.camera.camera if rig != null and rig.camera != null else null
+	if _ground_view.is_empty():
+		_ground_view = {
+			"load": streamer.load_distance if streamer != null else 0.0,
+			"unload": streamer.unload_distance if streamer != null else 0.0,
+			"far": cam.far if cam != null else 0.0,
+			"clouds": environment.cloud_layers if environment != null else 0,
+		}
+	var reach_load := float(_ground_view["load"])
+	var unload := float(_ground_view["unload"])
+	if streamer != null and reach_load > 0.0:
+		streamer.load_distance = reach_load * reach
+		streamer.unload_distance = unload * reach
+	if cam != null:
+		cam.far = maxf(float(_ground_view["far"]), (unload * reach) + 150.0)
+	if environment == null:
+		return
+	if reach_load > 0.0:
+		environment.air_depth = Vector2(reach_load * reach * AIR_CLEAR, (unload + AIR_EDGE) * reach)
+	if reach >= 1.0 + (AIR_VIEW - 1.0) * 0.5:
+		environment.cloud_layers = maxi(int(_ground_view["clouds"]), 1)
+
+
+## Back on the ground (or out of the helicopter): the preset's own view again.
+func _land_view() -> void:
+	if _ground_view.is_empty():
+		return
+	var streamer := world.streamer if world != null else null
+	if streamer != null and float(_ground_view["load"]) > 0.0:
+		streamer.load_distance = float(_ground_view["load"])
+		streamer.unload_distance = float(_ground_view["unload"])
+	var cam := rig.camera.camera if rig != null and rig.camera != null else null
+	if cam != null:
+		cam.far = float(_ground_view["far"])
+	if environment != null and is_instance_valid(environment):
+		environment.air_depth = Vector2.ZERO
+		environment.cloud_layers = int(_ground_view["clouds"])
+	_ground_view = {}
 
 
 ## How much further the haze reaches `agl` metres above the ground.
 static func haze_reach(agl: float) -> float:
 	return lerpf(1.0, HAZE_REACH, clampf(inverse_lerp(HAZE_FROM, HAZE_FULL, agl), 0.0, 1.0))
+
+
+## How much further the streets load and the camera sees `agl` metres above the ground (steps of 0.05,
+## so the view is not rebuilt every frame).
+static func air_view(agl: float) -> float:
+	return snappedf(lerpf(1.0, AIR_VIEW, clampf(inverse_lerp(HAZE_FROM, HAZE_FULL, agl), 0.0, 1.0)), 0.05)
 
 
 ## One round if the trigger is ready: aim, peace zone, the belt, then the tracer and the damage.

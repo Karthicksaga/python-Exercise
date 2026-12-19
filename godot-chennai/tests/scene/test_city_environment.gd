@@ -168,3 +168,21 @@ func test_aces_by_day_agx_at_night() -> bool:
 	env.night_tonemap = Environment.TONE_MAPPER_AGX
 	_restore()
 	return true
+
+
+func test_from_the_air_a_distance_haze_clears_the_city() -> bool:
+	_at(12.5)
+	assert_eq(env.environment.fog_mode, Environment.FOG_MODE_EXPONENTIAL, "on the ground: the preset's own haze")
+	env.air_depth = Vector2(400.0, 650.0)
+	_at(12.5)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		assert_eq(env.environment.fog_mode, Environment.FOG_MODE_EXPONENTIAL, "Compatibility draws no distance haze: the exponential one stays")
+	else:
+		assert_eq(env.environment.fog_mode, Environment.FOG_MODE_DEPTH, "from the air: a distance haze")
+		assert_true(env.environment.fog_depth_begin > 300.0, "clear over the nearer city (%.0f m)" % env.environment.fog_depth_begin)
+		assert_near(env.environment.fog_depth_end, 650.0, 0.01, "full at the loaded edge")
+	env.air_depth = Vector2.ZERO
+	_at(12.5)
+	assert_eq(env.environment.fog_mode, Environment.FOG_MODE_EXPONENTIAL, "landed: the preset's own haze again")
+	_restore()
+	return true

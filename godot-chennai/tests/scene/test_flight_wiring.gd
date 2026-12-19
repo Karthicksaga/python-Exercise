@@ -28,6 +28,8 @@ func test_the_haze_opens_with_height() -> bool:
 	assert_eq(FlightWiring.haze_reach(0.0), 1.0, "the streets' own on the ground (G-1961)")
 	check(FlightWiring.haze_reach(40.0) > 1.2, "opening at 40 m (%.2f)" % FlightWiring.haze_reach(40.0))
 	assert_near(FlightWiring.haze_reach(160.0), FlightWiring.HAZE_REACH, 0.001, "open high up")
+	assert_eq(FlightWiring.air_view(0.0), 1.0, "on the ground the streets load as far as the preset says")
+	assert_near(FlightWiring.air_view(160.0), FlightWiring.AIR_VIEW, 0.001, "high up they load further")
 	return true
 
 
@@ -61,6 +63,10 @@ func test_board_fly_land_and_get_out() -> bool:
 	await wait_game_seconds(6.0)
 	f.controls.up_button.set_held(false)
 	check(f.heli.global_position.y > 8.0, "it flew up (%.1f m)" % f.heli.global_position.y)
+	var ground_far: float = f._ground_view.get("far", -1.0)
+	var cam := yard.rig.camera.camera
+	check(ground_far > 0.0 and cam.far >= ground_far, "the air view is on, the camera no shorter (%.0f m, %.0f on the ground)" % [cam.far, ground_far])
+	cam.far = ground_far + 300.0
 	check(yard.rig.body.global_position.y > 8.0, "with the pilot")
 	check(not f.get_out(), "no getting out in the air")
 	check(not f.controls.exit_button.visible, "no GET OUT in the air")
@@ -68,6 +74,8 @@ func test_board_fly_land_and_get_out() -> bool:
 	var landed := await wait_until(func() -> bool: return f.heli.flight.grounded, 60 * 30)
 	f.controls.down_button.set_held(false)
 	check(landed, "landed")
+	await wait_physics_frames(2)
+	check(f._ground_view.is_empty() and is_equal_approx(cam.far, ground_far), "landed: the camera's own reach again (%.0f m)" % cam.far)
 	await wait_game_seconds(0.5)
 	check(f.controls.exit_button.visible, "GET OUT once landed")
 	check(f.get_out(), "gets out")
