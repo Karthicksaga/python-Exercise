@@ -327,35 +327,34 @@ func _build_street_banner() -> void:
 	street_banner.name = "StreetBanner"
 	street_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	street_banner.visible = false
-	var box := _plate(0.84)
+	var box := _plate(0.78)
 	box.border_color = UiTheme.AMBER
 	box.set_border_width_all(1)
-	box.content_margin_left = 16
-	box.content_margin_right = 16
-	box.content_margin_top = 6
-	box.content_margin_bottom = 6
+	box.content_margin_left = 10
+	box.content_margin_right = 10
+	box.content_margin_top = 2
+	box.content_margin_bottom = 3
 	street_banner.add_theme_stylebox_override("panel", box)
-	street_banner.anchor_left = 0.5
-	street_banner.anchor_right = 0.5
-	street_banner.offset_left = -165.0
-	street_banner.offset_right = 165.0
-	street_banner.offset_top = 14.0
-	street_banner.offset_bottom = 72.0
+	street_banner.anchor_left = 0.0
+	street_banner.anchor_right = 0.0
 	add_child(street_banner)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 1)
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	street_banner.add_child(v)
 	var f := RailFonts.with_tamil()
-	_street_tag = UiTheme.label("ENTERING STREET", 10, UiTheme.AMBER)
+	_street_tag = UiTheme.label("ENTERING STREET", 9, UiTheme.AMBER)
 	_street_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_street_tag)
-	_street_title = UiTheme.label("", 14, UiTheme.TEXT)
+	_street_title = UiTheme.label("", 13, UiTheme.TEXT)
 	_street_title.add_theme_font_override("font", f)
 	_street_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_street_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_street_title)
-	_street_sub = UiTheme.label("", 11, UiTheme.TEXT_DIM)
+	_street_sub = UiTheme.label("", 10, UiTheme.TEXT_DIM)
 	_street_sub.add_theme_font_override("font", f)
 	_street_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_street_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_street_sub)
 
 
@@ -453,6 +452,10 @@ func _process(delta: float) -> void:
 		if _toast_left <= 0.0:
 			toast_panel.visible = false
 	if _street_left > 0.0:
+		var mirror_up := driving and ControlSettings.shared().mirror_on
+		if mirror_up != _banner_mirror_up:
+			_banner_mirror_up = mirror_up
+			_dodge_minimap()
 		_street_left -= delta
 		street_banner.modulate.a = clampf(_street_left / 0.35, 0.0, 1.0)
 		if _street_left <= 0.0:
@@ -605,6 +608,7 @@ func show_street_banner(tag: String, title: String, subtitle: String, duration: 
 	street_banner.visible = true
 	street_banner.modulate.a = 1.0
 	_street_left = duration
+	_dodge_minimap()
 
 
 ## GO INSIDE at a place's entrance: the place's name, or "" to hide.
@@ -932,29 +936,65 @@ func set_driving(on: bool) -> void:
 		toast(toast_title.text, toast_detail.text, _toast_left)
 
 
-## The street banner sits top-centre; with the plate up in the top row it moves down under it
-## and its turn strip, back up on foot. (The route card that sat under it is gone: the turn strip
-## carries the route, owner 28 Nov 2026.)
+## The street banner (a street, a locality, "arrived") is a small plate in the top row, between the
+## mission column and the corner cluster, centred on the screen where it fits (owner 19 Dec 2026: it
+## stood in the middle of the screen while driving). With the driving mirror up it sits just under
+## the mirror. Its words fit its width (a long name ends in "..."); only where the top row has no
+## STREET_BANNER_MIN of room does it drop under what is in the way.
+const STREET_BANNER_MIN := 140.0
+var _banner_mirror_up := false
+const STREET_BANNER_MAX := 340.0
+
+
 func _dodge_minimap() -> void:
 	if street_banner == null:
 		return
-	var below := 0.0
-	if driving and minimap.visible:
-		below = minimap.offset_bottom + Minimap.STRIP_GAP + Minimap.STRIP_HEIGHT + 6.0
-	if driving and mirror_rect.has_area():
-		below = maxf(below, mirror_rect.end.y + 6.0)
-	# On foot it stays top-centre unless the corner cluster reaches it (a narrow screen): then under.
 	var w := size.x if size.x > 0.0 else 915.0
-	var top := Rect2(w * 0.5 + street_banner.offset_left, _origin.y - GUTTER + 14.0, street_banner.offset_right - street_banner.offset_left, 58.0)
+	var top := _origin.y
+	# Under the mirror only with its setting on (off by default on phones, owner 30 Nov 2026).
+	if driving and mirror_rect.has_area() and ControlSettings.shared().mirror_on:
+		top = mirror_rect.end.y + 4.0
+	for l: Label in [_street_title, _street_sub]:
+		l.clip_text = false
+		l.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var want := street_banner.get_combined_minimum_size()
+	var h := want.y
+	var blocked: Array[Rect2] = []
 	var rects := corner_rects()
 	for key: Variant in rects:
-		var r: Rect2 = rects[key]
 		if (key == &"map" or key == &"map_room") and not minimap.visible:
 			continue
-		if r.grow(4.0).intersects(top):
-			below = maxf(below, r.end.y + 6.0)
-	street_banner.offset_top = maxf(_origin.y - GUTTER + 14.0, below)
-	street_banner.offset_bottom = street_banner.offset_top + 58.0
+		blocked.append(rects[key] as Rect2)
+	if minimap.visible:
+		blocked.append(minimap.get_global_rect().merge(minimap.turn_strip.get_global_rect()) if minimap.turn_strip.visible else minimap.get_global_rect())
+	if driving:
+		var drive := ControlsLayout.driving(_area, ControlSettings.shared())
+		for key: Variant in ControlsLayout.buttons_of(drive):
+			blocked.append(Rect2((drive[key] as Rect2).position + _origin, (drive[key] as Rect2).size))
+	var left := _origin.x + COLUMN_WIDTH + GUTTER
+	var right := _origin.x + _area.x
+	var below := top
+	for b in blocked:
+		var g := b.grow(4.0)
+		if g.position.y < top + h and g.end.y > top:
+			if g.get_center().x > left:
+				right = minf(right, g.position.x)
+			below = maxf(below, g.end.y + 2.0)
+	if right - left < STREET_BANNER_MIN:
+		# No room in the top row (a narrow screen): under what is in the way, centred.
+		top = below
+		left = _origin.x + COLUMN_WIDTH + GUTTER
+		right = _origin.x + _area.x
+	var width := minf(minf(want.x, STREET_BANNER_MAX), right - left)
+	for l: Label in [_street_title, _street_sub]:
+		l.clip_text = want.x > width
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if want.x > width else TextServer.OVERRUN_NO_TRIMMING
+	var x := clampf(w * 0.5 - width * 0.5, left, right - width)
+	street_banner.offset_left = roundf(x)
+	street_banner.offset_right = roundf(x + width)
+	street_banner.offset_top = roundf(top)
+	street_banner.offset_bottom = roundf(top + h)
+	street_banner.size = Vector2(roundf(width), roundf(h))
 
 
 func _put_minimap(rect: Rect2) -> void:

@@ -497,6 +497,27 @@ func test_the_minimap_is_a_rounded_square_with_a_turn_strip_and_moves_up_while_d
 		for cr: Rect2 in [ControlsLayout.camera(area, s), ControlsLayout.look(area, s)]:
 			check(not both.intersects(Rect2(cr.position + at, cr.size)), "%s: and of CAMERA and LOOK" % size)
 		check(not both.intersects(hud.street_banner.get_global_rect()), "%s: the street banner moves under it" % size)
+		# Owner 19 Dec 2026: the locality banner stood in the middle of the screen while driving.
+		hud.show_street_banner("ENTERING LOCALITY", "ANNA NAGAR · அண்ணா நகர்", "", 2.0)
+		await wait_frames(1)
+		var banner := hud.street_banner.get_global_rect()
+		# In the top row, or right under the driving mirror where the mirror takes the top row.
+		var roof := (hud.mirror_rect.end.y + 4.0) if hud.mirror_rect.has_area() else MissionHud.GUTTER
+		check(banner.position.y <= roof + 1.0, "%s: the street banner stays in the top of the screen while driving %s (mirror %s)" % [size, banner, hud.mirror_rect])
+		check(banner.size.y <= 44.0, "%s: and is one small plate %s" % [size, banner])
+		check(not both.intersects(banner), "%s: clear of the plate and strip %s" % [size, banner])
+		for key: Variant in ControlsLayout.buttons_of(drive):
+			var dr2: Rect2 = drive[key]
+			check(not banner.intersects(Rect2(dr2.position + at, dr2.size)), "%s: banner clear of %s" % [size, key])
+		# The mirror off (a phone's default): the banner takes the top row itself.
+		var was_on := ControlSettings.shared().mirror_on
+		ControlSettings.shared().mirror_on = false
+		hud.show_street_banner("ENTERING LOCALITY", "ANNA NAGAR · அண்ணா நகர்", "", 2.0)
+		await wait_frames(1)
+		banner = hud.street_banner.get_global_rect()
+		check(banner.position.y <= MissionHud.GUTTER + 1.0, "%s: with the mirror off the banner is in the top row %s" % [size, banner])
+		check(not both.intersects(banner), "%s: and clear of the plate and strip %s" % [size, banner])
+		ControlSettings.shared().mirror_on = was_on
 		m.clear_turn()
 		hud.set_driving(false)
 		await wait_frames(2)

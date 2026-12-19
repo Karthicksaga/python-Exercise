@@ -1301,17 +1301,17 @@ func _init_navigation_services() -> void:
 	street_service = StreetNameService.new()
 	street_service.geo = geo_index
 	street_service.async_tile_load = true
-	street_service.on_street_entered.connect(func(sname: String, loc_name: String, loc_ta: String) -> void:
+	street_service.on_street_entered.connect(func(sname: String, _loc_name: String, _loc_ta: String) -> void:
 		if hud != null:
 			var s_ta := street_service.current_street_ta
 			var title_txt := "%s · %s" % [sname.to_upper(), s_ta] if s_ta != "" else sname.to_upper()
-			var sub := "%s (%s), Chennai" % [loc_name, loc_ta] if loc_ta != "" else "%s, Chennai" % loc_name
-			hud.show_street_banner("ENTERING STREET", title_txt, sub, 2.8)
+			# One line (owner 19 Dec 2026: the banner was too big): the locality has its own banner.
+			hud.show_street_banner("ENTERING STREET", title_txt, "", 2.8)
 	)
 	street_service.on_locality_entered.connect(func(loc_name: String, loc_ta: String) -> void:
 		if hud != null:
-			var sub := "%s · CHENNAI" % loc_ta if loc_ta != "" else "CHENNAI"
-			hud.show_street_banner("ENTERING LOCALITY", loc_name.to_upper(), sub, 3.0)
+			var title_txt := "%s · %s" % [loc_name.to_upper(), loc_ta] if loc_ta != "" else loc_name.to_upper()
+			hud.show_street_banner("ENTERING LOCALITY", title_txt, "", 3.0)
 	)
 
 
