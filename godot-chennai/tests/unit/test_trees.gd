@@ -394,6 +394,10 @@ func test_leaning_and_colliders() -> bool:
 	# Rain trees beside a road lean over it; only trees and palms get a collider box.
 	assert_true(TreeSpecies.solid(&"neem") and TreeSpecies.solid(&"coconut"), "trees are solid")
 	assert_false(TreeSpecies.solid(&"oleander") or TreeSpecies.solid(&"grass_tuft"), "bushes and grass are not")
+	assert_true(TreeSpecies.bush_half(&"croton") > 0.3 and TreeSpecies.bush_half(&"bougainvillea") > TreeSpecies.bush_half(&"croton"), "a bush's middle is solid: no walking into it")
+	assert_true(TreeSpecies.bush_half(&"bougainvillea") < TreeSpecies.number(&"bougainvillea", "width") * 0.5, "its loose edge is not")
+	assert_eq(TreeSpecies.bush_half(&"grass_tuft"), 0.0, "grass is walked through")
+	assert_eq(TreeSpecies.bush_half(&"neem"), 0.0, "a tree has its trunk box instead")
 	var kit := _city_kit()
 	var leaning := 0
 	var examined := 0
