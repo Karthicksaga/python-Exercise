@@ -512,6 +512,8 @@ func _add_play() -> String:
 		error = await _add_stations()
 	if error == "":
 		_add_flood()
+		# A boat to drive on the monsoon flood (owner, 19 Dec 2026).
+		error = BoatWiring.add(self)
 	return error
 
 
