@@ -60,6 +60,15 @@ var air_reach: float = 1.0:
 			air_reach = v
 			_applied_haze = -1.0
 
+## The distance haze from the air (the flown helicopter, 19 Dec 2026): (clear to, full at) metres, set
+## with the further streets loaded up there; used on every preset where the renderer draws a distance
+## haze. Zero on the ground.
+var air_depth: Vector2 = Vector2.ZERO:
+	set(value):
+		if value.distance_to(air_depth) > 0.5:
+			air_depth = value
+			_applied_haze = -1.0
+
 ## A distance haze instead of the exponential one (G-1268; Low and Medium on Vulkan): none nearer than
 ## x metres, full at y metres (the edge of the streets loaded round the player), so the street is clear
 ## and the streaming edge is hidden. Zero: the exponential haze, as before (High, desktop, OpenGL).
@@ -394,11 +403,13 @@ func _apply(force: bool) -> void:
 	var haze := look.haze * place_haze
 	# Exponential haze (depth fog draws nothing on the Compatibility renderer): about 89 % at the
 	# far edge, so the streaming edge melts into the horizon; thicker at golden hour and in rain.
-	if depth_haze.y > depth_haze.x:
+	var air := air_depth.y > air_depth.x and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+	if air or depth_haze.y > depth_haze.x:
 		# Thicker haze (golden hour, rain, the coast) begins nearer, like the exponential one.
+		var span := air_depth if air else depth_haze * view_reach
 		environment.fog_mode = Environment.FOG_MODE_DEPTH
-		environment.fog_depth_begin = depth_haze.x * view_reach / (1.0 + (haze - 1.0) * 0.6)
-		environment.fog_depth_end = depth_haze.y * view_reach
+		environment.fog_depth_begin = span.x / (1.0 + (haze - 1.0) * 0.6)
+		environment.fog_depth_end = span.y
 		environment.fog_depth_curve = DEPTH_HAZE_CURVE
 		environment.fog_density = DEPTH_HAZE_MAX
 	else:
