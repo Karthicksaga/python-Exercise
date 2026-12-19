@@ -3,6 +3,11 @@
 Everything a cloud agent needs is in the repository. Read `../AGENTS.md`, then this file. Decisions are in
 `technical-decisions.md` (G-1972…G-2071 are today's). `handoff_13dec.md` is history.
 
+## Update 19 Dec 2026: station announcements in words (G-2701)
+Branch `feat/station-announcements`, draft PR: the station chime now shows a full Tamil and English call
+(train number, from, to, platform) and the coach names the next station and the door side. Tested by
+`tests/unit/test_station_announcement.gd` in CI only; not run on a phone. Voices are a later step.
+
 ## Update 18 Dec 2026: owner's new bug list, read this first
 Screenshots: `../../Bug Picture/`. Work was stopped on the owner's request and committed **half-finished and
 untested**. Changed scripts load without errors; no tests were run and nothing was checked in play.
