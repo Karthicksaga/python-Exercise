@@ -42,6 +42,8 @@ var _row: HBoxContainer
 var _display: Label
 var _status: Label
 var _hints: VBoxContainer
+## Opened from Settings' Cheat codes row: the list shows even with the hints off.
+var _listed := false
 var _scroll: TouchScroll
 var _list: VBoxContainer
 var _empty: Label
@@ -269,9 +271,12 @@ func setup(cheat_runner: CheatRunner) -> void:
 	_show_hints()
 
 
-func open() -> void:
+## `with_list` (Settings' Cheat codes row): the list of every cheat shows beside the keypad this
+## time, whatever "Show cheat hints" says.
+func open(with_list: bool = false) -> void:
 	if _open:
 		return
+	_listed = with_list
 	_open = true
 	_busy = false
 	_typed = ""
@@ -427,7 +432,7 @@ func _set_status(text: String) -> void:
 func _show_hints() -> void:
 	if state == null:
 		return
-	_hints.visible = state.hints and not home.visible
+	_hints.visible = (state.hints or _listed) and not home.visible
 	_filter()
 
 
