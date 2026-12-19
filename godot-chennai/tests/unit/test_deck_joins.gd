@@ -190,3 +190,40 @@ func test_a_low_bridge_is_trimmed_off_the_road_beside_it_and_a_high_one_is_not()
 	var high_built := _build_over_street(high)
 	assert_eq((high_built[0] as DeckMeshes).decks_trimmed, 0, "a bridge 6 m up is not trimmed")
 	return true
+
+
+## The highest deck vertex with its x between lo and hi metres from x = centre and its z within reach of z0.
+func _highest(decks: DeckMeshes, centre: float, lo: float, hi: float, z0: float, reach: float) -> float:
+	var top := -INF
+	for v in decks.mesh.positions:
+		var off := absf(v.x + decks.origin.x - centre)
+		if off >= lo and off <= hi and absf(v.z + decks.origin.y - z0) < reach:
+			top = maxf(top, v.y)
+	return top
+
+
+func test_side_faces_stand_on_the_edge_where_it_meets_another_road() -> bool:
+	# A raised street (A, 1.0 m) runs along x; a ramp (B, 1.4 m) crosses it at x = 60, both 10 m wide.
+	# B's edges over A's lanes take A's height (within SNAP); its side faces stood at B's centre line
+	# height there, 0.4 m above the junction (17 Dec 2026, St Andrews and Harris Bridges).
+	var a := _road(1, 10.0, PackedVector2Array([Vector2(0, 100), Vector2(120, 100)]), 1.0, 1.0)
+	var b := _road(2, 10.0, PackedVector2Array([Vector2(60, 40), Vector2(60, 160)]), 1.4, 1.4)
+	var net := RoadNetwork.new()
+	net.roads = [a, b] as Array[Road]
+	var layout := CityLayout.build(net, Rect2(-500, -500, 1000, 1000), SIZE)
+	assert_near(DeckMeshes.edge_height(layout, b, Vector2(65, 100), 1.4, 5.0).x, 1.0, 0.001, "B's edge over A's lanes meets A's surface")
+	var tops := []
+	for on_edge: bool in [false, true]:
+		DeckMeshes.faces_on_edge = on_edge
+		var decks := DeckMeshes.new()
+		decks.layout = layout
+		decks.origin = Vector2(60, 100)
+		for span: CityLayout.RoadSpan in layout.spans_in(layout.cell_at(Vector2(60, 100))):
+			decks.add_span(span)
+		# B's side faces over the middle of A's lanes.
+		tops.append(_highest(decks, 60.0, 4.9, 5.4, 100.0, 2.0))
+	DeckMeshes.faces_on_edge = true
+	var surface := 1.0 + GroundMeshes.Y_ROAD
+	assert_true(float(tops[0]) > surface + 0.3, "drawn at the centre line's height they stood above it (%.2f m)" % float(tops[0]))
+	assert_true(float(tops[1]) <= surface + 0.01, "B's side faces stand no higher than A's surface (%.2f m, surface %.2f m)" % [float(tops[1]), surface])
+	return true

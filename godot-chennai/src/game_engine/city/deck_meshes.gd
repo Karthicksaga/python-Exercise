@@ -66,6 +66,9 @@ const RAIL := Color(0.30, 0.33, 0.36)
 
 ## False builds every raised road flat across as before G-741 (only for before/after measurements).
 static var meet_others: bool = true
+## False stands a deck's side faces on its centre line's height as before 19 Dec 2026 (only for
+## before/after measurements).
+static var faces_on_edge: bool = true
 ## Heights across raised roads, per span, shared with the chunk's `GroundMeshes` (`cross_of`).
 var cross_cache: Dictionary = {}
 
@@ -745,6 +748,14 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 				var s0 := c0[0] if side > 0.0 else c0[c0.size() - 1]
 				var s1 := c1[0] if side > 0.0 else c1[c1.size() - 1]
 				_face(_v3(e0, s0), _v3(e1, s1), _v3(k1, s1), _v3(k0, s0), tint(CONCRETE, road.id, seg_id), true)
+			# The faces along this edge stand on the deck top's own edge height (the cross heights): where
+			# the edge meets another carriageway it takes that road's height (`edge_height`), and faces
+			# drawn at the centre line's height instead stood up to 2 m above the junction, a wall across it
+			# that cars drove through, as it is not solid there (owner, 17 Dec 2026, St Andrews and Harris Bridges).
+			var ec0: PackedFloat32Array = x0[0]
+			var ec1: PackedFloat32Array = x1[0]
+			var ey0 := (ec0[0] if side > 0.0 else ec0[ec0.size() - 1]) + GroundMeshes.Y_ROAD if faces_on_edge else y0
+			var ey1 := (ec1[0] if side > 0.0 else ec1[ec1.size() - 1]) + GroundMeshes.Y_ROAD if faces_on_edge else y1
 			if minf(h0, h1) >= MIN_PARAPET and not guard:
 				parapet_gaps += 1
 			# Wall height at each end: full, or less on a nose where a wall run starts or ends.
@@ -752,10 +763,10 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			var g0 := rise * (noses[si] as PackedFloat32Array)[i] if guard else 0.0
 			var g1 := rise * (noses[si] as PackedFloat32Array)[i + 1] if guard else 0.0
 			# Outer face: the slab's fascia on a bridge, the retaining wall to the ground on a ramp.
-			var bottom0 := maxf(0.0, y0 - depth) if span_bridge else 0.0
-			var bottom1 := maxf(0.0, y1 - depth) if span_bridge else 0.0
-			var top0 := y0 + g0
-			var top1 := y1 + g1
+			var bottom0 := maxf(0.0, ey0 - depth) if span_bridge else 0.0
+			var bottom1 := maxf(0.0, ey1 - depth) if span_bridge else 0.0
+			var top0 := ey0 + g0
+			var top1 := ey1 + g1
 			var outer_color := tint(FASCIA if span_bridge else WALL, road.id, seg_id)
 			# A ramp's retaining wall blocks only where it is a real wall (a parapet stands on it, so it is
 			# at least MIN_PARAPET high and not on another deck). Lower, it is a kerb-height strip, and at
@@ -763,15 +774,19 @@ func add_span(span: CityLayout.RoadSpan) -> void:
 			# stood inside the carriageway and stopped cars dead (owner, 28 Nov 2026, Anna Arch flyover).
 			_face(_v3(o0, bottom0), _v3(o1, bottom1), _v3(o1, top1), _v3(o0, top0), outer_color, not span_bridge and guard and foot_solid)
 			if not guard:
-				# The deck edge between the carriageway and the outer face.
-				_face(_v3(o0, y0), _v3(o1, y1), _v3(e1, y1), _v3(e0, y0), tint(CONCRETE, road.id, seg_id), false)
+				# The deck edge between the carriageway and the outer face; none where the edge lies on
+				# another carriageway at both ends (that road's surface is there, and the pale strip on
+				# it read as a stray wall or road marking across the junction).
+				var flag := 1 if side > 0.0 else 2
+				if not (faces_on_edge and bool(x0[flag]) and bool(x1[flag])):
+					_face(_v3(o0, ey0), _v3(o1, ey1), _v3(e1, ey1), _v3(e0, ey0), tint(CONCRETE, road.id, seg_id), false)
 				continue
 			if foot:
 				# A railing: posts and a rail as one thin solid strip.
-				_face(_v3(e0, y0), _v3(e1, y1), _v3(e1, top1), _v3(e0, top0), RAIL, foot_solid)
+				_face(_v3(e0, ey0), _v3(e1, ey1), _v3(e1, top1), _v3(e0, top0), RAIL, foot_solid)
 				_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), RAIL, false)
 				continue
-			_face(_v3(e1, y1), _v3(e0, y0), _v3(e0, top0), _v3(e1, top1), tint(CONCRETE, road.id, seg_id + 1), true)
+			_face(_v3(e1, ey1), _v3(e0, ey0), _v3(e0, top0), _v3(e1, top1), tint(CONCRETE, road.id, seg_id + 1), true)
 			_face(_v3(e0, top0), _v3(e1, top1), _v3(o1, top1), _v3(o0, top0), PARAPET_TOP, true)
 		if span_bridge and minf(y0, y1) > depth + 0.15:
 			var u0 := p0 + l0 * (half - tr0.x + PARAPET_WIDTH)
