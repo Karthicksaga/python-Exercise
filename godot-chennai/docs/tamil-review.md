@@ -15,7 +15,7 @@ A release build can leave the unreviewed rows out (the export feature tag `tamil
 or the project setting `chennai/i18n/hide_unreviewed`): the game then shows those texts in
 English only.
 
-**2453 Tamil strings, 2453 still need native review, 0 reviewed.**
+**2458 Tamil strings, 2458 still need native review, 0 reviewed.**
 
 | key | English | Tamil | status |
 |---|---|---|---|
@@ -2472,3 +2472,8 @@ English only.
 | `home.month_10` | OCT | அக் | needs native review |
 | `home.month_11` | NOV | நவ | needs native review |
 | `home.month_12` | DEC | டிச | needs native review |
+| `act.boat` | BOAT | படகு | needs native review |
+| `boat.moored` | A boat nearby | அருகில் ஒரு படகு | needs native review |
+| `boat.moored.detail` | A boat is moored in the flood water near you. Go up to it and press BOAT. | உங்கள் அருகே வெள்ள நீரில் ஒரு படகு நிற்கிறது. அதன் அருகே சென்று படகு அழுத்துங்கள். | needs native review |
+| `boat.aground` | Too shallow for the boat | படகுக்கு நீர் போதவில்லை | needs native review |
+| `boat.stop_first` | Slow down first | முதலில் வேகத்தைக் குறையுங்கள் | needs native review |

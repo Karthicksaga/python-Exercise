@@ -2452,3 +2452,8 @@ home.month_9,செப்,needs native review
 home.month_10,அக்,needs native review
 home.month_11,நவ,needs native review
 home.month_12,டிச,needs native review
+act.boat,படகு,needs native review
+boat.moored,அருகில் ஒரு படகு,needs native review
+boat.moored.detail,உங்கள் அருகே வெள்ள நீரில் ஒரு படகு நிற்கிறது. அதன் அருகே சென்று படகு அழுத்துங்கள்.,needs native review
+boat.aground,படகுக்கு நீர் போதவில்லை,needs native review
+boat.stop_first,முதலில் வேகத்தைக் குறையுங்கள்,needs native review

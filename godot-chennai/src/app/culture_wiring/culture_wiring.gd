@@ -37,6 +37,8 @@ var journal: HeritageJournal
 var visit: TempleVisit
 var water: SwimWater
 var swim: SwimState
+## More offers while swimming, asked with GET OUT (the flood boat's BOAT, `BoatWiring`).
+var swim_offers: Array[Callable] = []
 var props: TempleProps
 var screen: HeritageJournalScreen
 var swim_hud: SwimHud
@@ -316,10 +318,16 @@ func _offer() -> Variant:
 	if not active or rig == null or rig.body == null:
 		return null
 	if rig.body.swimming:
+		var offers: Array[ActionCandidate] = []
 		# GET OUT only near a shore (G-2452): out in the water the swimmer has to swim back.
 		if swim.can_leave(_here()):
-			return ActionCandidate.make(Tr.t("cul.act.get_out"), ActionContext.P_TALK, 0.0, get_out)
-		return null
+			offers.append(ActionCandidate.make(Tr.t("cul.act.get_out"), ActionContext.P_TALK, 0.0, get_out))
+		for more in swim_offers:
+			if more.is_valid():
+				var c: Variant = more.call()
+				if c is ActionCandidate:
+					offers.append(c as ActionCandidate)
+		return offers if not offers.is_empty() else null
 	if not _on_foot():
 		return null
 	var here := _here()
@@ -513,6 +521,16 @@ func start_swim() -> void:
 	stats["swims"] = int(stats["swims"]) + 1
 	body.begin_swim(WorldOrigin.to_scene(start, swim.here.surface if swim.here != null else 0.0))
 	_toast(Tr.t("cul.swim.hint"), Tr.t("cul.swim.hint_energy"), 3.5)
+
+
+## Out of the water where the swimmer is, into something that takes them (the flood boat).
+func leave_water() -> void:
+	if not rig.body.swimming:
+		return
+	swim.swimming = false
+	swim.struggling = false
+	rig.body.end_swim(rig.body.global_position, rig.body.yaw)
+	swim_hud.show_energy(false)
 
 
 ## GET OUT on the ACTION button: to the nearest shore (offered only near one).

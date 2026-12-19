@@ -2452,3 +2452,8 @@ home.month_9,SEP
 home.month_10,OCT
 home.month_11,NOV
 home.month_12,DEC
+act.boat,BOAT
+boat.moored,A boat nearby
+boat.moored.detail,A boat is moored in the flood water near you. Go up to it and press BOAT.
+boat.aground,Too shallow for the boat
+boat.stop_first,Slow down first

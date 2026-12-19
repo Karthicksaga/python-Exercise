@@ -239,14 +239,16 @@ func _place() -> void:
 ## also follow the Controls tab (G-607).
 func _apply_visibility() -> void:
 	var drive := _mode == &"driving"
+	# The flood boat (`BoatWiring.MODE`) steers with the same pad, gas, brake and GET OUT.
+	var boat := _mode == &"boating"
 	for c: Control in [steer_pad, gas, brake, horn, exit_button, readout, camera_button, look_button]:
-		c.visible = drive
+		c.visible = drive or (boat and (c == steer_pad or c == gas or c == brake or c == exit_button or c == readout))
 	handbrake.visible = drive and settings.handbrake_button
 	gear_pill.visible = drive and settings.reverse_mode != ControlSettings.REVERSE_HOLD
 	_show_brake_hint()
 	var arrows := settings.scheme == ControlSettings.SCHEME_ARROWS
-	steer_left.visible = drive and arrows
-	steer_right.visible = drive and arrows
+	steer_left.visible = (drive or boat) and arrows
+	steer_right.visible = (drive or boat) and arrows
 
 
 func _apply_opacity() -> void:
