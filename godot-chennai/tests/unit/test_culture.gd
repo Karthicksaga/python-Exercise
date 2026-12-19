@@ -767,3 +767,28 @@ func test_no_swimming_in_a_forbidden_circle() -> bool:
 	assert_true(s.entry(Vector2(-3.0, 10.0)) == null, "no entry inside a no-swim circle")
 	assert_true(s.entry(Vector2(-3.0, 100.0)) != null, "entry outside it")
 	return true
+
+
+## 19 Dec 2026: a big lake's piece along a chunk edge thinner than `min_area` was dry ground to a
+## swimmer (the area rule was read per piece). The rule is the whole pond's size now.
+func test_a_lakes_thin_piece_over_a_chunk_edge_is_still_water() -> bool:
+	var w := _water()
+	var lake := WorldArea.new()
+	lake.id = 21
+	lake.kind = &"water"
+	# 200 m by 40 m, reaching 0.5 m past the chunk edge at x = -1000: the east piece is 20 m2.
+	lake.outline = PackedVector2Array([Vector2(-1199.5, -20), Vector2(-999.5, -20), Vector2(-999.5, 20), Vector2(-1199.5, 20)])
+	var areas: Array[WorldArea] = [lake]
+	var all: Array = []
+	all.append_array(SwimWater.patches_of(areas, Rect2(-1250.0, -125.0, 250.0, 250.0), _data.swim))
+	all.append_array(SwimWater.patches_of(areas, Rect2(-1000.0, -125.0, 250.0, 250.0), _data.swim))
+	w.areas = func(_p: Vector2, _r: float) -> Array: return all
+	var s := w.sample(Vector2(-999.75, 0.0))
+	assert_true(s != null and s.in_water(), "the strip past the chunk edge is water")
+	var tiny := WorldArea.new()
+	tiny.id = 22
+	tiny.kind = &"water"
+	tiny.outline = PackedVector2Array([Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 4)])
+	var small: Array[WorldArea] = [tiny]
+	assert_true(SwimWater.patches_of(small, Rect2(-125.0, -125.0, 250.0, 250.0), _data.swim).is_empty(), "a 16 m2 basin is still too small to swim in")
+	return true

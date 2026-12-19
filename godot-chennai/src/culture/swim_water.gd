@@ -228,7 +228,7 @@ func _nearest_in(p: Patch, point: Vector2, limit2: float) -> Vector2:
 
 
 ## The swimmable patches of a chunk square from its areas (worker or main thread; pure): every area
-## of a kind the rules list, clipped to the square, pieces under `min_area` left out; one patch per
+## of a kind the rules list (an area under `min_area` left out), clipped to the square; one patch per
 ## area. Edges along the square are the chunk cut, not a shore.
 static func patches_of(area_list: Array[WorldArea], square: Rect2, swim_rules: CultureData.Swim) -> Array[Patch]:
 	var out: Array[Patch] = []
@@ -236,11 +236,15 @@ static func patches_of(area_list: Array[WorldArea], square: Rect2, swim_rules: C
 	for area in area_list:
 		if not swim_rules.kinds.has(area.kind) or area.outline.size() < 3:
 			continue
+		# `min_area` is the whole pond's size: a big lake's thin piece along a chunk edge is still
+		# water to swim in (19 Dec 2026: the strips along chunk edges were dry ground to a swimmer).
+		if absf(_area(area.outline)) < swim_rules.min_area:
+			continue
 		var p := Patch.new()
 		p.kind = area.kind
 		p.surface = swim_rules.pool_surface if area.kind == &"swimming_pool" else swim_rules.area_surface
 		for piece in Geometry2D.intersect_polygons(area.outline, box):
-			if piece.size() < 3 or absf(_area(piece)) < swim_rules.min_area:
+			if piece.size() < 3 or absf(_area(piece)) < 1.0:
 				continue
 			p.polygons.append(piece)
 			for i in piece.size():
