@@ -1015,6 +1015,9 @@ const ISLAND_REACH := 12.0
 func between_tracks(p: Vector2) -> bool:
 	var left := false
 	var right := false
+	# The map draws neighbouring tracks in either direction: sides are taken along the first track found
+	# (at Egmore two tracks drawn opposite ways put a block between them on the "same" side of both).
+	var ref := Vector2.ZERO
 	for s in rail_in(Rect2(p, Vector2.ZERO).grow(ISLAND_REACH)):
 		if s.kind != RAIL or s.lift > 0.0:
 			continue
@@ -1026,6 +1029,10 @@ func between_tracks(p: Vector2) -> bool:
 		if t < 0.0 or t > 1.0:
 			continue
 		var side := ab.cross(p - s.a) / sqrt(l2)
+		if ref == Vector2.ZERO:
+			ref = ab
+		elif ab.dot(ref) < 0.0:
+			side = -side
 		if absf(side) > ISLAND_REACH:
 			continue
 		if side > 0.0:

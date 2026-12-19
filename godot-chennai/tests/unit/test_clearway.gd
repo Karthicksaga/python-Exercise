@@ -322,4 +322,12 @@ func test_a_block_from_other_map_data_between_two_tracks_is_left_out() -> bool:
 	var beside := _box(40, 130, 60, 136)
 	beside.fusion_source = &"overture"
 	assert_eq(_clear(c, layout, [beside]).size(), 1, "a traced block beside the outer track stays")
+	# The same with the second track drawn the other way (Egmore's west platforms, 19 Dec 2026).
+	var opposite := _rails([
+		{"id": 1, "kind": "main", "points": [0, 100, 200, 100]},
+		{"id": 2, "kind": "main", "points": [200, 120, 0, 120]},
+	])
+	var traced_again := _box(40, 107, 60, 113)
+	traced_again.fusion_source = &"overture"
+	assert_eq(_clear(opposite, layout, [traced_again]).size(), 0, "and between two tracks drawn opposite ways")
 	return true
