@@ -677,6 +677,40 @@ func test_deep_flood_water_can_be_swum_and_shallow_is_waded() -> bool:
 	return true
 
 
+func test_a_swimmer_left_in_shallow_water_by_the_flood_gets_out() -> bool:
+	var level := [1.6]
+	var w := _water()
+	w.flood = func(_p: Vector2) -> float: return level[0]
+	var s := SwimState.make(_data.swim, w)
+	var at := s.begin_here(Vector2(-2000.0, 0.0))
+	assert_true(s.swimming, "swimming in the flood on land")
+	at = s.move(at, Vector2.ZERO, 1.0 / 60.0)
+	assert_true(s.swimming, "still in it")
+	level[0] = 0.0
+	at = s.move(at, Vector2.ZERO, 1.0 / 60.0)
+	assert_false(s.swimming, "the flood went down: standing on the street")
+	# Over a river's edge water: the flood goes, the swimmer is put on the bank.
+	level[0] = 1.6
+	var edge := Vector2(-305.0, 0.0)
+	var s2 := SwimState.make(_data.swim, w)
+	at = s2.begin_here(edge)
+	assert_true(s2.swimming, "swimming in the flood over the river's edge")
+	at = s2.move(at, Vector2.ZERO, 1.0 / 60.0)
+	level[0] = 0.0
+	var left := s2.move(at, Vector2.ZERO, 1.0 / 60.0)
+	var under := w.sample(left)
+	assert_false(s2.swimming, "out of the water when the flood is gone (%s)" % [w.sample(at).kind if w.sample(at) != null else &"none"])
+	assert_true(under == null or under.depth <= 0.0, "on dry ground (%s)" % left)
+	# A swimmer in the river with no flood keeps swimming.
+	var s3 := SwimState.make(_data.swim, w)
+	at = s3.begin_here(Vector2(-300.0, 0.0))
+	assert_true(s3.swimming, "swimming in the river")
+	for i in 30:
+		at = s3.move(at, Vector2.ZERO, 1.0 / 60.0)
+	assert_true(s3.swimming, "a river swim does not end by itself")
+	return true
+
+
 func test_water_that_is_not_drawn_as_water_is_still_refused() -> bool:
 	var w := _water()
 	var marsh := WorldArea.new()

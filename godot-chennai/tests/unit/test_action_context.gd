@@ -81,3 +81,15 @@ func test_the_button_icon_comes_from_the_candidate_or_its_priority() -> bool:
 	for kind in UiIcons.GRID_KINDS:
 		assert_true(UiIcons.has(kind), "%s is a known icon" % kind)
 	return true
+
+
+func test_only_asks_that_one_source() -> bool:
+	var c := ActionContext.new()
+	c.add_source(func() -> Variant: return ActionCandidate.make("GET IN", ActionContext.P_BOARD, 1.0, func() -> void: pass))
+	var get_out := func() -> Variant: return ActionCandidate.make("GET OUT", ActionContext.P_ENTER, 2.0, func() -> void: pass)
+	c.only = get_out
+	assert_eq(c.candidates().size(), 1, "while swimming only GET OUT is asked")
+	assert_eq(c.label(), "GET OUT", "and it is on the button")
+	c.only = Callable()
+	assert_eq(c.label(), "GET IN", "out of the water: every source again")
+	return true
